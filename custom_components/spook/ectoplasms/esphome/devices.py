@@ -42,6 +42,15 @@ _DEVICE_INFO: Final = {
 }
 
 
+# What to say of a device someone disabled in Home Assistant: not a device
+# to troubleshoot, but one put aside on purpose.
+DISABLED: Final = (
+    "The device is disabled in Home Assistant: someone put it aside on "
+    "purpose. Ask the person before treating it as broken; enabling it "
+    "again is on its device page."
+)
+
+
 class DeviceNotFoundError(Exception):
     """The ESPHome device of a device ID cannot be had. The message says why."""
 
@@ -177,6 +186,9 @@ def async_describe(hass: HomeAssistant, found: EsphomeDevice) -> JsonObjectType:
     }
     if (device_id := async_main_device_id(hass, found)) is not None:
         row["device_id"] = device_id
+        device = dr.async_get(hass).async_get(device_id)
+        if device is not None and device.disabled_by is not None:
+            row["disabled_by"] = device.disabled_by.value
 
     # The address Home Assistant connects to, as the config flow wrote it:
     # an IP address, or a host name.

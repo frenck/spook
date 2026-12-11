@@ -8,8 +8,14 @@ definePageMeta({
 const { t } = useI18n();
 const { github } = useAppConfig();
 const { currentGroup, currentSection, surround } = useDocsNavigation();
-const { language, translated, pagePath, localTo, intlLocale } =
-  useSiteLanguage();
+const {
+  language,
+  translated,
+  pagePath,
+  localTo,
+  intlLocale,
+  screenshotLanguage,
+} = useSiteLanguage();
 
 // The page itself, whatever language it is read in: `/automation`.
 const routePath = computed(() => withoutTrailingSlash(pagePath.value));
@@ -167,7 +173,8 @@ const headline = computed(() =>
 );
 
 // The share card. An integration page shows the integration's own icon and
-// how much Spook adds to it; every other page its title and description.
+// how much Spook adds to it; a page with a screenshot for it shows that one
+// (see `SHARE_SCREENSHOTS`); every other page its title and description.
 const integration =
   page.value.stem.includes(".enhanced-integrations/") &&
   routePath.value !== "/enhanced-integrations";
@@ -212,6 +219,10 @@ const adds = [
     to,
   }));
 
+// A page about something to look at, like a theme or a card, shows it on its
+// card. By the English path, so a translation gets the same picture.
+const screenshot = SHARE_SCREENSHOTS[routePath.value];
+
 defineOgImage("Spook", {
   kind: integration ? "integration" : "docs",
   eyebrow: headline.value,
@@ -219,6 +230,8 @@ defineOgImage("Spook", {
   description,
   path: routePath.value,
   brand,
+  screenshot,
+  language: screenshot ? screenshotLanguage(screenshot) : undefined,
   stats: integration ? stats : undefined,
 });
 

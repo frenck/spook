@@ -19,7 +19,9 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 EMAIL = "frenck@example.com"
-PIN = "1234"
+# Never a run of hex digits: the tests check it leaks nowhere, and a random
+# ID like a user ID may hold "1234" by chance.
+PIN = "ghost-pin"
 CLOUDHOOK_URL = "https://hooks.nabu.casa/very-secret"
 REMOTE_DOMAIN = "abc123.ui.nabu.casa"
 

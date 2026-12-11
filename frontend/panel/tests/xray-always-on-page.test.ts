@@ -1,5 +1,8 @@
 /** Always on, the third view of the Energy lens: the whole home and a room. */
-import type { XrayArea } from "@spook/shared/websocket/xray-area";
+import type {
+  XrayArea,
+  XrayAreaDevice,
+} from "@spook/shared/websocket/xray-area";
 import type {
   XrayAlwaysOn,
   XrayAlwaysOnAnswer,
@@ -9,6 +12,7 @@ import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { icons } from "@iconify-json/mdi";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALWAYS_ON_EVERY } from "../src/composables/xray-energy";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
@@ -175,15 +179,20 @@ const TODAY: XrayEnergyToday = {
   always_on_kwh: 4.1,
 };
 
-const answerOf = (areaId: string): XrayArea => {
+/** What a device of the answer is, by its ID, over the plain one. */
+type Typed = Record<string, Partial<XrayAreaDevice>>;
+
+const answerOf = (areaId: string, typed: Typed = {}): XrayArea => {
   const [, name, devices] = AREAS.find(([id]) => id === areaId)!;
   return areaAnswer({
     area: { id: areaId, name, floor: null, icon: null },
-    devices: devices.map((id) => areaDevice(id, { name: NAMES[id] })),
+    devices: devices.map((id) =>
+      areaDevice(id, { name: NAMES[id], ...typed[id] }),
+    ),
   });
 };
 
-const home = (always: XrayAlwaysOn = ALWAYS_ON) => {
+const home = (always: XrayAlwaysOn = ALWAYS_ON, typed: Typed = {}) => {
   const fake = homeAssistant();
   fake.state.xray = xrayOverview({
     floors: [],
@@ -206,7 +215,7 @@ const home = (always: XrayAlwaysOn = ALWAYS_ON) => {
   const faked = fake.callWS.getMockImplementation()!;
   fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
     message.type === "spook/xray/area"
-      ? structuredClone(answerOf(String(message.area_id)))
+      ? structuredClone(answerOf(String(message.area_id), typed))
       : faked(message)) as typeof faked);
   return fake;
 };
@@ -758,6 +767,25 @@ describe("a room", () => {
     );
     const lamp = wrapper.find("[data-xray-always-on-device-tile=lamp]");
     expect(lamp.attributes("data-role")).toBe("nothing");
+  });
+
+  it("draws a device by what it senses, the way Rooms does", async () => {
+    // The plug measures power: drawn as a meter, not as any sensor.
+    const { hass } = home(ALWAYS_ON, {
+      plug: { domain: "sensor", device_class: "power" },
+    });
+    const { wrapper } = await mountPanel(hass, ROOM);
+    await vi.dynamicImportSettled();
+    await flushPromises();
+
+    const meter = /d="([^"]+)"/.exec(
+      icons.icons["meter-electric-outline"]!.body,
+    )![1];
+    expect(
+      wrapper
+        .find("[data-xray-always-on-device-tile=plug] svg path")
+        .attributes("d"),
+    ).toBe(meter);
   });
 
   it("lists only its own devices beside it", async () => {

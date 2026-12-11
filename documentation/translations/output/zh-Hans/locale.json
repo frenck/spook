@@ -340,6 +340,11 @@
     "none": "没有同时符合这些条件的主题。至少现在还没有。👻",
     "reset": "显示所有主题"
   },
+  "themeSwatches": {
+    "label": "在仪表盘上试试主题",
+    "picture": "使用 {theme} 的 Home Assistant 仪表盘",
+    "more": "进一步了解 {theme}"
+  },
   "blueprints": {
     "automation": "自动化",
     "script": "脚本",
@@ -357,6 +362,7 @@
     "install": "安装 Spook",
     "readDocs": "阅读文档",
     "takeTour": "开始导览",
+    "seeWhatIDo": "看看我能做什么",
     "star": "在 GitHub 上点星",
     "whatIs": "Spook 是什么？",
     "ready": "准备好迎接{booo}",
@@ -374,36 +380,93 @@
     "free": "免费，MIT 许可",
     "requires": "Home Assistant 2026.11 或更新版本",
     "noYaml": "不用写 YAML",
-    "heroAlt": "Home Assistant 的修复页面，上面列着 Spook 的修复，比如一个被重复列出的仪表盘资源、自动化和脚本中使用的未知设备和区域，以及一个空楼层。",
+    "heroAlt": "Home Assistant 中的 Spook 面板：一个几乎填满的圆环里的幽灵，说它对你的家有 88% 满意。",
     "stats": {
       "installations": "活跃安装",
-      "stars": "GitHub 星标",
-      "repairs": "能发现的问题",
-      "actions": "动作",
-      "triggersConditions": "触发条件和条件",
-      "integrations": "增强的集成"
+      "stars": "GitHub 星标"
     },
+    "madeBy": "由 {frenck} 制作，他也参与 Home Assistant 本身的开发。",
     "estimate": "根据 Home Assistant 自愿参与的分析数据估算：大约四分之一的安装会分享数据，所以那里的数字乘以了四。",
+    "problem": {
+      "headline": "是不是很眼熟？🫣",
+      "title": "家在变。悄悄地。",
+      "lamp": "你换了一盏灯。三个自动化还指向旧的那盏。",
+      "plug": "你去年春天拔掉了一个智能插座。你的仪表盘还在显示它。",
+      "battery": "一块电池已经电量低了好几周。没人告诉你。",
+      "closing": "没有什么崩溃。只是停了。我会找到它们。"
+    },
     "share": {
       "eyebrow": "Home Assistant 工具箱",
       "title": "强大到吓人。你的好兄弟。",
       "installations": "次安装",
       "repairs": "种能发现的问题"
     },
-    "toolbox": {
-      "headline": "工具箱里有什么 🧰",
-      "title": "数百项额外功能。{br}需要什么就拿什么。",
-      "ghosts": "找出幽灵",
-      "ghostsText": "我在你的系统里四处飘荡，在修复页面上报告 {count} 种问题：指向已不存在之物的引用、空区域、未使用的标签。在它们咬你一口之前就找出来。",
-      "unknownEntities": "引用了未知实体",
-      "emptyAreas": "空区域",
-      "unusedLabels": "未使用的标签",
-      "triggers": "触发条件和条件",
-      "triggersText": "用于 Home Assistant 说不出名字的时刻：cron 计划、被关掉的自动化、刚出现的设备、距上次运行的冷却时间。",
-      "integrations": "增强的集成",
-      "integrationsText": "为你已经在用的 {count} 个集成带来新的动作和修复，从自动化、仪表盘到灯光和温控器。",
-      "actions": "{count} 个动作",
-      "actionsText": "让自动化更聪明的小积木：那些你一直想用却从没找到的动作。"
+    "repairs": {
+      "headline": "修复 🔦",
+      "title": "我能找到它。有时还能顺手修好。",
+      "description": "我会在你的自动化、脚本和仪表盘里寻找已经不存在的东西，然后把发现放在你本来就会看的地方：Home Assistant 的修复。{count} 种问题。有些还附带一个修复按钮。",
+      "alt": "Home Assistant 中 Spook 的一条修复，说它在你的自动化里发现了一个幽灵：自动化 Doorbell flash 还在使用一个已经不存在的设备。",
+      "all": "看看我能找到什么",
+      "discoveryTitle": "网络上有新东西？",
+      "discoveryText": "我还会找出需要某个你还没设置的集成的设备，并在设备与服务里把它们显示为已发现。选择添加，我会告诉你哪个集成是为它做的。",
+      "discoveryLink": "发现功能如何工作"
+    },
+    "happiness": {
+      "headline": "幸福度 💛",
+      "title": "你的家怎么样？",
+      "description": "一个从 0 到 100 的数字，加上一个心情与之相配的幽灵。Home Assistant 是最新的吗？有能用的备份吗？电池快没电了吗？数字下降时，我会告诉你原因，以及先修什么。",
+      "alt": "仪表盘上 Spook 的幸福度卡片：幽灵很开心，百分之 88，还有六个视角，其中两个有需要看看的地方。",
+      "more": "这个数字怎么来的",
+      "panel": "Spook 的面板"
+    },
+    "automations": {
+      "headline": "触发条件、条件和动作 ⚡",
+      "title": "教你的自动化一些新本领。",
+      "description": "在你熟悉的自动化编辑器里选择它们，填好，保存。更喜欢写 YAML？也可以。",
+      "snooze": "把一个自动化关掉两小时。之后它会自己重新开启。",
+      "stale": "传感器安静了一小时，就做点什么。",
+      "cooldown": "最多每十分钟运行一次。",
+      "fade": "用半小时慢慢调暗灯光。",
+      "cron": "在每月最后一个星期五运行。",
+      "counts": "{actions} 个动作、{triggers} 个触发条件和 {conditions} 个条件。还为你已经在用的 {integrations} 个集成带来新的动作和修复。",
+      "editor": "在编辑器中",
+      "yaml": "用 YAML",
+      "example": "这个自动化在工作日早上六点半打开厨房灯。",
+      "alt": "Home Assistant 编辑器中的自动化，用了 Spook 的 cron 计划触发条件和冷却条件。"
+    },
+    "helpers": {
+      "headline": "辅助元素 🧩",
+      "title": "小麻烦，交给小辅助元素。",
+      "description": "{count} 个辅助元素，在 Home Assistant 界面里就能设置。把一个反着工作的开关反过来。修正一个读数高了一度的温度计。知道门从什么时候开始关着。记住什么时候该换滤网。",
+      "alt": "校准辅助元素的对话框，已填好，把客厅温度修正 -1.5 度。",
+      "all": "认识这些辅助元素"
+    },
+    "looks": {
+      "headline": "外观 🎨",
+      "title": "好看也很重要。",
+      "description": "为你的仪表盘准备的主题、图标和卡片。它们跟我一起来：不用复制文件，不用 YAML。",
+      "themesTitle": "{count} 个主题。选一个，搞定。",
+      "themesText": "浅色和深色，高对比度，色盲友好，节日主题，还有纯粹图个好玩的。安装我，它们就出现在你个人资料的主题选择里。",
+      "themesAlt": "一个使用 Spook 主题的 Home Assistant 仪表盘，有客厅、厨房和楼上灯具的磁贴。",
+      "themesAll": "查看所有主题",
+      "iconsTitle": "{count} 个图标，专为和你熟悉的图标放在一起而画。",
+      "iconsText": "关着的热泵。降到一半的卷帘。开着门的洗碗机。它们看起来就像你已经在用的图标，也在同一个图标选择器里。",
+      "iconsFind": "找一个图标",
+      "cardsTitle": "为需要你关注的事准备的卡片。",
+      "cardsText": "哪些电池快没电了，哪些设备离线了，哪些集成失败了，还有什么坏了。卡片和徽章可以放在你自己的仪表盘上，也可以是一整个仪表盘，无需任何设置。",
+      "cardsAlt": "Spook 仪表盘：一排徽章，88% 的幸福度卡片，修复，一个失败的集成，一个不可用的设备，三个电量低的电池，以及一个暂停中的自动化。",
+      "cardsAll": "查看卡片和徽章"
+    },
+    "agents": {
+      "headline": "AI 智能体 🤖",
+      "title": "嘿，我家出什么问题了？",
+      "description": "在 Home Assistant 里用 AI 智能体？我把我知道的交给它。它可以问我什么坏了，一盏灯在哪里被用到，以及为什么一个自动化没有运行。",
+      "admins": "仅限管理员，而且永远不会通过语音助手。",
+      "wink": "强大到吓人。依然是你的好兄弟。",
+      "more": "它如何与 AI 智能体配合",
+      "question": "我家出什么问题了？",
+      "answer": "Spook 👻 找到了两件事。Garden hub 集成没有设置成功，一直在重试。还有三个电池电量低：门廊、室外温度和棚屋的传感器。",
+      "sketch": "这是一段对话的示意，不是截图。"
     },
     "steps": {
       "headline": "闹鬼是怎么回事 🕯️",
@@ -416,14 +479,6 @@
       "seeText": "问题会出现在你的修复页面上，新的动作、触发条件和条件也都可以用了。👻",
       "guide": "完整安装指南"
     },
-    "example": {
-      "headline": "和其他东西看起来一样",
-      "title": "不用学新东西。",
-      "description": "Spook 的触发条件、条件和动作，用起来和 Home Assistant 自带的一样：在自动化编辑器里选中，填好，保存。更喜欢写 YAML？也可以。这个自动化在工作日早上六点半打开厨房灯。",
-      "editor": "在编辑器中",
-      "yaml": "用 YAML",
-      "alt": "Home Assistant 编辑器中的自动化，用了 Spook 的 cron 计划触发条件和冷却条件。"
-    },
     "quotes": {
       "headline": "大家怎么说 💬",
       "title": "别光听我说。",
@@ -435,10 +490,10 @@
       "description": "Spook 不受 Home Assistant 项目支持，而且为了做到它做的事，它会打破一些规则。这对你意味着什么，看这里。",
       "all": "所有直白的回答"
     },
-    "own": {
-      "quote": "“文档很烂？文档向来如此，不过谢谢你夸我的辛苦工作 😂”",
-      "caption": "Spook，在{link}里",
-      "link": "他自己的文档"
+    "frenck": {
+      "title": "嗨，我是 Frenck。",
+      "text": "我参与 Home Assistant 的开发。Spook 是我在此之外的个人项目，在 GitHub 上公开开发。",
+      "link": "Spook 是怎么来的"
     },
     "end": {
       "description": "它免费，采用 MIT 许可。Spook 不受 Home Assistant 项目支持，所以需要帮助的话，{link}。",

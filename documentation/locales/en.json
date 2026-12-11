@@ -339,6 +339,11 @@
     "none": "No theme is all of that. Not yet, anyway. 👻",
     "reset": "Show every theme"
   },
+  "themeSwatches": {
+    "label": "Try a theme on the dashboard",
+    "picture": "A Home Assistant dashboard in {theme}",
+    "more": "More about {theme}"
+  },
   "blueprints": {
     "automation": "Automation",
     "script": "Script",
@@ -356,6 +361,7 @@
     "install": "Install Spook",
     "readDocs": "Read the docs",
     "takeTour": "Take the tour",
+    "seeWhatIDo": "See what I do",
     "star": "Star on GitHub",
     "whatIs": "What is Spook?",
     "ready": "Ready for the {booo}",
@@ -373,36 +379,93 @@
     "free": "Free & MIT licensed",
     "requires": "Home Assistant 2026.11 or newer",
     "noYaml": "No YAML needed",
-    "heroAlt": "The repairs dashboard of Home Assistant with a list of repairs from Spook, like a dashboard resource listed more than once, unknown devices and areas used in automations and scripts, and an empty floor.",
+    "heroAlt": "Spook's panel in Home Assistant: the ghost in a ring that is almost full, saying “I am 88 percent happy with your home”.",
     "stats": {
       "installations": "Active installations",
-      "stars": "Stars on GitHub",
-      "repairs": "Problems it detects",
-      "actions": "Actions",
-      "triggersConditions": "Triggers & conditions",
-      "integrations": "Integrations enhanced"
+      "stars": "Stars on GitHub"
     },
+    "madeBy": "Made by {frenck}, who also works on Home Assistant itself.",
     "estimate": "Estimated from Home Assistant's opt-in analytics: about one in four installations shares its data, so the count there is multiplied by four.",
+    "problem": {
+      "headline": "Sound familiar? 🫣",
+      "title": "Homes change. Quietly.",
+      "lamp": "You replaced a lamp. Three automations still point at the old one.",
+      "plug": "You removed a plug last spring. Your dashboard still shows it.",
+      "battery": "A battery has been low for weeks. Nobody told you.",
+      "closing": "Nothing crashes. Things just stop. I find them."
+    },
     "share": {
       "eyebrow": "A toolbox for Home Assistant",
       "title": "Scary powerful. Your homie.",
       "installations": "installations",
       "repairs": "problems it finds"
     },
-    "toolbox": {
-      "headline": "What's in the toolbox 🧰",
-      "title": "Hundreds of extras.{br}Take what you need.",
-      "ghosts": "Finds the ghosts",
-      "ghostsText": "I float around your instance and raise {count} kinds of issues on your repairs dashboard: references to things that are gone, empty areas, unused labels. Found before they bite you.",
-      "unknownEntities": "Unknown referenced entities",
-      "emptyAreas": "Empty areas",
-      "unusedLabels": "Unused labels",
-      "triggers": "Triggers & conditions",
-      "triggersText": "For the moments Home Assistant cannot name: a cron schedule, an automation switched off, a device that just showed up, a cooldown since the last run.",
-      "integrations": "Enhanced integrations",
-      "integrationsText": "New actions and repairs for {count} integrations you already run, from automations and dashboards to lights and thermostats.",
-      "actions": "{count} actions",
-      "actionsText": "Little building blocks that make your automations smarter: the actions you always reached for and never found."
+    "repairs": {
+      "headline": "Repairs 🔦",
+      "title": "I find it. Sometimes I fix it too.",
+      "description": "I look through your automations, scripts and dashboards for things that are gone, and put what I find where you already look: Home Assistant's repairs. {count} kinds of problems. Some come with a button that fixes it.",
+      "alt": "A repair from Spook in Home Assistant: “Spook has found a ghost in your automations”, for the Doorbell flash automation, which still uses a device that no longer exists.",
+      "all": "See what I find",
+      "discoveryTitle": "Something new on your network?",
+      "discoveryText": "I also spot devices that need an integration you have not set up yet, and show them as discovered in Devices & services. Select Add, and I tell you which integration is made for it.",
+      "discoveryLink": "How discovery works"
+    },
+    "happiness": {
+      "headline": "Happiness 💛",
+      "title": "How is your home doing?",
+      "description": "One number from 0 to 100, and a ghost with a mood to match. Is Home Assistant up to date? Is there a backup that works? Are batteries running low? When the number drops, I tell you why, and what to fix first.",
+      "alt": "Spook's happiness card on a dashboard: the ghost, happy, at 88 percent, and six lenses, two of them with something to look at.",
+      "more": "How the number works",
+      "panel": "Spook's panel"
+    },
+    "automations": {
+      "headline": "Triggers, conditions and actions ⚡",
+      "title": "Teach your automations new tricks.",
+      "description": "You pick them in the automation editor you already know, fill them in, and save. Rather write YAML? That works too.",
+      "snooze": "Turn an automation off for two hours. It comes back on by itself.",
+      "stale": "Do something when a sensor has gone quiet for an hour.",
+      "cooldown": "Run at most once every ten minutes.",
+      "fade": "Dim the lights slowly, over half an hour.",
+      "cron": "Run on the last Friday of every month.",
+      "counts": "{actions} actions, {triggers} triggers and {conditions} conditions. And new actions and repairs for {integrations} integrations you already run.",
+      "editor": "In the editor",
+      "yaml": "In YAML",
+      "example": "This one turns the kitchen lights on at half past six, on weekdays.",
+      "alt": "The automation in the Home Assistant editor, using Spook's cron schedule trigger and cooldown condition."
+    },
+    "helpers": {
+      "headline": "Helpers 🧩",
+      "title": "Little helpers for little annoyances.",
+      "description": "{count} helpers, set up in the Home Assistant interface. Flip a switch that works the wrong way round. Correct a thermometer that reads a degree too high. Know since when the door has been shut. Keep track of when the filter needs changing.",
+      "alt": "The calibration helper dialog, filled in to correct the living room temperature by -1.5 degrees.",
+      "all": "Meet the helpers"
+    },
+    "looks": {
+      "headline": "Looks 🎨",
+      "title": "Pretty helps.",
+      "description": "Themes, icons and cards for your dashboards. They come with me: nothing to copy, no YAML.",
+      "themesTitle": "{count} themes. Pick one, done.",
+      "themesText": "Light and dark, high contrast, colour blind, seasonal and plain fun. Install me, and they are in the theme picker of your profile.",
+      "themesAlt": "A Home Assistant dashboard in the Spook theme, with tiles for the lamps in the living room, the kitchen and upstairs.",
+      "themesAll": "See all themes",
+      "iconsTitle": "{count} icons, made to sit next to the ones you know.",
+      "iconsText": "A heat pump that is off. A shutter halfway down. A dishwasher with its door open. They look like the icons you already use, and they are in the same icon picker.",
+      "iconsFind": "Find an icon",
+      "cardsTitle": "Cards for what needs you.",
+      "cardsText": "Which batteries run low, which devices are offline, which integrations failed, and what broke. Cards and badges for your own dashboard, or a whole dashboard of them, with nothing to set up.",
+      "cardsAlt": "The Spook dashboard: a row of badges, the happiness card at 88 percent, repairs, a failed integration, an unavailable device, three low batteries and a held automation.",
+      "cardsAll": "See the cards and badges"
+    },
+    "agents": {
+      "headline": "AI agents 🤖",
+      "title": "Hey, what's wrong with my home?",
+      "description": "Using an AI agent with Home Assistant? I hand it what I know. It can ask me what is broken, where a light is used, and why an automation did not run.",
+      "admins": "For administrators only, and never through a voice assistant.",
+      "wink": "Scary powerful. Still your homie.",
+      "more": "How it works with AI agents",
+      "question": "What's wrong with my home?",
+      "answer": "Spook 👻 found two things. The Garden hub integration did not set up, and keeps retrying. And three batteries are low: the porch, outside temperature and shed sensors.",
+      "sketch": "A sketch of a conversation, not a screenshot."
     },
     "steps": {
       "headline": "How the haunting works 🕯️",
@@ -415,14 +478,6 @@
       "seeText": "Problems show up on your repairs dashboard, and the new actions, triggers and conditions are ready to use. 👻",
       "guide": "The full installation guide"
     },
-    "example": {
-      "headline": "Looks like everything else",
-      "title": "Nothing new to learn.",
-      "description": "Spook's triggers, conditions and actions work like the ones Home Assistant ships: pick them in the automation editor, fill them in, save. Rather write YAML? That works too. This one turns the kitchen lights on at half past six, on weekdays.",
-      "editor": "In the editor",
-      "yaml": "In YAML",
-      "alt": "The automation in the Home Assistant editor, using Spook's cron schedule trigger and cooldown condition."
-    },
     "quotes": {
       "headline": "What people say 💬",
       "title": "Don't take my word for it.",
@@ -434,10 +489,10 @@
       "description": "Spook is not supported by the Home Assistant project, and it bends a few rules to do what it does. Here's what that means for you.",
       "all": "All the straight answers"
     },
-    "own": {
-      "quote": "“The documentation sucks? Documentation always does, but thanks for complimenting my hard work 😂”",
-      "caption": "Spook, in {link}",
-      "link": "his own docs"
+    "frenck": {
+      "title": "Hi, I'm Frenck.",
+      "text": "I work on Home Assistant. Spook is my own project next to that, built in the open on GitHub.",
+      "link": "How Spook came to be"
     },
     "end": {
       "description": "It's free and MIT licensed. Spook is not supported by the Home Assistant project, so for help, {link}.",

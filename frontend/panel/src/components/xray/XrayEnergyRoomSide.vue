@@ -110,12 +110,7 @@ const linkOf = (device: EnergyDevice) => ({
   query: keptQuery(route.query),
 });
 
-const iconOf = (device: EnergyDevice) =>
-  deviceIconOf({
-    kind: device.tile.kind,
-    domain: device.tile.domain,
-    icon: device.tile.icon,
-  });
+const iconOf = (device: EnergyDevice) => deviceIconOf(device.tile);
 
 const openEnergy = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
