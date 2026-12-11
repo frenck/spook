@@ -22,7 +22,7 @@ class SpookService(AbstractSpookAdminService):
     service = "create_area"
     schema = {
         vol.Required("name"): cv.string,
-        vol.Optional("aliases"): [cv.string],
+        vol.Optional("aliases"): vol.All(cv.ensure_list, [cv.string]),
         vol.Optional("icon"): cv.icon,
     }
 

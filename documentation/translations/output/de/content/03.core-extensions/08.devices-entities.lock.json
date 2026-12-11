@@ -50,19 +50,21 @@
     },
     {
       "id": "buttons",
-      "hash": "66d260681a15b5a8",
-      "source": "e51d26a9e7b77c5f",
+      "hash": "ff83e9cb3c80d606",
+      "source": "d2f999aa9df2ac55",
       "glossary": {
         "Configuration": "Konfiguration",
         "action": "Aktion",
+        "automation": "Automation",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
-        "restart": "neu starten"
+        "restart": "neu starten",
+        "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "sensors",

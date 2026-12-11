@@ -50,19 +50,21 @@
     },
     {
       "id": "buttons",
-      "hash": "61f644ba309de5eb",
-      "source": "e51d26a9e7b77c5f",
+      "hash": "938742c761eb399d",
+      "source": "d2f999aa9df2ac55",
       "glossary": {
         "Configuration": "Configurazione",
         "action": "azione",
+        "automation": "automazione",
         "dashboard": "plancia",
         "device": "dispositivo",
         "entity": "entità",
         "entity ID": "ID entità",
-        "restart": "riavviare"
+        "restart": "riavviare",
+        "user": "utente"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "sensors",
