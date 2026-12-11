@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from "@nuxt/ui";
 
-const { sections, currentSection } = useDocsNavigation();
+const { sections, currentSection, tabs } = useDocsNavigation();
 
 const route = useRoute();
 const { t } = useI18n();
@@ -110,10 +110,20 @@ const more = computed(() => [
 </script>
 
 <template>
+  <!-- The header is taller with the tabs of the docs under it. Said on the
+       page itself, so whatever sticks below the header knows: see
+       `main.css`. The header's own row and the top of the menu on a phone
+       stay as tall as they were. -->
+  <Html :class="tabs.length ? 'docs-tabs' : undefined" />
+
   <UHeader
     :to="localTo('/')"
     title="Spook"
-    :ui="{ center: 'flex-1 justify-center' }"
+    :ui="{
+      center: 'flex-1 justify-center',
+      container: 'h-16',
+      header: 'h-16',
+    }"
   >
     <template #title>
       <AppLogo />
@@ -176,6 +186,10 @@ const more = computed(() => [
       />
     </template>
 
+    <template v-if="tabs.length" #bottom>
+      <DocsTabs />
+    </template>
+
     <!-- The menu on a phone: the same items, the Tour opening in place, then
          the pages of the area you are in. Everything at once was sixty pages
          to scroll past. -->
@@ -229,7 +243,7 @@ const more = computed(() => [
         >
           {{ t(`nav.${currentSection.key}`) }}
         </p>
-        <DocsSidebar />
+        <DocsSidebar all-groups />
       </template>
     </template>
   </UHeader>

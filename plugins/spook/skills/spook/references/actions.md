@@ -1327,7 +1327,7 @@ Restarts Home Assistant.
 Data:
 
 - `safe_mode` (optional, boolean): If the restart should be done in safe mode. This will disable all custom integrations and frontend modules.
-- `force` (optional, boolean): Forces the restart. Home Assistant does not shut down cleanly, skips the configuration check, and ignores database migrations that are still running. Only for when a normal restart does not work.
+- `force` (optional, boolean): Forces the restart. Home Assistant does not shut down cleanly, skips the configuration check, and ignores database migrations that are still running. Only for when a normal restart does not work. Cannot be combined with safe mode.
 
 Documentation: https://spook.boo/misc#restart
 

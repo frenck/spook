@@ -5,34 +5,38 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5286b2bf038314ef",
-      "source": "2e829532c94d8599",
+      "hash": "bef6e68d720f3e22",
+      "source": "962d116c02abdd69",
       "glossary": {
         "action": "アクション",
         "helper": "ヘルパー",
+        "icon": "アイコン",
         "trigger": "トリガー"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "64e95f1aead4571e",
-      "source": "d86b1be6ed621356",
+      "hash": "2e03b195a1dbeb48",
+      "source": "01d78a702a89c657",
       "glossary": {
+        "action": "アクション",
         "automation": "オートメーション",
         "automation editor": "オートメーションエディタ",
         "custom integration": "カスタム統合",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
         "integration": "統合",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
-        "tools": "ツール",
+        "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "what-do-i-get-from-spook",

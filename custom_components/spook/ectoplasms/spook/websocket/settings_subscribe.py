@@ -16,7 +16,11 @@ from ....base.settings import (
     TEXT_SETTINGS,
     async_get_settings,
 )
-from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
+from ....base.websocket import (
+    ERR_NOT_LOADED,
+    AbstractSpookWebSocketCommand,
+    async_end_with_spook,
+)
 from ....const import DOMAIN
 from ....energy_dashboard.home_batteries import (
     SIGNAL_HOME_BATTERIES_CHANGED,
@@ -27,34 +31,11 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
-# What ends every subscription of a loaded Spook, by its config entry, the
-# same way the rules subscription does it.
+# What ends every subscription of a loaded Spook, by its config entry. See
+# `async_end_with_spook`.
 DATA_SETTINGS_SUBSCRIPTIONS: HassKey[dict[str, set[CALLBACK_TYPE]]] = HassKey(
     "spook_settings_subscriptions"
 )
-
-
-@callback
-def _async_end_with_spook(
-    hass: HomeAssistant, entry: ConfigEntry, end: CALLBACK_TYPE
-) -> CALLBACK_TYPE:
-    """Call `end` once Spook unloads. Returns what calls that off."""
-    subscriptions = hass.data.setdefault(DATA_SETTINGS_SUBSCRIPTIONS, {})
-
-    if entry.entry_id not in subscriptions:
-        subscriptions[entry.entry_id] = set()
-
-        @callback
-        def _async_spook_went() -> None:
-            """End every subscription of the Spook that went."""
-            for end_one in list(subscriptions.pop(entry.entry_id, ())):
-                end_one()
-
-        entry.async_on_unload(_async_spook_went)
-
-    ending = subscriptions[entry.entry_id]
-    ending.add(end)
-    return lambda: ending.discard(end)
 
 
 @callback
@@ -106,7 +87,9 @@ class _SettingsSubscription:
             async_dispatcher_connect(
                 self._hass, SIGNAL_HOME_BATTERIES_CHANGED, self._async_send
             ),
-            _async_end_with_spook(self._hass, entry, self._async_spook_went),
+            async_end_with_spook(
+                self._hass, DATA_SETTINGS_SUBSCRIPTIONS, entry, self._async_spook_went
+            ),
         ]
         self._connection.subscriptions[self._msg_id] = self.async_stop
         self._connection.send_result(self._msg_id)
