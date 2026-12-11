@@ -6,11 +6,12 @@
  * running. Once Spook proved itself, and only once, a quiet ask for a star.
  */
 import { timeAgo } from "@spook/shared/time";
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import HappinessCheer from "../components/HappinessCheer.vue";
 import HappinessLenses from "../components/HappinessLenses.vue";
 import HappinessNoticed from "../components/HappinessNoticed.vue";
 import PanelCard from "../components/PanelCard.vue";
+import ScoreRing from "../components/ScoreRing.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import StarAsk from "../components/StarAsk.vue";
 import { useSpookHappiness } from "../composables/happiness";
@@ -109,6 +110,19 @@ const face = computed(() => {
   return faceOf(hero.value.happiness.mood);
 });
 
+// When the number moves, the ghost moves with it: a hop when it goes up, a
+// dip when it goes down. Once, not on the first number: that is no change.
+const reaction = ref<"hop" | "dip">();
+watch(
+  () => (hero.value.kind === "number" ? hero.value.number : undefined),
+  (number, before) => {
+    if (number === undefined || before === undefined || number === before) {
+      return;
+    }
+    reaction.value = number > before ? "hop" : "dip";
+  },
+);
+
 const moodName = computed(() => {
   const mood = happiness.value?.mood;
   return mood ? entity(`sensor.happiness_mood.state.${mood}`) : "";
@@ -199,38 +213,57 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
 
     <section
       v-if="loaded && !problem"
-      class="hero relative overflow-hidden rounded-xl border shadow-lg"
+      class="hero relative overflow-hidden rounded-lg shadow-md"
     >
-      <div class="relative flex flex-wrap items-center gap-5 px-6 py-5.5">
-        <SpookGhost :mood="face" :size="64" :light="!dark" class="ghost-glow" />
-        <div class="min-w-55 flex-1" data-happiness>
+      <div
+        class="relative flex flex-wrap items-center gap-x-8 gap-y-5 px-6 py-6 sm:px-8 sm:py-7"
+      >
+        <!-- The ghost is the hero: his face is how it goes, and the ring
+             around him is the number, before a word is read. -->
+        <ScoreRing
+          :score="hero.kind === 'number' ? hero.number : null"
+          :size="160"
+        >
+          <SpookGhost
+            :mood="face"
+            :size="104"
+            :light="!dark"
+            class="ghost-glow"
+            :class="reaction && `ghost-${reaction}`"
+            :data-reaction="reaction"
+            @animationend.self="reaction = undefined"
+          />
+        </ScoreRing>
+        <div class="min-w-60 flex-1" data-happiness>
           <!-- The sentence is the headline: it says the number once. The
                mood is on the ghost's face, and in words next to him. -->
           <template v-if="hero.kind === 'number'">
             <div
               v-if="moodName"
-              class="mb-1 text-sm font-semibold text-primary"
+              class="hero-mood mb-1 font-display text-xl font-bold tracking-tight"
               data-mood-name
             >
               {{ moodName }}
             </div>
             <h2
-              class="mb-1.5 font-display text-2xl leading-tight font-bold tracking-tight text-highlighted"
+              class="mb-2 font-display text-[28px] leading-tight font-bold tracking-tight text-highlighted sm:text-[32px]"
               :data-number="hero.number"
               data-state-title
             >
               {{ t("happiness.hero.number", { number: hero.number }) }}
             </h2>
-            <p class="text-sm/relaxed text-muted">
+            <p class="text-[15px]/relaxed text-muted">
               {{ t(`happiness.hero.mood.${hero.happiness.mood}`) }}
             </p>
-            <p v-if="capped" class="mt-2 text-[13px] text-warning" data-cap>
+            <!-- What holds the number down is worth knowing, not urgent:
+                 no orange for it. -->
+            <p v-if="capped" class="mt-2 text-[13px] text-highlighted" data-cap>
               {{ capped }}
               <a
                 :href="`${HAPPINESS_DOCUMENTATION}#caps`"
                 target="_blank"
                 rel="noreferrer"
-                class="text-primary hover:underline"
+                class="font-semibold underline underline-offset-2"
               >
                 {{ t("happiness.hero.learn_more") }}
               </a>
@@ -238,23 +271,23 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
           </template>
           <template v-else-if="hero.kind === 'no_score'">
             <h2
-              class="mb-1 text-lg font-bold text-highlighted"
+              class="mb-2 font-display text-2xl leading-tight font-bold tracking-tight text-highlighted"
               data-state-title
             >
               {{ t("happiness.hero.no_score.title") }}
             </h2>
-            <p class="text-sm/relaxed text-muted">
+            <p class="text-[15px]/relaxed text-muted">
               {{ t("happiness.hero.no_score.text") }}
             </p>
           </template>
           <template v-else>
             <h2
-              class="mb-1 text-lg font-bold text-highlighted"
+              class="mb-2 font-display text-2xl leading-tight font-bold tracking-tight text-highlighted"
               data-state-title
             >
               {{ t("happiness_card.looking") }}
             </h2>
-            <p class="text-sm/relaxed text-muted">
+            <p class="text-[15px]/relaxed text-muted">
               {{
                 happinessProblem
                   ? t(`happiness.problems.${happinessProblem}`)
@@ -262,13 +295,6 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
               }}
             </p>
           </template>
-          <p
-            v-if="confidence.length"
-            class="mt-2 text-xs text-muted"
-            data-confidence
-          >
-            {{ confidence.join(" · ") }}
-          </p>
           <div
             v-if="progress"
             class="mt-3 flex max-w-90 items-center gap-3"
@@ -284,70 +310,67 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
               {{ t("rule_health.scan.progress", progress) }}
             </span>
           </div>
-        </div>
-        <div
-          class="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-start"
-        >
           <UButton
             v-if="state !== 'clear'"
             to="/repairs/findings"
             :color="state === 'error' ? 'error' : 'neutral'"
             :variant="state === 'error' ? 'solid' : 'outline'"
             icon="i-mdi-wrench-outline"
+            class="mt-4"
           >
             {{ t("overview.show_repairs") }}
           </UButton>
-          <!-- Looking again is a power tool, not what this page is for: a
-               quiet button next to when Spook last looked. -->
+          <!-- How sure the number is, when Spook last looked, and which
+               Spook runs: one quiet line under it all. Looking again is a
+               power tool, not what this page is for. -->
           <div
-            class="flex items-center gap-1 max-sm:flex-row-reverse max-sm:justify-end"
+            class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted"
           >
-            <!-- Each part whole, and the second on a line of its own when a
-                 phone has no room for both. -->
-            <span
-              class="flex flex-wrap justify-end gap-x-1 text-xs text-muted max-sm:justify-start"
-              data-last-look
-            >
-              <template v-if="rulesReady">
-                <span class="whitespace-nowrap">{{ lastLook }}</span>
-                <span v-if="notYet > 0" class="whitespace-nowrap">
-                  ·
-                  {{ t("rule_health.scan.not_looked_yet", { count: notYet }) }}
-                </span>
-              </template>
-              <span v-else-if="rulesProblem">
-                {{ t(`rule_health.scan.problems.${rulesProblem}`) }}
-              </span>
+            <span v-if="confidence.length" data-confidence>
+              {{ confidence.join(" · ") }}
             </span>
-            <UButton
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              icon="i-mdi-refresh"
-              :loading="scanning"
-              loading-icon="i-mdi-loading"
-              :disabled="!rulesReady || !canLook || scanning"
-              :aria-label="
-                scanning
-                  ? t('rule_health.scan.looking')
-                  : t('rule_health.scan.look_again')
-              "
-              :title="
-                scanning
-                  ? t('rule_health.scan.looking')
-                  : t('rule_health.scan.look_again')
-              "
-              data-scan
-              @click="lookAgain"
-            />
+            <span class="flex items-center gap-1">
+              <!-- Each part whole, wrapping as a whole on a phone. -->
+              <span class="flex flex-wrap gap-x-1" data-last-look>
+                <template v-if="rulesReady">
+                  <span class="whitespace-nowrap">{{ lastLook }}</span>
+                  <span v-if="notYet > 0" class="whitespace-nowrap">
+                    ·
+                    {{
+                      t("rule_health.scan.not_looked_yet", { count: notYet })
+                    }}
+                  </span>
+                </template>
+                <span v-else-if="rulesProblem">
+                  {{ t(`rule_health.scan.problems.${rulesProblem}`) }}
+                </span>
+              </span>
+              <UButton
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                icon="i-mdi-refresh"
+                :loading="scanning"
+                loading-icon="i-mdi-loading"
+                :disabled="!rulesReady || !canLook || scanning"
+                :aria-label="
+                  scanning
+                    ? t('rule_health.scan.looking')
+                    : t('rule_health.scan.look_again')
+                "
+                :title="
+                  scanning
+                    ? t('rule_health.scan.looking')
+                    : t('rule_health.scan.look_again')
+                "
+                data-scan
+                @click="lookAgain"
+              />
+            </span>
+            <span v-if="info" class="whitespace-nowrap" data-version>
+              {{ t("overview.version", { version: info.version }) }}
+            </span>
           </div>
-          <span
-            v-if="info"
-            class="text-xs whitespace-nowrap text-muted"
-            data-version
-          >
-            {{ t("overview.version", { version: info.version }) }}
-          </span>
         </div>
       </div>
     </section>
