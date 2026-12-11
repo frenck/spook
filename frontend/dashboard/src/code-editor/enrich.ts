@@ -22,7 +22,8 @@
  * script, the fields of `trigger`, `this`, `repeat` and `wait`, and the
  * variables in scope, read from the draft: see `variables.ts`. And the
  * name of an entity or an area, quietly after its ID: see `inlay-hints.ts`.
- * And a small preview before an icon or a colour: see `previews.ts`.
+ * And a small preview before an icon or a colour, with Home Assistant's
+ * colour picker behind a swatch: see `previews.ts` and `color-picker.ts`.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -290,6 +291,9 @@ function enrichEditor(editor: CodeEditorElement): void {
     }),
     installPreviews(editor, view, codemirror, {
       on: () => switchedOn === true,
+      hass: getHass,
+      strings: () => loadStrings(getHass() ?? hass),
+      stringKey,
     }),
   ].filter((refresh) => refresh !== undefined);
   decorationRefreshers.set(view, refreshers);

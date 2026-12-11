@@ -36,6 +36,7 @@ const CORE_REF = process.env.HOME_ASSISTANT_CORE_REF || "dev";
 
 const CODEMIRROR_PACKAGES = [
   "@codemirror/autocomplete",
+  "@codemirror/commands",
   "@codemirror/lang-jinja",
   "@codemirror/lang-yaml",
   "@codemirror/language",
@@ -138,6 +139,12 @@ const ICONSETS = "src/data/iconsets.ts";
 const CUSTOM_ICONS = "src/data/custom_icons.ts";
 const CUSTOM_ICONSETS = "src/data/custom_iconsets.ts";
 const COMPUTE_COLOR = "src/common/color/compute-color.ts";
+const FIRE_EVENT = "src/common/dom/fire_event.ts";
+const HA_SELECTOR = "src/components/ha-selector/ha-selector.ts";
+const SELECTOR_UI_COLOR = "src/components/ha-selector/ha-selector-ui-color.ts";
+const SELECTOR_COLOR_RGB =
+  "src/components/ha-selector/ha-selector-color-rgb.ts";
+const COLOR_PICKER = "src/components/ha-color-picker.ts";
 const CORE_COLOR_UTIL = "util/color.py";
 
 /** The strings of a `new Set([...])` or `[...]` after `const <name>` of previews.ts. */
@@ -884,6 +891,65 @@ const CHECKS: Check[] = [
   },
 
   {
+    what: "A pick of the colour picker, followed by a select, is an undo step of its own",
+    why: "Spook writes a pick with one change, then sets the selection again: typing right after it joins the pick in one undo step otherwise, and one undo takes both. The editor's CodeMirror hands no `isolateHistory` over to Spook.",
+    async check() {
+      const { EditorState, Transaction } = await pkg("@codemirror/state");
+      const { history, undo } = await pkg("@codemirror/commands");
+      const time = Date.now();
+
+      const undoneTo = (selectAfterPick: boolean, typeAfter: boolean) => {
+        let state = EditorState.create({
+          doc: "color: amber",
+          extensions: [history()],
+        });
+        // All of it at once: well within the time typing joins a step.
+        const apply = (spec: object) => {
+          state = state.update({
+            ...spec,
+            annotations: Transaction.time.of(time),
+          }).state;
+        };
+        apply({
+          changes: { from: 7, to: 12, insert: "teal" },
+          userEvent: "input.complete",
+        });
+        if (selectAfterPick) {
+          apply({ selection: state.selection, userEvent: "select" });
+        }
+        if (typeAfter) {
+          apply({
+            changes: { from: 11, insert: "x" },
+            selection: { anchor: 12 },
+            userEvent: "input.type",
+          });
+        }
+        undo({
+          state,
+          dispatch: (transaction: any) => {
+            state = transaction.state;
+          },
+        });
+        return state.doc.toString();
+      };
+
+      expect(
+        undoneTo(true, true) === "color: teal",
+        "an undo of typing right after a pick takes the pick along",
+      );
+      expect(
+        undoneTo(true, false) === "color: amber",
+        "one undo no longer takes a pick back",
+      );
+      // Without the select, the typing joins the pick: what the select is for.
+      expect(
+        undoneTo(false, true) === "color: amber",
+        "typing right after a pick no longer joins it: the select after a pick may go",
+      );
+    },
+  },
+
+  {
     what: "The editor shows the `info` of a completion when it is a function",
     why: "Spook's completions explain an action or a field in the info of the completion, made when it is shown.",
     async check() {
@@ -1550,6 +1616,182 @@ const CHECKS: Check[] = [
         /"navyblue": RGBColor\(0, 0, 128\)/.test(source) &&
           /"homeassistant": RGBColor\(24, 188, 242\)/.test(source),
         "core's own `navyblue` or `homeassistant` changed colour",
+      );
+    },
+  },
+  // The colour picker behind a swatch: color-picker.ts.
+  {
+    what: "`ha-selector` loads the picker of a `ui_color` and a `color_rgb` selector, and draws it with `hass`, `selector`, `value` and `required`",
+    why: "Spook cannot load Home Assistant's chunks. Before Home Assistant loaded a colour picker, Spook's popover holds an `ha-selector` of these two, which loads it.",
+    async check() {
+      const source = await frontendFile(HA_SELECTOR);
+      expect(
+        source.includes('@customElement("ha-selector")'),
+        'no @customElement("ha-selector")',
+      );
+      expect(
+        source.includes('ui_color: () => import("./ha-selector-ui-color"),') &&
+          source.includes(
+            'color_rgb: () => import("./ha-selector-color-rgb"),',
+          ),
+        "`ha-selector` no longer loads `ui_color` or `color_rgb`",
+      );
+      expect(
+        /LOAD_ELEMENTS\[this\._type\]\?\.\(\);/.test(source) &&
+          /dynamicElement\(`ha-selector-\$\{this\._type\}`/.test(source),
+        "`ha-selector` no longer loads and draws the element of its selector type",
+      );
+      for (const declaration of [
+        /public hass!: HomeAssistant;/,
+        /public selector!: Selector;/,
+        /@property\(\) public value\?: any;/,
+        /@property\(\{ type: Boolean \}\) public required = true;/,
+      ]) {
+        expect(
+          declaration.test(source),
+          `\`ha-selector\` lost ${declaration.source}`,
+        );
+      }
+    },
+  },
+  {
+    what: "`ha-selector-ui_color` is `ha-color-picker`, and sends its pick on as `value-changed`",
+    why: "The theme list of Spook's popover, before Home Assistant loaded `ha-color-picker` itself.",
+    async check() {
+      const source = await frontendFile(SELECTOR_UI_COLOR);
+      expect(
+        source.includes('@customElement("ha-selector-ui_color")') &&
+          source.includes('import "../ha-color-picker";') &&
+          /<ha-color-picker[\s\S]*?\.value=\$\{this\.value\}/.test(source),
+        "`ha-selector-ui_color` no longer draws `ha-color-picker` with its value",
+      );
+      expect(
+        /fireEvent\(this, "value-changed", \{ value: ev\.detail\.value \}\);/.test(
+          source,
+        ),
+        "`ha-selector-ui_color` no longer sends the pick on",
+      );
+    },
+  },
+  {
+    what: "`ha-color-picker` takes `value`, lists the colours of the theme, and sends `value-changed` with the name picked",
+    why: "Spook's popover shows it for a colour of the theme, and writes the name picked back, when it is one of the theme.",
+    async check() {
+      const source = await frontendFile(COLOR_PICKER);
+      expect(
+        source.includes('@customElement("ha-color-picker")'),
+        'no @customElement("ha-color-picker")',
+      );
+      expect(
+        /@property\(\) public value\?: string;/.test(source),
+        "`ha-color-picker` has no `value` of text",
+      );
+      expect(
+        /@property\(\{ type: Boolean \}\) public required = false;/.test(
+          source,
+        ) && /\.required=\$\{this\.required\}/.test(source),
+        "`ha-color-picker` no longer takes `required`, which hides the button that clears it",
+      );
+      expect(
+        /import \{[^}]*\bTHEME_COLORS\b[^}]*\} from "\.\.\/common\/color\/compute-color";/.test(
+          source,
+        ) && /Array\.from\(THEME_COLORS\)/.test(source),
+        "`ha-color-picker` no longer lists the theme colours a dashboard draws",
+      );
+      expect(
+        /fireEvent\(this, "value-changed", \{ value: this\.value \}\);/.test(
+          source,
+        ),
+        "`ha-color-picker` no longer sends its value",
+      );
+    },
+  },
+  {
+    what: "`ha-selector-color_rgb` takes and sends red, green and blue",
+    why: "The colour picker of Spook's popover for a `#hex` or an `rgb_color`. Spook hands it the colour written, and writes back what it sends.",
+    async check() {
+      const source = await frontendFile(SELECTOR_COLOR_RGB);
+      expect(
+        source.includes('@customElement("ha-selector-color_rgb")'),
+        'no @customElement("ha-selector-color_rgb")',
+      );
+      expect(
+        /\.value=\$\{this\.value \? rgb2hex\(this\.value as any\) : ""\}/.test(
+          source,
+        ),
+        "`ha-selector-color_rgb` no longer takes red, green and blue",
+      );
+      expect(
+        /fireEvent\(this, "value-changed", \{\s*value: hex2rgb\(value\),\s*\}\);/.test(
+          source,
+        ),
+        "`ha-selector-color_rgb` no longer sends red, green and blue",
+      );
+    },
+  },
+  {
+    what: "`fireEvent` sends an event that bubbles out of shadow roots, with its `detail`",
+    why: "Spook hears a pick on the picker element itself, and stops it at its popover: `ha-yaml-editor` around the editor would take a `value-changed` for new text.",
+    async check() {
+      const source = await frontendFile(FIRE_EVENT);
+      expect(
+        /bubbles: options\.bubbles === undefined \? true : options\.bubbles,/.test(
+          source,
+        ) &&
+          /composed: options\.composed === undefined \? true : options\.composed,/.test(
+            source,
+          ) &&
+          /\(event as any\)\.detail = detail;/.test(source),
+        "`fireEvent` no longer bubbles out of shadow roots with its detail",
+      );
+    },
+  },
+  {
+    what: "The editor's view lives in its render root, finds a widget's place by `posAtDOM` and a place on screen by `coordsAtPos`, leaves an event on a widget that ignores it alone, keeps a widget's element through `updateDOM`, and measures on request",
+    why: "Spook's popover goes next to the view, inside the page, so Home Assistant's pickers find its translations. A swatch that is a button says it ignores events, and opens the picker at the place of its colour, found again from the swatch. A swatch drawn anew keeps its element, and its focus. The popover goes along with its colour once the editor measured an edit.",
+    async check() {
+      const editor = await frontendFile(EDITOR);
+      expect(
+        /parent: this\.renderRoot,/.test(editor),
+        "the view is no longer drawn into the editor's render root",
+      );
+
+      const { EditorView } = await pkg("@codemirror/view");
+      expect(
+        typeof EditorView.prototype.posAtDOM === "function" &&
+          typeof EditorView.prototype.coordsAtPos === "function",
+        "no posAtDOM or coordsAtPos on EditorView",
+      );
+      const { ChangeSet } = await pkg("@codemirror/state");
+      const before = ChangeSet.of([{ from: 0, insert: "ab" }], 5);
+      expect(
+        before.mapPos(3, 1) === 5 && before.mapPos(3, -1) === 5,
+        "ChangeSet.mapPos no longer moves a place along with an insert",
+      );
+      // Typed right at the colour: its start stays, its end stays, so a
+      // colour that grew is not taken for the one picked.
+      const at = ChangeSet.of([{ from: 3, insert: "ab" }], 5);
+      expect(
+        at.mapPos(3, -1) === 3 && at.mapPos(3, 1) === 5,
+        "ChangeSet.mapPos no longer keeps a place before or after an insert at it by its association",
+      );
+
+      const source = (await loadOnce()).viewSource;
+      expect(
+        /tile\.isWidget\(\) && !tile\.isHidden && tile\.widget\.ignoreEvent\(event\)\)\)\s*return false;/.test(
+          source,
+        ),
+        "an event on a widget that ignores it is no longer left alone",
+      );
+      expect(
+        /tile\.widget\.constructor == widget\.constructor && widget\.updateDOM\(tile\.dom, this\.view, tile\.widget\)/.test(
+          source,
+        ),
+        "a widget of the same class no longer updates the element of the one before with `updateDOM`",
+      );
+      expect(
+        typeof EditorView.prototype.requestMeasure === "function",
+        "no requestMeasure on EditorView",
       );
     },
   },

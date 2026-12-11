@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  colorText,
   findPreviews,
+  hexLike,
   iconWidget,
   installPreviews,
   knownIconSets,
   MAX_PREVIEWS,
   type Preview,
+  rgbOf,
   swatchWidget,
 } from "../src/code-editor/previews";
 
@@ -29,6 +32,42 @@ vi.mock("../src/code-editor/decorations", () => ({
     set: (decorations: unknown[]) => drawn.push(decorations),
   }),
 }));
+
+// Which of Home Assistant's pickers are on the page, and the pickers the
+// swatches opened: what `color-picker.ts` would show.
+const pickers = { theme: false, rgb: false };
+const opened: {
+  options: any;
+  closed: boolean;
+  close: () => void;
+  closedBy: () => boolean;
+  place: ReturnType<typeof vi.fn>;
+}[] = [];
+vi.mock("../src/code-editor/color-picker", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../src/code-editor/color-picker")>();
+  return {
+    ...original,
+    pickerAvailable: (kind: "theme" | "rgb") => pickers[kind],
+    whenPickersDefined: () => {},
+    openColorPicker: (options: any) => {
+      const handle = {
+        options,
+        closed: false,
+        close() {
+          if (!handle.closed) {
+            handle.closed = true;
+            options.closed();
+          }
+        },
+        closedBy: () => false,
+        place: vi.fn(),
+      };
+      opened.push(handle);
+      return handle;
+    },
+  };
+});
 
 // How many values the previews read of the walk: past the cap, none.
 const walked = { count: 0 };
@@ -207,6 +246,12 @@ describe("findPreviews for `rgb_color`", () => {
       color: "rgb(255, 152, 0)",
       from: text.indexOf("["),
       to: text.indexOf("]") + 1,
+      writing: "rgb",
+      numbers: [
+        { from: text.indexOf("255"), to: text.indexOf("255") + 3 },
+        { from: text.indexOf("152"), to: text.indexOf("152") + 3 },
+        { from: text.indexOf("0]"), to: text.indexOf("0]") + 1 },
+      ],
     });
   });
 
@@ -361,6 +406,9 @@ describe("installPreviews", () => {
       {},
       {
         on: () => switchedOn.on,
+        hass: () => undefined,
+        strings: () => new Promise(() => {}),
+        stringKey: (key) => key,
       },
     )!;
     const type = (next: string) => {
@@ -510,5 +558,531 @@ describe("the widgets", () => {
     expect(element.style.backgroundColor).toBe("rgb(255, 152, 0)");
     expect(element.getAttribute("aria-hidden")).toBe("true");
     expect(swatch.ignoreEvent()).toBe(false);
+    expect(element.getAttribute("role")).toBeNull();
+  });
+
+  it("makes a swatch with a picker a button, and opens it on a select", () => {
+    const open = vi.fn();
+    const swatch = swatchWidget(kit, "#fff", 1, 5, {
+      label: "Pick a color",
+      open,
+    }) as any;
+    const element = place(swatch);
+    expect(swatch.ignoreEvent()).toBe(true);
+    expect(element.getAttribute("role")).toBe("button");
+    expect(element.getAttribute("aria-label")).toBe("Pick a color");
+    expect(element.title).toBe("Pick a color");
+    expect(element.getAttribute("aria-hidden")).toBeNull();
+
+    // A press does not move the cursor of the editor.
+    const press = new MouseEvent("mousedown", { cancelable: true });
+    element.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+    expect(open).not.toHaveBeenCalled();
+
+    element.click();
+    expect(open).toHaveBeenCalledWith(element, false);
+
+    // From the keyboard: a stop of Tab, opened by Enter or Space.
+    expect(element.tabIndex).toBe(0);
+    open.mockClear();
+    for (const key of ["Enter", " ", "a", "ArrowRight"]) {
+      const keydown = new KeyboardEvent("keydown", { key, cancelable: true });
+      element.dispatchEvent(keydown);
+      expect(keydown.defaultPrevented).toBe(key === "Enter" || key === " ");
+    }
+    expect(open.mock.calls).toEqual([
+      [element, true],
+      [element, true],
+    ]);
+
+    // A swatch that turned into a button is drawn anew.
+    expect(swatch.eq(swatchWidget(kit, "#fff", 1, 5))).toBe(false);
+  });
+
+  it("keeps the element of a swatch button for another colour, and its focus", () => {
+    const first = vi.fn();
+    const element = place(
+      swatchWidget(kit, "#fff", 1, 5, { label: "Pick a color", open: first }),
+    );
+    element.focus();
+
+    // Picked: the colour changed, and the drawing after it hands over new
+    // buttons.
+    const then = vi.fn();
+    const picked = swatchWidget(kit, "rgb(0, 128, 128)", 1, 5, {
+      label: "Kies een kleur",
+      open: then,
+    }) as any;
+    expect(picked.updateDOM(element)).toBe(true);
+    expect(element.style.backgroundColor).toBe("rgb(0, 128, 128)");
+    expect(element.getAttribute("aria-label")).toBe("Kies een kleur");
+    expect(element.title).toBe("Kies een kleur");
+    expect(document.activeElement).toBe(element);
+
+    element.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    element.click();
+    expect(first).not.toHaveBeenCalled();
+    expect(then.mock.calls).toEqual([
+      [element, true],
+      [element, false],
+    ]);
+  });
+
+  it("draws a swatch anew when it turns into a button, or back", () => {
+    const plain = place(swatchWidget(kit, "#fff", 1, 5));
+    const button = place(
+      swatchWidget(kit, "#fff", 1, 5, { label: "Pick a color", open: vi.fn() }),
+    );
+    expect(
+      (
+        swatchWidget(kit, "#000", 1, 5, {
+          label: "Pick a color",
+          open: vi.fn(),
+        }) as any
+      ).updateDOM(plain),
+    ).toBe(false);
+    expect((swatchWidget(kit, "#000", 1, 5) as any).updateDOM(button)).toBe(
+      false,
+    );
+    expect((swatchWidget(kit, "#000", 1, 5) as any).updateDOM(plain)).toBe(
+      true,
+    );
+    expect(plain.style.backgroundColor).toBe("#000");
+  });
+});
+
+describe("how a colour is written", () => {
+  const colorOf = (text: string) =>
+    findPreviews(text, SETS).find(
+      (preview): preview is Extract<Preview, { kind: "color" }> =>
+        preview.kind === "color",
+    )!;
+
+  it("is a button for a colour of the theme, a quoted hex and rgb_color", () => {
+    const writings = (text: string) =>
+      findPreviews(text, SETS).map((preview) =>
+        preview.kind === "color" ? preview.writing : "icon",
+      );
+    expect(writings("color: amber")).toEqual(["theme"]);
+    expect(writings("color: '#7e57c2'")).toEqual(["hex"]);
+    expect(writings('icon_color: "#ABC"')).toEqual(["hex"]);
+    expect(writings("rgb_color: [1, 2, 3]")).toEqual(["rgb"]);
+    expect(writings("rgb_color:\n  - 1\n  - 2\n  - 3")).toEqual(["rgb"]);
+  });
+
+  it("is no button for a name of CSS or of a light: no guessing a name", () => {
+    const writings = (text: string) =>
+      findPreviews(text, SETS).map((preview) =>
+        preview.kind === "color" ? preview.writing : "icon",
+      );
+    expect(writings("color: rebeccapurple")).toEqual([undefined]);
+    expect(writings("color: Red")).toEqual([undefined]);
+    expect(writings("color_name: red")).toEqual([undefined]);
+    // A name of core's own that shows as a hex: a hex written in its place
+    // would be a comment to YAML.
+    expect(writings("color_name: homeassistant")).toEqual([undefined]);
+  });
+
+  it("writes a colour of the theme by its name, and nothing else", () => {
+    const text = "color: amber";
+    const preview = colorOf(text);
+    expect(colorText(text, preview, { name: "deep-purple" })).toBe(
+      "deep-purple",
+    );
+    // What a person typed in the picker as a colour of its own.
+    expect(colorText(text, preview, { name: "#ff0000" })).toBeUndefined();
+    expect(colorText(text, preview, { name: "rebeccapurple" })).toBeUndefined();
+    expect(colorText(text, preview, { rgb: [1, 2, 3] })).toBeUndefined();
+  });
+
+  it("writes hex in the case and the length it was written in", () => {
+    expect(hexLike("#7e57c2", [255, 0, 170])).toBe("#ff00aa");
+    expect(hexLike("#7E57C2", [255, 0, 170])).toBe("#FF00AA");
+    expect(hexLike("#123456", [255, 0, 170])).toBe("#ff00aa");
+    expect(hexLike("#7E57c2", [255, 0, 170])).toBe("#ff00aa");
+    expect(hexLike("#abc", [0x11, 0x22, 0xff])).toBe("#12f");
+    expect(hexLike("#ABC", [0x11, 0x22, 0xff])).toBe("#12F");
+    expect(hexLike("#abc", [0x12, 0x22, 0xff])).toBe("#1222ff");
+    expect(hexLike("#aabbcc", [0x11, 0x22, 0xff])).toBe("#1122ff");
+  });
+
+  it("writes hex inside its quotes, which stay as they are", () => {
+    const text = 'color: "#ABC"';
+    const preview = colorOf(text);
+    expect(text.slice(preview.from, preview.to)).toBe("#ABC");
+    expect(colorText(text, preview, { rgb: [0, 0, 0] })).toBe("#000");
+    expect(colorText(text, preview, { name: "red" })).toBeUndefined();
+    expect(colorText(text, preview, { rgb: [256, 0, 0] })).toBeUndefined();
+    expect(colorText(text, preview, { rgb: [1.5, 0, 0] })).toBeUndefined();
+  });
+
+  it("writes a list on one line with the spaces it had", () => {
+    const text = "rgb_color: [ 255,152 , 0 ]";
+    const preview = colorOf(text);
+    expect(rgbOf(text, preview)).toEqual([255, 152, 0]);
+    expect(colorText(text, preview, { rgb: [1, 22, 133] })).toBe(
+      "[ 1,22 , 133 ]",
+    );
+  });
+
+  it("writes a list of three with its lines and indent", () => {
+    const text = "data:\n  rgb_color:\n    - 255\n    - 152\n    - 0\n  x: 1";
+    const preview = colorOf(text);
+    expect(text.slice(preview.from, preview.to)).toBe(
+      "255\n    - 152\n    - 0",
+    );
+    expect(colorText(text, preview, { rgb: [7, 8, 9] })).toBe(
+      "7\n    - 8\n    - 9",
+    );
+  });
+
+  it("reads the colour of a hex for the picker, short or long", () => {
+    expect(rgbOf("color: '#7e57c2'", colorOf("color: '#7e57c2'"))).toEqual([
+      0x7e, 0x57, 0xc2,
+    ]);
+    expect(rgbOf("color: '#F0a'", colorOf("color: '#F0a'"))).toEqual([
+      255, 0, 170,
+    ]);
+  });
+});
+
+describe("the colour picker of a swatch", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    drawn.length = 0;
+    opened.length = 0;
+    pickers.theme = true;
+    pickers.rgb = true;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    pickers.theme = false;
+    pickers.rgb = false;
+  });
+
+  const TEXT = [
+    "type: tile",
+    "color: amber",
+    "icon_color: '#7e57c2'",
+    "badge:",
+    "  color: rebeccapurple",
+    "color_name: red",
+    "flow:",
+    "  rgb_color: [255, 152, 0]",
+    "block:",
+    "  rgb_color:",
+    "    - 0",
+    "    - 128",
+    "    - 255",
+  ].join("\n");
+
+  const install = async (
+    text: string,
+    {
+      strings = (() =>
+        Promise.resolve(() => "Pick a color")) as () => Promise<unknown>,
+    } = {},
+  ) => {
+    let listener: ((update: unknown) => void) | undefined;
+    const writes: any[] = [];
+    const editor = { mode: "yaml" } as any;
+    const switchedOn = { on: true };
+    const view = {
+      dom: { isConnected: true, parentNode: document.body },
+      state: {
+        doc: { toString: () => text },
+        selection: "the selection",
+      },
+      dispatch: (transaction: any) => {
+        if (transaction.effects) {
+          listener = transaction.effects;
+        } else {
+          writes.push(transaction);
+        }
+      },
+      // The swatches here are found by their place.
+      posAtDOM: (element: any) => element.at,
+      coordsAtPos: () => ({ top: 0, bottom: 10, left: 0 }),
+      // Measured right away: there is no layout here to wait for.
+      requestMeasure: ({ read }: { read: () => void }) => read(),
+    };
+    const refresh = installPreviews(
+      editor,
+      view,
+      {},
+      {
+        on: () => switchedOn.on,
+        hass: () => undefined,
+        strings: strings as any,
+        stringKey: (key) => key,
+      },
+    )!;
+    // The strings come in, and the swatches turn into buttons.
+    await Promise.resolve();
+    await Promise.resolve();
+    vi.advanceTimersByTime(300);
+
+    const swatches = () =>
+      (drawn[drawn.length - 1] as any[]).filter(
+        (widget) => widget.color !== undefined,
+      );
+    const open = (at: number) => {
+      const swatch = swatches().find((widget) => widget.at === at);
+      swatch.button.open({ at }, false);
+      return opened[opened.length - 1];
+    };
+    const type = (next: string, changes?: unknown) => {
+      text = next;
+      listener?.({
+        docChanged: true,
+        changes,
+        state: {
+          doc: {
+            sliceString: (from: number, to: number) => next.slice(from, to),
+          },
+        },
+      });
+    };
+    const resize = () => listener?.({ geometryChanged: true });
+    return {
+      swatches,
+      open,
+      type,
+      resize,
+      writes,
+      editor,
+      switchedOn,
+      refresh,
+      text: () => text,
+    };
+  };
+
+  it("makes buttons only of the swatches a picker can write back", async () => {
+    const { swatches } = await install(TEXT);
+    expect(
+      swatches().map((widget) => [
+        TEXT.slice(widget.from, widget.to),
+        widget.button?.label,
+      ]),
+    ).toEqual([
+      ["amber", "Pick a color"],
+      ["#7e57c2", "Pick a color"],
+      ["rebeccapurple", undefined],
+      ["red", undefined],
+      ["[255, 152, 0]", "Pick a color"],
+      ["0\n    - 128\n    - 255", "Pick a color"],
+    ]);
+  });
+
+  it("makes no button without a picker of Home Assistant's on the page", async () => {
+    pickers.theme = false;
+    pickers.rgb = false;
+    const { swatches, refresh } = await install(TEXT);
+    expect(swatches().filter((widget) => widget.button)).toEqual([]);
+
+    // The theme list comes along: the swatches it picks turn into buttons.
+    pickers.theme = true;
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(
+      swatches()
+        .filter((widget) => widget.button)
+        .map((widget) => TEXT.slice(widget.from, widget.to)),
+    ).toEqual(["amber"]);
+  });
+
+  it("makes no button before Spook's strings are in", async () => {
+    const { swatches } = await install(TEXT, {
+      strings: () => new Promise(() => {}),
+    });
+    expect(swatches().filter((widget) => widget.button)).toEqual([]);
+  });
+
+  it("asks for Spook's strings again a while after they failed", async () => {
+    let fail = true;
+    const asked = vi.fn(() =>
+      fail
+        ? Promise.reject(new Error("not yet"))
+        : Promise.resolve(() => "Pick a color"),
+    );
+    const { swatches, refresh } = await install(TEXT, { strings: asked });
+    expect(swatches().filter((widget) => widget.button)).toEqual([]);
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    // Not on every refresh right after.
+    refresh();
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    fail = false;
+    vi.advanceTimersByTime(10_000);
+    refresh();
+    expect(asked).toHaveBeenCalledTimes(2);
+    await Promise.resolve();
+    await Promise.resolve();
+    vi.advanceTimersByTime(300);
+    expect(swatches().filter((widget) => widget.button)).toHaveLength(4);
+  });
+
+  it("writes a pick of the theme in place, as its own undo step", async () => {
+    const { open, writes } = await install(TEXT);
+    const at = TEXT.indexOf("amber");
+    const picker = open(at);
+    expect(picker.options.kind).toBe("theme");
+    expect(picker.options.value).toBe("amber");
+
+    picker.options.picked({ name: "teal" });
+    expect(writes).toEqual([
+      {
+        changes: { from: at, to: at + 5, insert: "teal" },
+        userEvent: "input.complete",
+      },
+      // Typing right after it starts an undo step of its own.
+      { selection: "the selection", userEvent: "select" },
+    ]);
+  });
+
+  it("opens the RGB picker on hex and rgb_color, and writes them back as written", async () => {
+    const { open, writes } = await install(TEXT);
+
+    const hexAt = TEXT.indexOf("#7e57c2");
+    const hex = open(hexAt - 1);
+    expect(hex.options.kind).toBe("rgb");
+    expect(hex.options.value).toEqual([0x7e, 0x57, 0xc2]);
+    hex.options.picked({ rgb: [255, 0, 170] });
+
+    const blockAt = TEXT.indexOf("0\n    - 128");
+    const block = open(blockAt);
+    expect(block.options.value).toEqual([0, 128, 255]);
+    block.options.picked({ rgb: [1, 2, 3] });
+
+    expect(writes.flatMap(({ changes }) => changes ?? [])).toEqual([
+      { from: hexAt, to: hexAt + 7, insert: "#ff00aa" },
+      {
+        from: blockAt,
+        to: TEXT.length,
+        insert: "1\n    - 2\n    - 3",
+      },
+    ]);
+  });
+
+  it("writes nothing when the colour changed since the picker opened", async () => {
+    const { open, type, writes } = await install(TEXT);
+    const at = TEXT.indexOf("amber");
+    const picker = open(at);
+
+    type(TEXT.replace("amber", "amberx"), { mapPos: (pos: number) => pos });
+    picker.options.picked({ name: "teal" });
+    expect(writes).toEqual([]);
+  });
+
+  it("writes nothing when another colour took its place", async () => {
+    const { open, type, writes } = await install(TEXT);
+    const picker = open(TEXT.indexOf("amber"));
+
+    // A colour of the theme too, in the very same place.
+    type(TEXT.replace("amber", "white"), { mapPos: (pos: number) => pos });
+    picker.options.picked({ name: "teal" });
+    expect(writes).toEqual([]);
+  });
+
+  it("writes nothing when the colour grew into another", async () => {
+    const text = TEXT.replace("amber", "blue");
+    const { open, type, writes } = await install(text);
+    const picker = open(text.indexOf("blue"));
+
+    // `blue` is still there, but as the start of `blue-grey`.
+    type(text.replace("blue", "blue-grey"), { mapPos: (pos: number) => pos });
+    picker.options.picked({ name: "teal" });
+    expect(writes).toEqual([]);
+  });
+
+  it("writes nothing when the quotes around a hex went", async () => {
+    const { open, type, writes } = await install(TEXT);
+    const at = TEXT.indexOf("#7e57c2");
+    const picker = open(at - 1);
+
+    // The same text at the same place, but now YAML reads a comment.
+    type(TEXT.replace("'#7e57c2'", " #7e57c2"), {
+      mapPos: (pos: number) => pos,
+    });
+    picker.options.picked({ rgb: [0, 0, 0] });
+    expect(writes).toEqual([]);
+  });
+
+  it("follows the colour when text before it changed", async () => {
+    const { open, type, writes } = await install(TEXT);
+    const at = TEXT.indexOf("amber");
+    const picker = open(at);
+
+    type(`# a comment\n${TEXT}`, { mapPos: (pos: number) => pos + 12 });
+    picker.options.picked({ name: "teal" });
+    expect(writes.flatMap(({ changes }) => changes ?? [])).toEqual([
+      { from: at + 12, to: at + 17, insert: "teal" },
+    ]);
+  });
+
+  it("goes along with its colour when a line above it came, or the editor changed size", async () => {
+    const { open, type, resize } = await install(TEXT);
+    const picker = open(TEXT.indexOf("amber"));
+
+    type(`\n${TEXT}`, { mapPos: (pos: number) => pos + 1 });
+    expect(picker.place).toHaveBeenCalledTimes(1);
+    expect(picker.closed).toBe(false);
+
+    resize();
+    expect(picker.place).toHaveBeenCalledTimes(2);
+  });
+
+  it("closes the picker when its colour was edited or is gone", async () => {
+    const { open, type } = await install(TEXT);
+    const picker = open(TEXT.indexOf("amber"));
+
+    type(TEXT.replace("amber", "white"), { mapPos: (pos: number) => pos });
+    expect(picker.closed).toBe(true);
+  });
+
+  it("keeps the picker open for an edit that leaves its colour be", async () => {
+    const { open, type } = await install(TEXT);
+    const picker = open(TEXT.indexOf("amber"));
+
+    type(TEXT.replace("type: tile", "type: tiles"), {
+      mapPos: (pos: number) => pos + 1,
+    });
+    expect(picker.closed).toBe(false);
+  });
+
+  it("writes nothing when closed without a pick, or picked the same", async () => {
+    const { open, writes } = await install(TEXT);
+    const at = TEXT.indexOf("amber");
+    open(at).close();
+    open(at).options.picked({ name: "amber" });
+    expect(writes).toEqual([]);
+  });
+
+  it("closes the picker when switched off, or the editor turns read-only", async () => {
+    const { open, switchedOn, editor, refresh } = await install(TEXT);
+    const first = open(TEXT.indexOf("amber"));
+    switchedOn.on = false;
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(first.closed).toBe(true);
+
+    switchedOn.on = true;
+    refresh();
+    vi.advanceTimersByTime(300);
+    const second = open(TEXT.indexOf("amber"));
+    editor.readOnly = true;
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(second.closed).toBe(true);
+  });
+
+  it("opens nothing for a swatch whose colour is gone", async () => {
+    const { open, type } = await install(TEXT);
+    type(TEXT.replace("color: amber", "color: {{ x }}"));
+    const swatch = open(TEXT.indexOf("amber"));
+    // Nothing new: the last one opened is from before, or none.
+    expect(swatch).toBeUndefined();
   });
 });
