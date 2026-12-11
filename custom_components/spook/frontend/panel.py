@@ -14,6 +14,8 @@ the sidebar, for administrators, while Spook's setting for it is on. The
 same build behind it, told to show X-ray alone. With the setting off, its
 address stays: out of the sidebar, with the same name, and told to send an
 old link or bookmark on to X-ray in Spook's panel, where nothing is lost.
+A stored "show it in the sidebar" for it is dropped then, as it would put
+X-ray back in the sidebar.
 
 Both settings are followed while Home Assistant runs, both ways, no
 restart.
@@ -28,6 +30,7 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from ..base.core_compat import async_get_panel_changes, async_set_panel_changes
 from ..base.settings import (
     PANEL_IN_SIDEBAR,
     SIGNAL_SETTINGS_CHANGED,
@@ -145,7 +148,7 @@ async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
     )
     # X-ray's name and icon, the same with its item on and off.
     xray_named = {"sidebar_title": XRAY_TITLE, "sidebar_icon": XRAY_ICON}
-    xray_item = _PanelFollowingSetting(
+    xray_item = _XrayFollowingSetting(
         hass,
         XRAY_URL_PATH,
         XRAY_IN_SIDEBAR,
@@ -279,9 +282,15 @@ class _PanelFollowingSetting:
         if wanted is None:
             return
 
+        self._async_before_registering(wanted)
+
         # Marked before the wait, so a second task never registers it twice.
         self._registered = wanted
         await _async_register_panel(self._hass, self._url_path, **wanted)
+
+    @callback
+    def _async_before_registering(self, wanted: dict[str, Any]) -> None:
+        """Do what has to be done before the panel is registered: nothing."""
 
     @callback
     def _async_remove(self) -> None:
@@ -297,3 +306,25 @@ class _PanelFollowingSetting:
         """Take the panel away for good, for Spook unloading."""
         self._stopped = True
         self._async_remove()
+
+
+class _XrayFollowingSetting(_PanelFollowingSetting):
+    """X-ray's door, which drops a stored "show it" when its item goes."""
+
+    @callback
+    def _async_before_registering(self, wanted: dict[str, Any]) -> None:
+        """Drop a stored "show it in the sidebar" for the address, if any.
+
+        Home Assistant's own sidebar editing keeps it, and lays it over the
+        registration: with its item off, X-ray would be right back in the
+        sidebar. Shown is what the item has anyway, so nothing is lost for
+        when it comes back. A stored name, icon or hide stays: those are
+        somebody's choice, and none of them puts X-ray in the sidebar.
+        """
+        if wanted is not self._when_off:
+            return
+
+        if async_get_panel_changes(self._hass, self._url_path).get("show_in_sidebar"):
+            async_set_panel_changes(
+                self._hass, self._url_path, {"show_in_sidebar": None}
+            )

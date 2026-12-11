@@ -756,3 +756,187 @@ async def test_only_administrators_get_xray_in_the_sidebar(
     user = await hass_ws_client(hass, hass_read_only_access_token)
     await user.send_json_auto_id({"type": "get_panels"})
     assert panel.XRAY_URL_PATH not in (await user.receive_json())["result"]
+
+
+# What Home Assistant's own sidebar editing keeps for /xray, and lays over the
+# registration: like `show_in_sidebar: true`, stored once X-ray was hidden on
+# Spook's Sidebar page and shown again, while its item was on.
+
+
+async def _store_xray_changes(
+    hass_ws_client: WebSocketGenerator, hass: HomeAssistant, **changes: Any
+) -> None:
+    """Change /xray the way Home Assistant's sidebar editing does."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "frontend/update_panel", "url_path": panel.XRAY_URL_PATH, **changes}
+    )
+    assert (await client.receive_json())["success"]
+
+
+async def _xray_for_the_frontend(
+    hass_ws_client: WebSocketGenerator, hass: HomeAssistant
+) -> dict[str, Any]:
+    """Return /xray the way the frontend gets it, with the stored changes."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "get_panels"})
+    return (await client.receive_json())["result"][panel.XRAY_URL_PATH]
+
+
+def _stored_xray_changes(hass: HomeAssistant) -> dict[str, Any]:
+    """Return what is stored for /xray, as Home Assistant keeps it."""
+    return dict(hass.data[frontend.DATA_PANELS_CONFIG].get(panel.XRAY_URL_PATH, {}))
+
+
+async def test_a_stored_show_does_not_bring_xray_back_when_switched_off(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a stored `show_in_sidebar: true` goes when the item goes.
+
+    Home Assistant lays it over the registration, so it would put the old
+    address back in the sidebar while Spook's switch for it says off. True
+    is what the item has anyway, so dropping it loses nothing.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    await _set_xray_in_sidebar(hass, shown=True)
+    await _store_xray_changes(hass_ws_client, hass, show_in_sidebar=True)
+
+    await _set_xray_in_sidebar(hass, shown=False)
+
+    assert (await _xray_for_the_frontend(hass_ws_client, hass))[
+        "show_in_sidebar"
+    ] is False
+    assert "show_in_sidebar" not in _stored_xray_changes(hass)
+
+
+async def test_a_stored_show_from_before_is_dropped_at_startup(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a home that comes in with it stored, and the item off, is fixed too."""
+    _build(static_path)
+    hass.data[frontend.DATA_PANELS_CONFIG][panel.XRAY_URL_PATH] = {
+        "show_in_sidebar": True
+    }
+
+    await _set_up(hass, set_up_spook)
+
+    assert (await _xray_for_the_frontend(hass_ws_client, hass))[
+        "show_in_sidebar"
+    ] is False
+    assert panel.XRAY_URL_PATH not in hass.data[frontend.DATA_PANELS_CONFIG]
+
+
+async def test_xray_switched_on_after_a_dropped_show_is_shown(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the item comes back shown, the way it is without anything stored."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    await _set_xray_in_sidebar(hass, shown=True)
+    await _store_xray_changes(hass_ws_client, hass, show_in_sidebar=True)
+    await _set_xray_in_sidebar(hass, shown=False)
+
+    await _set_xray_in_sidebar(hass, shown=True)
+
+    item = await _xray_for_the_frontend(hass_ws_client, hass)
+    assert item["show_in_sidebar"] is True
+    assert item["title"] == "X-ray"
+    assert "forward" not in item["config"]
+
+
+async def test_a_stored_name_and_icon_stay_with_the_item_off_and_on(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a name and icon somebody gave X-ray are theirs, item off or on.
+
+    Only the stored show goes: the old address carries the name, out of the
+    sidebar, and the item has it again once switched back on.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    await _set_xray_in_sidebar(hass, shown=True)
+    await _store_xray_changes(
+        hass_ws_client, hass, title="Bones", icon="mdi:skull", show_in_sidebar=True
+    )
+
+    await _set_xray_in_sidebar(hass, shown=False)
+    door = await _xray_for_the_frontend(hass_ws_client, hass)
+    assert (door["title"], door["icon"], door["show_in_sidebar"]) == (
+        "Bones",
+        "mdi:skull",
+        False,
+    )
+    assert _stored_xray_changes(hass) == {"title": "Bones", "icon": "mdi:skull"}
+
+    await _set_xray_in_sidebar(hass, shown=True)
+    item = await _xray_for_the_frontend(hass_ws_client, hass)
+    assert (item["title"], item["icon"], item["show_in_sidebar"]) == (
+        "Bones",
+        "mdi:skull",
+        True,
+    )
+
+
+async def test_a_stored_hide_stays_with_the_item_off_and_on(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a stored `show_in_sidebar: false` is left alone.
+
+    It keeps the address out of the sidebar anyway, and keeps X-ray hidden
+    once its item is switched back on, as it always did.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    await _set_xray_in_sidebar(hass, shown=True)
+    await _store_xray_changes(hass_ws_client, hass, show_in_sidebar=False)
+
+    await _set_xray_in_sidebar(hass, shown=False)
+    assert _stored_xray_changes(hass) == {"show_in_sidebar": False}
+
+    await _set_xray_in_sidebar(hass, shown=True)
+    assert (await _xray_for_the_frontend(hass_ws_client, hass))[
+        "show_in_sidebar"
+    ] is False
+    assert _stored_xray_changes(hass) == {"show_in_sidebar": False}
+
+
+async def test_nothing_is_stored_when_there_is_no_show_to_drop(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a start and a switch with nothing to drop write nothing.
+
+    Not every start of Home Assistant should save the sidebar's changes,
+    and tell every open frontend to draw its sidebar again.
+    """
+    _build(static_path)
+    saves: list[Any] = []
+    monkeypatch.setattr(
+        hass.data[frontend.DATA_PANELS_STORE],
+        "async_delay_save",
+        lambda *args: saves.append(args),
+    )
+
+    await _set_up(hass, set_up_spook)
+    await _set_xray_in_sidebar(hass, shown=True)
+    await _set_xray_in_sidebar(hass, shown=False)
+
+    assert saves == []
