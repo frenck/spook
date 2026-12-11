@@ -84,29 +84,44 @@
       "date": "2026-11-25"
     },
     "nav.groups.getting-started": {
-      "hash": "6cfe5d5d153ae170",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "84ef5edb3e55a7dd",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "nav.groups.guides": {
       "hash": "82b9fa1f5759c283",
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "nav.groups.find-and-fix": {
+      "hash": "9ad3de08a273e7a9",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "nav.groups.automate": {
+      "hash": "e82fbcda937d3a17",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
     "nav.groups.core-extensions": {
-      "hash": "e19afc5764cfcd45",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "10ff8dc618fb231b",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "nav.groups.helpers": {
       "hash": "fc1057b9d82ea544",
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
-    "nav.groups.features": {
-      "hash": "a25db337788c8026",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "nav.groups.icons": {
+      "hash": "473414876554a9d3",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "nav.groups.ai-agents": {
+      "hash": "d92b552f01cbc746",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "nav.groups.reference": {
       "hash": "8e1669bd3ac682bf",

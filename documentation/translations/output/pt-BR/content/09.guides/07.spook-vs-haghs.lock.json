@@ -1,0 +1,139 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/07.spook-vs-haghs.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/07.spook-vs-haghs.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9af4793fc7d59d3d",
+      "source": "cacaaa1b80b098fb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "592ba93b94dabfb0",
+      "source": "5fc7e36d8e041e93",
+      "glossary": {
+        "integration": "integração",
+        "repair": "reparo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-haghs-does",
+      "hash": "49cc2c3cf007f12c",
+      "source": "c2f8710d32ae54de",
+      "glossary": {
+        "attribute": "atributo",
+        "automation": "automação",
+        "custom integration": "integração personalizada",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "e89da68bff188346",
+      "source": "20f2e3aefe3cfdbb",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "condition": "condição",
+        "custom integration": "integração personalizada",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "helper": "helper",
+        "integration": "integração",
+        "repair": "reparo",
+        "script": "script",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-haghs-compared",
+      "hash": "d10c8b75d85411ae",
+      "source": "d71a561d0751113f",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-haghs-is-the-better-pick",
+      "hash": "f414eec182011df8",
+      "source": "3ab421537297669c",
+      "glossary": {
+        "device": "dispositivo",
+        "entity": "entidade",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "d7deace46bba37e8",
+      "source": "364d76ea1a89942e",
+      "glossary": {
+        "area": "área",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "3a2deafe88c884e8",
+      "source": "56c7ddc0ec7b3935",
+      "glossary": {
+        "dashboard": "dashboard",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "7798fc41dfc0e776",
+      "source": "247489ee37e7c148",
+      "glossary": {
+        "repair": "reparo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

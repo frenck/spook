@@ -1,0 +1,35 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/13.automate/05.blueprints.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/13.automate/05.blueprints.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fb957187819382c9",
+      "source": "270e28f83752f528",
+      "glossary": {
+        "blueprint": "蓝图"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "intro",
+      "hash": "9b0a8d72f7e6808e",
+      "source": "79ce2e6861d7a55c",
+      "glossary": {
+        "Import": "导入",
+        "Read more": "阅读更多",
+        "action": "动作",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "entity": "实体",
+        "script": "脚本",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    }
+  ]
+}

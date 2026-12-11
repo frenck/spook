@@ -449,7 +449,7 @@ def test_every_model_version_has_its_line() -> None:
         )
     )["config_panel"]["happiness"]["timeline"]["model_versions"]
     documentation = (
-        root / "documentation/content/02.features/03.happiness.md"
+        root / "documentation/content/12.find-and-fix/02.happiness.md"
     ).read_text(encoding="utf-8")
     table = re.split(r"(?m)^#{2,3} Model versions$", documentation, maxsplit=1)[1]
     table = table.split("\n## ", 1)[0]

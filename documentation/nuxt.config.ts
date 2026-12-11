@@ -201,7 +201,7 @@ export default defineNuxtConfig({
     sections: [
       { title: "Home", contentCollection: "landing" },
       {
-        title: "Get started",
+        title: "Start here",
         contentCollection: "docs",
         contentFilters: [
           { field: "stem", operator: "LIKE", value: "%.getting-started/%" },
@@ -215,7 +215,21 @@ export default defineNuxtConfig({
         ],
       },
       {
-        title: "Core extensions",
+        title: "Find and fix",
+        contentCollection: "docs",
+        contentFilters: [
+          { field: "stem", operator: "LIKE", value: "%.find-and-fix/%" },
+        ],
+      },
+      {
+        title: "Automate",
+        contentCollection: "docs",
+        contentFilters: [
+          { field: "stem", operator: "LIKE", value: "%.automate/%" },
+        ],
+      },
+      {
+        title: "Manage your home",
         contentCollection: "docs",
         contentFilters: [
           { field: "stem", operator: "LIKE", value: "%.core-extensions/%" },
@@ -229,10 +243,10 @@ export default defineNuxtConfig({
         ],
       },
       {
-        title: "More features",
+        title: "AI agents",
         contentCollection: "docs",
         contentFilters: [
-          { field: "stem", operator: "LIKE", value: "%.features/%" },
+          { field: "stem", operator: "LIKE", value: "%.ai-agents/%" },
         ],
       },
       {

@@ -1,0 +1,320 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/01.ai-agents.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/01.ai-agents.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f91cc8037b846996",
+      "source": "faa652800fbb09d7",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "cb5a8224e2486d27",
+      "source": "5f443a3e47478033",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "device": "设备",
+        "repair": "修复",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "using-them",
+      "hash": "38bda9284da24f6e",
+      "source": "b414b3b48d9c95da",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "device": "设备",
+        "issue": "问题",
+        "repair": "修复",
+        "user": "用户",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "choose-what-ai-agents-may-do",
+      "hash": "ad6e72aaa186327e",
+      "source": "0ca0f1f818775267",
+      "glossary": {
+        "Settings": "设置",
+        "Energy": "能源",
+        "AI agent": "AI 智能体",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "what-asks-first",
+      "hash": "60167e275aee4044",
+      "source": "6a3b296fd66f6618",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "sidebar": "侧边栏",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-tools",
+      "hash": "df442c46e1a79384",
+      "source": "1430c333b8e0d85a",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "area": "区域",
+        "dashboard": "仪表盘",
+        "floor": "楼层",
+        "repair": "修复",
+        "repairs dashboard": "修复页面",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "notes",
+      "hash": "3f78aa71f8d91b13",
+      "source": "a5d962cee2dd3d7f",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "398b1bd2579687e0",
+      "source": "2a7e2d1f190223fb",
+      "glossary": {
+        "device": "设备",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "812630c76cf8e17d",
+      "source": "1439155393e9b5df",
+      "glossary": {
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "helpers",
+      "hash": "033a05c7032838b9",
+      "source": "296957229fb363d4",
+      "glossary": {
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "dashboards",
+      "hash": "c6e70af8026ae80d",
+      "source": "a29bfc8eb7569dbe",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "sidebar": "侧边栏"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "energy",
+      "hash": "8b7de0da5005aba5",
+      "source": "c378267d9431d4ce",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "7cb86284107bfe63",
+      "source": "0ff803c3b6dd963a",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "apps",
+      "hash": "8d1e94edb958f3df",
+      "source": "1b2e926130503d42",
+      "glossary": {
+        "action": "动作",
+        "logs": "日志",
+        "restart": "重启",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-system",
+      "hash": "b92ac255fb5f42cf",
+      "source": "0e1ce81f2fd64d96",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "558e1fe986d762d6",
+      "source": "df719c7e93771811",
+      "glossary": {
+        "custom integration": "自定义集成",
+        "integration": "集成"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "6d9b9b0992600dd3",
+      "source": "55e17ffb4e0d4684",
+      "glossary": {
+        "user": "用户"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "voice",
+      "hash": "a5d5314af5fc07c5",
+      "source": "4d63172d7e9ce01a",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "0afe90f37bac3b39",
+      "source": "b7617d41c9c0c162",
+      "glossary": {
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "script": "脚本",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "736dcf6a51f228dc",
+      "source": "0f680c590c6c4bae",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "de78c522de3f9b3c",
+      "source": "fdf7f2f56d26e1e2",
+      "glossary": {
+        "device": "设备",
+        "diagnostics": "诊断信息",
+        "logs": "日志"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "radios",
+      "hash": "d5c1aa9ea0ecf8da",
+      "source": "f1ca399350f74c08",
+      "glossary": {
+        "device": "设备"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "4a92df37b5cd2177",
+      "source": "b93f6127438b4fc3",
+      "glossary": {
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "an-agent-skill-too",
+      "hash": "36adc60763aaa03d",
+      "source": "725beda9db95c044",
+      "glossary": {
+        "action": "动作",
+        "AI agent": "AI 智能体",
+        "condition": "条件",
+        "helper": "辅助元素",
+        "repair": "修复",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "repairs",
+      "hash": "c7669fd47255ef5f",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "5a61fd5d1de87e62",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "问题",
+        "repair": "修复",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/01.getting-started/06.troubleshooting.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/01.getting-started/06.troubleshooting.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ae1a8bff05c17a09",
+      "source": "bc5b6d3c940cba39",
+      "glossary": {
+        "action": "アクション",
+        "logs": "ログ",
+        "repair": "修復"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "intro",
+      "hash": "429b44531753105d",
+      "source": "ada95caf861c35b4",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "no-repairs-showed-up-after-installing",
+      "hash": "cddec396c827f460",
+      "source": "37d7d86ab1418496",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Repairs": "修復",
+        "Marketplace": "マーケットプレイス",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "integration": "統合",
+        "issue": "問題",
+        "repair": "修復",
+        "repairs dashboard": "修復ページ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "a-repair-is-wrong",
+      "hash": "0e1e73c0ea31fd91",
+      "source": "3830999eb4010412",
+      "glossary": {
+        "Ignore": "無視",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "a-repair-came-back-after-i-ignored-it",
+      "hash": "f00b3975d3170f84",
+      "source": "ef1ae0cd31192f55",
+      "glossary": {
+        "Unignore all": "すべての無視を解除",
+        "Repairs": "修復",
+        "Repairs: Unignore all issues 👻": "Repairs: すべての問題の無視を解除 👻",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "issue": "問題",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "eafb905179b72c37",
+      "source": "81b4a3e39f88a21e",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "alert": "アラート",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "issue": "問題",
+        "label": "ラベル",
+        "person": "人",
+        "repair": "修復",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "5ec2c70c1ac2fb6e",
+      "source": "907315721e2cf9dc",
+      "glossary": {
+        "area": "エリア",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "an-action-is-not-in-the-list",
+      "hash": "fe1d07882e393654",
+      "source": "10bbd8dbde6582ff",
+      "glossary": {
+        "action": "アクション",
+        "cover": "カバー",
+        "integration": "統合",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "searching-for-finds-no-trigger-or-condition",
+      "hash": "840a1b9ba38f3b83",
+      "source": "e4fa98866ea8db6c",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件",
+        "helper": "ヘルパー",
+        "trigger": "トリガー"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "spook-stopped-working-after-a-home-assistant-update",
+      "hash": "4be8c73374f7fd23",
+      "source": "e552404dedf6bdf4",
+      "glossary": {
+        "issue": "問題",
+        "logs": "ログ"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "home-assistant-feels-slow-since-spook",
+      "hash": "f4c69e664ff8cd47",
+      "source": "394c0ed05cf82f65",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "diagnostics": "診断",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "logs": "ログ",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-11-26"
+    },
+    {
+      "id": "getting-the-logs",
+      "hash": "355a972143f76fe1",
+      "source": "0e797ab62c51c915",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Logs": "ログ",
+        "Devices & services": "デバイスとサービス",
+        "automation": "オートメーション",
+        "custom integration": "カスタム統合",
+        "debug logging": "デバッグログ",
+        "device": "デバイス",
+        "diagnostics": "診断",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "logs": "ログ",
+        "repair": "修復",
+        "restart": "再起動",
+        "state": "状態"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "system-information",
+      "hash": "43815c66ef8088b3",
+      "source": "0fd3603b42c0750f",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Repairs": "修復",
+        "helper": "ヘルパー",
+        "repair": "修復"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "still-stuck",
+      "hash": "3805ebddb21c842e",
+      "source": "f02a1d9576ea4c09",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-25"
+    }
+  ]
+}

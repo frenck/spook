@@ -10,8 +10,9 @@
  *   npm run translate -- import   --lang nl --page <path> [--model <name>] [--work <dir>]
  *   npm run translate -- normalize --lang fr [--page <path>]
  *
- * `<path>` is a page under `content/`, like `09.guides/02.updating.md`, a
- * data file like `data/answers.yml`, or `locale` for the site's own strings.
+ * `<path>` is a page under `content/`, like
+ * `01.getting-started/05.updating.md`, a data file like `data/answers.yml`,
+ * or `locale` for the site's own strings.
  * A post of the blog, like `blog/<slug>.md`, is only a page to translate
  * when its front matter has `translate: true`.
  *
@@ -106,7 +107,7 @@ function onePage(): string {
   const page = flags.page && posix.normalize(flags.page);
   if (!page) {
     throw new Error(
-      "This command needs --page, like --page 09.guides/02.updating.md.",
+      "This command needs --page, like --page 01.getting-started/05.updating.md.",
     );
   }
   if (isData(page)) {

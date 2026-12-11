@@ -135,19 +135,26 @@ export default defineAppConfig({
       key: "docs",
       label: "Docs",
       icon: "i-mdi-book-open-variant",
-      // Getting started first, where a newcomer looks. The integrations come
-      // last: it is the long one, and whatever is below an open group of 45
-      // is a long way down.
+      // Ordered by what you came to do, not by what Spook has. Start here
+      // is where a newcomer looks. Then what people come back for: guides,
+      // finding and fixing what is wrong, automating. The lookups sit at the
+      // bottom, where people go when they already know the name. No "more"
+      // or "other" group: that is where people stop looking. The
+      // integrations come last but one: it is the long one, and whatever is
+      // below an open group of 45 is a long way down.
       folders: [
         "getting-started",
         "guides",
+        "find-and-fix",
+        "automate",
         "core-extensions",
         "helpers",
         "dashboards",
         "themes",
-        "features",
-        "reference",
+        "icons",
+        "ai-agents",
         "enhanced-integrations",
+        "reference",
       ],
       hub: "/docs",
     },

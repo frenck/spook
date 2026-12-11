@@ -1,0 +1,162 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/06.spook-vs-watchman.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/06.spook-vs-watchman.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "292a0c4b7a88bad5",
+      "source": "23ca46e1bb4d1a52",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "a26dda3042231ec0",
+      "source": "e1d35f61a0e6a0c0",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-watchman-does",
+      "hash": "0389755a05454212",
+      "source": "68b09892441f38db",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "custom integration": "integração personalizada",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "37f138130bef251f",
+      "source": "432d0fc9bb21cfd8",
+      "glossary": {
+        "action": "ação",
+        "alert": "alerta",
+        "area": "área",
+        "automation": "automação",
+        "condition": "condição",
+        "custom integration": "integração personalizada",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "scene": "cena",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho",
+        "user": "usuário"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-watchman-compared",
+      "hash": "df15410e51760867",
+      "source": "5623eb7711051ca5",
+      "glossary": {
+        "Ignore": "Ignorar",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho",
+        "user": "usuário"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-watchman-is-the-better-pick",
+      "hash": "13cff13867235b5c",
+      "source": "63cbc478a64ff75e",
+      "glossary": {
+        "action": "ação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "integration": "integração",
+        "repair": "reparo",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "cc4888367ac85e81",
+      "source": "a7a48ca7762ae9f2",
+      "glossary": {
+        "area": "área",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "89607660043f9798",
+      "source": "069bd34256ad8ed2",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "entity": "entidade",
+        "repair": "reparo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "41a1fd7d644859e7",
+      "source": "b7351f1db6ed6613",
+      "glossary": {
+        "action": "ação",
+        "repair": "reparo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

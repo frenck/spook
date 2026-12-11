@@ -9,17 +9,39 @@ import { fileURLToPath } from "node:url";
 
 /**
  * When each file was last changed, from `git log` output made with
- * `--format=%x00%cI --name-only`: every commit is a NUL, its date, and the
- * files it touched. Newest first, so the first date seen for a file is the
- * one that counts.
+ * `--format=%x00%cI --name-status -M`: every commit is a NUL, its date, and
+ * the files it touched with how. Newest first, so the first date seen for a
+ * file is the one that counts.
+ *
+ * A move is not a change. A file that only moved (`R100`) keeps the date of
+ * its last real change, so the history of its old path carries on as its
+ * own. A move with edits in it is a change like any other.
  */
 export function parseGitLog(output: string): Record<string, string> {
   const dates: Record<string, string> = {};
 
+  // An old path, and the path it goes by today.
+  const movedTo = new Map<string, string>();
+  const current = (path: string): string => movedTo.get(path) ?? path;
+
   for (const commit of output.split("\0").slice(1)) {
-    const [date, ...files] = commit.split("\n");
-    for (const file of files) {
-      if (file && !(file in dates)) {
+    const [date, ...lines] = commit.split("\n");
+
+    for (const line of lines) {
+      const [status, ...paths] = line.split("\t");
+      if (!status || !paths.length) {
+        continue;
+      }
+
+      const file = current(paths.at(-1)!);
+      if (status.startsWith("R")) {
+        movedTo.set(paths[0]!, file);
+        if (status === "R100") {
+          continue;
+        }
+      }
+
+      if (!(file in dates)) {
         dates[file] = date!.trim();
       }
     }
@@ -51,7 +73,15 @@ export function lastChanged(directory: string): Record<string, string> {
     }
 
     return parseGitLog(
-      git("log", "--format=%x00%cI", "--name-only", "--relative", "--", "."),
+      git(
+        "log",
+        "--format=%x00%cI",
+        "--name-status",
+        "-M",
+        "--relative",
+        "--",
+        ".",
+      ),
     );
   } catch {
     return {};

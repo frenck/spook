@@ -10,8 +10,8 @@ import { lastChanged, parseGitLog } from "../modules/page-dates.ts";
 test("the newest commit that touched a file is its date", () => {
   const output = [
     "",
-    "2026-11-20T10:00:00+01:00\n\nguides/one.md\nguides/two.md\n",
-    "2026-10-01T09:00:00+02:00\n\nguides/one.md\nthree.md\n",
+    "2026-11-20T10:00:00+01:00\n\nM\tguides/one.md\nA\tguides/two.md\n",
+    "2026-10-01T09:00:00+02:00\n\nA\tguides/one.md\nA\tthree.md\n",
   ].join("\0");
 
   assert.deepEqual(parseGitLog(output), {
@@ -21,18 +21,43 @@ test("the newest commit that touched a file is its date", () => {
   });
 });
 
+test("a file that only moved keeps the date of its last change", () => {
+  const output = [
+    "",
+    "2026-12-11T10:00:00+01:00\n\nR100\tguides/one.md\tstart/one.md\n",
+    "2026-12-01T10:00:00+01:00\n\nR100\told/one.md\tguides/one.md\n",
+    "2026-11-20T10:00:00+01:00\n\nM\told/one.md\n",
+    "2026-10-01T09:00:00+02:00\n\nA\told/one.md\n",
+  ].join("\0");
+
+  assert.deepEqual(parseGitLog(output), {
+    "start/one.md": "2026-11-20T10:00:00+01:00",
+  });
+});
+
+test("a move with edits in it is a change", () => {
+  const output = [
+    "",
+    "2026-12-11T10:00:00+01:00\n\nR087\tguides/one.md\tstart/one.md\n",
+    "2026-11-20T10:00:00+01:00\n\nM\tguides/one.md\n",
+  ].join("\0");
+
+  assert.deepEqual(parseGitLog(output), {
+    "start/one.md": "2026-12-11T10:00:00+01:00",
+  });
+});
+
 test("no history, no dates", () => {
   assert.deepEqual(parseGitLog(""), {});
 });
 
-// A real repository: two commits on different days, and a file that was
-// never committed.
+// A real repository: commits on different days, a file that only moved, one
+// that moved with an edit, and a file that was never committed.
 const repository = mkdtempSync(join(tmpdir(), "page-dates-"));
 after(() => rmSync(repository, { recursive: true, force: true }));
 
-function commit(file: string, date: string): void {
-  writeFileSync(join(repository, file), date);
-  const env = {
+function gitEnvironment(date: string): NodeJS.ProcessEnv {
+  return {
     ...process.env,
     GIT_AUTHOR_DATE: date,
     GIT_COMMITTER_DATE: date,
@@ -41,6 +66,11 @@ function commit(file: string, date: string): void {
     GIT_COMMITTER_NAME: "Test",
     GIT_COMMITTER_EMAIL: "test@example.com",
   };
+}
+
+function commit(file: string, date: string, text = date): void {
+  const env = gitEnvironment(date);
+  writeFileSync(join(repository, file), text);
   execFileSync("git", ["add", file], { cwd: repository, env });
   execFileSync("git", ["commit", "--quiet", "--no-gpg-sign", "-m", file], {
     cwd: repository,
@@ -48,10 +78,42 @@ function commit(file: string, date: string): void {
   });
 }
 
+// Moved with `git mv`, and committed on `date`. With `text`, the file is
+// edited in the same commit.
+function move(from: string, to: string, date: string, text?: string): void {
+  const env = gitEnvironment(date);
+  execFileSync("git", ["mv", from, to], { cwd: repository, env });
+  if (text !== undefined) {
+    writeFileSync(join(repository, to), text);
+    execFileSync("git", ["add", to], { cwd: repository, env });
+  }
+  execFileSync("git", ["commit", "--quiet", "--no-gpg-sign", "-m", to], {
+    cwd: repository,
+    env,
+  });
+}
+
+// Long enough that a small edit still reads as the same file to Git.
+const page = (last: string) =>
+  `${Array.from({ length: 20 }, (_, line) => `Line ${line} of the page.`).join("\n")}\n${last}\n`;
+
 execFileSync("git", ["init", "--quiet"], { cwd: repository });
 mkdirSync(join(repository, "content", "guides"), { recursive: true });
 commit("content/guides/old.md", "2026-01-02T03:04:05+00:00");
 commit("content/new.md", "2026-11-24T12:00:00+00:00");
+commit("content/guides/moved.md", "2026-03-04T05:06:07+00:00", page("one"));
+move(
+  "content/guides/moved.md",
+  "content/moved.md",
+  "2026-12-01T00:00:00+00:00",
+);
+commit("content/guides/edited.md", "2026-04-05T06:07:08+00:00", page("one"));
+move(
+  "content/guides/edited.md",
+  "content/edited.md",
+  "2026-12-02T00:00:00+00:00",
+  page("two"),
+);
 writeFileSync(join(repository, "content", "draft.md"), "not committed");
 
 // The moment, not how git spells it: one git writes +00:00, a newer one Z.
@@ -68,6 +130,8 @@ test("pages get the date of their last commit, by their path in the folder", () 
   assert.deepEqual(moments(lastChanged(join(repository, "content"))), {
     "guides/old.md": "2026-01-02T03:04:05.000Z",
     "new.md": "2026-11-24T12:00:00.000Z",
+    "moved.md": "2026-03-04T05:06:07.000Z",
+    "edited.md": "2026-12-02T00:00:00.000Z",
   });
 });
 

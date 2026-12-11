@@ -1,0 +1,120 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/03.agent-skill.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/03.agent-skill.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7e569ed71bbb94f1",
+      "source": "34fdba58cf208d8a",
+      "glossary": {
+        "action": "动作",
+        "AI agent": "AI 智能体",
+        "condition": "条件",
+        "helper": "辅助元素",
+        "repair": "修复",
+        "trigger": "触发条件",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "69ef66731f663f48",
+      "source": "90a3f33c517ac453",
+      "glossary": {
+        "action": "动作",
+        "AI agent": "AI 智能体",
+        "condition": "条件",
+        "helper": "辅助元素",
+        "repair": "修复",
+        "trigger": "触发条件",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-it-is",
+      "hash": "a09a7e2b0baeeebb",
+      "source": "33e4cddcaf8b5590",
+      "glossary": {
+        "action": "动作",
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "who-it-is-for",
+      "hash": "4015b97cf861350f",
+      "source": "67e206d673e7e969",
+      "glossary": {
+        "AI agent": "AI 智能体"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "installing-it",
+      "hash": "d7be3b39776d3cce",
+      "source": "6eafd01dc59295f8",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-is-in-it",
+      "hash": "3de17a8d8215e628",
+      "source": "e6710d44f272c380",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to use it": "使用方法"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "which-home-assistant",
+      "hash": "2d92953967aee6d6",
+      "source": "bfacd3ff8b79cc95",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-skill-and-the-tools",
+      "hash": "f8c4286bc0ab7a81",
+      "source": "c4a591e20d7046d6",
+      "glossary": {
+        "action": "动作",
+        "AI agent": "AI 智能体",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/03.agent-skill.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/03.agent-skill.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "209951abf8794766",
+      "source": "34fdba58cf208d8a",
+      "glossary": {
+        "action": "acción",
+        "AI agent": "agente de IA",
+        "condition": "condición",
+        "helper": "ayudante",
+        "repair": "reparación",
+        "trigger": "disparador",
+        "tools": "herramientas"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "2bc82715ed5bc14c",
+      "source": "90a3f33c517ac453",
+      "glossary": {
+        "action": "acción",
+        "AI agent": "agente de IA",
+        "condition": "condición",
+        "helper": "ayudante",
+        "repair": "reparación",
+        "trigger": "disparador",
+        "tools": "herramientas"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-it-is",
+      "hash": "a88660d7c535b23b",
+      "source": "33e4cddcaf8b5590",
+      "glossary": {
+        "action": "acción",
+        "AI agent": "agente de IA",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "helper": "ayudante",
+        "repair": "reparación",
+        "scene": "escena",
+        "script": "script",
+        "template": "plantilla",
+        "trigger": "disparador"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "who-it-is-for",
+      "hash": "e9f2960291d99207",
+      "source": "67e206d673e7e969",
+      "glossary": {
+        "AI agent": "agente de IA"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "installing-it",
+      "hash": "d7be3b39776d3cce",
+      "source": "6eafd01dc59295f8",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-is-in-it",
+      "hash": "5fb74a5c502ca040",
+      "source": "e6710d44f272c380",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "helper": "ayudante",
+        "repair": "reparación",
+        "scene": "escena",
+        "script": "script",
+        "template": "plantilla",
+        "trigger": "disparador"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "which-home-assistant",
+      "hash": "6b991557280fb78f",
+      "source": "bfacd3ff8b79cc95",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "tools": "herramientas"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-skill-and-the-tools",
+      "hash": "f1d06978646ad511",
+      "source": "c4a591e20d7046d6",
+      "glossary": {
+        "action": "acción",
+        "AI agent": "agente de IA",
+        "tools": "herramientas"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    }
+  ]
+}
