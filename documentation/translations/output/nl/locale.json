@@ -361,20 +361,45 @@
       "installations": "installaties",
       "repairs": "problemen die hij vindt"
     },
-    "toolbox": {
-      "headline": "Wat zit er in de gereedschapskist 🧰",
-      "title": "Honderden extra's.{br}Pak wat je nodig hebt.",
-      "ghosts": "Vindt de spoken",
-      "ghostsText": "Ik zweef door je installatie en zet {count} soorten problemen op je reparatiedashboard: verwijzingen naar dingen die weg zijn, lege ruimtes, ongebruikte labels. Gevonden voordat ze je bijten.",
-      "unknownEntities": "Onbekende entiteiten waarnaar verwezen wordt",
-      "emptyAreas": "Lege ruimtes",
-      "unusedLabels": "Ongebruikte labels",
-      "triggers": "Triggers en voorwaarden",
-      "triggersText": "Voor de momenten waar Home Assistant geen naam voor heeft: een cron-schema, een automatisering die uit is gezet, een apparaat dat net opdook, een afkoeltijd sinds de laatste keer.",
-      "integrations": "Uitgebreide integraties",
-      "integrationsText": "Nieuwe acties en reparaties voor {count} integraties die je al gebruikt, van automatiseringen en dashboards tot lampen en thermostaten.",
-      "actions": "{count} acties",
-      "actionsText": "Kleine bouwstenen die je automatiseringen slimmer maken: de acties waar je altijd naar zocht en die je nooit vond."
+    "repairs": {
+      "headline": "Reparaties 🔦",
+      "title": "Ik vind het. Soms repareer ik het ook.",
+      "description": "Ik kijk in je automatiseringen, scripts en dashboards naar dingen die weg zijn, en zet wat ik vind waar je al kijkt: bij de reparaties van Home Assistant. {count} soorten problemen. Sommige komen met een knop die het oplost.",
+      "alt": "Een reparatie van Spook in Home Assistant die meldt dat Spook een spook in je automatiseringen heeft gevonden: de automatisering Doorbell flash gebruikt nog een apparaat dat niet meer bestaat.",
+      "all": "Bekijk wat ik vind",
+      "discoveryTitle": "Iets nieuws op je netwerk?",
+      "discoveryText": "Ik zie ook apparaten die een integratie nodig hebben die je nog niet hebt ingesteld, en zet ze als ontdekt bij Apparaten en diensten. Selecteer Toevoegen, en ik vertel je welke integratie ervoor gemaakt is.",
+      "discoveryLink": "Zo werkt ontdekken"
+    },
+    "happiness": {
+      "headline": "Geluk 💛",
+      "title": "Hoe gaat het met je huis?",
+      "description": "Eén getal van 0 tot 100, en een spook met een humeur dat erbij past. Is Home Assistant bijgewerkt? Is er een back-up die werkt? Raken batterijen leeg? Zakt het getal, dan vertel ik je waarom, en wat je eerst oplost.",
+      "alt": "De kaart met het geluk van Spook op een dashboard: het spook, blij, op 88 procent, en zes lenzen, waarvan twee met iets om naar te kijken.",
+      "more": "Zo werkt het getal",
+      "panel": "Het paneel van Spook"
+    },
+    "automations": {
+      "headline": "Triggers, voorwaarden en acties ⚡",
+      "title": "Leer je automatiseringen nieuwe trucs.",
+      "description": "Je kiest ze in de automatiseringseditor die je al kent, vult ze in en slaat op. Liever YAML? Kan ook.",
+      "snooze": "Zet een automatisering twee uur uit. Daarna gaat hij vanzelf weer aan.",
+      "stale": "Doe iets als een sensor al een uur stil is.",
+      "cooldown": "Voer hooguit één keer per tien minuten uit.",
+      "fade": "Dim de lampen langzaam, in een half uur.",
+      "cron": "Voer uit op de laatste vrijdag van elke maand.",
+      "counts": "{actions} acties, {triggers} triggers en {conditions} voorwaarden. En nieuwe acties en reparaties voor {integrations} integraties die je al gebruikt.",
+      "editor": "In de editor",
+      "yaml": "In YAML",
+      "example": "Deze zet op werkdagen om half zeven de keukenlampen aan.",
+      "alt": "De automatisering in de editor van Home Assistant, met de Cron-schema-trigger en de Afkoeltijd-voorwaarde van Spook."
+    },
+    "helpers": {
+      "headline": "Helpers 🧩",
+      "title": "Kleine helpers voor kleine ergernissen.",
+      "description": "{count} helpers, ingesteld in de interface van Home Assistant. Draai een schakelaar om die precies verkeerd om werkt. Corrigeer een thermometer die een graad te hoog meet. Weet sinds wanneer de deur dicht is. Houd bij wanneer het filter vervangen moet.",
+      "alt": "De dialoog van de kalibratiehelper, ingevuld om de temperatuur in de woonkamer met -1.5 graad te corrigeren.",
+      "all": "Maak kennis met de helpers"
     },
     "steps": {
       "headline": "Zo werkt het spoken 🕯️",
@@ -386,14 +411,6 @@
       "see": "Kijk wat hij vindt",
       "seeText": "Problemen verschijnen op je reparatiedashboard, en de nieuwe acties, triggers en voorwaarden zijn klaar voor gebruik. 👻",
       "guide": "De hele installatiehandleiding"
-    },
-    "example": {
-      "headline": "Ziet eruit als al het andere",
-      "title": "Niets nieuws te leren.",
-      "description": "De triggers, voorwaarden en acties van Spook werken als die van Home Assistant zelf: kies ze in de automatiseringseditor, vul ze in, opslaan. Liever YAML? Kan ook. Deze zet op werkdagen om half zeven de keukenlampen aan.",
-      "editor": "In de editor",
-      "yaml": "In YAML",
-      "alt": "De automatisering in de editor van Home Assistant, met de Cron-schema-trigger en de Afkoeltijd-voorwaarde van Spook."
     },
     "quotes": {
       "headline": "Wat mensen zeggen 💬",

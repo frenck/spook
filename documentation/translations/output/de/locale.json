@@ -361,20 +361,45 @@
       "installations": "Installationen",
       "repairs": "Probleme, die es findet"
     },
-    "toolbox": {
-      "headline": "Was im Werkzeugkasten ist 🧰",
-      "title": "Hunderte Extras.{br}Nimm, was du brauchst.",
-      "ghosts": "Findet die Geister",
-      "ghostsText": "Ich schwebe durch deine Instanz und melde {count} Arten von Problemen auf deinem Reparaturen-Dashboard: Verweise auf Dinge, die weg sind, leere Bereiche, unbenutzte Labels. Gefunden, bevor sie dich beißen.",
-      "unknownEntities": "Unbekannte referenzierte Entitäten",
-      "emptyAreas": "Leere Bereiche",
-      "unusedLabels": "Unbenutzte Labels",
-      "triggers": "Auslöser und Bedingungen",
-      "triggersText": "Für die Momente, für die Home Assistant keinen Namen hat: ein Cron-Zeitplan, eine ausgeschaltete Automation, ein Gerät, das gerade aufgetaucht ist, eine Abklingzeit seit dem letzten Lauf.",
-      "integrations": "Erweiterte Integrationen",
-      "integrationsText": "Neue Aktionen und Reparaturen für {count} Integrationen, die du schon nutzt, von Automationen und Dashboards bis zu Lichtern und Thermostaten.",
-      "actions": "{count} Aktionen",
-      "actionsText": "Kleine Bausteine, die deine Automationen schlauer machen: die Aktionen, nach denen du immer gegriffen und die du nie gefunden hast."
+    "repairs": {
+      "headline": "Reparaturen 🔦",
+      "title": "Ich finde es. Manchmal repariere ich es auch.",
+      "description": "Ich schaue in deinen Automationen, Skripten und Dashboards nach Dingen, die weg sind, und lege, was ich finde, dorthin, wo du sowieso schaust: zu den Reparaturen von Home Assistant. {count} Arten von Problemen. Manche kommen mit einem Knopf, der sie behebt.",
+      "alt": "Eine Reparatur von Spook in Home Assistant, die meldet, dass Spook einen Geist in deinen Automationen gefunden hat: Die Automation Doorbell flash nutzt noch ein Gerät, das es nicht mehr gibt.",
+      "all": "Sieh dir an, was ich finde",
+      "discoveryTitle": "Etwas Neues in deinem Netzwerk?",
+      "discoveryText": "Ich entdecke auch Geräte, die eine Integration brauchen, die du noch nicht eingerichtet hast, und zeige sie als entdeckt unter Geräte & Dienste. Wähle Hinzufügen aus, und ich sage dir, welche Integration für das Gerät gemacht ist.",
+      "discoveryLink": "So funktioniert die Erkennung"
+    },
+    "happiness": {
+      "headline": "Zufriedenheit 💛",
+      "title": "Wie geht es deinem Zuhause?",
+      "description": "Eine Zahl von 0 bis 100, und ein Geist mit der passenden Laune. Ist Home Assistant aktuell? Gibt es ein Backup, das funktioniert? Werden Batterien schwach? Sinkt die Zahl, sage ich dir, warum, und was du zuerst beheben solltest.",
+      "alt": "Die Zufriedenheitskarte von Spook auf einem Dashboard: der Geist, zufrieden, bei 88 Prozent, und sechs Linsen, zwei davon mit etwas zum Anschauen.",
+      "more": "So funktioniert die Zahl",
+      "panel": "Spooks Panel"
+    },
+    "automations": {
+      "headline": "Auslöser, Bedingungen und Aktionen ⚡",
+      "title": "Bring deinen Automationen neue Tricks bei.",
+      "description": "Du wählst sie im Automations-Editor aus, den du schon kennst, füllst sie aus und speicherst. Lieber YAML? Geht auch.",
+      "snooze": "Schalte eine Automation für zwei Stunden aus. Danach geht sie von selbst wieder an.",
+      "stale": "Tu etwas, wenn ein Sensor seit einer Stunde still ist.",
+      "cooldown": "Lass sie höchstens einmal alle zehn Minuten laufen.",
+      "fade": "Dimme das Licht langsam, über eine halbe Stunde.",
+      "cron": "Lass sie am letzten Freitag jedes Monats laufen.",
+      "counts": "{actions} Aktionen, {triggers} Auslöser und {conditions} Bedingungen. Und neue Aktionen und Reparaturen für {integrations} Integrationen, die du schon nutzt.",
+      "editor": "Im Editor",
+      "yaml": "In YAML",
+      "example": "Diese hier schaltet an Werktagen um halb sieben das Küchenlicht ein.",
+      "alt": "Die Automation im Editor von Home Assistant, mit dem Cron-Zeitplan-Auslöser und der Abklingzeit-Bedingung von Spook."
+    },
+    "helpers": {
+      "headline": "Helfer 🧩",
+      "title": "Kleine Helfer für kleine Ärgernisse.",
+      "description": "{count} Helfer, eingerichtet in der Oberfläche von Home Assistant. Dreh einen Schalter um, der genau falsch herum arbeitet. Korrigiere ein Thermometer, das ein Grad zu viel anzeigt. Wisse, seit wann die Tür zu ist. Behalte im Blick, wann der Filter gewechselt werden muss.",
+      "alt": "Der Dialog des Helfers Kalibrierung, ausgefüllt, um die Temperatur im Wohnzimmer um -1.5 Grad zu korrigieren.",
+      "all": "Lerne die Helfer kennen"
     },
     "steps": {
       "headline": "So funktioniert der Spuk 🕯️",
@@ -386,14 +411,6 @@
       "see": "Sieh, was es findet",
       "seeText": "Probleme erscheinen auf deinem Reparaturen-Dashboard, und die neuen Aktionen, Auslöser und Bedingungen sind sofort nutzbar. 👻",
       "guide": "Die ganze Installationsanleitung"
-    },
-    "example": {
-      "headline": "Sieht aus wie alles andere",
-      "title": "Nichts Neues zu lernen.",
-      "description": "Die Auslöser, Bedingungen und Aktionen von Spook funktionieren wie die von Home Assistant: Wähle sie im Automations-Editor aus, fülle sie aus, speichere. Lieber YAML? Geht auch. Diese hier schaltet an Werktagen um halb sieben das Küchenlicht ein.",
-      "editor": "Im Editor",
-      "yaml": "In YAML",
-      "alt": "Die Automation im Editor von Home Assistant, mit dem Cron-Zeitplan-Auslöser und der Abklingzeit-Bedingung von Spook."
     },
     "quotes": {
       "headline": "Was Leute sagen 💬",
