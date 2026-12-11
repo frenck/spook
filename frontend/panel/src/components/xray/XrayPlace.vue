@@ -588,11 +588,32 @@ watch(
             More and the zoom along the bottom. The legend shares that row
             when it fits there whole, else it gets a line of its own above
             it, see `legendApart`. Close together, so the picture keeps the
-            room for a second floor.
+            room for a second floor. The hubs are written twice, each copy
+            hidden where the other shows: Tab goes in the order the eye
+            reads, on a phone and from sm up.
           -->
           <div
             class="flex min-w-0 flex-1 flex-wrap items-start gap-2 max-sm:contents"
           >
+            <nav
+              v-if="reading.hubs.length > 0"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:order-1 max-sm:basis-full max-sm:py-1 sm:hidden max-sm:whitespace-normal"
+              :aria-label="t('xray.uses.place.leans_on')"
+              data-xray-place-leans
+            >
+              <span class="font-semibold text-(--xray-text)">
+                {{ t("xray.uses.place.leans_on") }}
+              </span>
+              <RouterLink
+                v-for="hub in reading.hubs"
+                :key="hub.id"
+                :to="toHub(hub)"
+                class="flex items-center gap-1.5 rounded-full border border-(--xray-border-2) px-2.5 py-0.5 font-medium text-(--xray-text) hover:border-(--xray-primary) max-sm:max-w-full max-sm:wrap-anywhere"
+              >
+                {{ hubName(hub) }}
+                <span class="font-semibold">{{ hub.devices }}</span>
+              </RouterLink>
+            </nav>
             <UButton
               v-if="(picture?.belowCount ?? 0) > 0"
               class="xray-float shrink-0 max-sm:order-3"
@@ -625,7 +646,7 @@ watch(
             </UButton>
             <nav
               v-if="reading.hubs.length > 0"
-              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:order-1 max-sm:basis-full max-sm:py-1 max-sm:whitespace-normal"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:py-1 max-sm:hidden max-sm:whitespace-normal"
               :aria-label="t('xray.uses.place.leans_on')"
               data-xray-place-leans
             >

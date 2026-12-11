@@ -21,6 +21,8 @@ import {
 afterEach(() => {
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+  // `phoneWith` spies on the getters of every element: never into the next test.
+  vi.restoreAllMocks();
   delete (window as { customIcons?: unknown }).customIcons;
   delete (window as { customIconsets?: unknown }).customIconsets;
 });
@@ -362,6 +364,77 @@ describe("one automation or script under the What uses it lens", () => {
     expect(leans.find("a").classes()).toEqual(
       expect.arrayContaining(["max-sm:max-w-full", "max-sm:wrap-anywhere"]),
     );
+  });
+
+  it("goes by Tab in the order the eye reads, on a phone and from sm up", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(358);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+    vi.restoreAllMocks();
+
+    const frame = wrapper.find("[data-xray-place-frame]").element;
+    // The order a flex row shows its parts in: by `order`, then as written.
+    // On a phone the row between them is `contents`: its parts are the
+    // frame's own.
+    const shown = (prefix: string, parts: Element[]) =>
+      parts
+        .map((element, index) => {
+          const order = [...element.classList].find((name) =>
+            name.startsWith(`${prefix}order-`),
+          );
+          return {
+            element,
+            index,
+            order: order ? Number(order.slice(`${prefix}order-`.length)) : 0,
+          };
+        })
+        .sort(
+          (one, other) => one.order - other.order || one.index - other.index,
+        )
+        .map(({ element }) => element);
+    const part = (element: Element) =>
+      element.closest(
+        "[data-xray-place-leans], [data-xray-place-legend], [data-xray-frame-zoom], [data-xray-picture-more-below], [data-xray-picture-more-right]",
+      )!;
+    // What Tab reaches at a width: what is not hidden there. Hidden takes
+    // a link out of the order of Tab.
+    const reached = (hiddenClass: string) => [
+      ...new Set(
+        [...frame.querySelectorAll("a[href], button")]
+          .filter((element) => !element.closest(`[class~="${hiddenClass}"]`))
+          .map(part),
+      ),
+    ];
+    const named = (element: Element) =>
+      [
+        "data-xray-picture-more-below",
+        "data-xray-picture-more-right",
+        "data-xray-place-leans",
+        "data-xray-frame-zoom",
+      ].find((name) => element.hasAttribute(name));
+
+    // On a phone: the hubs, More, the zoom, as written and as shown.
+    const phone = reached("max-sm:hidden");
+    expect(phone.length).toBeGreaterThan(2);
+    expect(phone).toEqual(shown("max-sm:", phone));
+    expect(phone.map(named)[0]).toBe("data-xray-place-leans");
+
+    // From sm up as before: More, the hubs, the zoom, as written and as
+    // shown.
+    const wide = reached("sm:hidden");
+    expect(wide).toEqual(shown("sm:", wide));
+    expect(wide.map(named)).toEqual([
+      ...(frame.querySelector("[data-xray-picture-more-below]")
+        ? ["data-xray-picture-more-below"]
+        : []),
+      ...(frame.querySelector("[data-xray-picture-more-right]")
+        ? ["data-xray-picture-more-right"]
+        : []),
+      "data-xray-place-leans",
+      "data-xray-frame-zoom",
+    ]);
   });
 
   describe("the legend on a phone", () => {
