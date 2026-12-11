@@ -23,7 +23,7 @@ groups:
         answer: Nada. Spook es gratis y con licencia MIT, sin versión pro y sin trampa. Si quieres dar las gracias, patrocinar a Frenck en GitHub mantiene al fantasma alimentado.
         link: { label: Patrocinar a Frenck, to: "https://github.com/sponsors/frenck" }
       - question: ¿Envía algo a algún sitio?
-        answer: No. Sin cuenta, sin nube, sin rastreo. Lo único que Spook descarga de internet es una versión nueva de un plano que importaste, del sitio de donde lo importaste. Si compartes las analíticas del propio Home Assistant, Spook aparece en esa cuenta, como cualquier otra integración que tengas.
+        answer: Spook no tiene cuenta, nube ni rastreo propios. Se conecta a internet para cosas que usas. Revisa más o menos una vez al día los planos que importaste desde una dirección, y descarga uno cuando lo importas o lo actualizas. Una búsqueda en Iconify envía lo que escribiste a Iconify. Una integración que instalas para un dispositivo que Spook descubrió viene del Marketplace, como cualquier otra instalación desde ahí. Y un agente de IA al que le das las herramientas de Spook recibe lo que esas herramientas responden. Si el agente usa un servicio en la nube, esas respuestas pueden llegar a ese servicio. Si compartes las analíticas del propio Home Assistant, Spook aparece en esa cuenta, como cualquier otra integración que tengas.
 
   - title: Vivir con él
     icon: i-mdi-home-heart
@@ -42,7 +42,7 @@ groups:
     icon: i-mdi-door-open
     questions:
       - question: ¿Qué pasa cuando lo quito?
-        answer: Sus reparaciones y sensores se van con él. Los ayudantes que creaste con Spook se quedan, pero ya no pueden cargarse, así que elimínalos primero. Las automatizaciones que usan acciones, disparadores o condiciones de Spook dejan de funcionar, y Spook ya no está para avisarte. Así que revísalas primero. Tus dispositivos, entidades y todo lo demás se quedan exactamente como estaban.
+        answer: Sus reparaciones, su configuración, sus dispositivos y sus entidades se van con él. Los ayudantes que creaste con Spook se quedan, pero ya no pueden cargarse, así que elimínalos primero. Las automatizaciones que usan acciones, disparadores o condiciones de Spook dejan de funcionar, y Spook ya no está para avisarte. Así que revísalas primero. Mientras Spook no esté, no reanudará una automatización pospuesta ni volverá a apagar una luz. Un script que Spook iba a ejecutar más tarde no arranca mientras Spook no esté. Sus tarjetas, insignias, iconos y temas dejan de cargarse. Tus propios dispositivos, entidades, automatizaciones y paneles de control se quedan.
         link: { label: Cómo quitarlo, to: /uninstalling }
       - question: ¿Ha venido para quedarse?
         answer: Spook existe desde febrero de 2023, con una versión nueva cada vez que hay algo que merece la pena publicar. Cuando Home Assistant asume una función, esta sale de Spook, y las notas de versión y la documentación dicen adónde fue.

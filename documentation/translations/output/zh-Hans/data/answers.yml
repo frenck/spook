@@ -23,7 +23,7 @@ groups:
         answer: 不花钱。Spook 免费，采用 MIT 许可，没有专业版，也没有什么陷阱。想说声谢谢的话，在 GitHub 上赞助 Frenck，幽灵就有饭吃。
         link: { label: 赞助 Frenck, to: "https://github.com/sponsors/frenck" }
       - question: 它会往外发送什么吗？
-        answer: 不会。没有账户，没有云，没有跟踪。Spook 唯一会从互联网获取的，是你导入的蓝图的新版本，从你导入它的地方获取。如果你分享了 Home Assistant 自己的分析数据，Spook 会出现在那个统计里，和你装的其他集成一样。
+        answer: Spook 自己没有账户，没有云，也没有跟踪。它上网是为了你用到的功能。它大约每天检查一次你从某个地址导入的蓝图，并在你导入或更新时获取它。在 Iconify 里搜索，会把你输入的内容发给 Iconify。你为 Spook 发现的设备安装的集成来自 Marketplace，和那里的其他安装一样。如果你把 Spook 的工具交给一个 AI 智能体，它会收到这些工具的回答。如果智能体使用云服务，这些回答可能会发送到该服务。如果你分享了 Home Assistant 自己的分析数据，Spook 会出现在那个统计里，和你装的其他集成一样。
 
   - title: 用起来怎么样
     icon: i-mdi-home-heart
@@ -42,7 +42,7 @@ groups:
     icon: i-mdi-door-open
     questions:
       - question: 删掉它会怎样？
-        answer: 它的修复和传感器会随之消失。你用 Spook 创建的辅助元素会留下来，但再也无法加载，所以先删掉它们。使用了 Spook 的动作、触发条件或条件的自动化会停止工作，而 Spook 已经不在，没法告诉你。所以先检查这些。你的设备、实体和其他一切都会保持原样。
+        answer: Spook 的修复、设置、设备和实体会随之消失。你用 Spook 创建的辅助元素会留下来，但再也无法加载，所以先删掉它们。使用了 Spook 的动作、触发条件或条件的自动化会停止工作，而 Spook 已经不在，没法告诉你。所以先检查这些。Spook 不在时，不会结束自动化的暂停，也不会把临时打开的灯关回去。Spook 之后要运行的脚本，在 Spook 不在的时候不会启动。它的卡片、徽章、图标和主题都不再加载。你自己的设备、实体、自动化和仪表盘会留下。
         link: { label: 如何删除它, to: /uninstalling }
       - question: 它会一直在吗？
         answer: Spook 从 2023 年 2 月就有了，每当有值得发布的东西就发布一次。当 Home Assistant 接管某个功能时，它就会离开 Spook，发布说明和文档会写明它去了哪里。

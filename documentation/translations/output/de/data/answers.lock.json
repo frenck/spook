@@ -69,9 +69,9 @@
       "date": "2026-11-25"
     },
     "groups.0.questions.3.answer": {
-      "hash": "09343c3a51ad8b24",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "97d3387d3462ed28",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "groups.1.title": {
       "hash": "84e5b93bf6d55a7d",
@@ -134,9 +134,9 @@
       "date": "2026-11-25"
     },
     "groups.2.questions.0.answer": {
-      "hash": "4789d5bbfa5e72ad",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "5946f284eeb5d7ad",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "groups.2.questions.0.link.label": {
       "hash": "8c9deb7d1004c111",
