@@ -247,38 +247,56 @@ describe("the backbone on the whole home, laid out to read down", () => {
       // What the network says of a line sits at its device end: on the
       // line as drawn, where it is off the icon, and a one way arrow heads
       // where the line heads there. A first turn near the icon, out of a
-      // detour or to a lane, is followed, never cut across.
-      const off = picture.lines
-        .filter((placed) => placed.d.includes("Q"))
-        .flatMap((placed) => {
-          const points = pointsOf(placed.d);
-          const at: [number, number] = [placed.end.x, placed.end.y];
-          let nearest = Infinity;
-          let heading = 0;
-          for (let index = 1; index < points.length; index++) {
-            const from = points[index - 1]!;
-            const to = points[index]!;
-            const distance = toStretch(at, from, to);
-            if (distance < nearest) {
-              nearest = distance;
-              heading = Math.atan2(to[1] - from[1], to[0] - from[0]);
-            }
+      // detour or to a lane, is followed, never cut across, and a curve
+      // straight to the other end is followed as it bends.
+      const off = picture.lines.flatMap((placed) => {
+        const points = pointsOf(placed.d);
+        const at: [number, number] = [placed.end.x, placed.end.y];
+        let nearest = Infinity;
+        let heading = 0;
+        for (let index = 1; index < points.length; index++) {
+          const from = points[index - 1]!;
+          const to = points[index]!;
+          const distance = toStretch(at, from, to);
+          if (distance < nearest) {
+            nearest = distance;
+            heading = Math.atan2(to[1] - from[1], to[0] - from[0]);
           }
-          const turned = Math.abs(
-            ((((placed.end.angle * Math.PI) / 180 - heading + 3 * Math.PI) %
-              (2 * Math.PI)) -
-              Math.PI) *
-              (180 / Math.PI),
-          );
-          return nearest > 0.5 || turned > 10
-            ? [
-                `${placed.line.key}: ${nearest.toFixed(1)} off, ${turned.toFixed(0)}° turned`,
-              ]
-            : [];
-        });
+        }
+        const turned = Math.abs(
+          ((((placed.end.angle * Math.PI) / 180 - heading + 3 * Math.PI) %
+            (2 * Math.PI)) -
+            Math.PI) *
+            (180 / Math.PI),
+        );
+        return nearest > 0.5 || turned > 10
+          ? [
+              `${placed.line.key}: ${nearest.toFixed(1)} off, ${turned.toFixed(0)}° turned`,
+            ]
+          : [];
+      });
       expect(off).toEqual([]);
     },
   );
+
+  it("follows a curve that bends near the icon in some of them", () => {
+    // A diagonal straight to the other end: not only straight legs.
+    const bent = homes.flatMap(([key]) =>
+      WIDTHS.flatMap((width) =>
+        drawn(key, width).picture.lines.filter((placed) => {
+          const [, x1, y1, cx, cy] = /^M(\S+) (\S+)C(\S+) (\S+)/
+            .exec(placed.d)
+            ?.map(Number) ?? [0, 0, 0, 0, 0];
+          const [ex, ey] = placed.d.split(" ").slice(-2).map(Number);
+          // Its first control point off the line to its other end.
+          const cross = (cx! - x1!) * (ey! - y1!) - (cy! - y1!) * (ex! - x1!);
+          return placed.d.includes("C") && Math.abs(cross) > 1;
+        }),
+      ),
+    );
+
+    expect(bent.length).toBeGreaterThan(0);
+  });
 
   it("follows a first turn near the icon in some of them", () => {
     // Not only straight legs: the rule above is not kept by luck.

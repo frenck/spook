@@ -416,11 +416,32 @@ const endAt = (a: Point, toward: Point): PlacedLine["end"] => {
   };
 };
 
-/** A line straight from a to b, and its device end. */
-const direct = (a: Point, b: Point) => ({
-  d: curve(a, b),
-  end: endAt(a, swoop(a, b)[0]),
-});
+/** How many straight stretches a direct line is followed by. */
+const CURVE_STEPS = 64;
+
+/**
+ * A line straight from a to b, and its device end: on the curve as drawn,
+ * which bends away from where it starts out heading.
+ */
+const direct = (a: Point, b: Point) => {
+  const [c1, c2] = swoop(a, b);
+  const drawn: Point[] = [];
+  for (let step = 0; step <= CURVE_STEPS; step++) {
+    const t = step / CURVE_STEPS;
+    const u = 1 - t;
+    drawn.push([
+      u * u * u * a[0] +
+        3 * u * u * t * c1[0] +
+        3 * u * t * t * c2[0] +
+        t * t * t * b[0],
+      u * u * u * a[1] +
+        3 * u * u * t * c1[1] +
+        3 * u * t * t * c2[1] +
+        t * t * t * b[1],
+    ]);
+  }
+  return { d: curve(a, b), end: endAlong(drawn) };
+};
 
 /**
  * The device end of a path through points: where the drawn path, its
@@ -429,9 +450,15 @@ const direct = (a: Point, b: Point) => ({
  * nearer than that, like a step aside to a lane or out of a detour, is
  * followed, never cut: the mark sits on the line, the arrow along it.
  */
-const endOf = (points: readonly Point[]): PlacedLine["end"] => {
-  const start = points[0]!;
-  const drawn = flattened(points);
+const endOf = (points: readonly Point[]): PlacedLine["end"] =>
+  endAlong(flattened(points));
+
+/**
+ * Where a path drawn as these straight stretches first gets `OFF_ICON`
+ * from its start, heading the way it heads there.
+ */
+const endAlong = (drawn: readonly Point[]): PlacedLine["end"] => {
+  const start = drawn[0]!;
   for (let index = 1; index < drawn.length; index++) {
     const from = drawn[index - 1]!;
     const to = drawn[index]!;
@@ -448,7 +475,7 @@ const endOf = (points: readonly Point[]): PlacedLine["end"] => {
       angle: (Math.atan2(dy, dx) * 180) / Math.PI,
     };
   }
-  return endAt(start, points[points.length - 1]!);
+  return endAt(start, drawn[drawn.length - 1]!);
 };
 
 /**
