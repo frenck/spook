@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "ee0f83a35c1ccd4d",
-      "source": "bd1c3b2b3d79fabc",
+      "hash": "b7f41af41b234809",
+      "source": "6437518c1e75c795",
       "glossary": {
+        "Learn more": "了解更多信息",
         "dashboard": "仪表盘",
         "integration": "集成",
         "repair": "修复",
@@ -29,7 +30,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     }
   ]
 }

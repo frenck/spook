@@ -17,16 +17,17 @@
     },
     {
       "id": "intro",
-      "hash": "6ad49b6df62dd090",
-      "source": "bd1c3b2b3d79fabc",
+      "hash": "f0df64cf1a513db5",
+      "source": "6437518c1e75c795",
       "glossary": {
+        "Learn more": "Meer informatie",
         "dashboard": "dashboard",
         "integration": "integratie",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     }
   ]
 }

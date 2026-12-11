@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "34ab7a30a3b06f98",
-      "source": "bd1c3b2b3d79fabc",
+      "hash": "a0ae0039998144be",
+      "source": "6437518c1e75c795",
       "glossary": {
+        "Learn more": "もっと詳しく",
         "dashboard": "ダッシュボード",
         "integration": "統合",
         "repair": "修復",
@@ -29,7 +30,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     }
   ]
 }

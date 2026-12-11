@@ -17,8 +17,8 @@
     },
     {
       "id": "intro",
-      "hash": "afd5545d6ef2f5b3",
-      "source": "8962b427a49f3fd8",
+      "hash": "0f3df29aaf6c1718",
+      "source": "66a1f57f515a7563",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -26,8 +26,8 @@
         "integration": "integratie",
         "restart": "herstarten"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

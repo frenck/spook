@@ -117,6 +117,9 @@ terms:
   frontend: frontend
 
 labels:
+  Learn more:
+    translation: Saber más
+    reason: The button on a repair in the repairs dashboard, ui.panel.config.repairs.dialog.learn in the frontend. The generated glossary does not have it yet.
   Unknown entity:
     key: ui.panel.config.automation.editor.actions.type.service.description.target_unknown_entity
     reason: What the automation editor shows for an entity that no longer exists. The automatic match missed it.
