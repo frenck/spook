@@ -716,10 +716,48 @@ describe("a room of devices behind a hub upstairs", () => {
         under: true,
       });
 
+      // Every bulb, once: none dropped on the way.
+      const keys = bulbs.map((id) => `hub:${id}`).sort();
+      expect(picture.lines.map((placed) => placed.line.key).sort()).toEqual(
+        keys,
+      );
+      expect(picture.lines.every((placed) => placed.trunk)).toBe(true);
       expect(picture.trunks).toHaveLength(1);
+      expect([...picture.trunks[0]!.lines].sort()).toEqual(keys);
       const start = firstPoint(picture.trunks[0]!.d);
       const ends = new Set(picture.lines.map((line) => lastPoint(line.d)));
       expect([...ends]).toEqual([start]);
+    },
+  );
+
+  it.each([390, 768, 1100, 1440])(
+    "joins the bulbs of No room yet to the trunk where they come down, %s wide",
+    (width) => {
+      const moved = structuredClone(overview);
+      moved.no_room = [...bulbs];
+      moved.areas.find((area) => area.id === "living")!.devices = [];
+      const home = readHome(moved);
+      const layout = layoutLook(
+        home,
+        connectionSizes(connections, home.noRoom),
+        width,
+        (area: DrawnArea) => area.devices.length > 0,
+      );
+      const picture = placeConnections(layout, connections, home.noRoom, {
+        under: true,
+      });
+
+      expect(picture.corner).toBeDefined();
+      expect(picture.lines).toHaveLength(bulbs.length);
+      const start = firstPoint(picture.trunks[0]!.d);
+      for (const placed of picture.lines) {
+        const numbers = placed.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+        const [beforeX, , lastX] = numbers.slice(-4);
+        // Down into the gap, never back right under the corner: no part
+        // of it is drawn twice, as its own and as the trunk.
+        expect(lastX, placed.line.key).toBe(beforeX);
+        expect(lastPoint(placed.d)).toBe(start);
+      }
     },
   );
 });

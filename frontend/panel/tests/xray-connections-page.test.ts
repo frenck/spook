@@ -1125,10 +1125,23 @@ describe("the Connections lens on the whole home", () => {
 
   it("gives io-homecontrol its row and its lines, and says RTS only listens", async () => {
     const fake = kitchen();
-    fake.state.xray.areas[0]!.devices.push("blinds", "shutter");
+    fake.state.xray.areas[0]!.devices.push("tahoma", "blinds", "shutter");
     fake.state.xray.devices.push(
-      device("blinds", { name: "Blinds", integration: "overkiz" }),
-      device("shutter", { name: "Shutter", integration: "overkiz" }),
+      device("tahoma", {
+        name: "TaHoma Switch",
+        kind: "hub",
+        integration: "overkiz",
+      }),
+      device("blinds", {
+        name: "Blinds",
+        integration: "overkiz",
+        hub: "tahoma",
+      }),
+      device("shutter", {
+        name: "Shutter",
+        integration: "overkiz",
+        hub: "tahoma",
+      }),
     );
     fake.state.xrayLinks.signals.push({
       device: "blinds",
@@ -1160,6 +1173,11 @@ describe("the Connections lens on the whole home", () => {
       wrapper.find("[data-xray-network='io_homecontrol']").text(),
     ).toContain("xray.connections.protocols.io_homecontrol");
     // Its line to the box says it: no note that it has none.
+    expect(
+      wrapper
+        .find("[data-xray-lines] [data-xray-line][data-from='blinds']")
+        .exists(),
+    ).toBe(true);
     expect(
       wrapper.find("[data-xray-unseen='no_routes:io_homecontrol']").exists(),
     ).toBe(false);

@@ -36,7 +36,6 @@ import {
   type LinePicture,
 } from "../xray-connections-drawing";
 import type { Translate } from "./strings";
-import { PHONE } from "./xray-view";
 
 export interface ConnectionLinesOptions<Line extends LineLook> {
   /** The lines as placed, with the trunks they share. */
@@ -455,20 +454,39 @@ export const useConnectionLines = <Line extends LineLook>(
     }
   };
 
-  // A line picked on one side of a phone's width outlives a resize or a
-  // turn to the other: its card goes where it floats there, or back.
-  const phone =
-    typeof window.matchMedia === "function"
-      ? window.matchMedia(PHONE)
-      : undefined;
-  const placeAgain = () => {
-    const key = pickedNow.value?.key;
-    if (key !== undefined) {
-      void nextTick(() => placeTheCard(key));
+  // A picked line outlives a resize: a turn to the other side of a phone's
+  // width, or a phone's browser bars that come and go, which moves the
+  // frame. Its card goes where it floats now, or back. Whether it floats
+  // is the card's own style that says, at the width its CSS switches.
+  // One placement at a time: two at once would both move the picture.
+  let placing = false;
+  let again = false;
+  const placeAgain = async () => {
+    if (placing) {
+      again = true;
+      return;
+    }
+    placing = true;
+    try {
+      do {
+        again = false;
+        await nextTick();
+        const key = pickedNow.value?.key;
+        if (key !== undefined) {
+          await placeTheCard(key);
+        }
+      } while (again);
+    } finally {
+      placing = false;
     }
   };
-  phone?.addEventListener?.("change", placeAgain);
-  onScopeDispose(() => phone?.removeEventListener?.("change", placeAgain));
+  const onResize = () => {
+    if (pickedNow.value) {
+      void placeAgain();
+    }
+  };
+  window.addEventListener("resize", onResize);
+  onScopeDispose(() => window.removeEventListener("resize", onResize));
 
   /** Where a picked line is among the lines under the same spot, if more. */
   const hereOf = (pick: { index: number; count: number }) =>

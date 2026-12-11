@@ -254,28 +254,14 @@ const settle = async () => {
 };
 
 describe("a line picked on one side of a phone's width", () => {
-  /** A browser whose width crosses `sm`, as far as `matchMedia` says. */
-  const crossing = () => {
-    const listeners: (() => void)[] = [];
-    Object.defineProperty(window, "matchMedia", {
-      configurable: true,
-      value: () => ({
-        matches: false,
-        addEventListener: (_type: string, listener: () => void) =>
-          listeners.push(listener),
-        removeEventListener: () => {},
-      }),
-    });
-    return () => {
-      for (const listener of listeners) listener();
-    };
-  };
+  // No width in pixels here: the card's own style says whether it floats,
+  // at the width its CSS switches, whatever the browser's font size.
+  const resize = () => window.dispatchEvent(new Event("resize"));
   afterEach(() => {
-    Reflect.deleteProperty(window, "matchMedia");
+    Reflect.deleteProperty(document.body, "getBoundingClientRect");
   });
 
   it("puts its card under the bars once the window narrows to a phone", async () => {
-    const cross = crossing();
     const { wrapper, lines } = mountPhone("static");
     lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "two");
     await settle();
@@ -283,14 +269,13 @@ describe("a line picked on one side of a phone's width", () => {
 
     (wrapper.find("[data-place]").element as HTMLElement).style.position =
       "absolute";
-    cross();
+    resize();
     await settle();
 
     expect(lines.cardTop.value).toBe(100 + CARD_GAP);
   });
 
   it("puts it back at its own place once the window widens again", async () => {
-    const cross = crossing();
     const { wrapper, lines } = mountPhone();
     lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "two");
     await settle();
@@ -298,10 +283,27 @@ describe("a line picked on one side of a phone's width", () => {
 
     (wrapper.find("[data-place]").element as HTMLElement).style.position =
       "static";
-    cross();
+    resize();
     await settle();
 
     expect(lines.cardTop.value).toBeUndefined();
+  });
+
+  it("keeps its card under the bars when the frame moves up, as a phone's browser bars go", async () => {
+    const { lines } = mountPhone();
+    lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "two");
+    await settle();
+    expect(lines.cardTop.value).toBe(100 + CARD_GAP);
+
+    // The window got lower: the picture shrinks, its frame is 100 higher.
+    Object.defineProperty(document.body, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({ top: -100, bottom: -100, height: 0 }) as DOMRect,
+    });
+    resize();
+    await settle();
+
+    expect(lines.cardTop.value).toBe(100 + CARD_GAP + 100);
   });
 });
 

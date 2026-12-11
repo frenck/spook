@@ -318,7 +318,11 @@ describe("the lines of the whole home, clear of every word", () => {
     moved.no_room = [...room.devices];
     room.devices = [];
     if (where !== "leftmost") {
-      moved.areas.find((area) => area.id === "room_0_1")!.floor = null;
+      // Off its floor, as Home Assistant has it: on no floor's list either.
+      const off = moved.areas.find((area) => area.id === "room_0_1")!;
+      const floor = moved.floors.find((each) => each.id === off.floor)!;
+      floor.areas = floor.areas.filter((id) => id !== off.id);
+      off.floor = null;
     }
     const { layout, picture, connections } = drawHome(
       readHome(moved),
@@ -337,6 +341,7 @@ describe("the lines of the whole home, clear of every word", () => {
     );
 
     expect(corner.x > leftmost).toBe(where !== "leftmost");
+    expect(besideIt.length > 0).toBe(where !== "leftmost");
     for (const tile of besideIt) {
       expect(corner.x - (tile.x + tile.width)).toBeGreaterThanOrEqual(
         rowGapFor(connections.lines),

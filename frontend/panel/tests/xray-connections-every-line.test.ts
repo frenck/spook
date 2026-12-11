@@ -11,7 +11,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { XrayConnections } from "@spook/shared/websocket/xray-connections";
-import { enableAutoUnmount, type VueWrapper } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readHome, type DrawnArea } from "../src/xray";
 import { isWeak } from "../src/xray-connections";
@@ -125,12 +129,18 @@ describe("every line of the big home", () => {
   it("draws every line once, and one place to hit it", async () => {
     const wrapper = await open();
 
-    const drawn = new Set(
-      ownStrokes(wrapper).map((stroke) => stroke.attributes("data-xray-line")),
-    );
-    expect(drawn.size).toBe(answer.lines.length);
-    expect(ownStrokes(wrapper).length).toBe(answer.lines.length);
-    expect(hits(wrapper).length).toBe(answer.lines.length);
+    // By key: each line of the answer, none twice and none of another.
+    const keys = answer.lines.map((line) => line.key).sort();
+    expect(
+      ownStrokes(wrapper)
+        .map((stroke) => stroke.attributes("data-xray-line"))
+        .sort(),
+    ).toEqual(keys);
+    expect(
+      hits(wrapper)
+        .map((hit) => hit.attributes("data-xray-line-hit"))
+        .sort(),
+    ).toEqual(keys);
   });
 
   it("draws weak exactly the devices it counts weak", async () => {
@@ -229,14 +239,34 @@ describe("every line of the big home", () => {
   it("pulls every line of a trunk forward when the trunk is pointed at", async () => {
     const wrapper = await open();
 
-    const trunk = wrapper.find("[data-xray-hits] [data-xray-trunk-hit]");
+    // A trunk of more than one line, and all its lines, by the layout of
+    // the home itself: never by what the page pulled forward.
+    const overview = CASES.overviews[big.overview]!;
+    const home = readHome(overview);
+    const connections = connectionsFromAnswer(answer, home, overview);
+    const laidOut = placeConnections(
+      layoutLook(
+        home,
+        connectionSizes(connections, home.noRoom),
+        1100,
+        (area: DrawnArea) => area.devices.length > 0,
+      ),
+      connections,
+      home.noRoom,
+      { under: true },
+    );
+    const shared = laidOut.trunks.find((each) => each.lines.length > 1)!;
+    const trunk = wrapper.find(
+      `[data-xray-hits] [data-xray-trunk-hit="${shared.key}"]`,
+    );
     const key = trunk.attributes("data-xray-trunk-hit")!;
     await trunk.trigger("pointerenter");
 
-    const members = strokes(wrapper).filter(
-      (stroke) => stroke.attributes("data-forward") !== undefined,
-    );
-    expect(members.length).toBeGreaterThan(0);
+    const forward = ownStrokes(wrapper)
+      .filter((stroke) => stroke.attributes("data-forward") !== undefined)
+      .map((stroke) => stroke.attributes("data-xray-line"))
+      .sort();
+    expect(forward).toEqual([...shared.lines].sort());
     const drawnTrunk = strokes(wrapper).find(
       (stroke) => stroke.attributes("data-xray-trunk") === key,
     )!;
@@ -246,8 +276,8 @@ describe("every line of the big home", () => {
       (stroke) => stroke.attributes("data-stepped-back") !== undefined,
     );
     expect(back.length).toBeGreaterThan(0);
-    for (const member of members) {
-      expect(member.attributes("data-stepped-back")).toBeUndefined();
+    for (const stroke of back) {
+      expect(forward).not.toContain(stroke.attributes("data-xray-line"));
     }
   });
 });
@@ -399,6 +429,35 @@ describe("a line of the big home, by keyboard", () => {
     await wrapper.vm.$nextTick();
 
     expect(first.attributes("aria-pressed")).toBe("false");
+  });
+
+  it("keeps the weak links on the first Escape, and leaves them on the next", async () => {
+    const protocol = answer.networks.find(
+      (network) =>
+        network.weak > 0 &&
+        answer.weak.some((way) => way.protocol === network.protocol),
+    )!.protocol;
+    const weakLine = answer.lines.find(
+      (line) =>
+        line.protocol === protocol && isWeak(line.strength ?? undefined),
+    )!;
+    const wrapper = await open(`&network=${protocol}&weak=1`);
+    const hit = wrapper.find(`[data-xray-line-hit='${weakLine.key}']`);
+    await hit.trigger("keydown", { key: "Enter" });
+    expect(hit.attributes("aria-pressed")).toBe("true");
+    const escape = async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await flushPromises();
+    };
+
+    await escape();
+    expect(hit.attributes("aria-pressed")).toBe("false");
+    expect(wrapper.find(`[data-xray-weak-of="${protocol}"]`).exists()).toBe(
+      true,
+    );
+
+    await escape();
+    expect(wrapper.find("[data-xray-weak-of]").exists()).toBe(false);
   });
 });
 
@@ -846,7 +905,7 @@ describe("what I cannot see, on the big home", () => {
       expect(said).not.toContain(`xray.connections.side.${gone}`);
     }
 
-    // And their words are gone from the source too.
+    // The words that said there was no line are gone from the source.
     const strings = JSON.parse(
       readFileSync(
         join(
@@ -857,16 +916,41 @@ describe("what I cannot see, on the big home", () => {
       ),
     );
     const side = strings.config_panel.xray.connections.side;
-    for (const gone of [
-      "hub",
-      "hub_text",
-      "reach_only",
-      "reach_only_text",
-      "io_homecontrol",
-      "io_homecontrol_text",
-    ]) {
+    for (const gone of ["hub_text", "reach_only_text", "io_homecontrol"]) {
       expect(side, gone).not.toHaveProperty(gone);
     }
+  });
+
+  it("keeps them beside the list, which draws no line to say it", async () => {
+    const overview = CASES.overviews[big.overview]!;
+    const connections = connectionsFromAnswer(
+      answer,
+      readHome(overview),
+      overview,
+    );
+    const { wrapper } = await mountPanel(
+      bigHome().hass,
+      "/xray?view=list&lens=connections",
+    );
+    const note = (key: string) => wrapper.find(`[data-xray-unseen='${key}']`);
+
+    for (const hub of connections.hidden) {
+      expect(note(`hub:${hub.id}`).text()).toContain(
+        `xray.connections.side.hub_text_list {"count":${hub.devices}}`,
+      );
+    }
+    for (const bridge of connections.reachOnly) {
+      expect(note(`reach_only:${bridge.entry_id}`).text()).toContain(
+        "xray.connections.side.reach_only_text_list",
+      );
+    }
+    const io = note("no_routes:io_homecontrol");
+    expect(io.text()).toContain("xray.connections.side.no_routes ");
+    expect(io.text()).toContain("xray.connections.side.io_homecontrol_text");
+    // Never that a network has no line: the picture draws them.
+    const said = wrapper.find("[data-xray-connections-side]").text();
+    expect(said).not.toMatch(/side\.no_routes_text(_ask)?[ >]/u);
+    expect(said).not.toContain("xray.connections.side.bluetooth>");
   });
 });
 

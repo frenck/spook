@@ -151,8 +151,28 @@ const unseen = computed((): Unseen[] => {
     }
   }
   // A hub that keeps its own network, a bridge that only says whether it
-  // reaches a device, the box of io-homecontrol: their lines are drawn, a
-  // line to the hub, and say so themselves.
+  // reaches a device: beside the picture their lines to the hub say so
+  // themselves. The list draws no line: there it is said here.
+  if (props.inList) {
+    for (const hub of props.connections.hidden) {
+      said.push({
+        key: `hub:${hub.id}`,
+        icon: WAY_ICONS.hub,
+        title: t("xray.connections.side.hub", { hub: hub.name }),
+        text: t("xray.connections.side.hub_text_list", { count: hub.devices }),
+      });
+    }
+    for (const bridge of props.connections.reachOnly) {
+      said.push({
+        key: `reach_only:${bridge.entry_id}`,
+        icon: WAY_ICONS.hub,
+        title: t("xray.connections.side.reach_only", { network: bridge.title }),
+        text: t("xray.connections.side.reach_only_text_list", {
+          count: bridge.devices.length,
+        }),
+      });
+    }
+  }
   if (props.connections.listenOnly.length > 0) {
     // How RTS works, never a problem: said as plainly as a fact.
     said.push({
@@ -167,34 +187,42 @@ const unseen = computed((): Unseen[] => {
   for (const summary of props.connections.protocols) {
     // Only a network that gave numbers gives how well without routes: one
     // that could not be read gave nothing, and says so above. The ghost may
-    // have said it for all of them already. io-homecontrol draws a line to
-    // its box for every device, and that line says it. Bluetooth's note
-    // says it has no lines: never where its lines are drawn, like on the
-    // whole home.
+    // have said it for all of them already. Beside the picture, a network
+    // whose lines are drawn says it with those lines, like io-homecontrol's
+    // to its box. The list draws none: there it is said, and never that
+    // there is no line.
     if (
       props.words?.waysUnsaid ||
       summary.devices === 0 ||
       summary.routes ||
       !summary.heard ||
-      summary.protocol === "io_homecontrol" ||
-      props.connections.lines.some((line) => line.protocol === summary.protocol)
+      (!props.inList &&
+        props.connections.lines.some(
+          (line) => line.protocol === summary.protocol,
+        ))
     ) {
       continue;
     }
     const network = protocolName(summary.protocol, t);
-    // Bluetooth has no mesh at all: its own note.
-    const own = summary.protocol === "bluetooth";
+    // Bluetooth and io-homecontrol have no mesh at all: their own words.
+    // Only beside a picture without its lines does Bluetooth's title say
+    // it has none.
+    const own =
+      summary.protocol === "bluetooth" || summary.protocol === "io_homecontrol";
+    const ask = summary.protocol === "zigbee" && mayAskRoutes.value;
+    const list = props.inList ? "_list" : "";
     said.push({
       key: `no_routes:${summary.protocol}`,
       icon: WAY_ICONS[summary.protocol],
-      title: own
-        ? t(`xray.connections.side.${summary.protocol}`)
-        : t("xray.connections.side.no_routes", { network }),
+      title:
+        summary.protocol === "bluetooth" && !props.inList
+          ? t("xray.connections.side.bluetooth")
+          : t("xray.connections.side.no_routes", { network }),
       text: own
         ? t(`xray.connections.side.${summary.protocol}_text`)
-        : summary.protocol === "zigbee" && mayAskRoutes.value
-          ? t("xray.connections.side.no_routes_text_ask")
-          : t("xray.connections.side.no_routes_text"),
+        : ask
+          ? t(`xray.connections.side.no_routes_text_ask${list}`)
+          : t(`xray.connections.side.no_routes_text${list}`),
     });
   }
   const unread = [...props.connections.devices.values()].filter(

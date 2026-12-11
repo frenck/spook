@@ -838,6 +838,11 @@ const routing = (
       if (!own) {
         return [from[0] + lane, gap];
       }
+      // Out of No room yet every line leaves left, see `leg`: the trunk
+      // starts where they come down, not back under the corner.
+      if (own === corner) {
+        return [corner.x - rowGap / 2 + lane, gap];
+      }
 
       // From the middle of the room, not the device: every device of the
       // room joins one trunk, so they all leave by the same side.
