@@ -1,0 +1,193 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/02.features/07.code-editor.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/02.features/07.code-editor.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e38727217e859b22",
+      "source": "fbc8b73b7c37c74a",
+      "glossary": {
+        "condition": "condição",
+        "icon": "ícone",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "27222a53f9871f2c",
+      "source": "fb097fe25b27ac87",
+      "glossary": {
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "icon": "ícone",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "where-you-see-it",
+      "hash": "b32f90760ab87914",
+      "source": "0f38a8c4e75e61e1",
+      "glossary": {
+        "Settings": "Configurações",
+        "Tools": "Ferramentas",
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "names-behind-ids",
+      "hash": "05dc5bfc98d6a76e",
+      "source": "7bb074991320c90b",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "icons-and-colors",
+      "hash": "9c09e0a6e59b2827",
+      "source": "c58ab8212db4551c",
+      "glossary": {
+        "dashboard": "dashboard",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "template-checks",
+      "hash": "018bc174f383c28a",
+      "source": "843a6e3a81a5e5b1",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "format-and-problems",
+      "hash": "b7db690ab003549b",
+      "source": "10c437fc88e25622",
+      "glossary": {
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "hovers-and-completions",
+      "hash": "e224add1b3e93c98",
+      "source": "d2a2f624331dfda1",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "script": "script",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "going-there",
+      "hash": "4f8c698ad6e65925",
+      "source": "dd03e80d15531cae",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "scene": "cena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "live-triggers-and-conditions",
+      "hash": "76750556d581181d",
+      "source": "29f89f25d852cf39",
+      "glossary": {
+        "automation": "automação",
+        "automation editor": "editor de automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "settings",
+      "hash": "0b8391476ee9d4ca",
+      "source": "c249d1aa5f8d43aa",
+      "glossary": {
+        "Settings": "Configurações",
+        "area": "área",
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "floor": "andar",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-it-never-does",
+      "hash": "acd39f572585d0b9",
+      "source": "fe4a028ed81daadf",
+      "glossary": {
+        "automation": "automação",
+        "automation editor": "editor de automação",
+        "condition": "condição",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    }
+  ]
+}
