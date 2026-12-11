@@ -9725,6 +9725,17 @@
         "title": "No floors yet",
         "text": "Floors stack your areas. Add them in Home Assistant, under Areas, and the roof gets storeys."
       },
+      "floor": {
+        "open": "{floor}: its rooms and their devices",
+        "missing": {
+          "title": "There is no such floor",
+          "text": "I looked through every storey, and this floor is not there. It may have been removed."
+        },
+        "empty": {
+          "title": "No rooms on this floor yet",
+          "text": "I draw a floor as its rooms, with a square for every device. Give an area this floor in Home Assistant, and I draw it here."
+        }
+      },
       "side": {
         "greeting": "Boo! This is your home.",
         "explain": "Every square is a device. Select a room to step inside.",

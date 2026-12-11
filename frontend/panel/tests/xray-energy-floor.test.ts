@@ -455,7 +455,7 @@ describe("the page of one floor", () => {
     expect(lens("connections")).toBe(
       "/xray/floor/down?view=picture&lens=connections",
     );
-    expect(lens("rooms")).toBe("/xray?view=picture");
+    expect(lens("rooms")).toBe("/xray/floor/down?view=picture");
     expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
   });
 
