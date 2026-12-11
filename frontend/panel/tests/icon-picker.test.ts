@@ -312,6 +312,75 @@ describe("the icon", () => {
     expect(wrapper.find("[data-icon-placeholder]").exists()).toBe(true);
   });
 
+  it("tries a load that failed once more, a little later", async () => {
+    vi.useFakeTimers();
+    // Home Assistant restarts: the first ask fails, the next one answers.
+    const getIcon = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue({ path: "F1" });
+    (window as { customIcons?: Record<string, unknown> }).customIcons!.flaky = {
+      getIcon,
+    };
+    try {
+      const wrapper = await draw("flaky:bolt");
+      expect(wrapper.find("[data-icon-placeholder]").exists()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await flushPromises();
+      // Once more, and no more: it failed again, the placeholder stays.
+      expect(getIcon).toHaveBeenCalledTimes(2);
+      expect(wrapper.find("[data-icon-placeholder]").exists()).toBe(true);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(getIcon).toHaveBeenCalledTimes(2);
+
+      // The next time it is drawn, it is asked again, and drawn.
+      const next = await draw("flaky:bolt");
+      expect(next.find("path").attributes("d")).toBe("F1");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws a load that failed once it answers the second time", async () => {
+    vi.useFakeTimers();
+    const getIcon = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue({ path: "F2" });
+    (window as { customIcons?: Record<string, unknown> }).customIcons!.flaky = {
+      getIcon,
+    };
+    try {
+      const wrapper = await draw("flaky:plug");
+      expect(wrapper.find("[data-icon-placeholder]").exists()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await flushPromises();
+
+      expect(wrapper.find("path").attributes("d")).toBe("F2");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not ask again for an icon its set does not have", async () => {
+    vi.useFakeTimers();
+    const getIcon = vi.fn().mockResolvedValue(undefined);
+    (window as { customIcons?: Record<string, unknown> }).customIcons!.flaky = {
+      getIcon,
+    };
+    try {
+      await draw("flaky:nothing");
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(getIcon).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("follows a new icon", async () => {
     const wrapper = await draw("mdi:hammer");
     await wrapper.setProps({ icon: "mdi:ghost" });

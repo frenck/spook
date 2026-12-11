@@ -8,7 +8,7 @@
  * placeholder: never the text. It is only a picture. What it stands for is
  * said in text next to it.
  */
-import { shallowRef, watch } from "vue";
+import { onBeforeUnmount, shallowRef, watch } from "vue";
 import {
   canDraw,
   drawIcon,
@@ -38,9 +38,22 @@ const drawing = shallowRef<IconDrawing>();
 // which would flash by for every icon that is fine.
 const loading = shallowRef(false);
 
+/**
+ * A load that failed, not a set that said it has no such icon, is tried
+ * once more a little later: Home Assistant may have been restarting. A
+ * page that stays open, like a device's, would keep the placeholder
+ * otherwise. A failure is not remembered, so the next visit asks again.
+ */
+const TRY_AGAIN_AFTER = 5_000;
+const again = shallowRef(0);
+let triedAgain: string | undefined;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+onBeforeUnmount(() => clearTimeout(waiting));
+
 watch(
-  () => [props.icon, props.drawn] as const,
+  () => [props.icon, props.drawn, again.value] as const,
   async ([icon, drawn]) => {
+    clearTimeout(waiting);
     drawing.value = drawn;
     if (drawn) {
       loading.value = false;
@@ -55,7 +68,8 @@ watch(
     // it, as a `my:` icon can change meanwhile.
     const before = drawnBefore(icon);
     drawing.value = before?.drawing;
-    loading.value = before === undefined;
+    // Trying again keeps the placeholder up meanwhile.
+    loading.value = before === undefined && triedAgain !== icon;
     const found = await drawIcon(icon);
     // Another icon was asked for meanwhile, like while typing.
     if (props.icon !== icon || props.drawn) {
@@ -64,6 +78,12 @@ watch(
     // One that did not answer this time keeps what it answered before.
     drawing.value = found ?? drawnBefore(icon)?.drawing;
     loading.value = false;
+
+    const failed = found === undefined && drawnBefore(icon) === undefined;
+    if (failed && triedAgain !== icon) {
+      triedAgain = icon;
+      waiting = setTimeout(() => (again.value += 1), TRY_AGAIN_AFTER);
+    }
   },
   { immediate: true },
 );
