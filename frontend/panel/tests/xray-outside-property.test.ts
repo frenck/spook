@@ -6,9 +6,19 @@
  * off, and every area is drawn once, beside the house or not. All of it
  * for a column of one area wide and of two. On a phone, an area outside is
  * as wide as it would be indoors.
+ *
+ * The page of an automation or script draws the house its own way, at its
+ * own width, scaled to fit: there nothing is ever past the picture's edge,
+ * nothing lies on anything else, and a roof never has a column.
  */
 import { describe, expect, it } from "vitest";
-import { readHome, minWidth, tileHeight, cornerHeight } from "../src/xray";
+import {
+  readHome,
+  layoutHome,
+  minWidth,
+  tileHeight,
+  cornerHeight,
+} from "../src/xray";
 import type { DrawnArea, Layout, SayOf, Sizes } from "../src/xray";
 import {
   COMPACT_WIDTH,
@@ -355,5 +365,162 @@ describe.each(LENSES)(
       // Long names wrap, and every one of them is measured: a sweep of
       // homes this size takes longer than the default five seconds.
     }, 30_000);
+  },
+);
+
+/** Everything the picture draws as a box, by what it is. */
+const boxesOf = (layout: Layout) => [
+  ...layout.tiles.map((tile) => ({ what: tile.area.id, ...tile })),
+  ...(layout.corner ? [{ what: "corner", ...layout.corner }] : []),
+  ...(layout.looseHead ? [{ what: "loose head", ...layout.looseHead }] : []),
+  ...(layout.noFloors ? [{ what: "no floors", ...layout.noFloors }] : []),
+  ...layout.emptyFloors.map((box) => ({
+    what: `empty ${box.floor.id}`,
+    ...box,
+  })),
+  ...(layout.nothingInside ?? []).map((box) => ({
+    what: `nothing inside ${box.floor?.id ?? ""}`,
+    ...box,
+  })),
+  ...(layout.outside
+    ? [
+        { what: "outside head", ...layout.outside.head },
+        ...layout.outside.parts.flatMap((part) => [
+          ...(part.caption
+            ? [{ what: `caption ${part.floor?.id ?? ""}`, ...part.caption }]
+            : []),
+          ...(part.empty
+            ? [{ what: `outside empty ${part.floor?.id ?? ""}`, ...part.empty }]
+            : []),
+        ]),
+      ]
+    : []),
+];
+
+/** The wall of a house: its top, its ground, and its two sides. */
+const wallOf = (layout: Layout) => {
+  const wall = layout.lines.find((line) => line.kind === "wall")!;
+  const [, left, top, ground, right] = wall.d
+    .match(/M([\d.]+) ([\d.]+)V([\d.]+)H([\d.]+)/u)!
+    .map(Number);
+  return { left: left!, top: top!, ground: ground!, right: right! };
+};
+
+/** What the page of an automation or script gives the layout. */
+const PLACE_LENSES: [string, Pick<Lens, "sizes" | "sayOf">][] = [
+  ["squares, saying nothing", { sizes: squares, sayOf: saysNothing }],
+  ["What uses it, saying its lines", { sizes: uses, sayOf: saysLines }],
+];
+
+describe.each(PLACE_LENSES)(
+  "Outside on the page of an automation or script, over many homes: %s",
+  (_, lens) => {
+    it("draws every area once, inside the picture, on nothing else", () => {
+      const next = random(4211);
+      let besideSeen = 0;
+      let twoWideSeen = 0;
+      let underSeen = 0;
+      let roofSeen = 0;
+
+      for (let homeIndex = 0; homeIndex < 1500; homeIndex++) {
+        const { floors, outsideFloors, rooms } = madeUpHome(next);
+        const where = `home ${homeIndex}`;
+        const sizes = lens.sizes(rooms);
+        const sayOf = lens.sayOf(rooms);
+        const home = readHome(overviewOf(floors, outsideFloors, rooms));
+        const layout = layoutHome(home, sayOf, sizes, { outsideBeside: true });
+
+        // Every area once, wherever it stands.
+        expect(layout.tiles.map((tile) => tile.area.id).sort(), where).toEqual(
+          rooms.map((room) => room.id).sort(),
+        );
+
+        // Nothing past the edge of the picture, nothing on anything else.
+        const boxes = boxesOf(layout);
+        for (const box of boxes) {
+          expect(box.x, `${box.what}, ${where}`).toBeGreaterThanOrEqual(0);
+          expect(box.y, `${box.what}, ${where}`).toBeGreaterThanOrEqual(0);
+          expect(
+            box.x + box.width,
+            `${box.what}, ${where}`,
+          ).toBeLessThanOrEqual(layout.width);
+          expect(
+            box.y + box.height,
+            `${box.what}, ${where}`,
+          ).toBeLessThanOrEqual(layout.height);
+        }
+        boxes.forEach((one, index) => {
+          for (const other of boxes.slice(index + 1)) {
+            const apart =
+              one.x + one.width <= other.x + 0.5 ||
+              other.x + other.width <= one.x + 0.5 ||
+              one.y + one.height <= other.y + 0.5 ||
+              other.y + other.height <= one.y + 0.5;
+            expect(apart, `${one.what} on ${other.what}, ${where}`).toBe(true);
+          }
+        });
+
+        // Nothing marked outside: the page as it was drawn before.
+        const unmarked = rooms.map((room) => ({ ...room, outside: false }));
+        const plain = readHome(overviewOf(floors, [], unmarked));
+        const asked = layoutHome(plain, sayOf, sizes, { outsideBeside: true });
+        const before = layoutHome(plain, sayOf, sizes);
+        expect(asked.tiles, where).toEqual(before.tiles);
+        expect(asked.lines, where).toEqual(before.lines);
+        expect([asked.width, asked.height], where).toEqual([
+          before.width,
+          before.height,
+        ]);
+
+        if (!layout.outside) {
+          continue;
+        }
+        if (layout.shape === "roof") {
+          // One floor or none: under the roof, never a column beside it.
+          roofSeen++;
+          expect(layout.outside.beside, where).toBe(false);
+          continue;
+        }
+        if (!layout.outside.beside) {
+          underSeen++;
+          continue;
+        }
+
+        besideSeen++;
+        const wall = wallOf(layout);
+        const outsideTiles = layout.tiles.filter((tile) =>
+          layout.outside!.parts.some((part) =>
+            part.areas.includes(tile.area.id),
+          ),
+        );
+        // On the ground beside the house, never higher than its wall.
+        expect(layout.outside.head.y, where).toBeGreaterThanOrEqual(wall.top);
+        for (const tile of outsideTiles) {
+          expect(tile.x, `${tile.area.id}, ${where}`).toBeGreaterThan(
+            wall.right,
+          );
+          expect(
+            tile.y + tile.height,
+            `${tile.area.id}, ${where}`,
+          ).toBeLessThanOrEqual(wall.ground);
+        }
+        // Two wide: never a taller picture than with Outside under it.
+        if (new Set(outsideTiles.map((tile) => tile.x)).size > 1) {
+          twoWideSeen++;
+          expect(layout.height, where).toBeLessThanOrEqual(
+            layoutHome(home, sayOf, sizes, {
+              outsideBeside: true,
+              outsideUnder: true,
+            }).height,
+          );
+        }
+      }
+
+      // The sweep has to reach every way of standing apart to prove anything.
+      expect(besideSeen).toBeGreaterThan(50);
+      expect(twoWideSeen).toBeGreaterThan(5);
+      expect(underSeen).toBeGreaterThan(50);
+      expect(roofSeen).toBeGreaterThan(50);
+    });
   },
 );

@@ -169,9 +169,13 @@ const sayOf = (area: DrawnArea): string | undefined => {
 };
 // How tall what each room says is drawn, measured by the picture.
 const said = shallowRef<ReadonlyMap<string, number>>(new Map());
+// What is marked outside stands apart from the house, as in Rooms: a room
+// it reaches there is lit like any other.
 const layout = computed(() =>
   home.value && reading.value
-    ? layoutHome(home.value, sayOf, placeSizes(reading.value, said.value))
+    ? layoutHome(home.value, sayOf, placeSizes(reading.value, said.value), {
+        outsideBeside: true,
+      })
     : undefined,
 );
 
