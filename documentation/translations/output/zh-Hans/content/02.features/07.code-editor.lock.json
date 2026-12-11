@@ -1,0 +1,190 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/02.features/07.code-editor.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/02.features/07.code-editor.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8fe1ecb717953850",
+      "source": "fbc8b73b7c37c74a",
+      "glossary": {
+        "condition": "条件",
+        "icon": "图标",
+        "template": "模板",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "48a44b63db23a4b1",
+      "source": "fb097fe25b27ac87",
+      "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "template": "模板"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "where-you-see-it",
+      "hash": "05ec4eb746e81eda",
+      "source": "0f38a8c4e75e61e1",
+      "glossary": {
+        "Settings": "设置",
+        "Tools": "工具",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "names-behind-ids",
+      "hash": "133ec6e34d2bdfa7",
+      "source": "7bb074991320c90b",
+      "glossary": {
+        "area": "区域",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "icons-and-colors",
+      "hash": "3d2f16d0b18666c0",
+      "source": "c58ab8212db4551c",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "template-checks",
+      "hash": "5fcbeedafeb8cf6c",
+      "source": "843a6e3a81a5e5b1",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "format-and-problems",
+      "hash": "961d3ecad75f8c03",
+      "source": "c68609fe1addf08d",
+      "glossary": {
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "hovers-and-completions",
+      "hash": "6c02be37404e26ef",
+      "source": "d2a2f624331dfda1",
+      "glossary": {
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "going-there",
+      "hash": "6084a3db09696d19",
+      "source": "dd03e80d15531cae",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "live-triggers-and-conditions",
+      "hash": "011ee1b8d970a48a",
+      "source": "29f89f25d852cf39",
+      "glossary": {
+        "automation": "自动化",
+        "automation editor": "自动化编辑器",
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "settings",
+      "hash": "eab8c28061eefb3e",
+      "source": "c249d1aa5f8d43aa",
+      "glossary": {
+        "Settings": "设置",
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "floor": "楼层",
+        "icon": "图标",
+        "label": "标签",
+        "template": "模板",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-it-never-does",
+      "hash": "492f8be1c44dbc08",
+      "source": "fe4a028ed81daadf",
+      "glossary": {
+        "automation": "自动化",
+        "automation editor": "自动化编辑器",
+        "condition": "条件",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    }
+  ]
+}

@@ -52,6 +52,9 @@ interface Shot {
   takesTurns?: boolean;
   // What puts the home back after the picture, even when the shot failed.
   restore?: (page: Page, language: string) => Promise<void>;
+  // The shot is about what a hover shows: the mouse stays where `prepare`
+  // left it, instead of moving out of the way.
+  hovers?: boolean;
 }
 
 // How much of the page around a target stays in the picture, by default.
@@ -1595,6 +1598,241 @@ async function switchLookOnly(page: Page, on: boolean) {
   await expect(lookOnly).toBeEnabled();
 }
 
+/**
+ * Put text in a code editor of Home Assistant, the way typing it would:
+ * one change of the whole text, so the page and Spook see a draft. Nothing
+ * is saved.
+ */
+async function typeInEditor(editor: Locator, text: string) {
+  await editor.waitFor();
+  await editor.evaluate((element: any, text) => {
+    const view = element.codemirror;
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: text },
+    });
+  }, text);
+}
+
+/** Move the mouse onto a piece of text in a code editor, to hover it. */
+async function hoverInEditor(page: Page, editor: Locator, text: string) {
+  const point = await editor.evaluate((element: any, text) => {
+    const view = element.codemirror;
+    // A few characters in, so the mouse is on the word and not at its edge.
+    const at = view.state.doc.toString().indexOf(text) + 2;
+    const coords = view.coordsAtPos(at);
+    return { x: coords.left, y: (coords.top + coords.bottom) / 2 };
+  }, text);
+  await page.mouse.move(point.x, point.y);
+}
+
+/** The automation editor, switched to YAML. */
+async function automationInYaml(page: Page): Promise<Locator> {
+  const editor = page.locator("ha-automation-editor");
+  await editor
+    .getByRole("button", { name: await localize(page, "ui.common.menu") })
+    .first()
+    .click();
+  await page
+    .getByText(
+      await localize(page, "ui.panel.config.automation.editor.edit_yaml"),
+      { exact: true },
+    )
+    .first()
+    .click();
+  const yaml = editor.locator("ha-code-editor");
+  await yaml.waitFor();
+  return yaml;
+}
+
+/**
+ * The automation that turns on the hallway light at sunset, as a draft in
+ * YAML: with two conditions, one that passes right now and one that does
+ * not, a color and an icon. The living room thermometer is the one entity
+ * whose name says more than its ID in every language.
+ */
+function sunsetDraft(language: string): string {
+  const { name } = names(language);
+  return [
+    `alias: ${JSON.stringify(name("automation.hallway_light_at_sunset.name"))}`,
+    `description: ${JSON.stringify(name("automation.hallway_light_at_sunset.description"))}`,
+    "triggers:",
+    "  - trigger: sun",
+    "    event: sunset",
+    "conditions:",
+    "  - condition: numeric_state",
+    "    entity_id: sensor.living_room_thermometer",
+    "    below: 25",
+    "  - condition: state",
+    "    entity_id: input_boolean.guest_mode",
+    '    state: "on"',
+    "actions:",
+    "  - action: light.turn_on",
+    "    target:",
+    "      entity_id: light.hallway_light",
+    "    data:",
+    "      rgb_color: [255, 147, 41]",
+    "  - action: homeassistant.set_entity_icon",
+    "    data:",
+    "      entity_id: light.hallway_light",
+    "      icon: mdi:weather-night",
+    "",
+  ].join("\n");
+}
+
+/** The draft above, in the YAML of the automation editor, all drawn. */
+async function sunsetInYaml(page: Page, language: string): Promise<Locator> {
+  const editor = await automationInYaml(page);
+  await typeInEditor(editor, sunsetDraft(language));
+  await editor.locator(".spook-inlay-hint").first().waitFor();
+  await editor.locator(".spook-preview-icon").first().waitFor();
+  await editor.locator(".spook-preview-color").first().waitFor();
+  await expect(editor.locator(".spook-live-condition")).toHaveCount(2);
+  return editor;
+}
+
+const codeEditor: Shot[] = [
+  {
+    // An automation in YAML, with what Spook adds to it: a name after an
+    // ID, a check and a cross on the conditions, a color and an icon.
+    name: "editor-automation",
+    path: "/config/automation/edit/1732000000001",
+    prepare: async (page, language) => {
+      await sunsetInYaml(page, language);
+    },
+    target: (page) => page.locator("ha-automation-editor ha-code-editor"),
+    until: (page) =>
+      page.locator("ha-automation-editor ha-code-editor .cm-line").last(),
+    padding: 0,
+    viewport: { width: 760, height: 620 },
+  },
+  {
+    // The hover on an entity ID: where X-ray finds it used, and that Ctrl
+    // select opens it.
+    name: "editor-hover",
+    path: "/config/automation/edit/1732000000001",
+    prepare: async (page, language) => {
+      const editor = await sunsetInYaml(page, language);
+      await hoverInEditor(page, editor, "light.hallway_light");
+      await page.locator(".cm-tooltip-hover").first().waitFor();
+      await page.waitForTimeout(1000);
+    },
+    target: (page) => page.locator("ha-automation-editor ha-code-editor"),
+    until: (page) =>
+      page.locator("ha-automation-editor ha-code-editor .cm-line").last(),
+    padding: 0,
+    viewport: { width: 760, height: 620 },
+    hovers: true,
+  },
+  {
+    // A template with a state that is written wrong, and the Replace
+    // button on it. Under it, `states.` with a name after the ID.
+    name: "editor-template-check",
+    path: "/developer-tools/template",
+    prepare: async (page) => {
+      const editor = page.locator("ha-code-editor").first();
+      await typeInEditor(
+        editor,
+        [
+          "{% if is_state('light.hallway_light', 'On') %}",
+          "  {{ states.sensor.living_room_thermometer.state }} °C",
+          "{% endif %}",
+        ].join("\n"),
+      );
+      await editor.locator(".spook-inlay-hint").first().waitFor();
+      await editor.locator(".cm-lintRange").nth(1).waitFor();
+      await hoverInEditor(page, editor, "'On'");
+      await page.locator(".cm-tooltip-hover").first().waitFor();
+      await page.waitForTimeout(1000);
+    },
+    // The card of the editor, as the tooltip sticks out above it.
+    target: (page) => [
+      page.locator("ha-card", { has: page.locator("ha-code-editor") }).first(),
+      page.locator(".cm-tooltip-hover").first(),
+    ],
+    padding: 16,
+    viewport: { width: 760, height: 900 },
+    hovers: true,
+  },
+  {
+    // The YAML of a dashboard, with icons and colors before their names,
+    // and the color picker behind the swatch of one of them.
+    name: "editor-color-picker",
+    path: "/lovelace/0?edit=1",
+    prepare: async (page, language) => {
+      const { name } = names(language);
+      await page
+        .locator("hui-root")
+        .getByRole("button", { name: await localize(page, "ui.common.menu") })
+        .first()
+        .click();
+      await page
+        .getByText(
+          await localize(page, "ui.panel.lovelace.editor.menu.raw_editor"),
+          { exact: true },
+        )
+        .first()
+        .click();
+      const editor = page.locator("hui-editor ha-code-editor");
+      await typeInEditor(
+        editor,
+        [
+          `title: ${JSON.stringify(name("dashboard.title"))}`,
+          "views:",
+          `  - title: ${JSON.stringify(name("dashboard.title"))}`,
+          "    path: home",
+          "    type: sections",
+          "    sections:",
+          "      - type: grid",
+          "        cards:",
+          "          - type: heading",
+          `            heading: ${JSON.stringify(name("dashboard.upstairs"))}`,
+          "            icon: mdi:stairs-up",
+          "          - type: tile",
+          "            entity: light.hallway_light",
+          "            icon: mdi:ceiling-light",
+          "            color: amber",
+          "          - type: tile",
+          "            entity: light.bedroom_lamp",
+          "            icon: mdi:lamp",
+          '            color: "#7e57c2"',
+          "",
+        ].join("\n"),
+      );
+      await expect(editor.locator(".spook-preview-icon")).toHaveCount(3);
+      await editor
+        .getByRole("button", {
+          name: spook(language).config_panel.code_editor.color_picker.label,
+        })
+        .first()
+        .click();
+      await page.locator("ha-color-picker").first().waitFor();
+      await page.waitForTimeout(1000);
+    },
+    target: (page) => page.locator("hui-editor ha-code-editor"),
+    until: (page) => page.locator("hui-editor ha-code-editor .cm-line").last(),
+    padding: 0,
+    viewport: { width: 760, height: 560 },
+  },
+  {
+    // The Code editor section of Spook's Settings page: the switch, the
+    // theme and mode of the editor, and the preview.
+    name: "panel-settings-code-editor",
+    path: "/spook/settings?section=code_editor",
+    viewport: { width: 1000, height: 1100 },
+    prepare: async (page) => {
+      const panel = spookPanel(page);
+      const preview = panel.locator(
+        "[data-code-editor-preview] ha-code-editor",
+      );
+      await preview.locator(".spook-inlay-hint").first().waitFor();
+      await preview.locator(".spook-preview-color").first().waitFor();
+    },
+    target: (page) => spookPanel(page).locator('[data-section="code_editor"]'),
+    until: (page) => spookPanel(page).locator("[data-code-editor-preview]"),
+    padding: 16,
+  },
+];
+
 const shots: Shot[] = [
   ...actions,
   ...triggers,
@@ -1603,6 +1841,7 @@ const shots: Shot[] = [
   ...more,
   ...searches,
   ...repairs,
+  ...codeEditor,
   {
     // Installing: Spook found in the Marketplace.
     name: "marketplace-search",
@@ -2407,7 +2646,9 @@ async function takePicture(
 
   // No hover effect on whatever the mouse last touched, and a moment for
   // ripples, toasts and lazy images to settle before the picture.
-  await page.mouse.move(0, 0);
+  if (!shot.hovers) {
+    await page.mouse.move(0, 0);
+  }
   await page.waitForTimeout(500);
 
   const crop = shot.target
