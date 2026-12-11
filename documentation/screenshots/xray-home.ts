@@ -243,6 +243,9 @@ export async function setUpXray(language: string): Promise<void> {
   await importHistory(connection, entityOf, startHour, offset);
 
   await addSpook(tokens.access_token);
+  // The shots open X-ray on its own page, /xray, which is there only with
+  // its item in the sidebar switched on: off unless someone does.
+  await connection.call("spook/settings/update", { xray_in_sidebar: true });
   await waitForRepairs(connection, [
     "automation_unknown_entity_references",
     "unknown_area_sensors_temperature",
