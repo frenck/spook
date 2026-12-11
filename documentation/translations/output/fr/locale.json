@@ -47,7 +47,8 @@
     "viewMarkdown": "Voir en Markdown",
     "moreCopy": "Autres façons de copier cette page",
     "inShort": "In short",
-    "entryIndex": "Everything on this page"
+    "entryIndex": "Everything on this page",
+    "updated": "Mis à jour"
   },
   "search": {
     "placeholder": "Chercher dans Spook : une action, une correction, une question",
@@ -305,6 +306,37 @@
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"
   },
+  "themeFilter": {
+    "label": "Filtrer les thèmes",
+    "kind": "Type",
+    "mode": "Mode",
+    "colour": "Couleur",
+    "all": "Tous",
+    "kinds": {
+      "spook-and-accessibility": "Spook et accessibilité",
+      "classic-palettes": "Palettes classiques",
+      "neon-retro-and-calm": "Néon, rétro et tons doux",
+      "holidays-and-celebrations": "Fêtes et célébrations"
+    },
+    "modes": {
+      "light-and-dark": "Clair et sombre",
+      "dark": "Sombre uniquement"
+    },
+    "colours": {
+      "red": "Rouge",
+      "orange": "Orange",
+      "yellow": "Jaune",
+      "green": "Vert",
+      "blue": "Bleu",
+      "purple": "Violet",
+      "pink": "Rose",
+      "neutral": "Neutre",
+      "rainbow": "Arc-en-ciel"
+    },
+    "shown": "{shown} thèmes sur {total}",
+    "none": "Aucun thème ne réunit tout cela. Pas encore, en tout cas. 👻",
+    "reset": "Afficher tous les thèmes"
+  },
   "blueprints": {
     "automation": "Automatisation",
     "script": "Script",
@@ -421,6 +453,7 @@
   },
   "tour": {
     "title": "La visite",
+    "seoTitle": "Découvrez ce que fait Spook dans Home Assistant, en captures d'écran",
     "description": "Voyez ce que Spook fait dans votre Home Assistant avant de l'installer : les problèmes qu'il trouve, les automatisations qu'il rend possibles, et tout le reste de la boîte à outils.",
     "headline": "La visite 🕯️",
     "titleStart": "Voyez-le avant",

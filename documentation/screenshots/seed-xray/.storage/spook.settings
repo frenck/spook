@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "spook.settings",
+  "data": {
+    "outside": {
+      "floors": [],
+      "areas": ["garden"]
+    }
+  }
+}

@@ -62,8 +62,8 @@ const room = computed(() => props.tile.device);
         :name="
           deviceIconOf({
             kind: room.kind,
-            domain: room.device.domain,
-            icon: room.device.icon,
+            domain: room.domain,
+            icon: room.icon,
           })
         "
         class="size-6"

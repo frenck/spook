@@ -48,6 +48,8 @@ import {
   type DrawnFloor,
   type Home,
   type Layout,
+  type OutsidePart,
+  type PlacedTile,
   type Rail,
 } from "../../xray";
 import {
@@ -453,13 +455,21 @@ const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
     at.x + (box.x + box.width) * at.scale > 0;
   return [
     ...cards.value.filter((card) => !hidden.has(card.key) && across(card)),
-    ...props.layout.emptyFloors
+    ...[...props.layout.emptyFloors, ...whatSaysSo.value]
       .filter(across)
       .map((empty) => ({ top: empty.y, bottom: empty.y + empty.height })),
   ]
     .map(({ top, bottom, rise }: Block) => ({ top, bottom, rise }))
     .sort((one, other) => one.bottom - other.bottom);
 };
+
+/** The storeys with nothing inside, and the floors outside with no areas. */
+const whatSaysSo = computed((): Box[] => [
+  ...(props.layout.nothingInside ?? []),
+  ...(props.layout.outside?.parts ?? []).flatMap((part) =>
+    part.empty ? [part.empty] : [],
+  ),
+]);
 
 /**
  * Where the picture ends with `readable`: all the room there is when it
@@ -648,6 +658,74 @@ watch(
 );
 onBeforeUnmount(() => measuring?.disconnect());
 
+/** What goes in a part of the picture, in reading order. */
+type Entry =
+  | { kind: "tile"; key: string; tile: PlacedTile }
+  | { kind: "caption"; key: string; floor: DrawnFloor; box: Box }
+  | { kind: "empty"; key: string; floor: DrawnFloor; box: Box };
+
+const tileEntry = (tile: PlacedTile): Entry => ({
+  kind: "tile",
+  key: tile.area.id,
+  tile,
+});
+
+/**
+ * The parts of the picture as a screen reader hears them: the house, what
+ * is outside, the areas on no floor. Each part's words go before its areas,
+ * and No room yet comes last. Every area is in one part only.
+ */
+const parts = computed(() => {
+  const outside = props.layout.outside;
+  const outsideIds = new Set(outside?.parts.flatMap((part) => part.areas));
+  const byId = new Map(props.layout.tiles.map((tile) => [tile.area.id, tile]));
+  const outsideEntries = (part: OutsidePart): Entry[] => [
+    ...(part.floor && part.caption
+      ? [
+          {
+            kind: "caption" as const,
+            key: `caption:${part.floor.id}`,
+            floor: part.floor,
+            box: part.caption,
+          },
+        ]
+      : []),
+    ...(part.floor && part.empty
+      ? [
+          {
+            kind: "empty" as const,
+            key: `empty:${part.floor.id}`,
+            floor: part.floor,
+            box: part.empty,
+          },
+        ]
+      : []),
+    ...part.areas.flatMap((id) => {
+      const tile = byId.get(id);
+      return tile ? [tileEntry(tile)] : [];
+    }),
+  ];
+
+  return [
+    {
+      key: "house",
+      entries: props.layout.tiles
+        .filter((tile) => !tile.outside)
+        .map(tileEntry),
+    },
+    {
+      key: "outside",
+      entries: (outside?.parts ?? []).flatMap(outsideEntries),
+    },
+    {
+      key: "loose",
+      entries: props.layout.tiles
+        .filter((tile) => tile.outside && !outsideIds.has(tile.area.id))
+        .map(tileEntry),
+    },
+  ];
+});
+
 const place = (box: {
   x: number;
   y: number;
@@ -774,21 +852,124 @@ const place = (box: {
           }}</span>
         </div>
 
-        <template v-for="tile in layout.tiles" :key="tile.area.id">
-          <slot
-            name="tile"
-            :tile="tile"
-            :floor="floorOf.get(tile.area.id)"
-            :heard="heardOf(tile.area)"
-            :beyond="beyond.has(tile.area.id)"
+        <div
+          v-for="nothing in layout.nothingInside ?? []"
+          :key="nothing.floor?.id ?? ''"
+          class="absolute flex items-center justify-center rounded-[14px] border border-dashed border-(--xray-border) text-[12px] text-(--xray-dimmed)"
+          :style="place(nothing)"
+          data-xray-nothing-inside
+        >
+          <span v-if="nothing.floor" class="sr-only"
+            >{{ nothing.floor.name }}:</span
           >
-            <XrayTile
-              :tile="tile"
-              :floor="floorOf.get(tile.area.id)"
-              :heard="heardOf(tile.area)"
-            />
-          </slot>
-        </template>
+          <span data-xray-small>{{ t("xray.outside.nothing_inside") }}</span>
+        </div>
+
+        <!--
+          In reading order: the house, what is outside, the areas on no
+          floor, then No room yet.
+        -->
+        <div
+          v-for="part in parts"
+          :key="part.key"
+          v-bind="
+            part.key === 'outside' && layout.outside
+              ? {
+                  role: 'group',
+                  'aria-label': t('xray.outside.label'),
+                  'data-xray-outside': '',
+                  'data-beside': layout.outside.beside ? '' : undefined,
+                }
+              : {}
+          "
+        >
+          <div
+            v-if="part.key === 'outside' && layout.outside"
+            class="absolute"
+            :style="place(layout.outside.head)"
+            data-xray-outside-head
+          >
+            <p class="xray-head flex items-center gap-1.5">
+              <UIcon name="i-mdi-tree-outline" class="size-3.5" />
+              {{ t("xray.outside.title") }}
+            </p>
+            <p
+              class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
+              data-xray-small
+            >
+              {{ t("xray.outside.text") }}
+            </p>
+          </div>
+          <div
+            v-if="part.key === 'loose' && layout.looseHead"
+            class="absolute"
+            :style="place(layout.looseHead)"
+            data-xray-loose
+          >
+            <p class="xray-head flex items-center gap-1.5">
+              <UIcon name="i-mdi-help-circle-outline" class="size-3.5" />
+              {{ t("xray.loose.title") }}
+              <small v-if="!layout.looseHead.beside" class="ms-1">
+                {{ t(`xray.loose.${layout.shape}`) }}
+              </small>
+            </p>
+            <p
+              v-if="layout.looseHead.beside"
+              class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
+              data-xray-small
+            >
+              {{ t(`xray.loose.${layout.shape}`) }}
+            </p>
+          </div>
+          <template v-for="entry in part.entries" :key="entry.key">
+            <template v-if="entry.kind === 'caption'">
+              <RouterLink
+                v-if="railTo(entry.floor)"
+                :to="railTo(entry.floor)!"
+                class="xray-rail absolute truncate hover:underline"
+                :style="place(entry.box)"
+                :aria-label="t(floorOpen, { floor: entry.floor.name })"
+                :data-xray-outside-floor="entry.floor.id"
+              >
+                {{ entry.floor.name }}
+              </RouterLink>
+              <p
+                v-else
+                class="xray-rail absolute truncate"
+                :style="place(entry.box)"
+                :data-xray-outside-floor="entry.floor.id"
+              >
+                {{ entry.floor.name }}
+              </p>
+            </template>
+            <div
+              v-else-if="entry.kind === 'empty'"
+              class="absolute flex items-center justify-center rounded-[14px] border border-dashed border-(--xray-border) text-[12px] text-(--xray-dimmed)"
+              :style="place(entry.box)"
+            >
+              <span class="sr-only">
+                {{ t("xray.empty_floor_named", { floor: entry.floor.name }) }}
+              </span>
+              <span aria-hidden="true" data-xray-small>{{
+                t("xray.empty_floor")
+              }}</span>
+            </div>
+            <slot
+              v-else
+              name="tile"
+              :tile="entry.tile"
+              :floor="floorOf.get(entry.tile.area.id)"
+              :heard="heardOf(entry.tile.area)"
+              :beyond="beyond.has(entry.tile.area.id)"
+            >
+              <XrayTile
+                :tile="entry.tile"
+                :floor="floorOf.get(entry.tile.area.id)"
+                :heard="heardOf(entry.tile.area)"
+              />
+            </slot>
+          </template>
+        </div>
 
         <component
           :is="cornerShare ? 'section' : 'RouterLink'"
@@ -857,28 +1038,6 @@ const place = (box: {
             </span>
           </slot>
         </component>
-
-        <div
-          v-if="layout.looseHead"
-          class="absolute"
-          :style="place(layout.looseHead)"
-          data-xray-loose
-        >
-          <p class="xray-head flex items-center gap-1.5">
-            <UIcon name="i-mdi-help-circle-outline" class="size-3.5" />
-            {{ t("xray.loose.title") }}
-            <small v-if="!layout.looseHead.beside" class="ms-1">
-              {{ t(`xray.loose.${layout.shape}`) }}
-            </small>
-          </p>
-          <p
-            v-if="layout.looseHead.beside"
-            class="mt-1 text-xs leading-snug text-(--xray-dimmed)"
-            data-xray-small
-          >
-            {{ t(`xray.loose.${layout.shape}`) }}
-          </p>
-        </div>
 
         <p
           v-if="layout.noFloors"

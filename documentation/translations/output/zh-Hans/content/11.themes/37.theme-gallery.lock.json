@@ -13,13 +13,13 @@
     },
     {
       "id": "intro",
-      "hash": "3ea307b8696848f7",
-      "source": "451ba1a889ff393f",
+      "hash": "c504a4a2d63ab0cf",
+      "source": "9107205775c810a2",
       "glossary": {
         "dashboard": "仪表盘"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-11"
     },
     {
       "id": "spook-and-accessibility",

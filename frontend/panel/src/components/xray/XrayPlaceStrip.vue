@@ -65,9 +65,7 @@ const parts = computed(() =>
       class="min-w-0 px-4 py-2.5"
       :data-xray-place-part="part.key"
     >
-      <dt
-        class="text-[12px] font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase"
-      >
+      <dt class="text-[13px] font-medium text-(--xray-muted)">
         {{ part.title }}
       </dt>
       <dd

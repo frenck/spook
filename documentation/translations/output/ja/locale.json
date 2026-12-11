@@ -47,7 +47,8 @@
     "viewMarkdown": "Markdownで表示",
     "moreCopy": "このページのその他のコピー方法",
     "inShort": "In short",
-    "entryIndex": "Everything on this page"
+    "entryIndex": "Everything on this page",
+    "updated": "更新日"
   },
   "search": {
     "placeholder": "Spookを検索：アクション、修復、質問",
@@ -305,6 +306,37 @@
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"
   },
+  "themeFilter": {
+    "label": "テーマを絞り込む",
+    "kind": "種類",
+    "mode": "モード",
+    "colour": "色",
+    "all": "すべて",
+    "kinds": {
+      "spook-and-accessibility": "Spookとアクセシビリティ",
+      "classic-palettes": "定番のカラーパレット",
+      "neon-retro-and-calm": "ネオン、レトロ、落ち着いた色合い",
+      "holidays-and-celebrations": "祝日とお祝い"
+    },
+    "modes": {
+      "light-and-dark": "ライトとダーク",
+      "dark": "ダークのみ"
+    },
+    "colours": {
+      "red": "赤",
+      "orange": "オレンジ",
+      "yellow": "黄",
+      "green": "緑",
+      "blue": "青",
+      "purple": "紫",
+      "pink": "ピンク",
+      "neutral": "ニュートラル",
+      "rainbow": "レインボー"
+    },
+    "shown": "{total}件中{shown}件のテーマ",
+    "none": "すべての条件に合うテーマはありません。少なくとも、今はまだ。👻",
+    "reset": "すべてのテーマを表示"
+  },
   "blueprints": {
     "automation": "オートメーション",
     "script": "スクリプト",
@@ -421,7 +453,8 @@
   },
   "tour": {
     "title": "ツアー",
-    "description": "インストールする前に、Spookが自分のHome Assistantで何をするのかを見てください：見つける問題、可能になるオートメーション、そして道具箱のその他すべて。",
+    "seoTitle": "SpookがHome Assistantで何をするか、スクリーンショットで見る",
+    "description": "インストールする前に、Spookが自分のHome Assistantで何をするのかを見てください：見つける問題、可能になるオートメーション、そして道具箱の残り。",
     "headline": "ツアー 🕯️",
     "titleStart": "インストールする前に",
     "titleEnd": "見てみる。",

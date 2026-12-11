@@ -10,6 +10,10 @@
  * in one row under the house: the areas on no floor, and No room yet. And
  * the roof is a low one, the house starts right at the top.
  *
+ * What is marked outside stands apart, for a lens that asks for it: in a
+ * column beside the house, on the same ground, when that fits. Else under
+ * the house, before the areas on no floor.
+ *
  * On a narrow screen the name of a floor goes over its rooms, not beside
  * them: the rooms get all of the width.
  */
@@ -19,11 +23,13 @@ import {
   GAP,
   HOUSE_X,
   minWidth,
+  type Box,
   type DrawnArea,
   type DrawnFloor,
   type Home,
   type Layout,
   type Line,
+  type OutsideGroup,
   type PlacedTile,
   type Rail,
   type SayOf,
@@ -139,6 +145,28 @@ const rowWidth = (row: readonly Placed[]): number => {
   return last ? last.x + last.width : 0;
 };
 
+/** Between the house and the column of what is outside, beside it. */
+const COLUMN_GAP = 48;
+/** The name of a floor over its areas outside. */
+const CAPTION = 28;
+/** Between the floors outside, and between what is outside and the rest. */
+const PART_GAP = 14;
+const UNDER_GAP = 24;
+
+/** What a lens draws apart from the house. */
+export interface LookOptions {
+  /**
+   * What is marked outside stands beside the house, or under it when it
+   * does not fit there. Off, an area marked outside stays in its storey.
+   */
+  outsideBeside?: boolean;
+  /**
+   * The name of each floor over its areas outside. Off on the page of one
+   * floor: every area outside is of that floor, the name says nothing.
+   */
+  outsideCaptions?: boolean;
+}
+
 /**
  * The whole home for a picture `frame` pixels wide. `wantsALook` says which
  * rooms have something in them: they get the width for their lines or
@@ -151,6 +179,7 @@ export const layoutLook = (
   frame: number,
   wantsALook: (area: DrawnArea) => boolean,
   sayOf: SayOf = () => undefined,
+  options: LookOptions = {},
 ): Layout => {
   const compact = frame < COMPACT_WIDTH;
   const rowGap = sizes.rowGap ?? GAP;
@@ -169,34 +198,77 @@ export const layoutLook = (
   );
   const mostInner = most - 2 * WALL_PADDING;
 
-  // Without floors, every area is in the house, on one storey with no name.
-  const outside = home.floors.length > 0 ? [...home.loose] : [];
-  const storeys: { floor: DrawnFloor | undefined; rows: Placed[][] }[] =
-    home.floors.length > 0
-      ? home.floors.map((floor) => ({
-          floor,
-          rows: rows(floor.areas, mostInner, wantsALook),
-        }))
-      : [{ floor: undefined, rows: rows(home.loose, mostInner, wantsALook) }];
-  const outsideRows = rows(outside, mostInner, wantsALook);
+  // Marked outside is Spook's word, read as the overview says it: an area
+  // is outside itself or by its floor. It changes where an area is drawn,
+  // never what a floor counts.
+  const apart = options.outsideBeside === true;
+  const captions = options.outsideCaptions ?? true;
+  const isOutside = (area: DrawnArea) => apart && area.outside;
+  const hasFloors = home.floors.length > 0;
 
-  // No wider than its widest row: a small home is a small house.
-  const widest = Math.max(
-    0,
-    ...storeys.flatMap((storey) => storey.rows.map(rowWidth)),
-    ...outsideRows.map(rowWidth),
-    home.noRoom.length > 0 ? COLUMN_WIDTH : 0,
+  // The storeys: the floors not marked outside, with their areas inside.
+  // Without floors, every area inside is in the house, on one storey with
+  // no name. With everything outside, the house keeps one empty storey.
+  const storeyAreas: { floor: DrawnFloor | undefined; areas: DrawnArea[] }[] =
+    hasFloors
+      ? home.floors
+          .filter((floor) => !(apart && floor.outside))
+          .map((floor) => ({
+            floor,
+            areas: floor.areas.filter((area) => !isOutside(area)),
+          }))
+      : [
+          {
+            floor: undefined,
+            areas: home.loose.filter((area) => !isOutside(area)),
+          },
+        ];
+  if (storeyAreas.length === 0) {
+    storeyAreas.push({ floor: undefined, areas: [] });
+  }
+
+  // Outside: its floors top first, then what is on no floor, last.
+  const lone = home.loose.filter(isOutside);
+  const outsideParts: { floor: DrawnFloor | undefined; areas: DrawnArea[] }[] =
+    [
+      ...home.floors
+        .map((floor) => ({ floor, areas: floor.areas.filter(isOutside) }))
+        .filter(
+          ({ floor, areas }) => (apart && floor.outside) || areas.length > 0,
+        ),
+      ...(lone.length > 0 ? [{ floor: undefined, areas: lone }] : []),
+    ];
+  // Not on a floor: under the house, as ever.
+  const loose = hasFloors ? home.loose.filter((area) => !isOutside(area)) : [];
+
+  // A storey that had areas, all of them outside now, says so. The storey
+  // with no name only when an area went outside: an empty floor marked
+  // outside took nothing out of the house.
+  const saysNothingInside = (floor: DrawnFloor | undefined) =>
+    floor
+      ? floor.areas.length > 0
+      : outsideParts.some((part) => part.areas.length > 0);
+
+  // The column is as narrow as its areas read: a room with something to
+  // look at at its narrowest, the rest at the width of a fine room.
+  const narrowest = (area: DrawnArea) =>
+    Math.max(wantsALook(area) ? LOOK_NARROWEST : FINE_WIDTH, minWidth(area));
+  const columnWidth = Math.max(
+    FINE_WIDTH,
+    ...outsideParts.flatMap((part) => part.areas).map(narrowest),
   );
-  const inner = Math.min(mostInner, Math.max(widest, 2 * FINE_WIDTH + GAP));
-  const width = inner + 2 * WALL_PADDING;
-
-  const tiles: PlacedTile[] = [];
-  const rails: Rail[] = [];
-  const lines: Line[] = [];
-  const emptyFloors: Layout["emptyFloors"] = [];
+  // What stands as wide as the house: each storey, and Not on a floor.
+  const houseGroups = [...storeyAreas.map((storey) => storey.areas), loose];
+  // Rooms side by side somewhere in one of them: the house beside the
+  // column keeps that, never a tower of one room wide to make it fit.
+  const sideBySide = (placed: readonly Placed[][]) =>
+    placed.some((row) => row.length > 1);
+  // And never narrower than its widest room reads, at its narrowest.
+  const widestRoom = Math.max(FINE_WIDTH, ...houseGroups.flat().map(narrowest));
 
   /** Rows of rooms from here down. Returns how tall they are. */
   const place = (
+    tiles: PlacedTile[],
     placed: readonly Placed[][],
     x: number,
     top: number,
@@ -226,122 +298,323 @@ export const layoutLook = (
     return y - rowGap - top;
   };
 
-  const eaves = APEX + RISE;
-  let y = eaves + STOREY_GAP;
-  // A wider gap under the rows, under the last row of a floor too. On a
-  // phone the name of the next floor is right under it: what runs in the
-  // gutter along the walls keeps clear of it there too.
-  const storeyGap = Math.max(
-    STOREY_GAP,
-    rowGap + 2,
-    compact ? (rowGap + gutter) / 2 : 0,
-  );
-  storeys.forEach(({ floor, rows: placed }, index) => {
-    const head = compact && floor ? RAIL_ABOVE : 0;
-    let height = EMPTY_HEIGHT;
-    if (placed.length > 0) {
-      height =
-        head +
-        place(placed, x0 + WALL_PADDING, y + head, {
-          minHeight: 84,
-          outside: false,
+  /**
+   * The home with what is outside beside the house, or under it. Beside it
+   * only when the column is no taller than the wall, the house keeps the
+   * width of its widest room, and every storey, and Not on a floor, that has
+   * rooms side by side keeps them so: undefined when it does not.
+   */
+  const draw = (beside: boolean): Layout | undefined => {
+    const houseInner = beside
+      ? mostInner - columnWidth - COLUMN_GAP
+      : mostInner;
+    if (beside && houseInner < widestRoom) {
+      return undefined;
+    }
+
+    const storeys = storeyAreas.map(({ floor, areas }) => ({
+      floor,
+      rows: rows(areas, houseInner, wantsALook),
+    }));
+    if (
+      beside &&
+      houseGroups.some(
+        (areas) =>
+          sideBySide(rows(areas, mostInner, wantsALook)) &&
+          !sideBySide(rows(areas, houseInner, wantsALook)),
+      )
+    ) {
+      return undefined;
+    }
+    const outsideRows = beside
+      ? []
+      : outsideParts.map((part) =>
+          // On a phone as wide as the house, like its rooms: never ragged.
+          compact
+            ? part.areas.map((area) => [{ area, x: 0, width: houseInner }])
+            : rows(part.areas, houseInner, wantsALook),
+        );
+    const looseRows = rows(loose, houseInner, wantsALook);
+
+    // No wider than its widest row: a small home is a small house.
+    const widest = Math.max(
+      0,
+      ...storeys.flatMap((storey) => storey.rows.map(rowWidth)),
+      ...outsideRows.flat().map(rowWidth),
+      ...looseRows.map(rowWidth),
+      home.noRoom.length > 0 ? COLUMN_WIDTH : 0,
+    );
+    const inner = Math.min(houseInner, Math.max(widest, 2 * FINE_WIDTH + GAP));
+    const width = inner + 2 * WALL_PADDING;
+
+    const tiles: PlacedTile[] = [];
+    const rails: Rail[] = [];
+    const lines: Line[] = [];
+    const emptyFloors: Layout["emptyFloors"] = [];
+    const nothingInside: NonNullable<Layout["nothingInside"]> = [];
+
+    const eaves = APEX + RISE;
+    let y = eaves + STOREY_GAP;
+    // A wider gap under the rows, under the last row of a floor too. On a
+    // phone the name of the next floor is right under it: what runs in the
+    // gutter along the walls keeps clear of it there too.
+    const storeyGap = Math.max(
+      STOREY_GAP,
+      rowGap + 2,
+      compact ? (rowGap + gutter) / 2 : 0,
+    );
+    storeys.forEach(({ floor, rows: placed }, index) => {
+      const head = compact && floor ? RAIL_ABOVE : 0;
+      let height = EMPTY_HEIGHT;
+      if (placed.length > 0) {
+        height =
+          head +
+          place(tiles, placed, x0 + WALL_PADDING, y + head, {
+            minHeight: 84,
+            outside: false,
+          });
+      } else if (apart && saysNothingInside(floor)) {
+        height = head + EMPTY_HEIGHT;
+        nothingInside.push({
+          x: x0 + WALL_PADDING,
+          y: y + head,
+          width: inner,
+          height: EMPTY_HEIGHT,
+          floor,
         });
-    } else if (floor) {
-      height = head + EMPTY_HEIGHT;
-      emptyFloors.push({
-        x: x0 + WALL_PADDING,
-        y: y + head,
-        width: inner,
-        height: EMPTY_HEIGHT,
-        floor,
-      });
-    }
-    if (floor) {
-      rails.push(
-        compact
-          ? { floor, y, above: { x: x0 + WALL_PADDING, width: inner } }
-          : { floor, y: y + height / 2 },
+      } else if (floor) {
+        height = head + EMPTY_HEIGHT;
+        emptyFloors.push({
+          x: x0 + WALL_PADDING,
+          y: y + head,
+          width: inner,
+          height: EMPTY_HEIGHT,
+          floor,
+        });
+      }
+      if (floor) {
+        rails.push(
+          compact
+            ? { floor, y, above: { x: x0 + WALL_PADDING, width: inner } }
+            : { floor, y: y + height / 2 },
+        );
+      }
+      y += height + storeyGap;
+      if (index < storeys.length - 1) {
+        lines.push({
+          d: `M${x0} ${y - storeyGap / 2}H${x0 + width}`,
+          kind: "storey",
+        });
+      }
+    });
+    const ground = y;
+
+    let outside: OutsideGroup | undefined;
+    let groundTo = x0 + width + EAVES;
+    let right = x0 + width + EAVES + beyond;
+
+    if (beside) {
+      // On the ground beside the house, like a garden: its areas one under
+      // the other, the head over them, all of it no higher than the wall.
+      const columnX = x0 + width + COLUMN_GAP;
+      const tileHeightOf = (area: DrawnArea) =>
+        Math.max(84, sizes.tile(area, columnWidth, sayOf(area)));
+      const partHeight = (part: (typeof outsideParts)[number]) =>
+        (part.floor && captions ? CAPTION : 0) +
+        (part.areas.length > 0
+          ? part.areas.reduce(
+              (sum, area, index) =>
+                sum + (index > 0 ? rowGap : 0) + tileHeightOf(area),
+              0,
+            )
+          : EMPTY_HEIGHT);
+      const columnHeight = outsideParts.reduce(
+        (sum, part, index) =>
+          sum + (index > 0 ? PART_GAP : 0) + partHeight(part),
+        0,
       );
-    }
-    y += height + storeyGap;
-    if (index < storeys.length - 1) {
-      lines.push({
-        d: `M${x0} ${y - storeyGap / 2}H${x0 + width}`,
-        kind: "storey",
+      const headHeight = outsideHead(columnWidth);
+      const columnTop = ground - STOREY_GAP - columnHeight;
+      const headTop = columnTop - headHeight - PART_GAP;
+      if (headTop < eaves) {
+        return undefined;
+      }
+
+      let at = columnTop;
+      const parts = outsideParts.map((part) => {
+        const caption =
+          part.floor && captions
+            ? { x: columnX, y: at, width: columnWidth, height: CAPTION }
+            : undefined;
+        at += caption ? CAPTION : 0;
+        let empty: Box | undefined;
+        if (part.areas.length === 0) {
+          empty = {
+            x: columnX,
+            y: at,
+            width: columnWidth,
+            height: EMPTY_HEIGHT,
+          };
+          at += EMPTY_HEIGHT;
+        }
+        part.areas.forEach((area, index) => {
+          const height = tileHeightOf(area);
+          tiles.push({
+            area,
+            x: columnX,
+            y: at,
+            width: columnWidth,
+            height,
+            outside: true,
+            say: sayOf(area),
+          });
+          at += height + (index < part.areas.length - 1 ? rowGap : 0);
+        });
+        at += PART_GAP;
+        return {
+          floor: part.floor,
+          caption,
+          areas: part.areas.map((area) => area.id),
+          empty,
+        };
       });
+      outside = {
+        head: {
+          x: columnX,
+          y: headTop,
+          width: columnWidth,
+          height: headHeight,
+        },
+        beside: true,
+        parts,
+      };
+      groundTo = columnX + columnWidth + EAVES;
+      right = groundTo + beyond;
     }
-  });
-  const ground = y;
 
-  lines.push(
-    {
-      d: `M${x0 - EAVES} ${eaves + 8}L${x0 + width / 2} ${APEX}L${x0 + width + EAVES} ${eaves + 8}`,
-      kind: "roof",
-    },
-    { d: `M${x0} ${eaves}V${ground}H${x0 + width}V${eaves}`, kind: "wall" },
-    { d: `M${x0 - EAVES} ${ground}H${x0 + width + EAVES}`, kind: "ground" },
-  );
+    lines.push(
+      {
+        d: `M${x0 - EAVES} ${eaves + 8}L${x0 + width / 2} ${APEX}L${x0 + width + EAVES} ${eaves + 8}`,
+        kind: "roof",
+      },
+      { d: `M${x0} ${eaves}V${ground}H${x0 + width}V${eaves}`, kind: "wall" },
+      { d: `M${x0 - EAVES} ${ground}H${groundTo}`, kind: "ground" },
+    );
 
-  // Under the house: the areas on no floor, then No room yet, in one row
-  // as far as it goes.
-  let bottom = ground;
-  let looseHead: Layout["looseHead"];
-  let corner: Layout["corner"];
-  if (outside.length > 0 || home.noRoom.length > 0) {
-    let top = ground + 24;
-    if (outside.length > 0) {
+    // Under the house, in this order: what is outside when it is not
+    // beside it, the areas on no floor, then No room yet, in one row as far
+    // as it goes.
+    let bottom = ground;
+    let top = ground + UNDER_GAP;
+    if (!beside && outsideParts.length > 0) {
       const headHeight = outsideHead(inner);
-      looseHead = {
+      const head = {
         x: x0 + WALL_PADDING,
         y: top,
         width: inner,
         height: headHeight,
-        beside: true,
       };
-      top += headHeight + 8;
+      top += headHeight + PART_GAP;
+      const parts = outsideParts.map((part, index) => {
+        const caption =
+          part.floor && captions
+            ? { x: x0 + WALL_PADDING, y: top, width: inner, height: CAPTION }
+            : undefined;
+        top += caption ? CAPTION : 0;
+        let empty: Box | undefined;
+        if (part.areas.length === 0) {
+          empty = {
+            x: x0 + WALL_PADDING,
+            y: top,
+            width: inner,
+            height: EMPTY_HEIGHT,
+          };
+          top += EMPTY_HEIGHT;
+        } else {
+          top += place(tiles, outsideRows[index]!, x0 + WALL_PADDING, top, {
+            minHeight: 84,
+            outside: true,
+          });
+        }
+        top += PART_GAP;
+        return {
+          floor: part.floor,
+          caption,
+          areas: part.areas.map((area) => area.id),
+          empty,
+        };
+      });
+      outside = { head, beside: false, parts };
+      bottom = top - PART_GAP;
+      top = bottom + UNDER_GAP;
     }
-    const height = place(outsideRows, x0 + WALL_PADDING, top, {
-      minHeight: 84,
-      outside: true,
-    });
-    bottom = top + height;
 
-    if (home.noRoom.length > 0) {
-      const last = outsideRows[outsideRows.length - 1];
-      // Beside them, a row's gap on: the lines out of it run in there.
-      const lastEnd = last ? rowWidth(last) + Math.max(GAP, rowGap) : 0;
-      const besideLast = last !== undefined && lastEnd + COLUMN_WIDTH <= inner;
-      const cornerTop = besideLast
-        ? top + height - (tiles[tiles.length - 1]?.height ?? 0)
-        : outside.length > 0
-          ? // Under them, as a row under a row: lines run in the gap.
-            bottom + rowGap
-          : top;
-      corner = {
-        x: x0 + WALL_PADDING + (besideLast ? lastEnd : 0),
-        y: cornerTop,
-        width: COLUMN_WIDTH,
-        height: sizes.corner(home.noRoom.length),
-      };
-      bottom = Math.max(bottom, corner.y + corner.height);
+    let looseHead: Layout["looseHead"];
+    let corner: Layout["corner"];
+    if (loose.length > 0 || home.noRoom.length > 0) {
+      if (loose.length > 0) {
+        const headHeight = outsideHead(inner);
+        looseHead = {
+          x: x0 + WALL_PADDING,
+          y: top,
+          width: inner,
+          height: headHeight,
+          beside: true,
+        };
+        top += headHeight + 8;
+      }
+      const height = place(tiles, looseRows, x0 + WALL_PADDING, top, {
+        minHeight: 84,
+        outside: true,
+      });
+      bottom = top + height;
+
+      if (home.noRoom.length > 0) {
+        const last = looseRows[looseRows.length - 1];
+        // Beside them, a row's gap on: the lines out of it run in there.
+        const lastEnd = last ? rowWidth(last) + Math.max(GAP, rowGap) : 0;
+        const besideLast =
+          last !== undefined && lastEnd + COLUMN_WIDTH <= inner;
+        const cornerTop = besideLast
+          ? top + height - (tiles[tiles.length - 1]?.height ?? 0)
+          : loose.length > 0
+            ? // Under them, as a row under a row: lines run in the gap.
+              bottom + rowGap
+            : top;
+        corner = {
+          x: x0 + WALL_PADDING + (besideLast ? lastEnd : 0),
+          y: cornerTop,
+          width: COLUMN_WIDTH,
+          height: sizes.corner(home.noRoom.length),
+        };
+        bottom = Math.max(bottom, corner.y + corner.height);
+      }
     }
-  }
 
-  return {
-    shape: "house",
-    width: x0 + width + EAVES + beyond,
-    height: bottom + AIR_UNDER,
-    tiles,
-    rails,
-    lines,
-    ghost: {
-      x: x0 + width / 2 - GHOST_SIZE / 2,
-      y: APEX - GHOST_SIZE + 6,
-      size: GHOST_SIZE,
-    },
-    corner,
-    looseHead,
-    noFloors: undefined,
-    emptyFloors,
+    return {
+      shape: "house",
+      width: right,
+      height: bottom + AIR_UNDER,
+      tiles,
+      rails,
+      lines,
+      ghost: {
+        x: x0 + width / 2 - GHOST_SIZE / 2,
+        y: APEX - GHOST_SIZE + 6,
+        size: GHOST_SIZE,
+      },
+      corner,
+      looseHead,
+      noFloors: undefined,
+      emptyFloors,
+      ...(apart ? { nothingInside, outside } : {}),
+    };
   };
+
+  // Beside the house on a wide screen, when it fits. On a phone, or when it
+  // does not, under it: never further right than the frame.
+  return (
+    (apart && !compact && outsideParts.length > 0 ? draw(true) : undefined) ??
+    draw(false)!
+  );
 };

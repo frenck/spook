@@ -9803,7 +9803,10 @@
         "roof": "Areas without a floor sit outside the roof. Give them one, and they move in."
       },
       "outside": {
-        "title": "Outside"
+        "title": "Outside",
+        "text": "What you marked outside is not in the house. Change it under Outside in my settings.",
+        "nothing_inside": "Everything here is outside.",
+        "label": "Areas outside the house"
       },
       "no_floors": {
         "title": "No floors yet",

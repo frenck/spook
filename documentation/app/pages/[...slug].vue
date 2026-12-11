@@ -8,7 +8,8 @@ definePageMeta({
 const { t } = useI18n();
 const { github } = useAppConfig();
 const { currentGroup, currentSection, surround } = useDocsNavigation();
-const { language, translated, pagePath, localTo } = useSiteLanguage();
+const { language, translated, pagePath, localTo, intlLocale } =
+  useSiteLanguage();
 
 // The page itself, whatever language it is read in: `/automation`.
 const routePath = computed(() => withoutTrailingSlash(pagePath.value));
@@ -79,6 +80,19 @@ const { data: modified } = await useAsyncData(
     const { default: dates } = await import("#build/page-dates.mjs");
     return dates[`${page.value.stem}.${page.value.extension}`] ?? null;
   },
+);
+
+// The same date for people, under the page: 3 December 2026. In UTC, like
+// the blog, so the server and the browser write the same day.
+const updated = computed(() =>
+  modified.value
+    ? new Date(modified.value).toLocaleDateString(intlLocale.value, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : undefined,
 );
 
 useSeoMeta({
@@ -313,6 +327,11 @@ const links = computed(() => [
       />
       <IntegrationBody v-else-if="laidOut" :chunks="laidOut.chunks" />
       <ContentRenderer v-else :value="page" />
+
+      <p v-if="updated" class="text-sm text-muted">
+        {{ t("page.updated") }}
+        <time :datetime="modified!">{{ updated }}</time>
+      </p>
 
       <USeparator v-if="surround.length" />
 

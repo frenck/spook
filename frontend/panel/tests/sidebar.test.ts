@@ -64,6 +64,15 @@ const PANELS: Record<string, HassPanel> = {
     component_name: "spook-shortcut",
     title: "Tools",
   }),
+  // X-ray's address with its item off: it only sends an old link on.
+  xray: panel("xray", {
+    component_name: "custom",
+    title: "X-ray",
+    icon: "spook:xray",
+    require_admin: true,
+    show_in_sidebar: false,
+    config: { page: "xray", forward: "/spook" },
+  }),
 };
 
 /** Home Assistant's own names for its panels, like the frontend has them. */
@@ -106,7 +115,7 @@ const press = async (selector: string) => {
 describe("which sidebar items can be edited", () => {
   const hass = withPanels(homeAssistant().hass);
 
-  it("leaves out what the sidebar draws by itself, and the internal ones", () => {
+  it("leaves out what the sidebar draws by itself, the internal ones, and X-ray's old address", () => {
     expect(sidebarItems(hass).map((item) => item.urlPath)).toEqual([
       "history",
       "lovelace",

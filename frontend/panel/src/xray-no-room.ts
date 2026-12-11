@@ -103,8 +103,8 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
       return {
         id: device.id,
         name: device.name,
-        domain: device.domain,
-        icon: device.icon,
+        domain: thing.domain,
+        icon: thing.icon,
         kind: thing.kind,
         integration: device.integration_name,
         manufacturer: device.manufacturer,

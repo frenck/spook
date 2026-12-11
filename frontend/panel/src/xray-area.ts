@@ -78,6 +78,13 @@ export interface RoomDevice {
   name: string;
   /** What the thing is: a hub when any of its twins here is one. */
   kind: string;
+  /**
+   * What the thing is, its device class and the icon somebody gave it: from
+   * one of its twins, the way `withTwins` picks it.
+   */
+  domain: string | null;
+  device_class: string | null;
+  icon: string | null;
   mark: Mark;
   group: GroupKey;
   /** How full its emptiest battery is, of all its twins, when it says. */
@@ -286,8 +293,11 @@ export const readRoom = (answer: XrayArea, overview?: XrayOverview): Room => {
         id: device.id,
         name: device.name,
         kind,
+        domain: thing.domain,
+        device_class: thing.device_class ?? null,
+        icon: thing.icon,
         mark: markOf({ ...thing, kind }),
-        group: groupOf({ kind, domain: device.domain }),
+        group: groupOf({ kind, domain: thing.domain }),
         battery: thing.battery,
         low,
         integrations: 1 + device.same_as.length,
