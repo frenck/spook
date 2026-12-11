@@ -33,6 +33,7 @@ import {
   lookWidth,
 } from "../src/xray-look-layout";
 import {
+  filterCount,
   filterLook,
   lookCornerFoot,
   lookTileHeight,
@@ -207,6 +208,13 @@ describe("the rooms, read from the answer", () => {
 
 describe("the filter", () => {
   const rooms = readLook(HALLWAY, hass, when, t);
+
+  it("counts what each filter shows, devices and repairs together under All", () => {
+    expect(filterCount(HALLWAY.counts, "all")).toBe(3);
+    expect(filterCount(HALLWAY.counts, "unreachable")).toBe(1);
+    expect(filterCount(HALLWAY.counts, "low")).toBe(1);
+    expect(filterCount(HALLWAY.counts, "repairs")).toBe(1);
+  });
 
   it("shows everything under All, as it was", () => {
     expect(filterLook(rooms, "all")).toBe(rooms);

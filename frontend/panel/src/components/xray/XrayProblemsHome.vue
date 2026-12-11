@@ -17,7 +17,7 @@
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
-import { computed, ref, toRef, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, toRef, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useFromRepair } from "../../composables/xray-from-repair";
 import { keptQuery } from "../../composables/xray-lens";
@@ -36,8 +36,10 @@ import { layoutLook } from "../../xray-look-layout";
 import { momentWords } from "../../xray-focus-words";
 import {
   cameFromFirst,
+  filterCount,
   filterLook,
   floorRepairs,
+  LOOK_FILTERS,
   lookCornerFoot,
   lookIcon,
   lookTileHeight,
@@ -76,9 +78,8 @@ const router = useRouter();
 // The filter is in the address, so "Show in X-ray" can open on the repairs
 // and a link keeps what it showed. It follows the address too, so back and
 // forward bring the filter with them. Anything else there reads as all.
-const FILTERS: readonly LookFilter[] = ["all", "unreachable", "low", "repairs"];
 const filterOf = (value: unknown): LookFilter =>
-  FILTERS.find((each) => each === value) ?? "all";
+  LOOK_FILTERS.find((each) => each === value) ?? "all";
 const filter = ref<LookFilter>(filterOf(route.query.filter));
 watch(
   () => filterOf(route.query.filter),
@@ -96,6 +97,34 @@ watch(filter, (chosen) => {
   };
   void router.replace({ query });
 });
+
+// A filter with nothing of its kind here shows All instead, and the address
+// says so: a chip that is pressed but cannot be pressed helps nobody. From
+// a link to a kind this page has none of, and live, when the last one of
+// the kind goes. Focus on its chip moves to All, never into nowhere.
+watch(
+  () => [filter.value, filterCount(props.problems.counts, filter.value)],
+  ([chosen, count]) => {
+    if (chosen === "all" || count !== 0) {
+      return;
+    }
+    const focused = document.activeElement;
+    const chip =
+      focused instanceof HTMLElement &&
+      focused.dataset.xrayLookFilterChip === chosen
+        ? focused
+        : undefined;
+    filter.value = "all";
+    if (chip) {
+      void nextTick(() =>
+        chip.parentElement
+          ?.querySelector<HTMLElement>('[data-xray-look-filter-chip="all"]')
+          ?.focus(),
+      );
+    }
+  },
+  { immediate: true },
+);
 
 // On a floor: the way back to the whole home. Every lens has a floor
 // page, so the lenses stay on it.
@@ -161,7 +190,7 @@ const wantsALook = (area: DrawnArea) =>
 // Every filter shows the first lines of what it keeps: the tile is as tall
 // as the tallest of those, so no filter cuts one off.
 const filtered = computed(() =>
-  FILTERS.map((each) => filterLook(everything.value, each)),
+  LOOK_FILTERS.map((each) => filterLook(everything.value, each)),
 );
 const sizes = computed<Sizes>(() => ({
   tile: (area: DrawnArea, width: number) =>
