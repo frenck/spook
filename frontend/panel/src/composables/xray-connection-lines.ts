@@ -178,6 +178,10 @@ export const useConnectionLines = <Line extends LineLook>(
       return;
     }
 
+    if (keys !== undefined) {
+      trackOnLine(event);
+    }
+
     // On its way to a card, what the pointer crosses waits its turn.
     if (heading) {
       heading.waiting = keys;
@@ -200,6 +204,17 @@ export const useConnectionLines = <Line extends LineLook>(
   let heading:
     { from: { x: number; y: number }; waiting?: string[] } | undefined;
   let restTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Where the pointer last was on a line. The leave is already off it:
+   * the way to the card starts here, so a leave sideways or away from the
+   * card holds nothing.
+   */
+  let lastOnLine: { x: number; y: number } | undefined;
+
+  /** The pointer moved on a line. */
+  const trackOnLine = (event: PointerEvent) => {
+    lastOnLine = { x: event.clientX, y: event.clientY };
+  };
 
   /** The card as it is now: a live change can grow or shrink it on the way. */
   const cardBox = (): Box | undefined =>
@@ -256,13 +271,15 @@ export const useConnectionLines = <Line extends LineLook>(
     }
 
     const box = cardBox();
-    const from = { x: event.clientX, y: event.clientY };
-    // The leave point is a corner of its own triangle: this only asks
-    // whether the card has a size, as one not measured yet holds nothing.
+    const leftAt = { x: event.clientX, y: event.clientY };
+    const from = lastOnLine ?? leftAt;
+    lastOnLine = undefined;
+    // Off the line already: the leave itself has to be on the way. A card
+    // not measured yet holds nothing.
     if (
       !pointedLines.value?.length ||
       !box ||
-      !insideSafeTriangle(from, box, from)
+      !insideSafeTriangle(from, box, leftAt)
     ) {
       return false;
     }
@@ -306,8 +323,8 @@ export const useConnectionLines = <Line extends LineLook>(
         }, HEADING_REST);
   };
 
-  // Whatever changes what is previewed ends the way to the card: a key, a
-  // click or a tap, Escape, a pointer that arrived.
+  // Whatever changes what is previewed ends the way to the card: a click
+  // or a tap, Escape, a key that focuses a line, a pointer that arrived.
   watch(pointedLines, stopHeading, { flush: "sync" });
   // A pan or a zoom moves the picture under the pointer.
   watch(() => options.view()?.transform, interruptHeading);
@@ -922,6 +939,7 @@ export const useConnectionLines = <Line extends LineLook>(
     emphasised,
     cardTop,
     point,
+    trackOnLine,
     pointAtDevice,
     labelOf,
     letGo,

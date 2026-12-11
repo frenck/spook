@@ -585,6 +585,36 @@ describe("a mouse on its way to a line's card", () => {
     expect(listeners()).toEqual([]);
   });
 
+  it("holds nothing for a leave away from the card, a move at the same point after it", async () => {
+    const { lines, listeners, mouse } = mountHeading();
+    lines.point(mouse(200, 100), ["one"]);
+    await nextTick();
+    lines.trackOnLine(mouse(200, 100));
+
+    // Up, away from the card under the picture: the leave and the move
+    // after it share a point, the first one off the line.
+    lines.point(mouse(200, 99), undefined);
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 200, clientY: 99 }),
+    );
+
+    expect(lines.carded.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it("shows a line's card at once when the mouse slides sideways onto it", async () => {
+    const { lines, mouse } = mountHeading();
+    lines.point(mouse(200, 100), ["one"]);
+    await nextTick();
+    lines.trackOnLine(mouse(200, 100));
+
+    lines.point(mouse(190, 100), undefined);
+    lines.point(mouse(190, 100), ["two"]);
+    await nextTick();
+
+    expect(lines.carded.value?.line.key).toBe("two");
+  });
+
   it("measures the card at every move: one that grew on the way holds more", async () => {
     const { lines, card, leaveOne, moveTo } = mountHeading();
     // Half as wide when the mouse leaves the line.
