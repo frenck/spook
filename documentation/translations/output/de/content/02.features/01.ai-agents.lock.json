@@ -74,291 +74,198 @@
     },
     {
       "id": "the-tools",
-      "hash": "3fe48b3bdc8c7292",
-      "source": "0f08a0ce42894029",
+      "hash": "12f8e1bdd6a4f9d7",
+      "source": "1430c333b8e0d85a",
       "glossary": {
-        "Tools": "Werkzeuge",
-        "Settings": "Einstellungen",
-        "Devices & services": "Geräte & Dienste",
-        "Delete": "Löschen",
-        "Disable": "Deaktivieren",
-        "Ignore": "Ignorieren",
-        "Discovered": "Entdeckt",
-        "action": "Aktion",
         "AI agent": "KI-Agent",
         "area": "Bereich",
-        "attribute": "Attribut",
-        "automation": "Automation",
-        "blueprint": "Blueprint",
-        "condition": "Bedingung",
         "dashboard": "Dashboard",
-        "device": "Gerät",
-        "entity": "Entität",
-        "entity ID": "Entitäts-ID",
         "floor": "Etage",
-        "helper": "Helfer",
-        "icon": "Symbol",
-        "integration": "Integration",
-        "integration entry": "Integrationseintrag",
-        "issue": "Problem",
-        "label": "Label",
         "repair": "Reparatur",
-        "repairs dashboard": "Reparaturen-Dashboard",
-        "restart": "neu starten",
-        "scene": "Szene",
-        "script": "Skript",
-        "sidebar": "Seitenleiste",
-        "state": "Zustand",
-        "template": "Template",
-        "trigger": "Auslöser"
+        "repairs dashboard": "Reparaturen-Dashboard"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "notes",
-      "hash": "e1f3c89f841a3472",
-      "source": "57607dd072140c8f",
+      "hash": "2da3cb5cefbf9f32",
+      "source": "a5d962cee2dd3d7f",
       "glossary": {
         "AI agent": "KI-Agent",
         "automation": "Automation"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-11"
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "cbb2bd15b758b6ef",
-      "source": "be43c83148ebd49e",
+      "hash": "5cd158b27a70e5e0",
+      "source": "2a7e2d1f190223fb",
       "glossary": {
-        "area": "Bereich",
-        "attribute": "Attribut",
-        "automation": "Automation",
-        "condition": "Bedingung",
-        "dashboard": "Dashboard",
-        "device": "Gerät",
-        "entity": "Entität",
-        "entity ID": "Entitäts-ID",
-        "floor": "Etage",
-        "helper": "Helfer",
-        "integration": "Integration",
-        "issue": "Problem",
-        "label": "Label",
-        "repair": "Reparatur",
-        "scene": "Szene",
-        "script": "Skript",
-        "state": "Zustand",
-        "trigger": "Auslöser"
+        "device": "Gerät"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "3fcf2693edbd3533",
-      "source": "a4d0c5cb65be3cc1",
+      "hash": "8867bb5ef8a9a79d",
+      "source": "1439155393e9b5df",
       "glossary": {
-        "action": "Aktion",
-        "AI agent": "KI-Agent",
         "automation": "Automation",
-        "blueprint": "Blueprint",
-        "condition": "Bedingung",
-        "device": "Gerät",
-        "entity": "Entität",
-        "entity ID": "Entitäts-ID",
-        "icon": "Symbol",
-        "repair": "Reparatur",
-        "restart": "neu starten",
-        "scene": "Szene",
-        "script": "Skript",
-        "state": "Zustand",
-        "trigger": "Auslöser"
+        "helper": "Helfer",
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "helpers",
-      "hash": "c0f0fc5f542f22e3",
-      "source": "73acc12fd381a775",
+      "hash": "1df40d44570f52f5",
+      "source": "296957229fb363d4",
       "glossary": {
-        "entity": "Entität",
-        "entity ID": "Entitäts-ID",
+        "automation": "Automation",
         "helper": "Helfer",
-        "template": "Template"
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "dashboards",
-      "hash": "3e9e6d47e6d89b2f",
-      "source": "1eda2c88cf36dff2",
+      "hash": "b71be9fd6f57fbb9",
+      "source": "a29bfc8eb7569dbe",
       "glossary": {
-        "Settings": "Einstellungen",
-        "AI agent": "KI-Agent",
         "dashboard": "Dashboard",
         "icon": "Symbol",
-        "repair": "Reparatur"
+        "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "energy",
-      "hash": "1fcf8bee83673f88",
-      "source": "f47ca1c1fb628dd7",
+      "hash": "46c59d3596b0eda8",
+      "source": "c378267d9431d4ce",
       "glossary": {
         "dashboard": "Dashboard",
-        "device": "Gerät",
-        "user": "Benutzer"
+        "device": "Gerät"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "updates-and-backups",
-      "hash": "67f0b28dc2d98c6c",
-      "source": "ed300d74c052672c",
-      "glossary": {
-        "device": "Gerät",
-        "integration": "Integration",
-        "restart": "neu starten"
-      },
+      "hash": "7cb86284107bfe63",
+      "source": "0ff803c3b6dd963a",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "apps",
-      "hash": "7431b477161d31f1",
-      "source": "388b3ca201a220dc",
+      "hash": "45e2dc634aa60da8",
+      "source": "1b2e926130503d42",
       "glossary": {
         "action": "Aktion",
-        "device": "Gerät",
-        "integration": "Integration",
         "logs": "Protokolle",
-        "restart": "neu starten",
-        "sidebar": "Seitenleiste",
-        "state": "Zustand"
-      },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
-    },
-    {
-      "id": "the-system",
-      "hash": "e9528b795fc8c3c5",
-      "source": "629ac787e1bd6a0c",
-      "glossary": {
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-system",
+      "hash": "b92ac255fb5f42cf",
+      "source": "0e1ce81f2fd64d96",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "the-marketplace",
-      "hash": "fe15bccf5e70f663",
-      "source": "dfb173696d8c14ab",
+      "hash": "83e5d159d09147fe",
+      "source": "df719c7e93771811",
       "glossary": {
         "custom integration": "benutzerdefinierte Integration",
-        "integration": "Integration",
-        "template": "Template"
+        "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "people-users-and-zones",
-      "hash": "f4c477235a13224e",
-      "source": "77bd8e4aca480eaf",
+      "hash": "e10537d28bc084d7",
+      "source": "55e17ffb4e0d4684",
       "glossary": {
-        "device": "Gerät",
         "user": "Benutzer"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "voice",
-      "hash": "17be960dc77a57d6",
-      "source": "c223adc193119652",
-      "glossary": {
-        "device": "Gerät",
-        "entity": "Entität",
-        "state": "Zustand"
-      },
+      "hash": "a5d5314af5fc07c5",
+      "source": "4d63172d7e9ce01a",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "to-do-lists",
-      "hash": "93625ee7964c779a",
-      "source": "4f76ad79f0985cce",
-      "glossary": {},
+      "hash": "c9c31ff568fd75e1",
+      "source": "b7617d41c9c0c162",
+      "glossary": {
+        "automation": "Automation",
+        "helper": "Helfer",
+        "script": "Skript"
+      },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "calendars-and-vacuums",
-      "hash": "93900da4ce919f56",
-      "source": "bd4aabaf860ad31a",
-      "glossary": {
-        "area": "Bereich"
-      },
+      "hash": "736dcf6a51f228dc",
+      "source": "0f680c590c6c4bae",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "f5fc05a53ed693b0",
-      "source": "d16deaf73897d2b4",
+      "hash": "502bcd4d0cfcc522",
+      "source": "fdf7f2f56d26e1e2",
       "glossary": {
-        "Statistics": "Statistik",
-        "Settings": "Einstellungen",
-        "Tools": "Werkzeuge",
-        "dashboard": "Dashboard",
-        "debug logging": "Debug-Protokoll",
         "device": "Gerät",
         "diagnostics": "Diagnosedaten",
-        "entity": "Entität",
-        "integration": "Integration",
-        "logs": "Protokolle",
-        "state": "Zustand"
+        "logs": "Protokolle"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "radios",
-      "hash": "22b89d3446225d13",
-      "source": "47b0bc4844d6e3ba",
+      "hash": "c93e601cb67e76fb",
+      "source": "f1ca399350f74c08",
       "glossary": {
-        "Ping device": "Gerät anpingen",
-        "Re-interview device": "Gerät erneut abfragen",
-        "Make preferred network": "Zum bevorzugten Netzwerk machen",
-        "action": "Aktion",
-        "device": "Gerät",
-        "integration": "Integration",
-        "state": "Zustand"
+        "device": "Gerät"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "home-assistant-labs",
-      "hash": "f99ec0eb98618e0e",
-      "source": "62987d1405d2c7e0",
-      "glossary": {
-        "Settings": "Einstellungen",
-        "System": "System",
-        "AI agent": "KI-Agent"
-      },
+      "hash": "00a34a9772d58909",
+      "source": "b93f6127438b4fc3",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "ca35b33f3e922e81",
-      "source": "b60934bea9574c2f",
+      "hash": "a3a174ef77157b1d",
+      "source": "725beda9db95c044",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
@@ -367,7 +274,7 @@
         "repair": "Reparatur",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {

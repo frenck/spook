@@ -1,0 +1,120 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/02.features/01b.agent-skill.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/02.features/01b.agent-skill.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "36542286e1181c77",
+      "source": "34fdba58cf208d8a",
+      "glossary": {
+        "action": "azione",
+        "AI agent": "agente IA",
+        "condition": "condizione",
+        "helper": "aiutante",
+        "repair": "riparazione",
+        "trigger": "attivazione",
+        "tools": "strumenti"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "9fc1f0ad46a9391d",
+      "source": "90a3f33c517ac453",
+      "glossary": {
+        "action": "azione",
+        "AI agent": "agente IA",
+        "condition": "condizione",
+        "helper": "aiutante",
+        "repair": "riparazione",
+        "trigger": "attivazione",
+        "tools": "strumenti"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-it-is",
+      "hash": "7fd4f97e6e4d58a1",
+      "source": "33e4cddcaf8b5590",
+      "glossary": {
+        "action": "azione",
+        "AI agent": "agente IA",
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "helper": "aiutante",
+        "repair": "riparazione",
+        "scene": "scena",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "who-it-is-for",
+      "hash": "71ebc6342e8d407c",
+      "source": "67e206d673e7e969",
+      "glossary": {
+        "AI agent": "agente IA"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "installing-it",
+      "hash": "d7be3b39776d3cce",
+      "source": "6eafd01dc59295f8",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "what-is-in-it",
+      "hash": "eb46d1d8d47252e1",
+      "source": "e6710d44f272c380",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "helper": "aiutante",
+        "repair": "riparazione",
+        "scene": "scena",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to use it": "come si usa"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "which-home-assistant",
+      "hash": "fd0eb6dce83b875c",
+      "source": "bfacd3ff8b79cc95",
+      "glossary": {
+        "AI agent": "agente IA",
+        "tools": "strumenti"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-skill-and-the-tools",
+      "hash": "705ba1814eb3857c",
+      "source": "c4a591e20d7046d6",
+      "glossary": {
+        "action": "azione",
+        "AI agent": "agente IA",
+        "tools": "strumenti"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    }
+  ]
+}

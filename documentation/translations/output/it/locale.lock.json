@@ -763,6 +763,41 @@
       "model": "manual",
       "date": "2026-11-25"
     },
+    "agentTools.find": {
+      "hash": "997022fc357eca04",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "agentTools.count": {
+      "hash": "9ae939d6e5233609",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "agentTools.none": {
+      "hash": "cf982a7c0588e633",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "agentTools.asksFirst": {
+      "hash": "6a95757cc5d50828",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "agentTools.kinds.looks": {
+      "hash": "bbb9ae1f393e96e8",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "agentTools.kinds.changes": {
+      "hash": "c3f7e3f90f6d92e7",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "agentTools.kinds.removes": {
+      "hash": "a718354ebe97b717",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "blueprints.automation": {
       "hash": "0649beb004b2b44a",
       "model": "manual",

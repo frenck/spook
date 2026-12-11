@@ -228,6 +228,17 @@
       "infrared": "Infrared"
     }
   },
+  "agentTools": {
+    "find": "Encontrar uma ferramenta",
+    "count": "{count} ferramenta | {count} ferramentas",
+    "none": "Nenhuma ferramenta corresponde a isso. Pelo menos por enquanto. 👻",
+    "asksFirst": "Pergunta antes",
+    "kinds": {
+      "looks": "Only looks",
+      "changes": "Can change things",
+      "removes": "Can overwrite or remove things"
+    }
+  },
   "icons": {
     "label": "Icon results",
     "searchLabel": "Find an icon",

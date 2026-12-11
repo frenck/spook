@@ -1,0 +1,479 @@
+# GENERATED FILE. Do not edit: the next translation run overwrites it.
+# Translated by a machine from documentation/content/data/ai-agent-tools.yml.
+# Something wrong? Report it, and it is fixed in what the machine works from:
+# https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
+
+# What each of Spook's tools for AI agents does, in a sentence for people,
+# for the list on /ai-agent-tools. Hand-edited, and translated like the rest
+# of the site.
+#
+# Which group a tool is in, what it can do, and whether it asks first come
+# from the code, not from here: see script/generate_agent_tools.py. A test
+# fails when a tool has no sentence here, or one here names a tool that is
+# gone. The groups say what the panel says: the same title and description
+# as on the AI agents page of Spook's panel.
+groups:
+  repairs_and_ideas:
+    title: Reparos e ideias
+    description: Encontre o que precisa ser corrigido ou limpo, e sugira o que fazer em seguida.
+  home_at_a_glance:
+    title: Sua casa num relance
+    description: Olhe pela casa e explique o que aconteceu, e por quê.
+  xray:
+    title: X-ray
+    description: Veja como os dispositivos se conectam, o que depende do quê e o que consome energia.
+  organizing:
+    title: Organização
+    description: Renomeie coisas, organize em andares, cômodos e categorias, faça anotações.
+  automations:
+    title: Automações, scripts e helpers
+    description: Escreva, verifique, teste e execute automações e scripts, e cuide de helpers, timers e listas de tarefas.
+  dashboards:
+    title: Dashboards e aparência
+    description: Monte dashboards, e mude a barra lateral, os ícones e os temas.
+  energy:
+    title: Energia
+    description: Configure o painel de energia e mostre quanto você consumiu.
+  apps_and_updates:
+    title: Apps, atualizações e backups
+    description: Instale apps e atualizações, faça backups, experimente recursos em prévia.
+  people_and_access:
+    title: Pessoas e acesso
+    description: Quem mora aqui, quem pode entrar, e de onde.
+  voice_and_ai:
+    title: Voz e IA
+    description: Configure assistentes de voz, agentes de IA e o Home Assistant Cloud.
+  troubleshooting:
+    title: Solução de problemas
+    description: Investigue logs, o histórico guardado e suas redes Z-Wave, Zigbee, Matter e Thread quando algo não está certo.
+tools:
+  spook__overview:
+    description: 'Um resumo curto: fantasmas abertos e ignorados por tipo, e os mais antigos.'
+  spook__list_ghosts:
+    description: Lista os problemas de reparo abertos do Spook, opcionalmente por tipo, e os ignorados se você pedir.
+  spook__explain_ghost:
+    description: 'Explica um problema: a descrição completa, as opções de correção que ele oferece agora e o que o Spook descobriu (como uma provável renomeação). Quando uma entidade se encaixa claramente, ele diz como trocar a referência por ela.'
+  spook__find_usages:
+    description: 'Encontra onde uma entidade, ação, etiqueta, área ou andar é usado: automações, scripts, cenas, dashboards, grupos, helpers e helpers de template. Ao contrário dos reparos de automação e de script, que só olham o que é executado, ela também mostra uma referência em um passo desativado, porque esse passo quebra no dia em que alguém o ativar de novo.'
+  spook__entity_usage_ranking:
+    description: 'Conta, para todas as entidades de uma vez, em quantas automações, scripts, cenas, grupos, helpers, helpers de template e dashboards cada uma é usada, e faz um ranking: as mais usadas primeiro, ou as menos usadas. Também pode listar as entidades que não são usadas em lugar nenhum, para uma limpeza, e diz o que não conseguiu ler, para que não usada aqui nunca passe por sem uso. Não muda nada.'
+  spook__best_practices:
+    description: 'As boas práticas para escrever uma automação, um script, uma cena, um template ou um dashboard para o Home Assistant de hoje, por tema: o que escrever, o que não escrever, por quê, e a página da documentação que diz isso. Começam pela primeira decisão para qualquer automação: idempotente, ou um evento. O que pode ser verificado é uma dessas mesmas regras, então os dois nunca discordam. Também tem um guia para cada cartão personalizado popular, como Mushroom, Bubble Card, button-card ou card-mod: para que serve, o que o Home Assistant faz sem ele, as opções que importam e o que mudou entre as versões.'
+  spook__list_features:
+    description: Lista os gatilhos, condições, ações e helpers que o Spook adiciona, para que um agente de IA possa usá-los ao escrever automações. Um resumo só com os nomes deixa tudo curto.
+  spook__list_ideas:
+    description: 'Encontra ideias para sua casa: mais de mil reunidas da comunidade do Home Assistant, de posts de blog, tópicos do fórum, configurações compartilhadas e blueprints. Automações, e dashboards também: o que colocar em uma visualização, um card ou o tablet na parede. Procure com suas próprias palavras, por categoria, por tipo ou por cômodo, ou veja o que combina melhor com sua casa. Cada ideia recebe uma pontuação de 0 a 100, pela popularidade na comunidade, por quanto combina com sua casa e por quanto corresponde ao que você pediu, e diz o que a formou. Cada uma diz em que coisas da sua casa ela se encaixa, o que falta e quantas vezes foi vista. Uma que precisa de um card personalizado do HACS diz isso. Quando sua casa parece já ter, uma automação, script, helper ou visualização que faz mais ou menos a mesma coisa, ela diz qual e com que certeza, e fica um pouco mais abaixo. As ideias que você disse que não quer ficam de fora.'
+  spook__start_idea:
+    description: 'Conta uma ideia por completo, para sua casa: o que ela faz e por quê, como construí-la hoje, os recursos do Spook que ela usa e por quê, e para cada parte as entidades da sua casa que poderiam fazê-la, com o que um sensor diz agora. Ele conhece os nomes da sua casa, então uma tomada chamada máquina de lavar é a certa, e um sensor de vazamento no jardim não é. Ele diz o que falta, como sua casa envia as notificações, se um dispositivo conta a própria manutenção, em qual categoria colocá-la e o que na sua casa talvez já faça isso. Não salva nada: o agente de IA escreve a automação para sua casa e mostra para você primeiro.'
+  spook__ignore_idea:
+    description: Lembra que você não quer uma ideia, para que o Spook pare de sugeri-la. Guardado com as configurações do Spook, então sobrevive a uma reinicialização e está nos seus backups.
+  spook__unignore_idea:
+    description: Desfaz isso, para que o Spook sugira a ideia de novo.
+  spook__next_steps:
+    description: 'Uma fila curta do que fazer a seguir na sua casa, em três grupos: consertar o que está quebrado, manter o que precisa de manutenção e expandir com o que a sua casa poderia fazer. Não encontra nada por conta própria: cada passo vem de uma das outras ferramentas, como os reparos, as atualizações, os backups, as ideias ou o painel de energia, e diz qual ferramenta conta mais. Uma parte que não pôde verificar é nomeada, para que uma lista vazia nunca finja que está tudo bem. Para o que não classifica, como a sua casa está organizada e os dispositivos da sua rede que ainda não estão no Home Assistant, ela aponta a ferramenta que verifica.'
+  spook__ignore_ghost:
+    description: 'Ignora um problema, como selecionar ignorar na página de reparos: um do Spook, ou um de qualquer outra integração. Um problema de outra integração que a página não deixa ignorar, como um que vem com uma correção, fica como está.'
+  spook__unignore_ghost:
+    description: Para de ignorar um problema, do Spook ou de qualquer outra integração.
+  spook__fix_ghost:
+    description: Executa uma das opções de correção de um problema, como remover uma área vazia. Isso pode apagar coisas, então um bom agente de IA pergunta antes.
+  spook__replace_reference:
+    description: Troca um ID da entidade, dispositivo, área, andar ou etiqueta antigo por um novo em automações, scripts e cenas criados na interface, dashboards, helpers criados na interface e o sensor de temperatura e de umidade de uma área. Um ID do dispositivo só é trocado em automações e scripts. O que está em uma área antiga, em um andar antigo ou tem uma etiqueta antiga é listado, não movido. Primeiro ela lista cada lugar com o que mudaria, e o que deixa como está e por quê, como um template que cita o ID. Só troca depois que você concordar, e nunca em um lugar que a lista não mostrou. YAML escrito à mão é listado com onde está, nunca alterado, e ela nunca renomeia um ID da entidade em si.
+  spook__remove_reference:
+    description: 'Tira uma entidade que o Home Assistant removeu dos grupos, cenas e helpers de mín/máx que ainda a têm como membro. Só com o registro do próprio Home Assistant de que a removeu: uma entidade que simplesmente não está lá, talvez ainda não, fica. Primeiro ela lista, e só muda algo depois que você concordar, nunca em um lugar que a lista não mostrou.'
+  spook__remove_config_entry:
+    description: 'Remove uma entrada da integração, com seus dispositivos e entidades, como excluí-la em **Dispositivos e serviços**. Primeiro ela lista: a entrada, o que vai junto, os lugares que encontrou usando algo dela, qualquer dashboard que não conseguiu ler, e se é a última entrada daquela integração. Só remove depois que você concordar, e recusa se algo mudou nesse meio-tempo. Uma entrada que o Home Assistant criou para si mesmo, ou uma descoberta ignorada, fica.'
+  spook__remove_device:
+    description: Remove um dispositivo de que sua integração não precisa mais, com suas entidades, como o **Excluir** na página de um dispositivo. Só onde essa página oferece isso. A integração decide se o dispositivo pode sair, e ele só é removido depois que a integração concorda. Primeiro ela lista as entidades e os lugares que encontrou usando elas, citando qualquer dashboard que não conseguiu ler, e só remove depois que você concordar.
+  spook__remove_config_subentry:
+    description: 'Remove uma parte de uma entrada da integração, como um local de um serviço de previsão do tempo ou um agente de conversa de um serviço de IA, com seus dispositivos e entidades. Primeiro ela lista: a parte, o que vai junto, os lugares que encontrou usando algo dela, e qualquer dashboard que não conseguiu ler. Só remove depois que você concordar, e recusa se algo mudou nesse meio-tempo.'
+  spook__disable_config_entry:
+    description: 'Desabilita uma entrada da integração, como **Desabilitar** no menu dela em **Dispositivos e serviços**: ela para, e seus dispositivos e entidades são desabilitados junto. Primeiro ela lista: a entrada, os dispositivos e entidades que desligam, os lugares que encontrou usando algum deles, e se é a última entrada em uso daquela integração. Só desabilita depois que você concordar. Uma entrada que o Home Assistant criou para si mesmo, uma descoberta ignorada e o próprio Spook ficam.'
+  spook__enable_config_entry:
+    description: Habilita de novo uma entrada da integração desabilitada, e diz como ela foi configurada. Dispositivos e entidades que você desabilitou à mão continuam desabilitados.
+  spook__update_config_entry:
+    description: 'Renomeia uma entrada da integração, ou muda as opções de sistema dela: se novas entidades são adicionadas habilitadas, e se o Home Assistant consulta ela em busca de mudanças. Uma mudança na consulta recarrega a entrada quando ela está carregada, como a interface faz.'
+  spook__ignore_discovery:
+    description: Ignora um dispositivo ou serviço descoberto, como **Ignorar** no cartão dele em **Descoberto**, para que o Home Assistant pare de oferecê-lo.
+  spook__unignore_discovery:
+    description: Para de ignorar uma descoberta, para que o Home Assistant possa oferecê-la de novo assim que a encontrar.
+  spook__manifest:
+    description: 'O mapa da sua casa numa página: os andares e as áreas, as integrações configuradas, e quantos dispositivos, entidades, automações e dashboards existem.'
+  spook__health:
+    description: 'O que está quebrado agora: integrações que não iniciaram, entidades indisponíveis há horas, e baterias quase no fim.'
+  spook__setup_info:
+    description: Quanto tempo cada integração levou para configurar na última inicialização, a mais lenta primeiro, e quais integrações não carregaram, com o motivo que o Home Assistant deu. Não muda nada.
+  spook__reauth_needed:
+    description: 'As integrações esperando por você: as que pedem para você entrar de novo, e reconfigurações deixadas pela metade. Desde quando, e o que fazer. Não muda nada.'
+  spook__new_devices_review:
+    description: 'O que chegou nos últimos tempos, e o que falta fazer com isso: dispositivos novos sem área, com o nome que a integração deu, sem uso em nenhuma automação, script ou cena, não expostos ao Assist, ou com entidades indisponíveis ou desativadas. Também as descobertas ainda esperando. Não muda nada.'
+  spook__network_devices:
+    description: 'O que está na sua rede, do jeito que os navegadores DHCP, SSDP e Zeroconf nas configurações de rede do Home Assistant mostram, em uma lista só: uma linha por dispositivo com o endereço IP, o endereço MAC, o nome de host, o nome, o fabricante e o modelo. Mais o que esses navegadores não dizem: se o Home Assistant já conhece cada dispositivo, com a área e a integração dele, ou tem uma descoberta para ele esperando ou ignorada. Encontra o que ainda não está configurado, ou um dispositivo pelo endereço IP. Só lê o que o Home Assistant já ouviu, e não muda nada.'
+  spook__describe:
+    description: 'Tudo em volta de uma entidade, dispositivo, área, andar ou etiqueta numa resposta só: onde está, onde é usado, os problemas abertos do Spook sobre ele, e as notas dele.'
+  spook__search:
+    description: Encontra entidades, dispositivos, áreas e mais pelo nome que você usa, também pela área, andar ou tipo. Então "luz da cozinha" encontra as luzes da cozinha.
+  spook__list_devices_and_entities:
+    description: Lista dispositivos e entidades, por área, andar, integração, domínio ou etiqueta, ou os que estão desativados.
+  spook__get_states:
+    description: Lê o estado de muitas entidades de uma vez, com seus atributos e desde quando, como cada nível de bateria ou todas as luzes acesas. Por ID da entidade, um padrão como `sensor.*_battery`, ou um domínio inteiro. Não muda nada.
+  spook__timeline:
+    description: O que aconteceu entre dois momentos, para uma entidade, uma área ou a casa toda, com o que causou cada mudança.
+  spook__why:
+    description: 'Por que uma entidade mudou, como "por que a luz do corredor acendeu": seguido de volta pelas automações e scripts até onde começou. Quando começou com o Home Assistant iniciando, ou com um recarregamento, ele diz isso.'
+  spook__why_not:
+    description: 'Por que uma entidade não mudou, como "por que a luz da varanda não acendeu ontem à noite": a automação que não disparou, ou a condição que disse não.'
+  spook__camera_look:
+    description: 'Olha por uma câmera, ou até quatro, e diz o que ela vê: quem está na porta, se a garagem está aberta, se o pacote chegou. Cada câmera sabe seu nome, sua área e seu andar, e só responde pelo que consegue ver. Seu AI Task olha o instantâneo, então precisa de uma entidade de AI Task que consiga ver imagens, e cada olhada é uma chamada a esse serviço de IA, que pode custar dinheiro. Não muda nada.'
+  spook__rename_impact:
+    description: 'Antes de você renomear um ID da entidade, dispositivo, área, andar ou etiqueta: o que acompanha o novo nome, o que quebra, e do que o Spook não tem certeza. Não renomeia nada.'
+  spook__find_calendar_events:
+    description: Encontra eventos nos seus calendários por texto, com o uid que alterar ou excluir exatamente esse evento exige.
+  spook__vacuum_segments:
+    description: 'Os cômodos do mapa próprio de um robô aspirador, com as áreas que cada um representa: se "limpe a cozinha" tem um cômodo para onde ir. Um cômodo que aponta para uma área que não existe mais é indicado.'
+  spook__xray_overview:
+    description: 'Como sua casa se encaixa: as áreas de cada andar com seus dispositivos, os hubs pelos quais outros dispositivos se conectam, como um coordenador Zigbee, e os dispositivos que ainda não estão em nenhuma área.'
+  spook__xray_neighbours:
+    description: 'Com o que um dispositivo está conectado diretamente, e como: pelo que ele se conecta, o que se conecta por ele, suas partes, e o mesmo dispositivo visto por outra integração.'
+  spook__xray_path:
+    description: O caminho de volta para casa de um dispositivo, em duas partes. Primeiro vem a cadeia que o Home Assistant registra do dispositivo até seu hub, como de um sensor Zigbee até seu coordenador. Depois vem a rota pelo ar, salto por salto. Cada salto inclui a força do sinal e a idade da leitura, quando disponíveis. O Spook pode mostrar rotas de Zigbee Home Automation, Matter e Thread, Z-Wave JS e Bluetooth. O Spook deduz alguns saltos do Thread a partir de quem ouve quem. Por isso, esses saltos são só prováveis. A ferramenta pode devolver uma rota vazia mesmo com o dispositivo conectado. O Zigbee2MQTT nunca fornece uma rota. A rota também fica vazia se a última mensagem para um dispositivo Z-Wave não chegou ou se o Spook não consegue ler a rede naquele momento.
+  spook__xray_between:
+    description: 'Como dois dispositivos se encaixam: a cadeia de ligações mais curta entre eles, ou que eles não se encaixam.'
+  spook__xray_weak_links:
+    description: 'Os links mais fracos pelo ar: as rotas que os dispositivos realmente fazem e que são fracas, a idade do dado, e cada dispositivo cuja rota passa por cada uma. E os dispositivos cuja última mensagem chegou fraca, ou que uma Hue Bridge ouve mas que não a ouvem de volta, e em `unreachable` aqueles que uma Hue Bridge diz ter dificuldade de alcançar ou não alcançar, que talvez só estejam desligados no interruptor da parede. Das mesmas sete redes.'
+  spook__xray_connections:
+    description: 'Como os dispositivos da sua casa, de um andar ou de um cômodo chegam ao Home Assistant: por qual rede, por qual roteador, repetidor, bridge ou hub, com que força e há quanto tempo, e quais dispositivos dependem de cada salto. A mesma leitura da lente Conexões do X-ray. Cada salto que um dispositivo faz e, para um dispositivo do qual nenhuma rede nomeia um salto, uma linha até o hub atrás do qual o Home Assistant o registra.'
+  spook__xray_impact:
+    description: 'Quem usa um dispositivo ou uma entidade: as automações, scripts, cenas, grupos, helpers e dashboards que o nomeiam ou o alcançam pela sua área. Para um hub, o que cai junto com ele, à parte do que pode encontrar outro caminho.'
+  spook__xray_uses:
+    description: 'Quem usa os dispositivos da sua casa toda, de um andar ou de um cômodo: por dispositivo, quantas automações, scripts, cenas, grupos, helpers e dashboards o usam, os mais usados primeiro, e os que o Spook não encontrou em lugar nenhum. Não encontrado em lugar nenhum não é o mesmo que sem uso: você ainda pode acioná-lo à mão, por voz ou por um app. Um hub, como um coordenador Zigbee ou uma bridge, também diz quantos lugares citam os dispositivos que se conectam por ele ou as entidades deles, para que um hub não encontrado em lugar nenhum não pareça sem uso.'
+  spook__automation_reach:
+    description: 'Tudo o que uma automação ou um script toca: suas entidades, os dispositivos e áreas em que estão, e os hubs pelos quais todos se conectam, também para cada dispositivo.'
+  spook__xray_single_points:
+    description: 'Os hubs dos quais sua casa mais depende: quantos dispositivos se conectam por cada um, e quantas automações e dashboards usam esses dispositivos.'
+  spook__xray_power_now:
+    description: 'O que sua casa consome agora, em watts, do jeito que a lente Energia do X-ray mostra: a casa inteira, cada cômodo e os dispositivos que mais consomem. Contado como no dashboard de energia: só o que suas configurações de energia contam como consumo de um dispositivo, cada medidor uma vez só.'
+  spook__xray_energy_today:
+    description: 'O que sua casa consumiu hoje até agora, em kWh, a partir das estatísticas do Recorder: a casa inteira, cada cômodo que mede energia e os dispositivos que mais consumiram. Contado como no dashboard de energia, com "pelo menos" onde falta estatística de um medidor. Com quanto de hoje foi para o que está sempre ligado (`always_on_kwh`).'
+  spook__xray_always_on:
+    description: 'O que está sempre ligado na sua casa, em watts e em kWh por dia: a mediana da hora mais baixa de cada um dos últimos sete dias, para a casa inteira, cada cômodo e cada dispositivo. Quais dispositivos você disse que devem ficar ligados, e quais ainda não dá para saber, com o motivo. Contado como no dashboard de energia. Nunca dinheiro. Ele não pode dizer que um dispositivo deve ficar ligado: isso é decisão sua, no X-ray.'
+  spook__xray_problems:
+    description: 'O que merece uma olhada na sua casa, em um andar ou em um cômodo, do jeito que a lente Problemas do X-ray mostra: os dispositivos que não estão acessíveis, as baterias quase no fim pelo nível do Spook, e os reparos abertos, os do Spook e os do próprio Home Assistant, no cômodo de que tratam. Reparos ignorados são pulados. Um reparo sobre algo fora da casa, como um dashboard, fica à parte para a casa toda e nunca é descartado. Um andar ou um cômodo o deixa de fora.'
+  spook__notes:
+    description: 'Lê as notas sobre por que as coisas são do jeito que são: de uma entidade, automação, script, cena, helper, dispositivo, área, andar, etiqueta ou dashboard, ou de todos. Uma nota sobre algo que foi removido é mantida, e marcada como tal.'
+  spook__add_note:
+    description: Anota algo sobre uma coisa, ou reescreve uma nota. Uma nota continua na sua coisa mesmo depois de uma renomeação.
+  spook__delete_note:
+    description: Remove uma nota.
+  spook__update_entity_settings:
+    description: 'Muda o que a caixa de diálogo de configurações de uma entidade guarda, para muitas entidades de uma vez: a unidade em que um sensor ou número é mostrado, as unidades de uma entidade de clima, o código padrão de uma fechadura ou de um painel de controle de alarme, ou como o que um sensor binário, uma cobertura ou um interruptor é mostrado. Tudo ou nada: basta uma entidade que não aceite, e nada muda.'
+  spook__rename_entities:
+    description: 'Renomeia muitas entidades de uma vez, a partir de uma lista ou de uma regra como "o nome do dispositivo, depois o que ele mede" para uma área, um dispositivo ou um domínio. Por padrão, só nomes: mostra cada nome do jeito que o Home Assistant vai mostrar, com o nome do dispositivo na frente, e pedir o nome que a integração dá limpa o nome definido em vez de copiá-lo. ID da entidade só quando você pede: aí lista o que o Spook atualiza junto (automações, scripts, cenas, dashboards e helpers criados na interface), o que o Home Assistant acompanha sozinho, e o que quebra, como YAML escrito à mão, com onde está. Só renomeia depois que você concorda, e uma segunda execução não muda nada.'
+  spook__house_layout:
+    description: Configura os andares e as áreas da sua casa a partir de um único plano, de uma vez, como "dois andares, uma cozinha, uma lavanderia e três quartos". O que já existe é encontrado pelo nome ou alias e mantido, sem ser renomeado nem excluído, e só o que falta é criado. Uma área que o plano coloca em outro andar é movida para lá. Primeiro mostra o plano, com o que não está nele, e não muda nada até você concordar. Ele diz quais andares e áreas ficam do lado de fora, e quando uma mudança altera isso.
+  spook__order_floors:
+    description: Coloca seus andares na ordem que você quer, como o sótão em cima e o porão por último, como arrastar na página de áreas faz. Os andares que você não cita mantêm a ordem, depois dos que você cita.
+  spook__order_areas:
+    description: Coloca as áreas de um andar na ordem que você quer, como a sala de estar primeiro. Uma área só se move entre as áreas do próprio andar, nunca para outro.
+  spook__set_outside:
+    description: 'Marca um andar ou uma área como externo, como o jardim, a varanda ou o galpão, ou desfaz isso. Você nomeia o andar ou a área: um andar e uma área podem ter o mesmo nome, então o agente de IA nunca adivinha qual. Um andar marca todas as suas áreas.'
+  spook__list_categories:
+    description: Lista as categorias das páginas de automações, scripts, cenas e helpers, com o que há em cada uma, as categorias que ninguém usa e o que não está em nenhuma.
+  spook__set_category:
+    description: Coloca várias automações, scripts, cenas ou helpers numa categoria de uma vez, ou os tira da deles. Cada um vai para a categoria com esse nome na própria página, e uma nova só é criada quando você pede. O que não pode ter categoria, como uma lâmpada, fica como está, com o motivo.
+  spook__organizing_audit:
+    description: 'Confere como sua casa está organizada segundo as boas práticas: nomes que você deu e que repetem a área ou o dispositivo, andares e áreas sem nada dentro, dispositivos sem área, e etiquetas que copiam uma área ou um domínio. Não muda nada.'
+  spook__check_draft:
+    description: 'Verifica um rascunho de automação, script, cena ou cartão de dashboard antes de ser salvo: primeiro do jeito que o editor do Home Assistant valida, a mesma verificação pela qual o `spook__save_config` recusa, depois em busca de referências a coisas que não existem, e de como ele está escrito. Uma etapa que falha toda vez que roda, uma configuração que não faz nada, e o que o Home Assistant removeu, descontinuou ou renomeou. Também dá conselhos sobre o que funciona, mas que a documentação hoje escreve de outra forma, e nunca segura um rascunho por causa disso.'
+  spook__migration_check:
+    description: 'Aplica essas mesmas regras a cada automação, script, cena e dashboard salvos, e lista o que encontra e onde. Não altera nada. Ele não enxerga um `service:` antigo em uma etapa: o Home Assistant o reescreve para `action:` ao carregar. Os conselhos ficam de fora, a menos que você peça, e sempre para o que um blueprint criou.'
+  spook__format_template:
+    description: 'Formata templates em um estilo da casa consistente e legível: espaços ao redor de operadores e filtros, aspas simples dentro, e um template longo quebrado com uma condição ou um filtro por linha. Ele nunca muda o que um template produz: cada resultado é verificado com o próprio parser de templates do Home Assistant, e um template sobre o qual ele não tem certeza volta como estava. Os agentes de IA são orientados a passar por ele cada template que escrevem antes de mostrá-lo ou salvá-lo.'
+  spook__check_template:
+    description: 'Verifica templates do jeito que os reparos do Spook fariam depois de salvos: entidades, áreas, andares, etiquetas e dispositivos que não existem, atributos e estados que uma entidade nunca tem, funções que o Home Assistant não tem, erros de sintaxe, um estado usado como número ou comparado com um do jeito que está, e uma condição, gatilho ou espera que nunca pode ser satisfeita. Cada achado diz o que foi escrito, e em qual linha. Um erro de sintaxe traz, em vez disso, a própria mensagem do Jinja.'
+  spook__catalog_detail:
+    description: 'Tudo o que o Home Assistant diz sobre uma ação, um gatilho ou uma condição, para escrevê-la direito: o que o alvo aceita e, para cada campo, a descrição, se é obrigatório, o valor padrão, o exemplo e o tipo de valor com o intervalo, a unidade ou as opções. Os nomes vêm no idioma da sua casa. Quando os exemplos e valores padrão documentados permitem, acrescenta um exemplo curto em YAML. Um gatilho ou uma condição clássica, como `state`, vem só com as chaves: o Home Assistant descreve esses na interface.'
+  spook__save_config:
+    description: 'Salva uma automação, script ou cena feita na interface, nova ou alterada, com o mesmo código do editor do Home Assistant. Se ela cita algo que não existe, não é salva. O jeito como está escrito é verificado como o `spook__check_draft` verifica um rascunho, e o que ele encontra volta sem segurar o salvamento. Também devolve o que havia antes, para que o agente de IA possa desfazer o salvamento. Para uma nova, também define um ícone e uma categoria: na configuração, para um script ou uma cena, e na entidade, para uma automação, que não tem ícone na configuração.'
+  spook__delete_config:
+    description: Exclui uma automação, script ou cena feita na interface. Primeiro mostra o que a usa, e só exclui quando você concorda. Devolve o que excluiu, para que o agente de IA possa criar de novo.
+  spook__save_blueprint:
+    description: 'Salva um blueprint seu para automações ou scripts na pasta de blueprints, verificado do jeito que o Home Assistant verifica um. Um blueprint que já existe só é sobrescrito quando você pede: primeiro ele mostra o que foi feito a partir dele e de onde foi importado, e só salva quando você concorda. Ele devolve o que havia antes, para que o agente de IA possa restaurar.'
+  spook__delete_blueprint:
+    description: Exclui um blueprint do qual nada é feito. Enquanto uma automação ou um script o usar, ele recusa e os nomeia, como o Home Assistant faz. Primeiro mostra qual blueprint é, e só exclui quando você concorda.
+  spook__take_control:
+    description: 'Transforma uma automação ou um script feito a partir de um blueprint em um próprio, com as entradas preenchidas: o que Assumir o controle faz no editor. Primeiro mostra o resultado, e só salva quando você concorda. Mantém o nome, a descrição e o ID da entidade, e deixa de seguir o blueprint. O que foi escrito à mão em YAML fica como está.'
+  spook__diagnose_automation:
+    description: 'Um veredito sobre uma automação que não faz o que deveria: se carregou, se está desligada ou nunca disparou, como terminaram as últimas execuções, e os reparos do Spook sobre ela.'
+  spook__automation_runs:
+    description: 'Como terminaram as últimas execuções de uma automação, pelos traces que o Home Assistant guarda: o que a disparou, quanto tempo levou, e o erro ou o motivo de ela ter parado.'
+  spook__test_condition:
+    description: Diz se uma condição passa agora. Não executa nada.
+  spook__test_trigger:
+    description: Escuta um gatilho por alguns segundos, enquanto você abre a porta, e diz se ele disparou. Não executa nada.
+  spook__event_listen:
+    description: Escuta o barramento de eventos por alguns segundos enquanto você aperta o botão ou abre a porta, e mostra quais eventos dispararam. Não muda nada.
+  spook__fire_event:
+    description: 'Dispara um evento, para testar uma automação que espera por ele. Os eventos do próprio Home Assistant, como uma mudança de estado ou um reinício, ele não dispara: partes do Home Assistant reagiriam como se tivessem acontecido de verdade.'
+  spook__device_automations:
+    description: Lista os gatilhos, condições e ações que o Home Assistant oferece para um dispositivo, prontos para colar, com as opções extras que cada um aceita. Aponta o agente de IA para um gatilho de estado quando há uma entidade. Não muda nada.
+  spook__dry_run:
+    description: 'O que uma automação ou um script faria agora, passo a passo, sem executar nada: o que suas condições veem, qual ramo segue, as chamadas que faria e, para cada entidade, se uma chamada a mudaria. Assim você vê se uma execução agora mudaria alguma coisa, e quais chamadas mudam algo a cada execução, o que nenhuma automação idempotente faz. O que não pode saber, como dados do gatilho que você não deu, ele diz que não pode saber. Também percorre atrasos e esperas, com a duração ou o tempo limite quando houver. Quando o tempo pode passar, o que lê depois a casa ou o relógio não é conhecido. Também pode fingir um estado, como um sensor de vazamento molhado, para ver o que a automação faria então.'
+  spook__search_catalog:
+    description: Encontra as ações, gatilhos e condições que o Home Assistant tem pelo que você quer fazer, como "diminuir o brilho" ou "notificar".
+  spook__schedule_script_run:
+    description: 'Executa um script uma vez, mais tarde: depois de um tempo, ou num horário marcado. A execução sobrevive a uma reinicialização.'
+  spook__list_scheduled_script_runs:
+    description: Lista as execuções de scripts agendadas para depois.
+  spook__cancel_scheduled_script_run:
+    description: Cancela a execução agendada de um script.
+  spook__list_helpers:
+    description: Lista os helpers, os do Home Assistant e os do Spook, com as entidades que cada um lê.
+  spook__suggest_helper:
+    description: Encontra o helper para uma necessidade dita com palavras simples, como "sensor marca demais" ou "há quanto tempo a porta está aberta".
+  spook__helper_candidates:
+    description: Encontra templates que fazem à mão o que um helper faz melhor, como um sensor de template que soma alguns sensores.
+  spook__create_helper:
+    description: Cria um helper, como a página de helpers faz. O Home Assistant confere cada passo.
+  spook__update_helper:
+    description: Altera as configurações de um helper feito na interface. O ID da entidade dele continua o mesmo.
+  spook__delete_helper:
+    description: Remove um helper feito na interface. Primeiro mostra o que o usa, e só exclui quando você concorda.
+  spook__set_timer_remaining:
+    description: Define quanto falta para um timer, como "dá mais cinco minutos para o timer do forno".
+  spook__add_todo_items:
+    description: Adiciona muitos itens a uma lista de tarefas de uma vez, como os ingredientes de uma receita.
+  spook__copy_todo_items:
+    description: Copia ou move itens para outra lista de tarefas.
+  spook__set_todo_items_status:
+    description: Marca muitos itens de uma vez, ou a lista toda, ou volta eles para pendentes.
+  spook__shift_todo_due:
+    description: Muda o prazo dos itens, para mais tarde ou mais cedo, pelo mesmo tanto.
+  spook__list_sidebar:
+    description: Lista os itens da barra lateral do Home Assistant, e os [atalhos da barra lateral](/panel#shortcuts) do Spook.
+  spook__update_sidebar_item:
+    description: 'Muda um item da barra lateral para todo mundo: o nome, o ícone, se aparece, e se é só para administradores. Como a [página Barra lateral do painel do Spook](/panel#sidebar-items).'
+  spook__create_sidebar_shortcut:
+    description: Adiciona um atalho para uma página dentro do Home Assistant, como **Ferramentas** em **Configurações**.
+  spook__update_sidebar_shortcut:
+    description: 'Muda um atalho: o nome, o ícone, a página, ou quem o recebe.'
+  spook__delete_sidebar_shortcut:
+    description: Tira um atalho da barra lateral.
+  spook__get_browser_tab:
+    description: Lê o título e o ícone definidos para este Home Assistant em uma aba do navegador, na [página Configurações do painel do Spook](/panel#browser-tab).
+  spook__set_browser_tab:
+    description: Define esse título, ou limpa o título ou o ícone. Limpar o ícone apaga a imagem que foi enviada para ele. Um ícone novo é você quem envia, no painel.
+  spook__list_themes:
+    description: Lista os temas que você tem, com quais são do próprio Spook e quais têm modo escuro, e o tema padrão e o tema escuro padrão da sua casa. Não muda nada.
+  spook__search_icons:
+    description: 'Encontra o nome de um ícone pelo que ele mostra, como "bomba de calor" ou "persiana": os [ícones `spook:`](/icons) do próprio Spook e os ícones `mdi:` que o seu Home Assistant desenha, com as palavras-chave deles. Assim, um ícone que ele define existe de verdade.'
+  spook__search_iconify:
+    description: Busca no [Iconify](/icons#take-one-from-iconify), uns 200 conjuntos de ícones abertos na internet, um ícone que nenhum conjunto do seu Home Assistant tem. Traz cada um com seu conjunto e sua licença, e não salva nada. O que ele busca vai para o Iconify.
+  spook__find_icon_usages:
+    description: 'Diz onde os ícones são usados na sua casa: dashboards, a barra lateral, automações, scripts, entidades, áreas e mais, cada um com um link para alterá-lo. Um nome antigo de um dos [seus próprios ícones `my:`](/icons#your-own-icons) conta para o ícone. Não muda nada.'
+  spook__add_icon:
+    description: Salva um desenho, um ícone que encontrou no Iconify ou uma imagem como o seu logo, como um dos [seus próprios ícones](/icons#your-own-icons), `my:` e um nome, limpo do mesmo jeito que um envio no painel do Spook. Uma imagem (PNG, JPEG, WebP ou GIF), enviada junto ou lida de um arquivo como `www/logo.png`, é vetorizada primeiro; isso funciona para logos e silhuetas, não para fotos. Um ícone do Iconify guarda no arquivo sua origem, sua licença e quem o fez. Nunca substitui um que você já tem.
+  spook__compose_icon:
+    description: 'Cria um ícone novo a partir de um que o Home Assistant desenha: risca o ícone, põe um selo num canto, gira, espelha ou vira, ou junta dois, como o [Compose](/icons#compose-one-from-another) faz na página Icons. Salva o resultado como um dos seus próprios ícones, `my:` e um nome, com os passos no arquivo. Nunca substitui um que você já tem.'
+  spook__update_my_icon:
+    description: Dá a um dos [seus próprios ícones `my:`](/icons#your-own-icons) outras palavras-chave ou outro nome. Um ícone renomeado continua atendendo pelo nome antigo, então nada que o usa quebra. Só descarta um nome antigo quando nada mais o usa.
+  spook__list_dashboards:
+    description: Lista os dashboards e as visualizações deles.
+  spook__get_dashboard:
+    description: Mostra uma visualização de um dashboard, ou um card dela.
+  spook__create_dashboard:
+    description: Cria um dashboard, como a página de dashboards em **Configurações** faz, com uma visualização e uma seção vazia, pronto para um primeiro cartão. Um caminho de URL que já está em uso, por um dashboard ou por uma página do Home Assistant, é recusado.
+  spook__delete_dashboard:
+    description: 'Exclui um dashboard criado na página de dashboards, com suas visualizações e cartões. Primeiro ele lista: quantas visualizações e cartões vão embora, e cada link em outro dashboard que o abre, citando qualquer dashboard que não conseguiu ler. Só exclui depois que você concordar, e recusa se algo mudou nesse meio-tempo. Um dashboard YAML, a Visão geral e o Mapa ficam.'
+  spook__save_card:
+    description: Adiciona ou altera um card de um dashboard feito na interface, e deixa o resto como está. Um card que cita algo que não existe não é salvo.
+  spook__delete_card:
+    description: 'Tira um cartão de um dashboard. Só o cartão que o agente de IA leu: se ele mudou ou foi movido desde então, nada é excluído.'
+  spook__move_card:
+    description: Move um cartão para outro lugar, outra seção ou pilha, ou outra visualização do mesmo dashboard. O cartão em si fica como está, e o resto também.
+  spook__save_view:
+    description: Adiciona uma visualização a um dashboard feito na interface, ou altera o título, o caminho, o ícone ou o tipo dela.
+  spook__delete_view:
+    description: 'Tira uma visualização de um dashboard, com seus cartões. Só a visualização que o agente de IA leu: se ela mudou de qualquer jeito desde então, nada é excluído.'
+  spook__move_view:
+    description: Move uma visualização para outra posição entre as visualizações do seu dashboard.
+  spook__list_resources:
+    description: Lista os arquivos que os dashboards carregam para cards e estilos personalizados, e quais são carregados duas vezes.
+  spook__add_resource:
+    description: 'Adiciona aos recursos um arquivo que um dashboard carrega, como um cartão personalizado: um caminho como `/local/card.js`, ou um endereço web. Só uma URL, nunca o código em si. Um arquivo que já está na lista, mesmo atrás de outro cache buster, é recusado: o navegador o carregaria duas vezes.'
+  spook__delete_resource:
+    description: Exclui um recurso. Quando um dashboard usa um cartão personalizado com o mesmo nome do arquivo, ele os lista primeiro e só exclui depois que você concordar. Recursos definidos em YAML ficam.
+  spook__dashboard_problems:
+    description: Lista o que os reparos de dashboard do Spook encontraram, por dashboard e visualização.
+  spook__energy_validate:
+    description: 'O que o dashboard de energia informa sobre as próprias configurações, como um sensor que sumiu ou tem a unidade errada. E o que ele não verifica: uma bateria com a carga de outra bateria, solar contado como dispositivo, uma estimativa ao lado de um medidor, dois dispositivos com o mesmo nome.'
+  spook__energy_gaps:
+    description: 'Uma sugestão por dispositivo que poderia estar no dashboard de energia e não está, começando pelo que mais consumiu nos últimos 30 dias: o sensor de energia do PowerCalc quando o dispositivo tem um, chamado de estimativa quando é uma, ou o conselho de ligar esse sensor no PowerCalc quando ele só tem potência; senão o próprio sensor de energia dele, ou um criado a partir da potência dele. Solar, baterias e dispositivos que já estão nele são pulados, com o motivo.'
+  spook__create_energy_sensor:
+    description: Cria a partir de um sensor de potência o sensor de energia que o dashboard de energia precisa, como para uma tomada inteligente que só informa watts. Diz quais configurações escolheu, e por quê.
+  spook__add_to_energy:
+    description: 'Coloca um sensor no dashboard de energia: um dispositivo, a água ou o gás de um dispositivo, solar, gás ou água. Não a rede elétrica nem uma bateria doméstica: essas você configura sozinho.'
+  spook__remove_energy_device:
+    description: 'Tira um dispositivo do dashboard de energia, como a geladeira que você trocou. As estatísticas dele ficam, com o histórico, então adicioná-lo de novo traz isso de volta. Não a rede elétrica, solar, uma bateria ou os medidores da casa: esses você muda sozinho.'
+  spook__energy_setup:
+    description: 'Coloca uma lista de dispositivos no dashboard de energia em duas etapas. Primeiro o plano: cada dispositivo, o sensor que entra, medido, estimado ou do PowerCalc, o nome dele e do que ele faz parte. Só depois que você concorda, ele cria os sensores de energia e adiciona todos de uma vez.'
+  spook__energy_report:
+    description: 'O que o dashboard de energia mediu num período, como o mês passado: da rede e para a rede, o solar e quanto dele a casa aproveitou, a bateria, o gás e a água, os dispositivos que mais consumiram, o que ninguém mediu, e o custo. O que nenhum medidor mediu fica vazio, com o motivo: nunca um palpite.'
+  spook__list_updates:
+    description: 'Lista as atualizações esperando: o próprio Home Assistant, os apps dele, integrações e o firmware dos dispositivos.'
+  spook__release_notes:
+    description: Mostra as notas de versão de uma atualização, antes de você instalar.
+  spook__install_update:
+    description: Instala uma atualização, com um backup antes se você pedir e a atualização suportar. Atualizar o Home Assistant ou o sistema operacional dele reinicia o Home Assistant ou a máquina. A ferramenta nunca pede um reinício por conta própria.
+  spook__skip_update:
+    description: Pula uma versão de uma atualização, ou traz de volta uma versão pulada.
+  spook__list_backups:
+    description: Lista os backups e quais locais, apps ou pastas cada um deixou de fora, e se tem um sendo feito, se um falhou e por quê, ou se um está para ser feito. Com backups automáticos configurados, também diz em quais dos seus locais cada backup não está.
+  spook__create_backup:
+    description: Faz um backup agora, com as configurações dos seus backups automáticos.
+  spook__app_search:
+    description: 'Busca na loja de aplicativos: o que tem, o que está instalado, e o que pode rodar nesta máquina.'
+  spook__app_info:
+    description: 'Mostra um app: o estado, a versão, os interruptores da página dele, e as opções. Senhas e tokens continuam escondidos.'
+  spook__app_stats:
+    description: Mostra quanto processador, memória, rede e disco os apps rodando usam, os mais pesados primeiro.
+  spook__app_install:
+    description: Instala um app da loja, e diz quais opções ele ainda precisa antes de poder iniciar.
+  spook__app_uninstall:
+    description: 'Desinstala um app. Antes mostra o que vai junto com ele: os dados do app, e as integrações, dispositivos e entidades que usam o app, e onde esses são usados. Nada acontece até você concordar.'
+  spook__app_set_options:
+    description: Muda as opções de um app, as da aba Configuração. O app confere as opções primeiro, e você vê o que estava lá antes.
+  spook__app_set_settings:
+    description: Liga ou desliga iniciar na inicialização, atualização automática, o watchdog, mostrar na barra lateral e o modo de proteção.
+  spook__system_issues:
+    description: Lista o que o Supervisor encontra de errado no sistema, cada coisa em palavras simples, com as correções que ele sugere e o que cada uma faz. Um código que o Spook ainda não conhece vem sem explicação. Não muda nada.
+  spook__apply_suggestion:
+    description: Aplica uma das correções sugeridas pelo Supervisor, ou a descarta. Antes diz o que acontece e o que reinicia. Nada acontece até você concordar.
+  spook__set_update_channel:
+    description: 'Troca o canal de atualização do sistema inteiro: stable, beta ou dev. Para beta ou dev, primeiro diz o que isso significa, e nada muda até você concordar. Voltar para stable é imediato.'
+  spook__marketplace_search:
+    description: Busca no Marketplace do Home Assistant integrações personalizadas, cards, temas e templates.
+  spook__marketplace_info:
+    description: 'Mostra um repositório do Marketplace: o que é, as versões, e se está instalado.'
+  spook__marketplace_installed:
+    description: Lista o que o Marketplace instalou, e o que tem atualização.
+  spook__marketplace_warnings:
+    description: Lista o que você instalou e sobre o que o Marketplace avisa, ou o que ele tirou do catálogo.
+  spook__marketplace_install:
+    description: 'Instala do Marketplace. Só quando você pede, e só depois de mostrar o que vai instalar: quem fez, as estrelas, e se substitui uma integração que vem com o Home Assistant.'
+  spook__marketplace_set_version:
+    description: Atualiza algo do Marketplace, ou muda para outra versão dele.
+  spook__marketplace_uninstall:
+    description: Desinstala algo que o Marketplace instalou, e remove os arquivos.
+  spook__marketplace_add_repository:
+    description: Adiciona um repositório do GitHub que não está no catálogo do Marketplace, para poder instalar por lá.
+  spook__list_preview_features:
+    description: Lista os recursos de pré-visualização do Home Assistant Labs, como o modo inverno, do jeito que a página dele em **Configurações** > **Sistema** > **Labs** mostra, e se cada um está habilitado.
+  spook__set_preview_feature:
+    description: Habilita ou desabilita um recurso de pré-visualização, com um backup antes, se você pedir. Um recurso de pré-visualização ainda não está pronto, então um bom agente de IA pergunta antes.
+  spook__whoami:
+    description: Quem está perguntando, onde essa pessoa está agora, e o dispositivo em que a conversa está rodando.
+  spook__list_people:
+    description: Lista as pessoas, onde cada uma está agora, e os rastreadores de dispositivo que dizem isso.
+  spook__list_users:
+    description: Lista quem pode entrar, quem é administrador, e quando cada um esteve ativo pela última vez.
+  spook__update_user:
+    description: 'Muda um usuário: o nome, se é administrador, se só pode entrar pela rede de casa, e o idioma em que vê o Home Assistant. Nunca para o direito de administrador do proprietário ou o último administrador, e nunca para trancar do lado de fora quem está pedindo.'
+  spook__list_sessions:
+    description: Lista onde cada um está conectado, e os tokens de acesso de longa duração, como a [página Conectados do painel do Spook](/panel#signed-in).
+  spook__sign_out:
+    description: Desconecta uma sessão, ou um usuário em todo lugar, ou remove um token de acesso de longa duração. Só quando você pede. Antes mostra o que vai desconectar.
+  spook__access_audit:
+    description: 'Como sua casa pode ser alcançada de fora, e por quem: o endereço externo, o acesso remoto do Home Assistant Cloud, endereços banidos, webhooks abertos para a internet, usuários sem autenticação de dois fatores, e tokens de acesso de longa duração esquecidos, e o que o Google Assistant abre sem o PIN. Os maiores riscos primeiro. Não muda nada.'
+  spook__list_zones:
+    description: Lista as zonas, e quem está em cada uma.
+  spook__create_zone:
+    description: Adiciona uma zona, como trabalho ou escola.
+  spook__update_zone:
+    description: Altera uma zona feita na interface.
+  spook__list_pipelines:
+    description: 'Como cada pipeline de voz está configurado: o idioma, o agente de conversa, a fala para texto, o texto para fala e a palavra de ativação.'
+  spook__pipeline_runs:
+    description: 'Os últimos comandos de voz: o que foi ouvido, o que o agente respondeu, e onde deu errado.'
+  spook__create_pipeline:
+    description: Cria um pipeline de voz. Cada mecanismo precisa existir e falar o idioma. Se não, lista os que existem.
+  spook__update_pipeline:
+    description: Muda um pipeline de voz, só o que você pede, e mostra ele antes e depois.
+  spook__set_preferred_pipeline:
+    description: Torna um pipeline de voz o preferido, e cita os dispositivos de voz que vão junto.
+  spook__delete_pipeline:
+    description: Exclui um pipeline de voz, nunca o preferido. Primeiro lista os dispositivos de voz que escolheram ele, e só exclui quando você concorda.
+  spook__test_sentence:
+    description: Como o agente de conversa embutido do Home Assistant entende uma frase, sem fazer nada. Avisa quando o seu assistente de voz usa outro agente.
+  spook__exposure_audit:
+    description: O que cada assistente de voz pode ver e controlar, com as fechaduras, alarmes, coberturas e câmeras que ele alcança, pelo nome.
+  spook__set_exposure:
+    description: Expõe entidades a um assistente de voz, ou esconde elas. Ao expor uma fechadura, um alarme, uma cobertura ou uma câmera, primeiro mostra o que expõe e espera o seu sim.
+  spook__assistant_setup_check:
+    description: Encontra agentes de conversa e servidores MCP configurados de um jeito que não tem como funcionar, como um assistente de voz com uma API só para administradores, e qual ferramenta acerta isso.
+  spook__list_conversation_agents:
+    description: 'Como cada agente de conversa de IA e cada AI Task está configurado: o modelo, o prompt, as APIs de LLM que pode usar, as opções e os pipelines que o usam. As chaves de API nunca aparecem.'
+  spook__update_conversation_agent:
+    description: Muda o prompt, as APIs de LLM, o modelo ou as opções de um agente de conversa de IA, depois de mostrar cada configuração antes e depois.
+  spook__cloud_status:
+    description: 'Como está o Home Assistant Cloud: se há login, a assinatura e quando ela termina, o acesso remoto e o endereço dele, Alexa e Google Assistant, e os serviços de voz da nuvem. Se você pedir, também busca seu plano e a data de renovação na Nabu Casa.'
+  spook__update_cloud_settings:
+    description: Liga ou desliga o acesso remoto, a Alexa, o Google Assistant, o relatório de estado deles, ou o relay WebRTC da nuvem. Para o relatório de estado da Alexa, primeiro confere se a skill está vinculada.
+  spook__cloud_entity_settings:
+    description: Quais fechaduras, alarmes e portões de garagem o Google Assistant abre com o PIN, sem ele, ou de jeito nenhum, e como o Google e a Alexa veem cada entidade.
+  spook__update_cloud_entity_settings:
+    description: Faz o Google Assistant pedir o PIN antes de abrir uma entidade, ou pular isso. Para pular, primeiro mostra o que abriria sem o PIN e espera o seu sim.
+  spook__announce:
+    description: Toca um som de aviso ou uma mensagem falada nas caixas de som num volume próprio, como "diga na cozinha que o jantar está pronto". Responde enquanto toca, e depois devolve o volume de cada caixa de som.
+  spook__host_info:
+    description: 'Mostra a máquina onde o Home Assistant roda: quando ela iniciou e há quanto tempo está ligada, o uso de memória e de processador, a temperatura do processador, o uso do disco, e os dispositivos USB e seriais, com o caminho estável para configurar o ZHA ou o Z-Wave JS e o que usa cada um, também os que têm uma integração configurada mas não estão conectados. Com o Supervisor, também as conexões de rede e o armazenamento de rede, e se o sistema está saudável e é suportado. No Home Assistant OS, também a placa, o sistema operacional e a atualização dele, e o slot de boot de onde ela iniciou. Não muda nada.'
+  spook__get_diagnostics:
+    description: Os diagnósticos de uma integração, os mesmos do botão de baixar diagnósticos dela.
+  spook__debug_start:
+    description: Liga o log de depuração de uma integração ou de uma biblioteca por alguns minutos, e guarda o que ele registra. Quando o tempo acaba, cada logger volta ao nível que tinha antes, que pode já ser debug.
+  spook__debug_read:
+    description: Lê o que uma sessão de depuração capturou, a partir do marcador que a leitura anterior devolveu. Pode parar a sessão na hora.
+  spook__database_usage:
+    description: 'O que enche o banco de dados: o tamanho, as maiores tabelas, e as entidades que mais ocupam espaço.'
+  spook__statistics_problems:
+    description: Estatísticas de longo prazo quebradas, as que o dashboard de energia e os gráficos de estatísticas desenham, e como consertar, com a ferramenta do Spook que faz isso quando existe uma.
+  spook__clear_statistics:
+    description: 'Exclui as estatísticas de longo prazo de um ou mais sensores, a correção que a página **Estatísticas** em **Configurações** oferece para um problema que o Home Assistant encontra nelas: uma entidade que sumiu ou não é mais gravada, ou uma classe de estado, um tipo de média ou uma unidade que mudou. Uma estatística cuja entidade sumiu nunca é excluída enquanto o Home Assistant ainda a conhece, como uma desativada. Primeiro ela lista: cada estatística, seu problema, quanto histórico sai, e onde o dashboard de energia e outros lugares a usam. Ela só exclui depois que você concordar.'
+  spook__change_statistics_unit:
+    description: Dá às estatísticas de longo prazo de um sensor a unidade que ele informa agora, quando essa unidade mudou para uma para a qual os valores antigos não podem ser convertidos. Como a página **Estatísticas**, ela mantém os valores como estão. Primeiro ela mostra a unidade antiga e a nova e o que usa as estatísticas, e só muda depois que você concordar.
+  spook__adjust_statistic:
+    description: 'Encontra e corrige um salto nas estatísticas de longo prazo de um medidor, como um medidor de energia que zerou ou informou um valor errado uma vez, fazendo um dia no dashboard de energia mostrar milhares de kWh. Primeiro ela lista as horas que mais mudaram, em comparação com a mesma hora em outros dias, ou com todas as horas quando há menos de três dessas. Cada salto é colocado ao lado do que os dispositivos do seu dashboard de energia e seus outros medidores contaram nas mesmas horas, então um carro que carregou aparece como explicado, não como erro. Ela só sugere desfazer um salto que nada explica e que parece um zeramento ou uma leitura errada. Uma hora depois de horas em que o Home Assistant não registrou nada, como enquanto estava desligado, conta como o consumo de todas elas. Para a hora que você escolher, ela mostra a mudança e a soma antes e depois, e pode calcular o ajuste que dá a essa hora uma mudança típica. Ela só ajusta depois que você concordar, como **Adjust sum** em **Configurações**, **Ferramentas**, **Estatísticas**. Isso reescreve o histórico de vez: a única forma de desfazer é ajustar de volta.'
+  spook__esphome_device:
+    description: A versão de um dispositivo ESPHome, a atualização de firmware, os detalhes do Device Builder e o YAML, sem os segredos. Sem um dispositivo, todos os dispositivos ESPHome e se há uma atualização esperando.
+  spook__esphome_logs:
+    description: Os logs ao vivo de um dispositivo ESPHome, por até um minuto, no nível que você escolher.
+  spook__zwave_network:
+    description: 'O estado da sua rede Z-Wave: o controlador, quantos nós estão vivos, dormindo ou mortos, e os nós que estão mortos ou não foram totalmente entrevistados.'
+  spook__zwave_node:
+    description: 'Um dispositivo Z-Wave em detalhe: o status, a entrevista, a bateria, a intensidade do sinal, as rotas e os comandos que ele perdeu.'
+  spook__zwave_config_parameters:
+    description: Os parâmetros de configuração de um dispositivo Z-Wave, com o que cada um e o valor atual dele significam. Mudar um continua sendo com a ação `zwave_js.set_config_parameter`.
+  spook__zwave_ping:
+    description: 'Faz ping em dispositivos Z-Wave um depois do outro, e diz quais responderam. Um dispositivo dormindo não recebe ping: ele só responde quando acorda.'
+  spook__zha_network:
+    description: 'O estado da sua rede Zigbee: o rádio, o canal dele, quantos roteadores e dispositivos finais ela tem, e os dispositivos que estão indisponíveis.'
+  spook__zha_device:
+    description: 'Um dispositivo Zigbee em detalhe: o sinal, quando ele foi visto pela última vez, o quirk, e os vizinhos e as rotas por onde ele se comunica.'
+  spook__zha_reconfigure:
+    description: Reconfigura um dispositivo Zigbee, como o botão **Reconfigure** na página do dispositivo. Roda em segundo plano, e um dispositivo dormindo precisa ser acordado para isso.
+  spook__matter_network:
+    description: 'O estado da sua rede Matter: o servidor Matter, quantos dispositivos estão em Thread, Wi-Fi ou Ethernet, e os dispositivos que estão indisponíveis.'
+  spook__matter_node:
+    description: 'Um dispositivo Matter em detalhe: a rede, os endereços, a versão do software, os outros ecossistemas com que ele é compartilhado, e as conexões dele com a intensidade do sinal.'
+  spook__matter_ping:
+    description: Faz ping em dispositivos Matter um depois do outro, como **Fazer ping no dispositivo** na página do dispositivo, e diz quais endereços deles responderam.
+  spook__matter_interview:
+    description: Entrevista um dispositivo Matter de novo, como **Reentrevistar dispositivo** na página do dispositivo.
+  spook__thread_network:
+    description: 'O estado das suas redes Thread: as redes que o Home Assistant conhece e qual é a preferida, os roteadores de borda que ele vê, o seu próprio OpenThread Border Router, e o que está errado, como uma rede preferida sem roteador de borda. Nunca a chave da rede.'
+  spook__thread_set_preferred_network:
+    description: Torna uma rede Thread a preferida, como **Definir como rede preferida** nas configurações do Thread. Novos dispositivos Matter entram nessa rede. Só muda algo quando você concordar.
+  spook__mqtt_clear_retained:
+    description: Encontra as mensagens MQTT retidas que um dispositivo ou uma integração removidos deixaram no broker, e as limpa. Só lista, até você concordar em limpar.
+  spook__mqtt_listen:
+    description: Escuta tópicos MQTT por alguns segundos, como `zigbee2mqtt/bridge/#`, e mostra as mensagens que chegaram. Não publica nada.

@@ -228,6 +228,17 @@
       "infrared": "Infrared"
     }
   },
+  "agentTools": {
+    "find": "ツールを探す",
+    "count": "{count}個のツール | {count}個のツール",
+    "none": "一致するツールはありません。少なくとも、今はまだ。👻",
+    "asksFirst": "先に確認",
+    "kinds": {
+      "looks": "Only looks",
+      "changes": "Can change things",
+      "removes": "Can overwrite or remove things"
+    }
+  },
   "icons": {
     "label": "Icon results",
     "searchLabel": "Find an icon",

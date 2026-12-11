@@ -2394,6 +2394,74 @@ describe("a device's icon on the whole home", () => {
       .trigger("pointerenter", { pointerType: "mouse" });
     expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
   });
+
+  it("lets go of a held card on Escape, and only of that, on the weak links", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections&network=zigbee&weak=1",
+    );
+    const icon = wrapper.find("[data-xray-icon=sensor]");
+    const mouse = (x: number, y: number) => ({
+      pointerType: "mouse",
+      clientX: x,
+      clientY: y,
+      relatedTarget: document.body,
+    });
+    await icon.trigger("pointerenter", mouse(20, 100));
+    vi.spyOn(
+      wrapper.find("[data-xray-line-card]").element,
+      "getBoundingClientRect",
+    ).mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 400, width: 400, height: 80 }),
+    );
+    await icon.trigger("pointerleave", mouse(20, 102));
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+
+    // One Escape, one thing: the card goes, the weak links stay.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(router.currentRoute.value.query.weak).toBe("1");
+  });
+
+  it.each([
+    ["/xray?view=picture&lens=connections", "[data-xray-icon=sensor]"],
+    [
+      "/xray/area/kitchen?view=picture&lens=connections",
+      "[data-xray-floor-device=sensor]",
+    ],
+  ])(
+    "keeps its card on the way down from where the mouse last was on it, on %s",
+    async (path, selector) => {
+      const { hass } = kitchen();
+      const { wrapper } = await mountPanel(hass, path);
+      const icon = wrapper.find(selector);
+      // Into the picture around it: a leave to nothing is out of the page.
+      const mouse = (x: number, y: number) => ({
+        pointerType: "mouse",
+        clientX: x,
+        clientY: y,
+        relatedTarget: document.body,
+      });
+
+      await icon.trigger("pointerenter", mouse(27, 102));
+      await icon.trigger("pointermove", mouse(20, 120));
+      // The card under the picture, 400 wide, from 400 down.
+      vi.spyOn(
+        wrapper.find("[data-xray-line-card]").element,
+        "getBoundingClientRect",
+      ).mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 400, width: 400, height: 80 }),
+      );
+      // Straight down: on the way, from where it last was, not from where
+      // it came onto the icon.
+      await icon.trigger("pointerleave", mouse(20, 122));
+
+      expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+    },
+  );
 });
 
 describe("a hub the picture does not draw", () => {

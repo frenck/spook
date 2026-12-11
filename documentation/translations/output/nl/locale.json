@@ -228,6 +228,17 @@
       "infrared": "Infrared"
     }
   },
+  "agentTools": {
+    "find": "Zoek een tool",
+    "count": "{count} tool | {count} tools",
+    "none": "Geen tool die daarop past. Nog niet, in elk geval. 👻",
+    "asksFirst": "Vraagt eerst",
+    "kinds": {
+      "looks": "Only looks",
+      "changes": "Can change things",
+      "removes": "Can overwrite or remove things"
+    }
+  },
   "icons": {
     "label": "Icon results",
     "searchLabel": "Find an icon",
