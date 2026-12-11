@@ -309,7 +309,7 @@
     "free": "免费，MIT 许可",
     "requires": "Home Assistant 2026.11 或更新版本",
     "noYaml": "不用写 YAML",
-    "heroAlt": "Home Assistant 的修复页面，上面有 Spook 的七条修复，比如一个空区域、一个未使用的标签，以及一个使用了已不存在实体的自动化。",
+    "heroAlt": "Home Assistant 的修复页面，上面列着 Spook 的修复，比如一个被重复列出的仪表盘资源、自动化和脚本中使用的未知设备和区域，以及一个空楼层。",
     "stats": {
       "installations": "活跃安装",
       "stars": "GitHub 星标",

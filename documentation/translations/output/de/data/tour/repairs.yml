@@ -17,7 +17,7 @@ hero:
   title: Es findet, was still und leise kaputtging.
   description: Benenne eine Lampe um, ersetze einen Sensor, entferne eine Integration, und irgendwo hört eine Automation wortlos auf zu funktionieren. Spook merkt es und sagt es dir auf deinem Reparaturen-Dashboard. {repairs} Arten von Problemen, und es sucht weiter.
   screenshot: repairs-list
-  alt: Das Reparaturen-Dashboard von Home Assistant mit sieben Reparaturen von Spook, etwa ein leerer Bereich, ein unbenutztes Label und eine Automation mit Entitäten, die es nicht mehr gibt.
+  alt: Das Reparaturen-Dashboard von Home Assistant mit einer Liste von Reparaturen von Spook, etwa eine mehrfach aufgeführte Dashboard-Ressource, unbekannte Geräte und Bereiche in Automationen und Skripten und eine leere Etage.
 
 sections:
   - headline: Genau was, und wo

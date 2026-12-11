@@ -308,7 +308,7 @@
     "free": "Free & MIT licensed",
     "requires": "Home Assistant 2026.11 or newer",
     "noYaml": "No YAML needed",
-    "heroAlt": "The repairs dashboard of Home Assistant with seven repairs from Spook, like an empty area, an unused label and an automation using entities that no longer exist.",
+    "heroAlt": "The repairs dashboard of Home Assistant with a list of repairs from Spook, like a dashboard resource listed more than once, unknown devices and areas used in automations and scripts, and an empty floor.",
     "stats": {
       "installations": "Active installations",
       "stars": "Stars on GitHub",

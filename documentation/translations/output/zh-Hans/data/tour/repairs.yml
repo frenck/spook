@@ -17,7 +17,7 @@ hero:
   title: 它会找出悄悄坏掉的东西。
   description: 给灯改个名、换个传感器、删掉一个集成，某个地方的自动化就一声不吭地停止工作了。Spook 会注意到，并在修复页面上告诉你。能发现 {repairs} 种问题，而且它一直在找。
   screenshot: repairs-list
-  alt: Home Assistant 的修复页面，上面有 Spook 的七条修复，比如一个空区域、一个未使用的标签，以及一个使用了已不存在实体的自动化。
+  alt: Home Assistant 的修复页面，上面列着 Spook 的修复，比如一个被重复列出的仪表盘资源、自动化和脚本中使用的未知设备和区域，以及一个空楼层。
 
 sections:
   - headline: 具体是什么，在哪里

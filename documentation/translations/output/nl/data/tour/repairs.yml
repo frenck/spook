@@ -17,7 +17,7 @@ hero:
   title: Hij vindt wat stilletjes stukging.
   description: Hernoem een lamp, vervang een sensor, verwijder een integratie, en ergens stopt een automatisering zonder iets te zeggen. Spook merkt het, en vertelt het je op je reparatiedashboard. {repairs} soorten problemen, en hij blijft zoeken.
   screenshot: repairs-list
-  alt: Het reparatiedashboard van Home Assistant met zeven reparaties van Spook, zoals een lege ruimte, een ongebruikt label en een automatisering die entiteiten gebruikt die niet meer bestaan.
+  alt: Het reparatiedashboard van Home Assistant met een lijst reparaties van Spook, zoals een dashboardbron die meer dan eens in de lijst staat, onbekende apparaten en ruimtes die in automatiseringen en scripts worden gebruikt, en een lege verdieping.
 
 sections:
   - headline: Precies wat, en waar

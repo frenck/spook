@@ -309,7 +309,7 @@
     "free": "Gratuito e com licença MIT",
     "requires": "Home Assistant 2026.11 ou mais recente",
     "noYaml": "Sem precisar de YAML",
-    "heroAlt": "A página de reparos do Home Assistant com sete reparos do Spook, como uma área vazia, uma etiqueta sem uso e uma automação que usa entidades que não existem mais.",
+    "heroAlt": "A página de reparos do Home Assistant com uma lista de reparos do Spook, como um recurso de dashboard presente mais de uma vez, dispositivos e áreas desconhecidos usados em automações e scripts, e um andar vazio.",
     "stats": {
       "installations": "Instalações ativas",
       "stars": "Estrelas no GitHub",

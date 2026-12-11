@@ -12,7 +12,7 @@ hero:
   title: It finds what quietly broke.
   description: Rename a lamp, replace a sensor, remove an integration, and somewhere an automation stops working without a word. Spook notices, and tells you on your repairs dashboard. {repairs} kinds of problems, and it keeps looking.
   screenshot: repairs-list
-  alt: The repairs dashboard of Home Assistant with seven repairs from Spook, like an empty area, an unused label and an automation using entities that no longer exist.
+  alt: The repairs dashboard of Home Assistant with a list of repairs from Spook, like a dashboard resource listed more than once, unknown devices and areas used in automations and scripts, and an empty floor.
 
 sections:
   - headline: Exactly what, and where
