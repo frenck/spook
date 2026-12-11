@@ -1,7 +1,13 @@
 /** Where "Show in X-ray" leads for a repair, by what Problems says of it. */
 import type { XrayProblemRepair } from "@spook/shared/websocket/xray-problems";
 import { describe, expect, it } from "vitest";
-import { repairKey, xrayPathFor } from "../src/composables/xray-from-repair";
+import {
+  backQuery,
+  fromRepairQuery,
+  repairKey,
+  withFromView,
+  xrayPathFor,
+} from "../src/composables/xray-from-repair";
 
 const KEY = "spook.some_repair";
 const FROM = "repair=spook.some_repair";
@@ -120,5 +126,39 @@ describe("where Show in X-ray leads", () => {
         repair({ owner: { kind: "dashboard", id: "lovelace" } }),
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("the view of Findings it came from", () => {
+  it("goes into X-ray only when it is not By thing", () => {
+    expect(withFromView("/xray/place/automation.hall?repair=k", "thing")).toBe(
+      "/xray/place/automation.hall?repair=k",
+    );
+    expect(withFromView("/xray/place/automation.hall?repair=k", "urgent")).toBe(
+      "/xray/place/automation.hall?repair=k&repair_view=urgent",
+    );
+    expect(withFromView(undefined, "urgent")).toBeUndefined();
+  });
+
+  it("stays from one page of X-ray to the next", () => {
+    expect(
+      fromRepairQuery({
+        repair: "spook.one",
+        repair_view: "urgent",
+        lens: "x",
+      }),
+    ).toEqual({ repair: "spook.one", repair_view: "urgent" });
+    expect(fromRepairQuery({ lens: "x" })).toEqual({});
+  });
+
+  it("leads back to it, and to By thing without anything in the address", () => {
+    expect(backQuery("spook.one", { repair_view: "urgent" })).toEqual({
+      view: "urgent",
+      repair: "spook.one",
+    });
+    expect(backQuery("spook.one", {})).toEqual({ repair: "spook.one" });
+    expect(backQuery("spook.one", { repair_view: "nonsense" })).toEqual({
+      repair: "spook.one",
+    });
   });
 });

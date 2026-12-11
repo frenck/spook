@@ -61,7 +61,7 @@ export const translationKey = (key: string): string =>
 
 /**
  * One of Spook's strings, by its key under `config_panel`, like
- * `localize(hass, "repairs.title")`.
+ * `localize(hass, "repairs.undo")`.
  *
  * Takes `hass` on every call rather than holding on to a function: the
  * frontend makes a new `localize` when the language changes.

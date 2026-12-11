@@ -7,6 +7,7 @@ import { timeAgo } from "@spook/shared/time";
 import { computed, onScopeDispose, ref, useId } from "vue";
 import { useNow } from "../composables/now";
 import { useStrings } from "../composables/strings";
+import { ENTITY_NAMES } from "../exclusions";
 import { useHass } from "../hass";
 import { healthOf, type RuleHealth } from "../rule-health";
 import type { DescribedRule } from "../rules";
@@ -72,16 +73,6 @@ const runs = computed(() => props.rule.state === "set_up");
 const leftOut = computed(() =>
   runs.value ? (props.rule.last_look?.left_out ?? 0) : 0,
 );
-
-// The entity of a rule about automations is an automation, and says so.
-const ENTITY_NAMES = new Set([
-  "alert",
-  "automation",
-  "group",
-  "person",
-  "scene",
-  "script",
-]);
 
 // What on Spook's list this check skips, in words: an automation, a
 // device, an area, a floor.

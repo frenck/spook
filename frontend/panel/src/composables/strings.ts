@@ -7,7 +7,7 @@ import { useHass } from "../hass";
 
 export type Translate = (key: string, values?: LocalizeValues) => string;
 
-/** A string of the panel by its key under `config_panel`, like `repairs.title`. */
+/** A string of the panel by its key under `config_panel`, like `repairs.undo`. */
 export const useStrings = (): Translate => {
   const hass = useHass();
   return (key, values) => localize(hass.value, key, values);

@@ -328,6 +328,10 @@ export const homeAssistant = (
     refuseMoves: undefined as { code: string; message: string } | undefined,
     /** What `spook/happiness/list_things` answers. */
     things: [] as HappinessThing[],
+    /** The issue IDs `repairs/ignore_issue` refuses to change. */
+    refuseIgnoreOf: [] as string[],
+    /** Set to make `spook/happiness/list_things` fail with this error. */
+    refuseThings: undefined as { code: string; message: string } | undefined,
     /** What `spook/inventory/list` answers. */
     inventory: { devices: [], entities: [] } as Inventory,
     /** Set to make `spook/inventory/list` fail with this error. */
@@ -683,6 +687,9 @@ export const homeAssistant = (
       case "repairs/list_issues":
         return { issues: state.issues.map((item) => ({ ...item })) };
       case "repairs/ignore_issue": {
+        if (state.refuseIgnoreOf.includes(message.issue_id as string)) {
+          throw { code: "unknown_error", message: "No" };
+        }
         const found = state.issues.find(
           (item) =>
             item.domain === message.domain &&
@@ -882,6 +889,9 @@ export const homeAssistant = (
         return answer;
       }
       case "spook/happiness/list_things":
+        if (state.refuseThings) {
+          throw state.refuseThings;
+        }
         return { things: structuredClone(state.things) };
       case "spook/inventory/list":
         if (state.refuseInventory) {
