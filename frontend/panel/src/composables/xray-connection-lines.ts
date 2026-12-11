@@ -511,6 +511,11 @@ export const useConnectionLines = <Line extends LineLook>(
     if (!line) {
       return undefined;
     }
+    // A legend opened on purpose keeps its place against a line only
+    // pointed at: its button keeps saying the truth. A pick closes it.
+    if (legendOpen.value && pickedNow.value?.key !== key) {
+      return undefined;
+    }
     return {
       line,
       ...options.sentences(line),

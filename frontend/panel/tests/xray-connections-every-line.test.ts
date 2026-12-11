@@ -682,6 +682,22 @@ describe("the legend of the big home, on a phone", () => {
     expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
     expect(hit.attributes("aria-pressed")).toBe("false");
   });
+
+  it("stays open when a line is only pointed at", async () => {
+    const wrapper = await open();
+    const button = wrapper.find("[data-xray-legend-open]");
+    await button.trigger("click");
+
+    // A mouse over a line previews it, but does not pick it.
+    const hit = hits(wrapper)[0]!;
+    await hit.trigger("pointerenter", { pointerType: "mouse" });
+    const legend = wrapper.find("[data-xray-legend]");
+
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(legend.classes()).not.toContain("invisible");
+    expect(legend.attributes("aria-hidden")).toBeUndefined();
+  });
 });
 
 describe("a picked line of the big home, said and let go", () => {

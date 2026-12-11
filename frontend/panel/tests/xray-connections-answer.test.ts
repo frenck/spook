@@ -366,6 +366,40 @@ describe("the lines the picture draws", () => {
     expect(hubLine.status).toBe("issue");
   });
 
+  it("says a bridge's last word only on a line that says what it said", () => {
+    const { answer, home, overview } = readBack("42169b8f2ace");
+    const hubLine = answer.lines.find(
+      (line) =>
+        line.from.kind === "device" && line.known_from === "through_hub",
+    )!;
+    const id = (hubLine.from as { id: string }).id;
+    const read = (said: "reached" | "unreachable", status: "unreachable") => {
+      const withWord: XrayConnections = {
+        ...answer,
+        lines: answer.lines.map((line) =>
+          line === hubLine ? { ...line, status } : line,
+        ),
+        devices: answer.devices.map((device) =>
+          device.id === id
+            ? {
+                ...device,
+                says: { status: said, by: "Hue Bridge", last: true },
+              }
+            : device,
+        ),
+      };
+      return connectionsFromAnswer(withWord, home, overview).lines.find(
+        (line) => line.key === hubLine.key,
+      )!.statusLast;
+    };
+
+    // The bridge's own last word: said so.
+    expect(read("unreachable", "unreachable")).toBe(true);
+    // A message that failed on its radio, while the bridge last said it
+    // reached it: that word is not what the line says.
+    expect(read("reached", "unreachable")).toBe(false);
+  });
+
   it("counts what is on a device by the backbone only", () => {
     const { answer } = readBack("c2ce934a8df3");
     const leaf = answer.lines.find((line) => !line.backbone)!;

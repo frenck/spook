@@ -179,12 +179,15 @@ const unreachableBy = (
 
 /**
  * Whether the status of a line is a bridge's last word, from before Home
- * Assistant lost it.
+ * Assistant lost it. Only when the line says what the bridge said: a
+ * message that failed on the device's own radio is no word of the bridge.
  */
 const statusLast = (read: Reader, line: XrayConnectionsLine): boolean => {
   const id = (line.from as { id?: string }).id;
   const says = id === undefined ? undefined : read.devices.get(id)?.says;
-  return line.status !== null && says?.last === true;
+  return (
+    line.status !== null && says?.last === true && says.status === line.status
+  );
 };
 
 /** The whole home through the Connections lens. */
