@@ -328,6 +328,8 @@ export const homeAssistant = (
     refuseMoves: undefined as { code: string; message: string } | undefined,
     /** What `spook/happiness/list_things` answers. */
     things: [] as HappinessThing[],
+    /** Set to make `spook/happiness/list_things` fail with this error. */
+    refuseThings: undefined as { code: string; message: string } | undefined,
     /** What `spook/inventory/list` answers. */
     inventory: { devices: [], entities: [] } as Inventory,
     /** Set to make `spook/inventory/list` fail with this error. */
@@ -882,6 +884,9 @@ export const homeAssistant = (
         return answer;
       }
       case "spook/happiness/list_things":
+        if (state.refuseThings) {
+          throw state.refuseThings;
+        }
         return { things: structuredClone(state.things) };
       case "spook/inventory/list":
         if (state.refuseInventory) {

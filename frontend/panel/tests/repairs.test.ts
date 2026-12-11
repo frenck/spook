@@ -1,7 +1,14 @@
+import type { RepairsIssue } from "@spook/shared/repairs";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
-import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type DOMWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
+  check,
+  happiness,
   homeAssistant,
   issue,
   mountPanel,
@@ -16,6 +23,17 @@ afterEach(() => {
 // Every panel goes before the next test, before the page is cleared: one
 // left running keeps drawing the toasts of the tests after it.
 enableAutoUnmount(afterEach);
+
+/** The flat list, the most urgent first. */
+const URGENT = "/repairs?view=urgent";
+
+/** Opens the ignored ones, which wait folded away. */
+const showIgnored = async (wrapper: {
+  find: (selector: string) => { trigger(event: string): Promise<void> };
+}) => {
+  await wrapper.find("[data-ignored-toggle]").trigger("click");
+  await flushPromises();
+};
 
 const titles = (
   wrapper: { findAll: (selector: string) => { text(): string }[] },
@@ -35,7 +53,7 @@ describe("the repairs", () => {
       issue({ issue_id: "user_1", translation_key: "user_issue" }),
     ]);
 
-    const { wrapper } = await mountPanel(hass, "/repairs");
+    const { wrapper } = await mountPanel(hass, URGENT);
 
     expect(titles(wrapper, "")).toEqual([
       '<component.spook.issues.an_error.title {"automation":"Lights"}>',
@@ -50,14 +68,14 @@ describe("the repairs", () => {
     });
     const { hass } = homeAssistant([issue()]);
 
-    const { wrapper } = await mountPanel(hass, "/repairs");
+    const { wrapper } = await mountPanel(hass, URGENT);
 
     expect(wrapper.find("[data-issue] time").text()).toBe("3 days ago");
   });
 
   it("ignores an issue, and lists it as ignored", async () => {
     const { hass, callWS } = homeAssistant([issue()]);
-    const { wrapper } = await mountPanel(hass, "/repairs");
+    const { wrapper } = await mountPanel(hass, URGENT);
 
     const ignore = wrapper
       .findAll("[data-issue] button")
@@ -72,6 +90,8 @@ describe("the repairs", () => {
       ignore: true,
     });
     expect(wrapper.find("[data-empty]").exists()).toBe(true);
+    expect(wrapper.findAll("[data-ignored] [data-issue]")).toHaveLength(0);
+    await showIgnored(wrapper);
     expect(wrapper.findAll("[data-ignored] [data-issue]")).toHaveLength(1);
   });
 
@@ -79,7 +99,8 @@ describe("the repairs", () => {
     const { hass, callWS } = homeAssistant([
       issue({ ignored: true, dismissed_version: "2026.12.0" }),
     ]);
-    const { wrapper } = await mountPanel(hass, "/repairs");
+    const { wrapper } = await mountPanel(hass, URGENT);
+    await showIgnored(wrapper);
 
     const undo = wrapper
       .findAll("[data-ignored] [data-issue] button")
@@ -104,7 +125,7 @@ describe("the repairs", () => {
       parent as Window & typeof globalThis,
     );
     const { hass } = homeAssistant([issue()]);
-    const { wrapper } = await mountPanel(hass, "/repairs");
+    const { wrapper } = await mountPanel(hass, URGENT);
 
     const fix = wrapper.find('[data-issue] a[href^="/config/repairs"]');
     await fix.trigger("click");
@@ -118,7 +139,7 @@ describe("the repairs", () => {
   it("shows the ghost when nothing is open", async () => {
     const { hass } = homeAssistant();
 
-    const { wrapper } = await mountPanel(hass, "/repairs");
+    const { wrapper } = await mountPanel(hass, URGENT);
 
     expect(
       wrapper.find("[data-empty] svg.spook-ghost").attributes("data-mood"),
@@ -127,7 +148,7 @@ describe("the repairs", () => {
 
   it("stops following the issues when it goes", async () => {
     const { hass, fireIssueRegistryUpdated, callWS } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/repairs");
+    const { wrapper } = await mountPanel(hass, URGENT);
     const calls = callWS.mock.calls.length;
 
     wrapper.unmount();
@@ -142,7 +163,7 @@ describe("keeping what an issue is about out", () => {
   const AUTOMATION_ISSUE = issue().issue_id;
 
   const mount = (hass: Parameters<typeof mountPanel>[0]) =>
-    mountPanel(hass, "/repairs");
+    mountPanel(hass, URGENT);
 
   const withOwner = (
     owner: SpookIssueOwner = { kind: "entity", thing_id: "automation.lights" },
@@ -472,7 +493,8 @@ describe("the issues of one rule", () => {
   it("shows only what that rule found, open and ignored", async () => {
     const { hass } = homeAssistant(ISSUES);
 
-    const { wrapper } = await mountPanel(hass, "/repairs?rule=a_warning");
+    const { wrapper } = await mountPanel(hass, `${URGENT}&rule=a_warning`);
+    await showIgnored(wrapper);
 
     expect(titles(wrapper, "")).toEqual([
       '<component.spook.issues.a_warning.title {"automation":"Lights"}>',
@@ -489,7 +511,8 @@ describe("the issues of one rule", () => {
       issue({ issue_id: "a_warning_yaml", translation_key: "a_warning_yaml" }),
     ]);
 
-    const { wrapper } = await mountPanel(hass, "/repairs?rule=a_warning");
+    const { wrapper } = await mountPanel(hass, `${URGENT}&rule=a_warning`);
+    await showIgnored(wrapper);
 
     expect(titles(wrapper, "")).toContain(
       '<component.spook.issues.a_warning_yaml.title {"automation":"Lights"}>',
@@ -501,13 +524,16 @@ describe("the issues of one rule", () => {
     const { hass } = homeAssistant(ISSUES);
     const { wrapper, router } = await mountPanel(
       hass,
-      "/repairs?rule=a_warning",
+      `${URGENT}&rule=a_warning`,
     );
+    await showIgnored(wrapper);
 
     await wrapper.find("[data-only-rule-clear]").trigger("click");
     await flushPromises();
 
-    expect(router.currentRoute.value.fullPath).toBe("/repairs/findings");
+    expect(router.currentRoute.value.fullPath).toBe(
+      "/repairs/findings?view=urgent",
+    );
     expect(wrapper.find("[data-only-rule]").exists()).toBe(false);
     expect(titles(wrapper, "")).toHaveLength(4);
   });
@@ -551,7 +577,7 @@ describe("Show in X-ray", () => {
 
   it("leads a repair X-ray has a page for there, as a link, asking Problems once", async () => {
     const fake = placed();
-    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+    const { wrapper } = await mountPanel(fake.hass, URGENT);
 
     const link = wrapper.find("[data-show-in-xray]");
     expect(link.element.tagName).toBe("A");
@@ -564,7 +590,7 @@ describe("Show in X-ray", () => {
   it("offers nothing for a repair X-ray has no page for", async () => {
     const fake = placed();
     fake.state.xrayProblems = problemsAnswer();
-    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+    const { wrapper } = await mountPanel(fake.hass, URGENT);
 
     expect(wrapper.find("[data-issue]").exists()).toBe(true);
     expect(wrapper.find("[data-show-in-xray]").exists()).toBe(false);
@@ -573,7 +599,7 @@ describe("Show in X-ray", () => {
   it("says when it could not read where X-ray leads, keeps the repairs, and tries again", async () => {
     const fake = placed();
     fake.state.refuseXrayProblems = { code: "unknown_error", message: "Nope" };
-    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+    const { wrapper } = await mountPanel(fake.hass, URGENT);
 
     const failed = wrapper.find("[data-xray-paths-problem]");
     expect(failed.text()).toContain("xray.from_repair.paths_failed");
@@ -589,7 +615,7 @@ describe("Show in X-ray", () => {
 
   it("asks Problems nothing without an open repair", async () => {
     const fake = placed([]);
-    await mountPanel(fake.hass, "/repairs");
+    await mountPanel(fake.hass, URGENT);
 
     expect(problemAsks(fake)).toHaveLength(0);
   });
@@ -601,7 +627,7 @@ describe("Show in X-ray", () => {
     ]);
     const { wrapper } = await mountPanel(
       fake.hass,
-      `/repairs/findings?repair=${KEY}`,
+      `/repairs/findings?view=urgent&repair=${KEY}`,
     );
 
     const marked = wrapper.findAll("[data-issue][data-came-back]");
@@ -617,12 +643,594 @@ describe("Show in X-ray", () => {
       Element.prototype.scrollIntoView = original;
     });
     const fake = placed();
-    const { router } = await mountPanel(fake.hass, "/repairs/findings");
+    const { router } = await mountPanel(
+      fake.hass,
+      "/repairs/findings?view=urgent",
+    );
     expect(scrolled).not.toHaveBeenCalled();
 
-    await router.push(`/repairs/findings?repair=${KEY}`);
+    await router.push(`/repairs/findings?view=urgent&repair=${KEY}`);
     await flushPromises();
 
     expect(scrolled).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the findings by thing", () => {
+  const ENTITIES = "automation_unknown_entity_references";
+  const HALL: SpookIssueOwner = { kind: "entity", thing_id: "automation.hall" };
+  const DOOR: SpookIssueOwner = { kind: "entity", thing_id: "automation.door" };
+
+  const finding = (id: string, overrides: Partial<RepairsIssue> = {}) =>
+    issue({ issue_id: `${ENTITIES}_${id}`, translation_key: id, ...overrides });
+  const ONE = finding("one");
+  const TWO = finding("two");
+  const THREE = finding("three");
+  const LOOSE = finding("loose");
+
+  /** Two findings about the hall, one about the door, one about no thing. */
+  const house = (issues = [ONE, TWO, THREE, LOOSE]) => {
+    // Copies: ignoring one changes it in the fake.
+    const fake = homeAssistant(issues.map((found) => ({ ...found })));
+    fake.state.owners = {
+      [ONE.issue_id]: HALL,
+      [TWO.issue_id]: HALL,
+      [THREE.issue_id]: DOOR,
+    };
+    fake.hass.states = {
+      "automation.hall": {
+        entity_id: "automation.hall",
+        state: "on",
+        attributes: { friendly_name: "Hallway lights" },
+        last_changed: "",
+        last_updated: "",
+      },
+    };
+    return fake;
+  };
+
+  /** The group of a thing, or across the home without one. */
+  const groupOf = (
+    wrapper: { find(selector: string): DOMWrapper<Element> },
+    owner?: SpookIssueOwner,
+  ) =>
+    wrapper.find(
+      `[data-group-key="${owner ? `${owner.kind}|${owner.thing_id}` : ""}"]`,
+    );
+
+  /** Opens a menu and picks what says this. */
+  const choose = async (
+    menu: { trigger(event: string): Promise<void> },
+    label: string,
+  ) => {
+    await menu.trigger("click");
+    await flushPromises();
+    const item = [...document.querySelectorAll("[role=menuitem]")].find(
+      (found) => found.textContent?.includes(label),
+    ) as HTMLElement | undefined;
+    expect(item).toBeDefined();
+    item!.click();
+    await flushPromises();
+  };
+
+  const toastUndo = () =>
+    vi.waitFor(() => {
+      const button = [...document.body.querySelectorAll("button")]
+        .reverse()
+        .find(
+          (candidate) =>
+            !candidate.hasAttribute("data-let-back-in") &&
+            !candidate.hasAttribute("data-undo") &&
+            candidate.textContent?.includes("repairs.undo"),
+        );
+      expect(button).toBeDefined();
+      return button!;
+    });
+
+  const ignoresOf = (callWS: { mock: { calls: unknown[][] } }) =>
+    callWS.mock.calls
+      .map(
+        ([message]) =>
+          message as { type: string; issue_id?: string; ignore?: boolean },
+      )
+      .filter((message) => message.type === "repairs/ignore_issue")
+      .map((message) => [message.issue_id, message.ignore]);
+
+  it("groups the findings by what they are about, the rest across the home", async () => {
+    const { hass } = house();
+
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    expect(
+      wrapper.findAll("[data-group-name]").map((name) => name.text()),
+    ).toEqual([
+      "Hallway lights",
+      "automation.door",
+      "<component.spook.config_panel.repairs.across_home>",
+    ]);
+    const hall = groupOf(wrapper, HALL);
+    expect(hall.find("[data-group-detail]").text()).toBe("automation.hall");
+    expect(hall.find("[data-group-meta]").text()).toContain(
+      '<component.spook.config_panel.repairs.findings_count {"count":2}>',
+    );
+    expect(groupOf(wrapper, DOOR).find("[data-group-detail]").exists()).toBe(
+      false,
+    );
+    expect(wrapper.find("[data-issue]").exists()).toBe(false);
+  });
+
+  it("says how many findings and things there are, without a colour for warnings", async () => {
+    const { hass } = house();
+
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    const header = wrapper.find("[data-findings] header");
+    expect(header.text()).toContain(
+      '<component.spook.config_panel.repairs.summary.findings {"count":4}> · <component.spook.config_panel.repairs.summary.things {"count":2}>',
+    );
+    expect(wrapper.find("[data-needs-you-soon]").exists()).toBe(false);
+    expect(wrapper.find("[data-group-severity]").exists()).toBe(false);
+    expect(wrapper.find("[data-line-urgent]").exists()).toBe(false);
+  });
+
+  it("folds a thing with more findings away, and opens it", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    const hall = groupOf(wrapper, HALL);
+    expect(hall.findAll("[data-line]")).toHaveLength(0);
+    // One finding is one row: the thing, and what is wrong with it.
+    const door = groupOf(wrapper, DOOR);
+    expect(door.findAll("[data-line]")).toHaveLength(0);
+    expect(door.find("[data-group-meta]").exists()).toBe(false);
+    expect(door.find("[data-title]").text()).toBe(
+      '<component.spook.issues.three.title {"automation":"Lights"}>',
+    );
+    expect(groupOf(wrapper).find("[data-title]").text()).toContain(
+      "issues.loose.title",
+    );
+
+    await hall.find("[data-group-toggle]").trigger("click");
+
+    expect(
+      groupOf(wrapper, HALL)
+        .findAll("[data-line] [data-title]")
+        .map((title) => title.text()),
+    ).toEqual([
+      '<component.spook.issues.one.title {"automation":"Lights"}>',
+      '<component.spook.issues.two.title {"automation":"Lights"}>',
+    ]);
+  });
+
+  it("opens a thing with an error right away, and says it needs you soon", async () => {
+    const { hass } = house([ONE, finding("two", { severity: "error" }), THREE]);
+
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    const hall = groupOf(wrapper, HALL);
+    expect(hall.findAll("[data-line]")).toHaveLength(2);
+    expect(hall.find("[data-group-severity]").text()).toContain(
+      "severity.error",
+    );
+    expect(hall.findAll("[data-line-urgent]")).toHaveLength(1);
+    expect(groupOf(wrapper, DOOR).find("[data-group-severity]").exists()).toBe(
+      false,
+    );
+    expect(wrapper.find("[data-needs-you-soon]").text()).toContain(
+      '<component.spook.config_panel.repairs.needs_you_soon {"count":1}>',
+    );
+  });
+
+  it("opens and marks the finding it came back to from X-ray", async () => {
+    const scrolled = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = original;
+    });
+    const { hass } = house();
+
+    const { wrapper } = await mountPanel(
+      hass,
+      `/repairs/findings?repair=spook.${TWO.issue_id}`,
+    );
+
+    const marked = groupOf(wrapper, HALL).findAll(
+      "[data-line][data-came-back]",
+    );
+    expect(marked).toHaveLength(1);
+    expect(marked[0]!.text()).toContain("issues.two.title");
+    expect(scrolled).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads a thing to X-ray, by the first of its findings X-ray has a page for", async () => {
+    const fake = house();
+    fake.state.xrayProblems = problemsAnswer({
+      repairs: {
+        [`spook.${TWO.issue_id}`]: {
+          domain: "spook",
+          issue_id: TWO.issue_id,
+          spook: true,
+          issue_domain: "automation",
+          severity: "warning",
+          translation_key: null,
+          placeholders: {},
+          created: "2026-11-25T08:00:00+00:00",
+          placed_by: "named",
+          owner: { kind: "entity", id: "automation.hall" },
+          names: [],
+          gone: [],
+          gone_kinds: {},
+          devices: [],
+          areas: [],
+          floors: [],
+          link: "/config/repairs",
+        },
+      },
+    });
+
+    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+
+    expect(groupOf(wrapper, HALL).find("[data-show-in-xray]").exists()).toBe(
+      true,
+    );
+    expect(wrapper.findAll("[data-show-in-xray]")).toHaveLength(1);
+    const xray = wrapper.find("[data-show-in-xray]");
+    expect(xray.text()).toBe("");
+    expect(xray.attributes("aria-label")).toBe(
+      "<component.spook.config_panel.repairs.show_in_xray>",
+    );
+    expect(wrapper.find("[data-show-in-xray]").attributes("href")).toContain(
+      `/xray/place/automation.hall?repair=spook.${TWO.issue_id}`,
+    );
+  });
+
+  it("skips a thing from its menu, and takes that back", async () => {
+    const { hass, callWS } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    await choose(
+      groupOf(wrapper, HALL).find("[data-group-menu]"),
+      "repairs.keep_out",
+    );
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/exclusions/add",
+      kind: "entity",
+      thing_id: "automation.hall",
+    });
+    expect(groupOf(wrapper, HALL).find("[data-kept-out]").exists()).toBe(true);
+    expect(groupOf(wrapper, DOOR).find("[data-kept-out]").exists()).toBe(false);
+    expect(document.body.textContent).toContain(
+      '<component.spook.config_panel.repairs.kept_out_toast {"name":"Hallway lights"}>',
+    );
+
+    await groupOf(wrapper, HALL).find("[data-let-back-in]").trigger("click");
+    await flushPromises();
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "spook/exclusions/remove",
+      kind: "entity",
+      thing_id: "automation.hall",
+    });
+    expect(groupOf(wrapper, HALL).find("[data-kept-out]").exists()).toBe(false);
+  });
+
+  it("ignores everything about a thing at once, and takes it all back", async () => {
+    const { hass, callWS } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    await choose(
+      groupOf(wrapper, HALL).find("[data-group-menu]"),
+      "repairs.ignore_all",
+    );
+
+    expect(ignoresOf(callWS)).toEqual([
+      [ONE.issue_id, true],
+      [TWO.issue_id, true],
+    ]);
+    expect(groupOf(wrapper, HALL).exists()).toBe(false);
+    expect(document.body.textContent).toContain(
+      '<component.spook.config_panel.repairs.ignored_all_toast {"count":2}>',
+    );
+
+    (await toastUndo()).click();
+    await flushPromises();
+
+    expect(ignoresOf(callWS).slice(2)).toEqual([
+      [ONE.issue_id, false],
+      [TWO.issue_id, false],
+    ]);
+    expect(groupOf(wrapper, HALL).exists()).toBe(true);
+  });
+
+  it("ignores one finding from its own menu", async () => {
+    const { hass, callWS } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    await choose(
+      groupOf(wrapper, DOOR).find("[data-group-menu]"),
+      "repairs.ignore",
+    );
+
+    expect(ignoresOf(callWS)).toEqual([[THREE.issue_id, true]]);
+    expect(groupOf(wrapper, DOOR).exists()).toBe(false);
+  });
+
+  it("offers everything for a thing with one finding in one menu", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    await groupOf(wrapper, DOOR).find("[data-group-menu]").trigger("click");
+    await flushPromises();
+
+    expect(
+      [...document.querySelectorAll("[role=menuitem]")].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual([
+      "<component.spook.config_panel.repairs.ignore>",
+      "<component.spook.config_panel.repairs.learn_more>",
+      '<component.spook.config_panel.repairs.keep_out {"name":"automation.door"}>',
+    ]);
+  });
+
+  it("keeps how old a finding is out of sight, in its title", async () => {
+    vi.useFakeTimers({
+      now: new Date("2026-11-28T08:00:00+00:00"),
+      toFake: ["Date"],
+    });
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    const door = groupOf(wrapper, DOOR);
+    expect(door.attributes("title")).toBe("3 days ago");
+    expect(door.find("time").classes()).toContain("sr-only");
+  });
+
+  it("offers everything for a thing with one finding in one menu", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    await groupOf(wrapper, DOOR).find("[data-group-menu]").trigger("click");
+    await flushPromises();
+
+    expect(
+      [...document.querySelectorAll("[role=menuitem]")].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual([
+      "<component.spook.config_panel.repairs.ignore>",
+      "<component.spook.config_panel.repairs.learn_more>",
+      '<component.spook.config_panel.repairs.keep_out {"name":"automation.door"}>',
+    ]);
+  });
+
+  it("keeps how old a finding is out of sight, in its title", async () => {
+    vi.useFakeTimers({
+      now: new Date("2026-11-28T08:00:00+00:00"),
+      toFake: ["Date"],
+    });
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    const door = groupOf(wrapper, DOOR);
+    expect(door.attributes("title")).toBe("3 days ago");
+    expect(door.find("time").classes()).toContain("sr-only");
+  });
+
+  it("sends fixing to Home Assistant's own Repairs", async () => {
+    const navigate = vi.fn();
+    const parent = { customPanel: { navigate } } as unknown as Window;
+    vi.spyOn(window, "parent", "get").mockReturnValue(
+      parent as Window & typeof globalThis,
+    );
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    await groupOf(wrapper, DOOR).find("[data-fix]").trigger("click");
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(
+      "/config/repairs?historyBack=1",
+    );
+  });
+
+  describe("with Spook's happiness by thing", () => {
+    const HOME = happiness({
+      [ENTITIES]: check({
+        lens: "configuration",
+        spook_rule: true,
+        state: "failed",
+        credit: 0,
+        gain: 3,
+      }),
+    });
+    const THINGS = [
+      {
+        kind: "entity",
+        thing_id: "automation.door",
+        checks: [
+          {
+            check: ENTITIES,
+            issue_ids: [THREE.issue_id],
+            things: 1,
+            findings: [
+              {
+                finding: "light.porch",
+                renamed_to: "light.front_porch",
+                renamed_at: "2026-11-20T08:00:00+00:00",
+                removed_at: null,
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    it("says what putting a thing right adds, and why a finding broke", async () => {
+      const fake = house();
+      fake.state.happiness = HOME;
+      fake.state.things = THINGS;
+
+      const { wrapper } = await mountPanel(fake.hass, "/repairs");
+
+      const door = groupOf(wrapper, DOOR);
+      expect(door.find("[data-group-gain]").text()).toContain(
+        '<component.spook.config_panel.happiness.cheer.gain {"gain":3}>',
+      );
+      expect(door.find("[data-finding-name]").text()).toBe("light.porch");
+      expect(door.find("[data-why]").text()).toContain(
+        "happiness.things.renamed",
+      );
+      expect(groupOf(wrapper, HALL).find("[data-group-gain]").exists()).toBe(
+        false,
+      );
+      // The thing that adds most goes first among things as bad.
+      expect(
+        wrapper.findAll("[data-group-name]").map((name) => name.text())[0],
+      ).toBe("automation.door");
+    });
+
+    it("shows the findings all the same when it cannot say", async () => {
+      const fake = house();
+      fake.state.happiness = HOME;
+      fake.state.things = THINGS;
+      fake.state.refuseThings = { code: "unknown_error", message: "Nope" };
+
+      const { wrapper } = await mountPanel(fake.hass, "/repairs");
+
+      expect(wrapper.findAll("[data-group]")).toHaveLength(3);
+      expect(wrapper.find("[data-group-gain]").exists()).toBe(false);
+      expect(wrapper.find("[data-why]").exists()).toBe(false);
+    });
+  });
+
+  it("says the findings were there before Spook came, while its welcome is up", async () => {
+    const welcome = issue({
+      issue_id: "welcome",
+      translation_key: "welcome",
+    });
+    const { hass, state, fireIssueRegistryUpdated } = house([
+      ONE,
+      THREE,
+      welcome,
+    ]);
+
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    expect(wrapper.find("[data-welcome]").text()).toContain("repairs.welcome");
+    expect(wrapper.findAll("[data-group]")).toHaveLength(2);
+
+    state.issues = [ONE, THREE];
+    fireIssueRegistryUpdated();
+    await flushPromises();
+
+    expect(wrapper.find("[data-welcome]").exists()).toBe(false);
+  });
+
+  it("shows only one rule's findings, in both views", async () => {
+    const { hass } = house([
+      ONE,
+      issue({ issue_id: "other_rule_three", translation_key: "three" }),
+    ]);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      `/repairs?rule=${ENTITIES}`,
+    );
+
+    expect(wrapper.findAll("[data-group]")).toHaveLength(1);
+    expect(groupOf(wrapper, HALL).exists()).toBe(true);
+
+    await router.push(`/repairs/findings?view=urgent&rule=${ENTITIES}`);
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-issue]")).toHaveLength(1);
+    expect(wrapper.find("[data-only-rule-clear]").attributes("href")).toContain(
+      "/repairs/findings?view=urgent",
+    );
+  });
+
+  it("keeps the view in the address, and follows Back", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(hass, "/repairs/findings");
+
+    const urgentTab = wrapper
+      .findAll("[data-view] button")
+      .find((button) => button.text().includes("repairs.view.urgent"));
+    await urgentTab!.trigger("mousedown", { button: 0 });
+    await urgentTab!.trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query.view).toBe("urgent");
+    expect(wrapper.findAll("[data-issue]")).toHaveLength(4);
+    expect(wrapper.find("[data-group]").exists()).toBe(false);
+
+    router.back();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query.view).toBeUndefined(),
+    );
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-group]")).toHaveLength(3);
+    expect(wrapper.find("[data-issue]").exists()).toBe(false);
+  });
+
+  it("groups the ignored ones the same way, folded away, with Undo", async () => {
+    const ignored = { ignored: true, dismissed_version: "2026.12.0" };
+    const { hass, callWS } = house([
+      finding("one", ignored),
+      finding("two", ignored),
+      THREE,
+    ]);
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    const card = wrapper.find("[data-ignored]");
+    expect(card.find("header").text()).toContain(
+      '<component.spook.config_panel.repairs.ignored_count {"count":2}>',
+    );
+    expect(card.find("[data-group]").exists()).toBe(false);
+
+    await showIgnored(wrapper);
+    const hall = wrapper.find(
+      '[data-ignored] [data-group-key="entity|automation.hall"]',
+    );
+    expect(hall.find("[data-group-menu]").exists()).toBe(false);
+    await hall.find("[data-group-toggle]").trigger("click");
+    await wrapper
+      .find(
+        '[data-ignored] [data-group-key="entity|automation.hall"] [data-undo]',
+      )
+      .trigger("click");
+    await flushPromises();
+
+    expect(ignoresOf(callWS)).toEqual([[ONE.issue_id, false]]);
+  });
+});
+
+describe("the most urgent first", () => {
+  it("keeps a warning calm, and only colours what needs you soon", async () => {
+    const { hass } = homeAssistant([
+      issue({ issue_id: "warning", translation_key: "a_warning" }),
+      issue({
+        issue_id: "error",
+        severity: "error",
+        translation_key: "an_error",
+      }),
+    ]);
+
+    const { wrapper } = await mountPanel(hass, URGENT);
+
+    const [error, warning] = wrapper.findAll("[data-issue]");
+    expect(error!.html()).toContain("text-error");
+    expect(warning!.html()).not.toContain("text-warning");
+    expect(warning!.html()).not.toContain("bg-warning");
+    expect(warning!.text()).not.toContain("automation ·");
+    expect(warning!.text()).not.toContain("severity.warning");
+    expect(error!.text()).toContain("severity.error");
+    // Most urgent keeps saying how old a finding is.
+    expect(warning!.find("time").classes()).not.toContain("sr-only");
   });
 });

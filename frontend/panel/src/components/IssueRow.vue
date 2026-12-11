@@ -1,12 +1,15 @@
 <script setup lang="ts">
 /** One of Spook's issues: what it is, how bad, how old, and what to do. */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
-import { computed, onMounted, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef } from "vue";
+import { useIntoViewWhenCameBack } from "../composables/came-back";
 import { useStrings } from "../composables/strings";
 import type { OwnerName } from "../exclusions";
-import { navigateInHomeAssistant, useHass } from "../hass";
+import { isUrgent, SEVERITY_ICONS } from "../findings";
+import { useHass } from "../hass";
 import { XRAY_ICON } from "../spook-icons";
 import { timeAgo } from "@spook/shared/time";
+import FixInRepairs from "./FixInRepairs.vue";
 
 const props = defineProps<{
   issue: RepairsIssue;
@@ -31,18 +34,10 @@ const emit = defineEmits<{
 const hass = useHass();
 const t = useStrings();
 
-// Home Assistant's Repairs has no address for one issue. Back from there
-// comes here, rather than to Settings.
-const REPAIRS_PATH = "/config/repairs?historyBack=1";
-
-const SEVERITY = {
-  critical: { icon: "i-mdi-alert-octagon-outline", color: "error" },
-  error: { icon: "i-mdi-alert-circle-outline", color: "error" },
-  warning: { icon: "i-mdi-alert-outline", color: "warning" },
-} as const;
-
-const severity = computed(
-  () => SEVERITY[props.issue.severity] ?? SEVERITY.warning,
+// Only what needs somebody soon gets a colour. A warning stays calm.
+const urgent = computed(() => isUrgent(props.issue.severity));
+const icon = computed(
+  () => SEVERITY_ICONS[props.issue.severity] ?? SEVERITY_ICONS.warning,
 );
 const title = computed(() => issueTitle(hass.value, props.issue));
 const age = computed(() => timeAgo(props.issue.created, hass.value.language));
@@ -54,27 +49,8 @@ const keepOutLabel = computed(() =>
   t("repairs.keep_out", { name: MARK }).split(MARK),
 );
 
-// Back from X-ray, the row comes into view, so nobody looks for it again.
-// Also when the address comes back to it on a page that stayed open, like
-// Back and Forward.
 const row = useTemplateRef<HTMLElement>("row");
-const intoView = () => {
-  if (props.cameBack) {
-    row.value?.scrollIntoView({ block: "center" });
-  }
-};
-onMounted(intoView);
-watch(() => props.cameBack, intoView, { flush: "post" });
-
-const openRepairs = (event: MouseEvent) => {
-  // A click with a modifier is somebody opening a new tab: leave it be.
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
-    return;
-  }
-  if (navigateInHomeAssistant(REPAIRS_PATH)) {
-    event.preventDefault();
-  }
-};
+useIntoViewWhenCameBack(row, () => props.cameBack);
 </script>
 
 <template>
@@ -90,12 +66,12 @@ const openRepairs = (event: MouseEvent) => {
       :class="
         issue.ignored
           ? 'bg-elevated text-dimmed'
-          : severity.color === 'error'
+          : urgent
             ? 'bg-error/10 text-error'
-            : 'bg-warning/10 text-warning'
+            : 'bg-elevated text-muted'
       "
     >
-      <UIcon :name="severity.icon" class="size-4.5" />
+      <UIcon :name="icon" class="size-4.5" />
     </span>
 
     <div class="min-w-0 flex-1 basis-48">
@@ -104,7 +80,8 @@ const openRepairs = (event: MouseEvent) => {
           {{ title }}
         </span>
         <UBadge
-          :color="issue.ignored ? 'neutral' : severity.color"
+          v-if="urgent"
+          :color="issue.ignored ? 'neutral' : 'error'"
           variant="soft"
           size="sm"
         >
@@ -112,7 +89,6 @@ const openRepairs = (event: MouseEvent) => {
         </UBadge>
       </div>
       <div class="text-xs text-muted">
-        <span v-if="issue.issue_domain">{{ issue.issue_domain }} · </span>
         <time :datetime="issue.created" :title="issue.created">{{ age }}</time>
       </div>
     </div>
@@ -156,16 +132,7 @@ const openRepairs = (event: MouseEvent) => {
         </UButton>
       </template>
       <template v-else>
-        <UButton
-          :href="REPAIRS_PATH"
-          external
-          size="xs"
-          variant="soft"
-          :color="severity.color"
-          @click="openRepairs"
-        >
-          {{ t("repairs.open_in_repairs") }}
-        </UButton>
+        <FixInRepairs :label="t('repairs.open_in_repairs')" :urgent="urgent" />
         <UButton
           v-if="xray"
           :to="xray"

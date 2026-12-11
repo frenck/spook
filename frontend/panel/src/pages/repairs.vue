@@ -1,41 +1,80 @@
 <script setup lang="ts">
 /**
- * Repairs: every open issue Spook raised. Ignore one here, or take that
- * back. Or keep what it is about out of Spook's repairs altogether, on
- * Spook's own list. Fixing one happens in Home Assistant's own Repairs,
- * which this links to.
+ * Findings: every open issue Spook raised. By thing, so ten findings about
+ * one dashboard are one thing to put right, or the most urgent first, as a
+ * plain list. Ignore one here, or take that back. Or skip what it is about
+ * altogether, on Spook's own list. Fixing one happens in Home Assistant's
+ * own Repairs, which this links to.
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
+import { fetchHappinessThings } from "@spook/shared/websocket/happiness-list-things";
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
-import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onScopeDispose, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import FindingGroup from "../components/FindingGroup.vue";
 import IssueRow from "../components/IssueRow.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
 import PanelCard from "../components/PanelCard.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import XrayRepairPaths from "../components/xray/XrayRepairPaths.vue";
+import { useAskedWithHappiness } from "../composables/asked-with-happiness";
+import { SETTLE_FOR } from "../composables/exclusions";
+import { useSpookHappiness } from "../composables/happiness";
 import { useSpookIssues } from "../composables/issues";
 import { useStrings } from "../composables/strings";
 import { FROM_REPAIR, repairKey } from "../composables/xray-from-repair";
-import { ownerName, type OwnerName } from "../exclusions";
+import { ownerName } from "../exclusions";
+import {
+  checksByIssue,
+  FINDINGS_VIEWS,
+  groupFindings,
+  isUrgent,
+  issuesGain,
+  ownerKey,
+  thingsByOwner,
+  VIEW,
+  viewOf,
+  type FindingsView,
+} from "../findings";
 import { useHass } from "../hass";
+import type { FindingName } from "../things";
 
 const hass = useHass();
 const t = useStrings();
 const toast = useToast();
 const route = useRoute();
+const router = useRouter();
 const {
   loaded,
+  ownersAsked,
   problem,
   open: allOpen,
   ignored: allIgnored,
   names,
+  welcome,
   setIgnored,
   ownerOf,
   isKeptOut,
   keepOut,
   letBackIn,
 } = useSpookIssues({ owners: true });
+
+// By thing without anything in the address, the most urgent first with
+// `?view=urgent`. Back and Forward change only the address: the view
+// follows it.
+const view = computed<FindingsView>({
+  get: () => viewOf(route.query[VIEW]),
+  set: (value) =>
+    void router.push({
+      query: { ...route.query, [VIEW]: value === "thing" ? undefined : value },
+    }),
+});
+const views = computed(() =>
+  FINDINGS_VIEWS.map((value) => ({
+    label: t(`repairs.view.${value}`),
+    value,
+  })),
+);
 
 // The issues of one rule only, like after following a check of Spook's
 // happiness here: `?rule=automation_unknown_entity_references`. Every issue
@@ -50,6 +89,12 @@ const ofTheRule = (issues: RepairsIssue[]) =>
     ? issues.filter((issue) => issue.issue_id.startsWith(`${onlyRule.value}_`))
     : issues;
 const open = computed(() => ofTheRule(allOpen.value));
+const ignored = computed(() => ofTheRule(allIgnored.value));
+const everything = computed(() =>
+  view.value === "thing"
+    ? "/repairs/findings"
+    : `/repairs/findings?${VIEW}=${view.value}`,
+);
 
 // Back from X-ray: the row of the repair it was opened from.
 const cameBackTo = computed(() =>
@@ -57,18 +102,105 @@ const cameBackTo = computed(() =>
     ? route.query[FROM_REPAIR]
     : undefined,
 );
-const ignored = computed(() => ofTheRule(allIgnored.value));
+const cameBack = (issue: RepairsIssue) => cameBackTo.value === repairKey(issue);
 
-// The issue whose keep out, or undo of it, is on its way. Changes to the
-// same thing wait for each other in the composable.
-const keeping = ref<string>();
+// What each thing adds to Spook's happiness, and why a finding broke. Only
+// a hint: without it, the findings show all the same.
+const { happiness, problem: happinessProblem } = useSpookHappiness();
+const { answer: thingsAnswer, refresh: refreshThings } = useAskedWithHappiness(
+  fetchHappinessThings,
+  happiness,
+  happinessProblem,
+);
+const things = computed(() => thingsAnswer.value?.things ?? []);
+const byOwner = computed(() => thingsByOwner(things.value));
+const byIssue = computed(() => checksByIssue(things.value));
+const checksOf = (issue: RepairsIssue) =>
+  byIssue.value.get(issue.issue_id) ?? [];
 
-const nameOf = (issue: RepairsIssue): OwnerName | undefined => {
-  const owner = ownerOf(issue);
-  return owner
-    ? ownerName(owner, hass.value, names.value, t("repairs.www_root"))
-    : undefined;
+// Putting one of two things right that fail the same check leaves the
+// check failing, and the happiness where it was: no event comes. The issue
+// that went says so, so that asks again too, once a look stops filing and
+// clearing issues one by one. The first read of the issues is no change.
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+let firstRead = true;
+watch([allOpen, allIgnored], () => {
+  if (firstRead) {
+    firstRead = false;
+    return;
+  }
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => void refreshThings(), SETTLE_FOR);
+});
+onScopeDispose(() => clearTimeout(settleTimer));
+
+// The kinds whose ID says something next to the name, like an entity ID,
+// which is what people search for. A device or an integration entry goes
+// by a code nobody reads.
+const SHOWS_ID = new Set<string>([
+  "entity",
+  "area",
+  "floor",
+  "label",
+  "dashboard",
+  "blueprint",
+]);
+
+/** What a thing is called, with its ID as the detail when that helps. */
+const thingName = (owner: SpookIssueOwner): FindingName => {
+  // A device that is gone has no name left: it says so, with its ID.
+  if (owner.kind === "device" && !(owner.thing_id in hass.value.devices)) {
+    return {
+      name: t("happiness.things.gone_device"),
+      raw: false,
+      detail: owner.thing_id,
+    };
+  }
+
+  const { name, raw } = ownerName(
+    owner,
+    hass.value,
+    names.value,
+    t("repairs.www_root"),
+  );
+  return {
+    name,
+    raw,
+    detail: !raw && SHOWS_ID.has(owner.kind) ? owner.thing_id : undefined,
+  };
 };
+
+const grouped = (issues: RepairsIssue[]) =>
+  groupFindings(issues, {
+    ownerOf,
+    gainOf: (owner, ofOwner) =>
+      issuesGain(byOwner.value.get(ownerKey(owner)), ofOwner, happiness.value),
+    nameOf: (owner) => thingName(owner).name,
+    language: hass.value.language,
+  });
+const groups = computed(() => grouped(open.value));
+const ignoredGroups = computed(() => grouped(ignored.value));
+
+const summary = computed(() => {
+  const thingCount = groups.value.filter((group) => group.owner).length;
+  return [
+    t("repairs.summary.findings", { count: open.value.length }),
+    ...(thingCount ? [t("repairs.summary.things", { count: thingCount })] : []),
+  ].join(" · ");
+});
+const urgentCount = computed(
+  () => open.value.filter((issue) => isUrgent(issue.severity)).length,
+);
+
+// The ignored ones wait folded away: they are what somebody chose to
+// leave alone.
+const showsIgnored = ref(false);
+
+// The thing whose skip, or undo of it, is on its way. Changes to the same
+// thing wait for each other in the composable.
+const keeping = ref<string>();
+const keepingOf = (owner: SpookIssueOwner | undefined) =>
+  owner !== undefined && keeping.value === ownerKey(owner);
 
 const failed = () =>
   toast.add({
@@ -77,48 +209,50 @@ const failed = () =>
     title: t("repairs.failed"),
   });
 
-// Lets go of the row, unless another one took over meanwhile.
-const done = (issue?: RepairsIssue) => {
-  if (issue && keeping.value === issue.issue_id) {
+// Lets go of the thing, unless another one took over meanwhile.
+const done = (key: string) => {
+  if (keeping.value === key) {
     keeping.value = undefined;
   }
 };
 
-const backIn = async (owner: SpookIssueOwner, issue?: RepairsIssue) => {
-  if (issue) {
-    keeping.value = issue.issue_id;
+// From the toast, the row's own Undo stays: the two land in turn.
+const backIn = async (owner: SpookIssueOwner, fromRow = false) => {
+  const key = ownerKey(owner);
+  if (fromRow) {
+    keeping.value = key;
   }
   try {
     await letBackIn(owner);
   } catch {
     failed();
   } finally {
-    done(issue);
+    done(key);
   }
 };
 
-const keep = async (issue: RepairsIssue) => {
-  const owner = ownerOf(issue);
-  const name = nameOf(issue);
-  if (!owner || !name) {
+const keep = async (owner: SpookIssueOwner | undefined) => {
+  if (!owner) {
     return;
   }
 
-  keeping.value = issue.issue_id;
+  const { name } = thingName(owner);
+  const key = ownerKey(owner);
+  keeping.value = key;
   try {
     await keepOut(owner);
   } catch {
     failed();
     return;
   } finally {
-    done(issue);
+    done(key);
   }
 
-  // The row goes with the next look. The toast stays a while longer, with
-  // the way back.
+  // The thing goes with the next look. The toast stays a while longer,
+  // with the way back.
   toast.add({
     icon: "i-mdi-ghost-off-outline",
-    title: t("repairs.kept_out_toast", { name: name.name }),
+    title: t("repairs.kept_out_toast", { name }),
     actions: [
       {
         label: t("repairs.undo"),
@@ -154,6 +288,32 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
     ],
   });
 };
+
+/** Ignores every open finding of a group at once, or takes that back. */
+const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
+  try {
+    await Promise.all(issues.map((issue) => setIgnored(issue, ignore)));
+  } catch {
+    failed();
+    return;
+  }
+
+  if (!ignore) {
+    return;
+  }
+  toast.add({
+    icon: "i-mdi-eye-off-outline",
+    title: t("repairs.ignored_all_toast", { count: issues.length }),
+    actions: [
+      {
+        label: t("repairs.undo"),
+        color: "neutral",
+        variant: "outline",
+        onClick: () => void changeAll(issues, false),
+      },
+    ],
+  });
+};
 </script>
 
 <template>
@@ -166,31 +326,52 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
       :title="t(`problems.${problem}`)"
     />
 
-    <template v-if="loaded && !problem">
+    <template v-if="loaded && ownersAsked && !problem">
       <OnlyRuleBar
         v-if="onlyRule"
         :rule="onlyRule"
-        everything="/repairs/findings"
+        :everything="everything"
         :label="t('rule_filter.all_repairs')"
       />
+
+      <div class="flex justify-end">
+        <UTabs
+          v-model="view"
+          :items="views"
+          :content="false"
+          size="xs"
+          color="neutral"
+          class="w-full sm:w-auto"
+          :aria-label="t('repairs.view.label')"
+          data-view
+        />
+      </div>
+
       <PanelCard
-        :title="t('repairs.title')"
+        :title="open.length ? summary : t('repairs.all_clear')"
         icon="i-mdi-wrench-outline"
-        icon-class="text-warning"
+        icon-class="text-muted"
+        data-findings
       >
         <template #aside>
           <UBadge
-            :color="open.length ? 'warning' : 'success'"
+            v-if="urgentCount"
+            color="error"
             variant="soft"
             size="sm"
+            data-needs-you-soon
           >
-            {{
-              open.length
-                ? t("repairs.open_count", { count: open.length })
-                : t("repairs.all_clear")
-            }}
+            {{ t("repairs.needs_you_soon", { count: urgentCount }) }}
           </UBadge>
         </template>
+
+        <p
+          v-if="welcome && open.length > 0"
+          class="border-b border-muted px-4 py-3 text-[13px] text-muted sm:px-5"
+          data-welcome
+        >
+          {{ t("repairs.welcome") }}
+        </p>
 
         <div v-if="open.length === 0" class="px-5 py-9 text-center" data-empty>
           <SpookGhost
@@ -207,40 +388,93 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
           </div>
         </div>
         <XrayRepairPaths v-if="open.length > 0" v-slot="{ pathFor }">
-          <IssueRow
-            v-for="issue in open"
-            :key="issue.issue_id"
-            :issue="issue"
-            :owner="nameOf(issue)"
-            :kept-out="isKeptOut(issue)"
-            :keeping="keeping === issue.issue_id"
-            :xray="pathFor(issue)"
-            :came-back="cameBackTo === repairKey(issue)"
-            @ignore="change(issue, true)"
-            @keep-out="keep(issue)"
-            @let-back-in="backIn(ownerOf(issue)!, issue)"
-          />
+          <template v-if="view === 'thing'">
+            <FindingGroup
+              v-for="group in groups"
+              :key="group.key"
+              :group="group"
+              :name="group.owner ? thingName(group.owner) : undefined"
+              :checks-of="checksOf"
+              :came-back="cameBack"
+              :xray="
+                group.issues.map(pathFor).find((path) => path !== undefined)
+              "
+              :kept-out="isKeptOut(group.issues[0]!)"
+              :keeping="keepingOf(group.owner)"
+              @ignore="change($event, true)"
+              @ignore-all="changeAll(group.issues, true)"
+              @keep-out="keep(group.owner)"
+              @let-back-in="backIn(group.owner!, true)"
+            />
+          </template>
+          <template v-else>
+            <IssueRow
+              v-for="issue in open"
+              :key="issue.issue_id"
+              :issue="issue"
+              :owner="ownerOf(issue) ? thingName(ownerOf(issue)!) : undefined"
+              :kept-out="isKeptOut(issue)"
+              :keeping="keepingOf(ownerOf(issue))"
+              :xray="pathFor(issue)"
+              :came-back="cameBack(issue)"
+              @ignore="change(issue, true)"
+              @keep-out="keep(ownerOf(issue))"
+              @let-back-in="backIn(ownerOf(issue)!, true)"
+            />
+          </template>
         </XrayRepairPaths>
       </PanelCard>
 
       <PanelCard
         v-if="ignored.length"
-        :title="t('repairs.ignored_title')"
+        :title="t('repairs.ignored_count', { count: ignored.length })"
         icon="i-mdi-eye-off-outline"
         icon-class="text-dimmed"
         data-ignored
       >
-        <p
-          class="border-b border-muted px-4 py-3 text-[13px] text-muted sm:px-5"
-        >
-          {{ t("repairs.ignored_text") }}
-        </p>
-        <IssueRow
-          v-for="issue in ignored"
-          :key="issue.issue_id"
-          :issue="issue"
-          @undo="change(issue, false)"
-        />
+        <template #aside>
+          <UButton
+            size="xs"
+            variant="ghost"
+            color="neutral"
+            :trailing-icon="
+              showsIgnored ? 'i-mdi-chevron-up' : 'i-mdi-chevron-down'
+            "
+            :aria-expanded="showsIgnored"
+            data-ignored-toggle
+            @click="showsIgnored = !showsIgnored"
+          >
+            {{ showsIgnored ? t("repairs.hide") : t("repairs.show") }}
+          </UButton>
+        </template>
+
+        <template v-if="showsIgnored">
+          <p
+            class="border-b border-muted px-4 py-3 text-[13px] text-muted sm:px-5"
+          >
+            {{ t("repairs.ignored_text") }}
+          </p>
+          <template v-if="view === 'thing'">
+            <FindingGroup
+              v-for="group in ignoredGroups"
+              :key="group.key"
+              :group="group"
+              :name="group.owner ? thingName(group.owner) : undefined"
+              :checks-of="checksOf"
+              :came-back="cameBack"
+              ignored
+              @undo="change($event, false)"
+            />
+          </template>
+          <template v-else>
+            <IssueRow
+              v-for="issue in ignored"
+              :key="issue.issue_id"
+              :issue="issue"
+              @undo="change(issue, false)"
+            />
+          </template>
+        </template>
       </PanelCard>
     </template>
   </div>
