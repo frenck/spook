@@ -939,4 +939,4 @@ async def test_nothing_is_stored_when_there_is_no_show_to_drop(
     await _set_xray_in_sidebar(hass, shown=True)
     await _set_xray_in_sidebar(hass, shown=False)
 
-    assert saves == []
+    assert not saves
