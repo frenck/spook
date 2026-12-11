@@ -573,10 +573,11 @@ function exportCommand(): void {
 function readWork(lang: string, unit: string): string {
   const directory = dirname(bundlePath(lang, unit, "x"));
   const stem = basename(bundlePath(lang, unit, lang));
+  // The stem is a file name, so it can hold anything a pattern reads as
+  // special, not just dots.
+  const literal = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const parts = readdirSync(directory)
-    .filter((name) =>
-      new RegExp(`^${stem.replace(/\./g, "\\.")}(\\.\\d+)?\\.md$`).test(name),
-    )
+    .filter((name) => new RegExp(`^${literal}(\\.\\d+)?\\.md$`).test(name))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   if (!parts.length) {
     throw new Error(
