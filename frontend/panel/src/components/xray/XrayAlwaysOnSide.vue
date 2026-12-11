@@ -123,10 +123,10 @@ const notPlaced = computed(() => {
       <template #before-cannot-tell>
         <section v-if="notPlaced" data-xray-always-on-section="not_placed">
           <h3
-            class="mb-1 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+            class="mb-1 flex items-baseline justify-between text-[13px] font-semibold text-highlighted"
           >
             {{ t("xray.energy.always_on.not_placed_title") }}
-            <span>{{ notPlaced.amount }}</span>
+            <span class="font-normal text-muted">{{ notPlaced.amount }}</span>
           </h3>
           <div class="flex items-start gap-3 py-2.5">
             <span

@@ -35,12 +35,14 @@ const t = useStrings();
       :data-xray-impact-group="group.key"
     >
       <h3
-        class="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase"
+        class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-(--xray-highlighted)"
         aria-hidden="true"
       >
         <UIcon :name="GROUP_ICONS[group.key]" class="size-3.5" />
         {{ t(`xray.uses.device.groups.${group.key}.title`) }}
-        <span class="ms-auto tabular-nums">{{ group.rows.length }}</span>
+        <span class="ms-auto font-normal text-(--xray-muted) tabular-nums">
+          {{ group.rows.length }}
+        </span>
       </h3>
       <ul
         class="overflow-hidden rounded-2xl border border-(--xray-border) bg-(--xray-panel) shadow-xs"
