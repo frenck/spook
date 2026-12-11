@@ -15,7 +15,12 @@ import {
   expectKeysFromTheFrame,
   expectPanEndsOverTheFrame,
 } from "./xray-frame-checks";
-import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import {
+  homeAssistant,
+  mountPanel,
+  problemsAnswer,
+  xrayOverview,
+} from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -347,6 +352,17 @@ describe("the picture", () => {
     const { hass, state } = homeAssistant();
     state.xray = twoFloors();
     state.xray.devices.find((each) => each.id === "fridge")!.state = "disabled";
+    // What Problems finds agrees with the side: one device not reachable,
+    // so the filter the link asks for has something to show.
+    state.xrayProblems = problemsAnswer({
+      counts: {
+        devices: 1,
+        unreachable: 1,
+        low: 0,
+        repairs: 0,
+        not_in_house: 0,
+      },
+    });
     const { wrapper, router } = await mountPanel(hass, "/xray");
 
     const linkOf = (key: string) => wrapper.find(`[data-xray-look="${key}"] a`);
