@@ -32,12 +32,19 @@ export async function useSpookCounts() {
         !item.stem.endsWith("/.navigation") &&
         item.path !== "/enhanced-integrations",
     );
+    const helpers = all.filter(
+      (item) =>
+        item.stem.includes(".helpers/") &&
+        !item.stem.endsWith("/.navigation") &&
+        item.path !== "/helpers",
+    );
 
     return {
       actions: sectionsOf("/actions"),
       triggers: sectionsOf("/triggers"),
       conditions: sectionsOf("/conditions"),
       integrations: integrations.length,
+      helpers: helpers.length,
       // Checks, not repair headings: a page can explain a repair another
       // page owns, or explain its own Repairs tab.
       repairs: all.reduce((total, item) => total + (item.meta?.checks ?? 0), 0),

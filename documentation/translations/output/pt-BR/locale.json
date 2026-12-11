@@ -393,20 +393,45 @@
       "installations": "instalações",
       "repairs": "problemas que encontra"
     },
-    "toolbox": {
-      "headline": "O que tem na caixa de ferramentas 🧰",
-      "title": "Centenas de extras.{br}Pegue o que precisar.",
-      "ghosts": "Encontra os fantasmas",
-      "ghostsText": "Eu flutuo pela sua instância e crio {count} tipos de problemas na sua página de reparos: referências a coisas que não existem mais, áreas vazias, etiquetas sem uso. Encontrados antes de morderem você.",
-      "unknownEntities": "Entidades referenciadas desconhecidas",
-      "emptyAreas": "Áreas vazias",
-      "unusedLabels": "Etiquetas sem uso",
-      "triggers": "Gatilhos e condições",
-      "triggersText": "Para os momentos que o Home Assistant não sabe nomear: um agendamento cron, uma automação desativada, um dispositivo que acabou de aparecer, um tempo de espera desde a última execução.",
-      "integrations": "Integrações aprimoradas",
-      "integrationsText": "Ações e reparos novos para {count} integrações que você já usa, de automações e dashboards a luzes e termostatos.",
-      "actions": "{count} ações",
-      "actionsText": "Pequenos blocos de construção que deixam suas automações mais espertas: as ações que você sempre procurou e nunca achou."
+    "repairs": {
+      "headline": "Reparos 🔦",
+      "title": "Eu encontro. Às vezes, também conserto.",
+      "description": "Eu procuro nas suas automações, scripts e dashboards coisas que não existem mais, e coloco o que encontro onde você já olha: nos reparos do Home Assistant. {count} tipos de problemas. Alguns vêm com um botão que resolve.",
+      "alt": "Um reparo do Spook no Home Assistant, avisando que o Spook encontrou um fantasma nas suas automações: a automação Doorbell flash ainda usa um dispositivo que não existe mais.",
+      "all": "Veja o que eu encontro",
+      "discoveryTitle": "Algo novo na sua rede?",
+      "discoveryText": "Eu também encontro dispositivos que precisam de uma integração que você ainda não configurou, e mostro esses dispositivos como descobertos em Dispositivos e serviços. Selecione Adicionar, e eu digo qual integração foi feita para o dispositivo.",
+      "discoveryLink": "Como funciona a descoberta"
+    },
+    "happiness": {
+      "headline": "Felicidade 💛",
+      "title": "Como está a sua casa?",
+      "description": "Um número de 0 a 100, e um fantasma com o humor combinando. O Home Assistant está atualizado? Existe um backup que funciona? As baterias estão acabando? Quando o número cai, eu digo por quê, e o que resolver primeiro.",
+      "alt": "O card de felicidade do Spook em um dashboard: o fantasma, feliz, com 88 por cento, e seis lentes, duas delas com algo para olhar.",
+      "more": "Como o número funciona",
+      "panel": "O painel do Spook"
+    },
+    "automations": {
+      "headline": "Gatilhos, condições e ações ⚡",
+      "title": "Ensine truques novos às suas automações.",
+      "description": "Você escolhe no editor de automação que já conhece, preenche e salva. Prefere escrever YAML? Também funciona.",
+      "snooze": "Desligue uma automação por duas horas. Ela liga de novo sozinha.",
+      "stale": "Faça algo quando um sensor ficar quieto por uma hora.",
+      "cooldown": "Execute no máximo uma vez a cada dez minutos.",
+      "fade": "Diminua as luzes devagar, ao longo de meia hora.",
+      "cron": "Execute na última sexta-feira de cada mês.",
+      "counts": "{actions} ações, {triggers} gatilhos e {conditions} condições. E ações e reparos novos para {integrations} integrações que você já usa.",
+      "editor": "No editor",
+      "yaml": "Em YAML",
+      "example": "Esta acende as luzes da cozinha às seis e meia, nos dias úteis.",
+      "alt": "A automação no editor do Home Assistant, com o gatilho Agendamento cron e a condição Tempo de espera do Spook."
+    },
+    "helpers": {
+      "headline": "Helpers 🧩",
+      "title": "Pequenos helpers para pequenos incômodos.",
+      "description": "{count} helpers, configurados na interface do Home Assistant. Inverta um interruptor que funciona ao contrário. Corrija um termômetro que marca um grau a mais. Saiba desde quando a porta está fechada. Acompanhe quando é hora de trocar o filtro.",
+      "alt": "A janela do helper Calibração, preenchida para corrigir a temperatura da sala em -1.5 grau.",
+      "all": "Conheça os helpers"
     },
     "steps": {
       "headline": "Como funciona a assombração 🕯️",
@@ -418,14 +443,6 @@
       "see": "Veja o que ele encontra",
       "seeText": "Os problemas aparecem na sua página de reparos, e as ações, gatilhos e condições novos ficam prontos para usar. 👻",
       "guide": "O guia de instalação completo"
-    },
-    "example": {
-      "headline": "Igual a todo o resto",
-      "title": "Nada novo para aprender.",
-      "description": "Os gatilhos, condições e ações do Spook funcionam como os que o Home Assistant traz: escolha no editor de automação, preencha, salve. Prefere escrever YAML? Também funciona. Esta acende as luzes da cozinha às seis e meia, nos dias úteis.",
-      "editor": "No editor",
-      "yaml": "Em YAML",
-      "alt": "A automação no editor do Home Assistant, com o gatilho Agendamento cron e a condição Tempo de espera do Spook."
     },
     "quotes": {
       "headline": "O que as pessoas dizem 💬",

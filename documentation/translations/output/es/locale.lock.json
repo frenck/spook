@@ -1218,70 +1218,165 @@
       "model": "manual",
       "date": "2026-11-25"
     },
-    "home.toolbox.headline": {
-      "hash": "fce0ca49cac5050b",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.toolbox.title": {
-      "hash": "87bed62db7b383b5",
+    "home.repairs.headline": {
+      "hash": "58675d8131f76018",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "home.toolbox.ghosts": {
-      "hash": "aabe2a39f18dd936",
+    "home.repairs.title": {
+      "hash": "bb06ce008039a862",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.ghostsText": {
-      "hash": "8f5f029fe39a3a3b",
+    "home.repairs.description": {
+      "hash": "61d4501e4741576a",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.unknownEntities": {
-      "hash": "358736b443b9876e",
+    "home.repairs.alt": {
+      "hash": "23675a8a436b6dfe",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.emptyAreas": {
-      "hash": "0ea956c0a6a8342a",
+    "home.repairs.all": {
+      "hash": "39d6809bd4e6c844",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.unusedLabels": {
-      "hash": "248b984584539b9e",
+    "home.repairs.discoveryTitle": {
+      "hash": "2ab69fd3b2f09295",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.triggers": {
-      "hash": "b63a21c8e86c59e9",
+    "home.repairs.discoveryText": {
+      "hash": "eee15150d14e66da",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.triggersText": {
-      "hash": "85a815a70bdd18d3",
+    "home.repairs.discoveryLink": {
+      "hash": "b21698225b285eaa",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.integrations": {
-      "hash": "ea5ad8de8582330e",
+    "home.happiness.headline": {
+      "hash": "e09b28b4e4d821ea",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.integrationsText": {
-      "hash": "f8983bc30075315e",
+    "home.happiness.title": {
+      "hash": "2dc2d072e62492ff",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.actions": {
-      "hash": "5c1f27016ff2809d",
+    "home.happiness.description": {
+      "hash": "156eaade4ed22d09",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.toolbox.actionsText": {
-      "hash": "abcdc29249bf6cee",
+    "home.happiness.alt": {
+      "hash": "1a956aaea0adfbbc",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
+    },
+    "home.happiness.more": {
+      "hash": "4bbb6e7149618f9d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.happiness.panel": {
+      "hash": "7b01e5d356934592",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.headline": {
+      "hash": "5a793103e99266bf",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.title": {
+      "hash": "f0bcd3f5222eebfb",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.description": {
+      "hash": "434a4abe217e1baa",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.snooze": {
+      "hash": "57f1955a314b1aba",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.stale": {
+      "hash": "c33fca75a7d9a47c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.cooldown": {
+      "hash": "907b641623c8c627",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.fade": {
+      "hash": "cbf924244d61bb76",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.cron": {
+      "hash": "2387eb402350aac5",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.counts": {
+      "hash": "b75ae7d773ef214d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.editor": {
+      "hash": "715d63fdf223c49f",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.yaml": {
+      "hash": "3d37be6d6d4b0092",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.example": {
+      "hash": "4111773ab5de1426",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.alt": {
+      "hash": "28793d649f8c8f64",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.headline": {
+      "hash": "719660cc937429a1",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.title": {
+      "hash": "a2103b81be946dd0",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.description": {
+      "hash": "4dc3d0053fa6e90d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.alt": {
+      "hash": "36829f0fc5735cf4",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.all": {
+      "hash": "56d9f1616dbd77bc",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "home.steps.headline": {
       "hash": "e93e7a8f5f01f25e",
@@ -1325,36 +1420,6 @@
     },
     "home.steps.guide": {
       "hash": "4bdb1a60c938b285",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.example.headline": {
-      "hash": "f7af2633f2127318",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.example.title": {
-      "hash": "5a81de2bf8d69192",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.example.description": {
-      "hash": "b6e3cdbf03180e5f",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.example.editor": {
-      "hash": "715d63fdf223c49f",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.example.yaml": {
-      "hash": "3d37be6d6d4b0092",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.example.alt": {
-      "hash": "28793d649f8c8f64",
       "model": "manual",
       "date": "2026-11-25"
     },
