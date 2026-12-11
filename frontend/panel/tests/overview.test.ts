@@ -400,6 +400,30 @@ describe("Spook's happiness on the overview", () => {
       expect(wrapper.find("[data-first-round-progress]").exists()).toBe(false);
     });
 
+    it("hops when the number ends the wait, almost there too", async () => {
+      const { hass, fireHappiness } = homeAssistant([], firstRound(4));
+      const { wrapper } = await mountPanel(hass);
+
+      fireHappiness({ happiness: LIVED_IN });
+      await flushPromises();
+
+      expect(wrapper.find("[data-reaction]").attributes("data-reaction")).toBe(
+        "hop",
+      );
+    });
+
+    it("has no round before Spook said he has no number", async () => {
+      // Like while Home Assistant starts: no word on the happiness yet.
+      const { hass, state } = homeAssistant([], firstRound(1));
+      state.refuseHappiness = { code: "not_set_up", message: "Starting" };
+      const { wrapper } = await mountPanel(hass);
+
+      const ring = wrapper.find(".score-ring");
+      expect(ring.attributes("data-first-round")).toBeUndefined();
+      expect(ring.find("[data-score-arc]").exists()).toBe(false);
+      expect(wrapper.find("[data-first-round-progress]").exists()).toBe(false);
+    });
+
     it("hops when the number ends the wait", async () => {
       const { hass, fireHappiness } = homeAssistant([], firstRound(3));
       const { wrapper } = await mountPanel(hass);

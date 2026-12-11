@@ -50,7 +50,11 @@ const {
   round,
   inspect,
 } = useSpookRules();
-const { happiness, problem: happinessProblem } = useSpookHappiness();
+const {
+  happiness,
+  loaded: happinessLoaded,
+  problem: happinessProblem,
+} = useSpookHappiness();
 const toast = useToast();
 const now = useNow();
 
@@ -183,7 +187,14 @@ const notYet = computed(() => notLookedYet(rules.value));
 // had its first look. The ring fills with those looks, so the wait is the
 // ghost looking around the home, not a gap.
 const firstRound = computed(() => {
-  if (hero.value.kind !== "looking" || !rulesReady.value) {
+  // Only once Spook said he has no number yet. Before his first word, the
+  // hero looks the same, and he may well have one.
+  if (
+    hero.value.kind !== "looking" ||
+    !happinessLoaded.value ||
+    happinessProblem.value ||
+    !rulesReady.value
+  ) {
     return undefined;
   }
 
@@ -207,13 +218,12 @@ const ringScore = computed(() => {
   return null;
 });
 
-// Seen here, so the number that ends it gets a hop. Not on a page that
-// opens while the subscription is still on its way: that was no wait.
+// Seen here, almost there too, so the number that ends it gets a hop.
 const sawFirstRound = ref(false);
 watch(
   firstRound,
   (round) => {
-    if (round && round.done < round.total) {
+    if (round) {
       sawFirstRound.value = true;
     }
   },
