@@ -337,6 +337,11 @@
     "none": "すべての条件に合うテーマはありません。少なくとも、今はまだ。👻",
     "reset": "すべてのテーマを表示"
   },
+  "themeSwatches": {
+    "label": "ダッシュボードでテーマを試す",
+    "picture": "{theme}を適用したHome Assistantのダッシュボード",
+    "more": "{theme}の詳細"
+  },
   "blueprints": {
     "automation": "オートメーション",
     "script": "スクリプト",

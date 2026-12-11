@@ -337,6 +337,11 @@
     "none": "Aucun thème ne réunit tout cela. Pas encore, en tout cas. 👻",
     "reset": "Afficher tous les thèmes"
   },
+  "themeSwatches": {
+    "label": "Essayez un thème sur le tableau de bord",
+    "picture": "Un tableau de bord Home Assistant avec {theme}",
+    "more": "En savoir plus sur {theme}"
+  },
   "blueprints": {
     "automation": "Automatisation",
     "script": "Script",

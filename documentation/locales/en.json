@@ -336,6 +336,11 @@
     "none": "No theme is all of that. Not yet, anyway. 👻",
     "reset": "Show every theme"
   },
+  "themeSwatches": {
+    "label": "Try a theme on the dashboard",
+    "picture": "A Home Assistant dashboard in {theme}",
+    "more": "More about {theme}"
+  },
   "blueprints": {
     "automation": "Automation",
     "script": "Script",

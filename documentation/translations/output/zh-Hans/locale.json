@@ -337,6 +337,11 @@
     "none": "没有同时符合这些条件的主题。至少现在还没有。👻",
     "reset": "显示所有主题"
   },
+  "themeSwatches": {
+    "label": "在仪表盘上试试主题",
+    "picture": "使用 {theme} 的 Home Assistant 仪表盘",
+    "more": "进一步了解 {theme}"
+  },
   "blueprints": {
     "automation": "自动化",
     "script": "脚本",

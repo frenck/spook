@@ -1013,6 +1013,21 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "themeSwatches.label": {
+      "hash": "fb224cc7df9115a8",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeSwatches.picture": {
+      "hash": "64833769bf7202fd",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeSwatches.more": {
+      "hash": "fa64fa68df22d787",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "blueprints.automation": {
       "hash": "0649beb004b2b44a",
       "model": "manual-pilot",

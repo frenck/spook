@@ -337,6 +337,11 @@
     "none": "Nessun tema ha tutto questo. Almeno, non ancora. 👻",
     "reset": "Mostra tutti i temi"
   },
+  "themeSwatches": {
+    "label": "Prova un tema sulla plancia",
+    "picture": "Una plancia di Home Assistant con {theme}",
+    "more": "Scopri di più su {theme}"
+  },
   "blueprints": {
     "automation": "Automazione",
     "script": "Script",

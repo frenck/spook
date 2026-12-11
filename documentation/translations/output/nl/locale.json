@@ -337,6 +337,11 @@
     "none": "Geen thema is dat allemaal. Nog niet, tenminste. 👻",
     "reset": "Alle thema's tonen"
   },
+  "themeSwatches": {
+    "label": "Probeer een thema op het dashboard",
+    "picture": "Een dashboard van Home Assistant in {theme}",
+    "more": "Meer over {theme}"
+  },
   "blueprints": {
     "automation": "Automatisering",
     "script": "Script",

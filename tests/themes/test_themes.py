@@ -774,6 +774,8 @@ _FRONTEND_DARK_PRIMARY_TEXT = "#e1e1e1"
 # The primary colour of Home Assistant's own look, in both modes.
 _FRONTEND_PRIMARY = "#009ac7"
 _FRONTEND_DARK_SECONDARY_TEXT = "#9b9b9b"
+# The page behind everything in Home Assistant's own look, per mode.
+_FRONTEND_PAGE_BACKGROUND = {"light": "#fafafa", "dark": "#111111"}
 
 
 @pytest.mark.parametrize("theme", ["Spook Dimmed 👻", "Home Assistant Dimmed 👻"])
@@ -1714,7 +1716,9 @@ def test_theme_is_on_the_website(theme: str) -> None:
 
 _FACETS = _DOCUMENTATION / "shared" / "data" / "themes.json"
 _GALLERY = _THEME_PAGES / "37.theme-gallery.md"
-_GALLERY_CARD = re.compile(r':::theme-card\{name="(theme-[a-z0-9-]+)-dashboard"')
+_GALLERY_CARD = re.compile(
+    r':::theme-card\{name="(theme-[a-z0-9-]+)-dashboard"[^}]* to="([^"]+)"'
+)
 
 
 def _facets() -> dict[str, Any]:
@@ -1722,15 +1726,15 @@ def _facets() -> dict[str, Any]:
     return json.loads(_FACETS.read_text(encoding="utf-8"))
 
 
-def _gallery() -> dict[str, str]:
-    """Every card in the gallery by its shot, with the anchor of its section."""
-    cards: dict[str, str] = {}
+def _gallery() -> dict[str, tuple[str, str]]:
+    """Every card in the gallery by its shot: the anchor of its section, its link."""
+    cards: dict[str, tuple[str, str]] = {}
     section = ""
     for line in _GALLERY.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             section = re.sub(r"[^a-z0-9]+", "-", line[3:].lower()).strip("-")
         elif card := _GALLERY_CARD.match(line):
-            cards[card[1]] = section
+            cards[card[1]] = (section, card[2])
     return cards
 
 
@@ -1762,17 +1766,46 @@ def test_facets_match_the_theme(theme: str) -> None:
     assert entry["colour"] in facets["colours"]
 
 
+@pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
+def test_swatches_match_the_theme(theme: str) -> None:
+    """The swatch of a theme on the website has the colours the theme has.
+
+    Its primary and the background of the page, per mode it has, the way
+    Home Assistant ends up with them: the theme's own where it sets them,
+    Home Assistant's own where it leaves them alone. A colour changed in
+    the YAML has to change on the website too.
+    """
+    entry = next(entry for entry in _facets()["themes"] if entry["theme"] == theme)
+
+    assert list(entry["swatches"]) == entry["modes"]
+    for mode, swatch in entry["swatches"].items():
+        colours = _theme_colours(theme, mode)
+        assert swatch == {
+            "primary": colours.get(
+                "primary-color", _scale_step(colours, "primary", "40")
+            ),
+            "background": colours.get(
+                "primary-background-color", _FRONTEND_PAGE_BACKGROUND[mode]
+            ),
+        }, f"the {mode} swatch of {theme} is not what its YAML says"
+
+
 def test_gallery_cards_have_their_facets() -> None:
-    """Every card in the gallery can be filtered, in the section it is in.
+    """Every theme has a card in the gallery, filtered in the section it is in.
 
     The kinds are the anchors of the headings of the gallery, in their
     order: the filter labels its buttons with the words of those headings.
+    The swatches link where the card does.
     """
     facets = _facets()
-    kinds = {entry["shot"]: entry["kind"] for entry in facets["themes"]}
+    entries = {entry["shot"]: entry for entry in facets["themes"]}
     cards = _gallery()
 
-    assert facets["kinds"] == list(dict.fromkeys(cards.values()))
-    for shot, section in cards.items():
-        assert shot in kinds, f"{shot} is in the gallery, not in themes.json"
-        assert kinds[shot] == section, f"{shot} is not in its section"
+    assert facets["kinds"] == list(
+        dict.fromkeys(section for section, _ in cards.values())
+    )
+    for shot, (section, page) in cards.items():
+        assert shot in entries, f"{shot} is in the gallery, not in themes.json"
+        assert entries[shot]["kind"] == section, f"{shot} is not in its section"
+        assert entries[shot]["page"] == page, f"{shot} links to another page"
+    assert set(entries) <= set(cards), "a theme in themes.json has no card"

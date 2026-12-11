@@ -337,6 +337,11 @@
     "none": "Nenhum tema reúne tudo isso. Pelo menos, ainda não. 👻",
     "reset": "Mostrar todos os temas"
   },
+  "themeSwatches": {
+    "label": "Experimente um tema no dashboard",
+    "picture": "Um dashboard do Home Assistant com {theme}",
+    "more": "Mais sobre {theme}"
+  },
   "blueprints": {
     "automation": "Automação",
     "script": "Script",
