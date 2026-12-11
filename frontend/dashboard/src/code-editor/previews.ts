@@ -206,6 +206,12 @@ export function findPreviews(
   };
 
   for (const value of yamlValues(text)) {
+    // Before anything else: a long run of `rgb_color` lists ends the walk
+    // here too.
+    if (previews.length >= limit) {
+      break;
+    }
+
     if (value.key === "rgb_color") {
       const last = rgb[rgb.length - 1];
       if (last && !sameList(text, last, value)) {
@@ -216,9 +222,9 @@ export function findPreviews(
     }
     if (rgb.length) {
       endRgb();
-    }
-    if (previews.length >= limit) {
-      break;
+      if (previews.length >= limit) {
+        break;
+      }
     }
 
     const preview =

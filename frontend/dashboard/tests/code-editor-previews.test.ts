@@ -269,6 +269,18 @@ describe("findPreviews on a huge text", () => {
     // of the 600.
     expect(walked.count).toBeLessThan(MAX_PREVIEWS * 2);
   });
+
+  it("stops in a long run of rgb_color lists too", () => {
+    const text = Array.from(
+      { length: MAX_PREVIEWS * 4 },
+      (_, n) => `- rgb_color: [${n % 256}, 0, 0]`,
+    ).join("\n");
+    walked.count = 0;
+    expect(findPreviews(text, SETS)).toHaveLength(MAX_PREVIEWS);
+    // Three values a list: the walk ends a value or two past the last one
+    // shown, not at the end of the 2,000 lists.
+    expect(walked.count).toBeLessThan(MAX_PREVIEWS * 3 + 5);
+  });
 });
 
 describe("knownIconSets", () => {
