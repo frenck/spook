@@ -879,6 +879,31 @@ describe("the findings by thing", () => {
     expect(scrolled).toHaveBeenCalledTimes(1);
   });
 
+  it("opens the thing again on Back to another of its findings, folded in between", async () => {
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn();
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = original;
+    });
+    const { hass } = house();
+
+    const { wrapper, router } = await mountPanel(
+      hass,
+      `/repairs/findings?repair=spook.${ONE.issue_id}`,
+    );
+    await groupOf(wrapper, HALL).find("[data-group-toggle]").trigger("click");
+    expect(groupOf(wrapper, HALL).findAll("[data-line]")).toHaveLength(0);
+
+    await router.push(`/repairs/findings?repair=spook.${TWO.issue_id}`);
+    await flushPromises();
+
+    const marked = groupOf(wrapper, HALL).findAll(
+      "[data-line][data-came-back]",
+    );
+    expect(marked).toHaveLength(1);
+    expect(marked[0]!.text()).toContain("issues.two.title");
+  });
+
   it("leads a thing to X-ray, by the first of its findings X-ray has a page for", async () => {
     const fake = house();
     fake.state.xrayProblems = problemsAnswer({

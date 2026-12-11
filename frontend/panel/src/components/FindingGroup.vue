@@ -109,10 +109,12 @@ const unfolded = ref(
     ? props.group.issues.some(props.cameBack)
     : opensAtFirst(props.group, props.cameBack),
 );
+// By which finding, not whether: Back and Forward between two findings of
+// the same group, folded in between, opens it again.
 watch(
-  () => props.group.issues.some(props.cameBack),
-  (holdsIt) => {
-    if (holdsIt) {
+  () => props.group.issues.find(props.cameBack)?.issue_id,
+  (cameBackTo) => {
+    if (cameBackTo !== undefined) {
       unfolded.value = true;
     }
   },
