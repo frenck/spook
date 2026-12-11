@@ -39,6 +39,7 @@ import {
   filterCount,
   filterLook,
   floorRepairs,
+  sharesAFloor,
   LOOK_FILTERS,
   lookCornerFoot,
   lookIcon,
@@ -272,6 +273,14 @@ const layout = computed(() =>
   ),
 );
 
+// On a floor, whether its count shares a repair with another floor: only
+// then do the floors not add up to the home, and the page says so.
+const apart = computed(
+  () =>
+    props.floor !== undefined &&
+    sharesAFloor(props.problems, props.overview, props.floor.id),
+);
+
 // Nothing wants a look: four zeros say nothing the side does not.
 const nothing = computed(
   () =>
@@ -338,7 +347,7 @@ watch(nothing, (now) => {
         {{ t("xray.look.filter.fell_back") }}
       </p>
       <p
-        v-if="floor && !nothing"
+        v-if="apart && !nothing"
         class="text-sm text-muted"
         data-xray-look-apart
       >
@@ -521,6 +530,7 @@ watch(nothing, (now) => {
       :filter="filter"
       :from-repair="fromRepair"
       :floor="floor !== undefined"
+      :apart="apart"
     >
       <template #legend>
         <XrayProblemsLegend class="md:hidden" :filtered="filter !== 'all'" />
