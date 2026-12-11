@@ -160,11 +160,17 @@ class BluetoothListener:
 
         # A device with a random address shows up under a new one now and
         # then. The old one stops being heard, and goes away with its card.
+        #
+        # Followed the way the entry matches, not the way this advertisement
+        # was heard. An entry that takes advertisements of any kind keeps
+        # its card while any adapter hears the device, a passive proxy too.
+        # One that asks for a connection loses it once no adapter that can
+        # connect hears it, as the integration could not reach it anymore.
         self._heard[key] = bluetooth.async_track_unavailable(
             self._hass,
             partial(self._async_unavailable, key),
             info.address,
-            connectable=info.connectable,
+            connectable=not _takes_any_advertisement(entry),
         )
         self._found(entry, info)
 
@@ -179,3 +185,12 @@ class BluetoothListener:
         stop_tracking()
         if not any(other[1] == key[1] for other in self._heard):
             self._gone(key[1])
+
+
+def _takes_any_advertisement(entry: CatalogEntry) -> bool:
+    """Return whether an entry takes advertisements of devices that cannot connect.
+
+    Home Assistant's matcher asks for a connectable device unless the rule
+    says `connectable: false`.
+    """
+    return any(not rule.matcher.get("connectable", True) for rule in entry.bluetooth)
