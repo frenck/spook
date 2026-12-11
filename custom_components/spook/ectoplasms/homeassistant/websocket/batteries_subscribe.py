@@ -108,9 +108,15 @@ def _device_area_changed(event_data: Mapping[str, Any]) -> bool:
     """Return whether a device moved to another area.
 
     Home Assistant grants reading by area as well, the one of the device. A
-    move changes what a user may read, also when Spook keeps nothing out.
+    move changes what a user may read, also when Spook keeps nothing out. A
+    device without an area of its own is in the area of the device it is
+    part of, so becoming part of one is a move too.
     """
-    return event_data["action"] == "update" and "area_id" in event_data["changes"]
+    if event_data["action"] != "update":
+        return False
+
+    changes = event_data["changes"]
+    return "area_id" in changes or "parent_device_id" in changes
 
 
 @callback

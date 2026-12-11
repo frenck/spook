@@ -23,6 +23,9 @@ from homeassistant.helpers import (
 
 from custom_components.spook.base.settings import async_get_settings
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.homeassistant.websocket.batteries_subscribe import (
+    _device_area_changed,
+)
 from custom_components.spook.issues.exclusions import async_label_id
 
 from tests.bare_spook_helpers import bare_spook
@@ -244,6 +247,24 @@ async def test_a_device_moved_into_an_area_a_user_may_read_sends_them_again(
 
     assert first == {"batteries": []}
     assert await _next_event(client, msg_id) == {"batteries": ["sensor.door"]}
+
+
+@pytest.mark.parametrize(
+    ("event_data", "moved"),
+    [
+        ({"action": "update", "changes": {"area_id": None}}, True),
+        # Part of another device from now on, whose area it is in then.
+        ({"action": "update", "changes": {"parent_device_id": None}}, True),
+        ({"action": "update", "changes": {"name_by_user": None}}, False),
+        ({"action": "create"}, False),
+    ],
+)
+def test_which_device_changes_count_as_a_move(
+    event_data: dict[str, Any],
+    moved: bool,  # noqa: FBT001
+) -> None:
+    """Test only a change of where a device is works the batteries out again."""
+    assert _device_area_changed(event_data) is moved
 
 
 async def test_the_list_changing_sends_the_batteries_again(
