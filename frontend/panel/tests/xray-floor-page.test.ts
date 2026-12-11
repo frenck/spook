@@ -465,7 +465,7 @@ describe("one floor", () => {
     );
   });
 
-  it("leads a lens without a floor page back to the whole home", async () => {
+  it("keeps Problems on the floor: it has a floor page of its own", async () => {
     const { hass } = house();
     const { wrapper, router } = await mountPanel(
       hass,
@@ -474,7 +474,7 @@ describe("one floor", () => {
 
     await wrapper.find("[data-xray-lens=problems]").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.path).toBe("/xray/floor/down");
     expect(router.currentRoute.value.query).toEqual({
       view: "picture",
       lens: "problems",

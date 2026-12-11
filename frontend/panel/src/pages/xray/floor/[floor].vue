@@ -13,6 +13,7 @@ import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import XrayEnergyFloor from "../../../components/xray/XrayEnergyFloor.vue";
 import XrayFloor from "../../../components/xray/XrayFloor.vue";
+import XrayProblemsFloor from "../../../components/xray/XrayProblemsFloor.vue";
 import XrayRoomsFloor from "../../../components/xray/XrayRoomsFloor.vue";
 import XrayUsesFloor from "../../../components/xray/XrayUsesFloor.vue";
 import { floorLens, lensQuery } from "../../../composables/xray-lens";
@@ -50,6 +51,11 @@ watch(
   />
   <XrayUsesFloor
     v-else-if="lens === 'who_uses'"
+    :key="floorId"
+    :floor-id="floorId"
+  />
+  <XrayProblemsFloor
+    v-else-if="lens === 'problems'"
     :key="floorId"
     :floor-id="floorId"
   />

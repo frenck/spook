@@ -66,17 +66,32 @@ describe("where Show in X-ray leads", () => {
     );
   });
 
-  it("opens the whole home, repairs only, for more rooms, a floor, or No room yet", () => {
-    const home = `/xray?lens=problems&view=picture&filter=repairs&${FROM}`;
-    expect(xrayPathFor(KEY, repair({ areas: ["hallway", "kitchen"] }))).toBe(
-      home,
-    );
+  it("opens one floor, repairs only, for a repair on that floor and in no room", () => {
     expect(
       xrayPathFor(
         KEY,
         repair({ owner: { kind: "floor", id: "attic" }, floors: ["attic"] }),
       ),
+    ).toBe(
+      `/xray/floor/attic?lens=problems&view=picture&filter=repairs&${FROM}`,
+    );
+  });
+
+  it("opens the whole home, repairs only, for more rooms, more floors, a floor and a room, or No room yet", () => {
+    const home = `/xray?lens=problems&view=picture&filter=repairs&${FROM}`;
+    expect(xrayPathFor(KEY, repair({ areas: ["hallway", "kitchen"] }))).toBe(
+      home,
+    );
+    expect(xrayPathFor(KEY, repair({ floors: ["attic", "ground"] }))).toBe(
+      home,
+    );
+    // Which floor the room is on is not known here: the whole home.
+    expect(
+      xrayPathFor(KEY, repair({ areas: ["hallway"], floors: ["attic"] })),
     ).toBe(home);
+    expect(xrayPathFor(KEY, repair({ areas: [null], floors: ["attic"] }))).toBe(
+      home,
+    );
     expect(xrayPathFor(KEY, repair({ areas: [null] }))).toBe(home);
     // A device and a floor: the device page would drop the floor.
     expect(

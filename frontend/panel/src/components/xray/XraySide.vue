@@ -13,9 +13,8 @@ import SpookGhost from "../SpookGhost.vue";
 const props = defineProps<{
   home: Home;
   /**
-   * On a floor's page: the home is only this floor. Its switched off open
-   * in this floor's list. Problems has no page for one floor, so what is
-   * not reachable or low is only said, not a way to the whole home's.
+   * On a floor's page: the home is only this floor. What is not reachable
+   * or low opens Problems on this floor, its switched off this floor's list.
    */
   floorId?: string;
 }>();
@@ -77,6 +76,14 @@ interface Row {
   label?: string;
 }
 
+/** Problems, showing only this kind: on this floor, or the whole home. */
+const problemsOf = (filter: "unreachable" | "low"): RouteLocationRaw => ({
+  path: props.floorId
+    ? `/xray/floor/${encodeURIComponent(props.floorId)}`
+    : "/xray",
+  query: { lens: "problems", filter },
+});
+
 const worthALook = computed((): Row[] => {
   const home = props.home;
   const rows: Row[] = [];
@@ -87,12 +94,10 @@ const worthALook = computed((): Row[] => {
       tone: "bad",
       title: t("xray.side.unreachable", { count: home.unreachable.length }),
       text: sentence(home.unreachable.map(where)),
-      to: props.floorId
-        ? undefined
-        : { path: "/xray", query: { lens: "problems", filter: "unreachable" } },
-      label: props.floorId
-        ? undefined
-        : t("xray.side.unreachable_link", { count: home.unreachable.length }),
+      to: problemsOf("unreachable"),
+      label: t("xray.side.unreachable_link", {
+        count: home.unreachable.length,
+      }),
     });
   }
   if (home.low.length > 0) {
@@ -102,12 +107,8 @@ const worthALook = computed((): Row[] => {
       tone: "warn",
       title: t("xray.side.low", { count: home.low.length }),
       text: sentence(home.low.map(level)),
-      to: props.floorId
-        ? undefined
-        : { path: "/xray", query: { lens: "problems", filter: "low" } },
-      label: props.floorId
-        ? undefined
-        : t("xray.side.low_link", { count: home.low.length }),
+      to: problemsOf("low"),
+      label: t("xray.side.low_link", { count: home.low.length }),
     });
   }
   if (home.noRoom.length > 0) {

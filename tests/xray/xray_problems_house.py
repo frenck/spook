@@ -41,6 +41,12 @@ EXPECTED: Final[dict[str, dict[str, int]]] = {
     "null": {"total": 1, "unreachable": 0, "low": 1},
 }
 
+#: What Rooms counts on each floor, by floor ID: the sum of its rooms.
+EXPECTED_FLOORS: Final[dict[str, dict[str, int]]] = {
+    "ground": {"total": 7, "unreachable": 4, "low": 1},
+    "first": {"total": 2, "unreachable": 0, "low": 1},
+}
+
 
 def _mac(number: int) -> set[tuple[str, str]]:
     """Return a network connection, the same for the twins that share it."""

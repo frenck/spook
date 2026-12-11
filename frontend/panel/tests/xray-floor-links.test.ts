@@ -40,11 +40,12 @@ const WITH_FLOOR_PAGE = LENSES.filter((item) => item.floor).map(
 const lensPart = (lens: XrayLens) => (lens === "rooms" ? "" : `&lens=${lens}`);
 
 describe("the lenses with a floor page", () => {
-  it("is every lens but Problems, for now", () => {
-    // Problems gets its own later: this test says when it did.
+  it("is every lens", () => {
+    // Problems was the last to get its own.
     expect(WITH_FLOOR_PAGE).toEqual([
       "rooms",
       "who_uses",
+      "problems",
       "connections",
       "energy",
     ]);
@@ -244,6 +245,7 @@ describe("the names of floors on the whole home", () => {
           {
             rooms: "xray.floor.open",
             who_uses: "xray.uses.floor.open",
+            problems: "xray.look.floor.open",
           }[lens as string] ?? "xray.connections.floor.open",
         );
       } else {
@@ -254,10 +256,8 @@ describe("the names of floors on the whole home", () => {
 });
 
 describe("a floor asked through a lens without a floor page", () => {
-  // Problems lands on Rooms until it has a floor page of its own: that
-  // change moves it to the lenses that stay as they are, below.
+  // Every lens has a floor page now: only a lens that is none lands here.
   it.each([
-    ["problems", "/xray/floor/down?view=picture&lens=problems"],
     ["a lens that is none", "/xray/floor/down?view=picture&lens=nope"],
     ["Rooms by its name", "/xray/floor/down?view=picture&lens=rooms"],
   ])("lands on Rooms, and says so, for %s", async (_lens, path) => {
@@ -282,7 +282,7 @@ describe("a floor asked through a lens without a floor page", () => {
   it("puts the address right in place: back skips the one it corrected", async () => {
     const { hass } = house();
     const { router } = await mountPanel(hass, "/xray?view=picture");
-    await router.push("/xray/floor/down?view=picture&lens=problems");
+    await router.push("/xray/floor/down?view=picture&lens=nope");
     await flushPromises();
 
     router.back();
@@ -296,6 +296,7 @@ describe("a floor asked through a lens without a floor page", () => {
     "/xray/floor/down?view=picture&lens=connections",
     "/xray/floor/down?view=picture&lens=energy&energy=today",
     "/xray/floor/down?view=picture&lens=who_uses",
+    "/xray/floor/down?view=picture&lens=problems",
   ])("stays as it is through a lens with one: %s", async (path) => {
     const { hass } = house();
     const { router } = await mountPanel(hass, path);
@@ -306,7 +307,7 @@ describe("a floor asked through a lens without a floor page", () => {
 });
 
 describe("the lenses on a floor through Connections", () => {
-  it("stays on the floor for the lenses with a floor page, and leaves for Problems", async () => {
+  it("stays on the floor for every lens", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
       hass,
@@ -321,7 +322,9 @@ describe("the lenses on a floor through Connections", () => {
       "/xray/floor/down?view=picture&lens=who_uses",
     );
     expect(lens("rooms")).toBe("/xray/floor/down?view=picture");
-    expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
+    expect(lens("problems")).toBe(
+      "/xray/floor/down?view=picture&lens=problems",
+    );
   });
 });
 

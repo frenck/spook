@@ -442,7 +442,7 @@ describe("the page of one floor", () => {
     );
   });
 
-  it("stays on the floor for a lens with a floor page, and leaves for the others", async () => {
+  it("stays on the floor for every lens", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
       hass,
@@ -456,7 +456,9 @@ describe("the page of one floor", () => {
       "/xray/floor/down?view=picture&lens=connections",
     );
     expect(lens("rooms")).toBe("/xray/floor/down?view=picture");
-    expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
+    expect(lens("problems")).toBe(
+      "/xray/floor/down?view=picture&lens=problems",
+    );
   });
 
   it("is led to from the whole home, keeping what Energy shows", async () => {

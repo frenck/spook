@@ -465,5 +465,159 @@
     },
     "repairs": {},
     "not_in_house": []
+  },
+  "expected_floors": {
+    "ground": {
+      "total": 7,
+      "unreachable": 4,
+      "low": 1
+    },
+    "first": {
+      "total": 2,
+      "unreachable": 0,
+      "low": 1
+    }
+  },
+  "problems_floors": {
+    "ground": {
+      "low_at": {
+        "level": 20,
+        "from": "spook_settings"
+      },
+      "counts": {
+        "devices": 5,
+        "unreachable": 4,
+        "low": 1,
+        "repairs": 0,
+        "not_in_house": 0
+      },
+      "places": [
+        {
+          "area": "kitchen",
+          "floor": "ground",
+          "devices": ["Plug", "Sensor", "Stick"],
+          "fine": 2,
+          "total": 5,
+          "repairs": []
+        },
+        {
+          "area": "hall",
+          "floor": "ground",
+          "devices": ["Door", "TV"],
+          "fine": 0,
+          "total": 2,
+          "repairs": []
+        }
+      ],
+      "devices": {
+        "Door": {
+          "name": "Door",
+          "area": "hall",
+          "mark": "unreachable",
+          "unreachable": {
+            "at": null,
+            "exact": false
+          },
+          "low": null,
+          "on_battery": false,
+          "repairs": []
+        },
+        "TV": {
+          "name": "TV",
+          "area": "hall",
+          "mark": "unreachable",
+          "unreachable": {
+            "at": null,
+            "exact": false
+          },
+          "low": {
+            "entity_id": "sensor.tv_remote_battery",
+            "level": 8,
+            "said_by": "level"
+          },
+          "on_battery": true,
+          "repairs": []
+        },
+        "Plug": {
+          "name": "Plug",
+          "area": "kitchen",
+          "mark": "unreachable",
+          "unreachable": {
+            "at": null,
+            "exact": false
+          },
+          "low": null,
+          "on_battery": false,
+          "repairs": []
+        },
+        "Sensor": {
+          "name": "Sensor",
+          "area": "kitchen",
+          "mark": "low",
+          "unreachable": null,
+          "low": {
+            "entity_id": "sensor.sensor_battery",
+            "level": 10,
+            "said_by": "level"
+          },
+          "on_battery": true,
+          "repairs": []
+        },
+        "Stick": {
+          "name": "Stick",
+          "area": "kitchen",
+          "mark": "unreachable",
+          "unreachable": {
+            "at": null,
+            "exact": false
+          },
+          "low": null,
+          "on_battery": false,
+          "repairs": []
+        }
+      },
+      "repairs": {},
+      "not_in_house": []
+    },
+    "first": {
+      "low_at": {
+        "level": 20,
+        "from": "spook_settings"
+      },
+      "counts": {
+        "devices": 1,
+        "unreachable": 0,
+        "low": 1,
+        "repairs": 0,
+        "not_in_house": 0
+      },
+      "places": [
+        {
+          "area": "attic",
+          "floor": "first",
+          "devices": ["Thermostat"],
+          "fine": 1,
+          "total": 2,
+          "repairs": []
+        }
+      ],
+      "devices": {
+        "Thermostat": {
+          "name": "Thermostat",
+          "area": "attic",
+          "mark": "low",
+          "unreachable": null,
+          "low": {
+            "entity_id": "binary_sensor.thermostat_battery",
+            "level": null,
+            "said_by": "low_sensor"
+          },
+          "on_battery": true,
+          "repairs": []
+        }
+      },
+      "repairs": {},
+      "not_in_house": []
+    }
   }
 }
