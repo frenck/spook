@@ -7,7 +7,9 @@ import { readHome } from "../src/xray";
 import {
   FLOOR_ICON,
   cardsPast,
+  reachesCorner,
   wholeAtRest,
+  zoomDocks,
   layoutFloor,
 } from "../src/xray-connections-floor-layout";
 import type { ConnectedDevice } from "../src/xray-connections";
@@ -479,6 +481,108 @@ describe("a card whole at rest", () => {
     ];
 
     expect(wholeAtRest(view, cards, 390)).toEqual(view);
+  });
+});
+
+describe("the zoom in its corner", () => {
+  // The zoom floats 16 from the box's right and bottom: 42 wide, 106 tall.
+  const corner = { width: 42, height: 106, margin: 16 };
+  // The first floor at 1100 by 800: the office ends 30 into the corner.
+  const box = { width: 760, height: 620 };
+  const office = { x: 420, y: 300, width: 330, height: 220 };
+  const hallway = { x: 0, y: 300, width: 380, height: 220 };
+  const view = { x: 24, y: 0, scale: 1 };
+
+  it("docks when a card at rest reaches its corner", () => {
+    expect(reachesCorner([hallway, office], view, box, corner)).toBe(true);
+  });
+
+  it("floats when every card ends before it", () => {
+    expect(reachesCorner([hallway], view, box, corner)).toBe(false);
+    // Ends 2 above the zoom's top: 620 - 16 - 106 = 498.
+    const short = { ...office, height: 196 };
+    expect(reachesCorner([hallway, short], view, box, corner)).toBe(false);
+  });
+
+  it("judges the card where the view draws it", () => {
+    // Panned left by the whole office: nothing is in the corner anymore.
+    expect(reachesCorner([office], { ...view, x: -400 }, box, corner)).toBe(
+      false,
+    );
+    // Drawn at half the size, the office ends far above the corner.
+    expect(reachesCorner([office], { ...view, scale: 0.5 }, box, corner)).toBe(
+      false,
+    );
+  });
+
+  // The frame under the picture: 44 tall with the zoom floating, 58 with
+  // the zoom docked in it. The two share 664 with the box.
+  const FRAME = 44;
+  const DOCKED_FRAME = 58;
+  const SHARED = box.height + FRAME;
+  const laidOut = (width: number, docked: boolean) => {
+    const frame = docked ? DOCKED_FRAME : FRAME;
+    return {
+      box: { width, height: SHARED - frame },
+      frame: { height: frame, floating: FRAME },
+    };
+  };
+
+  it("stays docked once docked, with its corner free", () => {
+    // Fits the picture to the box's height, like a room does: what the fit
+    // is handed decides where the office ends.
+    const seen: number[] = [];
+    const fit = (space: { width: number; height: number }) => {
+      seen.push(space.height);
+      return { x: 24, y: 0, scale: 1 };
+    };
+    const floating = laidOut(760, false);
+    expect(zoomDocks([office], fit, floating.box, floating.frame, corner)).toBe(
+      true,
+    );
+
+    // Docked, the box is 14 shorter and nothing is in the corner: the
+    // picture as drawn gives no reason to dock. Judged on the box as it is
+    // with the zoom floating, it stays docked.
+    const docked = laidOut(760, true);
+    expect(zoomDocks([office], fit, docked.box, docked.frame, corner)).toBe(
+      true,
+    );
+    expect(seen).toEqual([620, 620]);
+  });
+
+  it("makes one decision per width while the window is resized", () => {
+    // Narrower, the corner moves left into the office: below 832 the zoom
+    // covers it. At every width, the decision laid out stays the decision.
+    const fit = () => view;
+    let docks = false;
+    const flips: number[] = [];
+    for (let width = 1100; width >= 700; width -= 2) {
+      const now = laidOut(width, docks);
+      const next = zoomDocks([office], fit, now.box, now.frame, corner);
+
+      const after = laidOut(width, next);
+      expect(zoomDocks([office], fit, after.box, after.frame, corner)).toBe(
+        next,
+      );
+
+      if (next !== docks) {
+        flips.push(width);
+        docks = next;
+      }
+    }
+    expect(flips).toEqual([830]);
+
+    // And back: wider again, it floats once.
+    const wide = laidOut(1100, true);
+    expect(zoomDocks([office], fit, wide.box, wide.frame, corner)).toBe(false);
+  });
+
+  it("floats until the frame was measured with the zoom floating", () => {
+    const fit = () => view;
+    expect(
+      zoomDocks([office], fit, box, { height: FRAME, floating: 0 }, corner),
+    ).toBe(false);
   });
 });
 
