@@ -912,11 +912,13 @@ const place = (placed: {
 
 // A floor or room that goes, or is left with nothing to draw, while the
 // page has the focus: the title of what is left holds it, never lost to
-// the page.
+// the page. The overview can be in before the connections are: a room is
+// gone from the picture while the picture still stands, and the picture
+// holds the focus until the title is there.
 const page = useTemplateRef<HTMLElement>("page");
 const missingTitle = useTemplateRef<HTMLElement>("missingTitle");
 const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
-useKeptFocus(page, () => missingTitle.value ?? emptyTitle.value);
+useKeptFocus(page, () => missingTitle.value ?? emptyTitle.value ?? box.value);
 </script>
 
 <template>

@@ -1579,4 +1579,50 @@ describe("the focus on the page of one floor", () => {
       expect(document.activeElement).toBe(wrapper.find(title).element);
     },
   );
+
+  it("keeps it on the picture while the floor's new connections are on their way", async () => {
+    const fake = house();
+    // The answer for the changed home comes after the overview does.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let holding = false;
+    const answer = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (holding && message.type === "spook/xray/connections") {
+        await held;
+      }
+      return answer(message);
+    }) as typeof answer);
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+    await flushPromises();
+    const room = wrapper.find(
+      '[data-xray-floor] a[href^="/xray/area/hallway"]',
+    );
+    (room.element as HTMLElement).focus();
+    expect(document.activeElement).toBe(room.element);
+
+    holding = true;
+    fake.state.xray = changed(fake.state.xray!, "empty");
+    fake.tickXray({ changed: ["areas", "floors"], areas: [] });
+    await flushPromises();
+
+    // The room is gone from the picture, the picture is still there.
+    expect(room.element.isConnected).toBe(false);
+    const canvas = wrapper.find('[data-xray-floor] .xray-canvas[tabindex="0"]');
+    expect(document.activeElement).toBe(canvas.element);
+
+    release();
+    await flushPromises();
+
+    const title = wrapper.find("[data-xray-floor-empty] h2");
+    expect(title.exists()).toBe(true);
+    expect(document.activeElement).toBe(title.element);
+  });
 });
