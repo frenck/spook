@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.helpers import area_registry as ar, floor_registry as fr
 
 import pytest
+from custom_components.spook.base.settings import async_get_settings
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 
 if TYPE_CHECKING:
@@ -33,6 +34,10 @@ _PLAN: dict[str, Any] = {
     ],
     "areas": ["Garden", "Driveway"],
 }
+
+
+# Not outside: not marked itself, and not on a floor that is.
+_INSIDE: dict[str, Any] = {"outside": False, "outside_from": None}
 
 
 @pytest.fixture
@@ -96,12 +101,12 @@ async def test_the_preview_changes_nothing(
     assert data["action"] == "nothing_changed"
     assert data["confirm"]
     assert data["create"] == {
-        "floors": [{"name": "First floor", "level": 1}],
+        "floors": [{"name": "First floor", "level": 1, "outside": False}],
         "areas": [
-            {"name": "Hall", "floor": "Ground floor"},
-            {"name": "Bedroom", "floor": "First floor"},
-            {"name": "Bathroom", "floor": "First floor"},
-            {"name": "Driveway", "floor": None},
+            {"name": "Hall", "floor": "Ground floor", **_INSIDE},
+            {"name": "Bedroom", "floor": "First floor", **_INSIDE},
+            {"name": "Bathroom", "floor": "First floor", **_INSIDE},
+            {"name": "Driveway", "floor": None, **_INSIDE},
         ],
     }
     assert data["move"] == []
@@ -111,6 +116,7 @@ async def test_the_preview_changes_nothing(
             "name": "Ground floor",
             "level": 0,
             "matched_by": "name",
+            "outside": False,
         }
     ]
     assert data["already_there"]["areas"] == [
@@ -119,6 +125,7 @@ async def test_the_preview_changes_nothing(
             "name": "Kitchen",
             "floor": "Ground floor",
             "matched_by": "name",
+            **_INSIDE,
         },
         {
             "area_id": house["living"],
@@ -126,6 +133,7 @@ async def test_the_preview_changes_nothing(
             "floor": "Ground floor",
             "matched_by": "alias",
             "plan_name": "Lounge",
+            **_INSIDE,
         },
         # On no floor in the plan, it stays on the floor it is on.
         {
@@ -133,11 +141,19 @@ async def test_the_preview_changes_nothing(
             "name": "Garden",
             "floor": "Ground floor",
             "matched_by": "name",
+            **_INSIDE,
         },
     ]
     assert data["not_in_plan"] == {
-        "floors": [{"floor_id": house["attic"], "name": "Attic", "level": 2}],
-        "areas": [{"area_id": house["shed"], "name": "Shed", "floor": None}],
+        "floors": [
+            {
+                "floor_id": house["attic"],
+                "name": "Attic",
+                "level": 2,
+                "outside": False,
+            }
+        ],
+        "areas": [{"area_id": house["shed"], "name": "Shed", "floor": None, **_INSIDE}],
     }
     assert (_layout(hass), _floors(hass)) == before
 
@@ -227,12 +243,14 @@ async def test_an_area_moves_to_the_floor_of_the_plan(
             "area": "Kitchen",
             "from_floor": "Ground floor",
             "to_floor": "Attic",
+            **_INSIDE,
         },
         {
             "area_id": house["shed"],
             "area": "Shed",
             "from_floor": None,
             "to_floor": "Basement",
+            **_INSIDE,
         },
     ]
 
@@ -362,3 +380,144 @@ async def test_only_an_administrator_lays_out(
 
     assert result.error
     assert not ar.async_get(hass).areas
+
+
+def _mark_outside(hass: HomeAssistant, kind: str, place_id: str) -> None:
+    """Mark a floor or an area outside, the way spook__set_outside does."""
+    async_get_settings(hass).async_set_outside(kind, place_id, outside=True)
+
+
+async def test_the_preview_says_what_is_outside(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    house: dict[str, str],
+) -> None:
+    """Test floors and areas that are there say if they are outside, and why.
+
+    The ground floor is outside, so its kitchen is too, by its floor. The
+    garden on it was marked itself as well: marked itself goes first. Out of
+    the plan, the attic and the shed say it the same way.
+    """
+    _mark_outside(hass, "floor", house["ground"])
+    _mark_outside(hass, "floor", house["attic"])
+    _mark_outside(hass, "area", house["garden"])
+    _mark_outside(hass, "area", house["shed"])
+
+    data = (await call(_NAME, hass_admin_user, **_PLAN)).data
+
+    assert data["already_there"]["floors"][0]["outside"] is True
+    assert {
+        row["name"]: (row["outside"], row["outside_from"])
+        for row in data["already_there"]["areas"]
+    } == {
+        "Kitchen": (True, "floor"),
+        "Living room": (True, "floor"),
+        "Garden": (True, "area"),
+    }
+    # A new area on an outside floor is outside the moment it is made.
+    assert {
+        row["name"]: (row["outside"], row["outside_from"])
+        for row in data["create"]["areas"]
+    } == {
+        "Hall": (True, "floor"),
+        "Bedroom": (False, None),
+        "Bathroom": (False, None),
+        "Driveway": (False, None),
+    }
+    assert data["create"]["floors"][0]["outside"] is False
+    assert data["not_in_plan"]["floors"][0]["outside"] is True
+    assert data["not_in_plan"]["areas"][0]["outside_from"] == "area"
+
+
+async def test_a_move_says_what_is_outside_after_it(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    house: dict[str, str],
+) -> None:
+    """Test a moved area says if it is outside as it will be after the move.
+
+    Off the outside ground floor, the kitchen is no longer outside, but the
+    garden, marked itself, still is. Onto the outside attic, the shed is.
+    """
+    _mark_outside(hass, "floor", house["ground"])
+    _mark_outside(hass, "floor", house["attic"])
+    _mark_outside(hass, "area", house["garden"])
+    plan = {
+        "floors": [
+            {"name": "Basement", "level": -1, "areas": ["Kitchen", "Garden"]},
+            {"name": "Attic", "areas": ["Shed"]},
+        ]
+    }
+
+    move = (await call(_NAME, hass_admin_user, **plan)).data["move"]
+
+    assert {row["area"]: (row["outside"], row["outside_from"]) for row in move} == {
+        "Kitchen": (False, None),
+        "Garden": (True, "area"),
+        "Shed": (True, "floor"),
+    }
+
+
+async def test_laid_out_it_says_what_the_preview_said(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    house: dict[str, str],
+) -> None:
+    """Test the rows of what was made and moved say outside as the preview did.
+
+    Row for row: what the preview would create and move, made and moved.
+    """
+    _mark_outside(hass, "floor", house["ground"])
+    _mark_outside(hass, "floor", house["attic"])
+    _mark_outside(hass, "area", house["garden"])
+    plan = {
+        "floors": [
+            {"name": "Basement", "level": -1, "areas": ["Kitchen", "Garden"]},
+            {"name": "Attic", "areas": ["Shed", "Loft"]},
+            {"name": "Ground floor", "areas": ["Porch"]},
+        ]
+    }
+
+    preview = (await call(_NAME, hass_admin_user, **plan)).data
+    done = (await call(_NAME, hass_admin_user, **plan, confirm=preview["confirm"])).data
+
+    assert done["action"] == "laid_out"
+    assert done["moved"] == preview["move"]
+    assert [
+        {key: value for key, value in row.items() if key != "floor_id"}
+        for row in done["created"]["floors"]
+    ] == preview["create"]["floors"]
+    assert [
+        {key: value for key, value in row.items() if key != "area_id"}
+        for row in done["created"]["areas"]
+    ] == preview["create"]["areas"]
+    assert {
+        row["name"]: (row["outside"], row["outside_from"])
+        for row in done["created"]["areas"]
+    } == {"Loft": (True, "floor"), "Porch": (True, "floor")}
+
+
+async def test_marked_outside_since_the_preview_is_refused(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    house: dict[str, str],
+) -> None:
+    """Test a confirm after a floor of the plan was marked outside changes nothing.
+
+    The preview said the hall would be made inside: it no longer would be.
+    """
+    preview = await call(_NAME, hass_admin_user, **_PLAN)
+    _mark_outside(hass, "floor", house["ground"])
+    before = (_layout(hass), _floors(hass))
+
+    result = await call(
+        _NAME, hass_admin_user, **_PLAN, confirm=preview.data["confirm"]
+    )
+
+    assert result.error
+    assert "outside" in result.data["error"]
+    assert (_layout(hass), _floors(hass)) == before
