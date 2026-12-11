@@ -64,6 +64,12 @@ export const nameOf = (hass: HomeAssistant, panel: HassPanel): string => {
   return hass.localize(`panel.${panel.title}`) || panel.title;
 };
 
+/** A panel that only sends an old link on: X-ray's address without its item. */
+const forwardsOnly = (panel: HassPanel): boolean =>
+  typeof panel.config === "object" &&
+  panel.config !== null &&
+  "forward" in panel.config;
+
 /**
  * Whether the page lets you edit this panel.
  *
@@ -71,7 +77,9 @@ export const nameOf = (hass: HomeAssistant, panel: HassPanel): string => {
  * redirect behind My Home Assistant links, whose path starts with an
  * underscore: a name would put them in the sidebar, as a link to nothing.
  * And not Spook's own shortcuts: those have their own form, and a change
- * here would hide what that form says.
+ * here would hide what that form says. And not X-ray's address while it has
+ * no item: it only sends an old link on to Spook's panel, and a switch for
+ * it would put a door in the sidebar that shows nothing.
  *
  * The backend picks the same for Spook's tools for assistants
  * (`custom_components/spook/frontend/sidebar_items.py`). Keep the two in step.
@@ -80,7 +88,8 @@ export const isEditable = (panel: HassPanel): boolean =>
   !FIXED_PANELS.has(panel.url_path) &&
   !INTERNAL_PANELS.has(panel.url_path) &&
   !panel.url_path.startsWith("_") &&
-  panel.component_name !== SIDEBAR_SHORTCUT_COMPONENT;
+  panel.component_name !== SIDEBAR_SHORTCUT_COMPONENT &&
+  !forwardsOnly(panel);
 
 /** Every sidebar item the page lets you edit, sorted by name. */
 export const sidebarItems = (hass: HomeAssistant): SidebarItem[] =>
