@@ -32,13 +32,6 @@ const fakeMain = ({
   class ShadowRoot {
     sheets: unknown[] = [];
     ownerDocument = document;
-    holder = document.createElement("div");
-    get appended(): HTMLElement[] {
-      return Array.from(this.holder.children) as HTMLElement[];
-    }
-    append(...elements: HTMLElement[]) {
-      this.holder.append(...elements);
-    }
   }
   Object.defineProperty(ShadowRoot.prototype, "adoptedStyleSheets", {
     configurable: true,
@@ -185,7 +178,7 @@ describe("Home Assistant's code editor in the panel", () => {
     });
   });
 
-  it("lets refused styles in as elements, only in the panel, once", async () => {
+  it("lets refused styles in as twins, only in the panel, once", async () => {
     const { ShadowRoot } = fakeMain({ defined: true });
     const { createCodeEditor } = await load();
     const setter = () =>
@@ -198,60 +191,66 @@ describe("Home Assistant's code editor in the panel", () => {
     createCodeEditor();
     expect(setter()).toBe(wrapped);
 
-    const sheet = {
+    type Root = InstanceType<typeof ShadowRoot> & {
+      adoptedStyleSheets: unknown[];
+    };
+    const root = () => new ShadowRoot() as Root;
+    const rules = (sheets: unknown[]) =>
+      sheets.map((sheet) =>
+        Array.from((sheet as CSSStyleSheet).cssRules).map(
+          (rule) => rule.cssText,
+        ),
+      );
+
+    // A sheet of Home Assistant's page, and one of the panel's own.
+    const red = {
       foreign: true,
       cssRules: [{ cssText: ":host { color: red; }" }],
     };
-    const inPanel = new ShadowRoot();
-    (inPanel as unknown as { adoptedStyleSheets: unknown }).adoptedStyleSheets =
-      [sheet];
-    expect(inPanel.appended.map((style) => style.textContent)).toEqual([
-      ":host { color: red; }",
-    ]);
-
-    // What the browser takes is set as always.
-    const allowed = { cssRules: [] };
-    (inPanel as unknown as { adoptedStyleSheets: unknown }).adoptedStyleSheets =
-      [allowed];
-    expect(inPanel.sheets).toEqual([allowed]);
-
-    // Refused, then another list, then none: only the last one counts.
-    const replaced = new ShadowRoot();
-    const assign = (sheets: unknown[]) => {
-      (
-        replaced as unknown as { adoptedStyleSheets: unknown }
-      ).adoptedStyleSheets = sheets;
-    };
-    assign([allowed]);
-    assign([sheet]);
-    expect(replaced.sheets).toEqual([]);
-    expect(replaced.appended).toHaveLength(1);
-
     const blue = {
       foreign: true,
       cssRules: [{ cssText: ":host { color: blue; }" }],
     };
-    assign([blue]);
-    expect(replaced.appended.map((style) => style.textContent)).toEqual([
-      ":host { color: blue; }",
+    const own = new CSSStyleSheet();
+
+    // What the browser takes is set as always.
+    const inPanel = root();
+    inPanel.adoptedStyleSheets = [own];
+    expect(inPanel.sheets).toEqual([own]);
+
+    // What it refuses goes in as a twin, in its place in the list.
+    inPanel.adoptedStyleSheets = [red, own, blue];
+    expect(inPanel.sheets).toHaveLength(3);
+    expect(inPanel.sheets[1]).toBe(own);
+    expect(rules(inPanel.sheets)).toEqual([
+      [":host { color: red; }"],
+      [],
+      [":host { color: blue; }"],
     ]);
 
-    assign([allowed]);
-    expect(replaced.appended).toEqual([]);
-    expect(replaced.sheets).toEqual([allowed]);
+    // One twin per sheet: every root of the panel shares it.
+    const [twin] = inPanel.sheets;
+    const another = root();
+    another.adoptedStyleSheets = [red];
+    expect(another.sheets).toHaveLength(1);
+    expect(another.sheets[0]).toBe(twin);
 
-    assign([sheet]);
-    assign([]);
-    expect(replaced.appended).toEqual([]);
-    expect(replaced.sheets).toEqual([]);
+    // CodeMirror adds its sheet to the list it reads back: the twins stay,
+    // and so do the editor's own styles, like the room for its toolbar.
+    another.adoptedStyleSheets = [own, ...another.adoptedStyleSheets];
+    expect(another.sheets).toHaveLength(2);
+    expect(another.sheets[0]).toBe(own);
+    expect(another.sheets[1]).toBe(twin);
+
+    // Another list replaces the one before, twins and all.
+    another.adoptedStyleSheets = [];
+    expect(another.sheets).toEqual([]);
 
     // Anywhere else on Home Assistant's page, a refusal stays a refusal.
-    const elsewhere = new ShadowRoot();
+    const elsewhere = root();
     elsewhere.ownerDocument = document.implementation.createHTMLDocument();
     expect(() => {
-      (
-        elsewhere as unknown as { adoptedStyleSheets: unknown }
-      ).adoptedStyleSheets = [sheet];
+      elsewhere.adoptedStyleSheets = [red];
     }).toThrow("NotAllowedError");
   });
 
