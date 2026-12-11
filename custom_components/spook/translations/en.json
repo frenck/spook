@@ -2588,6 +2588,21 @@
         }
       },
       "title": "{title}"
+    },
+    "welcome": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "I am taking my first look around your home. What I find shows up here in Repairs, right below this note.\n\nAll of it was there before I came. Nothing broke today, and none of it is urgent. Take your time.\n\nOpen right now: {count}\n\nThe easiest way through them is [my panel](/spook/repairs): one list, with what each one means, and a way to skip what you do not care about. Or pick them one by one, right here.\n\nSelect **Got it** to put this note away. After a week, it goes by itself.\n\nSpook 👻 Your homie.",
+            "submit": "Got it",
+            "title": "Spook moved in 👻"
+          }
+        },
+        "create_entry": {
+          "default": "Note put away. Your findings stay right here in Repairs, and in [my panel](/spook/repairs).\n\nSpook 👻 Your homie."
+        }
+      },
+      "title": "Spook moved in: start here"
     }
   },
   "system_health": {
@@ -6955,9 +6970,9 @@
       "ignored_text": "You told me to leave these alone. They stay that way until you take it back.",
       "ignored_toast": "Ignored: {title}",
       "failed": "That did not work. Try again in a moment.",
-      "keep_out": "Keep “{name}” out",
-      "kept_out": "Kept out. Gone after my next look.",
-      "kept_out_toast": "Kept out: {name}",
+      "keep_out": "Skip “{name}”",
+      "kept_out": "Skipped. Gone after my next look.",
+      "kept_out_toast": "Skipped: {name}",
       "www_root": "the files straight in www"
     },
     "automation_actions_feature": {

@@ -72,10 +72,13 @@ export const ignoreRepairsIssue = (
  * own domain. Except the issues somebody made with the `repairs.create`
  * action: those are filed under Spook too (`user_` in front of their ID,
  * translation key `user_issue`), but they are that person's own, not
- * something Spook found.
+ * something Spook found. Nor is the note Spook puts on top of its first
+ * findings, right after it was set up (translation key `welcome`).
  */
+const NOT_FINDINGS = new Set(["user_issue", "welcome"]);
+
 export const isSpookFinding = (issue: RepairsIssue): boolean =>
-  issue.domain === DOMAIN && issue.translation_key !== "user_issue";
+  issue.domain === DOMAIN && !NOT_FINDINGS.has(issue.translation_key ?? "");
 
 /**
  * The title of an issue, in the language of the frontend. Exactly the way
