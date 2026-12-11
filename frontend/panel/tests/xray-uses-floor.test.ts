@@ -358,3 +358,59 @@ describe("the What uses it page of one floor", () => {
     );
   });
 });
+
+describe("the focus on the page of one floor", () => {
+  /** The home with the ground floor emptied into Upstairs, or removed. */
+  const changed = (how: "empty" | "gone"): XrayOverview => {
+    const home = overview();
+    if (how === "gone") {
+      home.floors = home.floors.filter((floor) => floor.id !== "down");
+      home.areas = home.areas.map((area) =>
+        area.floor === "down" ? { ...area, floor: null } : area,
+      );
+      return home;
+    }
+
+    const moving = home.areas
+      .filter((area) => area.floor === "down")
+      .map((area) => area.id);
+    home.floors = home.floors.map((floor) => ({
+      ...floor,
+      areas:
+        floor.id === "down"
+          ? []
+          : floor.id === "up"
+            ? [...floor.areas, ...moving]
+            : floor.areas,
+    }));
+    home.areas = home.areas.map((area) =>
+      area.floor === "down" ? { ...area, floor: "up" } : area,
+    );
+    return home;
+  };
+
+  it.each([
+    ["its last area leaves", "empty", "[data-xray-floor-empty] h2"],
+    ["it is removed", "gone", "[data-xray-missing] h2"],
+  ] as const)(
+    "moves to the title of what is left when %s while its list has it",
+    async (_what, how, title) => {
+      const fake = house();
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        "/xray/floor/down?view=list&lens=who_uses",
+      );
+      await flushPromises();
+      const room = wrapper.find("[data-xray-uses-list] a");
+      (room.element as HTMLElement).focus();
+      expect(document.activeElement).toBe(room.element);
+
+      fake.state.xray = changed(how);
+      fake.tickXray({ changed: ["areas", "floors"], areas: [] });
+      await flushPromises();
+
+      expect(wrapper.find(title).exists()).toBe(true);
+      expect(document.activeElement).toBe(wrapper.find(title).element);
+    },
+  );
+});

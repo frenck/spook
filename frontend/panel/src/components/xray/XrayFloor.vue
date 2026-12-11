@@ -32,6 +32,7 @@ import {
   type Size,
   usePanZoom,
 } from "../../composables/pan-zoom";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { useConnectionLines } from "../../composables/xray-connection-lines";
@@ -908,10 +909,23 @@ const place = (placed: {
   width: `${placed.width}px`,
   height: `${placed.height}px`,
 });
+
+// A floor or room that goes, or is left with nothing to draw, while the
+// page has the focus: the title of what is left holds it, never lost to
+// the page.
+const page = useTemplateRef<HTMLElement>("page");
+const missingTitle = useTemplateRef<HTMLElement>("missingTitle");
+const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
+useKeptFocus(page, () => missingTitle.value ?? emptyTitle.value);
 </script>
 
 <template>
-  <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page data-xray-floor>
+  <div
+    ref="page"
+    class="xray flex min-h-0 flex-1 flex-col"
+    data-xray-page
+    data-xray-floor
+  >
     <XrayProblem
       v-if="problem"
       :problem="problem"
@@ -935,7 +949,11 @@ const place = (placed: {
       data-xray-missing
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
-      <h2 class="font-display text-lg font-bold text-highlighted">
+      <h2
+        ref="missingTitle"
+        class="font-display text-lg font-bold text-highlighted"
+        tabindex="-1"
+      >
         {{ t(`xray.connections.${scope}.missing.title`) }}
       </h2>
       <p class="text-sm text-muted">
@@ -956,7 +974,11 @@ const place = (placed: {
       data-xray-floor-empty
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
-      <h2 class="font-display text-lg font-bold text-highlighted">
+      <h2
+        ref="emptyTitle"
+        class="font-display text-lg font-bold text-highlighted"
+        tabindex="-1"
+      >
         {{ t(`xray.connections.${scope}.empty.title`) }}
       </h2>
       <p class="text-sm text-muted">

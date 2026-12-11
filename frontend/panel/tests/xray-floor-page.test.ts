@@ -1,6 +1,9 @@
 /** One floor through the Connections lens, and the way there from the whole home. */
 import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
-import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import type {
+  XrayDevice,
+  XrayOverview,
+} from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIT_MARGIN } from "../src/composables/pan-zoom";
@@ -1526,4 +1529,54 @@ describe("a bulb upstairs its bridge only has a last word of", () => {
       "xray.focus.route.reach_last",
     );
   });
+});
+
+describe("the focus on the page of one floor", () => {
+  /** The ground floor emptied into the first floor, or removed. */
+  const changed = (home: XrayOverview, how: "empty" | "gone"): XrayOverview => {
+    if (how === "gone") {
+      return {
+        ...home,
+        floors: home.floors.filter((floor) => floor.id !== "down"),
+        areas: home.areas.map((area) =>
+          area.floor === "down" ? { ...area, floor: null } : area,
+        ),
+      };
+    }
+
+    return {
+      ...home,
+      floors: home.floors.map((floor) => ({
+        ...floor,
+        areas: floor.id === "down" ? [] : ["bedroom", "hallway"],
+      })),
+      areas: home.areas.map((area) => ({ ...area, floor: "up" })),
+    };
+  };
+
+  it.each([
+    ["its last area leaves", "empty", "[data-xray-floor-empty] h2"],
+    ["it is removed", "gone", "[data-xray-missing] h2"],
+  ] as const)(
+    "moves to the title of what is left when %s while the page has it",
+    async (_what, how, title) => {
+      const fake = house();
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        "/xray/floor/down?view=list&lens=connections",
+      );
+      await flushPromises();
+      // The switch between picture and list goes with what it switches.
+      const row = wrapper.find("[data-xray-views] a");
+      (row.element as HTMLElement).focus();
+      expect(document.activeElement).toBe(row.element);
+
+      fake.state.xray = changed(fake.state.xray!, how);
+      fake.tickXray({ changed: ["areas", "floors"], areas: [] });
+      await flushPromises();
+
+      expect(wrapper.find(title).exists()).toBe(true);
+      expect(document.activeElement).toBe(wrapper.find(title).element);
+    },
+  );
 });

@@ -7,8 +7,9 @@
  * The same page as the whole home, given the home cut down to this floor
  * (`homeOfFloor`). What I could not read stays about the whole home.
  */
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery } from "../../composables/xray-lens";
@@ -32,16 +33,26 @@ const home = computed(() =>
 const floorHome = computed(() =>
   home.value ? homeOfFloor(home.value, props.floorId) : undefined,
 );
+const floor = computed(() => floorHome.value?.floors[0]);
+
+// A floor without a single area has no rooms to draw.
+const empty = computed(() => floor.value?.areas.length === 0);
 
 // Back to the whole home, through the same lens and in the same view.
 const wholeHome = computed(() => ({
   path: "/xray",
   query: keptQuery(route.query),
 }));
+
+// A floor that goes, or whose last area leaves, while the page has the
+// focus: the title of what is left holds it, never lost to the page.
+const page = useTemplateRef<HTMLElement>("page");
+const title = useTemplateRef<HTMLElement>("title");
+useKeptFocus(page, () => title.value);
 </script>
 
 <template>
-  <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
+  <div ref="page" class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
     <XrayProblem
       v-if="problem"
       :problem="problem"
@@ -60,16 +71,25 @@ const wholeHome = computed(() => ({
     </div>
 
     <div
-      v-else-if="!floorHome"
+      v-else-if="!floorHome || !floor || empty"
       class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
-      data-xray-missing
+      :data-xray-missing="!floor || undefined"
+      :data-xray-floor-empty="empty || undefined"
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
-      <h2 class="font-display text-lg font-bold text-highlighted">
-        {{ t("xray.uses.floor.missing_title") }}
+      <h2
+        ref="title"
+        class="font-display text-lg font-bold text-highlighted"
+        tabindex="-1"
+      >
+        {{
+          t(empty ? "xray.floor.empty.title" : "xray.uses.floor.missing_title")
+        }}
       </h2>
       <p class="text-sm text-muted">
-        {{ t("xray.uses.floor.missing_text") }}
+        {{
+          t(empty ? "xray.floor.empty.text" : "xray.uses.floor.missing_text")
+        }}
       </p>
       <UButton
         :to="wholeHome"
@@ -85,7 +105,7 @@ const wholeHome = computed(() => ({
       :home="floorHome"
       :overview="overview"
       :view="view"
-      :floor="floorHome.floors[0]"
+      :floor="floor"
       @choose="remember"
     />
   </div>
