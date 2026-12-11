@@ -528,14 +528,16 @@ describe("the lenses on the overview", () => {
     );
   });
 
-  it("gives every score a bar, coloured only when it needs a look", async () => {
+  it("gives every score a bar, in Spook's colour only when it needs a look", async () => {
     const wrapper = await mounted();
 
     const bar = (lens: string) =>
       wrapper.find(`[data-lens="${lens}"] [data-lens-bar]`);
     expect(bar("reliable").exists()).toBe(true);
-    expect(bar("reliable").html()).toContain("bg-warning");
-    expect(bar("recoverable").html()).not.toContain("bg-warning");
+    // Worth a look takes Spook's colour: orange is for what is urgent.
+    expect(bar("reliable").html()).toContain("bg-primary");
+    expect(bar("reliable").html()).not.toContain("bg-warning");
+    expect(bar("recoverable").html()).not.toContain("bg-primary");
     expect(bar("secure").exists()).toBe(false);
   });
 
@@ -681,23 +683,54 @@ describe("what would cheer Spook up most", () => {
       .findAll("[data-cheer] [data-check]")
       .map((row) => row.attributes("data-check"));
 
-  it("lists the first three, biggest gain first, with what they add", async () => {
+  it("leads with the biggest gain, and keeps the rest one press away", async () => {
     const wrapper = await mounted();
+
+    expect(shown(wrapper)).toEqual(["automatic_backup_works"]);
+    const lead = wrapper.find("[data-cheer] [data-lead]");
+    expect(lead.attributes("data-check")).toBe("automatic_backup_works");
+    expect(lead.find("[data-gain]").text()).toBe(
+      '<component.spook.config_panel.happiness.cheer.gain {"gain":12}>',
+    );
+    expect(lead.find("[data-check-lens]").text()).toBe(
+      "<component.spook.entity.sensor.happiness_recoverable.name>",
+    );
+    expect(wrapper.find("[data-cheer-all]").text()).toBe(
+      '<component.spook.config_panel.happiness.cheer.show_more {"count":3}>',
+    );
+
+    await wrapper.find("[data-cheer-all]").trigger("click");
 
     expect(shown(wrapper)).toEqual([
       "automatic_backup_works",
       "automation_unknown_entity_references",
       "integration_retrying",
+      "restart_waiting",
     ]);
-    const first = wrapper.find(
-      '[data-cheer] [data-check="automatic_backup_works"]',
-    );
-    expect(first.find("[data-gain]").text()).toBe(
-      '<component.spook.config_panel.happiness.cheer.gain {"gain":12}>',
-    );
-    expect(first.find("[data-check-lens]").text()).toBe(
-      "<component.spook.entity.sensor.happiness_recoverable.name>",
-    );
+  });
+
+  it("makes the way of what to do next the button of the page", async () => {
+    const wrapper = await mounted();
+
+    const way = wrapper.find("[data-cheer] [data-lead] [data-way-page]");
+    expect(way.classes()).toContain("bg-primary");
+    // The rest keep their small, quiet way.
+    await wrapper.find("[data-cheer-all]").trigger("click");
+    expect(
+      wrapper
+        .find(
+          '[data-cheer] [data-check="automation_unknown_entity_references"] [data-way-issues]',
+        )
+        .classes(),
+    ).not.toContain("bg-primary");
+  });
+
+  it("puts the lens in a chip, and keeps orange off what is not urgent", async () => {
+    const wrapper = await mounted();
+    await wrapper.find("[data-cheer-all]").trigger("click");
+
+    expect(wrapper.find("[data-cheer]").html()).not.toContain("uppercase");
+    expect(wrapper.find("[data-cheer] .text-warning").exists()).toBe(false);
   });
 
   it("names a failing check after what is wrong, not after passing", async () => {
@@ -727,6 +760,7 @@ describe("what would cheer Spook up most", () => {
     );
 
     const { wrapper } = await mountPanel(hass);
+    await wrapper.find("[data-cheer-all]").trigger("click");
 
     const row = wrapper.find(
       '[data-cheer] [data-check="integration_retrying"]',
@@ -763,6 +797,7 @@ describe("what would cheer Spook up most", () => {
         translation_key: "script_unknown_entity_references",
       }),
     ]);
+    await wrapper.find("[data-cheer-all]").trigger("click");
 
     const row = wrapper.find(
       '[data-cheer] [data-check="automation_unknown_entity_references"]',
@@ -780,6 +815,7 @@ describe("what would cheer Spook up most", () => {
 
   it("says no more than the one thing a rule found, when it is one", async () => {
     const wrapper = await mounted(HAUNTED, [issue()]);
+    await wrapper.find("[data-cheer-all]").trigger("click");
 
     const row = wrapper.find(
       '[data-cheer] [data-check="automation_unknown_entity_references"]',
@@ -792,6 +828,7 @@ describe("what would cheer Spook up most", () => {
 
   it("goes by the rule's name while it has no issue to show", async () => {
     const wrapper = await mounted();
+    await wrapper.find("[data-cheer-all]").trigger("click");
 
     expect(
       wrapper
@@ -819,6 +856,7 @@ describe("what would cheer Spook up most", () => {
 
   it("leads from Spook's rule to its issues and to the rule", async () => {
     const wrapper = await mounted();
+    await wrapper.find("[data-cheer-all]").trigger("click");
     const row = wrapper.find(
       '[data-cheer] [data-check="automation_unknown_entity_references"]',
     );

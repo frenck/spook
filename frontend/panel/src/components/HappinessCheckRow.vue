@@ -7,7 +7,11 @@
  *
  * In a list across the lenses it says which lens it is in, and what it
  * would add to the number instead of its state. With the way, it links to
- * where it gets solved.
+ * where it gets solved. As the lead, it is what to do next: big, with its
+ * way as the button of the page.
+ *
+ * A failing check is worth a look, not urgent: it takes Spook's colour,
+ * never orange. Orange is for what needs you soon.
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import type {
@@ -45,6 +49,8 @@ const props = defineProps<{
    * thing of a few that never counts on its own.
    */
   waiting?: boolean;
+  /** What to do next, at the top of a list: big, with a prominent way. */
+  lead?: boolean;
 }>();
 
 const hass = useHass();
@@ -52,7 +58,7 @@ const t = useStrings();
 
 const STATES: Record<HappinessCheckState, { icon: string; color: string }> = {
   passed: { icon: "i-mdi-check-circle-outline", color: "text-success" },
-  failed: { icon: "i-mdi-alert-circle-outline", color: "text-warning" },
+  failed: { icon: "i-mdi-alert-circle-outline", color: "text-primary" },
   off: { icon: "i-mdi-toggle-switch-off-outline", color: "text-dimmed" },
   ignored: { icon: "i-mdi-eye-off-outline", color: "text-dimmed" },
   could_not_look: { icon: "i-mdi-help-circle-outline", color: "text-dimmed" },
@@ -61,6 +67,13 @@ const STATES: Record<HappinessCheckState, { icon: string; color: string }> = {
     color: "text-dimmed",
   },
 };
+
+// What passing would add, and the lens it is in: small chips, the gain in
+// Spook's colour.
+const GAIN =
+  "rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-primary tabular-nums";
+const LENS =
+  "rounded-full bg-elevated px-2 py-px text-xs whitespace-nowrap text-muted";
 
 const strings = computed(() => checkStrings(props.checkKey, props.check));
 
@@ -148,6 +161,45 @@ const stateText = computed(() => {
 
 <template>
   <li
+    v-if="lead"
+    class="flex flex-wrap items-center gap-x-6 gap-y-4"
+    :data-check="checkKey"
+    :data-check-state="check.state"
+    data-lead
+  >
+    <div class="min-w-60 flex-1">
+      <h3
+        class="font-display text-xl leading-snug font-bold tracking-tight text-highlighted"
+      >
+        {{ name }}
+      </h3>
+      <div
+        v-if="gain || lens"
+        class="mt-1.5 flex flex-wrap items-center gap-1.5"
+      >
+        <span
+          v-if="gain"
+          :class="GAIN"
+          :title="t('happiness.cheer.gain_title')"
+          data-gain
+        >
+          {{ t("happiness.cheer.gain", { gain }) }}
+        </span>
+        <span v-if="lens" :class="LENS" data-check-lens>{{ lens }}</span>
+      </div>
+      <p v-if="description" class="mt-2 text-sm/relaxed text-muted">
+        {{ description }}
+      </p>
+    </div>
+    <HappinessWay
+      v-if="showWay"
+      :check-key="checkKey"
+      :check="check"
+      prominent
+    />
+  </li>
+  <li
+    v-else
     class="flex items-start gap-3 px-4 py-2.5 sm:px-5"
     :data-check="checkKey"
     :data-check-state="check.state"
@@ -158,14 +210,11 @@ const stateText = computed(() => {
       :class="look.color"
     />
     <div class="min-w-0 flex-1">
-      <div
-        v-if="lens"
-        class="text-xs font-medium tracking-wide text-muted uppercase"
-        data-check-lens
-      >
-        {{ lens }}
+      <!-- The lens is a quiet chip after the name, not a shout above it. -->
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span class="text-[13px] text-highlighted">{{ name }}</span>
+        <span v-if="lens" :class="LENS" data-check-lens>{{ lens }}</span>
       </div>
-      <div class="text-[13px] text-highlighted">{{ name }}</div>
       <div v-if="description" class="text-xs/relaxed text-muted">
         {{ description }}
       </div>
@@ -173,7 +222,8 @@ const stateText = computed(() => {
     </div>
     <span
       v-if="gain"
-      class="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-primary tabular-nums"
+      class="shrink-0"
+      :class="GAIN"
       :title="t('happiness.cheer.gain_title')"
       data-gain
     >
@@ -190,7 +240,9 @@ const stateText = computed(() => {
     <span
       v-else-if="!finding"
       class="shrink-0 text-xs whitespace-nowrap"
-      :class="check.state === 'failed' ? 'text-warning' : 'text-muted'"
+      :class="
+        check.state === 'failed' ? 'font-medium text-highlighted' : 'text-muted'
+      "
     >
       {{ stateText }}
     </span>
