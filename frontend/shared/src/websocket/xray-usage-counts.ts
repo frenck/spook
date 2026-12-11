@@ -65,6 +65,13 @@ export interface XrayNotRead {
   yaml_template_entities_read_for: string[];
 }
 
+/** The places that lean on a hub through what is behind it. */
+export interface XrayBehindCount {
+  places: number;
+  /** How many of those are of each kind. */
+  kinds: XrayPlaceKinds;
+}
+
 export interface XrayUsageCounts {
   /** By the device that stands for each physical thing, like the overview. */
   things: Record<string, XrayUsageCount>;
@@ -76,6 +83,13 @@ export interface XrayUsageCounts {
    * up to the home: a place can use things on more than one.
    */
   floors: Record<string, XrayUsageCount>;
+  /**
+   * By hub, by the device that stands for it: the places that lean on it
+   * for sure through what is behind it in its own network. Never added to
+   * its count in `things`: a hub nothing names is still found nowhere. A
+   * hub nothing leans on that way is not in it.
+   */
+  behind: Record<string, XrayBehindCount>;
   /** How many places there are in all. */
   places: number;
   /** The places of the whole home, by kind. */

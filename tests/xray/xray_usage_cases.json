@@ -298,6 +298,32 @@
         }
       }
     },
+    "behind": {
+      "Coordinator": {
+        "places": 9,
+        "kinds": {
+          "automation": 4,
+          "script": 1,
+          "scene": 1,
+          "group": 1,
+          "template": 1,
+          "dashboard": 1
+        }
+      },
+      "Router": {
+        "places": 2,
+        "kinds": {
+          "automation": 1,
+          "group": 1
+        }
+      },
+      "Access Point": {
+        "places": 2,
+        "kinds": {
+          "automation": 2
+        }
+      }
+    },
     "places": 18,
     "kinds": {
       "automation": 12,

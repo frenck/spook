@@ -40,7 +40,8 @@ _FOUND_NOWHERE: Final = (
     "area, floor or label. It does not mean unused: people switch things by "
     "hand, by voice and from apps I do not read, and what lives outside Home "
     "Assistant, like Node-RED or AppDaemon, can use it too. I only show what "
-    "I found."
+    "I found. A hub I found nowhere can still be used through what is behind "
+    "it: its `behind` says by how many places."
 )
 
 _NOT_ADDED_UP: Final = (
@@ -107,15 +108,17 @@ def _things(
 
         counted = counts["things"].get(device.id)
         area = model.areas.get(device.area_id) if device.area_id else None
-        rows.append(
-            {
-                "name": device.name,
-                "device_id": device.id,
-                "area": area.name if area is not None else None,
-                "places": counted["direct"] + counted["through"] if counted else 0,
-                "kinds": counted["kinds"] if counted else {},
-            }
-        )
+        row = {
+            "name": device.name,
+            "device_id": device.id,
+            "area": area.name if area is not None else None,
+            "places": counted["direct"] + counted["through"] if counted else 0,
+            "kinds": counted["kinds"] if counted else {},
+        }
+        # Only on a hub something leans on through what is behind it.
+        if leaning := counts["behind"].get(device.id):
+            row["behind"] = leaning["places"]
+        rows.append(row)
 
     return sorted(rows, key=lambda row: (-row["places"], row["name"].casefold()))
 
@@ -155,7 +158,12 @@ def _listed(things: list[dict[str, Any]], limit: int) -> dict[str, Any]:
         "things_total": len(things),
         "used": len(used),
         "things": used[:limit],
-        "found_nowhere": {"total": len(nowhere), "things": nowhere[:limit]},
+        "found_nowhere": {
+            "total": len(nowhere),
+            # Part of the total, never beside it.
+            "hubs_used_through_behind": sum("behind" in thing for thing in nowhere),
+            "things": nowhere[:limit],
+        },
     }
 
 
@@ -191,10 +199,23 @@ class SpookTool(AbstractSpookTool):
         "device, its twins (the same device seen by another integration) "
         "with it, with its `area`, `places` (direct and through together) "
         "and `kinds`, counted over the whole home: so `places.total` is not "
-        "how many places use the things listed. `things` lists the ones something uses, the most used "
-        "first; `things_total` counts every thing there, `used` the ones "
+        "how many places use the things listed. A hub, like a Zigbee "
+        "coordinator, a bridge, or a plug with something behind it, also has "
+        "`behind` when places name what connects through it or its entities "
+        "(not through a room or a label): how many, so a hub that looks "
+        "unused is not. Only its own network counts: what sits behind a "
+        "router on the way does. A device on the way that is also in the "
+        "network of another integration counts, but what connects to it "
+        "in that other network does not, like the lights behind a bridge "
+        "on an access point. Without such "
+        "places it has no `behind`. It is counted apart and never added to "
+        "`places`: one place can be in both. `things` lists the ones "
+        "something uses, the most used first; `things_total` counts every "
+        "thing there, `used` the ones "
         "something uses. A floor holds the things in its rooms; a thing in "
         "no room is only in the whole home. `found_nowhere` lists the rest, "
+        "`hubs_used_through_behind` how many of its `total` are hubs used "
+        "through what is behind them, "
         "and `found_nowhere_says` what that means: I found nothing that "
         "names it or reaches it, which is never the same as unused, since "
         "people switch things by hand, by voice and from apps I do not "

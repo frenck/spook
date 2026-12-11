@@ -737,6 +737,158 @@ async def test_counts_and_single_points(
     }
 
 
+async def test_a_hub_is_used_through_what_is_behind_it(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a hub says the places that lean on what is behind it, apart from its count.
+
+    Nothing names the access point, but the plug connects through it as its
+    client: it stays found nowhere, and `behind` says the places naming the
+    plug, the number its own page leads with. The coordinator is reached
+    through its floor too: both, never added up.
+    """
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    counts = async_usage_counts(hass, model, usages)
+
+    assert home["access_point"] not in counts["things"]
+    assert counts["behind"][home["access_point"]] == {
+        "places": len(PLACES_NAMING_THE_PLUG),
+        "kinds": {"automation": 2},
+    }
+
+    # The headline of the hub's own page, for a hub nothing names.
+    impact = await _impact(hass, device_id=home["access_point"])
+    sure = {
+        (kind, row["id"])
+        for kind, rows in impact["behind"]["uses"].items()
+        for row in rows
+        if not row["another_network"]
+    }
+    assert counts["behind"][home["access_point"]]["places"] == len(sure)
+
+    # Both ways: its own count does not change by one.
+    assert counts["things"][home["coordinator"]] == {
+        "direct": 0,
+        "through": 2,
+        "kinds": {"automation": 1, "dashboard": 1},
+    }
+
+    # One place in both: the home dashboard reaches the coordinator
+    # through its floor and names the lamp behind it. Each count has it
+    # once, and the whole home still counts every place once.
+    coordinator = await _impact(hass, device_id=home["coordinator"])
+    using_it = {
+        (kind, row["id"]) for kind, rows in coordinator["uses"].items() for row in rows
+    }
+    leaning = {
+        (kind, row["id"])
+        for kind, rows in coordinator["behind"]["uses"].items()
+        for row in rows
+        if not row["another_network"]
+    }
+    assert using_it & leaning == {("dashboard", "dash-home")}
+    assert counts["things"][home["coordinator"]]["through"] == len(using_it)
+    assert counts["behind"][home["coordinator"]]["places"] == len(leaning)
+    assert counts["places"] == len(usages.places)
+
+    # The same number as single points, from the same places.
+    hubs = {hub["device_id"]: hub for hub in async_single_points(hass, model, usages)}
+    for hub_id in (home["coordinator"], home["access_point"]):
+        assert counts["behind"][hub_id]["places"] == hubs[hub_id]["places"]
+
+    # Nothing behind the lamp: not a hub. Every hub by the device that
+    # stands for it, the plug and its client once.
+    assert home["lamp"] not in counts["behind"]
+    assert all(model.devices[hub_id].twin_of is None for hub_id in counts["behind"])
+
+
+async def test_a_hub_by_its_parts_counts_what_names_them(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a device with only a part behind it is a hub, as its own page has it.
+
+    The plug's switch moves to a socket, a part of a power strip nothing
+    names. The strip leans on what names the switch. What only reaches what
+    is behind a hub through a label is not counted: the meter behind the
+    plug carries the night label.
+    """
+    shelly = hass.config_entries.async_entries("shelly")[0].entry_id
+    device_registry = dr.async_get(hass)
+    strip = device_registry.async_get_or_create(
+        config_entry_id=shelly, identifiers={("shelly", "strip")}, name="Strip"
+    ).id
+    socket = device_registry.async_get_or_create_child(
+        config_entry_id=shelly,
+        identifiers={("shelly", "socket")},
+        name="Socket",
+        parent_device_id=strip,
+    ).id
+    er.async_get(hass).async_update_entity(home["plug_switch"], device_id=socket)
+    meter = device_registry.async_get_or_create(
+        config_entry_id=shelly,
+        identifiers={("shelly", "meter")},
+        name="Meter",
+        via_device_id=home["plug"],
+    ).id
+    device_registry.async_update_device(meter, labels={home["night"]})
+
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    counts = async_usage_counts(hass, model, usages)
+
+    naming_the_switch = usages.naming("entity", home["plug_switch"])
+    assert naming_the_switch
+    assert strip not in counts["things"]
+    assert counts["behind"][strip]["places"] == len(naming_the_switch)
+
+    # The plug has the meter behind it, reached only through its label.
+    plug_thing = model.devices[home["plug"]].twin_of or home["plug"]
+    assert plug_thing not in counts["behind"]
+    assert counts["things"][meter]["direct"] == 0
+
+
+async def test_a_hub_does_not_count_what_may_find_another_way(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test what is only past a twin in another network is not counted for a hub.
+
+    The plug's switch moves to a meter behind the plug, in the plug's own
+    network. For the plug, what names the switch leans on it. For the
+    access point the meter is past the plug's twin: it may find another
+    way, so only what names the plug and its client counts there.
+    """
+    shelly = hass.config_entries.async_entries("shelly")[0].entry_id
+    meter = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=shelly,
+            identifiers={("shelly", "meter")},
+            name="Meter",
+            via_device_id=home["plug"],
+        )
+        .id
+    )
+    er.async_get(hass).async_update_entity(home["plug_switch"], device_id=meter)
+
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    counts = async_usage_counts(hass, model, usages)
+
+    naming_the_switch = usages.naming("entity", home["plug_switch"])
+    # The plug and its client, and what is left on them: the tracker.
+    naming_the_plug = (
+        usages.naming("device", home["plug"])
+        | usages.naming("device", home["client"])
+        | usages.naming("entity", home["tracker"])
+    )
+    assert naming_the_switch - naming_the_plug
+
+    plug_thing = model.devices[home["plug"]].twin_of or home["plug"]
+    assert counts["behind"][plug_thing]["places"] == len(naming_the_switch)
+    assert counts["behind"][home["access_point"]]["places"] == len(naming_the_plug)
+
+
 async def test_reach_of_an_automation(
     hass: HomeAssistant, home: dict[str, str]
 ) -> None:

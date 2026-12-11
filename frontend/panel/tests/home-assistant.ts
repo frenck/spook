@@ -455,6 +455,7 @@ export const homeAssistant = (
       things: {},
       areas: {},
       floors: {},
+      behind: {},
       places: 0,
       kinds: {},
       not_read: {

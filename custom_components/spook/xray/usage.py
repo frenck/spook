@@ -901,6 +901,25 @@ def behind_in_its_own_network(model: Model, device_id: str) -> set[str]:
     return found - itself
 
 
+def _hub_places(model: Model, usages: Usages, own_network: set[str]) -> set[PlaceKey]:
+    """Return the places that lean on a hub for sure, through what is behind it.
+
+    The places that name one of what connects through it in its own network,
+    or a part, or one of their entities: `behind_in_its_own_network`. Not
+    what is only past a twin in another network, that may find another way,
+    and not what only reaches it through an area, floor or label. For a hub
+    nothing names itself, this is the headline of its own page.
+    """
+    # The places of `_async_direct`, without what each does with it: only
+    # how many are asked, on every read of the lens.
+    places: set[PlaceKey] = set()
+    for device_id in own_network:
+        places.update(usages.naming("device", device_id))
+    for entity_id in entities_of(model, own_network):
+        places.update(usages.naming("entity", entity_id))
+    return places
+
+
 def _walk(model: Model, start: set[str], *, into_twins: bool) -> set[str]:
     """Return what connects through these devices, and their parts, all the way down."""
     found: set[str] = set()
@@ -1326,6 +1345,31 @@ def _floor_places(
     return direct, through - direct
 
 
+def _behind_counts(model: Model, usages: Usages) -> dict[str, dict[str, Any]]:
+    """Return, per hub, the places that lean on it through what is behind it.
+
+    A hub by the test of its own page: something goes when it goes. By the
+    device that stands for it, see `_hub_places`. A hub nothing leans on
+    that way is not in it.
+    """
+    counts: dict[str, dict[str, Any]] = {}
+    for leader, devices in _things(model).items():
+        # Most things have nothing behind them: no walk for those.
+        if not any(
+            model.devices[device].behind or model.devices[device].parts
+            for device in devices
+        ):
+            continue
+        if leaning := _hub_places(
+            model, usages, behind_in_its_own_network(model, leader)
+        ):
+            counts[leader] = {
+                "places": len(leaning),
+                "kinds": _kinds(usages, leaning),
+            }
+    return counts
+
+
 @callback
 def async_usage_counts(
     hass: HomeAssistant, model: Model, usages: Usages
@@ -1344,6 +1388,12 @@ def async_usage_counts(
     direct and through together, are of each kind. Only the kinds that
     occur, in the order of `KINDS`. The whole home has `kinds` for all its
     places.
+
+    `behind` is per hub, by the device that stands for it: the places that
+    lean on it for sure through what is behind it, see `_hub_places`, with
+    their `kinds`. Kept apart from `things`, never added to it: a hub
+    nothing names is still found nowhere, and used through what is behind
+    it. A hub nothing leans on that way is not in it.
     """
     reached = _Reached(hass, model, usages)
 
@@ -1377,6 +1427,7 @@ def async_usage_counts(
         "things": things,
         "areas": areas,
         "floors": floors,
+        "behind": _behind_counts(model, usages),
         "places": len(usages.places),
         "kinds": _kinds(usages, usages.places),
         # A count that is not there may be one that was not read.
@@ -1420,9 +1471,7 @@ def async_single_points(
 
         gone_too = behind(model, leader)
         own_network = behind_in_its_own_network(model, leader)
-        certain = set(
-            _async_direct(usages, own_network, entities_of(model, own_network))
-        )
+        certain = _hub_places(model, usages, own_network)
         elsewhere = gone_too - own_network
         maybe = set(_async_direct(usages, elsewhere, entities_of(model, elsewhere)))
         through = reached.by_things(gone_too)
