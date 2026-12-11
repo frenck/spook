@@ -358,6 +358,54 @@ describe("liveItems", () => {
     ).toEqual(["zha", "mqtt"]);
   });
 
+  it("never subscribes to a trigger that holds one that changes the house", () => {
+    const configs = [
+      {
+        trigger: "spook.debounce",
+        options: {
+          triggers: [{ trigger: "conversation", command: "hello" }],
+          for: { seconds: 5 },
+        },
+      },
+      {
+        trigger: "spook.sequence",
+        options: {
+          steps: [
+            { trigger: "state", entity_id: "light.kitchen" },
+            { trigger: "webhook", webhook_id: "a" },
+          ],
+        },
+      },
+      {
+        trigger: "spook.all_of",
+        options: {
+          triggers: [
+            {
+              trigger: "spook.debounce",
+              options: {
+                triggers: [
+                  { trigger: "device", options: { domain: "samsungtv" } },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      {
+        trigger: "spook.debounce",
+        options: {
+          triggers: [{ trigger: "state", entity_id: "light.kitchen" }],
+        },
+      },
+    ];
+    const text = `triggers:\n${configs.map(() => "  - trigger: x\n").join("")}`;
+    expect(
+      liveItems(text, { triggers: configs }).map(
+        ({ config }) => (config as any).trigger,
+      ),
+    ).toEqual(["spook.debounce"]);
+  });
+
   it("subscribes to nothing of a list with an item whose text an alias makes huge", () => {
     // One long string, repeated by an alias: few values, much text.
     const long = "x".repeat(20_000);
