@@ -7,17 +7,18 @@ its own.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.const import PERCENTAGE, STATE_OFF, STATE_ON
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from ...base.settings import async_get_settings
 from ...energy_dashboard.home_batteries import async_home_battery_devices
-from ..readings import share_reading
+from ..readings import share_reading, share_waiting
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -200,6 +201,7 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
 
     healthy = 0
     total = 0
+    found = []
     for device_id, device in devices.items():
         if (low := async_battery_is_low(hass, device, low_at)) is None:
             continue
@@ -208,7 +210,13 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
         if not low:
             lasts.async_forget(LOW_BATTERIES, device_id)
             healthy += 1
-        elif not lasts.async_has_lasted(LOW_BATTERIES, device_id, counts_after):
-            healthy += 1
+            continue
 
-    return {LOW_BATTERIES: share_reading(healthy, total)}
+        if not lasts.async_has_lasted(LOW_BATTERIES, device_id, counts_after):
+            healthy += 1
+        if counts_at := lasts.async_counts_at(LOW_BATTERIES, device_id, counts_after):
+            found.append(counts_at)
+
+    reading = share_reading(healthy, total)
+    waiting = share_waiting(total, found, dt_util.utcnow())
+    return {LOW_BATTERIES: replace(reading, waiting=waiting)}

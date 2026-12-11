@@ -6,7 +6,7 @@ minute tick of the gathering just as well.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.core import callback
@@ -22,7 +22,7 @@ from .supervisor import Supervisor, async_supervisor
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from datetime import timedelta
+    from datetime import datetime, timedelta
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
@@ -52,15 +52,23 @@ class _Waiting:
     open: int = 0
     ignored: int = 0
 
+    # When each open finding that has not waited long enough yet counts.
+    counts_at: list[datetime] = field(default_factory=list)
+
     def reading(self) -> Reading:
         """Return the reading, the way an issue check reads its issues."""
+        waiting = tuple(sorted(self.counts_at))
         if self.open:
-            return Reading(CheckState.FAILED, findings_ignored=self.ignored)
+            return Reading(
+                CheckState.FAILED, findings_ignored=self.ignored, waiting=waiting
+            )
 
         if self.ignored:
-            return Reading(CheckState.IGNORED, findings_ignored=self.ignored)
+            return Reading(
+                CheckState.IGNORED, findings_ignored=self.ignored, waiting=waiting
+            )
 
-        return Reading(CheckState.PASSED)
+        return Reading(CheckState.PASSED, waiting=waiting)
 
 
 @callback
@@ -80,11 +88,16 @@ def _async_count_issues(
     """
     waiting_since = dt_util.utcnow() - counts_after
     for issue in issues.open:
-        if is_finding(issue) and issue.created <= waiting_since:
-            if put_off:
-                waiting.ignored += 1
-            else:
-                waiting.open += 1
+        if not is_finding(issue):
+            continue
+
+        if issue.created > waiting_since:
+            if not put_off:
+                waiting.counts_at.append(issue.created + counts_after)
+        elif put_off:
+            waiting.ignored += 1
+        else:
+            waiting.open += 1
 
     waiting.ignored += sum(
         1
@@ -126,6 +139,10 @@ def _async_read_restart(hass: HomeAssistant, issues: Issues, lasts: Lasts) -> Re
             waiting.ignored += 1
         else:
             waiting.open += 1
+    elif not state.home_assistant_restart_dismissed and (
+        counts_at := lasts.async_counts_at(RESTART_WAITING, RESTART_FLAG, counts_after)
+    ):
+        waiting.counts_at.append(counts_at)
 
     _async_count_issues(waiting, issues, CLAIMS[RESTART_WAITING], counts_after)
     return waiting.reading()

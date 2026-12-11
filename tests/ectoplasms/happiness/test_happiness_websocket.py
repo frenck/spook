@@ -7,8 +7,11 @@ key for key.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from fractions import Fraction
 from typing import TYPE_CHECKING, Any
+
+import pytest
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
@@ -17,6 +20,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from custom_components.spook.happiness.catalogue import (
     CAP_NOT_OKAY,
     CHECKS,
+    CHECKS_BY_KEY,
     HOME_ASSISTANT_AGE,
     MODEL_VERSION,
     Lens,
@@ -26,12 +30,16 @@ from custom_components.spook.happiness.gathering import (
     SIGNAL_HAPPINESS_CHANGED,
     async_get_happiness,
 )
-from custom_components.spook.happiness.model import measure_happiness
+from custom_components.spook.ectoplasms.happiness.websocket.happiness_subscribe import (
+    _check,
+)
+from custom_components.spook.happiness.model import CheckResult, measure_happiness
 from custom_components.spook.happiness.readings import (
     CheckState,
     Reading,
     age_reading,
 )
+from custom_components.spook.happiness.sources.batteries import LOW_BATTERIES
 
 from ...happiness.happiness_helpers import pass_time
 
@@ -63,6 +71,8 @@ CHECK_KEYS = {
     "credit",
     "findings_ignored",
     "gain",
+    "waiting",
+    "counts_at",
 }
 LENS_KEYS = {"score", "counts", "failing", "noticed", "parts"}
 
@@ -304,6 +314,8 @@ async def test_the_whole_shape(
             "credit": 0.7,
             "findings_ignored": 0,
             "gain": 0,
+            "waiting": 0,
+            "counts_at": None,
         },
         "low_disk_space": {
             "lens": "system",
@@ -316,6 +328,8 @@ async def test_the_whole_shape(
             "credit": 0,
             "findings_ignored": 0,
             "gain": 24,
+            "waiting": 0,
+            "counts_at": None,
         },
         "integration_missing": {
             "lens": "reliable",
@@ -328,6 +342,8 @@ async def test_the_whole_shape(
             "credit": None,
             "findings_ignored": 2,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "backup_leaves_machine": {
             "lens": "recoverable",
@@ -340,6 +356,8 @@ async def test_the_whole_shape(
             "credit": None,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "docker_exposed": {
             "lens": "secure",
@@ -352,6 +370,8 @@ async def test_the_whole_shape(
             "credit": None,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "unused_blueprints": {
             "lens": "configuration",
@@ -364,6 +384,8 @@ async def test_the_whole_shape(
             "credit": 0,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "automation_unknown_entity_references": {
             "lens": "configuration",
@@ -376,6 +398,8 @@ async def test_the_whole_shape(
             "credit": 1,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
     }
     for key, check in expected.items():
@@ -475,3 +499,32 @@ async def test_an_unload_ends_it_and_says_so(
     # The next message is the new subscription's: the old one is gone.
     assert (await _next_event(client, new_id))["happiness"]["number"] == HAPPIEST
     assert await _nothing_sent(client)
+
+
+@pytest.mark.parametrize(
+    ("waiting", "counts_at"),
+    [
+        ((), None),
+        (
+            (datetime(2026, 12, 12, 9, tzinfo=UTC),),
+            "2026-12-12T09:00:00+00:00",
+        ),
+        ((None,), None),
+    ],
+)
+def test_a_check_says_when_what_waits_counts(
+    waiting: tuple[datetime | None, ...], counts_at: str | None
+) -> None:
+    """Test the first time is sent, and none for one that never counts alone."""
+    result = CheckResult(
+        check=CHECKS_BY_KEY[LOW_BATTERIES],
+        state=CheckState.PASSED,
+        findings_ignored=0,
+        credit=Fraction(1),
+        waiting=waiting,
+    )
+
+    sent = _check(result)
+
+    assert sent["waiting"] == len(waiting)
+    assert sent["counts_at"] == counts_at

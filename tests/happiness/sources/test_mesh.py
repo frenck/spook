@@ -23,6 +23,7 @@ from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.happiness.catalogue import (
     CHECKS_BY_KEY,
@@ -260,6 +261,63 @@ async def test_offline_counts_after_a_day(
 
     freezer.tick(timedelta(minutes=1))
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(4, 6))
+
+
+async def test_offline_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device that is offline says when it counts, until it does."""
+    zigbee = _Zigbee(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    zigbee.add("00:0d:6f:00:00:00:00:02").available = False
+    zigbee.add("00:0d:6f:00:00:00:00:03")
+    lasts = Lasts(hass)
+    counts_at = dt_util.utcnow() + A_DAY
+
+    assert _read(hass, lasts).waiting == (counts_at, counts_at)
+
+    freezer.tick(A_DAY)
+    assert not _read(hass, lasts).waiting
+
+
+async def test_one_offline_of_a_few_never_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the one device offline of fewer than five is shown, without a time."""
+    zigbee = _Zigbee(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    zigbee.add("00:0d:6f:00:00:00:00:02")
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts).waiting == (None,)
+
+    freezer.tick(A_DAY)
+    reading = _read(hass, lasts)
+    assert reading == PASSED
+    assert reading.waiting == (None,)
+
+
+async def test_two_offline_of_a_few_count_when_the_second_does(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test two devices offline of fewer than five both wait for the second."""
+    zigbee = _Zigbee(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    second = zigbee.add("00:0d:6f:00:00:00:00:02")
+    zigbee.add("00:0d:6f:00:00:00:00:03")
+    lasts = Lasts(hass)
+    _read(hass, lasts)
+
+    freezer.tick(timedelta(hours=12))
+    second.available = False
+    fails_at = dt_util.utcnow() + A_DAY
+    assert _read(hass, lasts).waiting == (fails_at, fails_at)
+
+    freezer.tick(timedelta(hours=12))
+    assert _read(hass, lasts).waiting == (fails_at, fails_at)
+
+    freezer.tick(timedelta(hours=12))
+    assert not _read(hass, lasts).waiting
 
 
 async def test_offline_counts_after_the_hours_somebody_set(

@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from fractions import Fraction
 import math
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class CheckState(StrEnum):
@@ -39,6 +42,14 @@ class Reading:
     # Only Home Assistant's age has one: the cap it holds the number at
     # depends on how far behind it is, not on the credit left.
     months_behind: int | None = None
+
+    # When each finding that is still in its lasts starts to count, earliest
+    # first. Shown right away, so a battery at 3 percent is not a secret for
+    # a day. None for one that never counts on its own, like the one low
+    # battery of a home with three. It never moves the number: the state and
+    # credit already leave these findings out. So two readings that count
+    # the same are the same.
+    waiting: tuple[datetime | None, ...] = field(default=(), compare=False)
 
     def __post_init__(self) -> None:
         """Refuse a reading the model cannot make sense of."""
@@ -131,3 +142,24 @@ def share_reading(healthy: int, total: int) -> Reading:
         return Reading(CheckState.PASSED)
 
     return Reading(CheckState.FAILED, credit=Fraction(healthy, total))
+
+
+def share_waiting(
+    total: int, found: list[datetime], now: datetime
+) -> tuple[datetime | None, ...]:
+    """Return when each finding of a share that does not count yet will.
+
+    `found` says when each unhealthy thing counts, or counted. Of fewer
+    than five, the check fails once two have lasted, and then all of them
+    count at once: until the second one's hours are up, each waits for it.
+    The one unhealthy thing of fewer than five never counts, so it never
+    gets a time, and it stays shown once its hours are up.
+    """
+    if total < SHARE_SMALLEST_DENOMINATOR:
+        if len(found) == 1:
+            return (None,)
+        if len(found) > 1 and (fails_at := sorted(found)[1]) > now:
+            return (fails_at,) * len(found)
+        return ()
+
+    return tuple(sorted(counts_at for counts_at in found if counts_at > now))

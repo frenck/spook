@@ -11,13 +11,14 @@ from homeassistant.config_entries import (
     ConfigEntryState,
 )
 from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
 
 from ...base.settings import Settings, async_get_settings
 from ..readings import CheckState, Reading
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from datetime import timedelta
+    from datetime import datetime, timedelta
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -117,6 +118,45 @@ def _async_counts(
 
 
 @callback
+def _async_waiting(
+    settings: Settings,
+    lasts: Lasts,
+    check: _EntryCheck,
+    entries: list[ConfigEntry],
+) -> tuple[datetime, ...]:
+    """Return when each entry of this check that does not count yet will.
+
+    Only once the failed integrations card shows it too, after a quarter of
+    an hour or the minutes set: one that loads after a slow start is no
+    finding at all, and the panel and a dashboard tell the same.
+
+    Read after `_async_counts`, so every one in a failing state was seen.
+    One passing through, like a retry in progress, keeps its first sighting
+    and stays, as it does on the card.
+    """
+    if check.lasts is None:
+        return ()
+
+    counts_after = check.lasts(settings)
+    shown_after = min(counts_after, settings.failed_integrations_after)
+    now = dt_util.utcnow()
+
+    waiting = []
+    for entry in entries:
+        if entry.state not in check.failing and entry.state not in _PASSING_THROUGH:
+            continue
+
+        first_seen = lasts.async_first_seen(check.key, entry.entry_id)
+        if first_seen is None or now - first_seen < shown_after:
+            continue
+
+        if (counts_at := first_seen + counts_after) > now:
+            waiting.append(counts_at)
+
+    return tuple(sorted(waiting))
+
+
+@callback
 def async_config_entry_changed(
     hass: HomeAssistant, lasts: Lasts, change: ConfigEntryChange, entry: ConfigEntry
 ) -> None:
@@ -165,7 +205,8 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
             entry for entry in entries if _async_counts(settings, lasts, check, entry)
         ]
         readings[check.key] = Reading(
-            CheckState.FAILED if failing else CheckState.PASSED
+            CheckState.FAILED if failing else CheckState.PASSED,
+            waiting=_async_waiting(settings, lasts, check, entries),
         )
 
     return readings

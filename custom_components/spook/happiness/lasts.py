@@ -109,6 +109,19 @@ class Lasts:
         return self._first_seen.get(check, {}).get(finding)
 
     @callback
+    def async_counts_at(
+        self, check: str, finding: str, lasts: timedelta
+    ) -> datetime | None:
+        """Return when a finding starts to count, or None if it was not seen.
+
+        Only reads, like `async_first_seen`.
+        """
+        if (first_seen := self.async_first_seen(check, finding)) is None:
+            return None
+
+        return first_seen + lasts
+
+    @callback
     def async_forget(self, check: str, finding: str) -> None:
         """Forget a finding that is gone, so it starts over when it is back."""
         findings = self._first_seen.get(check, {})

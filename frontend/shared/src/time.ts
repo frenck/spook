@@ -42,6 +42,21 @@ export const usesAmPm = (locale: Locale): boolean => {
     .includes("10");
 };
 
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The calendar day of a moment in a time zone, as a count of days. */
+export const dayNumber = (moment: Date, timeZone: string): number => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(moment);
+  const part = (type: string) =>
+    Number(parts.find((each) => each.type === type)?.value);
+  return Date.UTC(part("year"), part("month") - 1, part("day")) / DAY;
+};
+
 /**
  * The options that write a time the person's way: their time zone, and
  * their 12 or 24 hours. Spread into the options of `Intl.DateTimeFormat`.

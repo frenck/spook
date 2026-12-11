@@ -1956,3 +1956,37 @@ describe("a line's card on the big home, on its way to a mouse", () => {
     }
   });
 });
+
+describe("a picked line on a floor or in a room, out of view in the list", () => {
+  it.each(["/xray/floor/floor_0", "/xray/area/room_0_1"])(
+    "stays picked through an Escape in the list, on %s",
+    async (path) => {
+      const { wrapper, router } = await mountPanel(
+        bigHome().hass,
+        `${path}?view=picture&lens=connections`,
+      );
+      const key = hits(wrapper)[0]!.attributes("data-xray-line-hit")!;
+      const hitOf = () =>
+        hits(wrapper).find(
+          (each) => each.attributes("data-xray-line-hit") === key,
+        )!;
+      await hitOf().trigger("keydown", { key: "Enter" });
+      expect(hitOf().attributes("aria-pressed")).toBe("true");
+
+      await router.push({
+        query: { ...router.currentRoute.value.query, view: "list" },
+      });
+      await flushPromises();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await flushPromises();
+
+      // Back in the picture, as the whole home keeps it: still picked.
+      await router.push({
+        query: { ...router.currentRoute.value.query, view: "picture" },
+      });
+      await flushPromises();
+      expect(hitOf().attributes("aria-pressed")).toBe("true");
+      expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+    },
+  );
+});

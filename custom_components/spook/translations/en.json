@@ -7997,7 +7997,15 @@
       },
       "noticed": {
         "title": "Things I noticed",
-        "text": "Worth a look, and never counted in the number."
+        "text": "Worth a look. What is not counted yet will be once it lasts. The rest never is."
+      },
+      "waiting": {
+        "badge": "Not counted yet",
+        "title": "I give it time before it costs my happiness. How much is under Counts after, on the Settings page.",
+        "found": "Found: {count}",
+        "counts_from": "Counts from {when}",
+        "alone_badge": "Not counted",
+        "alone_title": "One of fewer than five does not cost my happiness on its own. Two do."
       },
       "ways": {
         "issues": "Show the issues",

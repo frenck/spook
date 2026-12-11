@@ -84,6 +84,13 @@ def _check(result: CheckResult) -> dict[str, Any]:
         # What the number gains when this check alone passes. Worked out by
         # the model, so the frontend never redoes its arithmetic.
         "gain": result.gain,
+        # Findings that are there, and do not count yet: shown right away,
+        # with when the first of them will. None when it never does on its
+        # own.
+        "waiting": len(result.waiting),
+        "counts_at": counts_at.isoformat()
+        if result.waiting and (counts_at := result.waiting[0])
+        else None,
     }
 
 

@@ -108,6 +108,17 @@ export interface HappinessCheck {
    * check in a full lens, or one under another check's cap.
    */
   gain: number | null;
+  /**
+   * How many findings are there and do not count yet: each gets the hours
+   * of "Counts after" first. Shown right away, never in the number. 0 from
+   * a Spook that does not send it.
+   */
+  waiting?: number;
+  /**
+   * When the first of those starts to count, ISO 8601. Null without any,
+   * and for the one thing of fewer than five that never counts on its own.
+   */
+  counts_at?: string | null;
 }
 
 /** Everything Spook's happiness model works out. */

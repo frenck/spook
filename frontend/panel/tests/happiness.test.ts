@@ -1,16 +1,19 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { HomeAssistant } from "@spook/shared/hass";
 import { describe, expect, it } from "vitest";
 import {
   applying,
   checkStrings,
   cheerUp,
   counted,
+  countsWhen,
   keptPercent,
   lensChecks,
   lensDocumentation,
   lensesOf,
   noticedChecks,
+  waitingChecks,
   wayTo,
 } from "../src/happiness";
 import { check, happiness } from "./home-assistant";
@@ -234,5 +237,49 @@ describe("wayTo", () => {
       page: "backups",
       path: "/config/backup/overview",
     });
+  });
+});
+
+describe("waitingChecks", () => {
+  it("lists the scored checks with findings that do not count yet, first to count first", () => {
+    const home = happiness({
+      low_batteries: check({ waiting: 2, counts_at: "2026-12-12T09:00:00Z" }),
+      integration_retrying: check({
+        waiting: 1,
+        counts_at: "2026-12-12T07:00:00Z",
+      }),
+      mesh_devices_offline: check({ waiting: 0, counts_at: null }),
+      // The one of a few that never counts alone: last.
+      integration_setup_failed: check({ waiting: 1, counts_at: null }),
+      // From a Spook that does not send it.
+      integration_missing: check(),
+    });
+
+    expect(waitingChecks(home).map(({ key }) => key)).toEqual([
+      "integration_retrying",
+      "low_batteries",
+      "integration_setup_failed",
+    ]);
+  });
+});
+
+describe("countsWhen", () => {
+  const hass = {
+    language: "en",
+    locale: { language: "en", time_format: "24" },
+    config: { time_zone: "Europe/Amsterdam" },
+  } as unknown as HomeAssistant;
+  const now = new Date("2026-12-11T15:00:00Z");
+  const when = (at: string) => countsWhen(at, hass, now);
+
+  it("writes today as a time, tomorrow by name, and further on by weekday", () => {
+    expect(when("2026-12-11T20:00:00Z")).toBe("21:00");
+    expect(when("2026-12-12T07:50:00Z")).toBe("tomorrow, 08:50");
+    expect(when("2026-12-14T07:50:00Z")).toBe("Monday 08:50");
+  });
+
+  it("goes by the day of Home Assistant, not of the server", () => {
+    // 23:30 UTC is already tomorrow in Amsterdam.
+    expect(when("2026-12-11T23:30:00Z")).toBe("tomorrow, 00:30");
   });
 });
