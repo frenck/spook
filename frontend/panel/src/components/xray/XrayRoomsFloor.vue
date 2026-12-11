@@ -19,6 +19,7 @@ import { useXrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { homeOfFloor, readHome } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
+import XrayFloorOutside from "./XrayFloorOutside.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRooms from "./XrayRooms.vue";
 
@@ -97,6 +98,12 @@ useKeptFocus(listPane, () => emptyTitle.value);
         variant="outline"
         icon="i-mdi-arrow-left"
         :label="t('xray.room.back')"
+      />
+      <!-- A yard with no areas yet is still outside. -->
+      <XrayFloorOutside
+        v-if="floor"
+        :floor="floor"
+        class="mt-6 w-full text-left"
       />
     </div>
 
