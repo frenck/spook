@@ -262,7 +262,9 @@ describe("findingName", () => {
   });
 });
 
-describe("the things page", () => {
+const BY_ROOM = "/repairs/findings?view=room";
+
+describe("the findings by room", () => {
   it("shows each thing with its checks, cost and why", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = HOME;
@@ -288,7 +290,7 @@ describe("the things page", () => {
       ]),
     ];
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
 
     const shown = wrapper.find("[data-thing]");
     expect(shown.find("[data-thing-gain]").text()).toContain('"gain":3');
@@ -328,7 +330,7 @@ describe("the things page", () => {
       ),
     ];
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
 
     const findings = wrapper.findAll("[data-finding]");
     expect(findings.map((finding) => finding.text())).toEqual(["kitchen"]);
@@ -343,7 +345,7 @@ describe("the things page", () => {
       thing("automation.kitchen", [hit({ things: 2 })]),
     ];
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
     expect(wrapper.findAll("[data-thing]")).toHaveLength(2);
 
     // The kitchen is put right: the check still fails on the hall.
@@ -356,22 +358,50 @@ describe("the things page", () => {
     expect(wrapper.find("[data-check-shared]").exists()).toBe(false);
   });
 
-  it("keeps the export off the Things page", async () => {
+  it("keeps the export off the findings by room", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = HOME;
     state.things = [thing("automation.hall")];
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
 
     expect(wrapper.find("[data-thing]").exists()).toBe(true);
     expect(wrapper.find("[data-inventory]").exists()).toBe(false);
+  });
+
+  it("shows the things in place of the findings and the ignored ones", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = HOME;
+    state.things = [thing("automation.hall")];
+
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
+
+    expect(wrapper.find("[data-findings-by-room]").exists()).toBe(true);
+    expect(wrapper.find("[data-findings]").exists()).toBe(false);
+    expect(wrapper.find("[data-ignored]").exists()).toBe(false);
+  });
+
+  it("shows only one rule's things, with that rule only", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = HOME;
+    state.things = [
+      thing("automation.hall", [hit(), hit({ check: ICONS })]),
+      thing("automation.kitchen"),
+    ];
+
+    const { wrapper } = await mountPanel(hass, `${BY_ROOM}&rule=${ICONS}`);
+
+    const shown = wrapper.findAll("[data-thing]");
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.findAll("[data-thing-check]")).toHaveLength(1);
+    expect(wrapper.find("[data-only-rule]").exists()).toBe(true);
   });
 
   it("says when nothing costs anything", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = HOME;
 
-    const { wrapper } = await mountPanel(hass, "/things");
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
 
     expect(wrapper.find("[data-things-empty]").exists()).toBe(true);
   });

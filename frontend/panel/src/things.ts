@@ -119,7 +119,7 @@ export const groupThings = (
     }));
 };
 
-/** How the Things page names one finding. */
+/** How Findings names one finding. */
 export interface FindingName {
   /** What a person calls it, or its ID when it has no name. */
   name: string;

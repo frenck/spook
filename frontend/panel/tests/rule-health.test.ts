@@ -15,7 +15,7 @@ import {
   type LookRound,
 } from "../src/rule-health";
 import { passesFilter } from "../src/rules";
-import { homeAssistant, mountPanel, rule } from "./home-assistant";
+import { happiness, homeAssistant, mountPanel, rule } from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -464,13 +464,25 @@ describe("rule health on the rules page", () => {
 describe("the scan on Overview", () => {
   it("says when Spook last looked, and what has not yet", async () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
-    const { hass } = homeAssistant([], RULES);
+    const { hass, state } = homeAssistant([], RULES);
+    // With a number: like a rule switched on later, that did not look yet.
+    state.happiness = happiness({});
     const { wrapper } = await mountPanel(hass, "/");
 
     const line = wrapper.find("[data-last-look]").text();
     expect(line).toContain("rule_health.scan.last_look");
     expect(line).toContain("5 minutes ago");
     expect(line).toContain('rule_health.scan.not_looked_yet {"count":1}');
+  });
+
+  it("leaves what has not looked yet to the hero right after a start", async () => {
+    const { hass } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/");
+
+    expect(wrapper.find("[data-first-round-progress]").exists()).toBe(true);
+    expect(wrapper.find("[data-last-look]").text()).not.toContain(
+      "not_looked_yet",
+    );
   });
 
   it("looks again at every rule, and counts them done", async () => {

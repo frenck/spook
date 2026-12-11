@@ -22,6 +22,7 @@ declare module 'vue' {
     ExclusionRow: typeof import('./src/components/ExclusionRow.vue')['default']
     FindingGroup: typeof import('./src/components/FindingGroup.vue')['default']
     FindingLine: typeof import('./src/components/FindingLine.vue')['default']
+    FindingsByRoom: typeof import('./src/components/FindingsByRoom.vue')['default']
     FindingWhy: typeof import('./src/components/FindingWhy.vue')['default']
     FixInRepairs: typeof import('./src/components/FixInRepairs.vue')['default']
     HappinessChart: typeof import('./src/components/HappinessChart.vue')['default']
