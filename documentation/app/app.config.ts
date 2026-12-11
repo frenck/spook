@@ -157,6 +157,7 @@ export default defineAppConfig({
         "reference",
       ],
       hub: "/docs",
+      tabs: true,
     },
     {
       key: "about",
