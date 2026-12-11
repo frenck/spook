@@ -102,15 +102,15 @@
     },
     {
       "id": "areas-set-aliases-for-an-area",
-      "hash": "6f1b703ca8c3e03f",
-      "source": "7e9d888288400c68",
+      "hash": "b9a2f56fbde40235",
+      "source": "e337300689fe1ab6",
       "glossary": {
         "action": "azione",
         "area": "area",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "areas-add-a-device-to-an-area",
@@ -279,28 +279,29 @@
     },
     {
       "id": "blueprint-import-blueprint",
-      "hash": "909fd02ed4b85e87",
-      "source": "10965e29fe0627be",
+      "hash": "206a02162718447b",
+      "source": "5aaf31385221b456",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
         "blueprint": "progetto",
         "script": "script",
+        "template": "modello",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "calendar-find-events",
-      "hash": "f5eff7ec74179265",
-      "source": "3c51f7f9ea9e8da7",
+      "hash": "3b09b902412ad310",
+      "source": "2b79e620ff84655b",
       "glossary": {
         "action": "azione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "calendar-delete-event",
@@ -396,25 +397,25 @@
     },
     {
       "id": "climate-increase-temperature",
-      "hash": "50c9652a0a781042",
-      "source": "3f2c0f5b770cc4f7",
+      "hash": "4f3aa05add3eade2",
+      "source": "f34f3038961c2df4",
       "glossary": {
         "action": "azione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-decrease-temperature",
-      "hash": "057349beca436d09",
-      "source": "206847c25376a58a",
+      "hash": "70b354fcae928a99",
+      "source": "2138a785090d9847",
       "glossary": {
         "action": "azione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-increase-humidity",
@@ -462,25 +463,25 @@
     },
     {
       "id": "climate-next-hvac-mode",
-      "hash": "c27555dba7c9bdc6",
-      "source": "356a7895525c2e18",
+      "hash": "904773909edcb7ed",
+      "source": "07eb2a94b46b12fc",
       "glossary": {
         "action": "azione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-previous-hvac-mode",
-      "hash": "c91e3b573e34eaf5",
-      "source": "b3d9477ce6a40d12",
+      "hash": "060768dc745616e7",
+      "source": "d46dd6611f5ab13d",
       "glossary": {
         "action": "azione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-next-fan-mode",
@@ -562,27 +563,27 @@
     },
     {
       "id": "climate-turn-on-for",
-      "hash": "0ce032f3395a85ae",
-      "source": "394bd9d86e61c84a",
+      "hash": "d69143e13837aa9e",
+      "source": "01cb405109a6b918",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-turn-off-for",
-      "hash": "8f5f6e684f9c7766",
-      "source": "a7e47cc85b9847dc",
+      "hash": "b6f8c44e604a65ac",
+      "source": "c46e066bbdeecf40",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "counter-create",
@@ -769,39 +770,38 @@
     },
     {
       "id": "derivative-set-time-window",
-      "hash": "51653efaa37c29b0",
-      "source": "dc9043ce7d261c30",
+      "hash": "9d9557be973c7354",
+      "source": "3388d2629a9fe864",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "device-disable",
-      "hash": "63c7154be006df8d",
-      "source": "2d65b54df3adf0cc",
+      "hash": "86b264ef10706f4a",
+      "source": "56c04b39226a5fc6",
       "glossary": {
         "action": "azione",
         "device": "dispositivo",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "device-enable",
-      "hash": "a9cc8971fcae35a5",
-      "source": "08a9a3c6d00c5e94",
+      "hash": "8e5d276acd8ace94",
+      "source": "badd38fcf80e88aa",
       "glossary": {
         "action": "azione",
         "device": "dispositivo",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "device-update",
@@ -859,63 +859,66 @@
     },
     {
       "id": "entity-disable",
-      "hash": "f5613a49841659f8",
-      "source": "7bf83fbd3c54489f",
+      "hash": "28bbf196dfd93cbd",
+      "source": "9bb96cba78bc28d6",
       "glossary": {
         "action": "azione",
         "entity": "entità",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-enable",
-      "hash": "d03ca249d6e827a4",
-      "source": "e1587c9cf927d93f",
+      "hash": "20cd415f4c3b0c80",
+      "source": "0150751dd2826152",
       "glossary": {
         "action": "azione",
         "entity": "entità",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-hide",
-      "hash": "21d1462185325361",
-      "source": "2515fc8b87300941",
+      "hash": "0b508baa6229d4ab",
+      "source": "87609df74b0a60a1",
       "glossary": {
         "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia",
         "entity": "entità",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-unhide",
-      "hash": "2753dd69f45e8619",
-      "source": "1ba4109a1161e3b0",
+      "hash": "13f0c6897ba9f380",
+      "source": "98255324d69283b1",
       "glossary": {
         "action": "azione",
+        "dashboard": "plancia",
         "entity": "entità",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-rename",
-      "hash": "c36e1b983797bfe8",
-      "source": "eb36dfbc05e48074",
+      "hash": "5bf880f9386367db",
+      "source": "e810175eb2dd8886",
       "glossary": {
         "action": "azione",
         "entity": "entità",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-set-icon",
@@ -1006,15 +1009,17 @@
     },
     {
       "id": "entity-update-id",
-      "hash": "d0b3a86aabdf5a9d",
-      "source": "87b75dd839af5a4f",
+      "hash": "79b3e0bd305b0774",
+      "source": "dd3bb40e0445a456",
       "glossary": {
         "action": "azione",
+        "automation": "automazione",
         "entity": "entità",
+        "entity ID": "ID entità",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "list-all-orphaned-database-entities",
@@ -1085,27 +1090,27 @@
     },
     {
       "id": "fan-turn-on-for",
-      "hash": "9be0626acc564838",
-      "source": "0e764423d96cd0c0",
+      "hash": "930283b766b130dd",
+      "source": "c2f331e0ee16af3e",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "fan-turn-off-for",
-      "hash": "8b3c53ed5e1eb16a",
-      "source": "645ccad4302f2acc",
+      "hash": "779e3eb3131e61fd",
+      "source": "88d570df790906c5",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "file-list-files",
@@ -1132,15 +1137,14 @@
     },
     {
       "id": "filter-set-options",
-      "hash": "59b92a347fcd3389",
-      "source": "7b26006fb9ad7e1c",
+      "hash": "bbbb1ad36589a129",
+      "source": "9b4cd3c0659f366c",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "frontend-update-panel",
@@ -1219,15 +1223,15 @@
     },
     {
       "id": "floors-set-aliases-for-a-floor",
-      "hash": "867e09487899f512",
-      "source": "a817438fb5d18a0c",
+      "hash": "46bf711b0aef1ab3",
+      "source": "4e0cd272e7a3917b",
       "glossary": {
         "action": "azione",
         "floor": "piano",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "floors-add-an-area-to-a-floor",
@@ -1257,84 +1261,84 @@
     },
     {
       "id": "generic-hygrostat-set-tolerances",
-      "hash": "5ebbc53e9ae7cbfe",
-      "source": "98de5b03d908d285",
+      "hash": "53e6ad69b33fc4fc",
+      "source": "0543e10fbb90cd09",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "generic-thermostat-set-preset-temperature",
-      "hash": "f02c247b0361ab0e",
-      "source": "1770a881fb08799f",
+      "hash": "f8c63f341f364951",
+      "source": "e2b9bc13f6a5af06",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "group-add-members",
-      "hash": "b71dafa4642278f9",
-      "source": "f71df2953fa7d168",
+      "hash": "6f569709de7caac6",
+      "source": "f0824ee81e467c37",
       "glossary": {
         "action": "azione",
+        "helper": "aiutante",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "group-remove-members",
-      "hash": "559629461bcbbe38",
-      "source": "4575af4189040dad",
+      "hash": "b83720ce51a58559",
+      "source": "3538cf936edb23b5",
       "glossary": {
         "action": "azione",
+        "helper": "aiutante",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "group-set-members",
-      "hash": "6a346f186b457bf5",
-      "source": "03023f3aab11b3d6",
+      "hash": "3bab0ff50af0981b",
+      "source": "c51bdac59389f959",
       "glossary": {
         "action": "azione",
+        "helper": "aiutante",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "history-stats-set-period",
-      "hash": "6e345b9936e6bdda",
-      "source": "993c2929d4f474a5",
+      "hash": "8184bf5f151fe9fa",
+      "source": "dc1a090d05db95ef",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "restart",
-      "hash": "7dda9a66dee660e7",
-      "source": "d3d56d244deb0ce0",
+      "hash": "c5d3a08bae3391ae",
+      "source": "56902000faf43577",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "home-assistant-turn-on-for",
@@ -1461,27 +1465,27 @@
     },
     {
       "id": "humidifier-turn-on-for",
-      "hash": "3c0b32a21bbd8b46",
-      "source": "3c3c851cc1115566",
+      "hash": "90e9a71ca37648ea",
+      "source": "8db5586fca961993",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "humidifier-turn-off-for",
-      "hash": "fa0af954ffa1edf5",
-      "source": "92f1b86992136b27",
+      "hash": "8f7225e8db55e989",
+      "source": "e27ec42381463bad",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "input-boolean-create",
@@ -1526,8 +1530,8 @@
     },
     {
       "id": "input-boolean-turn-on-for",
-      "hash": "0c132df4ec3a493b",
-      "source": "558fb6489cf60f16",
+      "hash": "a6b0132c5b20db4e",
+      "source": "8005b7205821e218",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
@@ -1535,12 +1539,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "input-boolean-turn-off-for",
-      "hash": "7702ffaeef0a9368",
-      "source": "09f3042314858170",
+      "hash": "24a2e86c120ac0b4",
+      "source": "b4fb8e1764fefa4a",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
@@ -1548,7 +1552,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "input-button-create",
@@ -1643,8 +1647,8 @@
     },
     {
       "id": "input-number-delete",
-      "hash": "1ed0516fcd9bb2dd",
-      "source": "566263b8c8a90a6e",
+      "hash": "87a4a5b61aac0c05",
+      "source": "0ee055a2753f6f82",
       "glossary": {
         "action": "azione",
         "helper": "aiutante",
@@ -1652,7 +1656,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-number-update",
@@ -1669,27 +1673,27 @@
     },
     {
       "id": "input-number-decrease-value",
-      "hash": "07366168163139c8",
-      "source": "134e7331ee4c4454",
+      "hash": "a127cd83a6bc35f4",
+      "source": "49c3da7c30c7174c",
       "glossary": {
         "action": "azione",
         "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-number-increase-value",
-      "hash": "cdfeaed984ab9c9d",
-      "source": "cdc3bef29610730e",
+      "hash": "d8326c3378ac3e3f",
+      "source": "c0344daa53ac009d",
       "glossary": {
         "action": "azione",
         "number": "numero",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-number-set-maximum-value",
@@ -1808,42 +1812,45 @@
     },
     {
       "id": "input-select-reverse-options",
-      "hash": "583522d5e53f4968",
-      "source": "9b946636eb745c08",
+      "hash": "9c077008b56df554",
+      "source": "d0c565812e02a769",
       "glossary": {
         "action": "azione",
         "entity": "entità",
+        "restart": "riavviare",
         "list": "lista",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-select-shuffle-options",
-      "hash": "9ff22cf0b6411e7c",
-      "source": "eb9c7dcdee515ca6",
+      "hash": "3cfde0198e3da8db",
+      "source": "8a8f9c44ee464f9c",
       "glossary": {
         "action": "azione",
         "entity": "entità",
+        "restart": "riavviare",
         "list": "lista",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-select-sort-options",
-      "hash": "e077e509ccac9098",
-      "source": "e3d8bbe3f7fd690b",
+      "hash": "990f0eb4f35b2d85",
+      "source": "1c296827b78217bd",
       "glossary": {
         "action": "azione",
         "entity": "entità",
+        "restart": "riavviare",
         "list": "lista",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-text-create",
@@ -1898,57 +1905,53 @@
     },
     {
       "id": "integration-disable",
-      "hash": "0923ead1f1725811",
-      "source": "8c477108ebd6470a",
+      "hash": "f77c7c1c3cb37c59",
+      "source": "8859f07da208ae2a",
       "glossary": {
         "action": "azione",
-        "dashboard": "plancia",
         "integration": "integrazione",
-        "integration entry": "voce dell'integrazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-enable",
-      "hash": "c100d580a3aac80a",
-      "source": "00df5770bca6d9a9",
+      "hash": "366b133310aa85b9",
+      "source": "100dafae9be1ce67",
       "glossary": {
         "action": "azione",
         "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-disable-polling-for-updates",
-      "hash": "9a9710829cecaa5c",
-      "source": "8fe544cee98d435e",
+      "hash": "2a68cdf5818477f4",
+      "source": "773f65ebc267a698",
       "glossary": {
         "action": "azione",
-        "dashboard": "plancia",
         "integration": "integrazione",
         "integration entry": "voce dell'integrazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-enable-polling-for-updates",
-      "hash": "b1eb7758a2864724",
-      "source": "89af14a7d955067a",
+      "hash": "f72a6418b110d709",
+      "source": "d52f6741f107da2c",
       "glossary": {
         "action": "azione",
-        "dashboard": "plancia",
         "integration": "integrazione",
-        "integration entry": "voce dell'integrazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-list",
@@ -1967,8 +1970,8 @@
     },
     {
       "id": "integration-update",
-      "hash": "b4bdfbdb42f3936d",
-      "source": "91b17d27e095fbe3",
+      "hash": "028e0f2032883bac",
+      "source": "5326bcf6996fbba7",
       "glossary": {
         "action": "azione",
         "integration": "integrazione",
@@ -1976,7 +1979,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "labels-create-a-label",
@@ -2227,27 +2230,27 @@
     },
     {
       "id": "light-turn-on-for",
-      "hash": "5719ad7daa67f4f4",
-      "source": "77bb11112efa52fb",
+      "hash": "6c24d12e859bae6d",
+      "source": "a51e8257da806098",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "light-turn-off-for",
-      "hash": "165707074af01d0f",
-      "source": "7c502311c84173ca",
+      "hash": "16f683c271def8b3",
+      "source": "fff4beab3f9760a0",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "light-fade",
@@ -2434,27 +2437,27 @@
     },
     {
       "id": "media-player-turn-on-for",
-      "hash": "3d93271c61eadb56",
-      "source": "9d6830987f3ad331",
+      "hash": "560ca84a0f46a1ab",
+      "source": "0e20e20e04c20ee3",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "media-player-turn-off-for",
-      "hash": "a6b1fa7945b621a4",
-      "source": "8c19ab1e55c88de1",
+      "hash": "f2f2b8e758dfbdf9",
+      "source": "12c60dc72baa808f",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "media-source-list-media",
@@ -2678,53 +2681,56 @@
     },
     {
       "id": "remote-turn-on-for",
-      "hash": "abaaa84c3c3749b6",
-      "source": "e45d2804c246c42a",
+      "hash": "f510efa1b490aee1",
+      "source": "95be78f905c4900f",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "remote-turn-off-for",
-      "hash": "3fa5bd4579575447",
-      "source": "13e149c7129e3f79",
+      "hash": "1b362e83313f34d3",
+      "source": "b590250015bfcfdb",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "repairs-create-issue",
-      "hash": "e23fe46f555c7f1a",
-      "source": "744c786a00750dc1",
+      "hash": "524c57faaaac576a",
+      "source": "7d7749fd65a1d555",
       "glossary": {
         "action": "azione",
+        "dashboard": "plancia",
         "issue": "problema",
         "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "repairs-ignore-all-issues",
-      "hash": "9126bdf7bb45c952",
-      "source": "c5e262e8084c1510",
+      "hash": "d6c53faf449c73e0",
+      "source": "4c7d25623c929def",
       "glossary": {
         "action": "azione",
+        "integration": "integrazione",
         "issue": "problema",
         "repair": "riparazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "repairs-list-issues",
@@ -2772,16 +2778,17 @@
     },
     {
       "id": "repairs-unignore-all-issues",
-      "hash": "c95a89c359336fc1",
-      "source": "4afe7012cfcdf14e",
+      "hash": "7a02aae099881cdb",
+      "source": "c3abeca3a02e8c62",
       "glossary": {
         "action": "azione",
+        "integration": "integrazione",
         "issue": "problema",
         "repair": "riparazione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "scene-snapshot",
@@ -2859,8 +2866,8 @@
     },
     {
       "id": "script-run-in",
-      "hash": "8170e2746b05dd39",
-      "source": "db34f6c0ea315560",
+      "hash": "702eefaa72c484e8",
+      "source": "1279e3c8bd1fadac",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
@@ -2868,12 +2875,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "script-run-at",
-      "hash": "f7c005b8d4659504",
-      "source": "c876913a0b5a823c",
+      "hash": "11561d596e785565",
+      "source": "4d1ecc4460c1e188",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
@@ -2881,7 +2888,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "script-cancel-scheduled-run",
@@ -2959,27 +2966,27 @@
     },
     {
       "id": "siren-turn-on-for",
-      "hash": "6c003d039f70ca4f",
-      "source": "48dded5486870640",
+      "hash": "7130ad32bd95f745",
+      "source": "c6b5b5f2a1752ff0",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "siren-turn-off-for",
-      "hash": "3c71440d32390a37",
-      "source": "ecc9c4d51d34a7cb",
+      "hash": "a67a8c86ec76a41c",
+      "source": "cbdfaae47f9ae070",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "wait-for-a-condition",
@@ -2996,8 +3003,8 @@
     },
     {
       "id": "boo",
-      "hash": "79b4c68affc9902e",
-      "source": "f92ff152411b1478",
+      "hash": "cecf9c521b1e9678",
+      "source": "2c16230c8cc44b70",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -3005,57 +3012,54 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "random-fail",
-      "hash": "5dfbd33d157e2d18",
-      "source": "14fbea313c1bb34a",
+      "hash": "0966e6efa388ccb0",
+      "source": "44ba1adb6a3b91c4",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
-        "script": "script",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "statistics-set-sampling",
-      "hash": "eb52e1d6b0869c22",
-      "source": "6d027a539e029f38",
+      "hash": "d1dcd4789ceb07d4",
+      "source": "5301d184281e0004",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "helper": "aiutante",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "switch-turn-on-for",
-      "hash": "cda5817804d5002f",
-      "source": "1e085159091cc5aa",
+      "hash": "79ceb3c32a86f43c",
+      "source": "4f5b142201a2f60a",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "switch-turn-off-for",
-      "hash": "dc06c02648e237a1",
-      "source": "51a5b2b5769de353",
+      "hash": "d19dbaac0eb62393",
+      "source": "7ac1eb141a854ffc",
       "glossary": {
         "action": "azione",
         "restart": "riavviare",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "system-log-list-errors-and-warnings",
@@ -3107,16 +3111,15 @@
     },
     {
       "id": "threshold-set-limits",
-      "hash": "61265ac8a5995d27",
-      "source": "3e33986b63093327",
+      "hash": "e42723760a9fc4f3",
+      "source": "26ce4c8935d49046",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "helper": "aiutante",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "timer-create",
@@ -3159,15 +3162,14 @@
     },
     {
       "id": "timer-set-duration",
-      "hash": "cef9c261ecb3ea85",
-      "source": "955c1da4b85959ff",
+      "hash": "dc4cf159c573b77b",
+      "source": "1c8e1521a93e606d",
       "glossary": {
         "action": "azione",
-        "entity": "entità",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "timer-set-remaining-time",
@@ -3182,16 +3184,15 @@
     },
     {
       "id": "times-of-the-day-set-times",
-      "hash": "d9a6cf066683c9ee",
-      "source": "cb687cd624cb35d4",
+      "hash": "d548bb03cf6ef78c",
+      "source": "e9213dbebd66af57",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "helper": "aiutante",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "to-do-list-add-items",
@@ -3269,16 +3270,15 @@
     },
     {
       "id": "trend-set-sampling",
-      "hash": "48ab4edc8e1c5301",
-      "source": "0453edf64fb3eff0",
+      "hash": "d875cec8be31d337",
+      "source": "31441155ce133ab8",
       "glossary": {
         "action": "azione",
-        "automation": "automazione",
         "helper": "aiutante",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "update-install-all-updates",
@@ -3307,27 +3307,27 @@
     },
     {
       "id": "user-disable",
-      "hash": "f07515cf2197dbdc",
-      "source": "314b1eedb14f3eea",
+      "hash": "5fe6289cfbd93533",
+      "source": "7f2c5a15c7a545ac",
       "glossary": {
         "action": "azione",
         "user": "utente",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "user-enable",
-      "hash": "0555e97ac1e35fc4",
-      "source": "2fb8ac151a26c5f9",
+      "hash": "f6e43c8555656e46",
+      "source": "ec64813cf20df0b2",
       "glossary": {
         "action": "azione",
         "user": "utente",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "user-list",
@@ -3344,16 +3344,17 @@
     },
     {
       "id": "user-list-sessions",
-      "hash": "d2def43b4ab6cc81",
-      "source": "c88b6a261c5e2813",
+      "hash": "618d0abdd1218190",
+      "source": "ca7207b8c026e756",
       "glossary": {
         "action": "azione",
+        "script": "script",
         "user": "utente",
         "list": "lista",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "user-sign-out-a-session",
@@ -3540,14 +3541,14 @@
     },
     {
       "id": "zone-delete",
-      "hash": "49dd39893215c0a6",
-      "source": "fee36a14c667a010",
+      "hash": "b6be8836f4582ed9",
+      "source": "4d05f7ecee24e40c",
       "glossary": {
         "action": "azione",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-11"
     },
     {
       "id": "z-wave-rebuild-device-routes",
