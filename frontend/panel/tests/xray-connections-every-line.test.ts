@@ -1872,3 +1872,87 @@ describe("a line with no signal to speak of", () => {
     expect(legend.none).toMatch(/fail/iu);
   });
 });
+
+describe("a line's card on the big home, on its way to a mouse", () => {
+  const words = (text: string | undefined) => text?.replace(/\s+/gu, "");
+  const cardOf = (wrapper: VueWrapper) =>
+    words(wrapper.find("[data-xray-line-card]").text());
+  /** Two lines that say different things. */
+  const twoLines = (wrapper: VueWrapper) => {
+    const [one, ...rest] = hits(wrapper);
+    const other = rest.find(
+      (each) => each.attributes("aria-label") !== one!.attributes("aria-label"),
+    )!;
+    return [one!, other] as const;
+  };
+  const mouse = (x: number, y: number) => ({
+    pointerType: "mouse",
+    clientX: x,
+    clientY: y,
+  });
+  const moveTo = async (wrapper: VueWrapper, x: number, y: number) => {
+    document.body.dispatchEvent(
+      new MouseEvent("pointermove", { bubbles: true, clientX: x, clientY: y }),
+    );
+    await wrapper.vm.$nextTick();
+  };
+  /** The card under the picture, 400 wide, from 400 down. */
+  const placeCard = (wrapper: VueWrapper) =>
+    vi
+      .spyOn(
+        wrapper.find("[data-xray-line-card]").element,
+        "getBoundingClientRect",
+      )
+      .mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 400, width: 400, height: 80 }),
+      );
+
+  it("stays while the mouse crosses another line to it, and on it, until Escape", async () => {
+    const wrapper = await open();
+    const [line, crossed] = twoLines(wrapper);
+    await line.trigger("pointerenter", mouse(100, 100));
+    placeCard(wrapper);
+
+    await line.trigger("pointerleave", mouse(100, 102));
+    await crossed.trigger("pointerenter", mouse(110, 200));
+    await moveTo(wrapper, 110, 200);
+    expect(cardOf(wrapper)).toBe(words(line.attributes("aria-label")));
+
+    await crossed.trigger("pointerleave", mouse(115, 210));
+    await moveTo(wrapper, 150, 420);
+    expect(cardOf(wrapper)).toBe(words(line.attributes("aria-label")));
+
+    // Dismissed without moving the mouse.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+  });
+
+  it("gives way once the mouse heads elsewhere, or rests on another line", async () => {
+    const wrapper = await open();
+    const [line, crossed] = twoLines(wrapper);
+
+    // Away from the card: gone, as before.
+    await line.trigger("pointerenter", mouse(100, 100));
+    placeCard(wrapper);
+    await line.trigger("pointerleave", mouse(100, 102));
+    await moveTo(wrapper, 900, 110);
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+
+    // Resting on a line on the way: that line's card, after a moment.
+    vi.useFakeTimers();
+    try {
+      await line.trigger("pointerenter", mouse(100, 100));
+      placeCard(wrapper);
+      await line.trigger("pointerleave", mouse(100, 102));
+      await crossed.trigger("pointerenter", mouse(110, 200));
+      await moveTo(wrapper, 110, 200);
+      expect(cardOf(wrapper)).toBe(words(line.attributes("aria-label")));
+      vi.advanceTimersByTime(1_000);
+      await wrapper.vm.$nextTick();
+      expect(cardOf(wrapper)).toBe(words(crossed.attributes("aria-label")));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

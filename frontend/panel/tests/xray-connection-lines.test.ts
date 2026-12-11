@@ -9,7 +9,10 @@ import { join } from "node:path";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
-import { useConnectionLines } from "../src/composables/xray-connection-lines";
+import {
+  HEADING_REST,
+  useConnectionLines,
+} from "../src/composables/xray-connection-lines";
 import {
   CARD_CLEARANCE,
   CARD_GAP,
@@ -417,5 +420,356 @@ describe("a line picked with the keyboard on a phone", () => {
     );
 
     expect(lines.pointedLines.value).toBeUndefined();
+  });
+});
+/**
+ * A mouse on its way from a line to the line's card, as far as the lines
+ * see it: the card's place with the card in it, its box given, and the
+ * picture's transform to pan or zoom. jsdom lays nothing out.
+ */
+const mountHeading = () => {
+  const drawn = ref([lineOf("one"), lineOf("two")]);
+  const transform = ref("translate(0px, 0px) scale(1)");
+  /** The card under the picture, 400 wide, from 400 down to 480. */
+  const card = { x: 0, y: 400, width: 400, height: 80 };
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      return this.matches("[data-xray-line-card]")
+        ? DOMRect.fromRect(card)
+        : DOMRect.fromRect();
+    },
+  );
+  let lines!: ReturnType<typeof useConnectionLines<LineLook>>;
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        lines = useConnectionLines<LineLook>({
+          picture: () => ({ lines: drawn.value, trunks: [] }),
+          placeOf: () => 0,
+          endsOf: () => [],
+          sentences: (line) => ({ title: line.key, facts: [] }),
+          pictureElement: () => undefined,
+          overTop: () => undefined,
+          panBy: () => undefined,
+          view: () => ({ transform: transform.value, gliding: false }),
+          t: (key) => key,
+        });
+        return () =>
+          h("div", { "data-picture": "", onClick: lines.onPictureClick }, [
+            h("div", { ref: lines.holdPlace }, [
+              lines.carded.value
+                ? h("section", { "data-xray-line-card": "" })
+                : null,
+            ]),
+          ]);
+      },
+    }),
+    { attachTo: document.body },
+  );
+
+  // What the composable listens to on the window and the document, from
+  // here on: the picture's own resize listener is there from the start.
+  const listening = new Map<string, Set<unknown>>();
+  for (const [name, target] of [
+    ["window", window],
+    ["document", document],
+  ] as const) {
+    const add = target.addEventListener.bind(target);
+    const remove = target.removeEventListener.bind(target);
+    vi.spyOn(target, "addEventListener").mockImplementation((...args) => {
+      const key = `${name} ${args[0]}`;
+      listening.set(key, (listening.get(key) ?? new Set()).add(args[1]));
+      add(...args);
+    });
+    vi.spyOn(target, "removeEventListener").mockImplementation((...args) => {
+      listening.get(`${name} ${args[0]}`)?.delete(args[1]);
+      remove(...args);
+    });
+  }
+  /** The listeners added since mounting and not removed again. */
+  const listeners = () =>
+    [...listening]
+      .filter(([, added]) => added.size > 0)
+      .map(([key]) => key)
+      .sort();
+
+  const mouse = (x: number, y: number) =>
+    ({ pointerType: "mouse", clientX: x, clientY: y }) as PointerEvent;
+  /** Points at `one` at (200, 100), then leaves it there for its card. */
+  const leaveOne = async () => {
+    lines.point(mouse(200, 100), ["one"]);
+    await nextTick();
+    lines.point(mouse(200, 101), undefined);
+  };
+  const moveTo = (x: number, y: number) =>
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: x, clientY: y }),
+    );
+  return {
+    wrapper,
+    drawn,
+    transform,
+    card,
+    lines,
+    listeners,
+    mouse,
+    leaveOne,
+    moveTo,
+  };
+};
+
+describe("a mouse on its way to a line's card", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps the line's card on the way and on the card, crossing another line", async () => {
+    const { lines, mouse, leaveOne, moveTo } = mountHeading();
+    await leaveOne();
+    expect(lines.carded.value?.line.key).toBe("one");
+
+    lines.point(mouse(210, 250), ["two"]);
+    moveTo(210, 250);
+    expect(lines.carded.value?.line.key).toBe("one");
+    lines.point(mouse(215, 260), undefined);
+    moveTo(300, 450);
+    expect(lines.carded.value?.line.key).toBe("one");
+    // The one place that says what is previewed.
+    expect(lines.pointedLines.value).toEqual(["one"]);
+  });
+
+  it("listens to nothing more before a mouse leaves a line, and to nothing after", async () => {
+    const { lines, listeners, mouse, leaveOne, moveTo } = mountHeading();
+
+    lines.point(mouse(200, 100), ["one"]);
+    await nextTick();
+    expect(listeners()).toEqual([]);
+
+    lines.point(mouse(200, 101), undefined);
+    expect(listeners()).toEqual([
+      "document pointerout",
+      "window pointermove",
+      "window scroll",
+    ]);
+
+    // Off the way: the card goes, and so do the listeners.
+    moveTo(900, 100);
+    expect(lines.carded.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+
+    // The same after the pointer arrived on another line and left it.
+    await leaveOne();
+    lines.point(mouse(210, 250), ["two"]);
+    moveTo(900, 250);
+    expect(lines.carded.value?.line.key).toBe("two");
+    expect(listeners()).toEqual([]);
+  });
+
+  it("lets what it rests on take over after HEADING_REST, never on the card", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { lines, listeners, mouse, leaveOne, moveTo } = mountHeading();
+
+    // Resting on the card, over a line under it: the card stays.
+    await leaveOne();
+    lines.point(mouse(300, 450), ["two"]);
+    moveTo(300, 450);
+    vi.advanceTimersByTime(HEADING_REST * 3);
+    expect(lines.carded.value?.line.key).toBe("one");
+
+    // Resting on a line on the way: not before HEADING_REST, then that one.
+    moveTo(210, 250);
+    vi.advanceTimersByTime(HEADING_REST - 1);
+    expect(lines.carded.value?.line.key).toBe("one");
+    vi.advanceTimersByTime(1);
+    expect(lines.carded.value?.line.key).toBe("two");
+    expect(listeners()).toEqual([]);
+  });
+
+  it("measures the card at every move: one that grew on the way holds more", async () => {
+    const { lines, card, leaveOne, moveTo } = mountHeading();
+    // Half as wide when the mouse leaves the line.
+    card.width = 200;
+    await leaveOne();
+
+    // A live change widens it to 400 on the way.
+    card.width = 400;
+    moveTo(380, 390);
+    expect(lines.carded.value?.line.key).toBe("one");
+
+    // And one that shrank holds less.
+    card.width = 200;
+    moveTo(380, 390);
+    expect(lines.carded.value).toBeUndefined();
+  });
+
+  it("holds nothing for a card with no size yet", async () => {
+    const { lines, card, listeners, leaveOne } = mountHeading();
+    card.width = 0;
+    await leaveOne();
+
+    expect(lines.pointedLines.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  // Every way the way to the card ends: what is previewed is what the path
+  // says, and nothing listens anymore.
+  it.each([
+    [
+      "the keyboard walks on",
+      (lines: ReturnType<typeof mountHeading>["lines"]) =>
+        lines.onLineKeydown(
+          new KeyboardEvent("keydown", { key: "ArrowRight" }),
+          "two",
+        ),
+    ],
+    [
+      "the keyboard picks",
+      (lines: ReturnType<typeof mountHeading>["lines"]) =>
+        lines.onLineKeydown(
+          new KeyboardEvent("keydown", { key: "Enter" }),
+          "two",
+        ),
+    ],
+    [
+      "the keyboard's focus on another line",
+      (lines: ReturnType<typeof mountHeading>["lines"]) => {
+        // jsdom shows any focus: as the keyboard's.
+        const other = document.createElement("button");
+        document.body.append(other);
+        other.focus();
+        lines.onLineFocus({ target: other } as unknown as FocusEvent, "two");
+      },
+    ],
+    [
+      "Escape",
+      (lines: ReturnType<typeof mountHeading>["lines"]) => {
+        expect(lines.escape()).toBe(true);
+      },
+    ],
+    [
+      "a click",
+      () =>
+        document
+          .querySelector("[data-picture]")!
+          .dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })),
+    ],
+  ])("ends on %s", async (_name, end) => {
+    const { wrapper, lines, listeners, mouse, leaveOne } = mountHeading();
+    await leaveOne();
+    // A line crossed on the way never comes back after.
+    lines.point(mouse(210, 250), ["two"]);
+
+    end(lines);
+    await wrapper.vm.$nextTick();
+
+    expect(lines.pointedLines.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it("ends on a tap, and a finger on the way changes nothing before it", async () => {
+    const { wrapper, lines, listeners, leaveOne } = mountHeading();
+    await leaveOne();
+    const finger = { pointerType: "touch", clientX: 210, clientY: 250 };
+    lines.point(finger as PointerEvent, ["two"]);
+    expect(lines.pointedLines.value).toEqual(["one"]);
+
+    // A tap is a click on the picture, from a finger.
+    document
+      .querySelector("[data-picture]")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    await wrapper.vm.$nextTick();
+
+    expect(lines.pointedLines.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it.each([
+    ["a scroll", () => window.dispatchEvent(new Event("scroll"))],
+    ["a resize", () => window.dispatchEvent(new Event("resize"))],
+  ])("ends on %s: the page moved under the pointer", async (_name, end) => {
+    const { lines, listeners, mouse, leaveOne } = mountHeading();
+    await leaveOne();
+    lines.point(mouse(210, 250), ["two"]);
+
+    end();
+
+    expect(lines.carded.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it.each([
+    ["a pan", "translate(-40px, 25px) scale(1)"],
+    ["a zoom", "translate(0px, 0px) scale(1.5)"],
+  ])("ends on %s: the picture moved under the pointer", async (_name, to) => {
+    const { wrapper, lines, listeners, transform, mouse, leaveOne } =
+      mountHeading();
+    await leaveOne();
+    lines.point(mouse(210, 250), ["two"]);
+
+    transform.value = to;
+    await wrapper.vm.$nextTick();
+
+    expect(lines.carded.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it("ends when a live redraw takes the line it heads for", async () => {
+    const { wrapper, drawn, lines, listeners, leaveOne } = mountHeading();
+    await leaveOne();
+
+    drawn.value = [lineOf("two")];
+    await wrapper.vm.$nextTick();
+
+    expect(lines.pointedLines.value).toBeUndefined();
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(listeners()).toEqual([]);
+    // Back again, it is not previewed again on its own.
+    drawn.value = [lineOf("one"), lineOf("two")];
+    await wrapper.vm.$nextTick();
+    expect(lines.carded.value).toBeUndefined();
+  });
+
+  it("ends when the card unmounts: the legend takes its place", async () => {
+    const { wrapper, lines, listeners, leaveOne } = mountHeading();
+    await leaveOne();
+
+    lines.legendOpen.value = true;
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(lines.pointedLines.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it("ends when the pointer leaves the page", async () => {
+    const { lines, listeners, mouse, leaveOne } = mountHeading();
+    await leaveOne();
+    lines.point(mouse(210, 250), ["two"]);
+
+    // Out of one element into another of the page: still on its way.
+    document.body.dispatchEvent(
+      new MouseEvent("pointerout", {
+        bubbles: true,
+        relatedTarget: document.querySelector("[data-picture]"),
+      }),
+    );
+    expect(lines.carded.value?.line.key).toBe("one");
+
+    // Out of the page, or the panel's frame: to nothing here.
+    document.body.dispatchEvent(
+      new MouseEvent("pointerout", { bubbles: true, relatedTarget: null }),
+    );
+
+    expect(lines.carded.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it("ends when the page goes", async () => {
+    const { wrapper, listeners, leaveOne } = mountHeading();
+    await leaveOne();
+
+    wrapper.unmount();
+
+    expect(listeners().filter((name) => !name.endsWith("resize"))).toEqual([]);
   });
 });
