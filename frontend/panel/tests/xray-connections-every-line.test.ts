@@ -1071,6 +1071,8 @@ describe("a line of the big home, the same on a floor and in a room", () => {
     },
   );
 
+  // The big home, mounted once per view and once per line in each: over
+  // five seconds on a CI runner, the default limit.
   it("draws, picks and says it the same, with the same legend", async () => {
     const lines = await shared();
     expect(lines.length).toBe(3);
@@ -1092,7 +1094,7 @@ describe("a line of the big home, the same on a floor and in a room", () => {
         expect(look, `${line.key} on ${path}`).toEqual(home);
       }
     }
-  });
+  }, 20_000);
 });
 
 describe("a home with only a hub I cannot read", () => {
