@@ -38,6 +38,8 @@ export interface XrayReachEntity {
   area: string | null;
   /** Whether it is there at all: a place can name one that is gone. */
   known: boolean;
+  /** The icon somebody gave it in Home Assistant. */
+  icon: string | null;
   roles: XrayReachRole[];
 }
 
