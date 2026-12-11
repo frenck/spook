@@ -36,18 +36,17 @@
     },
     {
       "id": "actions",
-      "hash": "ed49ce0ea5ce2dab",
-      "source": "3e28b2fe01f13f83",
+      "hash": "3744be67925802ef",
+      "source": "89c701e751261997",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "integration": "integratie",
         "label": "label",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-label",

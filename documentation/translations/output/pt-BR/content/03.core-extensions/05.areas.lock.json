@@ -37,8 +37,8 @@
     },
     {
       "id": "actions",
-      "hash": "5738b5f5359d2c07",
-      "source": "e4bb86d57e2a20da",
+      "hash": "0cb9d63a6546cab2",
+      "source": "98824201a6352b8b",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -47,7 +47,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-an-area",

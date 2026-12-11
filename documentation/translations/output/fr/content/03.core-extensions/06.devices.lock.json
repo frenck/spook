@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "1e560267d2fb72ad",
-      "source": "c2c42c7da738ff48",
+      "hash": "b9b47a949cf53dcb",
+      "source": "bd788ce063d845ca",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -45,7 +45,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "disable-a-device",

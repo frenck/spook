@@ -37,8 +37,8 @@
     },
     {
       "id": "actions",
-      "hash": "28cbda2054e16996",
-      "source": "fe12ca575ed62a3a",
+      "hash": "bf7a2c1d55dbd7eb",
+      "source": "1f26a6c1643b82ad",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -46,7 +46,7 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-floor",

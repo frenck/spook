@@ -34,18 +34,17 @@
     },
     {
       "id": "actions",
-      "hash": "30f1fac2cadc8a37",
-      "source": "59c662954fa1fe09",
+      "hash": "994cd399a74594fc",
+      "source": "48993d7dd641ff97",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "integration": "統合",
         "script": "スクリプト",
-        "user": "ユーザー",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-category",
