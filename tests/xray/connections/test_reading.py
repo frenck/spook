@@ -261,6 +261,7 @@ def test_a_folded_weak_is_a_bridge_word_only_when_every_weak_one_is() -> None:
             "strength_by_word": by_word,
             "measured": {"at": None, "exact": False},
             "status": status,
+            "unreachable_by": None,
             "status_last": False,
             "behind": {},
         }
@@ -289,6 +290,7 @@ def test_a_folded_word_is_a_last_word_only_when_every_one_saying_it_is() -> None
             "strength_by_word": False,
             "measured": {"at": None, "exact": False},
             "status": status,
+            "unreachable_by": None,
             "status_last": last,
             "behind": {},
         }
@@ -1457,9 +1459,10 @@ def test_a_device_passes_on_over_the_same_networks_in_every_scope() -> None:
 _ZWAVE = {"protocol": "zwave", "source": "zwave_js", "entry_id": "zwave-entry"}
 
 # Of the big home: a line for every device but six, and its answer of the
-# whole home in bytes, measured at 134 KB.
+# whole home in bytes, measured at 152 KB: who says a line's word, and
+# whether it is a bridge's word or its last, on every line.
 _BIG_HOME_LINES = 203
-_BIG_HOME_MOST_BYTES = 150_000
+_BIG_HOME_MOST_BYTES = 170_000
 
 
 def _lines_of(found: dict[str, Any], device: str) -> list[dict[str, Any]]:
@@ -1616,6 +1619,41 @@ def test_a_try_that_did_not_arrive_is_a_line_that_does_not_reach() -> None:
     assert line["measured"] == TWO_HOURS_AGO
 
 
+def test_a_folded_not_reached_says_whose_only_when_all_say_it_alike() -> None:
+    """Test a folded line says who does not reach only when all say it so."""
+
+    def line(status: str | None, by: str | None, *, last: bool = False) -> dict:
+        return {
+            "strength": "none" if status == "unreachable" else None,
+            "strength_by_word": False,
+            "measured": {"at": None, "exact": False},
+            "status": status,
+            "unreachable_by": by,
+            "status_last": last,
+            "behind": {},
+        }
+
+    bridge = line("unreachable", "bridge", last=True)
+    tried = line("unreachable", "tried")
+    reached = line("reached", None)
+
+    # Alike: the bridge's word, its last too.
+    folded = _merged_hub_line(bridge, line("unreachable", "bridge", last=True))
+    assert (folded["unreachable_by"], folded["status_last"]) == ("bridge", True)
+    assert _merged_hub_line(tried, reached)["unreachable_by"] == "tried"
+    assert _merged_hub_line(reached, bridge)["unreachable_by"] == "bridge"
+
+    # Mixed: nobody can tell whose, and so no last word of the bridge.
+    for one, other in ((bridge, tried), (tried, bridge)):
+        mixed = _merged_hub_line(one, other)
+        assert mixed["status"] == "unreachable"
+        assert mixed["unreachable_by"] is None
+        assert mixed["status_last"] is False
+
+    # Not unreachable: nobody to name.
+    assert _merged_hub_line(reached, line("issue", None))["unreachable_by"] is None
+
+
 @pytest.mark.parametrize(
     ("at", "last"), [(None, True), ("2026-12-05T10:00:00Z", False)]
 )
@@ -1632,8 +1670,13 @@ def test_a_hue_bulb_line_says_when_its_word_is_the_last(
     assert line["status_last"] is last
 
 
-def test_a_try_that_did_not_arrive_is_never_a_last_word() -> None:
-    """Test a failed try is said now, whatever its bridge last said of it."""
+@pytest.mark.parametrize("earlier", ["reached", "unreachable"])
+def test_a_try_that_did_not_arrive_is_never_a_last_word(earlier: str) -> None:
+    """Test a failed try is said now, and by the try, whatever its bridge said.
+
+    Also an earlier word of the bridge that it does not reach the device:
+    the try says so now, never the bridge.
+    """
     overview = _home(
         _device("stick", kind="hub", integration="zwave_js"),
         _device("radiator", integration="zwave_js", hub="stick"),
@@ -1643,7 +1686,7 @@ def test_a_try_that_did_not_arrive_is_never_a_last_word() -> None:
             _signal(
                 "radiator",
                 protocol="zwave",
-                status="reached",
+                status=earlier,
                 measured={"at": None, "exact": False},
             )
         ]
@@ -1665,6 +1708,7 @@ def test_a_try_that_did_not_arrive_is_never_a_last_word() -> None:
     (line,) = _lines_of(answer(reading), "radiator")
 
     assert line["status"] == "unreachable"
+    assert line["unreachable_by"] == "tried"
     assert line["status_last"] is False
 
 

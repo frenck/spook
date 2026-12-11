@@ -1373,25 +1373,28 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
     const unreachable = floorCase.answer!.lines.filter(
       (line) => line.status === "unreachable",
     );
+    // Who says so is the backend's word on the line, folded too.
     const said = new Map<string, string>();
     for (const line of unreachable) {
-      const device = floorCase.answer!.devices.find(
-        (each) => line.from.kind === "device" && each.id === line.from.id,
-      );
+      const folded = line.from.kind !== "device";
       said.set(
         line.key,
-        device === undefined
+        line.unreachable_by === null
           ? "folded_unsaid"
-          : device.says?.status === "unreachable"
-            ? "unreachable"
-            : "tried",
+          : line.unreachable_by === "bridge"
+            ? folded
+              ? "folded_unreachable"
+              : "unreachable"
+            : folded
+              ? "folded_tried"
+              : "tried",
       );
     }
     // All three on this floor: a Hue bulb its bridge says, a Z-Wave node
-    // tried, and devices below folded into one line, that cannot say: its
-    // hub is not credited with it.
+    // tried, and Z-Wave nodes below folded into one line, every one of
+    // them tried: a message did not arrive, never their hub's word.
     expect(new Set(said.values())).toEqual(
-      new Set(["unreachable", "tried", "folded_unsaid"]),
+      new Set(["unreachable", "tried", "folded_tried"]),
     );
 
     const fake = bigHome();
@@ -1412,11 +1415,11 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
       // A bridge's word is no strength. A try did not get there: no weak
       // signal to speak of. A folded line cannot say whose: a try, or a
       // reading at the floor beside a bridge's word, so it claims neither.
-      if (word === "unreachable") {
+      if (word.endsWith("unreachable")) {
         expect(facts, key).not.toMatch(/line\.strength\.(none|failed)[ >]/u);
       } else {
         expect(facts, key).toMatch(
-          word === "tried"
+          word.endsWith("tried")
             ? /line\.strength\.failed[ >]/u
             : /line\.strength\.unsure[ >]/u,
         );
@@ -1675,6 +1678,51 @@ describe("a line with no signal to speak of", () => {
     expect(bridge).toContain("xray.connections.line.folded_unreachable");
     expect(bridge).not.toContain("xray.connections.line.folded_unsaid");
 
+    // The bridge's word from before Home Assistant lost it: its last.
+    const cached = lineSentences(
+      {
+        ...line,
+        strength: "none",
+        status: "unreachable",
+        unreachableBy: "bridge",
+        statusLast: true,
+      },
+      { from: "upstairs", to: "Hue Bridge", folded: "floor" },
+      echo,
+    ).facts;
+    expect(cached).toContain("xray.connections.line.folded_unreachable");
+    expect(cached).toContain("xray.focus.route.reach_last");
+
+    // Every one not reached was a message tried: no word of the hub.
+    const tried = lineSentences(
+      {
+        ...line,
+        strength: "none",
+        status: "unreachable",
+        unreachableBy: "tried",
+      },
+      { from: "downstairs", to: "Z-Wave stick", folded: "floor" },
+      echo,
+    ).facts;
+    expect(tried).toContain("xray.connections.line.folded_tried");
+    expect(tried).not.toContain("xray.connections.line.folded_unreachable");
+    expect(tried).not.toContain("xray.connections.line.folded_unsaid");
+
+    // Nobody can tell whose: never then that it is the last the hub said.
+    const mixed = lineSentences(
+      {
+        ...line,
+        strength: "none",
+        status: "unreachable",
+        unreachableBy: undefined,
+        statusLast: true,
+      },
+      { from: "upstairs", to: "Hue Bridge", folded: "floor" },
+      echo,
+    ).facts;
+    expect(mixed).toContain("xray.connections.line.folded_unsaid");
+    expect(mixed).not.toContain("xray.focus.route.reach_last");
+
     // One device upstairs folds into a line too: what a folded line says
     // never counts its devices, nor claims a word for all of them.
     const said = strings().line;
@@ -1683,7 +1731,9 @@ describe("a line with no signal to speak of", () => {
       "folded_issue",
       "folded_one_way",
       "folded_unreachable",
+      "folded_tried",
       "folded_unsaid",
+      "hub_weak_folded",
     ]) {
       expect(said[key], key).toBeTypeOf("string");
       expect(said[key], key).not.toMatch(/\b(several|each|all|every|these)\b/i);

@@ -109,6 +109,7 @@ def _line_row(line: dict[str, Any]) -> dict[str, Any]:
         "behind": line["behind"],
         "known_from": line["known_from"],
         "status": line["status"],
+        "unreachable_by": line["unreachable_by"],
         "status_last": line["status_last"],
         "backbone": line["backbone"],
     }

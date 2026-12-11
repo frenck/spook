@@ -392,6 +392,41 @@ describe("the lines the picture draws", () => {
     expect(read(false)).toBe(false);
   });
 
+  it("says who does not reach a device as the line says, not as its bridge last did", () => {
+    // A message tried and failed, after its bridge said it does not reach
+    // it: the try says so now. Never credited to the bridge.
+    const { answer, home, overview } = readBack("42169b8f2ace");
+    const hubLine = answer.lines.find(
+      (line) =>
+        line.from.kind === "device" && line.known_from === "through_hub",
+    )!;
+    const id = (hubLine.from as { id: string }).id;
+    const read = (by: "bridge" | "tried") =>
+      connectionsFromAnswer(
+        {
+          ...answer,
+          lines: answer.lines.map((line) =>
+            line === hubLine
+              ? { ...line, status: "unreachable", unreachable_by: by }
+              : line,
+          ),
+          devices: answer.devices.map((device) =>
+            device.id === id
+              ? {
+                  ...device,
+                  says: { status: "unreachable", by: "Hue Bridge", last: true },
+                }
+              : device,
+          ),
+        },
+        home,
+        overview,
+      ).lines.find((line) => line.key === hubLine.key)!.unreachableBy;
+
+    expect(read("tried")).toBe("tried");
+    expect(read("bridge")).toBe("bridge");
+  });
+
   it("counts what is on a device by the backbone only", () => {
     const { answer } = readBack("c2ce934a8df3");
     const leaf = answer.lines.find((line) => !line.backbone)!;

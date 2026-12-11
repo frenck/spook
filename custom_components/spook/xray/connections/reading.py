@@ -314,6 +314,7 @@ def merged_line(
             else link["known_from"]
         ),
         "status": None,
+        "unreachable_by": None,
         "status_last": False,
         "backbone": (known is not None and known["backbone"]) or backbone,
     }
@@ -1167,6 +1168,15 @@ def _hub_lines(
             "behind": [device_id],
             "known_from": KNOWN_THROUGH_HUB,
             "status": status,
+            # Who says it is not reached: a message tried that did not get
+            # there, or the bridge's own word on the device.
+            "unreachable_by": (
+                "tried"
+                if device["tried"]
+                else "bridge"
+                if status == STATUS_UNREACHABLE
+                else None
+            ),
             # The bridge's last word, from before Home Assistant lost it:
             # never a message tried on the device's own radio.
             "status_last": (

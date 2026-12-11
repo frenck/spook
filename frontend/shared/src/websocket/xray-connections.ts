@@ -106,6 +106,13 @@ export interface XrayConnectionsLine {
    */
   status: XraySignalStatus | null;
   /**
+   * Who says it does not reach its device, when its status says so: the
+   * bridge's own word, or a message that was tried and did not arrive.
+   * Null otherwise, and on a line folded of devices that say it in
+   * different ways.
+   */
+  unreachable_by: "bridge" | "tried" | null;
+  /**
    * Its status is a bridge's last word, from before Home Assistant lost
    * it: never a message that failed on the device's own radio. Folded, only
    * when every device that says the status does so by its last word.

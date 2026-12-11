@@ -152,8 +152,9 @@ export interface HomeLine {
 
 /**
  * Who says a line to a hub does not reach its device: its bridge, or a
- * message that was tried and did not arrive. Undefined when the line is
- * not unreachable, or its device is not known here to tell which.
+ * message that was tried and did not arrive, as the backend says it.
+ * Undefined when the line is not unreachable, or folded devices say it
+ * in different ways.
  */
 export type UnreachableBy = "bridge" | "tried" | undefined;
 

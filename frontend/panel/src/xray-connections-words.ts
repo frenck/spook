@@ -300,9 +300,11 @@ export const lineSentences = (
   // Folded into a floor elsewhere, several devices make one line, each with
   // what its hub says of it: never said of a floor as if it were one. A
   // line not reached that cannot say whose is such a line too.
-  const folded =
-    names.folded !== undefined ||
-    (line.status === "unreachable" && line.unreachableBy === undefined);
+  // Not reached, and nobody can say whose word it is: several devices
+  // folded into the line say it differently.
+  const unsaid =
+    line.status === "unreachable" && line.unreachableBy === undefined;
+  const folded = names.folded !== undefined || unsaid;
   // Heard one way only is a bridge's word, a Hue Bridge's, never a reading:
   // it counts as weak for it, and says nothing of how strong. Its own
   // sentence says what it is. Who rates it says so, not the status: folded,
@@ -358,15 +360,18 @@ export const lineSentences = (
   const said = { hub, device: names.from };
   if (line.status !== undefined && folded) {
     // Only a hub says it reaches a device, has trouble, or hears it one
-    // way. Not reached is a hub's word or a message that was tried, and
-    // folded, the devices it is about are not known here to tell which:
-    // then the hub is not credited with it. The worst word of its devices
-    // wins the fold, so a word other than reached is about at least one
-    // of them, never all, and reached is that no one has a worse one.
+    // way. Not reached is a hub's word or a message that was tried: folded,
+    // the backend says which when every device not reached says it the
+    // same way, and nobody is credited when they differ. The worst word of
+    // its devices wins the fold, so a word other than reached is about at
+    // least one of them, never all, and reached is that no one has a
+    // worse one.
     facts.push(
-      line.status === "unreachable" && line.unreachableBy !== "bridge"
+      unsaid
         ? t("xray.connections.line.folded_unsaid")
-        : t(`xray.connections.line.folded_${line.status}`, { hub }),
+        : line.status === "unreachable" && line.unreachableBy === "tried"
+          ? t("xray.connections.line.folded_tried")
+          : t(`xray.connections.line.folded_${line.status}`, { hub }),
     );
     // Where each device's own word shows, when that is known.
     if (names.folded !== undefined) {
@@ -385,8 +390,9 @@ export const lineSentences = (
   } else if (line.status !== undefined) {
     facts.push(t(`xray.connections.line.${line.status}`, said));
   }
-  // Not of now: the last word heard, and since when nobody knows.
-  if (line.statusLast) {
+  // Not of now: the last word heard, and since when nobody knows. Never
+  // after saying nobody here can tell who says it.
+  if (line.statusLast && !unsaid) {
     facts.push(t("xray.focus.route.reach_last", { by: hub }));
   }
   return {
