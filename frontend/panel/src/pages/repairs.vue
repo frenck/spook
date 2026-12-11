@@ -11,11 +11,11 @@ import { fetchHappinessThings } from "@spook/shared/websocket/happiness-list-thi
 import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import EmptyState from "../components/EmptyState.vue";
 import FindingGroup from "../components/FindingGroup.vue";
 import IssueRow from "../components/IssueRow.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
 import PanelCard from "../components/PanelCard.vue";
-import SpookGhost from "../components/SpookGhost.vue";
 import XrayRepairPaths from "../components/xray/XrayRepairPaths.vue";
 import { useAskedWithHappiness } from "../composables/asked-with-happiness";
 import { SETTLE_FOR } from "../composables/exclusions";
@@ -383,20 +383,12 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
           {{ t("repairs.welcome") }}
         </p>
 
-        <div v-if="open.length === 0" class="px-5 py-9 text-center" data-empty>
-          <SpookGhost
-            mood="happy"
-            :size="56"
-            :light="!hass.themes.darkMode"
-            class="mb-3"
-          />
-          <div class="mb-1 text-sm font-semibold text-highlighted">
-            {{ t("repairs.empty.title") }}
-          </div>
-          <div class="text-[13px] text-muted">
-            {{ t("repairs.empty.text") }}
-          </div>
-        </div>
+        <EmptyState
+          v-if="open.length === 0"
+          mood="asleep"
+          :title="t('repairs.empty.title')"
+          :text="t('repairs.empty.text')"
+        />
         <XrayRepairPaths v-if="open.length > 0" v-slot="{ pathFor }">
           <template v-if="view === 'thing'">
             <FindingGroup
