@@ -335,8 +335,9 @@ async def test_a_name_given_in_the_sidebar_does_not_bring_the_item_back(
 ) -> None:
     """Test a renamed item goes when switched off, and keeps its name for after.
 
-    Home Assistant lays a name given with its sidebar editing over what the
-    panel was registered with, so a panel without a title gets one back.
+    Home Assistant lays a name stored for it, asked for with Spook's Sidebar
+    page, over what the panel was registered with, so a panel without a
+    title gets one back.
     """
     _build(static_path)
     await _set_up(hass, set_up_spook)
@@ -938,5 +939,111 @@ async def test_nothing_is_stored_when_there_is_no_show_to_drop(
     await _set_up(hass, set_up_spook)
     await _set_xray_in_sidebar(hass, shown=True)
     await _set_xray_in_sidebar(hass, shown=False)
+    await _set_panel_in_sidebar(hass, shown=False)
+    await _set_panel_in_sidebar(hass, shown=True)
 
     assert not saves
+
+
+# The same for Spook's own panel: a stored show would put it back in the
+# sidebar while "Show Spook in the sidebar" is off.
+
+
+async def _store_spook_changes(
+    hass_ws_client: WebSocketGenerator, hass: HomeAssistant, **changes: Any
+) -> None:
+    """Change /spook with the command Spook's Sidebar page sends."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "frontend/update_panel", "url_path": panel.PANEL_URL_PATH, **changes}
+    )
+    assert (await client.receive_json())["success"]
+
+
+async def _spook_for_the_frontend(
+    hass_ws_client: WebSocketGenerator, hass: HomeAssistant
+) -> dict[str, Any]:
+    """Return /spook the way the frontend gets it, with the stored changes."""
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "get_panels"})
+    return (await client.receive_json())["result"][panel.PANEL_URL_PATH]
+
+
+def _stored_spook_changes(hass: HomeAssistant) -> dict[str, Any]:
+    """Return what is stored for /spook, as Home Assistant keeps it."""
+    return dict(hass.data[frontend.DATA_PANELS_CONFIG].get(panel.PANEL_URL_PATH, {}))
+
+
+async def test_a_stored_show_does_not_bring_spook_back_when_switched_off(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a stored `show_in_sidebar: true` goes when Spook's item goes."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    await _store_spook_changes(hass_ws_client, hass, show_in_sidebar=True)
+
+    await _set_panel_in_sidebar(hass, shown=False)
+
+    assert (await _spook_for_the_frontend(hass_ws_client, hass))[
+        "show_in_sidebar"
+    ] is False
+    assert "show_in_sidebar" not in _stored_spook_changes(hass)
+
+    await _set_panel_in_sidebar(hass, shown=True)
+    assert (await _spook_for_the_frontend(hass_ws_client, hass))[
+        "show_in_sidebar"
+    ] is True
+
+
+async def test_a_stored_show_for_spook_from_before_is_dropped_at_startup(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a home that comes in with it stored, and Spook's item off."""
+    _build(static_path)
+    await async_setup_settings(hass)
+    async_get_settings(hass).async_set_switches({PANEL_IN_SIDEBAR: False})
+    hass.data[frontend.DATA_PANELS_CONFIG][panel.PANEL_URL_PATH] = {
+        "show_in_sidebar": True
+    }
+
+    await _set_up(hass, set_up_spook)
+
+    assert (await _spook_for_the_frontend(hass_ws_client, hass))[
+        "show_in_sidebar"
+    ] is False
+    assert panel.PANEL_URL_PATH not in hass.data[frontend.DATA_PANELS_CONFIG]
+
+
+async def test_a_stored_name_icon_and_hide_for_spook_stay(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test only a stored show goes for Spook's panel: the rest is theirs."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    await _store_spook_changes(
+        hass_ws_client, hass, title="Boo", icon="mdi:ghost", show_in_sidebar=False
+    )
+
+    await _set_panel_in_sidebar(hass, shown=False)
+    await _set_panel_in_sidebar(hass, shown=True)
+
+    assert _stored_spook_changes(hass) == {
+        "title": "Boo",
+        "icon": "mdi:ghost",
+        "show_in_sidebar": False,
+    }
+    shown = await _spook_for_the_frontend(hass_ws_client, hass)
+    assert (shown["title"], shown["icon"], shown["show_in_sidebar"]) == (
+        "Boo",
+        "mdi:ghost",
+        False,
+    )

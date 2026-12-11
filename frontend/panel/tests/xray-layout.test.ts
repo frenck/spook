@@ -21,10 +21,12 @@ import {
   saidKey,
   shapeOf,
   squaresSaid,
+  nameHeight,
   tileHeight,
   type Layout,
   type SayOf,
 } from "../src/xray";
+import { textLines } from "../src/text-lines";
 import { xrayOverview } from "./home-assistant";
 
 const device = (
@@ -545,6 +547,44 @@ describe("where everything goes", () => {
 });
 
 const SPRINKLER = "Sprinkler is not reachable.";
+
+describe("the name of a tile", () => {
+  const named = (name: string) => {
+    const [bedroom] = readHome(home({ up: { bedroom: 3 } })).floors[0]!.areas;
+    return { ...bedroom!, name };
+  };
+
+  it("takes the lines a long name wraps over, at a phone's width", () => {
+    const short = tileHeight(named("Hall"), 160, undefined);
+    const long = tileHeight(
+      named("Bedroom of the twins under the roof"),
+      160,
+      undefined,
+    );
+
+    expect(long - short).toBeGreaterThanOrEqual(20);
+    expect((long - short) % 20).toBe(0);
+  });
+
+  it("counts the gap on both sides of the name when a count sits beside it", () => {
+    // The icon, the name and the count: three in a row, two gaps of 7 px.
+    // The name has the tile less its padding and border, the icon, both
+    // gaps, and the count with its own padding: a 2 is 4 + 8 wide.
+    const area = named("Office and guest room under the roof");
+    for (let width = 120; width <= 400; width++) {
+      const room = width - (2 * 12 + 2) - 18 - 2 * 7 - (4 + 8);
+      expect(nameHeight(area, width, 4 + 8)).toBeGreaterThanOrEqual(
+        20 * textLines(area.name, 13.5, room),
+      );
+    }
+  });
+
+  it("keeps a name that fits on its one line", () => {
+    expect(tileHeight(named("Hall"), 160, undefined)).toBe(
+      tileHeight(named("Bedroom"), 160, undefined),
+    );
+  });
+});
 
 describe("what a tile says, as drawn", () => {
   // Bedroom upstairs, the kitchen and the hall under it.

@@ -9,6 +9,7 @@
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { issueTitle } from "@spook/shared/repairs";
+import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type {
   XrayProblemDevice,
   XrayProblemRepair,
@@ -289,6 +290,31 @@ export const readLook = (
       ];
     }),
   );
+
+/**
+ * Whether a repair counted on this floor counts on another floor too: by a
+ * floor it names, or by the floor of one of its rooms. Then the floors do
+ * not add up to the home, and only then is that worth saying here.
+ */
+export const sharesAFloor = (
+  problems: XrayProblems,
+  overview: XrayOverview,
+  floorId: string,
+): boolean => {
+  const floorOfRoom = new Map(
+    overview.areas.map((area) => [area.id, area.floor]),
+  );
+  return Object.values(problems.repairs).some((repair) => {
+    const floors = new Set(repair.floors);
+    for (const area of repair.areas) {
+      const floor = area === null ? null : floorOfRoom.get(area);
+      if (floor) {
+        floors.add(floor);
+      }
+    }
+    return floors.has(floorId) && floors.size > 1;
+  });
+};
 
 /** The repairs that sit on a floor, in none of its rooms, by floor ID. */
 export const floorRepairs = (problems: XrayProblems): Map<string, string[]> => {

@@ -11,7 +11,10 @@ import { watchEffect, type ShallowRef } from "vue";
 
 export const followTheme = (hass: ShallowRef<HomeAssistant>): (() => void) =>
   watchEffect(() => {
-    const dark = hass.value.themes.darkMode;
+    // Right after loading, Home Assistant can hand over its themes before
+    // it worked out dark or light. Light until it says dark: `toggle` with
+    // an undefined force flips the class on every update instead.
+    const dark = hass.value.themes?.darkMode === true;
     const root = document.documentElement;
     root.classList.toggle("dark", dark);
     root.style.colorScheme = dark ? "dark" : "light";

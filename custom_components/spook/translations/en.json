@@ -9986,7 +9986,8 @@
           "all": "All: {count}",
           "unreachable": "Not reachable: {count}",
           "low": "Running low: {count}",
-          "repairs": "Repairs: {count}"
+          "repairs": "Repairs: {count}",
+          "fell_back": "Nothing of this kind here, so I show all."
         },
         "more_below": "More below: {count}",
         "more_right": "More to the right: {count}",

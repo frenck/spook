@@ -19,6 +19,7 @@ import type {
   XrayDevice,
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
+import { textLines } from "./text-lines";
 
 /** How a square is drawn. Never by colour alone: each has its own shape. */
 export type Mark = "device" | "hub" | "unreachable" | "low" | "off";
@@ -77,7 +78,8 @@ export interface Home {
   /** The things in no room yet. */
   noRoom: DrawnDevice[];
   counts: {
-    floors: number;
+    /** Null on a floor: its own page counting one floor says nothing. */
+    floors: number | null;
     areas: number;
     /** Physical things: twins count once. */
     devices: number;
@@ -332,7 +334,7 @@ export const readHome = (overview: XrayOverview): Home => {
  *
  * It counts what is on the floor. A twin counts on the floor of its
  * leader, where its square is drawn. Entities are not counted: the
- * overview does not say them per room.
+ * overview does not say them per room. Nor are floors: one, always.
  */
 export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
   const floor = home.floors.find((each) => each.id === floorId);
@@ -350,7 +352,7 @@ export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
     loose: [],
     noRoom: [],
     counts: {
-      floors: 1,
+      floors: null,
       areas: floor.areas.length,
       devices: floor.devices,
       entities: null,
@@ -544,6 +546,35 @@ const TILE_INSET = 2 * 12 + 2 * 1;
 /** The same for No room yet, with its thicker dashed border. */
 export const CORNER_INSET = 2 * 12 + 2 * 1.5;
 
+/** One line of the name of a tile: its `leading-5`. */
+const NAME_LINE = 20;
+/** The icon before the name, and the `gap-1.75` between what sits in a row. */
+const NAME_ICON = 18;
+const NAME_GAP = 7;
+
+/**
+ * How tall the name of a tile is drawn at this width. A long one wraps
+ * over more lines, never cut with an ellipsis: at a phone's width there is
+ * no wider tile to give it. Beside it are the icon, and what the lens puts
+ * right of the name, `right` pixels wide.
+ */
+export const nameHeight = (
+  area: DrawnArea,
+  width: number,
+  right: number,
+): number => {
+  // A gap after the icon, and one more before what sits right of the name.
+  const gaps = right > 0 ? 2 * NAME_GAP : NAME_GAP;
+  return (
+    NAME_LINE *
+    textLines(area.name, 13.5, width - TILE_INSET - NAME_ICON - gaps - right)
+  );
+};
+
+/** The device count right of a name: its `ps-1` and its digits. */
+export const countWidth = (count: number): number =>
+  4 + 8 * String(count).length;
+
 /**
  * How many squares fit next to each other in a box this wide. The last
  * square needs no gap after it.
@@ -566,7 +597,14 @@ export const tileHeight = (
     Math.ceil(Math.max(area.devices.length, 1) / columnsIn(width)),
   );
   // Padding, the name, the squares, padding, and the border.
-  let height = 11 + 20 + 10 + rows * PITCH - 5 + 10 + 2;
+  let height =
+    11 +
+    nameHeight(area, width, countWidth(area.devices.length)) +
+    10 +
+    rows * PITCH -
+    5 +
+    10 +
+    2;
   if (say) {
     // Until it is drawn, a guess from its length. Characters are not equally
     // wide in every language, so the measured height wins.

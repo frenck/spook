@@ -796,6 +796,65 @@ describe("a page opened from a repair", () => {
     });
   });
 
+  it.each(["list", "picture"])(
+    "says once, in the %s, that a filter from a link has nothing of its kind here",
+    async (view) => {
+      const { hass } = home(PHONE_DOWN);
+      const { wrapper } = await mountPanel(
+        hass,
+        `/xray?lens=problems&view=${view}&filter=repairs`,
+      );
+      await flushPromises();
+
+      const note = () => wrapper.find("[data-xray-look-filter-fell-back]");
+      expect(note().attributes("role")).toBe("status");
+      expect(note().text()).toContain("xray.look.filter.fell_back");
+
+      // A chip pressed puts it away, and it stays away.
+      await wrapper.find("[data-xray-look-filter-chip=low]").trigger("click");
+      await flushPromises();
+      expect(note().exists()).toBe(false);
+      await wrapper.find("[data-xray-look-filter-chip=all]").trigger("click");
+      await flushPromises();
+      expect(note().exists()).toBe(false);
+    },
+  );
+
+  it("puts the line away when the address moves on to a kind that is here", async () => {
+    const { hass } = home(PHONE_DOWN);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture&filter=repairs",
+    );
+    await flushPromises();
+    const note = () => wrapper.find("[data-xray-look-filter-fell-back]");
+    expect(note().exists()).toBe(true);
+
+    // Back, forward or another link: the chip follows the address, and the
+    // line that says I show all must not stay behind.
+    await router.push("/xray?lens=problems&view=picture&filter=low");
+    await flushPromises();
+    expect(
+      wrapper
+        .find("[data-xray-look-filter-chip=low]")
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(note().exists()).toBe(false);
+  });
+
+  it("says nothing of a filter from a link that has its kind here", async () => {
+    const { hass } = home(PHONE_DOWN);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture&filter=low",
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-look-filter-fell-back]").exists()).toBe(
+      false,
+    );
+  });
+
   it("shows All once the last of its kind goes, and keeps the focus on the chips", async () => {
     const fake = home(WANTS_A_LOOK);
     const { wrapper, router } = await mountPanel(
@@ -831,7 +890,37 @@ describe("a page opened from a repair", () => {
       view: "picture",
     });
     expect(document.activeElement).toBe(chip("all").element);
+    // It went while you watched: nothing to say.
+    expect(wrapper.find("[data-xray-look-filter-fell-back]").exists()).toBe(
+      false,
+    );
   });
+
+  it.each(["all", "unreachable"])(
+    "moves the focus to the Problems lens once the last problem of all goes, from the %s chip",
+    async (focusedChip) => {
+      const fake = home(WANTS_A_LOOK);
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray?lens=problems&view=picture&filter=${focusedChip}`,
+      );
+      await flushPromises();
+      (
+        wrapper.find(`[data-xray-look-filter-chip=${focusedChip}]`)
+          .element as HTMLElement
+      ).focus();
+
+      // Everything is fine again: the chips go, the lens bar stays.
+      fake.state.xrayProblems = NOTHING;
+      fake.tickXray({ changed: ["problems"], areas: [] });
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-look-filter]").exists()).toBe(false);
+      const lens = wrapper.find('[data-xray-lens="problems"]');
+      expect(lens.attributes("aria-current")).toBe("page");
+      expect(document.activeElement).toBe(lens.element);
+    },
+  );
 
   it("says what is gone by its kind, and only shows: no fix, no ignore", async () => {
     const { hass } = home(WITH_GONE);
