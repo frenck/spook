@@ -433,25 +433,35 @@ class SpookTimerAdjustFeature extends LitElement {
     :host {
       display: block;
     }
+    /* The end time gives way to the buttons. When it does not fit next to
+       them at their narrowest, it wraps to a second line, which the fixed
+       height and the overflow cut off: no time at all beats buttons too
+       narrow to read, or a time cut in half. The padding, taken back by
+       the margin, leaves room for the focus ring. */
     .row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      align-content: flex-start;
       gap: var(--feature-button-spacing, 12px);
       height: var(--feature-height, 42px);
+      padding: 2px;
+      margin: -2px;
+      overflow: hidden;
       container-type: inline-size;
     }
     .buttons {
       flex: 1 1 0;
-      min-width: 0;
+      min-width: min-content;
       display: flex;
       gap: var(--feature-button-spacing, 12px);
       height: 100%;
     }
-    /* Secondary, like the line under the name on the tile. It gives way to
-       the buttons: on a narrow tile only the time is left. */
+    /* Secondary, like the line under the name on the tile. On a narrow
+       tile only the time is left. */
     .ends-at {
-      flex: 0 1 auto;
-      min-width: 0;
+      flex: 0 0 auto;
+      white-space: nowrap;
       color: var(--secondary-text-color);
       font-family: var(--ha-font-family-body);
       font-size: var(--ha-font-size-s, 12px);
@@ -467,9 +477,11 @@ class SpookTimerAdjustFeature extends LitElement {
     }
     /* Drawn like Home Assistant's own control buttons, from the same
        variables a card hands its features. */
+    /* Narrow enough for three on a phone, wide enough for "+5m". A button
+       is a size container, so its text does not count towards its width. */
     button {
       flex: 1 1 0;
-      min-width: 0;
+      min-width: 36px;
       position: relative;
       z-index: 0;
       display: flex;
