@@ -38,6 +38,7 @@ import {
   cameFromFirst,
   filterLook,
   floorRepairs,
+  lookCornerFoot,
   lookIcon,
   lookTileHeight,
   onlyOtherProblems,
@@ -169,8 +170,12 @@ const sizes = computed<Sizes>(() => ({
         lookTileHeight(area, width, rooms.get(area.id), t),
       ),
     ),
+  // The same for No room yet: its foot as tall as the longest it says.
   corner: (count: number) =>
-    cornerHeight(count) + (everything.value.get(null)?.items.length ? 20 : 0),
+    cornerHeight(count) +
+    Math.max(
+      ...filtered.value.map((rooms) => lookCornerFoot(rooms.get(null), t)),
+    ),
 }));
 
 // As wide as the pane, so it reads down, never across. Until the pane is

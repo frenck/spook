@@ -16,7 +16,13 @@ import type {
 } from "@spook/shared/websocket/xray-problems";
 import type { Translate } from "./composables/strings";
 import { GHOST_ICON, type Icon } from "./spook-icons";
-import { columnsIn, PITCH, type DrawnArea } from "./xray";
+import {
+  columnsIn,
+  COLUMN_WIDTH,
+  CORNER_INSET,
+  PITCH,
+  type DrawnArea,
+} from "./xray";
 import { textLines } from "./text-lines";
 import { sinceLine } from "./xray-focus-words";
 
@@ -268,6 +274,26 @@ export const floorRepairs = (problems: XrayProblems): Map<string, string[]> => {
     }
   }
   return floors;
+};
+
+/**
+ * How much No room yet grows for its foot: what wants a look there, or its
+ * other problems under a filter. Its column is narrow, so a long
+ * translation wraps over more lines. Nothing to say, nothing to grow.
+ */
+export const lookCornerFoot = (
+  room: LookRoom | undefined,
+  t: Translate,
+): number => {
+  let words: string;
+  if (room && room.items.length > 0) {
+    words = t("xray.look.corner", { count: room.items.length });
+  } else if (onlyOtherProblems(room)) {
+    words = t("xray.look.tile.other", { count: room.hidden });
+  } else {
+    return 0;
+  }
+  return 20 + (textLines(words, 12, COLUMN_WIDTH - CORNER_INSET) - 1) * 15;
 };
 
 // ---------------------------------------------------------------------------

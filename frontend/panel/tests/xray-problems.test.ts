@@ -34,6 +34,7 @@ import {
 } from "../src/xray-look-layout";
 import {
   filterLook,
+  lookCornerFoot,
   lookTileHeight,
   onlyOtherProblems,
   readLook,
@@ -300,6 +301,20 @@ describe("how tall a tile is", () => {
     expect(lookTileHeight(area("Hall"), 160, other, long)).toBeGreaterThan(
       lookTileHeight(area("Hall"), 160, room(0), long),
     );
+  });
+
+  it("gives No room yet room for its foot, wrapped in its narrow column", () => {
+    const long = (key: string) => `${key} ${"word ".repeat(12)}`;
+    const other: LookRoom = { ...room(0), hidden: 2 };
+    // Nothing to say: no foot.
+    expect(lookCornerFoot(room(0), t)).toBe(0);
+    expect(lookCornerFoot(undefined, t)).toBe(0);
+    // One line in a short language, as before.
+    expect(lookCornerFoot(room(1), () => "Wants a look: 1")).toBe(20);
+    expect(lookCornerFoot(other, () => "Other problems: 2")).toBe(20);
+    // A long translation wraps, and the foot grows along.
+    expect(lookCornerFoot(room(1), long)).toBeGreaterThan(20);
+    expect(lookCornerFoot(other, long)).toBeGreaterThan(20);
   });
 
   it("grows when a long name wraps, never cuts it", () => {
