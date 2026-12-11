@@ -42,7 +42,7 @@ Home Assistant does not see most of this. Spook does.
 
 ## All of Spook, in one place
 
-Spook's panel shows how happy the ghost is and why, everything Spook found, an X-ray of how your home hangs together, and Spook's tools. Its settings hold the checks to switch on and off, what to leave alone, and what AI agents may do.
+Spook's panel shows how happy the ghost is and why, everything Spook found with the checks to switch on and off, an X-ray of how your home hangs together, and Spook's tools. Its settings hold what to leave alone and what AI agents may do.
 
 ![Spook's panel: the ghost, 88 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
 
