@@ -103,12 +103,25 @@ watch(filter, (chosen) => {
 // a link to a kind this page has none of, and live, when the last one of
 // the kind goes. Focus on its chip moves to All. When the last problem of
 // all goes, the chips go with it: see below.
+//
+// One from the address says so, once: the link asked for something this
+// page does not show. One that runs out while you watch does not: you saw
+// it go. A chip pressed puts it away.
+const fellBack = ref(false);
+let toldFellBack = false;
 watch(
   () => [filter.value, filterCount(props.problems.counts, filter.value)],
-  ([chosen, count]) => {
+  ([chosen, count], before) => {
     if (chosen === "all" || count !== 0) {
       return;
     }
+
+    const fromTheAddress = before === undefined || before[0] !== chosen;
+    if (fromTheAddress && !toldFellBack) {
+      fellBack.value = true;
+      toldFellBack = true;
+    }
+
     const focused = document.activeElement;
     const chip =
       focused instanceof HTMLElement &&
@@ -313,8 +326,17 @@ watch(nothing, (now) => {
           v-model="filter"
           :problems="problems"
           class="xray-float"
+          @click="fellBack = false"
         />
       </div>
+      <p
+        v-if="fellBack && !nothing"
+        role="status"
+        class="text-sm text-muted"
+        data-xray-look-filter-fell-back
+      >
+        {{ t("xray.look.filter.fell_back") }}
+      </p>
       <p
         v-if="floor && !nothing"
         class="text-sm text-muted"
@@ -390,7 +412,18 @@ watch(nothing, (now) => {
               class="xray-float pointer-events-auto max-w-full"
               @pointerdown.stop
               @wheel.stop
+              @click="fellBack = false"
             />
+            <p
+              v-if="fellBack && !nothing"
+              role="status"
+              class="xray-float pointer-events-auto max-w-full px-3.5 py-1.5 text-sm"
+              data-xray-look-filter-fell-back
+              @pointerdown.stop
+              @wheel.stop
+            >
+              {{ t("xray.look.filter.fell_back") }}
+            </p>
           </div>
         </template>
 
