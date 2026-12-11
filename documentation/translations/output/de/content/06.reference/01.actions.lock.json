@@ -1611,13 +1611,13 @@
     },
     {
       "id": "input-select-select-random-option",
-      "hash": "82ce82d4ef3e7639",
-      "source": "bd1e214df14037b0",
+      "hash": "d05ae7a1edf2f583",
+      "source": "0cf9223cd3d2b253",
       "glossary": {
         "action": "Aktion",
         "entity": "Entität"
       },
-      "model": "manual",
+      "model": "human",
       "date": "2026-12-11"
     },
     {
