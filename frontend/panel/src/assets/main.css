@@ -112,8 +112,8 @@ h3 {
 .hero {
   --ui-text-highlighted: var(--color-ink-950);
   --ui-text-muted: var(--color-spook-950);
-  --hero-ring: var(--color-spook-800);
-  --hero-ring-track: color-mix(
+  --score-ring: var(--color-spook-800);
+  --score-ring-track: color-mix(
     in oklab,
     var(--color-spook-950) 14%,
     transparent
@@ -145,8 +145,8 @@ h3 {
     var(--color-ink-300),
     var(--color-ink-400)
   );
-  --hero-ring: var(--color-spook-400);
-  --hero-ring-track: rgb(255 255 255 / 0.09);
+  --score-ring: var(--color-spook-400);
+  --score-ring-track: rgb(255 255 255 / 0.09);
 
   color: var(--color-ink-50);
   border: 1px solid var(--ui-border);
@@ -167,21 +167,26 @@ h3 {
   filter: drop-shadow(0 0 14px rgb(36 254 253 / 0.45));
 }
 
-/* The ring around the ghost, see components/ScoreRing.vue. */
+/*
+ * The rings of components/ScoreRing.vue: around the ghost, and around the
+ * score of each lens. A ring sets its colour, track and width with
+ * --score-ring, --score-ring-track and --score-ring-width.
+ */
 .score-ring-track,
 .score-ring-arc {
-  stroke-width: 5;
+  stroke-width: var(--score-ring-width, 5);
 }
 
 .score-ring-track {
-  stroke: var(--hero-ring-track, var(--ui-border));
+  stroke: var(--score-ring-track, var(--ui-border));
 }
 
 .score-ring-arc {
-  stroke: var(--hero-ring, var(--ui-primary));
+  stroke: var(--score-ring, var(--ui-primary));
 }
 
-.dark .score-ring-arc {
+/* Only the ghost's ring glows: the small ones would turn into a blur. */
+.dark .hero .score-ring-arc {
   filter: drop-shadow(0 0 3px rgb(36 254 253 / 0.5));
 }
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * The six lenses of Spook's happiness, each with its score. Selecting one
- * opens its checks in place, below the tiles: one lens at a time, so the
- * page never turns into a wall.
+ * The six lenses of Spook's happiness, each with its score in a ring, so 0
+ * and 100 do not look alike. Selecting one opens its checks in place, below
+ * the tiles: one lens at a time, so the page never turns into a wall.
  */
 import type { RepairsIssue } from "@spook/shared/repairs";
 import type {
@@ -21,7 +21,8 @@ import {
   type LensChecks,
 } from "../happiness";
 import HappinessCheckRow from "./HappinessCheckRow.vue";
-import PanelCard from "./PanelCard.vue";
+import QuietSection from "./QuietSection.vue";
+import ScoreRing from "./ScoreRing.vue";
 
 const props = defineProps<{
   happiness: SpookHappiness;
@@ -113,83 +114,81 @@ const detail = computed(() => {
 </script>
 
 <template>
-  <PanelCard :title="t('happiness.lenses.title')" icon="i-mdi-ghost-outline">
-    <div class="grid grid-cols-2 sm:grid-cols-3">
+  <QuietSection :title="t('happiness.lenses.title')">
+    <div class="grid gap-1 px-2 min-[480px]:grid-cols-2 sm:grid-cols-3 sm:px-3">
       <button
         v-for="tile in tiles"
         :key="tile.lens"
         type="button"
-        class="flex flex-col items-start gap-1 border-muted px-4 py-3.5 text-start transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5 max-sm:nth-[n+3]:border-t max-sm:even:border-s sm:nth-[n+4]:border-t sm:not-nth-[3n+1]:border-s"
+        class="flex min-h-14 items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
         :class="{ 'bg-elevated': opened === tile.lens }"
         :aria-expanded="opened === tile.lens"
         aria-controls="happiness-lens"
         :data-lens="tile.lens"
         @click="toggle(tile.lens)"
       >
-        <span class="flex w-full items-center gap-2 text-[13px] text-muted">
-          <UIcon :name="tile.icon" class="size-4 shrink-0 text-primary" />
-          <span class="truncate">{{ tile.name }}</span>
-          <UIcon
-            name="i-mdi-chevron-down"
-            class="ms-auto size-4 shrink-0 transition-transform"
-            :class="{ 'rotate-180': opened === tile.lens }"
-          />
-        </span>
-        <span
-          v-if="tile.score !== null"
-          class="font-display text-[26px] leading-none font-bold tracking-tight text-highlighted tabular-nums"
-          data-lens-score
-        >
-          {{ tile.score }}
-        </span>
-        <!-- A shape to the number, so 0 and 100 do not look alike. It only
-             takes Spook's colour when the lens has something to look at:
-             worth a look, not urgent, so never orange. -->
-        <UProgress
-          v-if="tile.score !== null"
-          :model-value="tile.score"
-          :max="100"
-          size="sm"
-          :color="tile.failing > 0 ? 'primary' : 'neutral'"
-          :ui="
+        <!-- The ring only takes Spook's colour when the lens has something
+             to look at: worth a look, not urgent, so never orange. -->
+        <ScoreRing
+          :score="tile.score"
+          :size="48"
+          class="[--score-ring-width:8]"
+          :class="
             tile.failing > 0
               ? undefined
-              : { indicator: 'bg-(--ui-text-dimmed)' }
+              : '[--score-ring:var(--ui-text-dimmed)]'
           "
-          class="my-1 w-full max-w-28"
-          aria-hidden="true"
-          data-lens-bar
+          :data-lens-ring="tile.failing > 0 ? 'look' : 'calm'"
+        >
+          <span
+            v-if="tile.score !== null"
+            class="font-display text-[13px] font-bold text-highlighted tabular-nums"
+            data-lens-score
+          >
+            {{ tile.score }}
+          </span>
+          <template v-else>
+            <UIcon :name="tile.icon" class="size-4 text-dimmed" />
+            <span class="sr-only" data-lens-score>
+              {{ t("happiness_card.no_score") }}
+            </span>
+          </template>
+        </ScoreRing>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-semibold text-highlighted">
+            {{ tile.name }}
+          </span>
+          <span
+            class="block text-xs"
+            :class="
+              tile.failing > 0 ? 'font-medium text-primary' : 'text-muted'
+            "
+            data-lens-meta
+          >
+            {{
+              tile.failing > 0
+                ? t("happiness_card.to_look_at", { count: tile.failing })
+                : tile.counted > 0
+                  ? t("happiness.lenses.passing", {
+                      passed: tile.passed,
+                      counted: tile.counted,
+                    })
+                  : t(`happiness.lenses.not_counting.${tile.notCounting}`)
+            }}
+          </span>
+        </span>
+        <UIcon
+          name="i-mdi-chevron-down"
+          class="size-4 shrink-0 text-muted transition-transform"
+          :class="{ 'rotate-180': opened === tile.lens }"
         />
-        <span
-          v-else
-          class="font-display text-[15px] leading-[26px] font-semibold text-dimmed"
-          data-lens-score
-        >
-          {{ t("happiness_card.no_score") }}
-        </span>
-        <span
-          class="text-xs"
-          :class="tile.failing > 0 ? 'font-medium text-primary' : 'text-muted'"
-          data-lens-meta
-        >
-          {{
-            tile.failing > 0
-              ? t("happiness_card.to_look_at", { count: tile.failing })
-              : tile.counted > 0
-                ? t("happiness.lenses.passing", {
-                    passed: tile.passed,
-                    counted: tile.counted,
-                  })
-                : t(`happiness.lenses.not_counting.${tile.notCounting}`)
-          }}
-        </span>
       </button>
     </div>
 
     <div
       v-if="detail"
       id="happiness-lens"
-      class="border-t border-muted"
+      class="mt-2 overflow-hidden rounded-lg border border-default bg-default shadow-xs"
       data-lens-detail
     >
       <div
@@ -265,5 +264,5 @@ const detail = computed(() => {
         </ul>
       </template>
     </div>
-  </PanelCard>
+  </QuietSection>
 </template>

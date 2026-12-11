@@ -136,14 +136,17 @@ describe("the repairs", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the ghost when nothing is open", async () => {
+  it("shows the ghost asleep when nothing is open", async () => {
     const { hass } = homeAssistant();
 
     const { wrapper } = await mountPanel(hass, URGENT);
 
     expect(
       wrapper.find("[data-empty] svg.spook-ghost").attributes("data-mood"),
-    ).toBe("happy");
+    ).toBe("asleep");
+    expect(wrapper.find("[data-empty-title]").text()).toBe(
+      "<component.spook.config_panel.repairs.empty.title>",
+    );
   });
 
   it("stops following the issues when it goes", async () => {

@@ -6,10 +6,10 @@
  */
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import EmptyState from "../components/EmptyState.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
 import PanelCard from "../components/PanelCard.vue";
 import RuleRow from "../components/RuleRow.vue";
-import SpookGhost from "../components/SpookGhost.vue";
 import { useSpookRules } from "../composables/rules";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
@@ -200,24 +200,12 @@ const change = async (switches: Record<string, boolean>) => {
         />
       </div>
 
-      <div
+      <EmptyState
         v-if="groups.length === 0"
-        class="rounded-lg border border-default bg-default px-5 py-9 text-center shadow-xs"
-        data-empty
-      >
-        <SpookGhost
-          mood="shrug"
-          :size="56"
-          :light="!hass.themes.darkMode"
-          class="mb-3"
-        />
-        <div class="mb-1 text-sm font-semibold text-highlighted">
-          {{ t("rules_page.empty.title") }}
-        </div>
-        <div class="text-[13px] text-muted">
-          {{ t("rules_page.empty.text") }}
-        </div>
-      </div>
+        mood="shrug"
+        :title="t('rules_page.empty.title')"
+        :text="t('rules_page.empty.text')"
+      />
 
       <PanelCard
         v-for="group in groups"

@@ -13,7 +13,7 @@ import { computed } from "vue";
 import { useEntityStrings, useStrings } from "../composables/strings";
 import { noticedChecks, waitingChecks } from "../happiness";
 import HappinessCheckRow from "./HappinessCheckRow.vue";
-import PanelCard from "./PanelCard.vue";
+import QuietSection from "./QuietSection.vue";
 
 const props = defineProps<{
   happiness: SpookHappiness;
@@ -32,17 +32,17 @@ const lensName = (lens: string) =>
 </script>
 
 <template>
-  <PanelCard
+  <QuietSection
     v-if="noticed.length || waiting.length"
     :title="t('happiness.noticed.title')"
-    icon="i-mdi-eye-outline"
-    icon-class="text-dimmed"
     data-noticed
   >
-    <p class="border-b border-muted px-4 py-3 text-[13px] text-muted sm:px-5">
-      {{ t("happiness.noticed.text") }}
-    </p>
-    <ul class="divide-y divide-muted">
+    <template #aside>
+      <p class="text-[13px] text-muted">
+        {{ t("happiness.noticed.text") }}
+      </p>
+    </template>
+    <ul class="divide-y divide-default border-y border-default">
       <HappinessCheckRow
         v-for="item in waiting"
         :key="`waiting-${item.key}`"
@@ -64,5 +64,5 @@ const lensName = (lens: string) =>
         show-way
       />
     </ul>
-  </PanelCard>
+  </QuietSection>
 </template>

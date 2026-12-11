@@ -133,6 +133,10 @@ describe("the overview", () => {
     expect(wrapper.find("[data-found]").text()).toBe(
       "<component.spook.config_panel.overview.found.nothing>",
     );
+    // Nothing to tidy: the ghost takes a nap.
+    expect(
+      wrapper.find("[data-found-asleep] svg").attributes("data-mood"),
+    ).toBe("asleep");
   });
 
   it("shows which Spook is running", async () => {
@@ -528,17 +532,22 @@ describe("the lenses on the overview", () => {
     );
   });
 
-  it("gives every score a bar, in Spook's colour only when it needs a look", async () => {
+  it("gives every score a ring, in Spook's colour only when it needs a look", async () => {
     const wrapper = await mounted();
 
-    const bar = (lens: string) =>
-      wrapper.find(`[data-lens="${lens}"] [data-lens-bar]`);
-    expect(bar("reliable").exists()).toBe(true);
+    const ring = (lens: string) =>
+      wrapper.find(`[data-lens="${lens}"] [data-lens-ring]`);
+    expect(ring("reliable").attributes("data-score")).toBe("64");
+    expect(ring("reliable").find("[data-score-arc]").exists()).toBe(true);
     // Worth a look takes Spook's colour: orange is for what is urgent.
-    expect(bar("reliable").html()).toContain("bg-primary");
-    expect(bar("reliable").html()).not.toContain("bg-warning");
-    expect(bar("recoverable").html()).not.toContain("bg-primary");
-    expect(bar("secure").exists()).toBe(false);
+    expect(ring("reliable").attributes("data-lens-ring")).toBe("look");
+    expect(ring("reliable").classes().join(" ")).not.toContain("warning");
+    expect(ring("recoverable").attributes("data-lens-ring")).toBe("calm");
+    expect(ring("recoverable").classes()).toContain(
+      "[--score-ring:var(--ui-text-dimmed)]",
+    );
+    // Without a score, only the track: no arc that pretends a zero.
+    expect(ring("secure").find("[data-score-arc]").exists()).toBe(false);
   });
 
   it("opens one lens in place, its failing checks biggest gain first", async () => {

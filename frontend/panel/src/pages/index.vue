@@ -10,7 +10,7 @@ import { computed, ref, watch } from "vue";
 import HappinessCheer from "../components/HappinessCheer.vue";
 import HappinessLenses from "../components/HappinessLenses.vue";
 import HappinessNoticed from "../components/HappinessNoticed.vue";
-import PanelCard from "../components/PanelCard.vue";
+import QuietSection from "../components/QuietSection.vue";
 import ScoreRing from "../components/ScoreRing.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import StarAsk from "../components/StarAsk.vue";
@@ -387,59 +387,64 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
       <HappinessNoticed :happiness="happiness" :issues="open" />
     </template>
 
-    <PanelCard
-      v-if="loaded && !problem"
-      :title="t('overview.found.title')"
-      icon="i-mdi-ghost-outline"
-    >
-      <!-- Untidy is not urgent: only what needs you soon gets a colour. -->
-      <RouterLink
-        to="/repairs/findings"
-        class="flex items-center gap-2 px-5 py-4 text-sm text-highlighted transition-colors hover:bg-muted"
-        data-found
-      >
-        <span v-if="open.length === 0" class="text-muted">
-          {{ t("overview.found.nothing") }}
-        </span>
-        <span v-else class="flex flex-wrap gap-x-1.5">
-          <span class="whitespace-nowrap" data-found-tidy>
-            {{ t("overview.found.to_tidy", { count: open.length }) }}
+    <QuietSection v-if="loaded && !problem" :title="t('overview.found.title')">
+      <div class="divide-y divide-default border-y border-default">
+        <!-- Untidy is not urgent: only what needs you soon gets a colour. -->
+        <RouterLink
+          to="/repairs/findings"
+          class="flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm text-highlighted transition-colors hover:bg-muted sm:px-5"
+          data-found
+        >
+          <!-- Nothing to tidy: the ghost takes a nap. -->
+          <template v-if="open.length === 0">
+            <SpookGhost
+              mood="asleep"
+              :size="32"
+              :light="!dark"
+              data-found-asleep
+            />
+            <span>{{ t("overview.found.nothing") }}</span>
+          </template>
+          <span v-else class="flex flex-wrap gap-x-1.5">
+            <span class="whitespace-nowrap" data-found-tidy>
+              {{ t("overview.found.to_tidy", { count: open.length }) }}
+            </span>
+            <span class="text-muted">·</span>
+            <span
+              v-if="urgent > 0"
+              class="font-semibold whitespace-nowrap text-error"
+              data-found-urgent
+            >
+              {{ t("overview.found.urgent", { count: urgent }) }}
+            </span>
+            <span v-else class="whitespace-nowrap text-muted">
+              {{ t("overview.found.none_urgent") }}
+            </span>
           </span>
-          <span class="text-muted">·</span>
-          <span
-            v-if="urgent > 0"
-            class="font-semibold whitespace-nowrap text-error"
-            data-found-urgent
-          >
-            {{ t("overview.found.urgent", { count: urgent }) }}
-          </span>
-          <span v-else class="whitespace-nowrap text-muted">
-            {{ t("overview.found.none_urgent") }}
-          </span>
-        </span>
-        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4 text-muted" />
-      </RouterLink>
-      <RouterLink
-        v-if="rulesReady && attention > 0"
-        :to="{ path: '/repairs/checks', query: { filter: 'attention' } }"
-        class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-warning transition-colors hover:bg-muted"
-        data-attention
-      >
-        <UIcon name="i-mdi-eye-off-outline" class="size-4" />
-        {{ t("rule_health.attention", { count: attention }) }}
-        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
-      </RouterLink>
-      <RouterLink
-        v-if="rulesReady"
-        to="/repairs/checks"
-        class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted"
-        data-rules-on
-      >
-        <UIcon name="i-mdi-tune-variant" class="size-4 text-primary" />
-        {{ t("rules_page.summary", { on: rulesOn, total: rules.length }) }}
-        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
-      </RouterLink>
-    </PanelCard>
+          <UIcon name="i-mdi-chevron-right" class="ms-auto size-4 text-muted" />
+        </RouterLink>
+        <RouterLink
+          v-if="rulesReady && attention > 0"
+          :to="{ path: '/repairs/checks', query: { filter: 'attention' } }"
+          class="flex min-h-12 items-center gap-2 px-4 py-2.5 text-[13px] text-warning transition-colors hover:bg-muted sm:px-5"
+          data-attention
+        >
+          <UIcon name="i-mdi-eye-off-outline" class="size-4" />
+          {{ t("rule_health.attention", { count: attention }) }}
+          <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
+        </RouterLink>
+        <RouterLink
+          v-if="rulesReady"
+          to="/repairs/checks"
+          class="flex min-h-12 items-center gap-2 px-4 py-2.5 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted sm:px-5"
+          data-rules-on
+        >
+          <UIcon name="i-mdi-tune-variant" class="size-4 text-primary" />
+          {{ t("rules_page.summary", { on: rulesOn, total: rules.length }) }}
+          <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
+        </RouterLink>
+      </div>
+    </QuietSection>
 
     <StarAsk v-if="loaded && !problem" />
   </div>

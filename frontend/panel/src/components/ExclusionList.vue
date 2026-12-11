@@ -7,10 +7,10 @@
  */
 import { fetchSpookRules } from "@spook/shared/websocket/rules-list";
 import { computed, ref, shallowRef, watch } from "vue";
+import EmptyState from "./EmptyState.vue";
 import ExclusionRow from "./ExclusionRow.vue";
 import KeepOutDialog from "./KeepOutDialog.vue";
 import PanelCard from "./PanelCard.vue";
-import SpookGhost from "./SpookGhost.vue";
 import { busyKey, useSpookExclusions } from "../composables/exclusions";
 import { useStrings } from "../composables/strings";
 import {
@@ -185,24 +185,12 @@ const manageLabels = (event: MouseEvent) => {
         </div>
       </PanelCard>
 
-      <div
+      <EmptyState
         v-if="groups.length === 0"
-        class="rounded-lg border border-default bg-default px-5 py-9 text-center shadow-xs"
-        data-empty
-      >
-        <SpookGhost
-          mood="happy"
-          :size="56"
-          :light="!hass.themes.darkMode"
-          class="mb-3"
-        />
-        <div class="mb-1 text-sm font-semibold text-highlighted">
-          {{ t("exclusions_page.empty.title") }}
-        </div>
-        <div class="text-[13px] text-muted">
-          {{ t("exclusions_page.empty.text") }}
-        </div>
-      </div>
+        mood="happy"
+        :title="t('exclusions_page.empty.title')"
+        :text="t('exclusions_page.empty.text')"
+      />
 
       <PanelCard
         v-for="group in groups"
