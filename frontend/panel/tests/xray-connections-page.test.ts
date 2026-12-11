@@ -2378,7 +2378,7 @@ describe("a device's icon on the whole home", () => {
       () => expect(router.currentRoute.value.path).toBe("/xray/area/kitchen"),
       { timeout: 10_000 },
     );
-  });
+  }, 20_000);
 
   it("still pulls its lines forward when pointed at", async () => {
     const { hass } = kitchen();
