@@ -164,6 +164,12 @@ export const thingsByOwner = (
 /**
  * The checks on a thing that filed one of these issues, by issue ID: where
  * the findings of an issue are, and why they broke.
+ *
+ * Only a check with one issue on the thing counts. With more, like an
+ * automation with two of the same finding worded apart, `list_things`
+ * hands out the findings of all of them together, and there is no telling
+ * which belongs to which line. Then the lines show none, rather than each
+ * one the findings of the others. What the check adds stays.
  */
 export const checksByIssue = (
   things: readonly HappinessThing[],
@@ -171,13 +177,16 @@ export const checksByIssue = (
   const byIssue = new Map<string, HappinessThingCheck[]>();
   for (const thing of things) {
     for (const check of thing.checks) {
-      for (const issueId of check.issue_ids) {
-        const checks = byIssue.get(issueId);
-        if (checks) {
-          checks.push(check);
-        } else {
-          byIssue.set(issueId, [check]);
-        }
+      const [issueId] = check.issue_ids;
+      if (check.issue_ids.length !== 1 || issueId === undefined) {
+        continue;
+      }
+
+      const checks = byIssue.get(issueId);
+      if (checks) {
+        checks.push(check);
+      } else {
+        byIssue.set(issueId, [check]);
       }
     }
   }

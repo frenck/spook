@@ -22,7 +22,11 @@ import { SETTLE_FOR } from "../composables/exclusions";
 import { useSpookHappiness } from "../composables/happiness";
 import { useSpookIssues } from "../composables/issues";
 import { useStrings } from "../composables/strings";
-import { FROM_REPAIR, repairKey } from "../composables/xray-from-repair";
+import {
+  FROM_REPAIR,
+  repairKey,
+  withFromView,
+} from "../composables/xray-from-repair";
 import { ownerName } from "../exclusions";
 import {
   checksByIssue,
@@ -289,27 +293,33 @@ const change = async (issue: RepairsIssue, ignore: boolean) => {
   });
 };
 
-/** Ignores every open finding of a group at once, or takes that back. */
+/**
+ * Ignores every open finding of a group at once, or takes that back. One
+ * that fails says so, and the Undo takes back only the ones that went.
+ */
 const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
-  try {
-    await Promise.all(issues.map((issue) => setIgnored(issue, ignore)));
-  } catch {
+  const results = await Promise.allSettled(
+    issues.map((issue) => setIgnored(issue, ignore)),
+  );
+  const went = issues.filter(
+    (_, index) => results[index]!.status === "fulfilled",
+  );
+  if (went.length < issues.length) {
     failed();
-    return;
   }
 
-  if (!ignore) {
+  if (!ignore || went.length === 0) {
     return;
   }
   toast.add({
     icon: "i-mdi-eye-off-outline",
-    title: t("repairs.ignored_all_toast", { count: issues.length }),
+    title: t("repairs.ignored_all_toast", { count: went.length }),
     actions: [
       {
         label: t("repairs.undo"),
         color: "neutral",
         variant: "outline",
-        onClick: () => void changeAll(issues, false),
+        onClick: () => void changeAll(went, false),
       },
     ],
   });
@@ -397,7 +407,10 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
               :checks-of="checksOf"
               :came-back="cameBack"
               :xray="
-                group.issues.map(pathFor).find((path) => path !== undefined)
+                withFromView(
+                  group.issues.map(pathFor).find((path) => path !== undefined),
+                  view,
+                )
               "
               :kept-out="isKeptOut(group.issues[0]!)"
               :keeping="keepingOf(group.owner)"
@@ -415,7 +428,7 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
               :owner="ownerOf(issue) ? thingName(ownerOf(issue)!) : undefined"
               :kept-out="isKeptOut(issue)"
               :keeping="keepingOf(ownerOf(issue))"
-              :xray="pathFor(issue)"
+              :xray="withFromView(pathFor(issue), view)"
               :came-back="cameBack(issue)"
               @ignore="change(issue, true)"
               @keep-out="keep(ownerOf(issue))"

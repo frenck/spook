@@ -9,8 +9,9 @@
  */
 import type { XrayProblemRepair } from "@spook/shared/websocket/xray-problems";
 import { computed, inject } from "vue";
+import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
-import { FROM_REPAIR, repairKey } from "../../composables/xray-from-repair";
+import { backQuery, repairKey } from "../../composables/xray-from-repair";
 import { DOOR, navigateInHomeAssistant, useHass } from "../../hass";
 import { lookIcon, repairTitle } from "../../xray-problems";
 
@@ -22,10 +23,15 @@ const door = inject(DOOR, "spook");
 
 const title = computed(() => repairTitle(hass.value, props.repair));
 
-const query = computed(() => ({ [FROM_REPAIR]: repairKey(props.repair) }));
+const route = useRoute();
+
+// Back in the view of Findings it was opened from, like Most urgent.
+const query = computed(() => backQuery(repairKey(props.repair), route.query));
 const outside = computed(
   () =>
-    `/spook/repairs/findings?${FROM_REPAIR}=${encodeURIComponent(repairKey(props.repair))}`,
+    `/spook/repairs/findings?${Object.entries(query.value)
+      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+      .join("&")}`,
 );
 
 const goOutside = (event: MouseEvent) => {

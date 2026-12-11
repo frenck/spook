@@ -15,11 +15,53 @@ import type {
   XrayProblems,
 } from "@spook/shared/websocket/xray-problems";
 import { computed, type Ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, type LocationQuery } from "vue-router";
+import { VIEW, viewOf, type FindingsView } from "../findings";
 import { useXrayProblemsWhile } from "./xray-problems";
 
 /** The query key that carries it. Forever, once shipped. */
 export const FROM_REPAIR = "repair";
+
+/**
+ * The view of Findings the repair was opened from, when not the default:
+ * the way back lands there again. Its own key, as X-ray has a `view` of
+ * its own. Forever, once shipped.
+ */
+export const FROM_VIEW = "repair_view";
+
+/** The way into X-ray from Findings, in the view it was opened from. */
+export const withFromView = (
+  path: string | undefined,
+  view: FindingsView,
+): string | undefined =>
+  path === undefined || view === "thing"
+    ? path
+    : `${path}&${FROM_VIEW}=${encodeURIComponent(view)}`;
+
+/**
+ * The repair a page was opened from, and the view of Findings it came
+ * from, for a way to another page of X-ray that keeps the way back.
+ */
+export const fromRepairQuery = (query: LocationQuery): Record<string, string> =>
+  Object.fromEntries(
+    [FROM_REPAIR, FROM_VIEW]
+      .map((key) => [key, query[key]] as const)
+      .filter(
+        (entry): entry is readonly [string, string] =>
+          typeof entry[1] === "string",
+      ),
+  );
+
+/** The query of the way back to Findings: the repair, and the view. */
+export const backQuery = (
+  key: string,
+  query: LocationQuery,
+): Record<string, string> => {
+  const view = viewOf(query[FROM_VIEW]);
+  return view === "thing"
+    ? { [FROM_REPAIR]: key }
+    : { [VIEW]: view, [FROM_REPAIR]: key };
+};
 
 /** The key Problems gives a repair: its integration and its issue ID. */
 export const repairKey = (issue: { domain: string; issue_id: string }) =>

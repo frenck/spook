@@ -587,6 +587,42 @@ describe("Show in X-ray", () => {
     expect(problemAsks(fake)).toEqual([[{ type: "spook/xray/problems" }]]);
   });
 
+  it("carries Most urgent into X-ray, and back to it", async () => {
+    const fake = placed();
+    const { wrapper, router } = await mountPanel(fake.hass, URGENT);
+
+    const link = wrapper.find("[data-show-in-xray]").attributes("href")!;
+    expect(link).toContain(`repair=${KEY}&repair_view=urgent`);
+
+    await router.push(link);
+    await flushPromises();
+    const back = await vi.waitFor(() => {
+      const found = wrapper.find("[data-xray-from-repair-back]");
+      expect(found.exists()).toBe(true);
+      return found;
+    });
+    expect(back.attributes("href")).toContain(
+      `/repairs/findings?view=urgent&repair=${KEY}`,
+    );
+
+    await back.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({
+      view: "urgent",
+      repair: KEY,
+    });
+    expect(wrapper.findAll("[data-issue][data-came-back]")).toHaveLength(1);
+  });
+
+  it("leaves By thing out of the address into X-ray", async () => {
+    const fake = placed();
+    const { wrapper } = await mountPanel(fake.hass, "/repairs");
+
+    expect(
+      wrapper.find("[data-show-in-xray]").attributes("href"),
+    ).not.toContain("repair_view");
+  });
+
   it("offers nothing for a repair X-ray has no page for", async () => {
     const fake = placed();
     fake.state.xrayProblems = problemsAnswer();
@@ -1036,6 +1072,79 @@ describe("the findings by thing", () => {
     expect(navigate).toHaveBeenCalledExactlyOnceWith(
       "/config/repairs?historyBack=1",
     );
+  });
+
+  it("opens a folded thing once one of its findings turns urgent", async () => {
+    const { hass, state, fireIssueRegistryUpdated } = house();
+    const { wrapper } = await mountPanel(hass, "/repairs");
+    expect(groupOf(wrapper, HALL).findAll("[data-line]")).toHaveLength(0);
+
+    state.issues = [ONE, finding("two", { severity: "error" }), THREE];
+    fireIssueRegistryUpdated();
+    await flushPromises();
+
+    expect(groupOf(wrapper, HALL).findAll("[data-line]")).toHaveLength(2);
+  });
+
+  it("leaves a thing closed that somebody folded, while it stays urgent", async () => {
+    const { hass, state, fireIssueRegistryUpdated } = house([
+      ONE,
+      finding("two", { severity: "error" }),
+      THREE,
+    ]);
+    const { wrapper } = await mountPanel(hass, "/repairs");
+    await groupOf(wrapper, HALL).find("[data-group-toggle]").trigger("click");
+    expect(groupOf(wrapper, HALL).findAll("[data-line]")).toHaveLength(0);
+
+    state.issues = [
+      ONE,
+      finding("two", { severity: "error" }),
+      finding("four", { severity: "critical" }),
+      THREE,
+    ];
+    state.owners = { ...state.owners, [finding("four").issue_id]: HALL };
+    fireIssueRegistryUpdated();
+    await flushPromises();
+
+    expect(groupOf(wrapper, HALL).find("[data-group-meta]").text()).toContain(
+      '{"count":3}',
+    );
+    expect(groupOf(wrapper, HALL).findAll("[data-line]")).toHaveLength(0);
+  });
+
+  it("says how bad an urgent finding is, also without seeing the colour", async () => {
+    const { hass } = house([ONE, finding("two", { severity: "critical" })]);
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    const lines = groupOf(wrapper, HALL).findAll("[data-line]");
+    expect(lines[0]!.find("[data-line-severity]").text()).toBe(
+      "<component.spook.config_panel.severity.critical>",
+    );
+    expect(lines[0]!.find("[data-line-severity]").classes()).toContain(
+      "sr-only",
+    );
+    expect(lines[1]!.find("[data-line-severity]").exists()).toBe(false);
+  });
+
+  it("offers the undo for what it could ignore, when not all of it went", async () => {
+    const { hass, state, callWS } = house();
+    state.refuseIgnoreOf = [TWO.issue_id];
+    const { wrapper } = await mountPanel(hass, "/repairs");
+
+    await choose(
+      groupOf(wrapper, HALL).find("[data-group-menu]"),
+      "repairs.ignore_all",
+    );
+
+    expect(document.body.textContent).toContain("repairs.failed");
+    expect(document.body.textContent).toContain(
+      '<component.spook.config_panel.repairs.ignored_all_toast {"count":1}>',
+    );
+
+    (await toastUndo()).click();
+    await flushPromises();
+
+    expect(ignoresOf(callWS).slice(2)).toEqual([[ONE.issue_id, false]]);
   });
 
   describe("with Spook's happiness by thing", () => {

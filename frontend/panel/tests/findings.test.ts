@@ -212,6 +212,30 @@ describe("the happiness of a thing", () => {
     expect(checksByIssue([HALL]).get("gone")).toBeUndefined();
   });
 
+  it("finds no findings for an issue when its check filed more on the thing", () => {
+    // The findings of both issues come together: neither line can tell
+    // which are its own.
+    const twice = thing("automation.hall", [
+      {
+        check: ENTITIES,
+        issue_ids: ["one", "two"],
+        things: 1,
+        findings: [
+          {
+            finding: "light.hall",
+            renamed_to: null,
+            renamed_at: null,
+            removed_at: null,
+          },
+        ],
+      },
+    ]);
+
+    expect(checksByIssue([twice]).get("one")).toBeUndefined();
+    expect(checksByIssue([twice]).get("two")).toBeUndefined();
+    expect(issuesGain(twice, [{ issue_id: "one" }], HOME)).toBe(3);
+  });
+
   it("adds up the gains of the issues shown only", () => {
     expect(
       issuesGain(HALL, [{ issue_id: "one" }, { issue_id: "two" }], HOME),

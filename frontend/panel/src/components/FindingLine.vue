@@ -68,8 +68,12 @@ useIntoViewWhenCameBack(row, () => props.cameBack);
           v-if="urgent"
           :name="SEVERITY_ICONS[issue.severity]"
           class="mt-0.5 size-4 shrink-0 text-error"
+          aria-hidden="true"
           data-line-urgent
         />
+        <span v-if="urgent" class="sr-only" data-line-severity>{{
+          t(`severity.${issue.severity}`)
+        }}</span>
         <span class="text-[13px] text-highlighted" data-title>
           {{ title }}
         </span>

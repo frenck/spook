@@ -99,8 +99,10 @@ const row = useTemplateRef<HTMLElement>("row");
 useIntoViewWhenCameBack(row, () => onlyCameBack.value);
 
 // One finding has nothing to fold away. More start folded, unless one
-// needs somebody soon or is the one the page came back to. Back from X-ray
-// on a page that stayed open, its group opens too.
+// needs somebody soon or is the one the page came back to. On a page that
+// stays open, a group opens too once one of its findings turns urgent, or
+// Back from X-ray lands on one. Never folds by itself: what somebody
+// opened or closed stays that way otherwise.
 const foldable = computed(() => props.group.issues.length > 1);
 const unfolded = ref(
   props.ignored
@@ -111,6 +113,14 @@ watch(
   () => props.group.issues.some(props.cameBack),
   (holdsIt) => {
     if (holdsIt) {
+      unfolded.value = true;
+    }
+  },
+);
+watch(
+  () => !props.ignored && isUrgent(props.group.worst),
+  (nowUrgent) => {
+    if (nowUrgent) {
       unfolded.value = true;
     }
   },
