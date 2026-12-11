@@ -2509,6 +2509,73 @@ describe("a line picked among others under the same spot", () => {
   });
 });
 
+describe("a line picked among others that a live reading restacks", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("drops the hint once the order under the spot changes, and stays picked", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const hitOf = (device: string) =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) =>
+          JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
+        )!;
+    // The sensor's weak line is drawn over the plug's: its hit on top.
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [hitOf("sensor").element, hitOf("coordinator").element],
+    });
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here_last {"index":2');
+    const key = hitOf("coordinator").attributes("data-xray-line-hit");
+
+    // A tick that changes nothing keeps it.
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(card()).toContain("xray.connections.line.here_last");
+
+    // The plug's link goes weak, the sensor's strong: the plug's hit is on
+    // top now, and the next select would find it first, not let go.
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.map((each) =>
+      each.from === "plug"
+        ? { ...each, strength: "weak" }
+        : each.from === "sensor"
+          ? { ...each, strength: "strong", known_from: "route_table" }
+          : each,
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    await vi.waitFor(() =>
+      expect(
+        hitOf("coordinator").element.compareDocumentPosition(
+          hitOf("sensor").element,
+        ) & Node.DOCUMENT_POSITION_PRECEDING,
+      ).toBeTruthy(),
+    );
+
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) => hit.attributes("data-xray-line-hit") === key)!
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(card()).not.toContain("xray.connections.line.here");
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+});
+
 describe("a line picked on a trunk it shares", () => {
   afterEach(() => {
     Reflect.deleteProperty(document, "elementsFromPoint");

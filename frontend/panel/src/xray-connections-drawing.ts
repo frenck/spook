@@ -130,6 +130,19 @@ export const isTube = (stroke: Stroke): boolean =>
   stroke.kind === "trunk" || stroke.placed.line.throughHub;
 
 /**
+ * Every stroke in the order its hit stacks, the lowest first: as the lines
+ * are drawn at rest, rank by rank, and in a rank the tubes over the rest.
+ * A live reading that makes a line weak lifts its hit over others.
+ */
+export const hitOrder = <Line extends LineLook>(
+  picture: LinePicture<Line>,
+): Stroke<Line>[] =>
+  strokesOf(picture).sort(
+    (one, other) =>
+      one.rank - other.rank || Number(isTube(one)) - Number(isTube(other)),
+  );
+
+/**
  * The lines in the order the keyboard walks them: the order of the
  * picture, floor by floor, room by room, device by device, then line by
  * line of a device. `placeOf` says where a line's device is in that order.

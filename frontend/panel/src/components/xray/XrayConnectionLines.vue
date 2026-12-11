@@ -21,6 +21,7 @@ import {
   HALO,
   isTube,
   STATUS_SHAPES,
+  hitOrder,
   strokesOf,
   TUBE,
   TUBE_CORE,
@@ -99,9 +100,7 @@ const bands = computed(() => {
  * that moves loses the focus. The keyboard walks its own order, see
  * `walkAt`.
  */
-const hitsInOrder = computed(() =>
-  groupsOf(strokesOf(props.picture), "hits").flatMap((group) => group.strokes),
-);
+const hitsInOrder = computed(() => hitOrder(props.picture));
 const walkAt = computed(
   () =>
     new Map(
