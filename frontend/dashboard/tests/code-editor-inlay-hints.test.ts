@@ -219,6 +219,22 @@ describe("yamlValues on long lists", () => {
     ...Array.from({ length: 30 }, (_, n) =>
       n % 3 ? `- light.c_${n}` : `- entity: light.c_${n}\n  name: x`,
     ),
+    // Cards whose tap performs an action: each asks whether its target
+    // is what a step acts on, up through the same mappings.
+    "cards:",
+    ...Array.from({ length: 30 }, (_, n) =>
+      [
+        "  - type: button",
+        `    entity: light.e_${n}`,
+        "    tap_action:",
+        n % 2 ? "      action: perform-action" : "      action: toggle",
+        "      perform_action: light.turn_on",
+        "      target:",
+        `        entity_id: light.f_${n}`,
+        "      data:",
+        `        entity_id: script.g_${n}`,
+      ].join("\n"),
+    ),
     // A second document: the walk starts over there.
     "---",
     "- action: light.turn_on",

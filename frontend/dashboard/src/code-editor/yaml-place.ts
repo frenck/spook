@@ -673,6 +673,7 @@ const MAX_DEPTH = 50;
 export function ancestorKeys(
   lines: (YamlLine | undefined)[],
   mapping: YamlMapping,
+  cache?: YamlCache,
 ): string[] | undefined {
   const keys: string[] = [];
   let current: YamlMapping | undefined = mapping;
@@ -682,7 +683,7 @@ export function ancestorKeys(
     }
     keys.push(current.parent.key!);
 
-    current = parentMapping(lines, current);
+    current = parentMapping(lines, current, cache);
     if (!current) {
       return undefined;
     }

@@ -31,6 +31,7 @@ import {
   parentMapping,
   placeAt,
   tokenAt,
+  type YamlCache,
   type YamlMapping,
   type YamlPlace,
 } from "./yaml-place";
@@ -183,6 +184,7 @@ export function namesAction(
   key: string | undefined,
   mapping: YamlMapping,
   lines: YamlPlace["lines"],
+  cache?: YamlCache,
 ): boolean {
   if (!key || !ACTION_KEYS.includes(key)) {
     return false;
@@ -196,7 +198,7 @@ export function namesAction(
   }
 
   // Ancestors that could not all be read could be any of these.
-  const ancestors = ancestorKeys(lines, mapping);
+  const ancestors = ancestorKeys(lines, mapping, cache);
   return (
     ancestors !== undefined &&
     !ancestors.some((ancestor) => NOT_STEPS.has(ancestor))
