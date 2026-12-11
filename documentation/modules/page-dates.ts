@@ -27,6 +27,11 @@ export function parseGitLog(output: string): Record<string, string> {
   for (const commit of output.split("\0").slice(1)) {
     const [date, ...lines] = commit.split("\n");
 
+    // The moves of one commit happen at once. Read every path in it against
+    // the names from before this commit, or `a > b` next to `b > c` would
+    // send both histories to the same file.
+    const moves: [string, string][] = [];
+
     for (const line of lines) {
       const [status, ...paths] = line.split("\t");
       if (!status || !paths.length) {
@@ -35,7 +40,7 @@ export function parseGitLog(output: string): Record<string, string> {
 
       const file = current(paths.at(-1)!);
       if (status.startsWith("R")) {
-        movedTo.set(paths[0]!, file);
+        moves.push([paths[0]!, file]);
         if (status === "R100") {
           continue;
         }
@@ -44,6 +49,10 @@ export function parseGitLog(output: string): Record<string, string> {
       if (!(file in dates)) {
         dates[file] = date!.trim();
       }
+    }
+
+    for (const [from, to] of moves) {
+      movedTo.set(from, to);
     }
   }
 

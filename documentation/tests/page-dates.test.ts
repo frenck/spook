@@ -35,6 +35,20 @@ test("a file that only moved keeps the date of its last change", () => {
   });
 });
 
+test("files that move up one place in the same commit keep their own dates", () => {
+  const output = [
+    "",
+    "2026-12-11T10:00:00+01:00\n\nR100\t02.md\t01.md\nR100\t03.md\t02.md\n",
+    "2026-11-20T10:00:00+01:00\n\nM\t02.md\n",
+    "2026-11-10T10:00:00+01:00\n\nM\t03.md\n",
+  ].join("\0");
+
+  assert.deepEqual(parseGitLog(output), {
+    "01.md": "2026-11-20T10:00:00+01:00",
+    "02.md": "2026-11-10T10:00:00+01:00",
+  });
+});
+
 test("a move with edits in it is a change", () => {
   const output = [
     "",
