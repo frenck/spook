@@ -105,6 +105,7 @@ def test_every_drawing_keeps_the_rules() -> None:
     }
     assert not broken
     assert not generator.batch_problems(drawings)
+    assert not generator.popular_problems(drawings)
 
 
 def test_every_drawing_is_on_a_contact_sheet() -> None:
@@ -867,6 +868,85 @@ def test_a_contact_sheet_is_one_batch(
     assert generator.batch_problems(drawn) == [
         "sheets/test-stale.txt: test-gone is not drawn"
     ]
+
+
+def test_popular_names_only_what_is_drawn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The browser opens with the popular icons, so each one has to be there."""
+    generator = _set(
+        tmp_path, monkeypatch, {"lights/test-one": _words_svg("one", _SQUARE)}
+    )
+    popular = tmp_path / "popular.txt"
+    popular.write_text(
+        "# Why these.\ntest-one\n\ntest-gone\ntest-one\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(generator, "POPULAR", popular)
+
+    drawn = generator.drawings()
+    assert generator.popular() == ["test-one", "test-gone", "test-one"]
+    assert generator.popular_problems(drawn) == [
+        "popular.txt: test-gone is not drawn",
+        "popular.txt: test-one is listed twice",
+    ]
+
+
+def _twin_drawing(name: str, family: str, keywords: str = "") -> object:
+    """Return a drawing with only what twins are found by: name and words."""
+    words = tuple(word.strip() for word in keywords.split(",") if word.strip())
+    return _generator().Drawing(name, family, words, (), (), "", ())
+
+
+def test_twins_are_the_drawings_of_one_thing() -> None:
+    """States, modes and positions of a thing are its twins, a thing of its own is not."""
+    generator = _generator()
+    drawn = [
+        _twin_drawing("heat-pump-off", "air-and-heat", "heat pump, off"),
+        _twin_drawing("heat-pump-off-outline", "air-and-heat", "heat pump, off"),
+        _twin_drawing("heat-pump-cool", "air-and-heat", "heat pump, cool"),
+        # Its whole name is a keyword: a fan on a desk, not a desk in fan mode.
+        _twin_drawing("desk-fan", "air-and-heat", "desk fan, fan"),
+        _twin_drawing("desk-fan-off", "air-and-heat", "desk fan, off"),
+        # Shared by two, drawn nowhere: still one thing.
+        _twin_drawing("fan-speed-4", "air-and-heat", "fan, speed"),
+        _twin_drawing("fan-speed-5", "air-and-heat", "fan, speed"),
+        _twin_drawing("window-shutter-40", "covers", "window shutter, 40"),
+        _twin_drawing("window-shutter-hinged", "covers", "window shutter, hinged"),
+        _twin_drawing("window-shutter-hinged-open", "covers", "shutter, open"),
+        # Starts with a drawn name, without it as a keyword: no kind of food.
+        _twin_drawing("food-dehydrator", "appliances", "dehydrator"),
+    ]
+
+    assert generator.twins(drawn) == {
+        "heat-pump-off": "heat-pump",
+        "heat-pump-off-outline": "heat-pump",
+        "heat-pump-cool": "heat-pump",
+        "desk-fan": "desk-fan",
+        "desk-fan-off": "desk-fan",
+        "fan-speed-4": "fan-speed",
+        "fan-speed-5": "fan-speed",
+        "window-shutter-40": "window-shutter",
+        "window-shutter-hinged": "window-shutter-hinged",
+        "window-shutter-hinged-open": "window-shutter-hinged",
+        "food-dehydrator": "food-dehydrator",
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "thing", "label"),
+    [
+        ("heat-pump-off", "heat-pump", "Heat pump, off"),
+        ("window-shutter-40", "window-shutter", "Window shutter, 40%"),
+        ("fan-speed-4", "fan-speed", "Fan speed, 4"),
+        ("ev-wallbox-charging", "ev-wallbox", "EV wallbox, charging"),
+        ("surround-sound-5-1", "surround-sound", "Surround sound, 5.1"),
+        ("pm2-5", "pm2-5", "PM2.5"),
+        ("pendant-lights", "pendant-lights", "Pendant lights"),
+    ],
+)
+def test_a_label_is_the_thing_and_its_state(name: str, thing: str, label: str) -> None:
+    """The name a person reads: the thing, then the state it is in."""
+    assert _generator().readable_name(name, thing) == label
 
 
 def test_have_says_who_has_a_name(
