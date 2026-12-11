@@ -758,15 +758,15 @@ async def test_only_administrators_get_xray_in_the_sidebar(
     assert panel.XRAY_URL_PATH not in (await user.receive_json())["result"]
 
 
-# What Home Assistant's own sidebar editing keeps for /xray, and lays over the
-# registration: like `show_in_sidebar: true`, stored once X-ray was hidden on
-# Spook's Sidebar page and shown again, while its item was on.
+# What Home Assistant stores for /xray, and lays over the registration: like
+# `show_in_sidebar: true`, asked for with Spook's Sidebar page, action or
+# tools, once X-ray was hidden there and shown again, while its item was on.
 
 
 async def _store_xray_changes(
     hass_ws_client: WebSocketGenerator, hass: HomeAssistant, **changes: Any
 ) -> None:
-    """Change /xray the way Home Assistant's sidebar editing does."""
+    """Change /xray with the command Spook's Sidebar page sends."""
     client = await hass_ws_client(hass)
     await client.send_json_auto_id(
         {"type": "frontend/update_panel", "url_path": panel.XRAY_URL_PATH, **changes}

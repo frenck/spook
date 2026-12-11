@@ -14,8 +14,9 @@ the sidebar, for administrators, while Spook's setting for it is on. The
 same build behind it, told to show X-ray alone. With the setting off, its
 address stays: out of the sidebar, with the same name, and told to send an
 old link or bookmark on to X-ray in Spook's panel, where nothing is lost.
-A stored "show it in the sidebar" for it is dropped then, as it would put
-X-ray back in the sidebar.
+A stored "show it in the sidebar" for it is dropped then: Home Assistant
+keeps one, asked for with Spook's Sidebar page, action or tools, and lays
+it over the registration, which would put X-ray back in the sidebar.
 
 Both settings are followed while Home Assistant runs, both ways, no
 restart.
@@ -315,11 +316,14 @@ class _XrayFollowingSetting(_PanelFollowingSetting):
     def _async_before_registering(self, wanted: dict[str, Any]) -> None:
         """Drop a stored "show it in the sidebar" for the address, if any.
 
-        Home Assistant's own sidebar editing keeps it, and lays it over the
-        registration: with its item off, X-ray would be right back in the
-        sidebar. Shown is what the item has anyway, so nothing is lost for
-        when it comes back. A stored name, icon or hide stays: those are
-        somebody's choice, and none of them puts X-ray in the sidebar.
+        Home Assistant stores it, and lays it over the registration: with
+        its item off, X-ray would be right back in the sidebar. Spook's
+        Sidebar page, action and tools are what ask for it: hiding X-ray
+        there and showing it again, while it has its item. Home Assistant's
+        own screens never store one for X-ray. Shown is what the item has
+        anyway, so nothing is lost for when it comes back. A stored name,
+        icon or hide stays: those are somebody's choice, and none of them
+        puts X-ray in the sidebar.
         """
         if wanted is not self._when_off:
             return
