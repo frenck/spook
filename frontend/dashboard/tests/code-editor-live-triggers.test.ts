@@ -13,12 +13,12 @@ import {
    to Spook. */
 
 // The layer draws into `drawn`: what decorations.ts would hand CodeMirror,
-// a line as `line:<class>@<where>`. The column of the gutter into `marked`:
-// a mark as `pass(<label>)@<where>` or `fail(...)`, and whether it keeps
-// its width.
+// a line as `line:<class>@<where>`. The marks in the lint column into
+// `marked`: a mark as `pass(<label>)@<where>` or `fail(...)`. Without
+// `room`, the editor has no lint column (a read-only one).
 const drawn: string[][] = [];
-const marked: { marks: string[]; reserve: boolean }[] = [];
-const gutter = { missing: false };
+const marked: { marks: string[] }[] = [];
+const gutter = { missing: false, room: true };
 let plugin: any;
 let createPlugin: () => unknown;
 vi.mock("../src/code-editor/decorations", () => ({
@@ -41,7 +41,7 @@ vi.mock("../src/code-editor/decorations", () => ({
     },
     set: (decorations: string[]) => drawn.push([...decorations].sort()),
   }),
-  installGutterColumn: () =>
+  installLintColumnMarks: () =>
     gutter.missing
       ? undefined
       : {
@@ -52,8 +52,8 @@ vi.mock("../src/code-editor/decorations", () => ({
               }
             },
           },
-          set: (marks: string[], reserve: boolean) =>
-            marked.push({ marks: [...marks].sort(), reserve }),
+          hasRoom: () => gutter.room,
+          set: (marks: string[]) => marked.push({ marks: [...marks].sort() }),
         },
 }));
 
@@ -203,6 +203,17 @@ describe("liveItems", () => {
     ]);
   });
 
+  it("subscribes to nothing of a list with an item that holds itself", () => {
+    // `- &self` with `extra: *self`: what Home Assistant parses it into.
+    const cyclic: Record<string, unknown> = { trigger: "state" };
+    cyclic.extra = cyclic;
+    const draft = { ...DRAFT, triggers: [DRAFT.triggers[0], cyclic] };
+    expect(liveItems(AUTOMATION, draft).map(({ kind }) => kind)).toEqual([
+      "condition",
+      "condition",
+    ]);
+  });
+
   it("subscribes to the first ones only", () => {
     const count = MAX_LIVE + 5;
     const text = `triggers:\n${"  - trigger: homeassistant\n".repeat(count)}`;
@@ -274,12 +285,6 @@ describe("conditionMark", () => {
     const same = conditionMark(kit, true, "Passes right now") as any;
     expect(same.eq(conditionMark(kit, true, "Passes right now"))).toBe(true);
     expect(same.eq(conditionMark(kit, false, "Passes right now"))).toBe(false);
-
-    // The spacer: as wide, with nothing in it.
-    const spacer = (conditionMark(kit, undefined, "") as any).toDOM();
-    expect(spacer.querySelector("svg")).not.toBeNull();
-    expect(spacer.querySelector("path")).toBeNull();
-    expect(spacer.dataset.state).toBeUndefined();
   });
 });
 
@@ -319,6 +324,7 @@ describe("installLiveTriggers", () => {
     drawn.length = 0;
     marked.length = 0;
     gutter.missing = false;
+    gutter.room = true;
     subscriptions = [];
     validated = [];
     hass = {
@@ -455,10 +461,8 @@ describe("installLiveTriggers", () => {
     const sunLine = AUTOMATION.indexOf("  - condition: state");
     const templateLine = AUTOMATION.indexOf('  - "{{');
 
-    // The column keeps its width before the first answer.
-    expect(marked.length).toBeGreaterThan(0);
-    expect(marked).toContainEqual({ marks: [], reserve: true });
-    expect(marked.every(({ marks }) => !marks.length)).toBe(true);
+    // Nothing before the first answer.
+    expect(marked).toEqual([]);
 
     sun.send({ result: true });
     template.send({ result: false, template_errors: ["x"] });
@@ -478,7 +482,6 @@ describe("installLiveTriggers", () => {
     // A condition switched off answers neither true nor false.
     sun.send({ result: null });
     expect(lastMarks()).toEqual([]);
-    expect(marked.every(({ reserve }) => reserve)).toBe(true);
     expect(drawn).toEqual([]);
   });
 
@@ -490,6 +493,36 @@ describe("installLiveTriggers", () => {
       "subscribe_trigger",
       "subscribe_trigger",
     ]);
+  });
+
+  it("subscribes to conditions only while the lint column gives them room", async () => {
+    gutter.room = false;
+    const { refresh } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live().map(({ type }) => type)).toEqual([
+      "subscribe_trigger",
+      "subscribe_trigger",
+    ]);
+
+    // Editable again: Home Assistant puts the lint column back.
+    gutter.room = true;
+    refresh();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toHaveLength(4);
+    subscriptions
+      .find(({ message }) => message.type === "subscribe_condition")!
+      .send({ result: true });
+    expect(lastMarks()).toHaveLength(1);
+
+    // Read-only: the conditions stop, their marks go, the triggers stay.
+    gutter.room = false;
+    refresh();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live().map(({ type }) => type)).toEqual([
+      "subscribe_trigger",
+      "subscribe_trigger",
+    ]);
+    expect(lastMarks()).toEqual([]);
   });
 
   it("resubscribes a moment after the text changes, keeping what did not change", async () => {
@@ -598,6 +631,36 @@ describe("installLiveTriggers", () => {
     expect(live()).toHaveLength(4);
   });
 
+  it("stops a list at once when an item of it holds itself, and never throws", async () => {
+    const { type } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    const time = subscriptions.find(
+      ({ message }) => (message.trigger as any)?.trigger === "time_pattern",
+    )!;
+    subscriptions[0].send({ result: true });
+    time.send({ variables: { trigger: {} } });
+    expect(last()).toHaveLength(2);
+
+    const cyclic: Record<string, unknown> = { trigger: "state" };
+    cyclic.extra = cyclic;
+    const draft = { ...DRAFT, triggers: [DRAFT.triggers[0], cyclic] };
+    const text = AUTOMATION.replace(
+      "  - trigger: time_pattern",
+      "  - &self\n    trigger: state\n    extra: *self",
+    ).replace('    minutes: "/5"\n', "");
+    expect(() => type(text, draft)).not.toThrow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live().map(({ type: kind }) => kind)).toEqual([
+      "subscribe_condition",
+      "subscribe_condition",
+    ]);
+    expect(last()).toEqual([]);
+    expect(lastMarks()).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(live()).toHaveLength(2);
+  });
+
   it("stops everything while the text does not parse", async () => {
     const { type } = install();
     await vi.advanceTimersByTimeAsync(0);
@@ -607,8 +670,7 @@ describe("installLiveTriggers", () => {
     type(`${AUTOMATION}\n  bad: [`);
     await vi.advanceTimersByTimeAsync(1000);
     expect(live()).toEqual([]);
-    // The column lets go of its width once no condition is live.
-    expect(marked[marked.length - 1]).toEqual({ marks: [], reserve: false });
+    expect(lastMarks()).toEqual([]);
 
     type(AUTOMATION, DRAFT);
     await vi.advanceTimersByTimeAsync(1000);

@@ -295,6 +295,11 @@ export interface GutterKit {
   defaults: Record<string, unknown>;
   /** The extensions that come with a column, like the plugin drawing them. */
   extensions: any[];
+  /**
+   * The markers of the lint column of a view, Home Assistant's. Undefined
+   * when the view has no lint column.
+   */
+  lintMarkers(view: any): any;
 }
 
 const gutterKits = new WeakMap<object, GutterKit | null>();
@@ -394,35 +399,51 @@ function probeGutterKit(
     activeGutters: column.provider.facet,
     defaults: { ...config },
     extensions: column.list.filter((item) => item !== column!.provider),
+    // The lint's markers live in a field of its own: a view without the
+    // lint column does not have it, and reading it throws.
+    lintMarkers: (editorView: any) => {
+      try {
+        return config.markers(editorView) ?? undefined;
+      } catch {
+        return undefined;
+      }
+    },
   };
 }
 
-/** A column of Spook's in the gutter, next to the text. */
-export interface GutterColumn {
+/**
+ * Marks of Spook's in the space of the lint column, Home Assistant's: the
+ * gutter gets no wider for them.
+ */
+export interface LintColumnMarks {
   readonly kit: GutterKit;
   /**
-   * Shows these markers, ranges of the kit's `GutterMarker` at the start
-   * of a line, in place of the ones before. With `reserve`, the column
-   * keeps the width of its spacer, also on lines without one: the text
-   * stays where it is while markers come and go. Never from inside an
-   * update of the editor.
+   * Whether the editor has the lint column, and so room for a mark. Home
+   * Assistant drops it in an editor that is read-only.
    */
-  set(markers: readonly any[], reserve: boolean): void;
+  hasRoom(): boolean;
+  /**
+   * Shows these markers, ranges of the kit's `GutterMarker` at the start
+   * of a line, in place of the ones before. On a line where the lint has a
+   * marker of its own, the lint wins: Spook's does not show. Never from
+   * inside an update of the editor.
+   */
+  set(markers: readonly any[]): void;
 }
 
 /**
- * A column of Spook's own in the gutter, after Home Assistant's: the line
- * numbers, the folds and the lint. Undefined when the editor's CodeMirror
- * is not what Spook expects. `spacer` is a marker as wide as the widest
- * one the column shows.
+ * A column of Spook's own in the gutter, after Home Assistant's (the line
+ * numbers, the folds and the lint), of no width at all. What it shows,
+ * `theme` places over the lint column next to it: the gutter keeps the
+ * width Home Assistant gives it. Undefined when the editor's CodeMirror is
+ * not what Spook expects.
  */
-export function installGutterColumn(
+export function installLintColumnMarks(
   view: any,
   codemirror: any,
   className: string,
-  spacer: (kit: GutterKit) => object,
   theme?: DecorationTheme,
-): GutterColumn | undefined {
+): LintColumnMarks | undefined {
   const decorations = findDecorationKit(view, codemirror);
   const kit = findGutterKit(view, codemirror);
   if (!decorations || !kit) {
@@ -430,25 +451,15 @@ export function installGutterColumn(
   }
 
   const { EditorView, StateEffect, StateField } = decorations;
-  const { GutterMarker, RangeSet } = kit;
-  const wide = spacer(kit);
-  // A marker without anything in it: the column without width.
-  const narrow = new (class extends (GutterMarker as new () => object) {})();
+  const { RangeSet } = kit;
 
-  interface Held {
-    markers: any;
-    reserve: boolean;
-  }
   const replace = StateEffect.define({
-    map: (held: Held, changes: any) => ({
-      ...held,
-      markers: held.markers.map(changes),
-    }),
+    map: (markers: any, changes: any) => markers.map(changes),
   });
   const field = StateField.define({
-    create: (): Held => ({ markers: RangeSet.empty, reserve: false }),
-    update(held: Held, transaction: any): Held {
-      let next = { ...held, markers: held.markers.map(transaction.changes) };
+    create: () => RangeSet.empty,
+    update(markers: any, transaction: any) {
+      let next = markers.map(transaction.changes);
       for (const effect of transaction.effects) {
         if (effect.is(replace)) {
           next = effect.value;
@@ -457,20 +468,39 @@ export function installGutterColumn(
       return next;
     },
   });
-  const spacerOf = (state: any) =>
-    state.field(field, false)?.reserve ? wide : narrow;
+
+  // Asked on every update of the editor, so a lint marker that comes or
+  // goes hides or shows Spook's on its line right away.
+  const shown = (editorView: any) => {
+    const markers = editorView.state.field(field, false);
+    const lint = kit.lintMarkers(editorView);
+    if (!markers?.size || !lint) {
+      return RangeSet.empty;
+    }
+
+    const linted = new Set<number>();
+    for (const cursor = lint.iter(); cursor.value; cursor.next()) {
+      linted.add(cursor.from);
+    }
+    const kept: any[] = [];
+    for (const cursor = markers.iter(); cursor.value; cursor.next()) {
+      if (!linted.has(cursor.from)) {
+        kept.push(cursor.value.range(cursor.from));
+      }
+    }
+    return RangeSet.of(kept, true);
+  };
 
   const column = kit.activeGutters.of({
     ...kit.defaults,
     class: className,
     renderEmptyElements: false,
-    markers: (editorView: any) =>
-      editorView.state.field(field, false)?.markers ?? RangeSet.empty,
+    markers: shown,
     lineMarker: () => null,
     widgetMarker: () => null,
     lineMarkerChange: null,
-    initialSpacer: (editorView: any) => spacerOf(editorView.state),
-    updateSpacer: (_spacer: unknown, update: any) => spacerOf(update.state),
+    initialSpacer: null,
+    updateSpacer: null,
     domEventHandlers: {},
     side: "before",
   });
@@ -480,15 +510,25 @@ export function installGutterColumn(
       field,
       ...kit.extensions,
       column,
+      EditorView.theme({
+        // No width, and what is in it shows past its edge: over the lint
+        // column, to the left of it.
+        [`.${className}`]: { width: "0", minWidth: "0", overflow: "visible" },
+        [`.${className} .cm-gutterElement`]: {
+          position: "relative",
+          width: "0",
+          padding: "0",
+          overflow: "visible",
+        },
+      }),
       ...(theme ? [EditorView.theme(theme)] : []),
     ]),
   });
 
   return {
     kit,
-    set: (markers, reserve) =>
-      view.dispatch({
-        effects: replace.of({ markers: RangeSet.of(markers, true), reserve }),
-      }),
+    hasRoom: () => kit.lintMarkers(view) !== undefined,
+    set: (markers) =>
+      view.dispatch({ effects: replace.of(RangeSet.of(markers, true)) }),
   };
 }

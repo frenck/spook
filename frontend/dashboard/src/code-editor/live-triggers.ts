@@ -38,7 +38,7 @@ import {
   type DecorationTheme,
   type GutterKit,
   installDecorationLayer,
-  installGutterColumn,
+  installLintColumnMarks,
 } from "./decorations";
 import { readLines } from "./yaml-place";
 
@@ -99,18 +99,18 @@ const THEME: DecorationTheme = {
   },
 };
 
-// The column as wide as a mark, like the one of the lint next to it.
+// A mark where the lint column draws its own: the lint column is 1.4em
+// wide, its marker 1em, with 0.2em on either side (`lintGutterTheme` in
+// `@codemirror/lint`). Spook's column has no width, right after it.
 const GUTTER_THEME: DecorationTheme = {
-  [`.${GUTTER_CLASS} .cm-gutterElement`]: {
+  [`.${CONDITION_CLASS}`]: {
+    position: "absolute",
+    top: "0",
+    bottom: "0",
+    right: "0.2em",
+    width: "1em",
     display: "flex",
     alignItems: "center",
-    justifyContent: "center",
-  },
-  // The room around a mark is the mark's own: without conditions, the
-  // column is no width at all.
-  [`.${CONDITION_CLASS}`]: {
-    display: "inline-flex",
-    padding: "0 0.2em",
     userSelect: "none",
   },
   [`.${CONDITION_CLASS} svg`]: {
@@ -284,14 +284,30 @@ export function liveItems(text: string, draft: unknown): LiveItem[] {
       continue;
     }
 
+    // A list with an item that does not go over the wire (like one that
+    // holds itself through a YAML alias) is not sure: none of it goes.
+    const listed: LiveItem[] = [];
     for (const [index, item] of configs.slice(0, MAX_LIVE).entries()) {
       const config = kind === "trigger" ? item : asCondition(item);
       if (isObject(config)) {
-        items.push({ kind, config, place: places[index] });
+        listed.push({ kind, config, place: places[index] });
       }
+    }
+    if (listed.every(({ config }) => serializes(config))) {
+      items.push(...listed);
     }
   }
   return items;
+}
+
+/** Whether a config turns into JSON: a cyclic one does not. */
+function serializes(config: unknown): boolean {
+  try {
+    JSON.stringify(config);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -352,25 +368,24 @@ interface Live {
 // `decorations.ts`.
 const markClasses = new WeakMap<
   object,
-  new (passes: boolean | undefined, label: string) => object
+  new (passes: boolean, label: string) => object
 >();
 
 /**
  * The check or the cross in the gutter, on the first line of a condition.
- * Without `passes`, an empty one as wide: the spacer of the column.
  */
 export function conditionMark(
   kit: Pick<GutterKit, "GutterMarker">,
-  passes: boolean | undefined,
+  passes: boolean,
   label: string,
 ): object {
   let Mark = markClasses.get(kit.GutterMarker);
   if (!Mark) {
     Mark = class extends (kit.GutterMarker as new () => object) {
-      passes: boolean | undefined;
+      passes: boolean;
       label: string;
 
-      constructor(passes: boolean | undefined, label: string) {
+      constructor(passes: boolean, label: string) {
         super();
         this.passes = passes;
         this.label = label;
@@ -389,10 +404,6 @@ export function conditionMark(
         );
         svg.setAttribute("viewBox", "0 0 24 24");
         element.append(svg);
-        if (this.passes === undefined) {
-          return element;
-        }
-
         element.dataset.state = this.passes ? "pass" : "fail";
         element.setAttribute("role", "img");
         if (this.label) {
@@ -454,15 +465,17 @@ export function installLiveTriggers(
   }
   const { Decoration, StateEffect, ViewPlugin } = layer.kit;
 
-  // The marks of the conditions, in a column of the gutter of Spook's own.
-  // Without one, no condition is subscribed to.
-  const column = installGutterColumn(
+  // The marks of the conditions, in the space of Home Assistant's lint
+  // column. Without it (a read-only editor has none), no condition is
+  // subscribed to: there is no room for its mark, and the gutter never
+  // gets wider for one.
+  const column = installLintColumnMarks(
     view,
     codemirror,
     GUTTER_CLASS,
-    (kit) => conditionMark(kit, undefined, ""),
     GUTTER_THEME,
   );
+  const room = () => column?.hasRoom() === true;
 
   const lives = new Map<string, Live>();
   let localize: LocalizeFunc | undefined;
@@ -475,7 +488,13 @@ export function installLiveTriggers(
   let seen: unknown[] = [];
   const sources = () => {
     const hass = options.hass();
-    return [options.on(), editor.mode, hass?.user?.is_admin, hass?.connection];
+    return [
+      options.on(),
+      editor.mode,
+      hass?.user?.is_admin,
+      hass?.connection,
+      room(),
+    ];
   };
 
   // Read-only too: Home Assistant's rows are live in an automation it
@@ -495,7 +514,6 @@ export function installLiveTriggers(
     const doc = view.state.doc;
     const decorations: any[] = [];
     const marks: any[] = [];
-    let conditions = false;
     for (const live of lives.values()) {
       const { from, to } = live.place;
       if (from > to || to > doc.length) {
@@ -513,7 +531,6 @@ export function installLiveTriggers(
         }
       }
 
-      conditions ||= live.kind === "condition";
       if (column && live.passes !== undefined) {
         const label = localize?.(
           options.stringKey(live.passes ? "live.passes" : "live.fails"),
@@ -532,11 +549,10 @@ export function installLiveTriggers(
       layer.set(decorations);
     }
 
-    // The column keeps the width of a mark while there are conditions, so
-    // the text stays put when a mark comes or goes.
-    if (column && (marked || conditions)) {
-      marked = conditions;
-      column.set(marks, conditions);
+    // The same for the marks.
+    if (column && (marked || marks.length)) {
+      marked = marks.length > 0;
+      column.set(marks);
     }
   };
 
@@ -619,7 +635,7 @@ export function installLiveTriggers(
     const draft = allowed(hass) ? automationDraft(editor) : undefined;
     const items = (
       draft ? liveItems(view.state.doc.toString(), draft) : []
-    ).filter((item) => column || item.kind === "trigger");
+    ).filter((item) => item.kind === "trigger" || room());
 
     // What is still there keeps its subscription, at its new place.
     const keys = keysOf(items);

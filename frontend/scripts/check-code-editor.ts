@@ -51,6 +51,9 @@ interface LoadedCodeMirror {
   // The code of `@codemirror/view`, for how it handles a select: no
   // browser here to make one.
   viewSource: string;
+  // The code of `@codemirror/lint`, for the width of its column: only a
+  // browser lays one out.
+  lintSource: string;
 }
 
 interface Check {
@@ -88,6 +91,7 @@ function coreFile(path: string): Promise<string> {
 }
 
 const EDITOR = "src/components/ha-code-editor.ts";
+const YAML_EDITOR = "src/components/ha-yaml-editor.ts";
 const RESOURCES = "src/resources/codemirror.ts";
 const STYLES = "src/resources/styles.ts";
 const COLORS = "src/resources/theme/color/color.globals.ts";
@@ -729,6 +733,10 @@ async function loadCodeMirror(): Promise<LoadedCodeMirror> {
       ),
       viewSource: readFileSync(
         join(directory, "node_modules/@codemirror/view/dist/index.js"),
+        "utf8",
+      ),
+      lintSource: readFileSync(
+        join(directory, "node_modules/@codemirror/lint/dist/index.js"),
         "utf8",
       ),
     };
@@ -1533,37 +1541,31 @@ const CHECKS: Check[] = [
     },
   },
   {
-    what: "Spook's column in the gutter holds its markers, moves them with an edit, comes after Home Assistant's, and keeps the width of its spacer only while asked",
-    why: "The check or cross of a live condition sits in a column of Spook's own, on the first line of the condition. Its width stays while conditions are live, so the text does not move when a mark comes or goes.",
+    what: "Spook's marks sit in a column of no width after the lint column, move with an edit, and give way to a lint marker on their line",
+    why: "The check or cross of a live condition shows where the lint column draws its markers: the gutter keeps Home Assistant's width. On a line with a lint marker, the lint wins. Without the lint column (a read-only editor), there is no room, and no condition is live: see `installLintColumnMarks` in `decorations.ts`.",
     async check() {
       const { EditorState } = await pkg("@codemirror/state");
       const { EditorView, highlightActiveLine, lineNumbers } =
         await pkg("@codemirror/view");
       const { foldGutter } = await pkg("@codemirror/language");
       const { lintGutter, setDiagnostics } = await pkg("@codemirror/lint");
-      const { installGutterColumn } = await spookDecorations();
+      const { installLintColumnMarks } = await spookDecorations();
+      const appendConfig =
+        EditorView.scrollIntoView(0).constructor.appendConfig;
+      const found: string[] = [];
 
       const view = fakeView(EditorView, EditorState, "a\nb\nc");
       view.dispatch({
-        effects: EditorView.scrollIntoView(0).constructor.appendConfig.of([
-          lineNumbers(),
-          foldGutter(),
-          lintGutter(),
-        ]),
+        effects: appendConfig.of([lineNumbers(), foldGutter(), lintGutter()]),
       });
-      const wide = { name: "wide" };
-      const column = installGutterColumn(
+      const marks = installLintColumnMarks(
         view,
         { setDiagnostics, highlightActiveLine, lintGutter },
         "cm-gutter-spook-x",
-        (kit: any) => {
-          Object.setPrototypeOf(wide, kit.GutterMarker.prototype);
-          return wide;
-        },
       );
-      expect(column, "no column");
+      expect(marks, "no column");
 
-      const columns = view.state.facet(column.kit.activeGutters);
+      const columns = view.state.facet(marks.kit.activeGutters);
       const classes = columns.map((config: any) => config.class).join(", ");
       expect(
         columns[columns.length - 1]?.class === "cm-gutter-spook-x" &&
@@ -1571,25 +1573,89 @@ const CHECKS: Check[] = [
         `the columns are ${classes}`,
       );
       const ours = columns[columns.length - 1];
+      if (ours.initialSpacer || ours.updateSpacer) {
+        found.push("the column has a spacer: it would take width");
+      }
+      if (!marks.hasRoom()) {
+        found.push("no room with the lint column there");
+      }
 
-      const Marker = class extends column.kit.GutterMarker {};
-      column.set([new Marker().range(2)], true);
+      const shownAt = () => {
+        const at: number[] = [];
+        ours.markers(view).between(0, view.state.doc.length, (from: number) => {
+          at.push(from);
+        });
+        return at.join() || "nowhere";
+      };
+      const Marker = class extends marks.kit.GutterMarker {};
+      marks.set([new Marker().range(2), new Marker().range(4)]);
       view.dispatch({ changes: { from: 0, insert: "z\n" } });
-      const at: number[] = [];
-      ours.markers(view).between(0, view.state.doc.length, (from: number) => {
-        at.push(from);
-      });
-      expect(at.join() === "4", `the marker is at ${at.join() || "nowhere"}`);
+      if (shownAt() !== "4,6") {
+        found.push(`after an edit, the marks are at ${shownAt()}`);
+      }
 
-      expect(
-        ours.initialSpacer(view) === wide &&
-          ours.updateSpacer(null, { state: view.state }) === wide,
-        "the spacer is not the wide one while asked",
+      // A lint marker on the line of one: that one goes, while it is there.
+      view.dispatch(
+        setDiagnostics(view.state, [
+          { from: 4, to: 5, severity: "error", message: "x" },
+        ]),
       );
-      column.set([], false);
+      if (shownAt() !== "6") {
+        found.push(
+          `with a lint marker on line 3, the marks are at ${shownAt()}`,
+        );
+      }
+      view.dispatch(setDiagnostics(view.state, []));
+      if (shownAt() !== "4,6") {
+        found.push(`with the lint marker gone, the marks are at ${shownAt()}`);
+      }
+
+      // Without the lint column: no room, nothing shows.
+      const bare = fakeView(EditorView, EditorState, "a\nb");
+      const none = installLintColumnMarks(
+        bare,
+        { setDiagnostics, highlightActiveLine, lintGutter },
+        "cm-gutter-spook-x",
+      );
+      expect(none, "no column on a view without the lint column");
+      none.set([new Marker().range(2)]);
+      const bareOurs = bare.state.facet(none.kit.activeGutters).at(-1);
+      if (none.hasRoom()) {
+        found.push("room without the lint column");
+      }
+      if (bareOurs.markers(bare).size) {
+        found.push("marks show without the lint column");
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "The lint column is 1.4em wide with markers of 1em, and the YAML editor always has it unless read-only",
+    why: "Spook draws the mark of a live condition over the lint column's space, where a lint marker goes: 0.2em from its right edge, 1em wide. The column is there in every editable YAML editor, also without markers: the gutter keeps its width.",
+    async check() {
+      const lint = (await loadOnce()).lintSource;
       expect(
-        ours.updateSpacer(null, { state: view.state }) !== wide,
-        "the spacer stays wide when no longer asked",
+        /"\.cm-gutter-lint": \{\s*width: "1\.4em",\s*"& \.cm-gutterElement": \{\s*padding: "\.2em"/.test(
+          lint,
+        ),
+        "the lint column is no longer 1.4em wide with a padding of .2em",
+      );
+      expect(
+        /"\.cm-lint-marker": \{\s*width: "1em",\s*height: "1em"/.test(lint),
+        "a lint marker is no longer 1em",
+      );
+
+      const editor = await frontendFile(EDITOR);
+      expect(
+        /yamlLintCompartment\.of\(\s*this\.lint && !this\.readOnly \? \[this\._loadedCodeMirror\.lintGutter\(\)\] : \[\]/.test(
+          editor,
+        ),
+        "the editor no longer has the lint column whenever `lint` and not read-only",
+      );
+      const yamlEditor = await frontendFile(YAML_EDITOR);
+      expect(
+        /<ha-code-editor[^>]*?\s+lint\s/.test(yamlEditor),
+        "`ha-yaml-editor` no longer sets `lint` on its code editor",
       );
     },
   },
