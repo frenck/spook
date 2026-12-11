@@ -13,7 +13,6 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  COLUMN_WIDTH,
   readHome,
   layoutHome,
   minWidth,
@@ -27,6 +26,8 @@ import {
   LOOK_NARROWEST,
   layoutLook,
 } from "../src/xray-look-layout";
+import type { PlaceReading } from "../src/xray-place";
+import { placeSizes } from "../src/xray-place-layout";
 import { usesSizes } from "../src/xray-uses-layout";
 import { xrayOverview } from "./home-assistant";
 
@@ -408,9 +409,31 @@ const wallOf = (layout: Layout) => {
 };
 
 /** What the page of an automation or script gives the layout. */
+/**
+ * The page's own sizes: the devices it reaches in each room, all of them
+ * or one less, and in No room yet the stick. Of no random, so the homes
+ * are the same homes as before.
+ */
+const reached = (rooms: readonly Room[]) => {
+  const reading = {
+    rooms: new Map<string | null, { devices: unknown[] }>([
+      [null, { devices: ["stick"] }],
+      ...rooms
+        .map((room) => [room.id, room.devices - (room.lines % 2)] as const)
+        .filter(([, count]) => count > 0)
+        .map(
+          ([id, count]) =>
+            [id, { devices: Array.from({ length: count }) }] as const,
+        ),
+    ]),
+  } as unknown as PlaceReading;
+  return placeSizes(reading, new Measured(rooms));
+};
+
 const PLACE_LENSES: [string, Pick<Lens, "sizes" | "sayOf">][] = [
   ["squares, saying nothing", { sizes: squares, sayOf: saysNothing }],
   ["What uses it, saying its lines", { sizes: uses, sayOf: saysLines }],
+  ["the page's own, reached devices", { sizes: reached, sayOf: saysLines }],
 ];
 
 describe.each(PLACE_LENSES)(
@@ -536,8 +559,9 @@ describe.each(PLACE_LENSES)(
         const home = readHome(overviewOf(floors, outsideFloors, rooms));
 
         // The pane of a window 1920, 1440 and 1280 wide beside the side of
-        // the page, and of a phone, less a margin on either side.
-        for (const pane of [1324, 844, 684, 390]) {
+        // the page, and of a phone and the narrowest one, less a margin on
+        // either side.
+        for (const pane of [1324, 844, 684, 390, 320]) {
           const restWidth = pane - 2 * 24;
           const where = `home ${homeIndex} in a pane ${pane} wide`;
           const layout = layoutHome(home, sayOf, sizes, {
@@ -571,8 +595,7 @@ describe.each(PLACE_LENSES)(
           } else {
             underSeen++;
           }
-          // Its words and its areas end where the pane does, at the least
-          // a column wide from where they start.
+          // Its words and its areas end where the pane does.
           const outsideIds = new Set(
             layout.outside.parts.flatMap((part) => part.areas),
           );
@@ -580,9 +603,7 @@ describe.each(PLACE_LENSES)(
             layout.outside.head,
             ...layout.tiles.filter((tile) => outsideIds.has(tile.area.id)),
           ]) {
-            expect(box.x + box.width, where).toBeLessThanOrEqual(
-              Math.max(restWidth, layout.outside.head.x + COLUMN_WIDTH),
-            );
+            expect(box.x + box.width, where).toBeLessThanOrEqual(restWidth);
           }
         }
       }

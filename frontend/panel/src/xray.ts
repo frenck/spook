@@ -833,10 +833,12 @@ const UNDER_GAP = 24;
 /**
  * How wide Outside under the house is, from `x`: as wide as the house
  * inside, `inner`, but never past what shows at rest. Its words wrap and
- * its areas pack to that, never cut off at rest. A column wide at least.
+ * its areas pack to that, never cut off at rest. A column wide at least
+ * when that fits; on the narrowest phone it does not, and the room left
+ * wins: wrapped words read, cut ones do not.
  */
 const underWidth = (inner: number, x: number, options: HomeOptions): number =>
-  Math.min(inner, Math.max(COLUMN_WIDTH, (options.restWidth ?? Infinity) - x));
+  Math.min(inner, (options.restWidth ?? Infinity) - x);
 
 /** The house: a roof, storeys, the ground. For two floors or more. */
 const layoutHouse = (

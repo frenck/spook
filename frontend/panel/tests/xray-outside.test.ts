@@ -2098,6 +2098,51 @@ describe("what is marked outside, on the page of an automation or script", () =>
     },
   );
 
+  it("never cuts Outside under the house at rest on the narrowest phone, its text still 12 pixels", async () => {
+    // A phone 320 wide: the pane is the whole window, no sidebar and the
+    // side of the page under it. One floor draws a roof, Outside under it.
+    const pane = 320;
+    const roof = overviewOf(
+      ["down"],
+      [
+        { id: "kitchen", floor: "down" },
+        { id: "terrace", floor: "down", outside: "area" },
+        { id: "garden", floor: null, outside: "area" },
+      ],
+    );
+    for (const overview of [roof, tallOverview()]) {
+      const { wrapper } = await placeAt(pane, overview);
+      const transform = (
+        wrapper.find("[data-xray-world]").element as HTMLElement
+      ).style.transform;
+      const [, x, scale] = transform
+        .match(/translate\(([-\d.]+)px, [-\d.]+px\) scale\(([\d.]+)\)/u)!
+        .map(Number);
+      // At rest life size: the smallest text 12 pixels, wrapped, never
+      // shrunk to fit.
+      expect(scale).toBeGreaterThanOrEqual(1);
+      const group = wrapper.find("[data-xray-outside]");
+      const drawn = [
+        group.find("[data-xray-outside-head]"),
+        ...group.findAll("[data-xray-place-room]"),
+      ];
+      expect(drawn.length).toBeGreaterThan(1);
+      for (const element of drawn) {
+        const style = (element.element as HTMLElement).style;
+        const right =
+          x! +
+          (Number.parseFloat(style.left) + Number.parseFloat(style.width)) *
+            scale!;
+        expect(
+          right,
+          `${element.attributes("data-xray-place-room") ?? "the head"}`,
+        ).toBeLessThanOrEqual(pane - 24);
+      }
+      wrapper.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
   it.each(PANES)(
     "never cuts Outside at rest in a pane %i wide: its column and its words whole",
     async (pane) => {
