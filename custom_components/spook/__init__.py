@@ -325,7 +325,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
 
     # The note on top of the first findings, before the first look files
     # any: it counts them as they come in.
-    entry.async_on_unload(await async_setup_welcome(hass))
+    entry.async_on_unload(await async_setup_welcome(hass, entry))
 
     async def _ghost_busters(started: Event | None = None) -> None:
         """Send them in, time for some ghost chasing."""

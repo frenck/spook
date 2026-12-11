@@ -28,6 +28,7 @@ from ..const import DOMAIN, LOGGER
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
 WELCOME_ISSUE_ID: Final = "welcome"
@@ -67,12 +68,17 @@ def _open_findings(registry: ir.IssueRegistry) -> int:
 
 
 @callback
-def _async_put_up(hass: HomeAssistant, registry: ir.IssueRegistry) -> None:
+def _async_put_up(
+    hass: HomeAssistant, entry: ConfigEntry, registry: ir.IssueRegistry
+) -> None:
     """Create the note, or update its count."""
     ir.async_create_issue(
         hass,
         DOMAIN,
         WELCOME_ISSUE_ID,
+        # Hidden while Spook is disabled, and its clock with it. Gone with
+        # Spook when it is removed.
+        config_entry_id=entry.entry_id,
         is_fixable=True,
         # Kept over a restart as it is. Without it, Home Assistant keeps
         # an empty record only, and the note is gone until Spook is up.
@@ -84,17 +90,19 @@ def _async_put_up(hass: HomeAssistant, registry: ir.IssueRegistry) -> None:
 
 
 @callback
-def _async_update_count(hass: HomeAssistant, registry: ir.IssueRegistry) -> None:
+def _async_update_count(
+    hass: HomeAssistant, entry: ConfigEntry, registry: ir.IssueRegistry
+) -> None:
     """Update the count, on a note that is still up."""
     # Got it, or a week on, deletes the note. Creating it to update the count
     # would put it back, for good this time: without a clock.
     if registry.async_get_issue(DOMAIN, WELCOME_ISSUE_ID) is None:
         return
 
-    _async_put_up(hass, registry)
+    _async_put_up(hass, entry, registry)
 
 
-async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
+async def async_setup_welcome(hass: HomeAssistant, entry: ConfigEntry) -> CALLBACK_TYPE:
     """Put the note up, or keep the one that is up current."""
     registry = ir.async_get(hass)
     asked = hass.data.pop(_DATA_WELCOME_ASKED, False)
@@ -120,7 +128,7 @@ async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
         LOGGER,
         cooldown=2,
         immediate=False,
-        function=partial(_async_update_count, hass, registry),
+        function=partial(_async_update_count, hass, entry, registry),
     )
 
     @callback
@@ -138,7 +146,7 @@ async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
     def _async_take_down(_: datetime) -> None:
         ir.async_delete_issue(hass, DOMAIN, WELCOME_ISSUE_ID)
 
-    _async_put_up(hass, registry)
+    _async_put_up(hass, entry, registry)
     stop_listening = hass.bus.async_listen(
         ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
         _async_findings_changed,
