@@ -14,6 +14,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
 from homeassistant.auth.const import GROUP_ID_ADMIN
+from homeassistant.auth.permissions import PermissionLookup
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -214,6 +215,35 @@ async def test_a_user_moved_to_another_group_gets_the_batteries_again(
 
     assert first == {"batteries": ["sensor.door"]}
     assert await _next_event(client, msg_id) == {"batteries": _COUNTED}
+
+
+async def test_a_device_moved_into_an_area_a_user_may_read_sends_them_again(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_user: MockUser,
+    hass_read_only_access_token: str,
+    house: dict[str, str],
+) -> None:
+    """Test a battery comes along once its device is where this user may read.
+
+    Home Assistant grants reading by area too. Spook keeps nothing out
+    here, so its exclusions have nothing to say about the move.
+    """
+    hall = ar.async_get(hass).async_create("Hall").id
+    # Reading by area looks in the registries, which a mock user has not.
+    hass_read_only_user.perm_lookup = PermissionLookup(
+        er.async_get(hass), dr.async_get(hass)
+    )
+    hass_read_only_user.mock_policy({"entities": {"area_ids": {hall: True}}})
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    msg_id = await _subscribe(client)
+    first = await _next_event(client, msg_id)
+
+    dr.async_get(hass).async_update_device(house["door_device"], area_id=hall)
+    await hass.async_block_till_done()
+
+    assert first == {"batteries": []}
+    assert await _next_event(client, msg_id) == {"batteries": ["sensor.door"]}
 
 
 async def test_the_list_changing_sends_the_batteries_again(

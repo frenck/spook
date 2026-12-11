@@ -11,7 +11,7 @@ from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAI
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import ATTR_DEVICE_CLASS, EVENT_STATE_CHANGED
 from homeassistant.core import callback, split_entity_id
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
@@ -89,13 +89,28 @@ def _may_change_batteries(event_data: EventStateChangedData) -> bool:
 
 
 @callback
-def _hidden_changed(event_data: Mapping[str, Any]) -> bool:
-    """Return whether an entity was hidden, or shown again.
+def _entity_changed(event_data: Mapping[str, Any]) -> bool:
+    """Return whether an entity was hidden or shown, or moved to a device.
 
-    What else of the registry decides it, like the labels and the area,
-    Spook's exclusions follow, and say so when that changes what is out.
+    Its device is one of the things Home Assistant grants reading by. What
+    else of the registry decides it, like the labels, Spook's exclusions
+    follow, and say so when that changes what is out.
     """
-    return event_data["action"] == "update" and "hidden_by" in event_data["changes"]
+    if event_data["action"] != "update":
+        return False
+
+    changes = event_data["changes"]
+    return "hidden_by" in changes or "device_id" in changes
+
+
+@callback
+def _device_area_changed(event_data: Mapping[str, Any]) -> bool:
+    """Return whether a device moved to another area.
+
+    Home Assistant grants reading by area as well, the one of the device. A
+    move changes what a user may read, also when Spook keeps nothing out.
+    """
+    return event_data["action"] == "update" and "area_id" in event_data["changes"]
 
 
 @callback
@@ -171,7 +186,12 @@ class _BatteriesSubscription:
             self._hass.bus.async_listen(
                 er.EVENT_ENTITY_REGISTRY_UPDATED,
                 self._async_changed,
-                event_filter=_hidden_changed,
+                event_filter=_entity_changed,
+            ),
+            self._hass.bus.async_listen(
+                dr.EVENT_DEVICE_REGISTRY_UPDATED,
+                self._async_changed,
+                event_filter=_device_area_changed,
             ),
             # Another group, or admin rights: what this user may read changed.
             self._hass.bus.async_listen(
