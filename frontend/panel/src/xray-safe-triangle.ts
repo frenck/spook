@@ -1,6 +1,6 @@
 /**
  * Whether a pointer is on its way to a card: inside the triangle from
- * where it left a line to the near edge of the card, or on the card. A
+ * where it left a line to the card's facing corners, or on the card. A
  * mouse that heads for a line's card crosses other lines on the way; while
  * it stays in here, the card it heads for stays (WCAG 1.4.13, hoverable).
  *
@@ -32,30 +32,49 @@ export const onBox = (box: Box, at: Point): boolean =>
   at.y <= box.bottom;
 
 /**
- * The edge of the card that faces the leave point, as two corners: the
- * top for a card under it, the bottom for one above, a side for one beside
- * it. None when the leave point is on the card: only the card counts then.
+ * The two corners of the card the way to it spans, seen from the leave
+ * point: the ends of the edge that faces it for a card straight under,
+ * above or beside it. For one diagonally away, the two outer corners, so
+ * the way holds both edges that face the leave point, not only one. None
+ * when the leave point is on the card: only the card counts then.
  */
-const nearEdge = (from: Point, card: Box): [Point, Point] | undefined => {
-  if (from.y < card.top) {
+const facingCorners = (from: Point, card: Box): [Point, Point] | undefined => {
+  const above = from.y < card.top;
+  const below = from.y > card.bottom;
+  const leftOf = from.x < card.left;
+  const rightOf = from.x > card.right;
+
+  // Diagonally away: the corners on either side of the near one.
+  if ((above || below) && (leftOf || rightOf)) {
+    const nearX = leftOf ? card.left : card.right;
+    const farX = leftOf ? card.right : card.left;
+    const nearY = above ? card.top : card.bottom;
+    const farY = above ? card.bottom : card.top;
+    return [
+      { x: farX, y: nearY },
+      { x: nearX, y: farY },
+    ];
+  }
+
+  if (above) {
     return [
       { x: card.left, y: card.top },
       { x: card.right, y: card.top },
     ];
   }
-  if (from.y > card.bottom) {
+  if (below) {
     return [
       { x: card.left, y: card.bottom },
       { x: card.right, y: card.bottom },
     ];
   }
-  if (from.x < card.left) {
+  if (leftOf) {
     return [
       { x: card.left, y: card.top },
       { x: card.left, y: card.bottom },
     ];
   }
-  if (from.x > card.right) {
+  if (rightOf) {
     return [
       { x: card.right, y: card.top },
       { x: card.right, y: card.bottom },
@@ -85,12 +104,12 @@ export const insideSafeTriangle = (
     return true;
   }
 
-  const edge = nearEdge(from, card);
-  if (!edge) {
+  const corners = facingCorners(from, card);
+  if (!corners) {
     return false;
   }
 
-  const [one, other] = edge;
+  const [one, other] = corners;
   const sides = [
     side(from, one, at),
     side(one, other, at),

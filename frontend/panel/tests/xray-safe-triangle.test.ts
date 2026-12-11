@@ -1,6 +1,6 @@
 /**
  * Whether a mouse that left a line is still on its way to the line's card:
- * in the triangle from where it left to the card's near edge, or on it.
+ * in the triangle from where it left to the card's facing corners, or on it.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -74,6 +74,62 @@ describe("the way from a line to its card", () => {
     expect(insideSafeTriangle(from, beside, { x: 500, y: 200 })).toBe(true);
     expect(insideSafeTriangle(from, beside, { x: 590, y: 110 })).toBe(true);
     expect(insideSafeTriangle(from, beside, { x: 500, y: 50 })).toBe(false);
+  });
+
+  it("holds a straight way to the card's side from diagonally above it", () => {
+    // Right of the card and above it: the path to its right side passes
+    // below its top edge before it gets there.
+    const from = { x: 500, y: 100 };
+    const to = { x: 390, y: 450 };
+    for (let step = 0; step <= 10; step += 1) {
+      const at = {
+        x: from.x + ((to.x - from.x) * step) / 10,
+        y: from.y + ((to.y - from.y) * step) / 10,
+      };
+      expect(insideSafeTriangle(from, UNDER, at)).toBe(true);
+    }
+    // Just past the card's right side, level with it: still the way.
+    expect(insideSafeTriangle(from, UNDER, { x: 402, y: 410 })).toBe(true);
+  });
+
+  it("holds the same from the other three diagonals", () => {
+    const card: Box = { left: 400, top: 400, right: 600, bottom: 500 };
+    const ways: [Point, Point][] = [
+      // From above left, to the left side.
+      [
+        { x: 100, y: 100 },
+        { x: 410, y: 480 },
+      ],
+      // From below left, to the left side.
+      [
+        { x: 100, y: 800 },
+        { x: 410, y: 420 },
+      ],
+      // From below right, to the right side.
+      [
+        { x: 900, y: 800 },
+        { x: 590, y: 420 },
+      ],
+    ];
+    for (const [from, to] of ways) {
+      for (let step = 0; step <= 10; step += 1) {
+        const at = {
+          x: from.x + ((to.x - from.x) * step) / 10,
+          y: from.y + ((to.y - from.y) * step) / 10,
+        };
+        expect(insideSafeTriangle(from, card, at)).toBe(true);
+      }
+    }
+  });
+
+  it("still lets go from a diagonal when the mouse heads away", () => {
+    const from = { x: 500, y: 100 };
+    // Up, away from the card.
+    expect(insideSafeTriangle(from, UNDER, { x: 500, y: 90 })).toBe(false);
+    // Right, away from it.
+    expect(insideSafeTriangle(from, UNDER, { x: 520, y: 100 })).toBe(false);
+    // Past the card's far corner, under it.
+    expect(insideSafeTriangle(from, UNDER, { x: 200, y: 490 })).toBe(false);
   });
 
   it("says the same in any frame: the three are client coordinates of one moment", () => {

@@ -614,6 +614,7 @@ const legendWay = computed(
             aria-hidden="true"
             :data-xray-icon="icon.device.id"
             @pointerenter="lines.pointAtDevice($event, icon.device.id)"
+            @pointermove="lines.trackOnLine($event)"
             @pointerleave="lines.pointAtDevice($event, undefined)"
           >
             <UIcon :name="deviceIcon(icon.device)" class="size-3.25" />
