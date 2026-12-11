@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "43bf3ef718631a6c",
-      "source": "fe12ca575ed62a3a",
+      "hash": "406e3433cb7a325f",
+      "source": "1f26a6c1643b82ad",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -45,7 +45,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-floor",

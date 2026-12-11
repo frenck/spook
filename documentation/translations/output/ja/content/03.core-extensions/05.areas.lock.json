@@ -37,8 +37,8 @@
     },
     {
       "id": "actions",
-      "hash": "2bdb21c5fdd3afa7",
-      "source": "e4bb86d57e2a20da",
+      "hash": "f53cc580d65bfab6",
+      "source": "98824201a6352b8b",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -46,7 +46,7 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-an-area",

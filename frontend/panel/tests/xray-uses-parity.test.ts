@@ -29,6 +29,8 @@ interface Said {
   total: number;
   nowhere: number;
   places: number;
+  /** Of those found nowhere, the hubs found through what is behind them. */
+  behind: number;
 }
 
 interface Cases {
@@ -68,7 +70,7 @@ const valuesOf = (text: string): Record<string, number> =>
     text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
   ) as Record<string, number>;
 
-/** The four numbers a side says, read from its lines. */
+/** The five numbers a side says, read from its lines; no line is 0. */
 const saidBy = (
   side: ReturnType<Awaited<ReturnType<typeof mountPanel>>["wrapper"]["find"]>,
   scope: "room" | "floor",
@@ -81,6 +83,9 @@ const saidBy = (
       .count!,
     places: valuesOf(side.find(`[data-xray-uses-${scope}-places]`).text())
       .count!,
+    behind: side.find(`[data-xray-uses-${scope}-behind]`).exists()
+      ? valuesOf(side.find(`[data-xray-uses-${scope}-behind]`).text()).count!
+      : 0,
   };
 };
 

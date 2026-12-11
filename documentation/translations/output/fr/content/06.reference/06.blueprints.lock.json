@@ -15,19 +15,21 @@
     },
     {
       "id": "intro",
-      "hash": "691f8164e1e2a7cd",
-      "source": "e76e34ab041dd886",
+      "hash": "5de9073465953823",
+      "source": "79ce2e6861d7a55c",
       "glossary": {
         "Import": "Importer",
         "Read more": "Lire la suite",
         "action": "action",
         "automation": "automatisation",
         "blueprint": "blueprint",
+        "entity": "entité",
         "script": "script",
+        "template": "modèle",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     }
   ]
 }

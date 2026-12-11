@@ -37,8 +37,8 @@
     },
     {
       "id": "restart",
-      "hash": "23e044d1b70f5b88",
-      "source": "64137ebf7db283b4",
+      "hash": "36a7c03905d30e2d",
+      "source": "7d5fa48bb19e8612",
       "glossary": {
         "Force restart": "Forzar el reinicio",
         "Add action": "Añadir acción",
@@ -74,7 +74,7 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "turn-on-for",

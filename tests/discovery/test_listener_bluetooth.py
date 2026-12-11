@@ -56,6 +56,9 @@ if TYPE_CHECKING:
 RADIO = fixtures("meshtastic", "matches", "bluetooth")[0]
 RADIO_UNIQUE_ID = "bluetooth:48:ca:43:5a:a1:b2"
 POWER_STATION = fixtures("ef_ble", "matches", "bluetooth")[0]
+# An EnOcean switch, heard by an adapter that can connect: the rule takes
+# advertisements of either kind.
+SWITCH = fixtures("enocean_ble", "matches", "bluetooth")[0]
 
 # One callback for every Bluetooth rule of the catalog.
 BLUETOOTH_RULES = sum(len(entry.bluetooth) for entry in load_catalog().values())
@@ -367,6 +370,53 @@ async def test_a_device_with_a_new_address_keeps_one_card(
     assert [flow["context"]["unique_id"] for flow in bluetooth_discovery.flows()] == [
         f"bluetooth:{new_address.lower()}"
     ]
+
+
+async def test_a_passive_adapter_keeps_the_card_of_a_passive_device(
+    hass: HomeAssistant, bluetooth_discovery: Discovery
+) -> None:
+    """A rule that takes advertisements of any kind: any adapter keeps the card.
+
+    Heard first by an adapter that can connect, then only by a proxy that
+    cannot. The rule never asked for a connection, so the device is still
+    there. Once nothing hears it, the card goes.
+    """
+    start = time.monotonic()
+    await _advertised(hass, SWITCH, when=start)
+    assert len(bluetooth_discovery.flows()) == 1
+
+    proxy = _HearingScanner("spook-proxy", "spook-proxy", connectable=False)
+    proxy.heard = {SWITCH["address"]}
+    unregister = bluetooth.async_register_scanner(hass, proxy)
+    await _time_passes(hass, start)
+    unregister()
+
+    assert len(bluetooth_discovery.flows()) == 1
+
+    await _time_passes(hass, start)
+
+    assert bluetooth_discovery.flows() == []
+
+
+async def test_a_passive_adapter_does_not_keep_the_card_of_a_connectable_device(
+    hass: HomeAssistant, bluetooth_discovery: Discovery
+) -> None:
+    """A rule that asks for a connection: only an adapter that can connect counts.
+
+    A proxy that cannot connect still hears the radio, but the integration
+    could not reach it through that proxy.
+    """
+    start = time.monotonic()
+    await _advertised(hass, RADIO, when=start)
+    assert len(bluetooth_discovery.flows()) == 1
+
+    proxy = _HearingScanner("spook-proxy", "spook-proxy", connectable=False)
+    proxy.heard = {RADIO["address"]}
+    unregister = bluetooth.async_register_scanner(hass, proxy)
+    await _time_passes(hass, start)
+    unregister()
+
+    assert bluetooth_discovery.flows() == []
 
 
 async def test_switching_off_stops_listening(

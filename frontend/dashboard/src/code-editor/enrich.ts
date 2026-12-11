@@ -22,7 +22,8 @@
  * script, the fields of `trigger`, `this`, `repeat` and `wait`, and the
  * variables in scope, read from the draft: see `variables.ts`. And the
  * name of an entity or an area, quietly after its ID: see `inlay-hints.ts`.
- * And a small preview before an icon or a colour: see `previews.ts`.
+ * And a small preview before an icon or a colour, with Home Assistant's
+ * colour picker behind a swatch: see `previews.ts` and `color-picker.ts`.
  * And in the YAML mode of the automation editor, a flash on the lines of
  * a trigger that fires, and a check or a cross in the gutter on the
  * first line of a condition: see `live-triggers.ts`. The flash in a
@@ -304,6 +305,9 @@ function enrichEditor(editor: CodeEditorElement): void {
     }),
     installPreviews(editor, view, codemirror, {
       on: () => switchedOn === true,
+      hass: getHass,
+      strings: () => loadStrings(getHass() ?? hass),
+      stringKey,
     }),
   ].filter((refresh) => refresh !== undefined);
   keepRefreshing(view, refreshers);

@@ -45,6 +45,14 @@ describe("isSpookFinding", () => {
       ),
     ).toBe(false);
   });
+
+  it("is false for the note on top of the first findings", () => {
+    expect(
+      isSpookFinding(
+        issue({ issue_id: "welcome", translation_key: "welcome" }),
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("issueTitle", () => {

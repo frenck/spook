@@ -85,3 +85,97 @@ test("a heading inside a component still counts", () => {
   assert.equal(features.sections, 1);
   assert.equal(features.checks, 1);
 });
+
+test("a section offers what it has entries for", () => {
+  const body = [
+    ["h2", { id: "actions" }, "Actions"],
+    ["h3", { id: "set-level" }, "Set level"],
+    ["h2", { id: "devices-entities" }, "Devices & entities"],
+    ["p", {}, "Spook does not provide any new devices or entities."],
+  ] as never;
+
+  const features = pageFeatures(body, "light", new Set());
+
+  assert.deepEqual(features.offers, ["actions"]);
+  assert.deepEqual(features.counts, { actions: 1 });
+});
+
+test("a section that points to the pages of its entries offers, without a count", () => {
+  // The Home Assistant page: its actions and entities are on pages of their own.
+  const body = [
+    ["h2", { id: "devices-entities" }, "Devices & entities"],
+    [
+      "p",
+      {},
+      "Those are documented on ",
+      ["a", { href: "/devices-entities" }, "Devices & entities"],
+      ".",
+    ],
+    ["h2", { id: "actions" }, "Actions"],
+    [
+      "p",
+      {},
+      "See ",
+      ["a", { href: "/areas" }, "Areas management"],
+      " and ",
+      ["a", { href: "/floors" }, "Floors management"],
+      ".",
+    ],
+    ["h2", { id: "repairs" }, "Repairs"],
+    ["h3", { id: "empty-areas" }, "Empty areas"],
+  ] as never;
+
+  const features = pageFeatures(body, "homeassistant", new Set());
+
+  assert.deepEqual([...features.offers].sort(), [
+    "actions",
+    "entities",
+    "repairs",
+  ]);
+  assert.deepEqual(features.counts, { repairs: 1 });
+});
+
+test("a section with only prose, or links elsewhere, offers nothing", () => {
+  const body = [
+    ["h2", { id: "actions" }, "Actions"],
+    ["p", {}, "Spook does not add any actions here."],
+    ["h2", { id: "devices-entities" }, "Devices & entities"],
+    [
+      "p",
+      {},
+      "Read about ",
+      ["a", { href: "#repairs" }, "its repairs"],
+      " or the ",
+      ["a", { href: "https://www.home-assistant.io" }, "Home Assistant"],
+      " documentation, or ",
+      ["a", { href: "//example.com/devices" }, "another site"],
+      ".",
+    ],
+    ["h2", { id: "something-else" }, "Something else"],
+    ["p", {}, ["a", { href: "/actions" }, "All actions"]],
+  ] as never;
+
+  const features = pageFeatures(body, "light", new Set());
+
+  assert.deepEqual(features.offers, []);
+  assert.deepEqual(features.counts, {});
+});
+
+test("a Repairs section that points to the page of its repairs offers too", () => {
+  const body = [
+    ["h2", { id: "repairs" }, "Repairs"],
+    [
+      "p",
+      {},
+      "The repairs are on ",
+      ["a", { href: "/automation" }, "Automations"],
+      ".",
+    ],
+  ] as never;
+
+  const features = pageFeatures(body, "script", new Set());
+
+  assert.deepEqual(features.offers, ["repairs"]);
+  assert.deepEqual(features.counts, {});
+  assert.deepEqual(features.repairs, []);
+});

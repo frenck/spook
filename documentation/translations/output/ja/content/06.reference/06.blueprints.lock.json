@@ -15,19 +15,21 @@
     },
     {
       "id": "intro",
-      "hash": "9373ed45c46ed5fd",
-      "source": "e76e34ab041dd886",
+      "hash": "48575ac937adac05",
+      "source": "79ce2e6861d7a55c",
       "glossary": {
         "Import": "インポート",
         "Read more": "続きを読む",
         "action": "アクション",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
+        "entity": "エンティティ",
         "script": "スクリプト",
+        "template": "テンプレート",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     }
   ]
 }

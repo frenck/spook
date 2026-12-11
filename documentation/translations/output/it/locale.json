@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 Una cassetta degli attrezzi spaventosamente potente per Home Assistant",
-      "description": "Spook è una cassetta degli attrezzi spaventosamente potente per Home Assistant 👻 Trova i fantasmi nella tua installazione e aggiunge le azioni, le attivazioni e le condizioni che Home Assistant lascia fuori."
+      "description": "Spook è una cassetta degli attrezzi spaventosamente potente per Home Assistant 👻 Centinaia di extra: azioni, aiutanti, temi, icone, una plancia e un punteggio che ti dice come sta la tua casa."
     },
     "headline": "Una cassetta degli attrezzi spaventosamente potente{br}per Home Assistant",
     "titleStart": "Spaventosamente potente.",
     "titleEnd": "Il tuo compare.",
-    "description": "Ciao! Sono Spook 👻 Trovo i fantasmi nel tuo Home Assistant, come un'automazione che punta ancora a un dispositivo che hai tolto mesi fa. E porto le azioni, le attivazioni e le condizioni che Home Assistant lascia fuori.",
+    "description": "Ciao! Sono Spook 👻 Centinaia di extra per il tuo Home Assistant: azioni, aiutanti, temi, icone e altro ancora. E ti avviso quando qualcosa si rompe in silenzio.",
     "free": "Gratis e con licenza MIT",
     "requires": "Home Assistant 2026.11 o successivo",
     "noYaml": "Niente YAML",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "Cosa c'è nella cassetta degli attrezzi 🧰",
-      "title": "Quello che Home Assistant non includerà.{br}Quello che volevi comunque.",
+      "title": "Centinaia di extra.{br}Prendi quello che ti serve.",
       "ghosts": "Trova i fantasmi",
       "ghostsText": "Fluttuo nella tua istanza e segnalo {count} tipi di problemi nella tua pagina delle riparazioni: riferimenti a cose che non ci sono più, aree vuote, etichette inutilizzate. Trovati prima che ti mordano.",
       "unknownEntities": "Entità referenziate sconosciute",

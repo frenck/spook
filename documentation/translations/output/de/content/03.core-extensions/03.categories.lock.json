@@ -34,17 +34,16 @@
     },
     {
       "id": "actions",
-      "hash": "23fedc240cad7cb9",
-      "source": "59c662954fa1fe09",
+      "hash": "6eb164b03430cc1b",
+      "source": "48993d7dd641ff97",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "integration": "Integration",
-        "script": "Skript",
-        "user": "Benutzer"
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-category",

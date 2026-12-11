@@ -106,7 +106,11 @@ const useOf = (id: string) => {
   const mark = props.uses?.marks.get(id);
   return mark === undefined
     ? undefined
-    : { mark, places: props.uses!.things.get(id)?.places ?? 0 };
+    : {
+        mark,
+        places: props.uses!.things.get(id)?.places ?? 0,
+        behind: props.uses!.things.get(id)?.behind ?? 0,
+      };
 };
 const hass = useHass();
 

@@ -1402,6 +1402,9 @@
     "restart_failed": {
       "message": "Spook encountered an error while restarting Home Assistant."
     },
+    "restart_force_safe_mode": {
+      "message": "A forced restart cannot start Home Assistant in safe mode. Use one of the two, not both."
+    },
     "scene_snapshot_everything": {
       "message": "Cannot snapshot everything at once: name the entities, areas, devices, floors or labels to record."
     },
@@ -2588,6 +2591,21 @@
         }
       },
       "title": "{title}"
+    },
+    "welcome": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "I am taking my first look around your home. What I find shows up here in Repairs, right below this note.\n\nAll of it was there before I came. Nothing broke today, and none of it is urgent. Take your time.\n\nOpen right now: {count}\n\nThe easiest way through them is [my panel](/spook/repairs): one list, with what each one means, and a way to skip what you do not care about. Or pick them one by one, right here.\n\nSelect **Got it** to put this note away. After a week, it goes by itself.\n\nSpook 👻 Your homie.",
+            "submit": "Got it",
+            "title": "Spook moved in 👻"
+          }
+        },
+        "create_entry": {
+          "default": "Note put away. Your findings stay right here in Repairs, and in [my panel](/spook/repairs).\n\nSpook 👻 Your homie."
+        }
+      },
+      "title": "Spook moved in: start here"
     }
   },
   "system_health": {
@@ -6955,9 +6973,9 @@
       "ignored_text": "You told me to leave these alone. They stay that way until you take it back.",
       "ignored_toast": "Ignored: {title}",
       "failed": "That did not work. Try again in a moment.",
-      "keep_out": "Keep “{name}” out",
-      "kept_out": "Kept out. Gone after my next look.",
-      "kept_out_toast": "Kept out: {name}",
+      "keep_out": "Skip “{name}”",
+      "kept_out": "Skipped. Gone after my next look.",
+      "kept_out_toast": "Skipped: {name}",
       "www_root": "the files straight in www"
     },
     "automation_actions_feature": {
@@ -8756,6 +8774,9 @@
       "quick_fix": {
         "replace": "Replace with {value}"
       },
+      "color_picker": {
+        "label": "Pick a color"
+      },
       "format": {
         "label": "👻 Format the template"
       },
@@ -10454,7 +10475,8 @@
           "lots_rule": "A filled one is used in {count} places or more",
           "used_count": "Used by something: {count}",
           "nowhere_count": "Found nowhere: {count}",
-          "nowhere_text": "by what I can read"
+          "nowhere_text": "by what I can read",
+          "behind_count": "Hubs found only through what is behind them: {count}"
         },
         "side": {
           "title": "What uses your devices",
@@ -10470,6 +10492,7 @@
           "nowhere_title": "Found nowhere",
           "nowhere_names": "Like {names}.",
           "nowhere_short": "Found nowhere by what I can read. That is not the same as unused.",
+          "behind_short": "Found nowhere itself. Places that name a device behind it: {count}.",
           "more": "{count} more",
           "unsure_title": "What I am not sure of",
           "unsure_text": "They work out part of what they use only when they run, or when they are opened: {names}.",
@@ -10479,7 +10502,9 @@
           "drawn_text": "Home Assistant fills them in by itself when they are opened: {names}.",
           "count_title": "What I count.",
           "count_text": "An automation, script, scene, group, helper, template or dashboard that names one of the device's entities, or reaches it through its area, floor or label. Automations and scripts also count when they name the device itself. A template entity from YAML counts only through the areas, floors and labels it names. I only show. Nothing here removes anything.",
+          "count_behind": "For a hub I count apart the places that name a device behind it in its own network, or one of its entities. Never through a room or a label.",
           "nowhere_count": "Devices: {count}",
+          "nowhere_behind": "Of those, hubs found through what is behind them: {count}",
           "unsure": "Not sure of: {count}",
           "not_loaded": "Could not read: {count}",
           "disabled": "Disabled automations and scripts: {count}",
@@ -10512,11 +10537,15 @@
           "home_lead": "About the whole home, not this room.",
           "tile": {
             "used": "Used by: {count}",
-            "nowhere": "Found nowhere"
+            "nowhere": "Found nowhere",
+            "behind": "Found behind it: {count}"
           },
           "device": {
             "used": "Places that use it: {count}.",
             "nowhere": "Found nowhere by what I can read.",
+            "behind": "Found nowhere itself. Places that name a device behind it: {count}.",
+            "behind_also": "Places that name a device behind it: {count}.",
+            "behind_of": "Of those, through a device behind it: {count}",
             "side": "What uses it, in full"
           }
         },

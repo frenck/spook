@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "83483e4f205302f2",
-      "source": "7de33f3f021be092",
+      "hash": "2d39a0755d38340a",
+      "source": "47c261aee7d7af3a",
       "glossary": {
         "action": "action",
         "condition": "condition",
@@ -14,12 +14,12 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "6df8de17c2f170c5",
-      "source": "0fd4c9476384a496",
+      "hash": "3a657ed67c6220c1",
+      "source": "a938845dd42f5090",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -29,7 +29,7 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

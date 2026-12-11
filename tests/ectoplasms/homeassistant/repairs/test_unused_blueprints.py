@@ -12,6 +12,7 @@ from homeassistant.components.blueprint import Blueprint
 from homeassistant.components.blueprint.errors import FailedToLoad
 from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 import pytest
@@ -39,7 +40,6 @@ from tests.repair_helpers import (
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import issue_registry as ir
 
     from custom_components.spook.repairs import AbstractSpookRepair
 
@@ -183,6 +183,56 @@ async def test_unloadable_blueprint_is_ignored(
     await SpookRepair(hass).async_inspect()
 
     assert issue_registry.async_get_issue(DOMAIN, _ISSUE_ID) is None
+
+
+async def test_an_example_that_comes_with_home_assistant_is_never_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the examples in Home Assistant's own folder are left alone.
+
+    Home Assistant puts them there itself, so they are not leftovers of
+    somebody trying a blueprint out.
+    """
+    example = str(Path("homeassistant") / "motion_light.yaml")
+    _install(hass, "automation", {"motion.yaml": _blueprint(), example: _blueprint()})
+
+    await SpookRepair(hass).async_inspect()
+
+    # The premise: an unused blueprint of somebody's next to it is reported.
+    assert issue_registry.async_get_issue(DOMAIN, _ISSUE_ID)
+    assert (
+        issue_registry.async_get_issue(
+            DOMAIN, f"unused_blueprints_automation:{example}"
+        )
+        is None
+    )
+
+
+async def test_an_issue_raised_earlier_for_an_example_goes_away(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an issue an older Spook raised for an example is cleaned up."""
+    example = str(Path("homeassistant") / "motion_light.yaml")
+    issue_id = f"unused_blueprints_automation:{example}"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="unused_blueprints",
+    )
+    _install(hass, "automation", {example: _blueprint()})
+
+    repair = SpookRepair(hass)
+    await repair.async_activate()
+    await async_wait_out_the_repair(hass, freezer)
+    await repair.async_deactivate()
+
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_blueprint_in_uncheckable_domain_is_ignored(

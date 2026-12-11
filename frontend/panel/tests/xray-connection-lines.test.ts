@@ -118,6 +118,72 @@ describe("a picked line a live change takes", () => {
   });
 });
 
+describe("a key with Alt, Control or Command on a line", () => {
+  const press = (
+    lines: ReturnType<typeof mountLines>["lines"],
+    key: string,
+    modifiers: KeyboardEventInit = {},
+  ) => {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      cancelable: true,
+      ...modifiers,
+    });
+    const stopped = vi.spyOn(event, "stopPropagation");
+    lines.onLineKeydown(event, "one");
+    return { prevented: event.defaultPrevented, stopped: stopped.mock.calls };
+  };
+
+  it.each([
+    ["Alt", { altKey: true }],
+    ["Control", { ctrlKey: true }],
+    ["Command", { metaKey: true }],
+  ])(
+    "leaves the arrows, Home and End with %s to the browser",
+    (_name, modifiers) => {
+      const { lines } = mountLines();
+
+      for (const key of [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+      ]) {
+        expect(press(lines, key, modifiers), key).toEqual({
+          prevented: false,
+          stopped: [],
+        });
+      }
+    },
+  );
+
+  it("leaves Enter with Control to the browser: no pick", async () => {
+    const { wrapper, lines } = mountLines();
+
+    expect(press(lines, "Enter", { ctrlKey: true }).prevented).toBe(false);
+    await wrapper.vm.$nextTick();
+    expect(lines.pickedNow.value).toBeUndefined();
+  });
+
+  it("still lets go on Escape with Control, as Escape does anywhere on the page", async () => {
+    const { wrapper, lines } = mountLines();
+    lines.picked.value = { key: "one", index: 0, count: 1 };
+    await wrapper.vm.$nextTick();
+
+    expect(press(lines, "Escape", { ctrlKey: true }).prevented).toBe(true);
+    await wrapper.vm.$nextTick();
+    expect(lines.pickedNow.value).toBeUndefined();
+  });
+
+  it("still walks on with Shift and an arrow", () => {
+    const { lines } = mountLines();
+
+    expect(press(lines, "ArrowRight", { shiftKey: true }).prevented).toBe(true);
+  });
+});
+
 describe("the card of a line picked on a phone", () => {
   it("sits right under the bars, wherever the line is", () => {
     for (const ends of [[], [100, 900], [700, 760]]) {

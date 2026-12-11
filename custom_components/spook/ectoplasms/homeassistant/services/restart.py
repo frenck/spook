@@ -9,7 +9,7 @@ import voluptuous as vol
 
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import RESTART_EXIT_CODE
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN, LOGGER
@@ -34,6 +34,15 @@ class SpookService(AbstractSpookAdminService, ReplaceExistingService):
 
     async def async_handle_service(self, call: ServiceCall) -> None:
         """Handle the service call."""
+        # A forced restart stops Home Assistant right away, without anything
+        # that would start it in safe mode. Refused, instead of a restart
+        # that quietly leaves out what was asked for.
+        if call.data["force"] and call.data["safe_mode"]:
+            raise ServiceValidationError(
+                translation_domain=SPOOK_DOMAIN,
+                translation_key="restart_force_safe_mode",
+            )
+
         if call.data["force"]:
             LOGGER.warning("!! Forcing an Home Assistant restart !!")
             self.hass.data["homeassistant_stop"] = asyncio.create_task(

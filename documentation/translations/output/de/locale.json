@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 Ein unheimlich mächtiger Werkzeugkasten für Home Assistant",
-      "description": "Spook ist ein unheimlich mächtiger Werkzeugkasten für Home Assistant 👻 Es findet die Geister in deiner Installation und bringt die Aktionen, Auslöser und Bedingungen, die Home Assistant weglässt."
+      "description": "Spook ist ein unheimlich mächtiger Werkzeugkasten für Home Assistant 👻 Hunderte Extras: Aktionen, Helfer, Themes, Symbole, ein Dashboard und ein Wert, der dir sagt, wie es deinem Zuhause geht."
     },
     "headline": "Ein unheimlich mächtiger Werkzeugkasten{br}für Home Assistant",
     "titleStart": "Unheimlich mächtig.",
     "titleEnd": "Dein Kumpel.",
-    "description": "Hi! Ich bin Spook 👻 Ich finde die Geister in deinem Home Assistant, wie eine Automation, die noch auf ein Gerät zeigt, das du vor Monaten entfernt hast. Und ich bringe die Aktionen, Auslöser und Bedingungen, die Home Assistant weglässt.",
+    "description": "Hi! Ich bin Spook 👻 Hunderte Extras für dein Home Assistant: Aktionen, Helfer, Themes, Symbole und mehr. Und ich sage dir, wenn still und leise etwas kaputtging.",
     "free": "Kostenlos und MIT-lizenziert",
     "requires": "Home Assistant 2026.11 oder neuer",
     "noYaml": "Kein YAML nötig",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "Was im Werkzeugkasten ist 🧰",
-      "title": "Was Home Assistant nicht liefert.{br}Was du sowieso wolltest.",
+      "title": "Hunderte Extras.{br}Nimm, was du brauchst.",
       "ghosts": "Findet die Geister",
       "ghostsText": "Ich schwebe durch deine Instanz und melde {count} Arten von Problemen auf deinem Reparaturen-Dashboard: Verweise auf Dinge, die weg sind, leere Bereiche, unbenutzte Labels. Gefunden, bevor sie dich beißen.",
       "unknownEntities": "Unbekannte referenzierte Entitäten",

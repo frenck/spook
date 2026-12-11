@@ -36,19 +36,18 @@
     },
     {
       "id": "actions",
-      "hash": "5749ffb8df45f036",
-      "source": "3e28b2fe01f13f83",
+      "hash": "67b425759b7844b6",
+      "source": "89c701e751261997",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
         "integration": "intégration",
         "label": "étiquette",
         "script": "script",
-        "user": "utilisateur",
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-label",

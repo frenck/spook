@@ -36,8 +36,8 @@
     },
     {
       "id": "restart",
-      "hash": "8894865b80ba43aa",
-      "source": "64137ebf7db283b4",
+      "hash": "389a9ccab967a3d2",
+      "source": "7d5fa48bb19e8612",
       "glossary": {
         "Force restart": "Neustart erzwingen",
         "Add action": "Aktion hinzufügen",
@@ -58,7 +58,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "turn-on-for",

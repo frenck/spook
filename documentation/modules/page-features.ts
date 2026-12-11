@@ -41,15 +41,27 @@ function textOf(node: Node): string {
   return children.map(textOf).join("");
 }
 
+// A link to another page of the site, not to a heading on this one or to
+// another site.
+const isPageLink = (href: unknown): boolean =>
+  typeof href === "string" && href.startsWith("/") && !href.startsWith("//");
+
 /**
  * What one page offers, from its parsed body.
  *
  * Walks every heading, also the ones inside a component, in the order they
  * are on the page. `slug` is the page's file name without its number, the
  * way the integration names a page in `checks`.
+ *
+ * A section offers what it is about when it has an entry below it, or when
+ * it points to another page of the site for them. The Home Assistant page
+ * does the latter: its actions are too many for one page, and are on pages
+ * of their own. Such a section offers, but counts no entries: what it links
+ * to are pages, not actions.
  */
 export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
   const counts: Record<string, number> = {};
+  const offers = new Set<string>();
   const repairs: {
     id: string;
     title: string;
@@ -74,6 +86,7 @@ export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
 
     if (tag === "h3" && current) {
       counts[current] = (counts[current] ?? 0) + 1;
+      offers.add(current);
 
       if (current === "repairs") {
         const check = checks.has(`${slug}#${props.id}`);
@@ -91,20 +104,29 @@ export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
       return;
     }
 
+    if (tag === "a" && current && isPageLink(props.href)) {
+      offers.add(current);
+    }
+
     if (tag === "p" && current === "repairs") {
       // What is wrong, in a line or two: the first paragraph of a repair.
       const repair = repairs.at(-1);
       if (repair && !repair.summary) {
         repair.summary = textOf(node).trim();
       }
-      return;
     }
 
     children.forEach(visit);
   };
   nodes.forEach(visit);
 
-  return { counts, repairs, sections, checks: checksHere };
+  return {
+    offers: [...offers],
+    counts,
+    repairs,
+    sections,
+    checks: checksHere,
+  };
 }
 
 /**
@@ -112,7 +134,8 @@ export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
  *
  * Every integration page has a Repairs, an Actions and a Devices & entities
  * section, also when there is nothing in it ("Spook does not provide any new
- * devices"). A section counts when it has at least one entry below it.
+ * devices"). A section counts when it has at least one entry below it, or
+ * points to the pages that have them.
  *
  * Every repair is kept by name too, with its anchor, what it says is wrong,
  * and whether it is the check the integration links to. The page that lists
@@ -142,6 +165,7 @@ export default defineNuxtModule({
         .at(-1)!
         .replace(/^\d+\./, "");
       const {
+        offers,
         counts,
         repairs,
         sections,
@@ -150,7 +174,7 @@ export default defineNuxtModule({
 
       content.meta = {
         ...(content.meta as object),
-        offers: Object.keys(counts),
+        offers,
         counts,
         repairs,
         sections,

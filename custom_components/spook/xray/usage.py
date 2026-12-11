@@ -1224,6 +1224,18 @@ def _things(model: Model) -> dict[str, tuple[str, ...]]:
     }
 
 
+def _has_behind(model: Model, devices: Iterable[str]) -> bool:
+    """Return whether something goes with a thing: through it, or as a part.
+
+    Of any of its twins, the test of its own page: a power strip with only
+    its sockets as parts is a hub as much as a coordinator is.
+    """
+    return any(
+        model.devices[device].behind or model.devices[device].parts
+        for device in devices
+    )
+
+
 @dataclass(slots=True)
 class _Reached:
     """The places each area, floor and label reaches, each looked up once."""
@@ -1355,10 +1367,7 @@ def _behind_counts(model: Model, usages: Usages) -> dict[str, dict[str, Any]]:
     counts: dict[str, dict[str, Any]] = {}
     for leader, devices in _things(model).items():
         # Most things have nothing behind them: no walk for those.
-        if not any(
-            model.devices[device].behind or model.devices[device].parts
-            for device in devices
-        ):
+        if not _has_behind(model, devices):
             continue
         if leaning := _hub_places(
             model, usages, behind_in_its_own_network(model, leader)
@@ -1466,7 +1475,7 @@ def async_single_points(
     reached = _Reached(hass, model, usages)
     found: list[dict[str, Any]] = []
     for leader, devices in _things(model).items():
-        if not any(model.devices[device].behind for device in devices):
+        if not _has_behind(model, devices):
             continue
 
         gone_too = behind(model, leader)

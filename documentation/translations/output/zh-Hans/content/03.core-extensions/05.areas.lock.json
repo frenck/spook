@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "913af78cdb8d2f4c",
-      "source": "e4bb86d57e2a20da",
+      "hash": "43f240dcc6bd5705",
+      "source": "98824201a6352b8b",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -45,7 +45,7 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-an-area",

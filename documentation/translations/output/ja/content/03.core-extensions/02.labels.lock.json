@@ -36,19 +36,18 @@
     },
     {
       "id": "actions",
-      "hash": "c2fb81928f7e22eb",
-      "source": "3e28b2fe01f13f83",
+      "hash": "bb5045c2b2553754",
+      "source": "89c701e751261997",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "integration": "統合",
         "label": "ラベル",
         "script": "スクリプト",
-        "user": "ユーザー",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-label",

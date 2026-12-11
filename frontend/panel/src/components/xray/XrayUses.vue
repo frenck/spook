@@ -290,6 +290,7 @@ const cornerLabel = computed(() =>
           <XrayUsesLegend
             :used="reading.used"
             :nowhere="reading.nowhere.length"
+            :behind="reading.behind"
           />
         </div>
       </XrayPictureFrame>

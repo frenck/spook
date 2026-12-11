@@ -324,8 +324,8 @@
     },
     {
       "id": "unused-blueprints",
-      "hash": "441d16c107deda14",
-      "source": "0c9d0302630f7b97",
+      "hash": "4b973dc9da09c637",
+      "source": "8e4a768f1d54ca00",
       "glossary": {
         "Remove this unused blueprint": "この未使用のブループリントを削除する",
         "Let me fix it myself": "自分で直す",
@@ -339,7 +339,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     },
     {
       "id": "unused-custom-integrations",

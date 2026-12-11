@@ -25,6 +25,7 @@ from .const import DOMAIN, LOGGER
 from .discovery import DATA_DISCOVERY, marketplace
 from .discovery.guards import async_candidates_to_offer, async_needs_infrared_emitter
 from .discovery.infrared import InfraredServiceInfo
+from .issues.welcome import async_welcome_on_setup
 
 if TYPE_CHECKING:
     import asyncio
@@ -88,6 +89,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         integration = await async_get_integration(self.hass, DOMAIN)
         if user_input is not None:
+            async_welcome_on_setup(self.hass)
             return self.async_create_entry(
                 title="Your homie",
                 data={},

@@ -34,18 +34,17 @@
     },
     {
       "id": "actions",
-      "hash": "8c8ad734ae977284",
-      "source": "59c662954fa1fe09",
+      "hash": "6ac2deadf4e175d6",
+      "source": "48993d7dd641ff97",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "integration": "集成",
         "script": "脚本",
-        "user": "用户",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-category",

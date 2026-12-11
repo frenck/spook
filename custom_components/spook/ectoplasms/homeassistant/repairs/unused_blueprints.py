@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 from ....base.settings import TIDINESS_GRACE_DAYS, async_get_settings
 from ....const import LOGGER
 from ....repairs import AbstractSpookRepair
+from ...blueprint.examples import is_home_assistants_own
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -33,7 +34,8 @@ class SpookRepair(AbstractSpookRepair):
     zero consumers is dead weight. Surfaced as tidiness, with a fix flow to
     remove it. A blueprint whose file was added or changed within the grace
     period is left alone, so importing one to use in a moment does not
-    trigger an instant repair.
+    trigger an instant repair. The examples that come with Home Assistant
+    are left alone too.
     """
 
     domain = "homeassistant"
@@ -78,6 +80,11 @@ class SpookRepair(AbstractSpookRepair):
             for path, item in (await domain_blueprint.async_get_blueprints()).items():
                 issue_id = f"{domain}:{path}"
                 self.possible_issue_ids.add(issue_id)
+
+                # The examples Home Assistant comes with are not leftovers of
+                # somebody trying a blueprint out: nobody imported them.
+                if is_home_assistants_own(path):
+                    continue
 
                 if not isinstance(item, blueprint.Blueprint):
                     # Failed to load or missing; not a usage question.

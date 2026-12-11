@@ -2,7 +2,9 @@
 /**
  * Beside a room under the What uses it lens, with one of its devices
  * picked: what uses that device, in the words of its own page. A device
- * with something behind it says what leans on that, as its page does.
+ * with something behind it says what leans on that, as its page does. A
+ * hub places use itself also says how many of those lean on it through a
+ * device behind it: its tile has room for its own use only.
  * Keyed by the device, so picking another asks for that one from the start.
  *
  * The way home is the device's walk home under Rooms, like on its page.
@@ -33,6 +35,8 @@ const props = defineProps<{
   where: string;
   /** Its network, like Zigbee. */
   network?: string;
+  /** A hub whose tile counts its own use, with places behind it too. */
+  ownUse?: boolean;
   overview: XrayOverview;
 }>();
 const emit = defineEmits<{
@@ -65,6 +69,18 @@ const says = computed(() => {
 });
 watch(says, (words) => emit("says", words), { immediate: true });
 
+// Counted from the answer the total above comes from, so the two never
+// disagree while one of them is still being asked again.
+const behindOf = computed(() =>
+  props.ownUse && hub.value
+    ? new Set(
+        hub.value.groups.flatMap(({ rows }) =>
+          rows.map(({ kind, place }) => `${kind}:${place.id}`),
+        ),
+      ).size
+    : 0,
+);
+
 // The same device under Rooms, as the device page leads: only the lens
 // changes, so the repair the room was opened from stays.
 const wayHome = computed(() => {
@@ -96,7 +112,13 @@ const devicePage = computed(
       :device-page="devicePage"
       closable
       @close="emit('close')"
-    />
+    >
+      <template v-if="behindOf" #after-say>
+        <p class="-mt-3 text-sm text-default" data-xray-uses-room-device-behind>
+          {{ t("xray.uses.room.device.behind_of", { count: behindOf }) }}
+        </p>
+      </template>
+    </XrayHubSide>
     <XrayImpactSide
       v-else-if="reading"
       :reading="reading"

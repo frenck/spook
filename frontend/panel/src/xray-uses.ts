@@ -32,8 +32,13 @@ import { deviceIcon } from "./xray-area-icons";
  * found nowhere is a quiet dashed outline. The big step is from used to
  * found nowhere: in a home of 200 devices, a mark only for a lot left
  * everything else looking the same.
+ *
+ * A hub found nowhere itself, while places name what is behind it, is
+ * `behind`: found nowhere still, yet it never reads as unused. A hub that
+ * places use itself keeps the mark of its own use: that already says it
+ * is used.
  */
-export type UseMark = "lots" | "used" | "nowhere";
+export type UseMark = "lots" | "used" | "behind" | "nowhere";
 
 /**
  * From how many places on a thing is used by a lot. A light in a handful
@@ -55,6 +60,12 @@ export interface UsedThing {
   /** How many places use it: by name, or through its area, floor or label. */
   places: number;
   kinds: XrayPlaceKinds;
+  /**
+   * For a hub: how many places name a device behind it in its own network,
+   * or one of its entities. Counted apart, never added to `places`; 0 for
+   * anything else.
+   */
+  behind: number;
 }
 
 /** A room, or No room yet, in this lens. */
@@ -67,6 +78,8 @@ export interface UsesRoom {
   used: number;
   /** How many of its things are found nowhere. */
   nowhere: number;
+  /** Of those, the hubs found through what is behind them. */
+  behind: number;
 }
 
 /** A floor, for the list. */
@@ -74,6 +87,8 @@ export interface UsesFloor {
   floor: DrawnFloor;
   devices: number;
   nowhere: number;
+  /** Of those, the hubs found through what is behind them. */
+  behind: number;
 }
 
 /** What was not read, split the way the page says it. */
@@ -124,6 +139,8 @@ export interface UsesHome extends NotReadHome {
   most: UsedThing[];
   /** The things found nowhere, in the order of the picture. */
   nowhere: UsedThing[];
+  /** Of those, the hubs found through what is behind them. */
+  behind: number;
   /** Every place of the home, by kind. */
   kinds: XrayPlaceKinds;
   places: number;
@@ -143,10 +160,13 @@ export const countOf = (
 const placesOf = (count: { direct: number; through: number } | undefined) =>
   count ? count.direct + count.through : 0;
 
-/** The mark of a thing used by this many places. */
-export const useMarkOf = (places: number): UseMark => {
+/**
+ * The mark of a thing used by this many places, with this many naming what
+ * is behind it when it is a hub.
+ */
+export const useMarkOf = (places: number, behind = 0): UseMark => {
   if (places === 0) {
-    return "nowhere";
+    return behind > 0 ? "behind" : "nowhere";
   }
   return places >= LOTS ? "lots" : "used";
 };
@@ -207,14 +227,28 @@ export const readUses = (
       area,
       places: placesOf(count),
       kinds: count?.kinds ?? {},
+      // Own keys only, like `countOf`.
+      behind: Object.prototype.hasOwnProperty.call(counts.behind, device.id)
+        ? counts.behind[device.id]!.places
+        : 0,
     };
   });
 
   const marks = new Map(
-    things.map((thing) => [thing.device.id, useMarkOf(thing.places)]),
+    things.map((thing) => [
+      thing.device.id,
+      useMarkOf(thing.places, thing.behind),
+    ]),
   );
+  // A hub found through what is behind it is found nowhere still: the
+  // counts stay what the tool says.
   const nowhereIn = (devices: readonly DrawnDevice[]) =>
-    devices.filter((device) => marks.get(device.id) === "nowhere").length;
+    devices.filter((device) => {
+      const mark = marks.get(device.id);
+      return mark === "nowhere" || mark === "behind";
+    }).length;
+  const behindIn = (devices: readonly DrawnDevice[]) =>
+    devices.filter((device) => marks.get(device.id) === "behind").length;
   const usedIn = (devices: readonly DrawnDevice[]) =>
     devices.length - nowhereIn(devices);
 
@@ -229,6 +263,7 @@ export const readUses = (
       places: placesOf(count),
       used: usedIn(area.devices),
       nowhere: nowhereIn(area.devices),
+      behind: behindIn(area.devices),
     });
   }
   // No room yet has no count of its own: nothing can name it. Its things
@@ -238,6 +273,7 @@ export const readUses = (
     places: 0,
     used: usedIn(home.noRoom),
     nowhere: nowhereIn(home.noRoom),
+    behind: behindIn(home.noRoom),
   });
 
   const floors = home.floors.map((floor) => ({
@@ -247,6 +283,7 @@ export const readUses = (
       (sum, area) => sum + nowhereIn(area.devices),
       0,
     ),
+    behind: floor.areas.reduce((sum, area) => sum + behindIn(area.devices), 0),
   }));
 
   // The most first; the same count by name, so the list never jumps.
@@ -268,6 +305,8 @@ export const readUses = (
     used: things.filter((thing) => thing.places > 0).length,
     most,
     nowhere: things.filter((thing) => thing.places === 0),
+    behind: things.filter((thing) => marks.get(thing.device.id) === "behind")
+      .length,
     kinds: counts.kinds,
     places: counts.places,
     ...readNotRead(counts.not_read),

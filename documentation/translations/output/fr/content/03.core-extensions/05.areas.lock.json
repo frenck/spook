@@ -36,8 +36,8 @@
     },
     {
       "id": "actions",
-      "hash": "a76ba5ed6004f962",
-      "source": "e4bb86d57e2a20da",
+      "hash": "5766e68d89bd6b5d",
+      "source": "98824201a6352b8b",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -45,7 +45,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-an-area",

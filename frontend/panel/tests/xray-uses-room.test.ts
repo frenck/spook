@@ -360,6 +360,69 @@ describe("the What uses it page of one room", () => {
     expect(nowhere.findAll("a, button")).toHaveLength(0);
   });
 
+  it("marks a hub found only through what is behind it, and says so", async () => {
+    const fake = house();
+    // The plug has a meter behind it that two automations name; the lamp
+    // is a hub with its own use as well.
+    fake.state.xrayUsageCounts = {
+      ...fake.state.xrayUsageCounts,
+      behind: {
+        plug: { places: 2, kinds: { automation: 2 } },
+        lamp: { places: 3, kinds: { automation: 3 } },
+      },
+    };
+    const { wrapper } = await mountPanel(fake.hass, KITCHEN);
+    await flushPromises();
+
+    const tiles = wrapper.findAll("[data-xray-device]");
+    expect(tiles.map((tile) => tile.attributes("data-use"))).toEqual([
+      "used",
+      "lots",
+      "behind",
+    ]);
+    expect(tiles[2]!.find(".xray-node-sub").text()).toBe(
+      '<component.spook.config_panel.xray.uses.room.tile.behind {"count":2}>',
+    );
+    expect(tiles[2]!.attributes("aria-label")).toContain(
+      'xray.uses.room.device.behind {"count":2}',
+    );
+    // Its own use stays the line of a hub with both; the label says both.
+    expect(tiles[1]!.find(".xray-node-sub").text()).toBe(
+      '<component.spook.config_panel.xray.uses.room.tile.used {"count":5}>',
+    );
+    expect(tiles[1]!.attributes("aria-label")).toContain(
+      'xray.uses.room.device.behind_also {"count":3}',
+    );
+
+    // Found nowhere still: the counts stay the tool's.
+    expect(side(wrapper).find("[data-xray-uses-room-nowhere]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.room.nowhere {"count":1}>',
+    );
+    expect(side(wrapper).find("[data-xray-uses-room-behind]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.side.nowhere_behind {"count":1}>',
+    );
+    const legend = wrapper.find("[data-xray-uses-legend]");
+    expect(legend.find("[data-xray-legend-behind]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.legend.behind_count {"count":1}>',
+    );
+    expect(
+      legend
+        .findAll("[data-sample][data-room]")
+        .map((sample) => sample.attributes("data-use")),
+    ).toEqual(["used", "nowhere", "behind", "lots"]);
+  });
+
+  it("says nothing extra without a hub found through what is behind it", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, KITCHEN);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-legend-behind]").exists()).toBe(false);
+    expect(side(wrapper).find("[data-xray-uses-room-behind]").exists()).toBe(
+      false,
+    );
+  });
+
   it("brings its own legend, with the room's counts", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, KITCHEN);
@@ -513,6 +576,73 @@ describe("a device picked in the room", () => {
     await side.find("[data-xray-hub-close]").trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.query.device).toBeUndefined();
+  });
+
+  it("says how many name a device behind a picked hub places use itself", async () => {
+    const fake = house();
+    // The lamp is a hub as well: five automations name it, and some name
+    // a device behind it.
+    const behindRow = (id: string, anotherNetwork = false) => ({
+      id,
+      name: id,
+      edit_url: null,
+      off: null,
+      blueprint: null,
+      device: true,
+      entities: [],
+      through: [],
+      unsure: [],
+      roles: [],
+      another_network: anotherNetwork,
+    });
+    fake.state.xrayImpact.behind.devices = ["fridge"];
+    // The fridge only past a twin in another network: never counted.
+    fake.state.xrayImpact.behind.uses.automation = [
+      behindRow("morning"),
+      behindRow("night"),
+      behindRow("away", true),
+    ];
+    // The counts were asked a moment later: one more since. The line
+    // follows the answer its total above comes from, never contradicts it.
+    fake.state.xrayUsageCounts = {
+      ...fake.state.xrayUsageCounts,
+      behind: { lamp: { places: 3, kinds: { automation: 3 } } },
+    };
+    const { wrapper } = await mountPanel(fake.hass, `${KITCHEN}&device=lamp`);
+    await flushPromises();
+
+    const side = wrapper.find("[data-xray-uses-room-device]");
+    expect(side.find("[data-xray-hub-side]").exists()).toBe(true);
+    // Right under the total it is part of.
+    const said = side.find("[data-xray-hub-say]").element;
+    expect(said.nextElementSibling).toBe(
+      side.find("[data-xray-uses-room-device-behind]").element,
+    );
+    expect(side.find("[data-xray-uses-room-device-behind]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.room.device.behind_of {"count":2}>',
+    );
+  });
+
+  it("leaves that line to a hub found only through what is behind it", async () => {
+    const fake = house();
+    fake.state.xrayImpact.behind.devices = ["fridge"];
+    fake.state.xrayUsageCounts = {
+      ...fake.state.xrayUsageCounts,
+      behind: { plug: { places: 2, kinds: { automation: 2 } } },
+    };
+    const { wrapper } = await mountPanel(fake.hass, `${KITCHEN}&device=plug`);
+    await flushPromises();
+
+    const side = wrapper.find("[data-xray-uses-room-device]");
+    expect(side.find("[data-xray-hub-side]").exists()).toBe(true);
+    // Its own page says what leans on it: that is this count.
+    expect(side.find("[data-xray-uses-room-device-behind]").exists()).toBe(
+      false,
+    );
+    // Unused, the slot leaves nothing: what goes quiet follows the words.
+    expect(side.find("[data-xray-hub-say]").element.nextElementSibling).toBe(
+      side.find("[data-xray-hub-quiet]").element,
+    );
   });
 
   it("leads from the words over the chips to the side, by focus", async () => {
