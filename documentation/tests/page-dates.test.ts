@@ -63,6 +63,20 @@ test("a file moved to a path another file used before keeps its own date", () =>
   });
 });
 
+test("a file moved twice, through a path another file used before, keeps its own date", () => {
+  const output = [
+    "",
+    "2026-12-11T10:00:00+01:00\n\nR100\tmiddle.md\tfinal.md\n",
+    "2026-12-10T10:00:00+01:00\n\nR100\tsource.md\tmiddle.md\n",
+    "2026-12-09T10:00:00+01:00\n\nD\tmiddle.md\n",
+    "2026-12-08T10:00:00+01:00\n\nM\tsource.md\n",
+  ].join("\0");
+
+  assert.deepEqual(parseGitLog(output), {
+    "final.md": "2026-12-08T10:00:00+01:00",
+  });
+});
+
 test("a move with edits in it is a change", () => {
   const output = [
     "",

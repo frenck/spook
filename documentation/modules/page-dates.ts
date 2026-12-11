@@ -67,8 +67,12 @@ export function parseGitLog(output: string): Record<string, string> {
       }
     }
 
+    // A path a file began on drops what a newer commit taught about it: the
+    // older history there is another file's. Unless this same commit moved
+    // a file away from it, which the moves below set again.
     for (const path of starts) {
       begun.add(path);
+      movedTo.delete(path);
     }
     for (const [from, to] of moves) {
       movedTo.set(from, to);
