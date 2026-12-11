@@ -150,7 +150,7 @@
     "coreExtensionsText": "Home Assistant自体のためのアクション：エリア、フロア、ラベル、デバイス、エンティティ、統合をオートメーションやスクリプトから管理します。",
     "helpers": "ヘルパー",
     "helpersCount": "{count}個のヘルパー | {count}個のヘルパー",
-    "helpersText": "今あるエンティティから、結果を持つ新しいエンティティを作ります：補正したセンサー、反対の状態、あるいは何かが今の状態になってからの時間。",
+    "helpersText": "センサーを補正したり、点いているライトの数を数えたり、毎週やってくる家事を管理したりできます。",
     "triggersConditions": "トリガーと条件",
     "triggersConditionsCount": "トリガー{triggers}個、条件{conditions}個",
     "triggersConditionsText": "Home Assistantではうまく表現できないオートメーションのために。cronスケジュールや、いくつかのことが同時に起きる場合など。それに、ほとんど遊びのようなものもいくつか。",

@@ -150,7 +150,7 @@
     "coreExtensionsText": "Acciones para el propio Home Assistant: gestiona áreas, plantas, etiquetas, dispositivos, entidades e integraciones desde una automatización o un script.",
     "helpers": "Ayudantes",
     "helpersCount": "{count} ayudante | {count} ayudantes",
-    "helpersText": "Parte de una entidad que ya tienes y obtén una nueva con el resultado: un sensor corregido, el estado contrario, o cuánto tiempo lleva algo como está.",
+    "helpersText": "Corrige un sensor, cuenta cuántas luces están encendidas o lleva el control de una tarea de la casa que vuelve cada semana.",
     "triggersConditions": "Disparadores y condiciones",
     "triggersConditionsCount": "{triggers} disparadores, {conditions} condiciones",
     "triggersConditionsText": "Para las automatizaciones que Home Assistant no sabe expresar del todo, como una programación cron o varias cosas que pasan a la vez. Y unas cuantas cosas que son sobre todo por diversión.",
