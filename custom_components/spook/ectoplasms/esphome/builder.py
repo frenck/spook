@@ -160,30 +160,31 @@ def _is_pin_key(name: str) -> bool:
     return not (before_pin and is_secret_key(before_pin))
 
 
-def _hidden_substitutions(lines: list[str]) -> tuple[set[str], set[str]]:
+def _hidden_substitutions(lines: list[str]) -> set[str]:
     """Return the substitutions a secret is put in with, like `key: ${api_key}`.
 
     Its value is written under `substitutions`, by a name that need not
-    say it is a secret. The second set is what a pin is put in with: kept
-    only when it is a GPIO, and only when nothing secret uses it too.
+    say it is a secret.
     """
     hidden: set[str] = set()
-    pins: set[str] = set()
     for line in lines:
         found = _KEY_LINE.fullmatch(line)
-        if found is None or not found["value"] or not is_secret_key(found["key"]):
-            continue
-        names = _SUBSTITUTION.findall(found["value"])
-        (pins if _is_pin_key(found["key"]) else hidden).update(names)
-    return hidden, pins - hidden
+        if found is not None and found["value"] and is_secret_key(found["key"]):
+            hidden.update(_SUBSTITUTION.findall(found["value"]))
+    return hidden
 
 
-def _is_gpio(name: str, value: str, hidden: set[str], pins: set[str]) -> bool:
-    """Return whether a key and its value are a pin a device is wired to."""
-    # What a secret puts in stays a secret, whatever its name or value.
-    if name in hidden or not _GPIO.fullmatch(value):
-        return False
-    return _is_pin_key(name) or (name in pins and not is_secret_key(name))
+def _is_gpio(found: re.Match[str], *, in_substitutions: bool) -> bool:
+    """Return whether a key line is a pin a device is wired to.
+
+    Never under `substitutions`: a value there can end up anywhere, also in
+    a password, through another substitution or a form Spook does not read.
+    """
+    return (
+        not in_substitutions
+        and _is_pin_key(found["key"])
+        and bool(_GPIO.fullmatch(found["value"] or ""))
+    )
 
 
 def _indent(line: str) -> int:
@@ -200,14 +201,15 @@ def without_secrets(text: str) -> str:
     or is written under substitutions for a secret to use.
     """
     lines = text.splitlines()
-    hidden, pins = _hidden_substitutions(lines)
+    hidden = _hidden_substitutions(lines)
 
     def _is_secret(name: str) -> bool:
-        return is_secret_key(name) or name in hidden or name in pins
+        return is_secret_key(name) or name in hidden
 
     kept: list[str] = []
     # The column of a secret key whose value goes on below it, while in it.
     below: int | None = None
+    in_substitutions = False
     for line in lines:
         if below is not None:
             if not line.strip() or _indent(line) > below:
@@ -218,11 +220,15 @@ def without_secrets(text: str) -> str:
         if found is None:
             kept.append(text_without_secrets(line, _is_secret))
             continue
+        if not found["lead"]:
+            in_substitutions = found["key"] == "substitutions"
 
         # The key is judged here, the rest of the line as any text: the
         # check for text would take `pin: GPIO4` for a PIN code.
         value = found["value"] or ""
-        if not _is_secret(found["key"]) or _is_gpio(found["key"], value, hidden, pins):
+        if not _is_secret(found["key"]) or _is_gpio(
+            found, in_substitutions=in_substitutions
+        ):
             after_key = found.end("key") + 1
             kept.append(
                 line[:after_key] + text_without_secrets(line[after_key:], _is_secret)

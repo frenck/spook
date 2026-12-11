@@ -449,10 +449,9 @@ def test_a_gpio_pin_is_no_secret() -> None:
 substitutions:
   uart_tx: "17"
   door_pin: "1234"
-  gate_code: "9876"
-  short_code: "12"
   access_pin: "19"
-  password: "43"
+  login_value: ${access_pin}
+  gate_code: "9876"
 remote_transmitter:
   pin: GPIO3
 uart:
@@ -463,33 +462,26 @@ status_led:
     number: P0.13
 lock:
   pin: ${gate_code}
+mqtt:
+  password: ${login_value}
 ota:
   password: "42"
   api_key_pin: GPIO5
   pwd_pin: "18"
-  reboot_code: ${access_pin}
-  api_password: ${access_pin}
-  rx_pin: ${password}
-keypad:
-  password: ${short_code}
-  pin: ${short_code}
 """
     )
 
-    assert '  uart_tx: "17"' in yaml
     assert "  pin: GPIO3" in yaml
     assert "  tx_pin: ${uart_tx}" in yaml
     assert "  rx_pin: D4" in yaml
     assert "    number: P0.13" in yaml
-    assert "1234" not in yaml
-    assert "9876" not in yaml
     # A secret that looks like a GPIO stays a secret.
-    assert "42" not in yaml
-    assert "GPIO5" not in yaml
-    assert "12" not in yaml
-    assert "19" not in yaml
-    assert "18" not in yaml
-    assert "43" not in yaml
+    for secret in ("1234", "9876", "42", "GPIO5", "18"):
+        assert secret not in yaml
+    # Under substitutions, a value can end up anywhere: a pin is kept back
+    # there, also when it looks like a GPIO.
+    assert "  uart_tx: **REDACTED**" in yaml
+    assert "  access_pin: **REDACTED**" in yaml
 
 
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:
