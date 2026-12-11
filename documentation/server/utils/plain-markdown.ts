@@ -10,6 +10,10 @@
 
 import icons from "../../public/data/icons.json" with { type: "json" };
 import type {
+  AgentToolGroup,
+  AgentToolKind,
+} from "../../app/utils/agentTools.ts";
+import type {
   DiscoveryDevice,
   DiscoveryProtocol,
 } from "../../app/utils/discovery.ts";
@@ -121,6 +125,32 @@ function callout(label: string, children: MinimarkNode[]): MinimarkElement {
   }
 
   return ["blockquote", {}, ["p", {}, ...lead], ...children];
+}
+
+// What a tool can do to the house, the way the panel's badges say it.
+const AGENT_TOOL_KINDS: Record<AgentToolKind, string> = {
+  looks: "Only looks",
+  changes: "Can change things",
+  removes: "Can overwrite or remove things",
+};
+
+/** Spook's tools for AI agents: a heading per group, a line per tool. */
+function agentToolList(groups: AgentToolGroup[]): MinimarkNode[] {
+  return groups.flatMap((group): MinimarkNode[] => [
+    ["h2", { id: group.id }, group.title],
+    ["p", {}, group.description],
+    [
+      "ul",
+      {},
+      ...group.tools.map((tool): MinimarkNode => [
+        "li",
+        {},
+        ["code", {}, tool.name],
+        ` (${AGENT_TOOL_KINDS[tool.kind]}${tool.asksFirst ? ", asks first" : ""}): `,
+        ...(tool.body as MinimarkNode[]),
+      ]),
+    ],
+  ]);
 }
 
 // How Spook hears a device, by the anchor of its heading on `/discovery`.
@@ -300,6 +330,14 @@ export function plainMarkdown(
     if (tag === "discovery-catalog") {
       const { devices = [] } = props as { devices?: DiscoveryDevice[] };
       return [discoveryTable(devices)];
+    }
+
+    // Spook's tools came along from the code and the sentences written for
+    // them, see `modules/ai-agent-tools.ts`. A model reading the copy wants
+    // every one of them.
+    if (tag === "ai-agent-tools") {
+      const { groups = [] } = props as { groups?: AgentToolGroup[] };
+      return agentToolList(groups);
     }
 
     if (DATA_COMPONENTS.has(tag)) {

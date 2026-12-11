@@ -25,7 +25,11 @@ export const REPORT_URL = "https://github.com/frenck/spook/issues/new/choose";
  * The data files with text in them, and which of their keys hold that text.
  * Everything else in these files (icons, links, screenshot names) is kept.
  */
-export const DATA_FILES = [/^answers\.yml$/, /^tour\/[^/]+\.yml$/];
+export const DATA_FILES = [
+  /^answers\.yml$/,
+  /^tour\/[^/]+\.yml$/,
+  /^ai-agent-tools\.yml$/,
+];
 export const DATA_TEXT_KEYS = [
   "title",
   "description",
