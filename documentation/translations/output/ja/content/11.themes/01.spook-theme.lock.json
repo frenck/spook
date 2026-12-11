@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "3da3556eb6efb6a9",
-      "source": "38b66e2d4023d961",
+      "hash": "302136dcce04293c",
+      "source": "b4e56c414273e836",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -22,7 +22,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-11"
     }
   ]
 }

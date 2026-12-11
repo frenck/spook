@@ -1616,14 +1616,14 @@
     },
     {
       "id": "input-select-select-random-option",
-      "hash": "b536c8e380579d5b",
-      "source": "589bebfabf24bbaa",
+      "hash": "eedaf1fe6a3d3e37",
+      "source": "bd1e214df14037b0",
       "glossary": {
         "action": "actie",
         "entity": "entiteit"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-select-reverse-options",

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "8e75a706b3a69acb",
-      "source": "38b66e2d4023d961",
+      "hash": "e2b06a5a6fda168f",
+      "source": "b4e56c414273e836",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
@@ -22,7 +22,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-11"
     }
   ]
 }
