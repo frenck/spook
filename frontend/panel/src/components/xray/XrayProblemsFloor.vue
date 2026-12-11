@@ -12,8 +12,9 @@
  * page: a floor gone since, or one whose read failed, cannot say the
  * repair, so the whole home does.
  */
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
+import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { useFromRepair } from "../../composables/xray-from-repair";
@@ -88,10 +89,16 @@ const wholeHome = computed(() => ({
   path: "/xray",
   query: keptQuery(route.query),
 }));
+
+// A floor whose last area leaves while the page has the focus: the title
+// of what is left holds it, never lost to the page.
+const page = useTemplateRef<HTMLElement>("page");
+const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
+useKeptFocus(page, () => emptyTitle.value);
 </script>
 
 <template>
-  <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
+  <div ref="page" class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
     <!-- The page's own read failed: the way back to the repair stays. -->
     <template v-if="problem">
       <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
@@ -135,7 +142,11 @@ const wholeHome = computed(() => ({
         @retry="fromRepairRetry"
       />
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
-      <h2 class="font-display text-lg font-bold text-highlighted" tabindex="-1">
+      <h2
+        ref="emptyTitle"
+        class="font-display text-lg font-bold text-highlighted"
+        tabindex="-1"
+      >
         {{ t(missing ? "xray.floor.missing.title" : "xray.floor.empty.title") }}
       </h2>
       <p class="text-sm text-muted">

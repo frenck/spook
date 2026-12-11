@@ -362,6 +362,38 @@ describe("the Problems page of one floor", () => {
     expect(wrapper.find("[data-xray-missing]").exists()).toBe(false);
   });
 
+  it("keeps the focus when the floor's last area leaves while the list has it", async () => {
+    const fake = house();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=list&lens=problems",
+    );
+    await flushPromises();
+    const focused = wrapper.find("[data-xray-look-list-floor] a");
+    (focused.element as HTMLElement).focus();
+    expect(document.activeElement).toBe(focused.element);
+
+    // Both rooms move upstairs: the floor is left without an area.
+    const moved = overview();
+    moved.floors = moved.floors.map((floor) => ({
+      ...floor,
+      areas:
+        floor.id === "down"
+          ? []
+          : floor.id === "up"
+            ? ["kitchen", "hallway", "bedroom"]
+            : floor.areas,
+    }));
+    moved.areas = moved.areas.map((area) => ({ ...area, floor: "up" }));
+    fake.state.xray = moved;
+    fake.tickXray({ changed: ["areas"], areas: ["kitchen", "hallway"] });
+    await flushPromises();
+
+    const title = wrapper.find("[data-xray-floor-empty] h2");
+    expect(title.exists()).toBe(true);
+    expect(document.activeElement).toBe(title.element);
+  });
+
   it("lists a repair on two floors under this floor only", async () => {
     const both = GROUND();
     both.repairs[ON_FLOOR_KEY] = { ...ON_FLOOR, floors: ["down", "up"] };
