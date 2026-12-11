@@ -108,7 +108,9 @@ const columns = computed<FooterColumn[]>(() =>
         <!-- Five columns do not fit in two thirds of the width, nor stacked
              one under the other on a phone: the logo takes a quarter on a
              wide screen, a phone gets two columns side by side, and a long
-             name wraps instead of being cut off. -->
+             name wraps instead of being cut off. The arrow of an outside
+             link then stays inline, behind the last word, rather than up
+             against the first line. -->
         <UFooterColumns
           :columns="columns"
           :ui="{
@@ -116,6 +118,7 @@ const columns = computed<FooterColumn[]>(() =>
             center:
               'grid grid-flow-row grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5 xl:col-span-3',
             linkLabel: 'whitespace-normal wrap-anywhere',
+            linkLabelExternalIcon: 'static align-super',
           }"
         >
           <template #left>
