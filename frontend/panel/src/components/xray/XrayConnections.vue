@@ -225,12 +225,14 @@ useKeptFocus(chips, () =>
 );
 
 // Escape lets go of a picked line first, then closes the legend of a
-// phone, then leaves the weak links, like Back to all networks.
+// phone, then leaves the weak links, like Back to all networks. Only the
+// picture shows a line or the legend: in the list, a pick kept for the way
+// back is nothing to let go of.
 const onKeydown = (event: KeyboardEvent) => {
   if (event.key !== "Escape" || event.defaultPrevented) {
     return;
   }
-  if (lines.escape()) {
+  if (props.view === "picture" && lines.escape()) {
     event.preventDefault();
     return;
   }
@@ -299,6 +301,28 @@ const lines = useConnectionLines<HomeLine>({
   t,
 });
 const forward = lines.forward;
+
+/**
+ * A device's icon takes the pointer, so pointing at it pulls its lines
+ * forward. Selected, it steps into its room all the same: the select goes
+ * on to the link under it, the tile of its room, as if the icon were not
+ * there. Over no link, the picture has it, like anywhere else.
+ */
+const throughIcon = (event: MouseEvent) => {
+  const icon = event.currentTarget as HTMLElement;
+  const root = icon.getRootNode() as Document | ShadowRoot;
+  // Not every browser finds what is under a point: then nothing is.
+  const under = root.elementsFromPoint?.(event.clientX, event.clientY) ?? [];
+  const link = under
+    .find((element) => !icon.contains(element) && element.closest("a"))
+    ?.closest("a");
+  if (!link) {
+    return;
+  }
+
+  event.stopPropagation();
+  link.dispatchEvent(new MouseEvent("click", event));
+};
 
 const lineStepsBack = (line: HomeLine) =>
   (line.protocol === "hub" ? only.value !== undefined : faded(line.protocol)) ||
@@ -576,6 +600,7 @@ const legendWay = computed(
             :data-xray-icon="icon.device.id"
             @pointerenter="lines.pointAtDevice($event, icon.device.id)"
             @pointerleave="lines.pointAtDevice($event, undefined)"
+            @click="throughIcon"
           >
             <UIcon :name="deviceIcon(icon.device)" class="size-3.25" />
           </span>

@@ -1072,3 +1072,93 @@ describe("the frame of a floor", () => {
     expect(box.classList).toContain("min-h-90");
   });
 });
+
+describe("devices on no floor behind a hub on this one", () => {
+  /** A Hue Bridge in the hallway, and a bulb behind it in a garden on no floor. */
+  const garden = () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb", {
+        name: "Garden bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("bridge");
+    overview.areas.push({
+      id: "garden",
+      name: "Garden",
+      floor: null,
+      icon: null,
+      outside: true,
+      outside_from: null,
+      devices: ["bulb"],
+    });
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      signals: [
+        {
+          device: "bulb",
+          node: "mac-bulb",
+          protocol: "zigbee",
+          source: "hue",
+          entry_id: "hue-entry",
+          strength: null,
+          value: null,
+          unit: null,
+          rssi: null,
+          measured: { at: "2026-12-05T10:00:00Z", exact: true },
+          status: "reached",
+        },
+      ],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+          listen_only: [],
+        },
+      ],
+    };
+    return fake;
+  };
+
+  it("points at the whole home for what the hub says of them, never at their floor", async () => {
+    const { hass } = garden();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const hit = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((each) =>
+        each.attributes("data-xray-line-hit")!.includes("loose"),
+      )!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+    expect(facts).toContain("xray.connections.line.folded ");
+    expect(facts).toContain("xray.connections.line.folded_home");
+    expect(facts).not.toContain("xray.connections.line.folded_floor");
+  });
+
+  it("says lines here connect with them, never which way they go", async () => {
+    const { hass } = garden();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const loose = wrapper.find("[data-xray-floor-loose]").text();
+    expect(loose).toContain("xray.connections.floor.lines_there");
+    expect(loose).not.toContain("xray.connections.floor.goes_on");
+  });
+});

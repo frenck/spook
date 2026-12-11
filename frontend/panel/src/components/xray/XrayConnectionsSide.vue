@@ -152,21 +152,6 @@ const unseen = computed((): Unseen[] => {
       });
     }
   }
-  // A hub that keeps its own network, a bridge that only says whether it
-  // reaches a device: beside the picture their lines to the hub say so
-  // themselves. The list draws no line: there it is said here. So is a
-  // bridge's device that has no line in the picture, like one whose hub
-  // is no device here.
-  if (props.inList) {
-    for (const hub of props.connections.hidden) {
-      said.push({
-        key: `hub:${hub.id}`,
-        icon: WAY_ICONS.hub,
-        title: t("xray.connections.side.hub", { hub: hub.name }),
-        text: t("xray.connections.side.hub_text_list", { count: hub.devices }),
-      });
-    }
-  }
   // The whole home's lines start at a device by its ID; a floor's at an
   // end, a device's or a floor's elsewhere.
   const drawnFrom = new Set(
@@ -178,6 +163,30 @@ const unseen = computed((): Unseen[] => {
       return line.from.kind === "device" && id !== undefined ? [id] : [];
     }),
   );
+  // A hub that keeps its own network, a bridge that only says whether it
+  // reaches a device: beside the picture their lines to the hub say so
+  // themselves. The list draws no line: there it is said here. So is a
+  // device that has no line in the picture, like one whose hub is no
+  // device here, a service like a cloud account.
+  for (const hub of props.connections.hidden) {
+    const unlined = [...props.connections.devices.values()].filter(
+      (device) =>
+        device.way === "hub" &&
+        device.hub === hub.id &&
+        !drawnFrom.has(device.id),
+    ).length;
+    if (!props.inList && unlined === 0) {
+      continue;
+    }
+    said.push({
+      key: `hub:${hub.id}`,
+      icon: WAY_ICONS.hub,
+      title: t("xray.connections.side.hub", { hub: hub.name }),
+      text: props.inList
+        ? t("xray.connections.side.hub_text_list", { count: hub.devices })
+        : t("xray.connections.side.hub_text_unlined", { count: unlined }),
+    });
+  }
   for (const bridge of props.connections.reachOnly) {
     const unsaid = props.inList
       ? bridge.devices

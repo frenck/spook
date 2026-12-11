@@ -201,10 +201,14 @@ const list = (names: string[]) =>
     type: "conjunction",
   }).format(names);
 
-/** What comes in from elsewhere, in whole sentences. */
+/**
+ * What comes in from elsewhere, in whole sentences. Without a device that
+ * comes in, only lines reach there: a way out of this floor, or a line to a
+ * hub here from a device there. Which way is not said.
+ */
 const crossingWords = (crossing: Crossing) =>
   crossing.devices === 0
-    ? t("xray.connections.floor.goes_on")
+    ? t("xray.connections.floor.lines_there")
     : [
         t("xray.connections.floor.crossing", { count: crossing.devices }),
         ...crossing.through.map((entry) =>
@@ -283,6 +287,17 @@ const foldedHub = (line: FloorLine): string | undefined => {
     return undefined;
   }
   return floor.value?.connections.devices.get(line.from.id)?.says?.by;
+};
+
+/**
+ * Where the devices folded into a line from elsewhere show their own lines:
+ * on their own floor, or, on no floor, on the whole home.
+ */
+const foldedInto = (line: FloorLine): "floor" | "home" | undefined => {
+  if (line.from.kind === "above" || line.from.kind === "below") {
+    return "floor";
+  }
+  return line.from.kind === "loose" ? "home" : undefined;
 };
 
 /** A count on a line, for whoever cannot see the line it is on. */
@@ -591,7 +606,7 @@ const lines = useConnectionLines<FloorLine>({
         from: endName(line.from),
         to: endName(line.to),
         hub: foldedHub(line),
-        folded: line.from.kind !== "device",
+        folded: foldedInto(line),
       },
       t,
     ),

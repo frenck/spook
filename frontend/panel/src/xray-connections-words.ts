@@ -274,7 +274,17 @@ export const lineSentences = (
     | "unreachableBy"
     | "statusLast"
   >,
-  names: { from: string; to: string; hub?: string; folded?: boolean },
+  names: {
+    from: string;
+    to: string;
+    hub?: string;
+    /**
+     * Several devices folded into one line on a floor: where each one's own
+     * line shows. Their own floor, or the whole home for devices on no
+     * floor, which have no floor of their own to show it.
+     */
+    folded?: "floor" | "home";
+  },
   t: Translate,
 ): { title: string; facts: string[] } => {
   // None is a reading at the floor, or a message that was tried and did
@@ -286,6 +296,12 @@ export const lineSentences = (
   const notReached = line.strength === "none" && line.status === "unreachable";
   const failed = notReached && line.unreachableBy === "tried";
   const unsure = notReached && line.unreachableBy === undefined;
+  // Folded into a floor elsewhere, several devices make one line, each with
+  // what its hub says of it: never said of a floor as if it were one. A
+  // line not reached that cannot say whose is such a line too.
+  const folded =
+    names.folded !== undefined ||
+    (line.status === "unreachable" && line.unreachableBy === undefined);
 
   // Over what, then how strong, each a sentence of its own: a word like
   // Weak is a label elsewhere, and reads wrong in the middle of one. A
@@ -314,9 +330,15 @@ export const lineSentences = (
     facts.push(t("xray.connections.line.probably"));
   }
   if (line.throughHub) {
+    // A folded line is as weak as the weakest of its devices: no one
+    // device's own link.
     facts.push(
       isWeak(line.strength) && !failed && !unsure
-        ? t("xray.connections.line.hub_weak")
+        ? t(
+            folded
+              ? "xray.connections.line.hub_weak_folded"
+              : "xray.connections.line.hub_weak",
+          )
         : t("xray.connections.line.hub"),
     );
   }
@@ -324,14 +346,12 @@ export const lineSentences = (
   // floor elsewhere, which says nothing.
   const hub = names.hub ?? names.to;
   const said = { hub, device: names.from };
-  // Folded into a floor elsewhere, several devices make one line, each with
-  // what its hub says of it: never said of a floor as if it were one. A
-  // line not reached that cannot say whose is such a line too.
-  const folded =
-    names.folded === true ||
-    (line.status === "unreachable" && line.unreachableBy === undefined);
   if (line.status !== undefined && folded) {
     facts.push(t("xray.connections.line.folded", { hub }));
+    // Where each device's own word shows, when that is known.
+    if (names.folded !== undefined) {
+      facts.push(t(`xray.connections.line.folded_${names.folded}`));
+    }
   } else if (line.status === "unreachable") {
     // The bridge's own word, or a message that was tried.
     facts.push(

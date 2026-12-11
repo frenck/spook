@@ -1457,6 +1457,61 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
       await hit.trigger("keydown", { key: "Enter" });
     }
   });
+
+  it("words a weak line of devices folded from below as theirs, not one device's", async () => {
+    // Many Zigbee devices downstairs on one line to the coordinator here:
+    // as weak as the weakest of them.
+    const folded = floorCase.answer!.lines.filter(
+      (line) =>
+        line.from.kind === "below" &&
+        line.known_from === "through_hub" &&
+        isWeak(line.strength ?? undefined) &&
+        line.status !== "unreachable",
+    );
+    expect(folded.length).toBeGreaterThan(0);
+
+    const { wrapper } = await mountPanel(
+      bigHome().hass,
+      "/xray/floor/floor_0?view=picture&lens=connections",
+    );
+    for (const line of folded) {
+      const hit = wrapper
+        .findAll("[data-xray-hits] [data-xray-line-hit]")
+        .find((each) => each.attributes("data-xray-line-hit") === line.key)!;
+      await hit.trigger("keydown", { key: "Enter" });
+      const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+      expect(facts, line.key).toContain(
+        "xray.connections.line.hub_weak_folded",
+      );
+      expect(facts, line.key).not.toMatch(/line\.hub_weak[ >]/u);
+      expect(hit.attributes("aria-label"), line.key).toContain(
+        "xray.connections.line.hub_weak_folded",
+      );
+      await hit.trigger("keydown", { key: "Enter" });
+    }
+  });
+
+  it("points at their own floor for what a hub says of devices folded from there", async () => {
+    const folded = floorCase.answer!.lines.filter(
+      (line) => line.from.kind === "below" && line.status !== null,
+    );
+    expect(folded.length).toBeGreaterThan(0);
+
+    const { wrapper } = await mountPanel(
+      bigHome().hass,
+      "/xray/floor/floor_0?view=picture&lens=connections",
+    );
+    for (const line of folded) {
+      const hit = wrapper
+        .findAll("[data-xray-hits] [data-xray-line-hit]")
+        .find((each) => each.attributes("data-xray-line-hit") === line.key)!;
+
+      expect(hit.attributes("aria-label"), line.key).toContain(
+        "xray.connections.line.folded_floor",
+      );
+    }
+  });
 });
 
 describe("a line with no signal to speak of", () => {
@@ -1560,7 +1615,7 @@ describe("a line with no signal to speak of", () => {
     for (const status of ["reached", "issue", "one_way"] as const) {
       const folded = lineSentences(
         { ...line, status },
-        { from: "upstairs", to: "Hue Bridge", folded: true },
+        { from: "upstairs", to: "Hue Bridge", folded: "floor" },
         echo,
       ).facts;
       const own = lineSentences(
@@ -1570,8 +1625,18 @@ describe("a line with no signal to speak of", () => {
       ).facts;
 
       expect(folded, status).toContain("xray.connections.line.folded");
+      expect(folded, status).toContain("xray.connections.line.folded_floor");
       expect(folded, status).not.toContain(`xray.connections.line.${status}`);
       expect(own, status).toContain(`xray.connections.line.${status}`);
+
+      // Devices on no floor have no floor to show their own word on.
+      const loose = lineSentences(
+        { ...line, status },
+        { from: "Not on a floor", to: "Hue Bridge", folded: "home" },
+        echo,
+      ).facts;
+      expect(loose, status).toContain("xray.connections.line.folded_home");
+      expect(loose, status).not.toContain("xray.connections.line.folded_floor");
     }
   });
 

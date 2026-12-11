@@ -2318,3 +2318,114 @@ describe("the focus on a line of the whole home", () => {
     expect(document.activeElement).toBe(picture.element);
   });
 });
+
+describe("a picked line of the whole home, out of view", () => {
+  it("leaves the weak links on the first Escape in the list, a pick kept or not", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections&network=zigbee&weak=1",
+    );
+    const hit = wrapper.findAll("[data-xray-line-hit]")[0]!;
+    await hit.trigger("keydown", { key: "Enter" });
+    expect(hit.attributes("aria-pressed")).toBe("true");
+
+    // The list has no card of the line: Escape there is for what it shows.
+    await router.push({
+      query: { ...router.currentRoute.value.query, view: "list" },
+    });
+    await flushPromises();
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({
+      view: "list",
+      lens: "connections",
+    });
+  });
+});
+
+describe("a device's icon on the whole home", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("opens its room when selected, as the tile under it does", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const icon = wrapper.find("[data-xray-icon=plug]");
+    const tile = wrapper.find("[data-xray-area]");
+    // Under the pointer: the icon, a line that ends at it, then the tile.
+    const line = wrapper.findAll("[data-xray-line-hit]")[0]!;
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [icon.element, line.element, tile.element],
+    });
+
+    await icon.trigger("click", { detail: 1 });
+    // Never a pick of the line under it on the way.
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .map((each) => each.attributes("aria-pressed")),
+    ).not.toContain("true");
+
+    // The room's page loads on its first visit.
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.path).toBe("/xray/area/kitchen"),
+    );
+  });
+
+  it("still pulls its lines forward when pointed at", async () => {
+    const { hass } = kitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    await wrapper
+      .find("[data-xray-icon=sensor]")
+      .trigger("pointerenter", { pointerType: "mouse" });
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+  });
+});
+
+describe("a hub the picture does not draw", () => {
+  /** A lock in the kitchen behind a cloud account: a service, no device to draw. */
+  const lockedKitchen = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("account", {
+        name: "Lock account",
+        kind: "service",
+        integration: "nuki",
+      }),
+      device("lock", {
+        name: "Back door",
+        integration: "nuki",
+        hub: "account",
+        domain: "lock",
+      }),
+    );
+    fake.state.xray.areas[0]!.devices.push("lock");
+    return fake;
+  };
+
+  it("keeps the note of the hub beside the picture: its devices have no line", async () => {
+    const { hass } = lockedKitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    const note = wrapper.find("[data-xray-unseen='hub:account']");
+    expect(note.exists()).toBe(true);
+    expect(note.text()).toContain(
+      'xray.connections.side.hub_text_unlined {"count":1}',
+    );
+  });
+});
