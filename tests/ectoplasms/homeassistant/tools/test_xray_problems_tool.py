@@ -17,7 +17,7 @@ from custom_components.spook.issues.exclusions import IssueOwner, async_get_issu
 from custom_components.spook.xray.model import DATA_XRAY, async_get_xray
 from custom_components.spook.xray.problems import async_problems
 from custom_components.spook.llm_tools.base import READ_ONLY
-from tests.xray.xray_problems_house import ProblemsHouse
+from tests.xray.xray_problems_house import EXPECTED_FLOORS, ProblemsHouse
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -172,6 +172,29 @@ async def test_a_room_by_its_name(
 
     assert not result.error, result.data
     assert [device["name"] for device in result.data["devices"]] == ["Thermostat"]
+
+
+@pytest.mark.parametrize(
+    ("floor", "floor_id"), [("Ground", "ground"), ("First", "first")]
+)
+async def test_a_floor_counts_what_the_panel_counts(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    floor: str,
+    floor_id: str,
+) -> None:
+    """Test one floor, by its name, counts what the panel's page of it counts."""
+    ProblemsHouse(hass)
+    await hass.async_block_till_done()
+
+    result = await call(PROBLEMS, hass_admin_user, floor=floor)
+
+    assert not result.error, result.data
+    expected = EXPECTED_FLOORS[floor_id]
+    assert result.data["counts"]["unreachable"] == expected["unreachable"]
+    assert result.data["counts"]["low"] == expected["low"]
+    assert result.data["not_in_house"] == []
 
 
 async def test_a_floor_and_a_room_at_once(

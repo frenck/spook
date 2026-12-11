@@ -9903,6 +9903,10 @@
         "low_level": "Battery at {level}%, says {entity}.",
         "no_room": "No room yet",
         "floor_repairs": "Repairs: {count}",
+        "floor": {
+          "open": "{floor}: what wants a look there",
+          "apart": "A repair can sit on more than one floor, and one that is in no room and on no floor sits on none, so the floors do not add up to your home."
+        },
         "corner": "Wants a look: {count}",
         "tile": {
           "label": "{area}.",

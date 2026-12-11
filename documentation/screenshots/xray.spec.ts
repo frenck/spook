@@ -174,6 +174,14 @@ const shots: Shot[] = [
     viewport: { width: 1100, height: 760 },
   },
   {
+    // Problems on one floor: what wants a look in its rooms, and beside
+    // them the same by why.
+    name: "panel-xray-problems-floor",
+    path: "/xray/floor/ground_floor?lens=problems",
+    ready: (panel) => panel.locator("[data-xray-look-frame]"),
+    viewport: { width: 1100, height: 760 },
+  },
+  {
     // One room on Always on: the Meter cupboard, where a part is missing.
     // One room needs less height than the whole home.
     name: "panel-xray-energy-always-on-room",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The Problems lens on the whole home, drawn: the same house as Rooms,
+ * The Problems lens on the whole home, or on one floor, drawn: the same house as Rooms,
  * every room with what wants a look in it, a room where nothing does
  * faded. A repair on a floor itself sits beside the floor's name, in none
  * of its rooms. Beside it, in words, the same by why. Or as a list, room
@@ -12,13 +12,15 @@
  * on a room.
  *
  * Gets what it draws. Asks for nothing itself: the filter only changes
- * what is drawn.
+ * what is drawn. A floor's page gives it the home cut down to that floor,
+ * and what wants a look on it (`XrayProblemsFloor.vue`).
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
 import { computed, ref, toRef, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useFromRepair } from "../../composables/xray-from-repair";
+import { keptQuery } from "../../composables/xray-lens";
 import { useStrings } from "../../composables/strings";
 import { useReadablePane } from "../../composables/xray-readable";
 import type { XrayView } from "../../composables/xray-view";
@@ -43,6 +45,7 @@ import {
   type LookFilter,
 } from "../../xray-problems";
 import XrayBar from "./XrayBar.vue";
+import XrayCrumb from "./XrayCrumb.vue";
 import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayFromRepairSide from "./XrayFromRepairSide.vue";
 import XrayPicture from "./XrayPicture.vue";
@@ -58,6 +61,8 @@ const props = defineProps<{
   overview: XrayOverview;
   problems: XrayProblems;
   view: XrayView;
+  /** On a floor's page: the home is only this floor. */
+  floor?: DrawnFloor;
 }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 
@@ -89,6 +94,30 @@ watch(filter, (chosen) => {
   };
   void router.replace({ query });
 });
+
+// On a floor: the way back to the whole home. Every lens has a floor
+// page, so the lenses stay on it.
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: keptQuery(route.query),
+}));
+const onFloor = computed(() =>
+  props.floor ? { away: "/xray", floor: true } : {},
+);
+
+// The list groups by the floors of the overview. On a floor's page only
+// this floor: a repair on two floors would otherwise be listed under the
+// other one too. Names still come from the whole overview.
+const listOverview = computed(() =>
+  props.floor
+    ? {
+        ...props.overview,
+        floors: props.overview.floors.filter(
+          (each) => each.id === props.floor?.id,
+        ),
+      }
+    : props.overview,
+);
 
 // Opened from a repair: which one, read from the answer already here.
 const { key: fromKey, repair: fromRepair } = useFromRepair(
@@ -203,7 +232,17 @@ const nothing = computed(
     data-xray-look
   >
     <div class="mx-auto flex max-w-180 flex-col gap-4 px-3 py-4 sm:px-8">
-      <XrayBar lens="problems" :view="view" @choose="emit('choose', $event)" />
+      <XrayCrumb
+        v-if="floor"
+        :home="wholeHome"
+        :steps="[{ name: floor.name }]"
+      />
+      <XrayBar
+        v-bind="onFloor"
+        lens="problems"
+        :view="view"
+        @choose="emit('choose', $event)"
+      />
       <XrayFromRepair v-if="fromRepair" :repair="fromRepair" />
       <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />
       <div v-if="!nothing" class="flex">
@@ -213,9 +252,16 @@ const nothing = computed(
           class="xray-float"
         />
       </div>
+      <p
+        v-if="floor && !nothing"
+        class="text-sm text-muted"
+        data-xray-look-apart
+      >
+        {{ t("xray.look.floor.apart") }}
+      </p>
       <XrayProblemsList
         :problems="problems"
-        :overview="overview"
+        :overview="listOverview"
         :rooms="rooms"
         :filter="filter"
         :came-from="cameFrom"
@@ -230,6 +276,7 @@ const nothing = computed(
     >
       <XrayPicture
         ref="picture"
+        lens="problems"
         class="min-w-0 flex-1"
         :home="home"
         :layout="layout"
@@ -245,14 +292,22 @@ const nothing = computed(
             data-xray-over
           >
             <XrayBar
+              v-bind="onFloor"
               lens="problems"
               :view="view"
               floating
               class="self-stretch"
               @choose="emit('choose', $event)"
             >
+              <template v-if="floor" #crumb>
+                <XrayCrumb
+                  class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5 max-sm:py-0"
+                  :home="wholeHome"
+                  :steps="[{ name: floor.name }]"
+                />
+              </template>
               <!-- The root needs no crumb, as in Rooms: only a screen reader hears it. -->
-              <template #crumb>
+              <template v-else #crumb>
                 <h2 class="sr-only" data-xray-whole-home>
                   {{ t("xray.whole_home") }}
                 </h2>
@@ -364,6 +419,7 @@ const nothing = computed(
       :overview="overview"
       :filter="filter"
       :from-repair="fromRepair"
+      :floor="floor !== undefined"
     >
       <template #legend>
         <XrayProblemsLegend class="md:hidden" />

@@ -88,7 +88,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: true,
     device: true,
     place: false,
-    floor: false,
+    floor: true,
   },
   {
     lens: "connections",

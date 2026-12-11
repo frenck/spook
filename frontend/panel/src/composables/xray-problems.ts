@@ -98,6 +98,30 @@ export const useXrayRoomProblems = (areaId: string | null) => {
 };
 
 /**
+ * One floor: its rooms, and the repairs on the floor itself. A floor that
+ * is gone answers null: the floor page says so.
+ */
+export const useXrayFloorProblems = (floorId: string) => {
+  const { answer, problem, retrying, retry } = useXrayFollow(
+    async (hass) => {
+      try {
+        return await askProblems(hass, { floor_id: floorId });
+      } catch (error) {
+        if (isNotFound(error)) {
+          return null;
+        }
+        throw error;
+      }
+    },
+    // Any room named asks again: a room can move onto this floor, or off it.
+    // So does a floor made or removed, naming no room: this floor may be
+    // the one made again, or gone.
+    (tick) => problemsMatter(tick) || tick.changed.includes("floors"),
+  );
+  return { problems: answer, problem, retrying, retry };
+};
+
+/**
  * The whole home, followed only while `wanted` says so: a page that stays
  * open while its lens or its address changes asks when it needs to, and
  * stops when it no longer does. Started in a scope of its own, which ends

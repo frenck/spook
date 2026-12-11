@@ -318,7 +318,7 @@ describe("the What uses it page of one floor", () => {
     );
   });
 
-  it("stays on the floor for a lens with a floor page, and leaves for the others", async () => {
+  it("stays on the floor for every lens", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, DOWN);
     await flushPromises();
@@ -330,7 +330,9 @@ describe("the What uses it page of one floor", () => {
     );
     expect(lens("energy")).toBe("/xray/floor/down?view=picture&lens=energy");
     expect(lens("rooms")).toBe("/xray/floor/down?view=picture");
-    expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
+    expect(lens("problems")).toBe(
+      "/xray/floor/down?view=picture&lens=problems",
+    );
   });
 
   it("leads from a room to that room, keeping the lens as the address has it", async () => {
