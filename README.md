@@ -42,11 +42,11 @@ Home Assistant does not see most of this. Spook does.
 
 ## All of Spook, in one place
 
-Spook's panel shows how happy the ghost is and why, everything Spook found, the rules to switch on and off, what to leave alone, what AI agents may do, and Spook's settings.
+Spook's panel shows how happy the ghost is and why, everything Spook found, an X-ray of how your home hangs together, and Spook's tools. Its settings hold the checks to switch on and off, what to leave alone, and what AI agents may do.
 
 ![Spook's panel: the ghost, 88 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
 
-Nothing to switch on: it all works the moment Spook is installed. The panel is under **Settings** > **Devices & services** > **Spook**.
+Nothing to switch on: it all works the moment Spook is installed. Select **Spook** in the sidebar to open the panel. Only administrators see it.
 
 ## Safe to try
 
