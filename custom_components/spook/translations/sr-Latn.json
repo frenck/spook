@@ -1,7 +1,7 @@
 {
     "config": {
         "abort": {
-            "already_spooked": "Spook već opseda ovo mesto 👻\n\nJedan duh po kući je sasvim dovoljan. Spook-a možete pronaći pod [Uređaji i servisi](/config/integrations/integration/spook).",
+            "already_spooked": "Spook već opseda ovo mesto 👻\n\nJedan duh po domu je sasvim dovoljan. Spook-a možete pronaći pod [Uređaji i servisi](/config/integrations/integration/spook).",
             "enabled_existing": "Spook je ponovo budan 👻\n\nDajte mu trenutak da se osvrne oko sebe. Sve što pronađe biće prikazano pod [Popravke](/config/repairs).",
             "enable_failed": "Spook ne želi da se probudi 👻\n\nPokušajte da ga sami ponovo uključite pod [Uređaji i servisi](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook ostaje da spava 👻\n\nNedostaje vam? Možete ga probuditi bilo kada pod [Uređaji i servisi](/config/integrations/integration/spook).",
@@ -5375,7 +5375,7 @@
                     "description": "Naziv koji prikazuje energetska kontrolna tabla, za jedan uređaj. Prazno, ili null u YAML-u, za naziv senzora."
                 },
                 "included_in_stat": {
-                    "description": "Pojedinačni uređaj čiji su ovi uređaji deo i koji već broji njihovu energiju, kao zasebno brojilo toplotne pumpe unutar glavnog brojila kuće. Mora biti na energetskoj kontrolnoj tabli kao pojedinačni uređaj. Null u YAML-u ako nema nadređenog uređaja.",
+                    "description": "Pojedinačni uređaj čiji su ovi uređaji deo i koji već meri njihovu energiju, kao što je sopstveno brojilo toplotne pumpe unutar glavnog brojila doma. Mora biti dodat na energetsku kontrolnu tablu kao pojedinačni uređaj. Postavite na null u YAML-u ako ne postoji.",
                     "name": "Nadređeni uređaj"
                 }
             },
@@ -6565,7 +6565,7 @@
         },
         "recovered": {
             "name": "Entitet se vratio",
-            "description": "Aktivira se kada se entitet vrati nakon što je neko vreme bio nedostupan, tako da se ponovno pokretanje rutera ne tumači kao da se sve u kući oporavilo.",
+            "description": "Aktivira se kada se entitet vrati nakon što je neko vreme bio nedostupan, tako da se ponovno pokretanje rutera ne tumači kao oporavak svega u domu.",
             "fields": {
                 "for": {
                     "name": "U trajanju od",
@@ -7992,10 +7992,10 @@
                     }
                 },
                 "backup_leaves_machine": {
-                    "name": "Kopija se prenosi van ove mašine",
-                    "description": "Nisu sve lokacije sačuvane na disku ove mašine.",
+                    "name": "Kopija se prenosi van ovog uređaja",
+                    "description": "Nisu sve lokacije sačuvane na disku ovom uređaju.",
                     "failing": {
-                        "name": "Svaka rezervna kopija ostaje na ovoj mašini",
+                        "name": "Svaka rezervna kopija ostaje na ovom uređaju",
                         "description": "Ako joj otkaže disk, sa njom odlaze i rezervne kopije. Dodajte lokaciju negde drugde."
                     }
                 },
@@ -8200,7 +8200,8 @@
                 "theme": {
                     "name": "Tema uređivača",
                     "default": "Podrazumevano za Home Assistant",
-                    "same": "Isto kao Home Assistant"
+                    "same": "Isto kao Home Assistant",
+                    "description": "Boje uređivača koda iz druge teme u odnosu na ostatak Home Assistant-a. Menja se samo uređivač."
                 }
             }
         },
@@ -8397,7 +8398,7 @@
                 "group_label": "{integration}. Uređaji: {count}",
                 "made_one": "{made}.",
                 "made": "{manufacturer}, {model}.",
-                "done_text": "Ništa nije preostalo u ovom uglu. Sada sve to mogu da nacrtam u kući.",
+                "done_text": "U ovom kutku više nema ničega. Sada sve to mogu da prikažem u domu.",
                 "part_of_no_room": "Deo uređaja {device}, koji takođe još uvek nema prostoriju.",
                 "part_of": "Deo uređaja {device}, koji se nalazi u prostoriji {area}.",
                 "parts_title": "Delovi prate celinu",
@@ -8802,13 +8803,13 @@
                 "worth_a_look": "Vredi pogledati"
             },
             "loose": {
-                "house": "Prostorije bez sprata nalaze se izvan kuće. Dodelite im sprat i useliće se.",
+                "house": "Prostorije bez sprata nalaze se van doma. Dodelite im sprat i useliće se.",
                 "roof": "Prostorije bez sprata nalaze se izvan krova. Dodelite im sprat i useliće se.",
                 "title": "Nije na spratu"
             },
             "hero": {
                 "groups_text": "Po integraciji. Uređaji koji su stigli zajedno često i žive zajedno.",
-                "text": "Uređaji bez prostorije: {count} od ukupno {total}. Prikazujem samo one koji imaju prostoriju u kući. To je uobičajeno za dom koji je brzo rastao. Prostorija je takođe ono što Assist razume kada kažete „svetla u kuhinji“.",
+                "text": "Uređaji bez prostorije: {count} od {total}. U domu prikazujem samo one koji imaju prostoriju. To je uobičajeno za dom koji se brzo širio. Prostorija je i ono što Assist razume kada kažete „svetla u kuhinji“.",
                 "title": "Veći deo vašeg doma još uvek nema prostoriju.",
                 "show": "Prikaži svih {count}"
             },
@@ -9381,7 +9382,7 @@
                     "not_found": "Trenutno nema automatizacije ni skripte pod ovim nazivom. Možda više ne postoji ili je onemogućena.",
                     "nothing_starts": "Ništa što mogu da navedem.",
                     "hubs_none": "Ništa što dotiče ne komunicira preko čvorišta.",
-                    "outside_title": "Nije u kući",
+                    "outside_title": "Van doma",
                     "gone_entity": "Trenutno nije tu.",
                     "open": {
                         "automation": "Otvori automatizaciju",
@@ -9716,7 +9717,7 @@
                     "nothing_text": "Svi uređaji su dostupni, nijedna baterija nije slaba i nema otvorenih popravki.",
                     "only_show": "Ovde samo prikazujem stanje.",
                     "nothing": "Ništa ne treba pogledati.",
-                    "not_in_house": "Nije u kući",
+                    "not_in_house": "Van doma",
                     "unreachable": "Nedostupno",
                     "on_floor": "Na spratu {floor}",
                     "repairs": "Popravke",
@@ -10297,7 +10298,7 @@
                 "check_draft": "Proveri nacrt pre čuvanja",
                 "check_template": "Proveri šablon za greške",
                 "migration_check": "Proveri sve sačuvano zbog starih navika",
-                "organizing_audit": "Proveri koliko je kuća uredna",
+                "organizing_audit": "Proveri koliko je dom uredan",
                 "energy_validate": "Proveri podešavanja energetske kontrolne table",
                 "access_audit": "Proveri ko može da pristupi Home Assistant-u spolja",
                 "mqtt_clear_retained": "Obriši sačuvane MQTT poruke",
@@ -10312,7 +10313,7 @@
                 "delete_config": "Obriši automatizaciju, skriptu ili scenu",
                 "delete_pipeline": "Obriši glasovnog asistenta",
                 "clear_statistics": "Obriši sačuvanu istoriju",
-                "manifest": "Opiši ovu kuću na jednoj stranici",
+                "manifest": "Opiši ovaj dom na jednoj stranici",
                 "catalog_detail": "Objasni jednu akciju, pokretač ili uslov",
                 "explain_ghost": "Objasni jedan problem",
                 "setup_info": "Objasni sporo pokretanje i neispravne integracije",
@@ -10348,26 +10349,26 @@
                 "mqtt_listen": "Slušaj MQTT poruke",
                 "event_listen": "Slušaj šta se dešava u Home Assistant-u",
                 "reauth_needed": "Prikaži integracije koje zahtevaju ponovnu prijavu",
-                "marketplace_warnings": "Prikaži upozorenja sa Marketplace-a za ovu kuću",
+                "marketplace_warnings": "Prikaži upozorenja sa Marketplace-a za ovaj dom",
                 "list_preview_features": "Prikaži probne funkcije",
                 "list_scheduled_script_runs": "Prikaži skripte planirane za kasnije",
                 "system_issues": "Prikaži sistemske probleme",
                 "list_ghosts": "Prikaži probleme koje je Spook pronašao",
-                "vacuum_segments": "Prikaži prostorije koje tvoj robotski usisivač poznaje",
+                "vacuum_segments": "Prikaži prostorije koje vaš robotski usisivač poznaje",
                 "list_users": "Prikaži korisnike",
                 "list_pipelines": "Prikaži glasovne asistente",
                 "list_updates": "Prikaži ažuriranja na čekanju",
                 "device_automations": "Prikaži šta uređaj može da pokrene i uradi",
                 "marketplace_installed": "Prikaži šta je preuzeto sa Marketplace-a",
                 "list_sidebar": "Prikaži šta se nalazi u bočnoj traci",
-                "network_devices": "Prikaži šta se nalazi na tvojoj mreži",
+                "network_devices": "Prikaži šta se nalazi na vašoj mreži",
                 "list_sessions": "Prikaži gde su korisnici prijavljeni",
-                "list_conversation_agents": "Prikaži svoje AI agente",
-                "list_backups": "Prikaži svoje rezervne kopije",
-                "list_dashboards": "Prikaži svoje kontrolne table",
-                "list_helpers": "Prikaži svoje pomoćnike",
-                "list_themes": "Prikaži svoje teme",
-                "list_zones": "Prikaži svoje zone",
+                "list_conversation_agents": "Prikaži vaše AI agente",
+                "list_backups": "Prikaži vaše rezervne kopije",
+                "list_dashboards": "Prikaži vaše kontrolne table",
+                "list_helpers": "Prikaži vaše pomoćnike",
+                "list_themes": "Prikaži vaše teme",
+                "list_zones": "Prikaži vaše zone",
                 "camera_look": "Pogledaj kroz kameru",
                 "create_backup": "Kreiraj rezervnu kopiju odmah",
                 "create_energy_sensor": "Kreiraj senzor energije od senzora snage",
@@ -10392,7 +10393,7 @@
                 "release_notes": "Pročitaj napomene o izdanju",
                 "get_browser_tab": "Pročitaj naslov kartice pregledača",
                 "debug_read": "Pročitaj detaljne dnevnike",
-                "notes": "Pročitaj beleške o stvarima u kući",
+                "notes": "Pročitaj beleške o stvarima u domu",
                 "get_states": "Pročitaj šta stvari trenutno rade",
                 "zha_reconfigure": "Ponovo konfiguriši Zigbee uređaj",
                 "delete_card": "Ukloni karticu",
@@ -10410,7 +10411,7 @@
                 "new_devices_review": "Pregledaj uređaje koji su nedavno stigli",
                 "schedule_script_run": "Pokreni skriptu kasnije",
                 "save_blueprint": "Sačuvaj nacrt",
-                "next_steps": "Predloži šta sledeće uraditi u ovoj kući",
+                "next_steps": "Predloži šta sledeće uraditi u ovom domu",
                 "app_search": "Pretraži prodavnicu aplikacija",
                 "marketplace_search": "Pretraži Marketplace",
                 "fire_event": "Pošalji događaj",
@@ -10420,9 +10421,9 @@
                 "automation_reach": "Prikaži sve na šta automatizacija utiče",
                 "automation_runs": "Prikaži kako se automatizacija nedavno izvršavala",
                 "xray_connections": "Prikaži kako je svaki uređaj povezan",
-                "xray_path": "Prikaži kako je svaki uređaj povezan",
+                "xray_path": "Prikaži putanju jednog uređaja do Home Assistant-a",
                 "xray_between": "Prikaži kako su dva uređaja povezana",
-                "xray_overview": "Prikaži kako su tvoji uređaji međusobno povezani",
+                "xray_overview": "Prikaži kako su vaši uređaji međusobno povezani",
                 "set_exposure": "Prikaži ili sakrij stvari za glasovne asistente",
                 "app_stats": "Prikaži koliko resursa uređaja koriste aplikacije",
                 "rename_impact": "Prikaži na šta bi preimenovanje uticalo",
@@ -10433,50 +10434,102 @@
                 "pipeline_runs": "Prikaži šta su glasovni asistenti nedavno čuli",
                 "sign_out": "Odjavi sesiju",
                 "skip_update": "Preskoči ažuriranje",
-                "unignore_discovery": "Prestani da ignorišeš otkriveni uređaj"
+                "unignore_discovery": "Prestani da ignorišeš otkriveni uređaj",
+                "ignore_idea": "Prestani da predlažeš ideju",
+                "unignore_idea": "Ponovo predloži ideju",
+                "list_ideas": "Predloži ideje za ovaj dom",
+                "suggest_helper": "Predloži odgovarajućeg pomoćnika",
+                "overview": "Sažmi ono što je Spook pronašao",
+                "replace_reference": "Svuda zameni stari naziv novim",
+                "enable_config_entry": "Ponovo uključi integraciju",
+                "disable_config_entry": "Isključi integraciju",
+                "set_preview_feature": "Uključi ili isključi probnu funkciju",
+                "set_update_channel": "Prebaci na beta verziju ili vrati nazad",
+                "remove_energy_device": "Ukloni uređaj sa energetske kontrolne table",
+                "remove_reference": "Izbaci uklonjene stvari iz grupa i scena",
+                "esphome_device": "Prikaži podatke o jednom ESPHome uređaju",
+                "app_info": "Prikaži podatke o jednoj instaliranoj aplikaciji",
+                "marketplace_info": "Prikaži podatke o jednoj stavci sa Marketplace-a",
+                "matter_node": "Prikaži podatke o jednom Matter uređaju",
+                "zha_device": "Prikaži podatke o jednom Zigbee uređaju",
+                "zwave_node": "Prikaži podatke o jednom Z-Wave uređaju",
+                "host_info": "Prikaži podatke o uređaju na kom radi Home Assistant",
+                "describe": "Prikaži sve podatke o jednoj stvari",
+                "cloud_status": "Prikaži stanje za Home Assistant Cloud",
+                "xray_energy_today": "Prikaži koliko je energije danas potrošeno",
+                "xray_power_now": "Prikaži koliko snage dom trenutno troši",
+                "matter_network": "Prikaži stanje Matter mreže",
+                "thread_network": "Prikaži stanje Thread mreže",
+                "zha_network": "Prikaži stanje Zigbee mreže",
+                "zwave_network": "Prikaži stanje Z-Wave mreže",
+                "timeline": "Prikaži šta se dogodilo između dva trenutka",
+                "health": "Prikaži šta trenutno ne radi",
+                "diagnose_automation": "Prikaži šta nije u redu sa automatizacijom",
+                "list_features": "Prikaži šta Spook dodaje",
+                "list_people": "Prikaži ko je kod kuće",
+                "whoami": "Prikaži ko govori",
+                "test_condition": "Testiraj uslov odmah",
+                "test_sentence": "Testiraj kako sistem razume rečenicu",
+                "set_todo_items_status": "Označi stavke sa liste obaveza kao završene",
+                "format_template": "Sredi šablon",
+                "take_control": "Pretvori automatizaciju iz nacrta u sopstvenu",
+                "debug_start": "Uključi detaljno vođenje dnevnika",
+                "marketplace_uninstall": "Deinstaliraj stavku sa Marketplace-a",
+                "app_uninstall": "Deinstaliraj aplikaciju",
+                "marketplace_set_version": "Ažuriraj ili vrati prethodnu verziju stavke sa Marketplace-a",
+                "test_trigger": "Sačekaj i proveri da li će se pokretač aktivirati",
+                "dry_run": "Prođi kroz automatizaciju bez njenog pokretanja",
+                "start_idea": "Razradi jednu ideju u potpunosti",
+                "add_note": "Napiši belešku o nečemu"
             },
             "look_only": {
-                "description": "AI agenti i dalje mogu da odgovaraju na pitanja o tvom domu, ali ne mogu ništa da menjaju niti uklanjaju.",
+                "description": "AI agenti i dalje mogu da odgovaraju na pitanja o vašem domu, ali ne mogu ništa da menjaju niti uklanjaju.",
                 "name": "Dozvoli AI agentima samo da gledaju, nikada da menjaju"
             },
             "groups": {
                 "apps_and_updates": {
                     "name": "Aplikacije, ažuriranja i rezervne kopije",
-                    "description": "Instaliraj aplikacije i ažuriranja, pravi rezervne kopije, isprobaj probne funkcije."
+                    "description": "Instalirajte aplikacije i ažuriranja, pravite rezervne kopije, isprobajte probne funkcije."
                 },
                 "automations": {
-                    "name": "Automatizacije, skripte i pomoćnici"
+                    "name": "Automatizacije, skripte i pomoćnici",
+                    "description": "Pišite, proveravajte, testirajte i pokrećite automatizacije i skripte i upravljajte pomoćnicima, tajmerima i listama obaveza."
                 },
                 "dashboards": {
-                    "description": "Pravi kontrolne table i menjaj bočnu traku, ikone i teme.",
+                    "description": "Pravite kontrolne table i menjajte bočnu traku, ikone i teme.",
                     "name": "Kontrolne table i izgled"
                 },
                 "troubleshooting": {
-                    "description": "Pretraži evidencije, sačuvanu istoriju i svoje Z-Wave, Zigbee, Matter i Thread mreže kada nešto nije u redu."
+                    "description": "Pretražite dnevnike, sačuvanu istoriju i vaše Z-Wave, Zigbee, Matter i Thread mreže kada nešto nije u redu.",
+                    "name": "Rešavanje problema"
                 },
                 "energy": {
                     "name": "Energija",
-                    "description": "Podesi energetsku kontrolnu tablu i prikaži izveštaj o potrošnji."
+                    "description": "Podesite energetsku kontrolnu tablu i prikažite izveštaj o vašoj potrošnji."
                 },
                 "repairs_and_ideas": {
-                    "description": "Pronađi šta treba popraviti ili počistiti i predloži sledeće korake.",
+                    "description": "Pronađite šta treba popraviti ili počistiti i predložite sledeće korake.",
                     "name": "Popravke i ideje"
                 },
                 "home_at_a_glance": {
-                    "description": "Pogledaj po kući i objasni šta se dogodilo i zašto."
+                    "description": "Pogledajte po domu i objasnite šta se dogodilo i zašto.",
+                    "name": "Vaš dom na prvi pogled"
                 },
                 "organizing": {
                     "name": "Organizovanje",
-                    "description": "Preimenuj stvari, razvrstaj ih po spratovima, prostorijama i kategorijama, vodi beleške."
+                    "description": "• Preimenujte stvari, razvrstajte ih po spratovima, prostorijama i kategorijama, vodite beleške."
                 },
                 "people_and_access": {
-                    "name": "Ljudi i pristup"
+                    "name": "Ljudi i pristup",
+                    "description": "Ko ovde živi, ko može da se prijavi i odakle."
                 },
                 "xray": {
-                    "description": "Pogledaj kako su uređaji povezani, šta od čega zavisi i šta troši energiju."
+                    "description": "Pogledajte kako su uređaji povezani, šta od čega zavisi i šta troši energiju.",
+                    "name": "X-ray"
                 },
                 "voice_and_ai": {
-                    "description": "Podesi glasovne asistente, AI agente i Home Assistant Cloud."
+                    "description": "Podesite glasovne asistente, AI agente i Home Assistant Cloud.",
+                    "name": "Glas i AI"
                 }
             },
             "kinds": {
@@ -10484,23 +10537,25 @@
                 "removes": "Može da prebriše ili ukloni stvari",
                 "looks": "Samo pregled"
             },
-            "intro": "Izaberi šta AI agenti smeju da rade u tvom domu preko mene.",
+            "intro": "Izaberite šta AI agenti smeju da rade u vašem domu preko mene.",
             "instructions": {
                 "length": "{count} od {longest} znakova",
                 "description": "Svaki AI agent ovo pročita pre nego što počne.",
                 "placeholder": "Na primer: Ventilator u kupatilu na spratu je namerno na tajmeru. Dnevnu sobu zovemo „jazbina“. Nikada ne diraj grejač u akvarijumu.",
-                "refused": "Nisam mogao ovo da sačuvam. Ono što si upisao je i dalje ovde."
+                "refused": "Nisam mogao ovo da sačuvam. Ono što si upisao je i dalje ovde.",
+                "title": "Reci AI agentima nešto o ovom domu"
             },
             "unknown_group": "Sve ostalo",
             "problems": {
-                "failed": "Nisam mogao da pitam Home Assistant šta AI agenti smeju da rade. Ponovo učitaj ovu stranicu da pokušaš ponovo.",
-                "not_loaded": "Spook trenutno nije učitan. Ponovo ću prikazati ovu stranicu čim se vrati."
+                "failed": "Nisam mogao da pitam Home Assistant šta AI agenti smeju da rade. Osvežite ovu stranicu da biste pokušali ponovo.",
+                "not_loaded": "Spook trenutno nije učitan. Ponovo ću prikazati ovu stranicu čim se vrati.",
+                "not_supported": "Ovaj Home Assistant je previše star da bi AI agenti radili preko mene. Ažurirajte Home Assistant da biste izabrali šta smeju da rade."
             },
             "refused": "Nisam mogao da potvrdim taj prekidač. Prekidači prikazuju trenutno stanje.",
             "empty": "Ništa ne odgovara toj pretrazi.",
             "group_count": "{on} od {total} uključeno",
-            "summary": "Uključeno je {on} od {total} stvari koje AI agenti mogu da rade",
-            "search": "Pretraži šta AI agenti mogu da rade",
+            "summary": "Uključeno je {on} od {total} stvari koje AI agenti smeju da rade",
+            "search": "Pretraži šta AI agenti smeju da rade",
             "unknown_tool": "Još nešto što AI agenti mogu da rade"
         }
     }
