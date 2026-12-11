@@ -483,7 +483,17 @@ export const useConnectionLines = <Line extends LineLook>(
       placing = false;
     }
   };
+  // The legend's button is there on a phone only, at the width its CSS
+  // (`sm`) switches: wider, an opened legend is just the legend again, and
+  // a line pointed at gets its card.
+  const phoneWide =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("not all and (min-width: 40rem)")
+      : undefined;
   const onResize = () => {
+    if (legendOpen.value && phoneWide && !phoneWide.matches) {
+      legendOpen.value = false;
+    }
     if (pickedNow.value) {
       void placeAgain();
     }

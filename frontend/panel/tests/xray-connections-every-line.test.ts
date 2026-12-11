@@ -683,6 +683,37 @@ describe("the legend of the big home, on a phone", () => {
     expect(hit.attributes("aria-pressed")).toBe("false");
   });
 
+  it("is just the legend again past a phone's width", async () => {
+    let phone = true;
+    // Live, like a browser's: it answers for the width of now.
+    const media = vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) =>
+        ({
+          get matches() {
+            return query.includes("40rem")
+              ? phone
+              : query.includes("max-width");
+          },
+        }) as MediaQueryList,
+    );
+    try {
+      const wrapper = await open();
+      const button = wrapper.find("[data-xray-legend-open]");
+      await button.trigger("click");
+      expect(button.attributes("aria-expanded")).toBe("true");
+
+      // Wider: the button is gone, and a line pointed at gets its card.
+      phone = false;
+      window.dispatchEvent(new Event("resize"));
+      await wrapper.vm.$nextTick();
+      expect(button.attributes("aria-expanded")).toBe("false");
+      await hits(wrapper)[0]!.trigger("pointerenter", { pointerType: "mouse" });
+      expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+    } finally {
+      media.mockRestore();
+    }
+  });
+
   it("stays open when a line is only pointed at", async () => {
     const wrapper = await open();
     const button = wrapper.find("[data-xray-legend-open]");

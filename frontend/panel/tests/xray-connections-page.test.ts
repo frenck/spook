@@ -660,6 +660,11 @@ describe("the Connections lens on the whole home", () => {
       return facts;
     };
 
+    // Their lines to the bridge say what it says: no note of it.
+    expect(
+      wrapper.find("[data-xray-unseen='reach_only:hue-entry']").exists(),
+    ).toBe(false);
+
     const before = await factsOf("bulb_before");
     expect(before).toContain("xray.connections.line.reached");
     expect(before).toContain("xray.focus.route.reach_last");
@@ -1113,11 +1118,11 @@ describe("the Connections lens on the whole home", () => {
       "/xray?view=picture&lens=connections",
     );
 
-    // The bulb's line to its bridge says it now: no note of the bridge,
-    // and never one that it says how well.
+    // Its hub is no device here, so no line to it says what the bridge
+    // says: the note does. Never one that it says how well.
     expect(
       wrapper.find("[data-xray-unseen='reach_only:hue-entry']").exists(),
-    ).toBe(false);
+    ).toBe(true);
     expect(wrapper.find("[data-xray-unseen='no_routes:zigbee']").exists()).toBe(
       false,
     );

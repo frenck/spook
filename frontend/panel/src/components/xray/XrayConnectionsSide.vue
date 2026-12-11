@@ -50,7 +50,7 @@ const props = defineProps<{
   /** The network whose weak links the side lists, picked with that button. */
   weakOf?: Protocol;
   /** Beside a floor or room: the lines drawn there, not the whole home's. */
-  lines?: readonly { protocol: string }[];
+  lines?: readonly { protocol: string; from: { kind: string } }[];
 }>();
 const emit = defineEmits<{ weak: [network: Protocol]; all: [] }>();
 const t = useStrings();
@@ -154,7 +154,9 @@ const unseen = computed((): Unseen[] => {
   }
   // A hub that keeps its own network, a bridge that only says whether it
   // reaches a device: beside the picture their lines to the hub say so
-  // themselves. The list draws no line: there it is said here.
+  // themselves. The list draws no line: there it is said here. So is a
+  // bridge's device that has no line in the picture, like one whose hub
+  // is no device here.
   if (props.inList) {
     for (const hub of props.connections.hidden) {
       said.push({
@@ -164,16 +166,33 @@ const unseen = computed((): Unseen[] => {
         text: t("xray.connections.side.hub_text_list", { count: hub.devices }),
       });
     }
-    for (const bridge of props.connections.reachOnly) {
-      said.push({
-        key: `reach_only:${bridge.entry_id}`,
-        icon: WAY_ICONS.hub,
-        title: t("xray.connections.side.reach_only", { network: bridge.title }),
-        text: t("xray.connections.side.reach_only_text_list", {
-          count: bridge.devices.length,
-        }),
-      });
+  }
+  // The whole home's lines start at a device by its ID; a floor's at an
+  // end, a device's or a floor's elsewhere.
+  const drawnFrom = new Set(
+    (props.lines ?? props.connections.lines).flatMap((line) => {
+      if (typeof line.from === "string") {
+        return [line.from];
+      }
+      const id = (line.from as { id?: string }).id;
+      return line.from.kind === "device" && id !== undefined ? [id] : [];
+    }),
+  );
+  for (const bridge of props.connections.reachOnly) {
+    const unsaid = props.inList
+      ? bridge.devices
+      : bridge.devices.filter((device) => !drawnFrom.has(device));
+    if (unsaid.length === 0) {
+      continue;
     }
+    said.push({
+      key: `reach_only:${bridge.entry_id}`,
+      icon: WAY_ICONS.hub,
+      title: t("xray.connections.side.reach_only", { network: bridge.title }),
+      text: t("xray.connections.side.reach_only_text_list", {
+        count: unsaid.length,
+      }),
+    });
   }
   if (props.connections.listenOnly.length > 0) {
     // How RTS works, never a problem: said as plainly as a fact.
