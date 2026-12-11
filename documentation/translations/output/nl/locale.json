@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 Een eng krachtige gereedschapskist voor Home Assistant",
-      "description": "Spook is een eng krachtige gereedschapskist voor Home Assistant 👻 Hij vindt de spoken in je installatie en voegt de acties, triggers en voorwaarden toe die Home Assistant laat liggen."
+      "description": "Spook is een eng krachtige gereedschapskist voor Home Assistant 👻 Honderden extra's: acties, helpers, thema's, iconen, een dashboard en een score die vertelt hoe het met je huis gaat."
     },
     "headline": "Een eng krachtige gereedschapskist{br}voor Home Assistant",
     "titleStart": "Eng krachtig.",
     "titleEnd": "Je homie.",
-    "description": "Hoi! Ik ben Spook 👻 Ik vind de spoken in je Home Assistant, zoals een automatisering die nog steeds wijst naar een apparaat dat je maanden geleden hebt verwijderd. En ik breng de acties, triggers en voorwaarden die Home Assistant laat liggen.",
+    "description": "Hoi! Ik ben Spook 👻 Honderden extra's voor je Home Assistant: acties, helpers, thema's, iconen en meer. En ik vertel het je als er stilletjes iets stuk ging.",
     "free": "Gratis en MIT-licentie",
     "requires": "Home Assistant 2026.11 of nieuwer",
     "noYaml": "Geen YAML nodig",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "Wat zit er in de gereedschapskist 🧰",
-      "title": "Wat Home Assistant niet levert.{br}Wat je toch al wilde.",
+      "title": "Honderden extra's.{br}Pak wat je nodig hebt.",
       "ghosts": "Vindt de spoken",
       "ghostsText": "Ik zweef door je installatie en zet {count} soorten problemen op je reparatiedashboard: verwijzingen naar dingen die weg zijn, lege ruimtes, ongebruikte labels. Gevonden voordat ze je bijten.",
       "unknownEntities": "Onbekende entiteiten waarnaar verwezen wordt",

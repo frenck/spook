@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "25534c8f3771926f",
-      "source": "7de33f3f021be092",
+      "hash": "8cb66cb55866ad92",
+      "source": "47c261aee7d7af3a",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",
@@ -14,12 +14,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "8e8a59bf59816323",
-      "source": "0fd4c9476384a496",
+      "hash": "b4c2a279c156ae04",
+      "source": "a938845dd42f5090",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -29,7 +29,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

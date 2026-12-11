@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 强大到吓人的 Home Assistant 工具箱",
-      "description": "Spook 是一个强大到吓人的 Home Assistant 工具箱 👻 它找出你系统里的幽灵，并添加 Home Assistant 没有提供的动作、触发条件和条件。"
+      "description": "Spook 是一个强大到吓人的 Home Assistant 工具箱 👻 数百项额外功能：动作、辅助元素、主题、图标、一个仪表盘，还有一个告诉你家里状况如何的分数。"
     },
     "headline": "强大到吓人的{br}Home Assistant 工具箱",
     "titleStart": "强大到吓人。",
     "titleEnd": "你的好兄弟。",
-    "description": "嗨！我是 Spook 👻 我会找出你的 Home Assistant 里的幽灵，比如一个还指向你几个月前就删掉的设备的自动化。我还带来 Home Assistant 没有提供的动作、触发条件和条件。",
+    "description": "嗨！我是 Spook 👻 为你的 Home Assistant 带来数百项额外功能：动作、辅助元素、主题、图标等等。有东西悄悄坏掉时，我也会告诉你。",
     "free": "免费，MIT 许可",
     "requires": "Home Assistant 2026.11 或更新版本",
     "noYaml": "不用写 YAML",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "工具箱里有什么 🧰",
-      "title": "Home Assistant 不会提供的东西。{br}你却一直想要的东西。",
+      "title": "数百项额外功能。{br}需要什么就拿什么。",
       "ghosts": "找出幽灵",
       "ghostsText": "我在你的系统里四处飘荡，在修复页面上报告 {count} 种问题：指向已不存在之物的引用、空区域、未使用的标签。在它们咬你一口之前就找出来。",
       "unknownEntities": "引用了未知实体",

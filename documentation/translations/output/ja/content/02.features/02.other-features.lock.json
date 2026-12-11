@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c92013fcba4466ce",
-      "source": "7de33f3f021be092",
+      "hash": "5b71cc6a524ce83b",
+      "source": "47c261aee7d7af3a",
       "glossary": {
         "action": "アクション",
         "condition": "条件",
@@ -14,12 +14,12 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "93b5b5678e045626",
-      "source": "0fd4c9476384a496",
+      "hash": "d0f8e6e15ae1399d",
+      "source": "a938845dd42f5090",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -29,7 +29,7 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

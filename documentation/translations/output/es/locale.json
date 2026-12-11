@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 Una caja de herramientas terroríficamente potente para Home Assistant",
-      "description": "Spook es una caja de herramientas terroríficamente potente para Home Assistant 👻 Encuentra los fantasmas de tu instalación y añade las acciones, disparadores y condiciones que Home Assistant deja fuera."
+      "description": "Spook es una caja de herramientas terroríficamente potente para Home Assistant 👻 Cientos de extras: acciones, ayudantes, temas, iconos, un panel de control y una puntuación que te dice cómo va tu casa."
     },
     "headline": "Una caja de herramientas terroríficamente potente{br}para Home Assistant",
     "titleStart": "Tu colega",
     "titleEnd": "terroríficamente potente.",
-    "description": "¡Hola! Soy Spook 👻 Encuentro los fantasmas de tu Home Assistant, como una automatización que todavía apunta a un dispositivo que quitaste hace meses. Y traigo las acciones, disparadores y condiciones que Home Assistant deja fuera.",
+    "description": "¡Hola! Soy Spook 👻 Cientos de extras para tu Home Assistant: acciones, ayudantes, temas, iconos y más. Y te aviso cuando algo se rompe sin hacer ruido.",
     "free": "Gratis y con licencia MIT",
     "requires": "Home Assistant 2026.11 o posterior",
     "noYaml": "Sin necesidad de YAML",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "Qué hay en la caja de herramientas 🧰",
-      "title": "Lo que Home Assistant no va a incluir.{br}Lo que querías de todos modos.",
+      "title": "Cientos de extras.{br}Coge lo que necesites.",
       "ghosts": "Encuentra los fantasmas",
       "ghostsText": "Floto por tu instancia y aviso de {count} tipos de problemas en tu página de reparaciones: referencias a cosas que ya no están, áreas vacías, etiquetas sin usar. Encontrados antes de que te muerdan.",
       "unknownEntities": "Entidades referenciadas desconocidas",

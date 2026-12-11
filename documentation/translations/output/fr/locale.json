@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 Une boîte à outils terriblement puissante pour Home Assistant",
-      "description": "Spook est une boîte à outils terriblement puissante pour Home Assistant 👻 Il trouve les fantômes dans votre installation et ajoute les actions, déclencheurs et conditions que Home Assistant laisse de côté."
+      "description": "Spook est une boîte à outils terriblement puissante pour Home Assistant 👻 Des centaines d'extras : actions, entrées, thèmes, icônes, un tableau de bord et un score qui vous dit comment va votre maison."
     },
     "headline": "Une boîte à outils terriblement puissante{br}pour Home Assistant",
     "titleStart": "Terriblement puissant.",
     "titleEnd": "Votre pote.",
-    "description": "Salut ! Moi, c'est Spook 👻 Je trouve les fantômes dans votre Home Assistant, comme une automatisation qui pointe encore vers un appareil retiré il y a des mois. Et j'apporte les actions, déclencheurs et conditions que Home Assistant laisse de côté.",
+    "description": "Salut ! Moi, c'est Spook 👻 Des centaines d'extras pour votre Home Assistant : actions, entrées, thèmes, icônes et plus encore. Et je vous préviens quand quelque chose casse sans bruit.",
     "free": "Gratuit, sous licence MIT",
     "requires": "Home Assistant 2026.11 ou plus récent",
     "noYaml": "Pas besoin de YAML",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "Dans la boîte à outils 🧰",
-      "title": "Ce que Home Assistant ne livrera pas.{br}Ce que vous vouliez quand même.",
+      "title": "Des centaines d'extras.{br}Prenez ce qu'il vous faut.",
       "ghosts": "Trouve les fantômes",
       "ghostsText": "Je flotte dans votre instance et je signale {count} sortes de problèmes sur votre page des corrections : des références à des choses disparues, des pièces vides, des étiquettes inutilisées. Repérés avant qu'ils ne vous mordent.",
       "unknownEntities": "Entités référencées inconnues",
