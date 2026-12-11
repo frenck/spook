@@ -8010,7 +8010,7 @@
         "gain": "+{gain} to my number",
         "gain_title": "What this adds to the number once it passes",
         "more": "More like it: {count}",
-        "show_all": "Show all of them: {count}",
+        "show_more": "More that would cheer me up: {count}",
         "show_fewer": "Show fewer"
       },
       "noticed": {
