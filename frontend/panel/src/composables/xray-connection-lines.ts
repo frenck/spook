@@ -362,27 +362,31 @@ export const useConnectionLines = <Line extends LineLook>(
       picked.value = { key: pick.key, index: 0, count: 1 };
     }
   };
+  // Once the picture is where it goes: drawn, and done gliding. Only for
+  // the pick it was asked for, not one made since.
+  const lookAgainWhenSettled = async () => {
+    const pick = picked.value;
+    if (!pick?.at || pick.count < 2) {
+      return;
+    }
+
+    await nextTick();
+    if (options.view()?.gliding) {
+      await glided();
+    }
+    if (picked.value === pick) {
+      lookAgain();
+    }
+  };
   watch(
     [() => options.picture(), () => options.view()?.transform],
-    async () => {
-      const pick = picked.value;
-      if (!pick?.at || pick.count < 2) {
-        return;
-      }
-
-      await nextTick();
-      if (options.view()?.gliding) {
-        await glided();
-      }
-      if (picked.value === pick) {
-        lookAgain();
-      }
-    },
+    lookAgainWhenSettled,
   );
   // A scroll of anything around the picture, like the stacked floor page
-  // on a tablet: once a frame, and only while a count shows.
+  // on a tablet, or a resize that moves the frame under the spot: once a
+  // frame, laid out by then.
   let frame: number | undefined;
-  const onScroll = () => {
+  const lookAgainNextFrame = () => {
     if (frame !== undefined) {
       return;
     }
@@ -392,7 +396,9 @@ export const useConnectionLines = <Line extends LineLook>(
     });
   };
   const stopScroll = () => {
-    window.removeEventListener("scroll", onScroll, { capture: true });
+    window.removeEventListener("scroll", lookAgainNextFrame, {
+      capture: true,
+    });
     if (frame !== undefined) {
       cancelAnimationFrame(frame);
       frame = undefined;
@@ -402,7 +408,7 @@ export const useConnectionLines = <Line extends LineLook>(
     () => picked.value?.at !== undefined && picked.value.count > 1,
     (counting) => {
       if (counting) {
-        window.addEventListener("scroll", onScroll, {
+        window.addEventListener("scroll", lookAgainNextFrame, {
           capture: true,
           passive: true,
         });
@@ -463,6 +469,12 @@ export const useConnectionLines = <Line extends LineLook>(
       }
       const next = nextPick(under, pickedNow.value?.key);
       picked.value = next && { ...next, under, at };
+
+      // A tap during a glide counts the lines under a picture on its way:
+      // the transform it glides to is set already, so no watch sees it end.
+      if (options.view()?.gliding) {
+        void lookAgainWhenSettled();
+      }
     }
     if (!picked.value) {
       return;
@@ -615,6 +627,9 @@ export const useConnectionLines = <Line extends LineLook>(
     if (pickedNow.value) {
       void placeAgain();
     }
+    // A narrower window can clip the spot of a pick, picture and transform
+    // the same.
+    lookAgainNextFrame();
   };
   window.addEventListener("resize", onResize);
   onScopeDispose(() => window.removeEventListener("resize", onResize));

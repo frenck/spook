@@ -2728,9 +2728,11 @@ describe("a line picked among others, the picture moved under it", () => {
 
   /**
    * The kitchen, with a tap on the screen that finds what is drawn there:
-   * through where the picture is now, and how far the page scrolled.
+   * through where the picture is on the screen, how far the page scrolled,
+   * and as wide as the window lets the picture be. Zoomed first, the tap
+   * comes while the picture glides, still where it was on the screen.
    */
-  const pickedAtThePlug = async () => {
+  const pickedAtThePlug = async ({ zoomedFirst = false } = {}) => {
     const fake = kitchen();
     const { wrapper } = await mountPanel(
       fake.hass,
@@ -2750,26 +2752,36 @@ describe("a line picked among others, the picture moved under it", () => {
         .map(Number);
       return { x: x!, y: y!, scale: scale! };
     };
-    const page = { scrolled: 0 };
+    const page: {
+      scrolled: number;
+      wide: number;
+      onScreen?: ReturnType<typeof placed>;
+    } = { scrolled: 0, wide: Infinity };
     Object.defineProperty(document, "elementsFromPoint", {
       configurable: true,
       value: (x: number, y: number) => {
-        const { x: left, y: top, scale } = placed();
+        if (x > page.wide) {
+          return [];
+        }
+        const { x: left, y: top, scale } = page.onScreen ?? placed();
         return hitsAt(wrapper.element, [
           (x - left) / scale,
           (y + page.scrolled - top) / scale,
         ]);
       },
     });
+    if (zoomedFirst) {
+      page.onScreen = placed();
+      await wrapper.find(".xray-canvas").trigger("keydown", { key: "+" });
+      await flushPromises();
+      expect(placed().scale).toBeGreaterThan(page.onScreen.scale);
+    }
 
     // At the plug, where its line starts and the sensor's ends.
     const [px, py] = pointsOf(hitOf("coordinator").attributes("d")!)[0]!;
-    const { x: left, y: top, scale } = placed();
-    await wrapper.find(".xray-canvas").trigger("click", {
-      detail: 1,
-      clientX: left + px * scale,
-      clientY: top + py * scale,
-    });
+    const { x: left, y: top, scale } = page.onScreen ?? placed();
+    const at = { clientX: left + px * scale, clientY: top + py * scale };
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1, ...at });
     await flushPromises();
     const card = () => wrapper.find("[data-xray-line-card]").text();
     expect(card()).toContain('xray.connections.line.here {"index":1');
@@ -2781,7 +2793,7 @@ describe("a line picked among others, the picture moved under it", () => {
         .findAll("[data-xray-line-hit]")
         .find((hit) => hit.attributes("data-xray-line-hit") === key)!
         .attributes("aria-pressed") === "true";
-    return { wrapper, placed, page, card, stillPicked };
+    return { wrapper, placed, page, at, card, stillPicked };
   };
 
   it("drops the hint once a pan leaves nothing there, and stays picked", async () => {
@@ -2835,6 +2847,48 @@ describe("a line picked among others, the picture moved under it", () => {
     expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
       "xray.connections.line.here",
     );
+  });
+  it("drops the hint once a glide it was picked during ends elsewhere, and stays picked", async () => {
+    const { wrapper, page, card, stillPicked } = await pickedAtThePlug({
+      zoomedFirst: true,
+    });
+    // Counted against the picture on its way: right, for then.
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // The glide ends: the picture is where the zoom put it, and the spot
+    // of the tap meets nothing of them.
+    page.onScreen = undefined;
+    wrapper.find("[data-xray-world]").element.dispatchEvent(
+      Object.assign(new Event("transitionend", { bubbles: true }), {
+        propertyName: "transform",
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    expect(stillPicked()).toBe(true);
+  });
+
+  it("drops the hint once a narrower window clips the spot, and stays picked", async () => {
+    const { page, at, card, stillPicked } = await pickedAtThePlug();
+    const nextFrame = () =>
+      new Promise((resolve) => requestAnimationFrame(() => resolve(0)));
+
+    // Narrower, the spot still in the picture: both are still there.
+    page.wide = at.clientX + 50;
+    window.dispatchEvent(new Event("resize"));
+    await nextFrame();
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // Narrower than the spot: the picture and where it is did not change,
+    // but nothing of them is under it any more.
+    page.wide = at.clientX - 50;
+    window.dispatchEvent(new Event("resize"));
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    expect(stillPicked()).toBe(true);
   });
 });
 
