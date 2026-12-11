@@ -11,11 +11,21 @@
  * when there are any: `design/icons/keywords/`, which Weblate translates
  * for the icon picker of Home Assistant. Only that one language loads.
  *
+ * Twins, the drawings of one thing in its states, modes and positions, come
+ * in that file next to each other, with the thing they share: the grid shows
+ * them as one. So does the name a person reads, like "Heat pump, off". That
+ * one is English, and only shows on the English page: the other languages
+ * keep the `spook:` name rather than an English name posing as theirs.
+ *
  * Render results in batches so the page can scroll naturally on a phone.
  */
 interface Icon {
   name: string;
+  // English, and absent on the icons of Material Design Icons.
+  label?: string;
   group: string;
+  // The thing it is a twin of, when it has twins.
+  twin?: string;
   keywords: string[];
   next_to: string[];
   path: string;
@@ -23,8 +33,20 @@ interface Icon {
 
 interface Catalog {
   groups: string[];
+  popular: string[];
   icons: Icon[];
   neighbours: Record<string, string>;
+}
+
+// A twin group in the grid: a line with the thing, before its first twin.
+interface Tile {
+  icon: Icon;
+  // The index of its button among the buttons of the grid.
+  index: number;
+  // The thing its twins share, on the first of them.
+  heading?: string;
+  // A thing of one, after a twin group: it starts a row of its own.
+  breaks?: boolean;
 }
 
 // What a search goes through for one icon, worked out once per list.
@@ -36,6 +58,12 @@ interface Searchable {
 }
 
 const ALL = "all";
+const POPULAR = "popular";
+
+// Where to ask for an icon that is not there: the ideas in the discussions,
+// the place the issue forms send ideas to. Prefilled in English, the
+// language the repository is kept in.
+const ASK_FOR_ICON = "https://github.com/frenck/spook/discussions/new";
 
 const BATCH_SIZE = 60;
 
@@ -55,7 +83,7 @@ const catalog = ref<Catalog>();
 const failed = ref(false);
 
 const search = ref("");
-const group = ref(ALL);
+const group = ref(POPULAR);
 const selected = ref<string>();
 const limit = ref(BATCH_SIZE);
 const copied = ref(false);
@@ -130,8 +158,57 @@ const searchable = computed<Searchable[]>(() =>
   }),
 );
 
+// The popular icons are where the browser starts, not a place to search
+// in: a search there goes through all of them.
 function inGroup(icon: Icon): boolean {
-  return group.value === ALL || icon.group === group.value;
+  return (
+    group.value === ALL || group.value === POPULAR || icon.group === group.value
+  );
+}
+
+const popular = computed<Icon[]>(() => {
+  const byName = new Map(
+    (catalog.value?.icons ?? []).map((icon) => [icon.name, icon]),
+  );
+  return (catalog.value?.popular ?? [])
+    .map((name) => byName.get(name))
+    .filter((icon): icon is Icon => icon !== undefined);
+});
+
+// The name a person reads, on the English page only. See the top.
+const showLabels = computed(() => language.value === DEFAULT_LANGUAGE);
+
+function labelOf(icon: Icon): string | undefined {
+  return showLabels.value ? icon.label : undefined;
+}
+
+/** The thing twins share, as the line above them in the grid says it. */
+function thingOf(icon: Icon): string {
+  const thing = icon.twin ?? icon.name;
+  // The label of a twin is the thing, then its state after a comma. The
+  // thing itself, when it is drawn, has no comma.
+  const label = labelOf(icon);
+  return label ? label.split(", ")[0]! : thing;
+}
+
+/** What tells a twin from the others: its state, or its name. */
+function stateOf(icon: Icon): string {
+  const label = labelOf(icon);
+  if (!label) {
+    return icon.name;
+  }
+
+  return label.split(", ")[1] ?? label;
+}
+
+function twinsOf(icon: Icon): Icon[] {
+  if (!icon.twin) {
+    return [];
+  }
+
+  return (catalog.value?.icons ?? []).filter(
+    (other) => other.twin === icon.twin && other.group === icon.group,
+  );
 }
 
 /**
@@ -145,7 +222,9 @@ function inGroup(icon: Icon): boolean {
 const shown = computed<Icon[]>(() => {
   const query = normalize(search.value).trim().replace(/\s+/g, " ");
   if (!query) {
-    return (catalog.value?.icons ?? []).filter(inGroup);
+    return group.value === POPULAR
+      ? popular.value
+      : (catalog.value?.icons ?? []).filter(inGroup);
   }
 
   const words = query.split(/[\s-]+/).filter(Boolean);
@@ -191,12 +270,17 @@ const total = computed(
 );
 
 function countIn(name: string): number {
+  if (name === POPULAR) {
+    return popular.value.length;
+  }
+
   return (catalog.value?.icons ?? []).filter(
     (icon) => name === ALL || icon.group === name,
   ).length;
 }
 
 const groupIcons: Record<string, string> = {
+  popular: "i-mdi-star",
   all: "i-mdi-view-grid",
   lights: "i-mdi-lightbulb",
   switches: "i-mdi-light-switch",
@@ -225,15 +309,58 @@ const groupIcons: Record<string, string> = {
 };
 
 const groups = computed(() =>
-  [ALL, ...(catalog.value?.groups ?? [])].map((name) => ({
+  [POPULAR, ALL, ...(catalog.value?.groups ?? [])].map((name) => ({
     name,
-    label: name === ALL ? t("icons.all") : t(`icons.groups.${name}`),
+    label:
+      name === POPULAR
+        ? t("icons.popular")
+        : name === ALL
+          ? t("icons.all")
+          : t(`icons.groups.${name}`),
     count: countIn(name),
     icon: groupIcons[name] ?? "i-mdi-shape-outline",
   })),
 );
 
 const visible = computed(() => shown.value.slice(0, limit.value));
+
+// Twins sit together in the list already. Browsing a group, the grid says
+// so: a line with their thing above them, and a fresh row after them. A
+// search keeps its ranking, and the popular icons their order, so neither
+// gets the lines.
+const tiles = computed<Tile[]>(() => {
+  const grouped = !search.value.trim() && group.value !== POPULAR;
+  let previous: Icon | undefined;
+
+  return visible.value.map((icon, index) => {
+    const tile: Tile = { icon, index };
+    if (grouped) {
+      const sameTwin =
+        previous?.twin !== undefined &&
+        previous.twin === icon.twin &&
+        previous.group === icon.group;
+      if (icon.twin && !sameTwin) {
+        tile.heading = thingOf(icon);
+      } else if (!icon.twin && previous?.twin) {
+        tile.breaks = true;
+      }
+    }
+
+    previous = icon;
+    return tile;
+  });
+});
+
+// Where to ask for an icon nobody drew yet, with what was searched for.
+const askUrl = computed(() => {
+  const query = search.value.trim();
+  const parameters = new URLSearchParams({
+    category: "ideas",
+    title: `Icon: ${query}`,
+    body: `I searched the icon browser on spook.boo for "${query}" and found nothing.\n\nWhat I would use it for:\n`,
+  });
+  return `${ASK_FOR_ICON}?${parameters}`;
+});
 
 watch([search, group], () => {
   limit.value = BATCH_SIZE;
@@ -260,29 +387,75 @@ async function showMore(): Promise<void> {
   grid.value?.querySelectorAll("button")[firstNew]?.focus();
 }
 
+/**
+ * The button on the row above or below, where the eye goes: the same column
+ * where that row has one, else the nearest in it. Counting columns in button
+ * order goes wrong once a twin heading starts a row of its own.
+ *
+ * `distance` is how far to go: 0 for the next row, a page for Page Up and
+ * Page Down, which take the row closest to that far.
+ */
+function rowNeighbour(
+  buttons: HTMLButtonElement[],
+  from: HTMLButtonElement,
+  direction: 1 | -1,
+  distance: number,
+): HTMLButtonElement | undefined {
+  const centre = (box: DOMRect) => ({
+    x: box.left + box.width / 2,
+    y: box.top + box.height / 2,
+  });
+  const start = centre(from.getBoundingClientRect());
+  const half = from.getBoundingClientRect().height / 2;
+
+  // Each button past the current row, with how far down or up it is.
+  const beyond = buttons
+    .map((button) => ({ button, at: centre(button.getBoundingClientRect()) }))
+    .filter(({ at }) => (at.y - start.y) * direction > half);
+  if (!beyond.length) {
+    return undefined;
+  }
+
+  // The row: the next one, or the one closest to a page away.
+  const offsets = beyond.map(({ at }) => Math.abs(at.y - start.y));
+  const wanted = distance
+    ? offsets.reduce((best, offset) =>
+        Math.abs(offset - distance) < Math.abs(best - distance) ? offset : best,
+      )
+    : Math.min(...offsets);
+  const row = beyond.filter(
+    ({ at }) => Math.abs(Math.abs(at.y - start.y) - wanted) < half,
+  );
+
+  return row.reduce((best, candidate) =>
+    Math.abs(candidate.at.x - start.x) < Math.abs(best.at.x - start.x)
+      ? candidate
+      : best,
+  ).button;
+}
+
 function moveFocus(event: KeyboardEvent, index: number): void {
   if (!grid.value) return;
-  const columns = getComputedStyle(grid.value).gridTemplateColumns.split(
-    " ",
-  ).length;
-  const last = visible.value.length - 1;
-  const page = columns * Math.max(1, Math.floor(window.innerHeight / 96));
-  const targets: Record<string, number> = {
-    ArrowRight: index + 1,
-    ArrowLeft: index - 1,
-    ArrowDown: index + columns,
-    ArrowUp: index - columns,
-    PageDown: index + page,
-    PageUp: index - page,
-    Home: 0,
-    End: last,
+  const buttons = [...grid.value.querySelectorAll("button")];
+  const from = buttons[index];
+  if (!from) return;
+
+  const last = buttons.length - 1;
+  const steps: Record<string, () => HTMLButtonElement | undefined> = {
+    ArrowRight: () => buttons[Math.min(last, index + 1)],
+    ArrowLeft: () => buttons[Math.max(0, index - 1)],
+    ArrowDown: () => rowNeighbour(buttons, from, 1, 0),
+    ArrowUp: () => rowNeighbour(buttons, from, -1, 0),
+    PageDown: () => rowNeighbour(buttons, from, 1, window.innerHeight),
+    PageUp: () => rowNeighbour(buttons, from, -1, window.innerHeight),
+    Home: () => buttons[0],
+    End: () => buttons[last],
   };
-  const target = targets[event.key];
-  if (target === undefined) return;
+  const step = steps[event.key];
+  if (!step) return;
+
   event.preventDefault();
-  grid.value
-    .querySelectorAll("button")
-    [Math.min(last, Math.max(0, target))]?.focus();
+  step()?.focus();
 }
 
 const current = computed(
@@ -346,7 +519,7 @@ watch([search, group, selected], () => {
     value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
 
   set("q", search.value.trim() || undefined);
-  set("group", group.value === ALL ? undefined : group.value);
+  set("group", group.value === POPULAR ? undefined : group.value);
   set("icon", selected.value);
   window.history.replaceState(window.history.state, "", url);
 });
@@ -415,13 +588,14 @@ onMounted(async () => {
   }
 
   // The group is kept for the whole visit, so back on this page from
-  // another one, the address decides: what it says, or all of them.
+  // another one, the address decides: what it says, or the popular ones.
   const wantedGroup = wanted("group");
   if (group.value === groupBeforeLoading) {
     group.value =
-      wantedGroup && catalog.value.groups.includes(wantedGroup)
+      wantedGroup &&
+      (wantedGroup === ALL || catalog.value.groups.includes(wantedGroup))
         ? wantedGroup
-        : ALL;
+        : POPULAR;
   }
 
   // The icon shows, whether the search or group still has it or not. Only
@@ -513,39 +687,60 @@ onMounted(async () => {
       :aria-label="t('icons.label')"
       class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]"
     >
-      <button
-        v-for="(icon, index) in visible"
-        :key="icon.name"
-        type="button"
-        class="flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg px-1 text-center text-highlighted hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
-        aria-haspopup="dialog"
-        @keydown="moveFocus($event, index)"
-        @click="openIcon($event, icon.name)"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          class="size-8 shrink-0 fill-current"
+      <template v-for="tile in tiles" :key="tile.icon.name">
+        <p
+          v-if="tile.heading"
+          class="col-span-full mt-4 border-t border-default pt-3 text-xs font-semibold text-muted first:mt-0 first:border-t-0 first:pt-0"
+          :class="{ 'font-mono': !showLabels }"
+        >
+          {{ tile.heading }}
+        </p>
+        <div
+          v-else-if="tile.breaks"
+          class="col-span-full mt-4 border-t border-default pt-3"
           aria-hidden="true"
+        />
+        <button
+          type="button"
+          class="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-lg px-1 py-2 text-center text-highlighted hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+          aria-haspopup="dialog"
+          @keydown="moveFocus($event, tile.index)"
+          @click="openIcon($event, tile.icon.name)"
         >
-          <path :d="icon.path" />
-        </svg>
-        <span
-          class="line-clamp-2 text-[11px]/tight [overflow-wrap:anywhere] text-muted"
-        >
-          {{ icon.name.replace(/^mdi:/, "") }}
-        </span>
-        <UBadge
-          v-if="search.trim()"
-          :color="icon.group === 'mdi' ? 'neutral' : 'primary'"
-          variant="subtle"
-          size="sm"
-        >
-          {{ icon.group === "mdi" ? "MDI" : "Spook" }}
-        </UBadge>
-      </button>
+          <svg
+            viewBox="0 0 24 24"
+            class="size-8 shrink-0 fill-current"
+            aria-hidden="true"
+          >
+            <path :d="tile.icon.path" />
+          </svg>
+          <span
+            v-if="labelOf(tile.icon)"
+            class="line-clamp-2 text-xs/tight [overflow-wrap:anywhere] text-highlighted"
+          >
+            {{ labelOf(tile.icon) }}
+          </span>
+          <span
+            class="line-clamp-2 font-mono text-[10px]/tight [overflow-wrap:anywhere] text-muted"
+          >
+            {{ tile.icon.name.replace(/^mdi:/, "") }}
+          </span>
+          <UBadge
+            v-if="search.trim()"
+            :color="tile.icon.group === 'mdi' ? 'neutral' : 'primary'"
+            variant="subtle"
+            size="sm"
+          >
+            {{ tile.icon.group === "mdi" ? "MDI" : "Spook" }}
+          </UBadge>
+        </button>
+      </template>
     </div>
     <p v-if="catalog && !shown.length" class="py-12 text-center text-muted">
-      {{ t("icons.none") }}
+      {{ t("icons.none", { query: search.trim() }) }}
+      <ULink :to="askUrl" target="_blank" class="text-primary underline">
+        {{ t("icons.ask") }}
+      </ULink>
     </p>
     <div v-if="visible.length < shown.length" class="mt-6 flex justify-center">
       <UButton color="neutral" variant="outline" @click="showMore">{{
@@ -556,7 +751,9 @@ onMounted(async () => {
     <UModal
       :content="{ onCloseAutoFocus: restoreFocus }"
       :open="!!current"
-      :title="current ? fullName(current.name) : undefined"
+      :title="
+        current ? (labelOf(current) ?? fullName(current.name)) : undefined
+      "
       @update:open="
         (open) => {
           if (!open) selected = undefined;
@@ -624,6 +821,42 @@ onMounted(async () => {
                   <UBadge color="neutral" variant="outline" size="sm">
                     {{ keyword }}
                   </UBadge>
+                </li>
+              </ul>
+            </div>
+
+            <div v-if="twinsOf(current).length">
+              <p class="mb-1.5 text-xs font-semibold text-muted">
+                {{ t("icons.twins") }}
+              </p>
+              <ul class="flex flex-wrap gap-x-2 gap-y-2">
+                <li v-for="twin in twinsOf(current)" :key="twin.name">
+                  <button
+                    type="button"
+                    class="flex w-20 flex-col items-center gap-1 rounded-md p-1 text-center hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+                    :aria-current="
+                      twin.name === current.name ? 'true' : undefined
+                    "
+                    @click="selected = twin.name"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      :class="[
+                        'size-8 fill-current',
+                        twin.name === current.name
+                          ? 'text-primary'
+                          : 'text-highlighted',
+                      ]"
+                      aria-hidden="true"
+                    >
+                      <path :d="twin.path" />
+                    </svg>
+                    <span
+                      class="text-[11px]/tight [overflow-wrap:anywhere] text-muted"
+                    >
+                      {{ stateOf(twin) }}
+                    </span>
+                  </button>
                 </li>
               </ul>
             </div>

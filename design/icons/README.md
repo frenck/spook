@@ -16,6 +16,12 @@ A family is a folder, and a group of the icon browser on the website: one of `GR
 
 Most files the script writes are one family, one batch or one icon. Two pull requests that draw in different families share only two of them: the icon browser and the English keywords, which hold every icon. Two in the same family share its two generated files as well. All of them are one icon a line, sorted, so git puts two pull requests together by itself, unless they add an icon in the same spot. Then take either side and run the script again.
 
+## Twins and popular
+
+The icon browser shows twins side by side: the drawings of one thing, in its states, modes and positions. `heat-pump-off`, `heat-pump-cool` and `heat-pump-alert` are twins of `heat-pump`, `window-shutter-10` to `window-shutter-90` of `window-shutter`. The script finds them from the name, see `twins` in `icons.py`: the words at the end that say a state (`STATES` and `MODES`) go, and a drawing that starts with a drawn name and has that name as a keyword is a kind of it, like `washing-machine-cotton`. A name gets the twins right by following the naming rules above. Each icon also gets the name a person reads, from its name: "Heat pump, off".
+
+[`popular.txt`](popular.txt) is what the browser opens with: about two dozen icons that show what the set is for, picked by hand. The script refuses a name in it that is not drawn.
+
 ## Is the name taken?
 
 Before drawing a batch, ask:
