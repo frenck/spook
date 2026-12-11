@@ -7,19 +7,26 @@
  * The same Problems as the whole home, given the home cut down to this
  * floor (`homeOfFloor`) and what wants a look on it. A repair that sits in
  * no room and on no floor is on the whole home only.
+ *
+ * Opened from a repair, the way back to it stays on every state of the
+ * page: a floor gone since, or one whose read failed, cannot say the
+ * repair, so the whole home does.
  */
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
+import { useFromRepair } from "../../composables/xray-from-repair";
 import { keptQuery } from "../../composables/xray-lens";
 import { useXrayFloorProblems } from "../../composables/xray-problems";
 import { useXrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { homeOfFloor, readHome } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
+import XrayFromRepair from "./XrayFromRepair.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayProblemsHome from "./XrayProblemsHome.vue";
+import XrayReadFailed from "./XrayReadFailed.vue";
 
 const props = defineProps<{ floorId: string }>();
 const t = useStrings();
@@ -66,6 +73,16 @@ const floor = computed(() => floorHome.value?.floors[0]);
 const empty = computed(() => floor.value?.areas.length === 0);
 const missing = computed(() => !floor.value || problems.value === null);
 
+const {
+  repair: fromRepair,
+  failed: fromRepairUnread,
+  retrying: fromRepairRetrying,
+  retry: fromRepairRetry,
+} = useFromRepair(
+  problems,
+  () => problems.value === null || problemsProblem.value !== undefined,
+);
+
 // Back to the whole home, in the same view.
 const wholeHome = computed(() => ({
   path: "/xray",
@@ -75,12 +92,21 @@ const wholeHome = computed(() => ({
 
 <template>
   <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
-    <XrayProblem
-      v-if="problem"
-      :problem="problem"
-      :retrying="retrying"
-      @retry="retry"
-    />
+    <!-- The page's own read failed: the way back to the repair stays. -->
+    <template v-if="problem">
+      <div v-if="fromRepair" class="px-4 pt-4 sm:px-6">
+        <XrayFromRepair :repair="fromRepair" />
+      </div>
+      <div v-else-if="fromRepairUnread" class="px-4 pt-4 sm:px-6">
+        <XrayReadFailed
+          :text="t('xray.from_repair.failed')"
+          :retrying="fromRepairRetrying"
+          data-xray-from-repair-problem
+          @retry="fromRepairRetry"
+        />
+      </div>
+      <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
+    </template>
 
     <div
       v-else-if="!home || !overview || problems === undefined"
@@ -98,6 +124,16 @@ const wholeHome = computed(() => ({
       :data-xray-missing="missing || undefined"
       :data-xray-floor-empty="(!missing && empty) || undefined"
     >
+      <!-- Gone since, or empty: the way back to the repair stays. -->
+      <XrayFromRepair v-if="fromRepair" :repair="fromRepair" class="mb-4" />
+      <XrayReadFailed
+        v-else-if="fromRepairUnread"
+        class="mb-4 text-left"
+        :text="t('xray.from_repair.failed')"
+        :retrying="fromRepairRetrying"
+        data-xray-from-repair-problem
+        @retry="fromRepairRetry"
+      />
       <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
       <h2 class="font-display text-lg font-bold text-highlighted" tabindex="-1">
         {{ t(missing ? "xray.floor.missing.title" : "xray.floor.empty.title") }}

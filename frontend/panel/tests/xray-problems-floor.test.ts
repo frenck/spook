@@ -344,6 +344,94 @@ describe("the Problems page of one floor", () => {
     expect(wrapper.find("[data-xray-missing]").exists()).toBe(false);
   });
 
+  it("lists a repair on two floors under this floor only", async () => {
+    const both = GROUND();
+    both.repairs[ON_FLOOR_KEY] = { ...ON_FLOOR, floors: ["down", "up"] };
+    const { hass } = house(both);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=list&lens=problems",
+    );
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findAll("[data-xray-look-list-floor]")
+        .map((floor) => floor.attributes("data-xray-look-list-floor")),
+    ).toEqual(["down"]);
+    expect(wrapper.findAll("[data-xray-look-repair]")).toHaveLength(1);
+  });
+
+  /** A home whose floor answer fails like this, while the whole home answers. */
+  const floorRefused = (error: { code: string; message: string }) => {
+    const fake = house();
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (message.type === "spook/xray/problems" && "floor_id" in message) {
+        throw error;
+      }
+      return faked(message);
+    }) as typeof faked);
+    return fake;
+  };
+  const FROM = `repair=${ON_FLOOR_KEY}`;
+
+  it("keeps the way back to the repair over a floor that is gone since", async () => {
+    const fake = floorRefused({ code: "not_found", message: "no floor" });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/floor/gone?lens=problems&view=picture&filter=repairs&${FROM}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?${FROM}`);
+  });
+
+  it("keeps the way back to the repair over a floor whose read fails", async () => {
+    const fake = floorRefused({ code: "unknown_error", message: "Nope" });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      `/xray/floor/down?lens=problems&view=picture&filter=repairs&${FROM}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(true);
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?${FROM}`);
+  });
+
+  it("keeps the way back to the repair over a floor without areas", async () => {
+    // Spook's own repair about an empty floor: the floor's answer has it.
+    const { hass } = house(
+      problemsAnswer({
+        counts: {
+          devices: 0,
+          unreachable: 0,
+          low: 0,
+          repairs: 1,
+          not_in_house: 0,
+        },
+        repairs: { [ON_FLOOR_KEY]: { ...ON_FLOOR, floors: ["attic"] } },
+      }),
+    );
+    const { wrapper } = await mountPanel(
+      hass,
+      `/xray/floor/attic?lens=problems&view=picture&filter=repairs&${FROM}`,
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-floor-empty]").exists()).toBe(true);
+    expect(
+      wrapper.find("[data-xray-from-repair-back]").attributes("href"),
+    ).toContain(`/repairs/findings?${FROM}`);
+  });
+
   it("says when what wants a look cannot be read", async () => {
     const fake = house();
     fake.state.refuseXrayProblems = { code: "unknown_error", message: "boom" };

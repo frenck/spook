@@ -105,6 +105,20 @@ const onFloor = computed(() =>
   props.floor ? { away: "/xray", floor: true } : {},
 );
 
+// The list groups by the floors of the overview. On a floor's page only
+// this floor: a repair on two floors would otherwise be listed under the
+// other one too. Names still come from the whole overview.
+const listOverview = computed(() =>
+  props.floor
+    ? {
+        ...props.overview,
+        floors: props.overview.floors.filter(
+          (each) => each.id === props.floor?.id,
+        ),
+      }
+    : props.overview,
+);
+
 // Opened from a repair: which one, read from the answer already here.
 const { key: fromKey, repair: fromRepair } = useFromRepair(
   toRef(props, "problems"),
@@ -247,7 +261,7 @@ const nothing = computed(
       </p>
       <XrayProblemsList
         :problems="problems"
-        :overview="overview"
+        :overview="listOverview"
         :rooms="rooms"
         :filter="filter"
         :came-from="cameFrom"
