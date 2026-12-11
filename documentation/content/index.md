@@ -44,6 +44,20 @@ Little helpers for little annoyances.
 
 Flip a switch that works the wrong way round. Correct a thermometer that reads a degree too high. Know since when the door has been shut. Keep track of when the filter needs changing. [Meet the helpers](/helpers).
 
+Pretty helps.
+
+Themes, icons and cards for your dashboards. They come with me: nothing to copy, no YAML.
+
+- Themes: light and dark, high contrast, colour blind, seasonal and plain fun. Install me, and they are in the theme picker of your profile. [See all themes](/themes).
+- Icons: my own `spook:` set, made to sit next to the ones you know. A heat pump that is off. A shutter halfway down. A dishwasher with its door open. They look like the icons you already use, and they are in the same icon picker. [Find an icon](/icons).
+- Cards: which batteries run low, which devices are offline, which integrations failed, and what broke. Cards and badges for your own dashboard, or a whole dashboard of them, with nothing to set up. [See the cards and badges](/dashboards).
+
+Hey, what's wrong with my home?
+
+Using an AI agent with Home Assistant? I hand it what I know. It can ask me what is broken, where a light is used, and why an automation did not run. For administrators only, and never through a voice assistant. [How it works with AI agents](/ai-agents).
+
+Scary powerful. Still your homie.
+
 Spook is made by [Frenck](/background-and-history#about-the-author), who also works on Home Assistant itself. Spook is his own project next to that, built in the open on [GitHub](https://github.com/frenck/spook).
 
 - [Install Spook](/installation)

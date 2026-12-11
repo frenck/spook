@@ -433,6 +433,33 @@
       "alt": "La finestra dell'aiutante Calibrazione, compilata per correggere la temperatura del soggiorno di -1.5 gradi.",
       "all": "Scopri gli aiutanti"
     },
+    "looks": {
+      "headline": "Aspetto 🎨",
+      "title": "Il bello aiuta.",
+      "description": "Temi, icone e schede per le tue plance. Arrivano con me: niente da copiare, niente YAML.",
+      "themesTitle": "{count} temi. Scegline uno, fatto.",
+      "themesText": "Chiari e scuri, ad alto contrasto, per daltonici, di stagione e solo per divertimento. Installami, e li trovi nella scelta del tema del tuo profilo.",
+      "themesAlt": "Una plancia di Home Assistant con il tema Spook, con riquadri per le lampade del soggiorno, della cucina e del piano di sopra.",
+      "themesAll": "Vedi tutti i temi",
+      "iconsTitle": "{count} icone, fatte per stare accanto a quelle che conosci.",
+      "iconsText": "Una pompa di calore spenta. Una tapparella a metà. Una lavastoviglie con lo sportello aperto. Sembrano le icone che usi già, e sono nella stessa scelta delle icone.",
+      "iconsFind": "Trova un'icona",
+      "cardsTitle": "Schede per quello che ha bisogno di te.",
+      "cardsText": "Quali batterie si stanno scaricando, quali dispositivi sono offline, quali integrazioni non sono partite e cosa si è rotto. Schede e badge per la tua plancia, o una plancia intera di schede, senza niente da configurare.",
+      "cardsAlt": "La plancia di Spook: una fila di badge, la scheda della felicità all'88 percento, riparazioni, un'integrazione non partita, un dispositivo non disponibile, tre batterie scariche e un'automazione in pausa.",
+      "cardsAll": "Vedi le schede e i badge"
+    },
+    "agents": {
+      "headline": "Agenti IA 🤖",
+      "title": "Ehi, cosa non va in casa mia?",
+      "description": "Usi un agente IA con Home Assistant? Gli passo quello che so. Può chiedermi cosa è rotto, dove è usata una luce e perché un'automazione non è partita.",
+      "admins": "Solo per gli amministratori, e mai tramite un assistente vocale.",
+      "wink": "Spaventosamente potente. Sempre il tuo compare.",
+      "more": "Come funziona con gli agenti IA",
+      "question": "Cosa non va in casa mia?",
+      "answer": "Spook 👻 ha trovato due cose. L'integrazione Garden hub non si è configurata e continua a riprovare. E tre batterie sono scariche: i sensori del portico, della temperatura esterna e del capanno.",
+      "sketch": "Uno schizzo di una conversazione, non uno screenshot."
+    },
     "steps": {
       "headline": "Come funziona l'infestazione 🕯️",
       "title": "Tre passi per essere infestato.",

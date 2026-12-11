@@ -1378,6 +1378,121 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "home.looks.headline": {
+      "hash": "2cd50fa11174a00c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.title": {
+      "hash": "6e41ef9282ac4f73",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.description": {
+      "hash": "961195ef5e2db30d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesTitle": {
+      "hash": "ac6eb168c827409b",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesText": {
+      "hash": "d0845294f2513584",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesAlt": {
+      "hash": "fb7951af80e01038",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesAll": {
+      "hash": "4244bdd9da20422c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.iconsTitle": {
+      "hash": "34f2182d6d391f11",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.iconsText": {
+      "hash": "514ffb4e113a5fdf",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.iconsFind": {
+      "hash": "114c24690ede6e8f",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsTitle": {
+      "hash": "bc87d4a672524169",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsText": {
+      "hash": "f423dab32614a954",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsAlt": {
+      "hash": "f01147295c55d1ea",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsAll": {
+      "hash": "0f271b492a11a65c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.headline": {
+      "hash": "bc78216a5765284c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.title": {
+      "hash": "8055c332741ec297",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.description": {
+      "hash": "dbb4ad0d111398bc",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.admins": {
+      "hash": "69b1bb4e001e30ae",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.wink": {
+      "hash": "6c885beaca30b513",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.more": {
+      "hash": "a5f44601eedfffa4",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.question": {
+      "hash": "8bd51d58fe7773a8",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.answer": {
+      "hash": "a9bf1b37bba1bf5a",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.sketch": {
+      "hash": "9a5719848db7fbc4",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "home.steps.headline": {
       "hash": "e93e7a8f5f01f25e",
       "model": "manual",

@@ -3,7 +3,8 @@
 // `locales/`, so they are translated together with the menus and buttons.
 // `content/index.md` is the same page in plain Markdown, for assistants.
 const { t } = useI18n();
-const { language, translated, localTo, intlLocale } = useSiteLanguage();
+const { language, translated, localTo, intlLocale, screenshotLanguage } =
+  useSiteLanguage();
 
 // Under `/nl` only once the site's own words are in Dutch.
 if (translated.value && !isTranslated("/", language.value)) {
@@ -181,6 +182,36 @@ const { data: answers } = await useAsyncData(
 const honest = computed(
   () => answers.value?.groups.map((group) => group.questions[0]) ?? [],
 );
+
+// The themes, counted from the cards of the theme gallery: one card is one
+// theme. Only the number goes in the page, not the gallery.
+const { data: themeCount } = await useAsyncData(
+  "home-theme-count",
+  async () => {
+    const gallery = await queryCollection("docs").path("/themes").first();
+
+    const countCards = (node: unknown): number => {
+      if (!Array.isArray(node)) {
+        return 0;
+      }
+
+      const [tag, , ...children] = node;
+      return (
+        (tag === "theme-card" ? 1 : 0) +
+        children.reduce((total, child) => total + countCards(child), 0)
+      );
+    };
+
+    const nodes = (gallery?.body as { value?: unknown[] } | undefined)?.value;
+    return (nodes ?? []).reduce<number>(
+      (total, node) => total + countCards(node),
+      0,
+    );
+  },
+);
+
+// The `spook:` icons, counted from the list the icon browser loads.
+const iconCount = Number(useRuntimeConfig().public.iconCount ?? 0);
 
 // Rendered like every code block in the docs: highlighted, with the file
 // name on top and a copy button.
@@ -583,6 +614,185 @@ const { data: example } = await useAsyncData("home-example", () =>
         from="left"
         class="mx-auto w-full max-w-md"
       />
+    </UPageSection>
+
+    <!-- Looks: themes, icons and cards. The one block that breaks the turns
+         left and right: a small gallery, the prettiest stop of the page. -->
+    <UPageSection
+      :headline="t('home.looks.headline')"
+      :title="t('home.looks.title')"
+      :description="t('home.looks.description')"
+      class="border-t border-muted"
+      :ui="{ header: 'reveal', title: 'mx-auto max-w-3xl' }"
+    >
+      <div class="grid gap-6 lg:grid-cols-5">
+        <!-- Themes. The swatch switcher of the theme gallery goes here once
+             it exists, to swap the dashboard below. Until then: one theme,
+             and the way to all of them. -->
+        <article
+          class="reveal flex flex-col gap-5 rounded-2xl border border-default bg-muted p-5 sm:p-6 lg:col-span-3"
+        >
+          <!-- Zoomed in on the top left, like the cards of the gallery: the
+               whole window, this small, is mostly empty page. Both pictures
+               are in the page, CSS shows one, and only that one loads. -->
+          <div
+            class="overflow-hidden rounded-xl bg-(image:--screenshot-backdrop) p-3 ring ring-default sm:p-4"
+          >
+            <div
+              class="aspect-[16/10] overflow-hidden rounded-lg drop-shadow-md"
+            >
+              <img
+                :src="`/images/screenshots/${screenshotLanguage('theme-spook-dashboard')}/light/theme-spook-dashboard.webp`"
+                :alt="t('home.looks.themesAlt')"
+                loading="lazy"
+                class="w-[140%] max-w-none dark:hidden"
+              />
+              <img
+                :src="`/images/screenshots/${screenshotLanguage('theme-spook-dashboard')}/dark/theme-spook-dashboard.webp`"
+                :alt="t('home.looks.themesAlt')"
+                loading="lazy"
+                class="hidden w-[140%] max-w-none dark:block"
+              />
+            </div>
+          </div>
+          <div>
+            <h3 class="font-display text-xl font-semibold text-highlighted">
+              {{ t("home.looks.themesTitle", { count: themeCount ?? 0 }) }}
+            </h3>
+            <p class="mt-2 leading-relaxed text-muted">
+              {{ t("home.looks.themesText") }}
+            </p>
+            <ULink
+              :to="localTo('/themes')"
+              class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+            >
+              {{ t("home.looks.themesAll") }}
+              <UIcon name="i-mdi-arrow-right" class="size-4" />
+            </ULink>
+          </div>
+        </article>
+
+        <!-- Cards and badges, on the dashboard that has them all -->
+        <article
+          class="reveal flex flex-col gap-5 rounded-2xl border border-default bg-muted p-5 sm:p-6 lg:col-span-2"
+        >
+          <div
+            class="overflow-hidden rounded-xl bg-(image:--screenshot-backdrop) p-3 ring ring-default sm:p-4"
+          >
+            <img
+              :src="`/images/screenshots/${screenshotLanguage('spook-dashboard')}/light/spook-dashboard.webp`"
+              :alt="t('home.looks.cardsAlt')"
+              loading="lazy"
+              class="w-full rounded-lg drop-shadow-md dark:hidden"
+            />
+            <img
+              :src="`/images/screenshots/${screenshotLanguage('spook-dashboard')}/dark/spook-dashboard.webp`"
+              :alt="t('home.looks.cardsAlt')"
+              loading="lazy"
+              class="hidden w-full rounded-lg drop-shadow-md dark:block"
+            />
+          </div>
+          <div>
+            <h3 class="font-display text-xl font-semibold text-highlighted">
+              {{ t("home.looks.cardsTitle") }}
+            </h3>
+            <p class="mt-2 leading-relaxed text-muted">
+              {{ t("home.looks.cardsText") }}
+            </p>
+            <ULink
+              :to="localTo('/dashboards')"
+              class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+            >
+              {{ t("home.looks.cardsAll") }}
+              <UIcon name="i-mdi-arrow-right" class="size-4" />
+            </ULink>
+          </div>
+        </article>
+
+        <!-- Icons: drawn here, not a screenshot, each next to the icon of
+             Material Design Icons it belongs with -->
+        <article
+          class="reveal flex flex-col gap-5 rounded-2xl border border-default bg-muted p-5 sm:p-6 lg:col-span-5"
+        >
+          <div class="max-w-2xl">
+            <h3 class="font-display text-xl font-semibold text-highlighted">
+              {{
+                t("home.looks.iconsTitle", {
+                  count: iconCount.toLocaleString(intlLocale),
+                })
+              }}
+            </h3>
+            <p class="mt-2 leading-relaxed text-muted">
+              {{ t("home.looks.iconsText") }}
+            </p>
+          </div>
+          <HomeIconPairs />
+          <ULink
+            :to="localTo('/icons')"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+          >
+            {{ t("home.looks.iconsFind") }}
+            <UIcon name="i-mdi-arrow-right" class="size-4" />
+          </ULink>
+        </article>
+      </div>
+    </UPageSection>
+
+    <!-- AI agents. There is no screenshot of a conversation yet, so a sketch
+         of one, plain text in the page, without any app around it. -->
+    <UPageSection
+      orientation="horizontal"
+      :headline="t('home.agents.headline')"
+      :title="t('home.agents.title')"
+      :description="t('home.agents.description')"
+      :links="[
+        {
+          label: t('home.agents.more'),
+          to: localTo('/ai-agents'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+          class: 'px-0',
+        },
+      ]"
+      class="border-t border-muted"
+      :ui="{ wrapper: 'order-last lg:order-none', header: 'reveal' }"
+    >
+      <template #body>
+        <p class="text-sm leading-relaxed text-muted">
+          {{ t("home.agents.admins") }}
+        </p>
+        <p
+          class="mt-6 flex items-center gap-3 font-display text-lg font-semibold text-highlighted"
+        >
+          <img
+            src="/images/spook-ghost.png"
+            alt=""
+            class="ghost-float size-8 shrink-0 drop-shadow-[0_0_14px_rgb(36_254_253/0.4)]"
+          />
+          <span>{{ t("home.agents.wink") }}</span>
+        </p>
+      </template>
+
+      <figure
+        class="reveal-right mx-auto w-full max-w-lg rounded-2xl border border-dashed border-accented p-5 sm:p-6"
+      >
+        <div class="flex flex-col gap-4">
+          <p
+            class="ms-auto max-w-[85%] rounded-2xl rounded-ee-sm bg-primary px-4 py-2.5 text-inverted"
+          >
+            {{ t("home.agents.question") }}
+          </p>
+          <p
+            class="me-auto max-w-[85%] rounded-2xl rounded-es-sm bg-elevated px-4 py-2.5 leading-relaxed text-highlighted"
+          >
+            {{ t("home.agents.answer") }}
+          </p>
+        </div>
+        <figcaption class="mt-5 text-center font-mono text-[11px] text-dimmed">
+          {{ t("home.agents.sketch") }}
+        </figcaption>
+      </figure>
     </UPageSection>
 
     <UPageSection

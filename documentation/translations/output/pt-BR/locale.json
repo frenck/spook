@@ -433,6 +433,33 @@
       "alt": "A janela do helper Calibração, preenchida para corrigir a temperatura da sala em -1.5 grau.",
       "all": "Conheça os helpers"
     },
+    "looks": {
+      "headline": "Visual 🎨",
+      "title": "Bonito ajuda.",
+      "description": "Temas, ícones e cartões para seus dashboards. Eles vêm comigo: nada para copiar, nada de YAML.",
+      "themesTitle": "{count} temas. Escolha um, pronto.",
+      "themesText": "Claros e escuros, de alto contraste, para daltônicos, de datas comemorativas e só por diversão. Me instale, e eles aparecem no seletor de tema do seu perfil.",
+      "themesAlt": "Um dashboard do Home Assistant com o tema Spook, com blocos para as luminárias da sala, da cozinha e do andar de cima.",
+      "themesAll": "Ver todos os temas",
+      "iconsTitle": "{count} ícones, feitos para ficar ao lado dos que você conhece.",
+      "iconsText": "Uma bomba de calor desligada. Uma persiana na metade. Uma lava-louças com a porta aberta. Eles se parecem com os ícones que você já usa, e estão no mesmo seletor de ícones.",
+      "iconsFind": "Encontre um ícone",
+      "cardsTitle": "Cartões para o que precisa de você.",
+      "cardsText": "Quais baterias estão acabando, quais dispositivos estão offline, quais integrações falharam e o que quebrou. Cartões e badges para o seu próprio dashboard, ou um dashboard inteiro deles, sem nada para configurar.",
+      "cardsAlt": "O dashboard do Spook: uma fileira de badges, o cartão de felicidade em 88 por cento, reparos, uma integração que falhou, um dispositivo indisponível, três baterias fracas e uma automação em pausa.",
+      "cardsAll": "Ver os cartões e badges"
+    },
+    "agents": {
+      "headline": "Agentes de IA 🤖",
+      "title": "Ei, o que há de errado com a minha casa?",
+      "description": "Usa um agente de IA com o Home Assistant? Eu passo para ele o que eu sei. Ele pode me perguntar o que está quebrado, onde uma luz é usada e por que uma automação não rodou.",
+      "admins": "Só para administradores, e nunca por um assistente de voz.",
+      "wink": "Assustadoramente poderoso. Ainda seu mano.",
+      "more": "Como funciona com agentes de IA",
+      "question": "O que há de errado com a minha casa?",
+      "answer": "O Spook 👻 encontrou duas coisas. A integração Garden hub não foi configurada e continua tentando de novo. E três baterias estão fracas: os sensores da varanda, da temperatura externa e do galpão.",
+      "sketch": "Um esboço de uma conversa, não uma captura de tela."
+    },
     "steps": {
       "headline": "Como funciona a assombração 🕯️",
       "title": "Três passos para ser assombrado.",
