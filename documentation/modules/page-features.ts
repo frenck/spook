@@ -114,7 +114,6 @@ export function pageFeatures(nodes: Node[], slug: string, checks: Set<string>) {
       if (repair && !repair.summary) {
         repair.summary = textOf(node).trim();
       }
-      return;
     }
 
     children.forEach(visit);

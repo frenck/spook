@@ -160,3 +160,22 @@ test("a section with only prose, or links elsewhere, offers nothing", () => {
   assert.deepEqual(features.offers, []);
   assert.deepEqual(features.counts, {});
 });
+
+test("a Repairs section that points to the page of its repairs offers too", () => {
+  const body = [
+    ["h2", { id: "repairs" }, "Repairs"],
+    [
+      "p",
+      {},
+      "The repairs are on ",
+      ["a", { href: "/automation" }, "Automations"],
+      ".",
+    ],
+  ] as never;
+
+  const features = pageFeatures(body, "script", new Set());
+
+  assert.deepEqual(features.offers, ["repairs"]);
+  assert.deepEqual(features.counts, {});
+  assert.deepEqual(features.repairs, []);
+});
