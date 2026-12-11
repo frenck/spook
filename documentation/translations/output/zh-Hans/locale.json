@@ -322,6 +322,7 @@
     "install": "安装 Spook",
     "readDocs": "阅读文档",
     "takeTour": "开始导览",
+    "seeWhatIDo": "看看我能做什么",
     "star": "在 GitHub 上点星",
     "whatIs": "Spook 是什么？",
     "ready": "准备好迎接{booo}",
@@ -339,16 +340,21 @@
     "free": "免费，MIT 许可",
     "requires": "Home Assistant 2026.11 或更新版本",
     "noYaml": "不用写 YAML",
-    "heroAlt": "Home Assistant 的修复页面，上面列着 Spook 的修复，比如一个被重复列出的仪表盘资源、自动化和脚本中使用的未知设备和区域，以及一个空楼层。",
+    "heroAlt": "Home Assistant 中的 Spook 面板：一个几乎填满的圆环里的幽灵，说它对你的家有 88% 满意。",
     "stats": {
       "installations": "活跃安装",
-      "stars": "GitHub 星标",
-      "repairs": "能发现的问题",
-      "actions": "动作",
-      "triggersConditions": "触发条件和条件",
-      "integrations": "增强的集成"
+      "stars": "GitHub 星标"
     },
+    "madeBy": "由 {frenck} 制作，他也参与 Home Assistant 本身的开发。",
     "estimate": "根据 Home Assistant 自愿参与的分析数据估算：大约四分之一的安装会分享数据，所以那里的数字乘以了四。",
+    "problem": {
+      "headline": "是不是很眼熟？🫣",
+      "title": "家在变。悄悄地。",
+      "lamp": "你换了一盏灯。三个自动化还指向旧的那盏。",
+      "plug": "你去年春天拔掉了一个智能插座。你的仪表盘还在显示它。",
+      "battery": "一块电池已经电量低了好几周。没人告诉你。",
+      "closing": "没有什么崩溃。只是停了。我会找到它们。"
+    },
     "share": {
       "eyebrow": "Home Assistant 工具箱",
       "title": "强大到吓人。你的好兄弟。",
@@ -400,10 +406,10 @@
       "description": "Spook 不受 Home Assistant 项目支持，而且为了做到它做的事，它会打破一些规则。这对你意味着什么，看这里。",
       "all": "所有直白的回答"
     },
-    "own": {
-      "quote": "“文档很烂？文档向来如此，不过谢谢你夸我的辛苦工作 😂”",
-      "caption": "Spook，在{link}里",
-      "link": "他自己的文档"
+    "frenck": {
+      "title": "嗨，我是 Frenck。",
+      "text": "我参与 Home Assistant 的开发。Spook 是我在此之外的个人项目，在 GitHub 上公开开发。",
+      "link": "Spook 是怎么来的"
     },
     "end": {
       "description": "它免费，采用 MIT 许可。Spook 不受 Home Assistant 项目支持，所以需要帮助的话，{link}。",

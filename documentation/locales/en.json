@@ -321,6 +321,7 @@
     "install": "Install Spook",
     "readDocs": "Read the docs",
     "takeTour": "Take the tour",
+    "seeWhatIDo": "See what I do",
     "star": "Star on GitHub",
     "whatIs": "What is Spook?",
     "ready": "Ready for the {booo}",
@@ -338,16 +339,21 @@
     "free": "Free & MIT licensed",
     "requires": "Home Assistant 2026.11 or newer",
     "noYaml": "No YAML needed",
-    "heroAlt": "The repairs dashboard of Home Assistant with a list of repairs from Spook, like a dashboard resource listed more than once, unknown devices and areas used in automations and scripts, and an empty floor.",
+    "heroAlt": "Spook's panel in Home Assistant: the ghost in a ring that is almost full, saying “I am 88 percent happy with your home”.",
     "stats": {
       "installations": "Active installations",
-      "stars": "Stars on GitHub",
-      "repairs": "Problems it detects",
-      "actions": "Actions",
-      "triggersConditions": "Triggers & conditions",
-      "integrations": "Integrations enhanced"
+      "stars": "Stars on GitHub"
     },
+    "madeBy": "Made by {frenck}, who also works on Home Assistant itself.",
     "estimate": "Estimated from Home Assistant's opt-in analytics: about one in four installations shares its data, so the count there is multiplied by four.",
+    "problem": {
+      "headline": "Sound familiar? 🫣",
+      "title": "Homes change. Quietly.",
+      "lamp": "You replaced a lamp. Three automations still point at the old one.",
+      "plug": "You removed a plug last spring. Your dashboard still shows it.",
+      "battery": "A battery has been low for weeks. Nobody told you.",
+      "closing": "Nothing crashes. Things just stop. I find them."
+    },
     "share": {
       "eyebrow": "A toolbox for Home Assistant",
       "title": "Scary powerful. Your homie.",
@@ -399,10 +405,10 @@
       "description": "Spook is not supported by the Home Assistant project, and it bends a few rules to do what it does. Here's what that means for you.",
       "all": "All the straight answers"
     },
-    "own": {
-      "quote": "“The documentation sucks? Documentation always does, but thanks for complimenting my hard work 😂”",
-      "caption": "Spook, in {link}",
-      "link": "his own docs"
+    "frenck": {
+      "title": "Hi, I'm Frenck.",
+      "text": "I work on Home Assistant. Spook is my own project next to that, built in the open on GitHub.",
+      "link": "How Spook came to be"
     },
     "end": {
       "description": "It's free and MIT licensed. Spook is not supported by the Home Assistant project, so for help, {link}.",

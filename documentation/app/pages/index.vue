@@ -84,6 +84,9 @@ useStructuredData(() => [
   },
 ]);
 
+// The proof under the hero: how many homes run Spook and how many people
+// starred it. What Spook counts of itself (repairs, actions) waits for the
+// toolbox below, where a newcomer has learned what those words mean.
 const stats = computed(() => [
   ...(outside.value?.installations
     ? [
@@ -103,16 +106,6 @@ const stats = computed(() => [
         },
       ]
     : []),
-  { value: counts.value.repairs, label: t("home.stats.repairs") },
-  { value: counts.value.actions, label: t("home.stats.actions") },
-  {
-    value: counts.value.triggers + counts.value.conditions,
-    label: t("home.stats.triggersConditions"),
-  },
-  {
-    value: counts.value.integrations,
-    label: t("home.stats.integrations"),
-  },
 ]);
 
 const install = INSTALL_URL;
@@ -187,6 +180,18 @@ const brands = [
   "climate",
   "calendar",
   "cloud",
+];
+
+// Three small stories of a home that changed, before any feature has a
+// name. Each one is something Spook really catches: things that are gone
+// but still used, on a dashboard too, and batteries that ran low.
+const stories = [
+  { icon: "i-mdi-lightbulb-question-outline", text: t("home.problem.lamp") },
+  { icon: "i-mdi-power-plug-off-outline", text: t("home.problem.plug") },
+  {
+    icon: "i-mdi-battery-alert-variant-outline",
+    text: t("home.problem.battery"),
+  },
 ];
 
 const steps = [
@@ -268,7 +273,16 @@ const { data: example } = await useAsyncData("home-example", () =>
         }}</span>
       </template>
 
+      <!-- On a phone the picture comes right under the title: next to the
+           text it would land below the fold, and the first screen would be
+           words only. The desktop one sits in the default slot below. A
+           hidden lazy image is never downloaded, so each visitor loads one. -->
       <template #description>
+        <Screenshot
+          class="lg:hidden"
+          name="panel-hero-ring"
+          :alt="t('home.heroAlt')"
+        />
         {{ t("home.description") }}
       </template>
 
@@ -286,8 +300,8 @@ const { data: example } = await useAsyncData("home-example", () =>
           color="neutral"
           variant="ghost"
           trailing-icon="i-mdi-arrow-right"
-          :to="localTo('/docs')"
-          :label="t('cta.readDocs')"
+          :to="localTo('/tour')"
+          :label="t('cta.seeWhatIDo')"
         />
         <div
           class="mt-6 flex basis-full flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-dimmed"
@@ -300,15 +314,21 @@ const { data: example } = await useAsyncData("home-example", () =>
         </div>
       </template>
 
-      <!-- Drifts up a little slower than the page as you scroll on. -->
-      <Screenshot class="drift" name="repairs-list" :alt="t('home.heroAlt')" />
+      <!-- The panel, not a list of repairs: Spook does far more than find
+           ghosts. Drifts up a little slower than the page as you scroll on. -->
+      <Screenshot
+        class="drift hidden lg:block"
+        name="panel-hero-ring"
+        :alt="t('home.heroAlt')"
+      />
     </UPageHero>
 
-    <!-- Numbers: from Home Assistant, GitHub and these docs -->
+    <!-- Proof, small: two numbers from Home Assistant and GitHub, and who
+         makes it -->
     <section class="border-y border-muted">
-      <UContainer class="py-9">
+      <UContainer class="py-8">
         <div
-          class="grid grid-cols-2 gap-x-5 gap-y-7 md:grid-cols-3 lg:grid-cols-6"
+          class="grid grid-cols-2 items-center gap-x-5 gap-y-6 sm:flex sm:flex-wrap sm:gap-x-12"
         >
           <component
             :is="stat.to ? 'a' : 'div'"
@@ -329,6 +349,21 @@ const { data: example } = await useAsyncData("home-example", () =>
               {{ stat.label }}
             </p>
           </component>
+
+          <i18n-t
+            keypath="home.madeBy"
+            tag="p"
+            scope="global"
+            class="col-span-2 max-w-sm text-sm leading-relaxed text-muted sm:ms-auto sm:text-end"
+          >
+            <template #frenck>
+              <ULink
+                :to="localTo('/background-and-history#about-the-author')"
+                class="font-medium text-highlighted underline"
+                >Frenck</ULink
+              >
+            </template>
+          </i18n-t>
         </div>
         <p
           v-if="outside?.installations"
@@ -339,9 +374,45 @@ const { data: example } = await useAsyncData("home-example", () =>
       </UContainer>
     </section>
 
+    <!-- The problem, as three tiny stories, before any feature has a name -->
+    <UPageSection
+      :headline="t('home.problem.headline')"
+      :title="t('home.problem.title')"
+      :ui="{ header: 'reveal', title: 'mx-auto max-w-3xl' }"
+    >
+      <ul class="reveal-stagger grid gap-4 md:grid-cols-3">
+        <li
+          v-for="story in stories"
+          :key="story.icon"
+          class="flex items-start gap-4 rounded-xl border border-default bg-muted p-5 sm:p-6"
+        >
+          <span
+            class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring ring-primary/25"
+          >
+            <UIcon :name="story.icon" class="size-6" />
+          </span>
+          <p class="text-base leading-relaxed text-default">
+            {{ story.text }}
+          </p>
+        </li>
+      </ul>
+
+      <p
+        class="reveal flex items-center justify-center gap-3 font-display text-[clamp(1.25rem,2.4vw,1.625rem)] font-semibold leading-snug tracking-[-0.01em] text-highlighted"
+      >
+        <img
+          src="/images/spook-ghost.png"
+          alt=""
+          class="ghost-float size-9 shrink-0 drop-shadow-[0_0_14px_rgb(36_254_253/0.4)]"
+        />
+        <span>{{ t("home.problem.closing") }}</span>
+      </p>
+    </UPageSection>
+
     <UPageSection
       :headline="t('home.toolbox.headline')"
       :ui="{ title: 'max-w-3xl', container: 'lg:py-28' }"
+      class="border-t border-muted"
     >
       <template #title>
         <i18n-t keypath="home.toolbox.title" scope="global">
@@ -526,32 +597,31 @@ const { data: example } = await useAsyncData("home-example", () =>
       </UPageGrid>
     </UPageSection>
 
-    <!-- In his own words -->
+    <!-- Who makes this: a person, not a project. The ghost stands in until
+         there is a photo of Frenck on the site. -->
     <UContainer class="py-14 lg:py-24">
-      <figure class="mx-auto max-w-3xl text-center">
+      <div class="reveal mx-auto max-w-2xl text-center">
         <img
           src="/images/spook-ghost.png"
           alt=""
           class="mx-auto mb-5 size-10 opacity-90"
         />
-        <blockquote
-          class="font-display text-[clamp(1.375rem,3vw,2rem)] font-medium leading-snug tracking-[-0.02em] text-highlighted [text-wrap:balance]"
+        <h2
+          class="font-display text-[clamp(1.5rem,3vw,2.125rem)] font-bold leading-tight tracking-[-0.02em] text-highlighted"
         >
-          {{ t("home.own.quote") }}
-        </blockquote>
-        <i18n-t
-          keypath="home.own.caption"
-          tag="figcaption"
-          scope="global"
-          class="mt-4 font-mono text-xs text-dimmed"
+          {{ t("home.frenck.title") }}
+        </h2>
+        <p class="mt-4 text-lg leading-relaxed text-muted [text-wrap:pretty]">
+          {{ t("home.frenck.text") }}
+        </p>
+        <ULink
+          :to="localTo('/background-and-history')"
+          class="mt-5 inline-flex items-center gap-1.5 font-mono text-xs text-dimmed underline hover:text-highlighted"
         >
-          <template #link>
-            <ULink :to="localTo('/support')" class="underline">
-              {{ t("home.own.link") }}
-            </ULink>
-          </template>
-        </i18n-t>
-      </figure>
+          {{ t("home.frenck.link") }}
+          <UIcon name="i-mdi-arrow-right" class="size-3.5" />
+        </ULink>
+      </div>
     </UContainer>
 
     <!-- Call to action, with the one indulgent glow -->

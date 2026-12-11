@@ -953,6 +953,11 @@
       "model": "manual",
       "date": "2026-11-25"
     },
+    "cta.seeWhatIDo": {
+      "hash": "4c6bf1efb3d16490",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "cta.star": {
       "hash": "2578f5afbcbeaa23",
       "model": "manual",
@@ -1019,7 +1024,7 @@
       "date": "2026-11-25"
     },
     "home.heroAlt": {
-      "hash": "d4a5b795e4cd99ed",
+      "hash": "5720faa8c02a8c2c",
       "model": "manual",
       "date": "2026-12-11"
     },
@@ -1033,30 +1038,45 @@
       "model": "manual",
       "date": "2026-11-25"
     },
-    "home.stats.repairs": {
-      "hash": "53121c5077d71505",
+    "home.madeBy": {
+      "hash": "3d1e9f30334f1fa6",
       "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.stats.actions": {
-      "hash": "1319d0bbcde51910",
-      "model": "manual",
-      "date": "2026-12-08"
-    },
-    "home.stats.triggersConditions": {
-      "hash": "b63a21c8e86c59e9",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "home.stats.integrations": {
-      "hash": "f41156d83a223d49",
-      "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     "home.estimate": {
       "hash": "6e8bd07b2c04ecc9",
       "model": "manual",
       "date": "2026-11-25"
+    },
+    "home.problem.headline": {
+      "hash": "93b3de7f3e468384",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.title": {
+      "hash": "379a76fe84bc183e",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.lamp": {
+      "hash": "051359fc177c69b5",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.plug": {
+      "hash": "8f0465af0fcc24d9",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.battery": {
+      "hash": "de0fa936448c4561",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.closing": {
+      "hash": "761a316e2aa95de9",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "home.share.eyebrow": {
       "hash": "764aec562201f20e",
@@ -1253,20 +1273,20 @@
       "model": "manual",
       "date": "2026-11-25"
     },
-    "home.own.quote": {
-      "hash": "55409c0b07d38411",
+    "home.frenck.title": {
+      "hash": "30978428daa212a3",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.own.caption": {
-      "hash": "1fc2d65944e542c7",
+    "home.frenck.text": {
+      "hash": "5b1425668e35a3ad",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
-    "home.own.link": {
-      "hash": "f665cfd0031fca8d",
+    "home.frenck.link": {
+      "hash": "a69dbcf2ab810a5f",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     "home.end.description": {
       "hash": "ec6ba71312c86e88",

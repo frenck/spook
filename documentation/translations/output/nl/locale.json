@@ -322,6 +322,7 @@
     "install": "Installeer Spook",
     "readDocs": "Lees de documentatie",
     "takeTour": "Volg de rondleiding",
+    "seeWhatIDo": "Kijk wat ik doe",
     "star": "Geef een ster op GitHub",
     "whatIs": "Wat is Spook?",
     "ready": "Klaar voor het {booo}",
@@ -339,16 +340,21 @@
     "free": "Gratis en MIT-licentie",
     "requires": "Home Assistant 2026.11 of nieuwer",
     "noYaml": "Geen YAML nodig",
-    "heroAlt": "Het reparatiedashboard van Home Assistant met een lijst reparaties van Spook, zoals een dashboardbron die meer dan eens in de lijst staat, onbekende apparaten en ruimtes die in automatiseringen en scripts worden gebruikt, en een lege verdieping.",
+    "heroAlt": "Spooks paneel in Home Assistant: de geest in een bijna volle ring, die zegt dat hij voor 88 procent blij is met je huis.",
     "stats": {
       "installations": "Actieve installaties",
-      "stars": "Sterren op GitHub",
-      "repairs": "Problemen die hij vindt",
-      "actions": "Acties",
-      "triggersConditions": "Triggers en voorwaarden",
-      "integrations": "Integraties uitgebreid"
+      "stars": "Sterren op GitHub"
     },
+    "madeBy": "Gemaakt door {frenck}, die ook aan Home Assistant zelf werkt.",
     "estimate": "Geschat uit de vrijwillige analytics van Home Assistant: ongeveer een op de vier installaties deelt zijn gegevens, dus het aantal daar is maal vier gedaan.",
+    "problem": {
+      "headline": "Komt dit je bekend voor? 🫣",
+      "title": "Huizen veranderen. Stilletjes.",
+      "lamp": "Je hebt een lamp vervangen. Drie automatiseringen wijzen nog naar de oude.",
+      "plug": "Je hebt vorig voorjaar een slimme stekker weggehaald. Je dashboard laat hem nog zien.",
+      "battery": "Een batterij is al weken bijna leeg. Niemand zei het je.",
+      "closing": "Niets crasht. Dingen stoppen gewoon. Ik vind ze."
+    },
     "share": {
       "eyebrow": "Een gereedschapskist voor Home Assistant",
       "title": "Eng krachtig. Je homie.",
@@ -400,10 +406,10 @@
       "description": "Spook wordt niet ondersteund door het Home Assistant-project, en hij buigt een paar regels om te doen wat hij doet. Dit is wat dat voor jou betekent.",
       "all": "Alle eerlijke antwoorden"
     },
-    "own": {
-      "quote": "“De documentatie is slecht? Documentatie is altijd slecht, maar bedankt voor het compliment voor mijn harde werk 😂”",
-      "caption": "Spook, in {link}",
-      "link": "zijn eigen documentatie"
+    "frenck": {
+      "title": "Hoi, ik ben Frenck.",
+      "text": "Ik werk aan Home Assistant. Spook is mijn eigen project daarnaast, open gebouwd op GitHub.",
+      "link": "Hoe Spook ontstond"
     },
     "end": {
       "description": "Het is gratis en MIT-gelicenseerd. Spook wordt niet ondersteund door het Home Assistant-project, dus voor hulp {link}.",

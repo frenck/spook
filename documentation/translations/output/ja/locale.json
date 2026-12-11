@@ -322,6 +322,7 @@
     "install": "Spookをインストール",
     "readDocs": "ドキュメントを読む",
     "takeTour": "ツアーを見る",
+    "seeWhatIDo": "できることを見る",
     "star": "GitHubでスターを付ける",
     "whatIs": "Spookとは？",
     "ready": "{booo}の準備はできました",
@@ -339,16 +340,21 @@
     "free": "無料、MITライセンス",
     "requires": "Home Assistant 2026.11以降",
     "noYaml": "YAMLは不要",
-    "heroAlt": "Spookからの修復が並んだHome Assistantの修復ページ。重複して登録されたダッシュボードリソース、オートメーションやスクリプトで使われている不明なデバイスやエリア、空のフロアなど。",
+    "heroAlt": "Home AssistantのSpookのパネル。ほぼいっぱいのリングの中のおばけが、この家に88パーセント満足していると伝えています。",
     "stats": {
       "installations": "有効なインストール数",
-      "stars": "GitHubのスター",
-      "repairs": "検出する問題",
-      "actions": "アクション",
-      "triggersConditions": "トリガーと条件",
-      "integrations": "拡張される統合"
+      "stars": "GitHubのスター"
     },
+    "madeBy": "作者は{frenck}。Home Assistant本体の開発にも携わっています。",
     "estimate": "Home Assistantのオプトイン方式の分析データからの推定です。データを共有しているのはおよそ4台に1台なので、そこでの数を4倍しています。",
+    "problem": {
+      "headline": "心当たりはありませんか？🫣",
+      "title": "家は変わっていきます。静かに。",
+      "lamp": "ランプを交換しました。3つのオートメーションが、まだ古いランプを指しています。",
+      "plug": "去年の春、スマートプラグを外しました。ダッシュボードには、まだ表示されています。",
+      "battery": "電池の残量が何週間も少ないままです。誰も教えてくれませんでした。",
+      "closing": "何もクラッシュしません。ただ止まるだけです。それを私が見つけます。"
+    },
     "share": {
       "eyebrow": "Home Assistantのための道具箱",
       "title": "怖いほど強力。あなたの相棒。",
@@ -400,10 +406,10 @@
       "description": "SpookはHome Assistantプロジェクトのサポート対象ではなく、やることをやるためにいくつかのルールを曲げています。それが何を意味するのかを説明します。",
       "all": "率直な回答をすべて見る"
     },
-    "own": {
-      "quote": "「ドキュメントがひどい？ドキュメントはいつだってそうだけど、私の苦労を褒めてくれてありがとう 😂」",
-      "caption": "Spook、{link}より",
-      "link": "自身のドキュメント"
+    "frenck": {
+      "title": "こんにちは、Frenckです。",
+      "text": "私はHome Assistantの開発に携わっています。Spookはそれとは別の私自身のプロジェクトで、GitHubで公開しながら作っています。",
+      "link": "Spookが生まれたいきさつ"
     },
     "end": {
       "description": "無料で、MITライセンスです。SpookはHome Assistantプロジェクトのサポート対象ではないので、ヘルプは{link}。",

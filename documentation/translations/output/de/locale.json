@@ -322,6 +322,7 @@
     "install": "Spook installieren",
     "readDocs": "Die Doku lesen",
     "takeTour": "Zum Rundgang",
+    "seeWhatIDo": "Sieh, was ich mache",
     "star": "Stern auf GitHub geben",
     "whatIs": "Was ist Spook?",
     "ready": "Bereit für das {booo}",
@@ -339,16 +340,21 @@
     "free": "Kostenlos und MIT-lizenziert",
     "requires": "Home Assistant 2026.11 oder neuer",
     "noYaml": "Kein YAML nötig",
-    "heroAlt": "Das Reparaturen-Dashboard von Home Assistant mit einer Liste von Reparaturen von Spook, etwa eine mehrfach aufgeführte Dashboard-Ressource, unbekannte Geräte und Bereiche in Automationen und Skripten und eine leere Etage.",
+    "heroAlt": "Spooks Panel in Home Assistant: der Geist in einem fast vollen Ring, der sagt, dass er zu 88 Prozent mit deinem Zuhause zufrieden ist.",
     "stats": {
       "installations": "Aktive Installationen",
-      "stars": "Sterne auf GitHub",
-      "repairs": "Probleme, die es findet",
-      "actions": "Aktionen",
-      "triggersConditions": "Auslöser und Bedingungen",
-      "integrations": "Erweiterte Integrationen"
+      "stars": "Sterne auf GitHub"
     },
+    "madeBy": "Gemacht von {frenck}, der auch an Home Assistant selbst arbeitet.",
     "estimate": "Geschätzt aus der freiwilligen Analyse von Home Assistant: Etwa jede vierte Installation teilt ihre Daten, also wird die Zahl dort mal vier genommen.",
+    "problem": {
+      "headline": "Kommt dir das bekannt vor? 🫣",
+      "title": "Ein Zuhause verändert sich. Leise.",
+      "lamp": "Du hast eine Lampe ersetzt. Drei Automationen zeigen noch auf die alte.",
+      "plug": "Du hast letzten Frühling eine smarte Steckdose entfernt. Dein Dashboard zeigt sie noch.",
+      "battery": "Eine Batterie ist seit Wochen fast leer. Niemand hat es dir gesagt.",
+      "closing": "Nichts stürzt ab. Es läuft nur nicht mehr. Ich finde es."
+    },
     "share": {
       "eyebrow": "Ein Werkzeugkasten für Home Assistant",
       "title": "Unheimlich mächtig. Dein Kumpel.",
@@ -400,10 +406,10 @@
       "description": "Spook wird vom Projekt Home Assistant nicht unterstützt, und es biegt ein paar Regeln, um zu tun, was es tut. Das bedeutet das für dich.",
       "all": "Alle klaren Antworten"
     },
-    "own": {
-      "quote": "„Die Dokumentation ist schlecht? Dokumentation ist das immer, aber danke für das Kompliment für meine harte Arbeit 😂“",
-      "caption": "Spook, in {link}",
-      "link": "seiner eigenen Doku"
+    "frenck": {
+      "title": "Hi, ich bin Frenck.",
+      "text": "Ich arbeite an Home Assistant. Spook ist mein eigenes Projekt daneben, offen entwickelt auf GitHub.",
+      "link": "Wie Spook entstand"
     },
     "end": {
       "description": "Es ist kostenlos und MIT-lizenziert. Spook wird vom Projekt Home Assistant nicht unterstützt, also {link}, wenn du Hilfe brauchst.",
