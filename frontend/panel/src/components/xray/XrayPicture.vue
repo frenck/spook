@@ -20,6 +20,7 @@
  */
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   useSlots,
   useTemplateRef,
@@ -724,6 +725,41 @@ const parts = computed(() => {
         .map(tileEntry),
     },
   ];
+});
+
+// A room that moves to another part of the picture, like one another
+// session marks outside, is drawn anew there, and focus on it would drop to
+// the page. It stays on the room, where it now stands. The tiles are in the
+// picture in the order of the parts, so that order tells which is which.
+const tileIds = (each: typeof parts.value) =>
+  each.flatMap((part) =>
+    part.entries.flatMap((entry) => (entry.kind === "tile" ? [entry.key] : [])),
+  );
+watch(parts, (now, before) => {
+  const root = world.value;
+  const focused = document.activeElement;
+  if (!root || !(focused instanceof HTMLElement)) {
+    return;
+  }
+
+  const at = [
+    ...root.querySelectorAll<HTMLElement>("[data-xray-area]"),
+  ].indexOf(focused);
+  const id = tileIds(before)[at];
+  if (at === -1 || id === undefined) {
+    return;
+  }
+
+  void nextTick(() => {
+    if (focused.isConnected) {
+      return;
+    }
+
+    const index = tileIds(now).indexOf(id);
+    if (index !== -1) {
+      root.querySelectorAll<HTMLElement>("[data-xray-area]")[index]?.focus();
+    }
+  });
 });
 
 const place = (box: {

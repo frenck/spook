@@ -591,11 +591,11 @@ describe("what is marked outside, in the house of Rooms", () => {
 const roomsAt = async (overview: XrayOverview, width: number) => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(2000);
-  const { hass, state } = homeAssistant();
-  state.xray = overview;
-  const mounted = await mountPanel(hass, "/xray");
+  const fake = homeAssistant();
+  fake.state.xray = overview;
+  const mounted = await mountPanel(fake.hass, "/xray");
   await flushPromises();
-  return mounted;
+  return { ...mounted, fake };
 };
 
 describe("what is outside, as a screen reader hears it", () => {
@@ -649,6 +649,38 @@ describe("what is outside, as a screen reader hears it", () => {
         "shed",
         "corner",
       ]);
+    },
+  );
+
+  it.each([
+    ["beside the house", 1100],
+    ["under it, on a phone", 358],
+  ])(
+    "keeps the focus on a room another session marks outside, where it now stands: %s",
+    async (_, width) => {
+      const { wrapper, fake } = await roomsAt(terraceHome(), width);
+      const hall = () =>
+        [
+          ...wrapper
+            .find("[data-xray-world]")
+            .element.querySelectorAll<HTMLElement>("[data-xray-area]"),
+        ].find((tile) => tile.getAttribute("href")!.endsWith("/hall"))!;
+      hall().focus();
+      expect(document.activeElement).toBe(hall());
+
+      // Marked outside somewhere else: the hall moves to Outside.
+      const marked = terraceHome();
+      marked.areas = marked.areas.map((area) =>
+        area.id === "hall"
+          ? { ...area, outside: true, outside_from: "area" }
+          : area,
+      );
+      fake.state.xray = marked;
+      fake.tickXray({ changed: ["areas"], areas: ["hall"] });
+      await flushPromises();
+
+      expect(hall().closest("[data-xray-outside]")).not.toBeNull();
+      expect(document.activeElement).toBe(hall());
     },
   );
 
