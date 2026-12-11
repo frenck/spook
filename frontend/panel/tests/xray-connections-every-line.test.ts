@@ -1723,6 +1723,10 @@ describe("a line with no signal to speak of", () => {
     expect(mixed).toContain("xray.connections.line.folded_unsaid");
     expect(mixed).not.toContain("xray.focus.route.reach_last");
 
+    // A device its hub says nothing of folds in too, and leaves the word
+    // as it was: reached says only what the hub reports on.
+    expect(strings().line.folded_reached).toMatch(/reports on/u);
+
     // One device upstairs folds into a line too: what a folded line says
     // never counts its devices, nor claims a word for all of them.
     const said = strings().line;

@@ -299,6 +299,10 @@ const lines = useConnectionLines<HomeLine>({
       "[data-xray-over]",
     ),
   panBy: (dx, dy) => drawn.value?.panBy(dx, dy),
+  view: () =>
+    drawn.value
+      ? { transform: drawn.value.transform, gliding: drawn.value.gliding }
+      : undefined,
   t,
 });
 const forward = lines.forward;

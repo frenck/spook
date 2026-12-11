@@ -567,6 +567,10 @@ const belowCount = computed(() => below.value.length);
 const rightCount = computed(() => right.value.length);
 
 defineExpose({
+  // Where the picture is on the screen, and whether it glides there: what
+  // is under a spot of it moves with it.
+  transform,
+  gliding,
   belowCount,
   rightCount,
   showRight,

@@ -613,6 +613,7 @@ const lines = useConnectionLines<FloorLine>({
   pictureElement: () => box.value,
   overTop: () => bar.value,
   panBy: (dx, dy) => panBy(dx, dy),
+  view: () => ({ transform: transform.value, gliding: gliding.value }),
   t,
 });
 

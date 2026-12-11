@@ -37,6 +37,9 @@ import {
 } from "../xray-connections-drawing";
 import type { Translate } from "./strings";
 
+/** Longer than a glide of the picture takes, see `.xray-world.gliding`. */
+const GLIDE_WAIT = 400;
+
 export interface ConnectionLinesOptions<Line extends LineLook> {
   /** The lines as placed, with the trunks they share. */
   picture: () => LinePicture<Line> | undefined;
@@ -52,6 +55,11 @@ export interface ConnectionLinesOptions<Line extends LineLook> {
   overTop: () => Element | null | undefined;
   /** Moves the picture, by this much on the screen. */
   panBy: (dx: number, dy: number) => void;
+  /**
+   * Where the picture is on the screen, as drawn: its transform, and
+   * whether it glides there.
+   */
+  view: () => { transform: string; gliding: boolean } | undefined;
   t: Translate;
 }
 
@@ -332,13 +340,15 @@ export const useConnectionLines = <Line extends LineLook>(
     }
     return keys;
   };
-  // A live change redraws the picture: what is under the spot of a pick
-  // may not be what was, by more ways than a key that went, like a line
-  // that moved away or a hit lifted over another. Look again, the way a
-  // tap does: the count, and the next select it promises, stay only while
-  // the same lines are there in the same order. The line stays picked.
+  // A live change redraws the picture, and a pan, a zoom or a Fit moves
+  // it under the spot: what is under the spot of a pick may not be what
+  // was, by more ways than a key that went, like a line that moved away or
+  // a hit lifted over another. Look again, the way a tap does, once the
+  // picture is where it goes: the count, and the next select it promises,
+  // stay only while the same lines are there in the same order. The line
+  // stays picked.
   watch(
-    () => options.picture(),
+    [() => options.picture(), () => options.view()?.transform],
     async () => {
       const pick = picked.value;
       if (!pick?.at || pick.count < 2) {
@@ -346,6 +356,9 @@ export const useConnectionLines = <Line extends LineLook>(
       }
 
       await nextTick();
+      if (options.view()?.gliding) {
+        await glided();
+      }
       if (picked.value !== pick) {
         return;
       }
@@ -359,6 +372,24 @@ export const useConnectionLines = <Line extends LineLook>(
       }
     },
   );
+  /**
+   * Until a glide of the picture ends: its transition, or longer than it
+   * takes (see `.xray-world.gliding`), for a browser that says nothing.
+   */
+  const glided = () =>
+    new Promise<void>((resolve) => {
+      const element = options.pictureElement();
+      const done = (event?: TransitionEvent) => {
+        if (event && event.propertyName !== "transform") {
+          return;
+        }
+        clearTimeout(timer);
+        element?.removeEventListener("transitionend", done);
+        resolve();
+      };
+      const timer = setTimeout(done, GLIDE_WAIT);
+      element?.addEventListener("transitionend", done);
+    });
   const onPictureClick = async (event: MouseEvent) => {
     // A link or a button on the picture does its own thing.
     if ((event.target as Element | null)?.closest?.("a, button")) {

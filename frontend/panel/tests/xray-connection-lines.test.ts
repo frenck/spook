@@ -52,6 +52,7 @@ const mountLines = () => {
           pictureElement: () => picture.value,
           overTop: () => undefined,
           panBy: () => undefined,
+          view: () => undefined,
           t: (key) => key,
         });
         return () =>
@@ -188,6 +189,7 @@ const mountPhone = (position = "absolute") => {
           pictureElement: () => undefined,
           overTop: () => bars.value,
           panBy: (_dx, dy) => panned.push(dy),
+          view: () => undefined,
           t: (key) => key,
         });
         return () =>

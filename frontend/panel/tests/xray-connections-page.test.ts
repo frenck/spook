@@ -2671,6 +2671,79 @@ describe("a line picked on a trunk it shares", () => {
   });
 });
 
+describe("a line picked among others, the picture moved under it", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("drops the hint once a pan leaves nothing there, and stays picked", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const hitOf = (device: string) =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) =>
+          JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
+        )!;
+    // What a tap on the screen finds: through where the picture is now.
+    const world = () =>
+      wrapper.find("[data-xray-world]").element as HTMLElement;
+    const placed = () => {
+      const [, x, y, scale] = /translate\((\S+)px, (\S+)px\) scale\((\S+)\)/
+        .exec(world().style.transform)!
+        .map(Number);
+      return { x: x!, y: y!, scale: scale! };
+    };
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: (x: number, y: number) => {
+        const { x: left, y: top, scale } = placed();
+        return hitsAt(wrapper.element, [(x - left) / scale, (y - top) / scale]);
+      },
+    });
+
+    // At the plug, where its line starts and the sensor's ends.
+    const [px, py] = pointsOf(hitOf("coordinator").attributes("d")!)[0]!;
+    const { x: left, y: top, scale } = placed();
+    await wrapper.find(".xray-canvas").trigger("click", {
+      detail: 1,
+      clientX: left + px * scale,
+      clientY: top + py * scale,
+    });
+    await flushPromises();
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+    const key = wrapper
+      .find("[data-xray-line-hit][aria-pressed=true]")
+      .attributes("data-xray-line-hit");
+
+    // A nudge along the line: both are still there.
+    await wrapper.find(".xray-canvas").trigger("wheel", { deltaX: 2 });
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(placed().x).toBe(left - 2);
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // A pan down the picture: nothing of them there any more.
+    await wrapper.find(".xray-canvas").trigger("wheel", { deltaY: 200 });
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) => hit.attributes("data-xray-line-hit") === key)!
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+});
+
 describe("a line picked where another runs beside it", () => {
   afterEach(() => {
     Reflect.deleteProperty(document, "elementsFromPoint");
