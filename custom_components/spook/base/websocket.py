@@ -34,6 +34,7 @@ from homeassistant.util.hass_dict import HassKey
 from ..const import LOGGER, SPOOK_PACKAGE, SPOOK_ROOT
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE
     from homeassistant.helpers.typing import VolDictType
 
@@ -187,3 +188,36 @@ async def async_setup_websocket_commands(hass: HomeAssistant) -> CALLBACK_TYPE:
         hass.data.pop(DATA_WEBSOCKET_COMMANDS, None)
 
     return _async_stop_answering
+
+
+@callback
+def async_end_with_spook(
+    hass: HomeAssistant,
+    key: HassKey[dict[str, set[CALLBACK_TYPE]]],
+    entry: ConfigEntry,
+    end: CALLBACK_TYPE,
+) -> CALLBACK_TYPE:
+    """Call `end` once Spook unloads. Returns what calls that off.
+
+    Each subscribe command keeps its own `key`: what ends its subscriptions,
+    by config entry. One set per entry, handed to the entry once, so a
+    subscription that ends on its own takes itself out again. Handed to the
+    entry one by one, every panel that was ever opened would hold on to its
+    connection until Spook unloads.
+    """
+    subscriptions = hass.data.setdefault(key, {})
+
+    if entry.entry_id not in subscriptions:
+        subscriptions[entry.entry_id] = set()
+
+        @callback
+        def _async_spook_went() -> None:
+            """End every subscription of the Spook that went."""
+            for end_one in list(subscriptions.pop(entry.entry_id, ())):
+                end_one()
+
+        entry.async_on_unload(_async_spook_went)
+
+    ending = subscriptions[entry.entry_id]
+    ending.add(end)
+    return lambda: ending.discard(end)
