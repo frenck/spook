@@ -15,6 +15,7 @@ declare module 'vue' {
     AgentToolGroup: typeof import('./src/components/AgentToolGroup.vue')['default']
     AgentToolRow: typeof import('./src/components/AgentToolRow.vue')['default']
     BrowserSettings: typeof import('./src/components/BrowserSettings.vue')['default']
+    CodeEditorPreview: typeof import('./src/components/CodeEditorPreview.vue')['default']
     CodeEditorSettings: typeof import('./src/components/CodeEditorSettings.vue')['default']
     ExclusionList: typeof import('./src/components/ExclusionList.vue')['default']
     ExclusionRow: typeof import('./src/components/ExclusionRow.vue')['default']

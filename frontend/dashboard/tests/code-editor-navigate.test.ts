@@ -291,40 +291,80 @@ describe("isModSelect", () => {
   });
 });
 
+/*
+ * An editor in a frame on Home Assistant's page, like the preview in
+ * Spook's panel. happy-dom loads no frames: a document of its own, with
+ * an element of this page as its window's `frameElement`. What reaches
+ * the frame's document stays there, as in a browser, and a link nobody
+ * took is one the frame follows itself.
+ */
+const inFrame = () => {
+  const frame = document.body.appendChild(document.createElement("div"));
+  const frameDocument = document.implementation.createHTMLDocument();
+  Object.defineProperty(frameDocument, "defaultView", {
+    value: { frameElement: frame },
+  });
+
+  const frameVisited: string[] = [];
+  frameDocument.addEventListener("click", (event) => {
+    const link = event
+      .composedPath()
+      .find((node) => (node as HTMLElement).tagName === "A") as
+      HTMLAnchorElement | undefined;
+    if (link && !event.defaultPrevented) {
+      event.preventDefault();
+      frameVisited.push(new URL(link.href).pathname);
+    }
+  });
+
+  // happy-dom hands an event of such a document on to this page's window:
+  // a browser stops it at the frame's own.
+  for (const type of ["click", "hass-more-info"]) {
+    frameDocument.addEventListener(type, (event) => event.stopPropagation());
+  }
+
+  const editor = frameDocument.body.appendChild(
+    frameDocument.createElement("div"),
+  );
+  return { editor, frame, frameDocument, frameVisited };
+};
+
+// Home Assistant's page: the more-info dialogs it opens, and the pages it
+// goes to on a select on a link.
+const listen = () => {
+  const opened: string[] = [];
+  const visited: string[] = [];
+  const onMoreInfo = (event: Event) =>
+    opened.push((event as CustomEvent).detail.entityId);
+  // What Home Assistant does with a select on a link: its own navigate.
+  const onClick = (event: MouseEvent) => {
+    const link = event
+      .composedPath()
+      .find((node) => (node as HTMLElement).tagName === "A") as
+      HTMLAnchorElement | undefined;
+    if (link) {
+      event.preventDefault();
+      visited.push(new URL(link.href).pathname);
+    }
+  };
+  window.addEventListener("hass-more-info", onMoreInfo);
+  window.addEventListener("click", onClick);
+  const editor = document.body.appendChild(document.createElement("div"));
+  return {
+    editor,
+    opened,
+    visited,
+    stop: () => {
+      window.removeEventListener("hass-more-info", onMoreInfo);
+      window.removeEventListener("click", onClick);
+      editor.remove();
+    },
+  };
+};
+
 describe("opener", () => {
   const admin = (isAdmin: boolean, callWS = vi.fn()) =>
     ({ ...(HASS as object), user: { is_admin: isAdmin }, callWS }) as never;
-
-  const listen = () => {
-    const opened: string[] = [];
-    const visited: string[] = [];
-    const onMoreInfo = (event: Event) =>
-      opened.push((event as CustomEvent).detail.entityId);
-    // What Home Assistant does with a select on a link: its own navigate.
-    const onClick = (event: MouseEvent) => {
-      const link = event
-        .composedPath()
-        .find((node) => (node as HTMLElement).tagName === "A") as
-        HTMLAnchorElement | undefined;
-      if (link) {
-        event.preventDefault();
-        visited.push(new URL(link.href).pathname);
-      }
-    };
-    window.addEventListener("hass-more-info", onMoreInfo);
-    window.addEventListener("click", onClick);
-    const editor = document.body.appendChild(document.createElement("div"));
-    return {
-      editor,
-      opened,
-      visited,
-      stop: () => {
-        window.removeEventListener("hass-more-info", onMoreInfo);
-        window.removeEventListener("click", onClick);
-        editor.remove();
-      },
-    };
-  };
 
   const entityTarget = (entityId: string, actedOn = false): NavigateTarget => ({
     kind: "entity",
@@ -401,6 +441,25 @@ describe("opener", () => {
     expect(editor.querySelector("a")).toBeNull();
     stop();
   });
+
+  it("reaches Home Assistant's page from an editor in a frame", async () => {
+    const { opened, visited, stop } = listen();
+    const { editor, frameVisited } = inFrame();
+
+    await opener(entityTarget("light.kitchen"), editor, admin(false))!();
+    await opener(
+      { kind: "script", scriptId: "morning" } as NavigateTarget,
+      editor,
+      admin(true),
+    )!();
+
+    // Home Assistant opened and went there: the frame itself went nowhere.
+    expect(opened).toEqual(["light.kitchen"]);
+    expect(visited).toEqual(["/config/script/edit/morning"]);
+    expect(frameVisited).toEqual([]);
+    expect(document.querySelector("a")).toBeNull();
+    stop();
+  });
 });
 
 describe("readUsage", () => {
@@ -447,6 +506,27 @@ describe("navigateCard", () => {
     );
     expect(shown.textContent).toContain("navigate.open");
     expect(shown.textContent).toContain("👻 Spook");
+  });
+
+  it("has Home Assistant go to X-ray from an editor in a frame", () => {
+    const { opened, visited, stop } = listen();
+    const { editor, frameVisited } = inFrame();
+    const link = editor
+      .appendChild(card({ kinds: { automation: 1 } }))
+      .querySelector("a")!;
+
+    link.click();
+    expect(visited).toEqual(["/spook/xray/entity/light.kitchen"]);
+    expect(frameVisited).toEqual([]);
+
+    // One for a new tab stays the browser's.
+    link.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, ctrlKey: true }),
+    );
+    expect(visited).toHaveLength(1);
+    expect(frameVisited).toEqual(["/spook/xray/entity/light.kitchen"]);
+    expect(opened).toEqual([]);
+    stop();
   });
 
   it("says found nowhere, never unused", () => {

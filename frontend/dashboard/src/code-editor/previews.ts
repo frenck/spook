@@ -22,6 +22,9 @@
  * the walk over the values (`yamlValues` of `navigate.ts`) leaves those
  * out already.
  *
+ * Icons and colours each have a switch of their own: the picker goes with
+ * the colours.
+ *
  * A swatch of a colour of the theme, of a quoted `#hex` and of an
  * `rgb_color` is a button: it opens Home Assistant's own colour picker
  * (`color-picker.ts`), and writes the pick back the way the colour was
@@ -181,9 +184,19 @@ export type Preview =
 
 type ColorPreview = Extract<Preview, { kind: "color" }>;
 
+export type PreviewKind = Preview["kind"];
+
+export const ALL_PREVIEW_KINDS: ReadonlySet<PreviewKind> = new Set([
+  "icon",
+  "color",
+]);
+
 export interface PreviewsOptions {
-  /** Whether the user has Spook in the code editor. */
-  on: () => boolean;
+  /**
+   * The kinds of previews the user has switched on. None while Spook is
+   * switched off in the code editor.
+   */
+  kinds: () => ReadonlySet<PreviewKind>;
   hass: () => HomeAssistant | undefined;
   strings: () => Promise<LocalizeFunc>;
   stringKey: (key: string) => string;
@@ -228,14 +241,17 @@ export function knownIconSets(): Set<string> {
 
 /**
  * The previews for a YAML text, in the order it is written, at most
- * `limit`.
+ * `limit`. Only of the `kinds` asked for.
  */
 export function findPreviews(
   text: string,
   iconSets: ReadonlySet<string>,
   limit = MAX_PREVIEWS,
+  kinds: ReadonlySet<PreviewKind> = ALL_PREVIEW_KINDS,
 ): Preview[] {
   const previews: Preview[] = [];
+  const icons = kinds.has("icon");
+  const colors = kinds.has("color");
 
   // The numbers of one `rgb_color`, gathered until the list ends.
   let rgb: Value[] = [];
@@ -254,7 +270,7 @@ export function findPreviews(
       break;
     }
 
-    if (value.key === "rgb_color") {
+    if (value.key === "rgb_color" && colors) {
       const last = rgb[rgb.length - 1];
       if (last && !sameList(text, last, value)) {
         endRgb();
@@ -270,7 +286,8 @@ export function findPreviews(
     }
 
     const preview =
-      iconPreview(text, value, iconSets) ?? colorPreview(text, value);
+      (icons ? iconPreview(text, value, iconSets) : undefined) ??
+      (colors ? colorPreview(text, value) : undefined);
     if (preview) {
       previews.push(preview);
     }
@@ -887,9 +904,9 @@ export function installPreviews(
   };
 
   const shown = () =>
-    options.on() && !editor.readOnly && editor.mode === "yaml";
+    options.kinds().size > 0 && !editor.readOnly && editor.mode === "yaml";
   const sources = () => [
-    options.on(),
+    [...options.kinds()].join(" "),
     editor.mode,
     editor.readOnly,
     [...knownIconSets()].sort().join(" "),
@@ -930,7 +947,12 @@ export function installPreviews(
       return;
     }
     const text = view.state.doc.toString();
-    const preview = findPreviews(text, knownIconSets()).find(
+    const preview = findPreviews(
+      text,
+      knownIconSets(),
+      MAX_PREVIEWS,
+      options.kinds(),
+    ).find(
       (candidate): candidate is ColorPreview =>
         candidate.kind === "color" &&
         candidate.at === at &&
@@ -990,7 +1012,12 @@ export function installPreviews(
     if (text.slice(from, to) !== written) {
       return;
     }
-    const preview = findPreviews(text, knownIconSets()).find(
+    const preview = findPreviews(
+      text,
+      knownIconSets(),
+      MAX_PREVIEWS,
+      options.kinds(),
+    ).find(
       (candidate): candidate is ColorPreview =>
         candidate.kind === "color" &&
         candidate.from === from &&
@@ -1023,12 +1050,18 @@ export function installPreviews(
     }
 
     seen = sources();
+    const kinds = options.kinds();
     const previews = shown()
-      ? findPreviews(view.state.doc.toString(), knownIconSets())
+      ? findPreviews(
+          view.state.doc.toString(),
+          knownIconSets(),
+          MAX_PREVIEWS,
+          kinds,
+        )
       : [];
 
     // Switched off, read-only or no YAML any more: no picker either.
-    if (!shown()) {
+    if (!shown() || !kinds.has("color")) {
       picking?.picker?.close();
     }
 

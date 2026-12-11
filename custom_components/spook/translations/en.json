@@ -8737,6 +8737,69 @@
           "light": "Light",
           "dark": "Dark"
         },
+        "groups": {
+          "names": {
+            "title": "Names behind IDs",
+            "description": "The name Home Assistant shows, quietly after an ID, so you know what it is. Only where I am sure the text is that ID, and only when the name says more than the ID."
+          },
+          "previews": {
+            "title": "Previews",
+            "description": "A small picture before what you would otherwise have to imagine."
+          },
+          "checks": {
+            "title": "Checks",
+            "description": "What I say about a template, underlined in the editor."
+          },
+          "live": {
+            "title": "Live",
+            "description": "What happens in your home, right in the YAML."
+          }
+        },
+        "parts": {
+          "entity_names": {
+            "name": "Entities",
+            "description": "After an entity ID, like light.kitchen."
+          },
+          "area_names": {
+            "name": "Areas",
+            "description": "After the ID of an area, under area_id."
+          },
+          "device_names": {
+            "name": "Devices",
+            "description": "After the ID of a device, under device_id."
+          },
+          "floor_names": {
+            "name": "Floors",
+            "description": "After the ID of a floor, under floor_id."
+          },
+          "label_names": {
+            "name": "Labels",
+            "description": "After the ID of a label, under label_id."
+          },
+          "icon_previews": {
+            "name": "Icons",
+            "description": "The icon itself, before a name like mdi:lightbulb."
+          },
+          "color_previews": {
+            "name": "Colors",
+            "description": "A swatch before a color, which opens the color picker of Home Assistant."
+          },
+          "template_checks": {
+            "name": "Template checks",
+            "description": "What can be written better in a template, with a button that does it for you."
+          },
+          "live_triggers": {
+            "name": "Triggers and conditions",
+            "description": "In the YAML of an automation, a flash on a trigger that fires, and a check or a cross on a condition as it changes.",
+            "note": "Only in the automation editor: the preview has no automation to follow."
+          }
+        },
+        "preview": {
+          "name": "Preview",
+          "description": "Try it here: what you switch or pick shows right away. Type what you like, nothing is saved.",
+          "reset": "Reset",
+          "alias": "Evening lights"
+        },
         "refused": "I could not save that. The switch shows how it is now."
       },
       "browser_tab": {

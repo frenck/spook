@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ALL_PREVIEW_KINDS,
   colorText,
   findPreviews,
   hexLike,
@@ -94,6 +95,34 @@ const previews = (text: string, sets: ReadonlySet<string> = SETS) =>
       ? `${preview.icon}@${preview.at}`
       : `${preview.color}@${preview.at}`,
   );
+
+describe("findPreviews of some kinds", () => {
+  const text = [
+    "icon: mdi:fan",
+    "color: '#ff9800'",
+    "rgb_color: [255, 152, 0]",
+    "name: spook:ghost",
+  ].join("\n");
+  const kindsOf = (kinds: ReadonlySet<"icon" | "color">) =>
+    findPreviews(text, SETS, MAX_PREVIEWS, kinds).map(
+      (preview) => preview.kind,
+    );
+
+  it("previews every kind by default", () => {
+    expect(findPreviews(text, SETS).map((preview) => preview.kind)).toEqual([
+      "icon",
+      "color",
+      "color",
+      "icon",
+    ]);
+  });
+
+  it("previews only the icons, or only the colours, rgb_color too", () => {
+    expect(kindsOf(new Set(["icon"]))).toEqual(["icon", "icon"]);
+    expect(kindsOf(new Set(["color"]))).toEqual(["color", "color"]);
+    expect(kindsOf(new Set())).toEqual([]);
+  });
+});
 
 describe("findPreviews for icons", () => {
   it("previews an icon of a known set, before it and its quote", () => {
@@ -391,7 +420,7 @@ describe("installPreviews", () => {
 
   const install = (text: string, on = true) => {
     let listener: ((update: unknown) => void) | undefined;
-    const switchedOn = { on };
+    const switchedOn = { on, kinds: ALL_PREVIEW_KINDS };
     const view = {
       dom: { isConnected: true },
       state: { doc: { toString: () => text } },
@@ -405,7 +434,7 @@ describe("installPreviews", () => {
       view,
       {},
       {
-        on: () => switchedOn.on,
+        kinds: () => (switchedOn.on ? switchedOn.kinds : new Set()),
         hass: () => undefined,
         strings: () => new Promise(() => {}),
         stringKey: (key) => key,
@@ -426,6 +455,22 @@ describe("installPreviews", () => {
     expect(drawn).toHaveLength(1);
     vi.advanceTimersByTime(300);
     expect(drawn[1]).toEqual([{ at: 7, color: "#fff", from: 8, to: 12 }]);
+  });
+
+  it("draws only the kinds switched on, and follows a flip", () => {
+    const text = "icon: mdi:fan\ncolor: '#fff'";
+    const { refresh, switchedOn } = install(text);
+    expect(drawn[0]).toHaveLength(2);
+
+    switchedOn.kinds = new Set(["color"]);
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[1]).toEqual([{ at: 21, color: "#fff", from: 22, to: 26 }]);
+
+    switchedOn.kinds = new Set(["icon"]);
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[2]).toEqual([{ at: 6, icon: "mdi:fan" }]);
   });
 
   it("draws nothing anew when nothing it reads changed", () => {
@@ -812,7 +857,7 @@ describe("the colour picker of a swatch", () => {
       view,
       {},
       {
-        on: () => switchedOn.on,
+        kinds: () => (switchedOn.on ? ALL_PREVIEW_KINDS : new Set()),
         hass: () => undefined,
         strings: strings as any,
         stringKey: (key) => key,

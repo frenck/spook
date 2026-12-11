@@ -21,7 +21,8 @@
  * used: see `navigate.ts`. And in a template of an automation or a
  * script, the fields of `trigger`, `this`, `repeat` and `wait`, and the
  * variables in scope, read from the draft: see `variables.ts`. And the
- * name of an entity or an area, quietly after its ID: see `inlay-hints.ts`.
+ * name of an entity, an area, a device, a floor or a label, quietly after
+ * its ID: see `inlay-hints.ts`.
  * And a small preview before an icon or a colour, with Home Assistant's
  * colour picker behind a swatch: see `previews.ts` and `color-picker.ts`.
  * And in the YAML mode of the automation editor, a flash on the lines of
@@ -37,23 +38,28 @@
  * is checked before it is used. One missing, and the editor stays Home
  * Assistant's own.
  *
- * Each user can switch it off for themselves, on Spook's Settings page:
- * see `@spook/shared/user-data`.
+ * Each user can switch it off for themselves, on Spook's Settings page,
+ * and the parts of it that show up by themselves one by one: see
+ * `@spook/shared/user-data`. A flip shows in every open editor at once.
  */
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import {
+  CODE_EDITOR_PARTS,
+  type CodeEditorPart,
   codeEditorMode,
   codeEditorOn,
+  codeEditorPartOn,
   codeEditorTheme,
   type SpookUserData,
   subscribeSpookUserData,
 } from "@spook/shared/user-data";
 import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
-import { installInlayHints } from "./inlay-hints";
+import { type HintKind, installInlayHints } from "./inlay-hints";
+import { followLabels } from "./labels";
 import { installLiveTriggers } from "./live-triggers";
 import { installNavigate } from "./navigate";
-import { installPreviews } from "./previews";
+import { installPreviews, type PreviewKind } from "./previews";
 import { keepProblemsButton } from "./problems-button";
 import { fitsAt, type QuickFix, quickFix } from "./quick-fixes";
 import { installStateValues } from "./state-values";
@@ -128,9 +134,35 @@ let userData: SpookUserData = {};
 let followingSwitch = false;
 let strings: Promise<LocalizeFunc> | undefined;
 
-// What every enriched editor does when the switch flips. Held weakly: the
+// The switches as one text, to tell whether any of them flipped.
+let switchesSeen: string | undefined;
+
+// What every enriched editor does when a switch flips. Held weakly: the
 // editor holds its own, and a closed editor takes it along when it goes.
 const switchListeners = new Set<WeakRef<() => void>>();
+
+// The switch of each kind of name behind an ID, and of each preview.
+const HINT_PARTS: Readonly<Record<HintKind, CodeEditorPart>> = {
+  entity: "entity_names",
+  area: "area_names",
+  device: "device_names",
+  floor: "floor_names",
+  label: "label_names",
+};
+const PREVIEW_PARTS: Readonly<Record<PreviewKind, CodeEditorPart>> = {
+  icon: "icon_previews",
+  color: "color_previews",
+};
+
+/** Whether this part of Spook's help is on: never while all of it is off. */
+const partOn = (part: CodeEditorPart): boolean =>
+  switchedOn === true && codeEditorPartOn(userData, part);
+
+/** The kinds of a list of switches that are on. */
+const kindsOn = <Kind extends string>(
+  parts: Readonly<Record<Kind, CodeEditorPart>>,
+): Set<Kind> =>
+  new Set((Object.keys(parts) as Kind[]).filter((kind) => partOn(parts[kind])));
 
 // Every editor that has been coloured, read-only ones too, to colour again
 // when the settings change. Held weakly, like the listeners.
@@ -300,11 +332,12 @@ function enrichEditor(editor: CodeEditorElement): void {
 
   const refreshers = [
     installInlayHints(editor, view, codemirror, {
-      on: () => switchedOn === true,
+      kinds: () => kindsOn(HINT_PARTS),
       hass: getHass,
+      labels: () => followLabels(getHass() ?? hass, notifySwitchListeners),
     }),
     installPreviews(editor, view, codemirror, {
-      on: () => switchedOn === true,
+      kinds: () => kindsOn(PREVIEW_PARTS),
       hass: getHass,
       strings: () => loadStrings(getHass() ?? hass),
       stringKey,
@@ -333,7 +366,7 @@ function enrichLive(editor: CodeEditorElement): void {
   liveViews.add(view);
   followSwitch(hass);
   const refresh = installLiveTriggers(editor, view, codemirror, {
-    on: () => switchedOn === true,
+    on: () => partOn("live_triggers"),
     hass: getHass,
     strings: () => loadStrings(getHass() ?? hass),
     stringKey,
@@ -363,36 +396,46 @@ function loadStrings(hass: HomeAssistant): Promise<LocalizeFunc> {
   return strings;
 }
 
-/** Follows the switch of the user, once a page. */
+/** Tells every enriched editor that a switch flipped, or the labels came. */
+function notifySwitchListeners(): void {
+  for (const reference of switchListeners) {
+    const listener = reference.deref();
+    if (listener) {
+      listener();
+    } else {
+      switchListeners.delete(reference);
+    }
+  }
+}
+
+/** Follows the switches of the user, once a page. */
 function followSwitch(hass: HomeAssistant): void {
   if (followingSwitch) {
     return;
   }
   followingSwitch = true;
 
-  const flip = (on: boolean) => {
-    if (on === switchedOn) {
+  const flip = (data: SpookUserData) => {
+    userData = data;
+    switchedOn = codeEditorOn(data);
+    const switches = [
+      switchedOn,
+      ...CODE_EDITOR_PARTS.map((part) => codeEditorPartOn(data, part)),
+    ].join(" ");
+    if (switches === switchesSeen) {
       return;
     }
-    switchedOn = on;
-    for (const reference of switchListeners) {
-      const listener = reference.deref();
-      if (listener) {
-        listener();
-      } else {
-        switchListeners.delete(reference);
-      }
-    }
+    switchesSeen = switches;
+    notifySwitchListeners();
   };
 
   subscribeSpookUserData(hass, (data) => {
-    userData = data;
-    flip(codeEditorOn(data));
+    flip(data);
     keepThemes();
   }).catch(() => {
     // A Home Assistant without the store, or a connection that went:
-    // the switch is on by default.
-    flip(true);
+    // every switch is on by default.
+    flip({});
     keepThemes();
   });
 
@@ -482,13 +525,17 @@ function installLinter(
     let next: Diagnostic[] = [];
     let doc = view.state.doc;
     let notLoaded = false;
-    if (switchedOn && hass && (yaml || editor.mode === "jinja2")) {
+    if (
+      partOn("template_checks") &&
+      hass &&
+      (yaml || editor.mode === "jinja2")
+    ) {
       const localize = await loadStrings(hass);
       doc = view.state.doc;
       const text = doc.toString();
       // The switch can flip while the strings load, and while Home
       // Assistant answers.
-      if (switchedOn) {
+      if (partOn("template_checks")) {
         const findings = await askChecks(
           hass,
           text,
@@ -503,7 +550,11 @@ function installLinter(
       }
       // Typed on, or switched, while Home Assistant answered: the next
       // round has it.
-      if (mine !== round || !switchedOn || view.state.doc !== doc) {
+      if (
+        mine !== round ||
+        !partOn("template_checks") ||
+        view.state.doc !== doc
+      ) {
         return;
       }
     }
