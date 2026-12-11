@@ -240,12 +240,23 @@
     }
   },
   "icons": {
+    "headline": "Home Assistant 从未有过的 {count} 个图标。",
+    "intro": "关着的热泵。降到一半的卷帘。输入名称，搞定。",
+    "try": "试试：",
+    "examples": {
+      "heatPump": "heat pump",
+      "shutter": "shutter",
+      "robotVacuum": "robot vacuum",
+      "garageDoor": "garage door",
+      "binDay": "bin day"
+    },
     "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Search Spook and Material Design Icons",
+    "placeholder": "在找什么？目前请用英文：heat pump、shutter、bin",
     "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
     "showMore": "Show more icons",
     "groupsLabel": "Show a group",
+    "more": "更多（{count}）",
     "all": "All",
     "groups": {
       "lights": "Lights",
@@ -280,11 +291,16 @@
     "none": "还没有“{query}”的图标。",
     "ask": "提出请求",
     "popular": "热门",
+    "dark": "深色",
+    "tile": "磁贴",
     "twins": "它的孪生图标",
     "hint": "Select an icon to see it large, with its name to copy.",
     "copy": "Copy",
     "copied": "Copied",
     "copyName": "Copy {name}",
+    "previewLarge": "原样",
+    "previewTile": "在磁贴上",
+    "previewDark": "深色模式下",
     "keywords": "Found by",
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"

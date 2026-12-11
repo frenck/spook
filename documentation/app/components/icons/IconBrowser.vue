@@ -18,7 +18,13 @@
  * keep the `spook:` name rather than an English name posing as theirs.
  *
  * Render results in batches so the page can scroll naturally on a phone.
+ *
+ * A selected icon opens in a panel at the side, or at the bottom on a phone,
+ * that leaves the grid as it is: select another one, and the panel shows
+ * that one.
  */
+import { useMediaQuery } from "@vueuse/core";
+
 interface Icon {
   name: string;
   // English, and absent on the icons of Material Design Icons.
@@ -67,10 +73,24 @@ const ASK_FOR_ICON = "https://github.com/frenck/spook/discussions/new";
 
 const BATCH_SIZE = 60;
 
+// A group with fewer icons than this folds away under "More" in the
+// sidebar, so the list starts with the big ones.
+const FOLD_BELOW = 100;
+
+// What a newcomer could type, under the search field. Each one finds the
+// icons the set is for, in every language of the site.
+const EXAMPLES = [
+  "heatPump",
+  "shutter",
+  "robotVacuum",
+  "garageDoor",
+  "binDay",
+] as const;
+
 const { t } = useI18n();
 const config = useRuntimeConfig();
 const route = useRoute();
-const { language } = useSiteLanguage();
+const { language, intlLocale } = useSiteLanguage();
 
 // The keywords in other languages, one chunk each. English is in the list.
 const translations = import.meta.glob<Record<string, string>>(
@@ -86,8 +106,27 @@ const search = ref("");
 const group = ref(POPULAR);
 const selected = ref<string>();
 const limit = ref(BATCH_SIZE);
-const copied = ref(false);
+// Which of the two copy buttons copied last, for as long as the icon is
+// the same.
+const copied = ref<"name" | "yaml">();
 const grid = ref<HTMLElement>();
+
+// The look of the grid: on a dark dashboard, and on tiles.
+const dark = ref(false);
+const tiled = ref(false);
+const showFolded = ref(false);
+
+// The panel comes from the side where there is room for it next to the
+// grid, from the bottom where there is not.
+const wide = useMediaQuery("(min-width: 1024px)");
+
+// The number in the headline: from the build, so it is in the page before
+// the icons load, then from the icons themselves.
+const iconCount = computed(() => {
+  const count =
+    catalog.value?.icons.length ?? Number(config.public.iconCount ?? 0);
+  return count ? count.toLocaleString(intlLocale.value) : undefined;
+});
 
 /** Lower case, without accents: `löyly` is found by `loyly` too. */
 function normalize(text: string): string {
@@ -308,19 +347,41 @@ const groupIcons: Record<string, string> = {
   protocols: "i-mdi-lan",
 };
 
-const groups = computed(() =>
-  [POPULAR, ALL, ...(catalog.value?.groups ?? [])].map((name) => ({
-    name,
-    label:
-      name === POPULAR
-        ? t("icons.popular")
-        : name === ALL
-          ? t("icons.all")
-          : t(`icons.groups.${name}`),
-    count: countIn(name),
-    icon: groupIcons[name] ?? "i-mdi-shape-outline",
-  })),
+// The popular ones and all of them first, then the groups, biggest first.
+// The small ones fold away, unless the one on screen is one of them.
+const groups = computed(() => {
+  const describe = (name: string, label: string) => {
+    const count = countIn(name);
+    return {
+      name,
+      label,
+      count,
+      icon: groupIcons[name] ?? "i-mdi-shape-outline",
+      small: name !== POPULAR && name !== ALL && count < FOLD_BELOW,
+    };
+  };
+
+  const bySize = (catalog.value?.groups ?? [])
+    .map((name) => describe(name, t(`icons.groups.${name}`)))
+    .sort((a, b) => b.count - a.count);
+
+  return [
+    describe(POPULAR, t("icons.popular")),
+    describe(ALL, t("icons.all")),
+    ...bySize,
+  ];
+});
+
+const foldedCount = computed(
+  () => groups.value.filter((item) => item.small).length,
 );
+
+// A small group on screen, like from a link to it, shows where it is.
+watch([groups, group], ([items, name]) => {
+  if (items.some((item) => item.small && item.name === name)) {
+    showFolded.value = true;
+  }
+});
 
 const visible = computed(() => shown.value.slice(0, limit.value));
 
@@ -484,22 +545,46 @@ const row = computed(() => {
 });
 
 watch(selected, () => {
-  copied.value = false;
+  copied.value = undefined;
 });
 
-async function copy(): Promise<void> {
+/** The line that puts the icon on an entity, a card or a badge. */
+function yamlOf(name: string): string {
+  return `icon: ${fullName(name)}`;
+}
+
+async function copy(what: "name" | "yaml"): Promise<void> {
   const name = current.value?.name;
   if (!name) {
     return;
   }
 
   try {
-    await navigator.clipboard.writeText(fullName(name));
+    await navigator.clipboard.writeText(
+      what === "name" ? fullName(name) : yamlOf(name),
+    );
     // Another icon picked while the clipboard was busy did not get copied.
-    copied.value = selected.value === name;
+    copied.value = selected.value === name ? what : undefined;
   } catch {
-    // A browser that does not allow it: the name is right there to select.
+    // A browser that does not allow it: the text is right there to select.
   }
+}
+
+// An example searches every group, not only the one that happens to be on
+// screen.
+function runExample(term: string): void {
+  if (group.value !== POPULAR && group.value !== ALL) {
+    group.value = ALL;
+  }
+
+  search.value = term;
+}
+
+// The panel leaves the page usable: selecting another icon in the grid
+// shows that one, it does not close the panel. The close button and Escape
+// do.
+function keepOpen(event: Event): void {
+  event.preventDefault();
 }
 
 // What is on screen goes in the address, so a link shows the same: a search,
@@ -614,146 +699,268 @@ onMounted(async () => {
 <template>
   <div
     id="icon-browser"
-    class="relative lg:min-h-[65vh] lg:pl-64 not-prose my-8 scroll-mt-24 text-left text-base text-default not-italic"
+    class="not-prose scroll-mt-24 text-left text-base text-default not-italic"
   >
-    <div class="flex flex-col gap-3">
+    <div class="py-8 sm:py-12">
+      <div class="flex items-center justify-between gap-4">
+        <p class="font-mono text-xs tracking-[0.1em] text-primary uppercase">
+          {{ t("nav.icons") }}
+        </p>
+        <slot name="links" />
+      </div>
+      <h1
+        class="mt-3 max-w-4xl text-4xl font-bold text-balance text-highlighted sm:text-5xl"
+      >
+        {{
+          iconCount ? t("icons.headline", { count: iconCount }) : t("nav.icons")
+        }}
+      </h1>
+      <p class="mt-4 max-w-2xl text-lg text-pretty text-muted">
+        {{ t("icons.intro") }}
+      </p>
+
       <UInput
         v-model="search"
         type="search"
         icon="i-mdi-magnify"
-        size="lg"
+        size="xl"
         :placeholder="t('icons.placeholder')"
         :aria-label="t('icons.searchLabel')"
         aria-controls="icon-browser-grid"
-        class="w-full"
+        class="mt-8 w-full max-w-3xl"
       />
-
-      <USelect
-        v-model="group"
-        :items="groups"
-        value-key="name"
-        :icon="groupIcons[group] ?? 'i-mdi-shape-outline'"
-        :aria-label="t('icons.groupsLabel')"
-        class="lg:hidden"
-      >
-        <template #item-label="{ item }"
-          >{{ item.label }} ({{ item.count }})</template
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-muted">{{ t("icons.try") }}</span>
+        <UButton
+          v-for="example in EXAMPLES"
+          :key="example"
+          size="sm"
+          color="neutral"
+          variant="soft"
+          aria-controls="icon-browser-grid"
+          @click="runExample(t(`icons.examples.${example}`))"
         >
-      </USelect>
+          {{ t(`icons.examples.${example}`) }}
+        </UButton>
+      </div>
+    </div>
 
+    <!-- With the panel open on a desktop, the grid makes room for the part
+         of the panel that lies over it: its width, less the margin of the
+         page. So no icon hides under it. -->
+    <div
+      class="relative lg:min-h-[65vh] lg:pl-64"
+      :class="{
+        'lg:pr-[max(0px,calc(24rem_-_max(0px,(100vw_-_var(--ui-container))/2)_-_2rem))]':
+          current,
+      }"
+    >
       <div
         role="group"
         :aria-label="t('icons.groupsLabel')"
-        class="hidden gap-1.5 lg:flex lg:absolute lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col lg:overflow-y-auto lg:pr-3"
+        class="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:absolute lg:inset-y-0 lg:left-0 lg:mx-0 lg:w-60 lg:flex-col lg:overflow-y-auto lg:px-0 lg:pr-3 lg:pb-0"
       >
+        <template v-for="item in groups" :key="item.name">
+          <UButton
+            v-if="!item.small"
+            class="shrink-0 whitespace-nowrap"
+            :icon="item.icon"
+            size="xs"
+            :color="group === item.name ? 'primary' : 'neutral'"
+            :variant="group === item.name ? 'solid' : 'outline'"
+            :aria-pressed="group === item.name"
+            @click="group = item.name"
+          >
+            {{ item.label }}
+            <span class="ml-auto font-mono opacity-70">{{ item.count }}</span>
+          </UButton>
+        </template>
+
+        <!-- The small groups fold away on a desktop only: on a phone, the
+             row scrolls sideways anyway. -->
         <UButton
-          v-for="item in groups"
-          class="shrink-0 whitespace-nowrap"
-          :icon="item.icon"
-          :key="item.name"
+          v-if="foldedCount"
+          class="hidden shrink-0 lg:flex"
           size="xs"
-          :color="group === item.name ? 'primary' : 'neutral'"
-          :variant="group === item.name ? 'solid' : 'outline'"
-          :aria-pressed="group === item.name"
-          @click="group = item.name"
+          color="neutral"
+          variant="ghost"
+          :trailing-icon="
+            showFolded ? 'i-mdi-chevron-up' : 'i-mdi-chevron-down'
+          "
+          :aria-expanded="showFolded"
+          aria-controls="icon-browser-small-groups"
+          @click="showFolded = !showFolded"
         >
-          {{ item.label }}
-          <span class="ml-auto font-mono opacity-70">{{ item.count }}</span>
+          {{ t("icons.more", { count: foldedCount }) }}
         </UButton>
+        <div
+          id="icon-browser-small-groups"
+          class="contents"
+          :class="{ 'lg:hidden': !showFolded }"
+        >
+          <template v-for="item in groups" :key="item.name">
+            <UButton
+              v-if="item.small"
+              class="shrink-0 whitespace-nowrap"
+              :icon="item.icon"
+              size="xs"
+              :color="group === item.name ? 'primary' : 'neutral'"
+              :variant="group === item.name ? 'solid' : 'outline'"
+              :aria-pressed="group === item.name"
+              @click="group = item.name"
+            >
+              {{ item.label }}
+              <span class="ml-auto font-mono opacity-70">{{ item.count }}</span>
+            </UButton>
+          </template>
+        </div>
       </div>
 
-      <p v-if="!search.trim()" class="text-sm text-muted">
-        {{ t("icons.browseHint") }}
-      </p>
-      <p
-        class="font-mono text-xs tracking-[0.1em] text-muted uppercase"
-        aria-live="polite"
+      <div
+        class="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:mt-0"
       >
-        <template v-if="failed">{{ t("icons.failed") }}</template>
-        <template v-else-if="!catalog">{{ t("icons.loading") }}</template>
-        <template v-else-if="shown.length === total">
-          {{ t("icons.count", { count: total }, total) }}
-        </template>
-        <template v-else>
-          {{ t("icons.shown", { shown: shown.length, total }) }}
-        </template>
-      </p>
-    </div>
+        <div class="flex flex-col gap-1">
+          <p v-if="!search.trim()" class="text-sm text-muted">
+            {{ t("icons.browseHint") }}
+          </p>
+          <p
+            class="font-mono text-xs tracking-[0.1em] text-muted uppercase"
+            aria-live="polite"
+          >
+            <template v-if="failed">{{ t("icons.failed") }}</template>
+            <template v-else-if="!catalog">{{ t("icons.loading") }}</template>
+            <template v-else-if="shown.length === total">
+              {{ t("icons.count", { count: total }, total) }}
+            </template>
+            <template v-else>
+              {{ t("icons.shown", { shown: shown.length, total }) }}
+            </template>
+          </p>
+        </div>
+        <div class="flex items-center gap-5">
+          <USwitch v-model="dark" size="sm" :label="t('icons.dark')" />
+          <USwitch v-model="tiled" size="sm" :label="t('icons.tile')" />
+        </div>
+      </div>
 
-    <div
-      id="icon-browser-grid"
-      ref="grid"
-      role="group"
-      :aria-label="t('icons.label')"
-      class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]"
-    >
-      <template v-for="tile in tiles" :key="tile.icon.name">
-        <p
-          v-if="tile.heading"
-          class="col-span-full mt-4 border-t border-default pt-3 text-xs font-semibold text-muted first:mt-0 first:border-t-0 first:pt-0"
-          :class="{ 'font-mono': !showLabels }"
-        >
-          {{ tile.heading }}
-        </p>
-        <div
-          v-else-if="tile.breaks"
-          class="col-span-full mt-4 border-t border-default pt-3"
-          aria-hidden="true"
-        />
-        <button
-          type="button"
-          class="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-lg px-1 py-2 text-center text-highlighted hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
-          aria-haspopup="dialog"
-          @keydown="moveFocus($event, tile.index)"
-          @click="openIcon($event, tile.icon.name)"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            class="size-8 shrink-0 fill-current"
+      <!-- Dark is the look of a dark dashboard, whatever the site is in:
+           the class gives the grid the colours of the dark site. -->
+      <div
+        id="icon-browser-grid"
+        ref="grid"
+        role="group"
+        :aria-label="t('icons.label')"
+        class="mt-4 grid"
+        :class="[
+          tiled
+            ? 'grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2'
+            : 'grid-cols-[repeat(auto-fill,minmax(6rem,1fr))]',
+          dark ? 'dark rounded-xl bg-[#111111] p-3 text-default' : '',
+        ]"
+      >
+        <template v-for="tile in tiles" :key="tile.icon.name">
+          <p
+            v-if="tile.heading"
+            class="col-span-full mt-4 border-t border-default pt-3 text-xs font-semibold text-muted first:mt-0 first:border-t-0 first:pt-0"
+            :class="{ 'font-mono': !showLabels }"
+          >
+            {{ tile.heading }}
+          </p>
+          <div
+            v-else-if="tile.breaks"
+            class="col-span-full mt-4 border-t border-default pt-3"
             aria-hidden="true"
+          />
+          <button
+            type="button"
+            class="text-highlighted focus-visible:outline-2 focus-visible:outline-primary"
+            :class="
+              tiled
+                ? 'flex min-h-16 items-center gap-3 rounded-xl border border-default bg-default p-2.5 text-left hover:bg-elevated'
+                : 'flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-lg px-1 py-2 text-center hover:bg-elevated'
+            "
+            aria-haspopup="dialog"
+            @keydown="moveFocus($event, tile.index)"
+            @click="openIcon($event, tile.icon.name)"
           >
-            <path :d="tile.icon.path" />
-          </svg>
-          <span
-            v-if="labelOf(tile.icon)"
-            class="line-clamp-2 text-xs/tight [overflow-wrap:anywhere] text-highlighted"
-          >
-            {{ labelOf(tile.icon) }}
-          </span>
-          <span
-            class="line-clamp-2 font-mono text-[10px]/tight [overflow-wrap:anywhere] text-muted"
-          >
-            {{ tile.icon.name.replace(/^mdi:/, "") }}
-          </span>
-          <UBadge
-            v-if="search.trim()"
-            :color="tile.icon.group === 'mdi' ? 'neutral' : 'primary'"
-            variant="subtle"
-            size="sm"
-          >
-            {{ tile.icon.group === "mdi" ? "MDI" : "Spook" }}
-          </UBadge>
-        </button>
-      </template>
-    </div>
-    <p v-if="catalog && !shown.length" class="py-12 text-center text-muted">
-      {{ t("icons.none", { query: search.trim() }) }}
-      <ULink :to="askUrl" target="_blank" class="text-primary underline">
-        {{ t("icons.ask") }}
-      </ULink>
-    </p>
-    <div v-if="visible.length < shown.length" class="mt-6 flex justify-center">
-      <UButton color="neutral" variant="outline" @click="showMore">{{
-        t("icons.showMore")
-      }}</UButton>
+            <span
+              v-if="tiled"
+              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#ff9800]/20 text-[#ff9800]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                class="size-6 fill-current"
+                aria-hidden="true"
+              >
+                <path :d="tile.icon.path" />
+              </svg>
+            </span>
+            <svg
+              v-else
+              viewBox="0 0 24 24"
+              class="size-8 shrink-0 fill-current"
+              aria-hidden="true"
+            >
+              <path :d="tile.icon.path" />
+            </svg>
+            <span
+              :class="
+                tiled ? 'flex min-w-0 flex-col items-start gap-0.5' : 'contents'
+              "
+            >
+              <span
+                v-if="labelOf(tile.icon)"
+                class="line-clamp-2 text-xs/tight [overflow-wrap:anywhere] text-highlighted"
+              >
+                {{ labelOf(tile.icon) }}
+              </span>
+              <span
+                class="line-clamp-2 font-mono text-[10px]/tight [overflow-wrap:anywhere] text-muted"
+              >
+                {{ tile.icon.name.replace(/^mdi:/, "") }}
+              </span>
+              <UBadge
+                v-if="search.trim()"
+                :color="tile.icon.group === 'mdi' ? 'neutral' : 'primary'"
+                variant="subtle"
+                size="sm"
+              >
+                {{ tile.icon.group === "mdi" ? "MDI" : "Spook" }}
+              </UBadge>
+            </span>
+          </button>
+        </template>
+      </div>
+      <p v-if="catalog && !shown.length" class="py-12 text-center text-muted">
+        {{ t("icons.none", { query: search.trim() }) }}
+        <ULink :to="askUrl" target="_blank" class="text-primary underline">
+          {{ t("icons.ask") }}
+        </ULink>
+      </p>
+      <div
+        v-if="visible.length < shown.length"
+        class="mt-6 flex justify-center"
+      >
+        <UButton color="neutral" variant="outline" @click="showMore">{{
+          t("icons.showMore")
+        }}</UButton>
+      </div>
     </div>
 
-    <UModal
-      :content="{ onCloseAutoFocus: restoreFocus }"
+    <USlideover
       :open="!!current"
+      :modal="false"
+      :overlay="false"
+      :side="wide ? 'right' : 'bottom'"
+      :content="{ onCloseAutoFocus: restoreFocus, onInteractOutside: keepOpen }"
       :title="
         current ? (labelOf(current) ?? fullName(current.name)) : undefined
       "
+      :ui="{
+        content: wide
+          ? 'sm:max-w-sm'
+          : 'max-h-[60vh] rounded-t-2xl shadow-lg ring ring-default',
+      }"
       @update:open="
         (open) => {
           if (!open) selected = undefined;
@@ -761,137 +968,217 @@ onMounted(async () => {
       "
     >
       <template #body>
-        <div
-          v-if="current"
-          class="flex flex-col gap-5 sm:flex-row sm:items-start"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            class="size-24 shrink-0 self-center fill-current text-highlighted sm:self-start"
-            role="img"
-            :aria-label="fullName(current.name)"
-          >
-            <path :d="current.path" />
-          </svg>
-
-          <div class="flex min-w-0 flex-1 flex-col gap-4">
-            <div class="flex flex-wrap items-center gap-2">
-              <code
-                class="rounded-md bg-elevated px-2 py-1 font-mono text-sm [overflow-wrap:anywhere] text-highlighted select-all"
+        <div v-if="current" class="flex flex-col gap-6">
+          <!-- Where it will live: as it is, on a tile of a light dashboard,
+               and on one of a dark dashboard. The tiles keep their own
+               colours, whatever the site is in. -->
+          <div class="grid grid-cols-3 gap-2">
+            <figure class="flex flex-col gap-1.5">
+              <div
+                class="flex aspect-square items-center justify-center rounded-lg border border-default"
               >
-                {{ fullName(current.name) }}
+                <svg
+                  viewBox="0 0 24 24"
+                  class="size-16 fill-current text-highlighted"
+                  role="img"
+                  :aria-label="fullName(current.name)"
+                >
+                  <path :d="current.path" />
+                </svg>
+              </div>
+              <figcaption class="text-center text-xs text-muted">
+                {{ t("icons.previewLarge") }}
+              </figcaption>
+            </figure>
+            <figure
+              v-for="look in ['light', 'dark'] as const"
+              :key="look"
+              class="flex flex-col gap-1.5"
+            >
+              <div
+                class="flex aspect-square items-center justify-center rounded-lg p-2 ring ring-default"
+                :class="look === 'light' ? 'bg-[#fafafa]' : 'bg-[#111111]'"
+                aria-hidden="true"
+              >
+                <div
+                  class="flex w-full flex-col items-center gap-1 rounded-xl border px-1.5 py-2 text-center"
+                  :class="
+                    look === 'light'
+                      ? 'border-[#e0e0e0] bg-white'
+                      : 'border-[#2c2c2c] bg-[#1c1c1c]'
+                  "
+                >
+                  <span
+                    class="flex size-9 items-center justify-center rounded-full bg-[#ff9800]/20 text-[#ff9800]"
+                  >
+                    <svg viewBox="0 0 24 24" class="size-6 fill-current">
+                      <path :d="current.path" />
+                    </svg>
+                  </span>
+                  <span
+                    class="w-full truncate text-[11px]/tight font-medium"
+                    :class="
+                      look === 'light' ? 'text-[#212121]' : 'text-[#e1e1e1]'
+                    "
+                  >
+                    {{ thingOf(current).replace(/^mdi:/, "") }}
+                  </span>
+                  <span
+                    v-if="current.twin"
+                    class="w-full truncate text-[10px]/tight"
+                    :class="
+                      look === 'light' ? 'text-[#727272]' : 'text-[#9b9b9b]'
+                    "
+                  >
+                    {{ stateOf(current) }}
+                  </span>
+                </div>
+              </div>
+              <figcaption class="text-center text-xs text-muted">
+                {{
+                  look === "light"
+                    ? t("icons.previewTile")
+                    : t("icons.previewDark")
+                }}
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div
+              v-for="what in ['name', 'yaml'] as const"
+              :key="what"
+              class="flex items-center gap-2"
+            >
+              <code
+                class="min-w-0 flex-1 rounded-md bg-elevated px-2 py-1 font-mono text-sm [overflow-wrap:anywhere] text-highlighted select-all"
+              >
+                {{
+                  what === "name"
+                    ? fullName(current.name)
+                    : yamlOf(current.name)
+                }}
               </code>
               <UButton
                 size="xs"
                 color="neutral"
                 variant="outline"
-                :icon="copied ? 'i-mdi-check' : 'i-mdi-content-copy'"
+                class="shrink-0"
+                :icon="copied === what ? 'i-mdi-check' : 'i-mdi-content-copy'"
                 :aria-label="
-                  t('icons.copyName', { name: fullName(current.name) })
+                  t('icons.copyName', {
+                    name:
+                      what === 'name'
+                        ? fullName(current.name)
+                        : yamlOf(current.name),
+                  })
                 "
-                @click="copy"
+                @click="copy(what)"
               >
-                {{ copied ? t("icons.copied") : t("icons.copy") }}
+                {{ copied === what ? t("icons.copied") : t("icons.copy") }}
               </UButton>
-              <span class="sr-only" aria-live="polite">
-                {{ copied ? t("icons.copied") : "" }}
-              </span>
-              <UBadge
-                v-if="current.group !== 'mdi'"
-                color="primary"
-                variant="subtle"
-                size="sm"
-                >Spook</UBadge
-              >
-              <UBadge color="neutral" variant="soft" size="sm">
-                {{
-                  current.group === "mdi"
-                    ? "Material Design Icons"
-                    : t(`icons.groups.${current.group}`)
-                }}
-              </UBadge>
             </div>
+            <span class="sr-only" aria-live="polite">
+              {{ copied ? t("icons.copied") : "" }}
+            </span>
+          </div>
 
-            <div v-if="current.group !== 'mdi'">
-              <p class="mb-1.5 text-xs font-semibold text-muted">
-                {{ t("icons.keywords") }}
-              </p>
-              <ul class="flex flex-wrap gap-1.5">
-                <li v-for="keyword in keywordsOf(current)" :key="keyword">
-                  <UBadge color="neutral" variant="outline" size="sm">
-                    {{ keyword }}
-                  </UBadge>
-                </li>
-              </ul>
-            </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <UBadge
+              v-if="current.group !== 'mdi'"
+              color="primary"
+              variant="subtle"
+              size="sm"
+              >Spook</UBadge
+            >
+            <UBadge color="neutral" variant="soft" size="sm">
+              {{
+                current.group === "mdi"
+                  ? "Material Design Icons"
+                  : t(`icons.groups.${current.group}`)
+              }}
+            </UBadge>
+          </div>
 
-            <div v-if="twinsOf(current).length">
-              <p class="mb-1.5 text-xs font-semibold text-muted">
-                {{ t("icons.twins") }}
-              </p>
-              <ul class="flex flex-wrap gap-x-2 gap-y-2">
-                <li v-for="twin in twinsOf(current)" :key="twin.name">
-                  <button
-                    type="button"
-                    class="flex w-20 flex-col items-center gap-1 rounded-md p-1 text-center hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
-                    :aria-current="
-                      twin.name === current.name ? 'true' : undefined
-                    "
-                    @click="selected = twin.name"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      :class="[
-                        'size-8 fill-current',
-                        twin.name === current.name
-                          ? 'text-primary'
-                          : 'text-highlighted',
-                      ]"
-                      aria-hidden="true"
-                    >
-                      <path :d="twin.path" />
-                    </svg>
-                    <span
-                      class="text-[11px]/tight [overflow-wrap:anywhere] text-muted"
-                    >
-                      {{ stateOf(twin) }}
-                    </span>
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div v-if="current.group !== 'mdi'">
-              <p class="mb-1.5 text-xs font-semibold text-muted">
-                {{ t("icons.nextTo") }}
-              </p>
-              <ul class="flex flex-wrap gap-x-4 gap-y-2">
-                <li
-                  v-for="neighbour in row"
-                  :key="neighbour.name"
-                  class="flex w-20 flex-col items-center gap-1 text-center"
+          <div v-if="twinsOf(current).length">
+            <p class="mb-1.5 text-xs font-semibold text-muted">
+              {{ t("icons.twins") }}
+            </p>
+            <ul class="flex flex-wrap gap-x-2 gap-y-2">
+              <li v-for="twin in twinsOf(current)" :key="twin.name">
+                <button
+                  type="button"
+                  class="flex w-20 flex-col items-center gap-1 rounded-md p-1 text-center hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+                  :aria-current="
+                    twin.name === current.name ? 'true' : undefined
+                  "
+                  @click="selected = twin.name"
                 >
                   <svg
                     viewBox="0 0 24 24"
                     :class="[
                       'size-8 fill-current',
-                      neighbour.own ? 'text-primary' : 'text-highlighted',
+                      twin.name === current.name
+                        ? 'text-primary'
+                        : 'text-highlighted',
                     ]"
                     aria-hidden="true"
                   >
-                    <path :d="neighbour.path" />
+                    <path :d="twin.path" />
                   </svg>
                   <span
                     class="text-[11px]/tight [overflow-wrap:anywhere] text-muted"
                   >
-                    {{ neighbour.name }}
+                    {{ stateOf(twin) }}
                   </span>
-                </li>
-              </ul>
-            </div>
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div v-if="current.group !== 'mdi'">
+            <p class="mb-1.5 text-xs font-semibold text-muted">
+              {{ t("icons.nextTo") }}
+            </p>
+            <ul class="flex flex-wrap gap-x-4 gap-y-2">
+              <li
+                v-for="neighbour in row"
+                :key="neighbour.name"
+                class="flex w-20 flex-col items-center gap-1 text-center"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  :class="[
+                    'size-8 fill-current',
+                    neighbour.own ? 'text-primary' : 'text-highlighted',
+                  ]"
+                  aria-hidden="true"
+                >
+                  <path :d="neighbour.path" />
+                </svg>
+                <span
+                  class="text-[11px]/tight [overflow-wrap:anywhere] text-muted"
+                >
+                  {{ neighbour.name }}
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div v-if="current.group !== 'mdi'">
+            <p class="mb-1.5 text-xs font-semibold text-muted">
+              {{ t("icons.keywords") }}
+            </p>
+            <ul class="flex flex-wrap gap-1.5">
+              <li v-for="keyword in keywordsOf(current)" :key="keyword">
+                <UBadge color="neutral" variant="outline" size="sm">
+                  {{ keyword }}
+                </UBadge>
+              </li>
+            </ul>
           </div>
         </div>
       </template>
-    </UModal>
+    </USlideover>
   </div>
 </template>

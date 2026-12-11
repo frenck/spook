@@ -240,12 +240,23 @@
     }
   },
   "icons": {
+    "headline": "Home Assistantになかった{count}個のアイコン。",
+    "intro": "止まっているヒートポンプ。半分まで下りたシャッター。名前を入力すれば完了。",
+    "try": "試す：",
+    "examples": {
+      "heatPump": "heat pump",
+      "shutter": "shutter",
+      "robotVacuum": "robot vacuum",
+      "garageDoor": "garage door",
+      "binDay": "bin day"
+    },
     "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Search Spook and Material Design Icons",
+    "placeholder": "何をお探しですか？今のところ英語で：heat pump、shutter、bin",
     "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
     "showMore": "Show more icons",
     "groupsLabel": "Show a group",
+    "more": "その他({count})",
     "all": "All",
     "groups": {
       "lights": "Lights",
@@ -280,11 +291,16 @@
     "none": "「{query}」のアイコンはまだありません。",
     "ask": "リクエストする",
     "popular": "人気",
+    "dark": "ダーク",
+    "tile": "タイル",
     "twins": "バリエーション",
     "hint": "Select an icon to see it large, with its name to copy.",
     "copy": "Copy",
     "copied": "Copied",
     "copyName": "Copy {name}",
+    "previewLarge": "そのまま",
+    "previewTile": "タイル上",
+    "previewDark": "ダークモード",
     "keywords": "Found by",
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"

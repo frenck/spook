@@ -240,12 +240,23 @@
     }
   },
   "icons": {
+    "headline": "{count} icônes que Home Assistant n'a jamais eues.",
+    "intro": "Une pompe à chaleur éteinte. Un volet à moitié baissé. Tapez le nom, c'est fait.",
+    "try": "Essayez :",
+    "examples": {
+      "heatPump": "heat pump",
+      "shutter": "shutter",
+      "robotVacuum": "robot vacuum",
+      "garageDoor": "garage door",
+      "binDay": "bin day"
+    },
     "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Search Spook and Material Design Icons",
+    "placeholder": "Que cherchez-vous ? Pour l'instant en anglais : heat pump, shutter, bin",
     "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
     "showMore": "Show more icons",
     "groupsLabel": "Show a group",
+    "more": "Plus ({count})",
     "all": "All",
     "groups": {
       "lights": "Lights",
@@ -280,11 +291,16 @@
     "none": "Pas encore d'icône pour « {query} ».",
     "ask": "Demandez-la",
     "popular": "Populaires",
+    "dark": "Sombre",
+    "tile": "Tuile",
     "twins": "Ses jumelles",
     "hint": "Select an icon to see it large, with its name to copy.",
     "copy": "Copy",
     "copied": "Copied",
     "copyName": "Copy {name}",
+    "previewLarge": "Tel quel",
+    "previewTile": "Sur une tuile",
+    "previewDark": "En mode sombre",
     "keywords": "Found by",
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"
