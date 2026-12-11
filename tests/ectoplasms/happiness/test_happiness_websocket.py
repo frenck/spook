@@ -63,6 +63,8 @@ CHECK_KEYS = {
     "credit",
     "findings_ignored",
     "gain",
+    "waiting",
+    "counts_at",
 }
 LENS_KEYS = {"score", "counts", "failing", "noticed", "parts"}
 
@@ -304,6 +306,8 @@ async def test_the_whole_shape(
             "credit": 0.7,
             "findings_ignored": 0,
             "gain": 0,
+            "waiting": 0,
+            "counts_at": None,
         },
         "low_disk_space": {
             "lens": "system",
@@ -316,6 +320,8 @@ async def test_the_whole_shape(
             "credit": 0,
             "findings_ignored": 0,
             "gain": 24,
+            "waiting": 0,
+            "counts_at": None,
         },
         "integration_missing": {
             "lens": "reliable",
@@ -328,6 +334,8 @@ async def test_the_whole_shape(
             "credit": None,
             "findings_ignored": 2,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "backup_leaves_machine": {
             "lens": "recoverable",
@@ -340,6 +348,8 @@ async def test_the_whole_shape(
             "credit": None,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "docker_exposed": {
             "lens": "secure",
@@ -352,6 +362,8 @@ async def test_the_whole_shape(
             "credit": None,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "unused_blueprints": {
             "lens": "configuration",
@@ -364,6 +376,8 @@ async def test_the_whole_shape(
             "credit": 0,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
         "automation_unknown_entity_references": {
             "lens": "configuration",
@@ -376,6 +390,8 @@ async def test_the_whole_shape(
             "credit": 1,
             "findings_ignored": 0,
             "gain": None,
+            "waiting": 0,
+            "counts_at": None,
         },
     }
     for key, check in expected.items():

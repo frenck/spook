@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from fractions import Fraction
 import math
-from typing import Final
+from typing import TYPE_CHECKING, Final
+
+if TYPE_CHECKING:
+    from datetime import datetime
 
 
 class CheckState(StrEnum):
@@ -39,6 +42,12 @@ class Reading:
     # Only Home Assistant's age has one: the cap it holds the number at
     # depends on how far behind it is, not on the credit left.
     months_behind: int | None = None
+
+    # When each finding that is still in its lasts starts to count, earliest
+    # first. Shown right away, so a battery at 3 percent is not a secret for
+    # a day. It never moves the number: the state and credit already leave
+    # these findings out. So two readings that count the same are the same.
+    waiting: tuple[datetime, ...] = field(default=(), compare=False)
 
     def __post_init__(self) -> None:
         """Refuse a reading the model cannot make sense of."""

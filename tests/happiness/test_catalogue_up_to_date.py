@@ -30,6 +30,7 @@ from homeassistant.helpers import (
     issue_registry as ir,
     system_state,
 )
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.happiness.catalogue import (
     CAP_NOT_OKAY,
@@ -651,6 +652,33 @@ async def test_a_restart_waiting_counts_after_the_hours_somebody_set(
     assert _read(hass, lasts)[RESTART_WAITING] == FAILED
 
 
+async def test_a_restart_waiting_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the restart flag says when it counts, until it does."""
+    lasts = Lasts(hass)
+    system_state.async_set_home_assistant_restart_required(hass, "update")
+    counts_at = dt_util.utcnow() + timedelta(days=1)
+
+    assert _read(hass, lasts)[RESTART_WAITING].waiting == (counts_at,)
+
+    freezer.tick(timedelta(days=1))
+    reading = _read(hass, lasts)[RESTART_WAITING]
+    assert reading == FAILED
+    assert not reading.waiting
+
+
+async def test_a_restart_put_off_does_not_say_when_it_counts(
+    hass: HomeAssistant,
+) -> None:
+    """Test a restart somebody put off is not shown as waiting to count."""
+    lasts = Lasts(hass)
+    system_state.async_set_home_assistant_restart_required(hass, "update")
+    system_state.async_dismiss(hass)
+
+    assert not _read(hass, lasts)[RESTART_WAITING].waiting
+
+
 async def test_a_restart_put_off_is_ignored(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -761,6 +789,18 @@ async def test_a_download_waiting_counts_after_a_day(
     assert _read(hass, lasts)[RESTART_WAITING] == FAILED
     await _write_down(hass)
     assert RESTART_WAITING not in hass_storage.get(STORAGE_KEY, {}).get("data", {})
+
+
+async def test_a_download_waiting_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a marketplace issue says it counts a day after it was raised."""
+    lasts = Lasts(hass)
+    _raise_marketplace_restart(hass)
+    counts_at = dt_util.utcnow() + timedelta(days=1)
+
+    freezer.tick(timedelta(hours=1))
+    assert _read(hass, lasts)[RESTART_WAITING].waiting == (counts_at,)
 
 
 async def test_a_download_waiting_counts_after_the_hours_somebody_set(

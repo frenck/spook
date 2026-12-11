@@ -4,7 +4,9 @@
  * The model does all the arithmetic in Python and sends what it worked out.
  * Nothing here adds up a score: this only orders, groups and names.
  */
+import type { HomeAssistant } from "@spook/shared/hass";
 import type { RepairsIssue } from "@spook/shared/repairs";
+import { dayNumber, timeOptionsOf } from "@spook/shared/time";
 import type {
   HappinessCheck,
   HappinessCounts,
@@ -217,6 +219,57 @@ export const noticedChecks = (happiness: SpookHappiness): KeyedCheck[] =>
   happiness.noticed
     .filter((key) => happiness.checks[key])
     .map((key) => ({ key, check: happiness.checks[key]! }));
+
+/**
+ * Scored checks with findings that do not count yet, the first to count
+ * first. They are not secrets until their hours are up: a battery at 3
+ * percent is shown the moment it is low.
+ */
+export const waitingChecks = (happiness: SpookHappiness): KeyedCheck[] =>
+  Object.entries(happiness.checks)
+    .filter(([, check]) => !check.noticed && (check.waiting ?? 0) > 0)
+    .sort(([, one], [, other]) =>
+      (one.counts_at ?? "").localeCompare(other.counts_at ?? ""),
+    )
+    .map(([key, check]) => ({ key, check }));
+
+/**
+ * When a finding starts to count, the way the person looking reads a time:
+ * the time alone today, "tomorrow" and the time the day after, the weekday
+ * further on. Their language, time zone and clock.
+ */
+export const countsWhen = (
+  countsAt: string,
+  hass: Pick<HomeAssistant, "locale" | "config" | "language">,
+  now: Date = new Date(),
+): string => {
+  const moment = new Date(countsAt);
+  const language = hass.locale.language || hass.language || "en";
+  const options = timeOptionsOf(hass as HomeAssistant);
+  const timeZone = options.timeZone ?? "UTC";
+  const time = new Intl.DateTimeFormat(language, {
+    ...options,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(moment);
+
+  const daysAhead = dayNumber(moment, timeZone) - dayNumber(now, timeZone);
+  if (daysAhead <= 0) {
+    return time;
+  }
+  if (daysAhead === 1) {
+    const tomorrow = new Intl.RelativeTimeFormat(language, {
+      numeric: "auto",
+    }).format(1, "day");
+    return `${tomorrow}, ${time}`;
+  }
+  return new Intl.DateTimeFormat(language, {
+    ...options,
+    weekday: "long",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(moment);
+};
 
 /** A page of Home Assistant itself where a check gets solved. */
 export type HomeAssistantPage =

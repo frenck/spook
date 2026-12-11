@@ -7,7 +7,7 @@ its own.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 from typing import TYPE_CHECKING, Final
 
@@ -200,6 +200,7 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
 
     healthy = 0
     total = 0
+    waiting = []
     for device_id, device in devices.items():
         if (low := async_battery_is_low(hass, device, low_at)) is None:
             continue
@@ -210,5 +211,10 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
             healthy += 1
         elif not lasts.async_has_lasted(LOW_BATTERIES, device_id, counts_after):
             healthy += 1
+            if counts_at := lasts.async_counts_at(
+                LOW_BATTERIES, device_id, counts_after
+            ):
+                waiting.append(counts_at)
 
-    return {LOW_BATTERIES: share_reading(healthy, total)}
+    reading = share_reading(healthy, total)
+    return {LOW_BATTERIES: replace(reading, waiting=tuple(sorted(waiting)))}

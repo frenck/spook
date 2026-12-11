@@ -46,6 +46,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.happiness.catalogue import (
     CHECKS_BY_KEY,
@@ -249,6 +250,22 @@ async def test_low_counts_after_a_day(
 
     freezer.tick(timedelta(minutes=1))
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(3, 5))
+
+
+async def test_low_shows_when_it_counts_before_it_does(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
+) -> None:
+    """Test a low battery says when it counts, from the moment it is low."""
+    _batteries_at(hass, entry, "20", "5", "21", "80", "100")
+    lasts = Lasts(hass)
+    counts_at = dt_util.utcnow() + A_DAY
+
+    assert _read(hass, lasts).waiting == (counts_at, counts_at)
+
+    freezer.tick(A_DAY)
+    reading = _read(hass, lasts)
+    assert reading == Reading(CheckState.FAILED, credit=Fraction(3, 5))
+    assert not reading.waiting
 
 
 async def test_low_is_the_level_somebody_set(

@@ -23,6 +23,7 @@ from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.happiness.catalogue import (
     CHECKS_BY_KEY,
@@ -260,6 +261,22 @@ async def test_offline_counts_after_a_day(
 
     freezer.tick(timedelta(minutes=1))
     assert _read(hass, lasts) == Reading(CheckState.FAILED, credit=Fraction(4, 6))
+
+
+async def test_offline_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device that is offline says when it counts, until it does."""
+    zigbee = _Zigbee(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    zigbee.add("00:0d:6f:00:00:00:00:02")
+    lasts = Lasts(hass)
+    counts_at = dt_util.utcnow() + A_DAY
+
+    assert _read(hass, lasts).waiting == (counts_at,)
+
+    freezer.tick(A_DAY)
+    assert not _read(hass, lasts).waiting
 
 
 async def test_offline_counts_after_the_hours_somebody_set(

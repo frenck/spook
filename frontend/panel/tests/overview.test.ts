@@ -814,6 +814,29 @@ describe("what would cheer Spook up most", () => {
     expect(shown(wrapper)).not.toContain("unused_blueprints");
   });
 
+  it("shows what does not count yet first, and that it does not", async () => {
+    const wrapper = await mounted(
+      happiness({
+        integration_missing: check(),
+        low_batteries: check({
+          weight: 1,
+          waiting: 2,
+          counts_at: "2026-12-12T07:00:00Z",
+        }),
+      }),
+    );
+
+    const noticed = wrapper.find("[data-noticed]");
+    const [row] = noticed.findAll("[data-check]");
+    expect(row?.attributes("data-check")).toBe("low_batteries");
+    expect(row?.find("[data-waiting]").text()).toContain(
+      "happiness.waiting.badge",
+    );
+    expect(row?.text()).toContain("happiness.waiting.found");
+    expect(row?.text()).toContain("happiness.waiting.counts_from");
+    expect(noticed.find("[data-gain]").exists()).toBe(false);
+  });
+
   it("has no noticed card when there is nothing to notice", async () => {
     const wrapper = await mounted(happiness({ integration_missing: check() }));
 

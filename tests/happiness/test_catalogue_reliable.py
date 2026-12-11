@@ -33,6 +33,7 @@ from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.base.core_compat import async_is_issue_hidden
@@ -348,6 +349,33 @@ async def test_retrying_counts_after_a_day_of_attempts(
     assert flaky.read_while_setting_up
     assert all(reading[RETRYING] == PASSED for reading in flaky.read_while_setting_up)
     assert _read(hass, lasts)[RETRYING] == FAILED
+
+
+async def test_retrying_shows_with_the_card_and_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, flaky: _Flaky
+) -> None:
+    """Test an entry that keeps retrying shows when the card shows it.
+
+    After the quarter of an hour of the failed integrations card, not before:
+    one that loads after a slow start is no finding. From then on it says it
+    counts a day after it was first seen.
+    """
+    lasts = flaky.lasts = Lasts(hass)
+    _follow_entries(hass, lasts)
+    entry = await _flaky_entry(hass)
+    counts_at = dt_util.utcnow() + timedelta(days=1)
+
+    await pass_time(hass, freezer, timedelta(minutes=14))
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert not _read(hass, lasts)[RETRYING].waiting
+
+    await pass_time(hass, freezer, timedelta(minutes=1))
+    assert _read(hass, lasts)[RETRYING].waiting == (counts_at,)
+
+    await _pass_hours(hass, freezer, 24)
+    readings = _read(hass, lasts)
+    assert readings[RETRYING] == FAILED
+    assert not readings[RETRYING].waiting
 
 
 async def test_retrying_counts_after_the_hours_somebody_set(

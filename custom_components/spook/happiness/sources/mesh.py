@@ -7,6 +7,7 @@ under Spook, the check could not look: it never passes or fails on a guess.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.config_entries import ConfigEntryState
@@ -176,11 +177,17 @@ def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Read
     lasts.async_forget_all_but(MESH_DEVICES_OFFLINE, judged.keys() | kept)
 
     healthy = 0
+    waiting = []
     for device_id, offline in judged.items():
         if not offline:
             lasts.async_forget(MESH_DEVICES_OFFLINE, device_id)
             healthy += 1
         elif not lasts.async_has_lasted(MESH_DEVICES_OFFLINE, device_id, counts_after):
             healthy += 1
+            if counts_at := lasts.async_counts_at(
+                MESH_DEVICES_OFFLINE, device_id, counts_after
+            ):
+                waiting.append(counts_at)
 
-    return {MESH_DEVICES_OFFLINE: share_reading(healthy, len(judged))}
+    reading = share_reading(healthy, len(judged))
+    return {MESH_DEVICES_OFFLINE: replace(reading, waiting=tuple(sorted(waiting)))}

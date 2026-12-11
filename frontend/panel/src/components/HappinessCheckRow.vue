@@ -16,7 +16,12 @@ import type {
 } from "@spook/shared/websocket/happiness-subscribe";
 import { computed } from "vue";
 import { useStrings } from "../composables/strings";
-import { checkStrings, issuesOfRule, keptPercent } from "../happiness";
+import {
+  checkStrings,
+  countsWhen,
+  issuesOfRule,
+  keptPercent,
+} from "../happiness";
 import { useHass } from "../hass";
 import HappinessWay from "./HappinessWay.vue";
 
@@ -34,6 +39,11 @@ const props = defineProps<{
   showWay?: boolean;
   /** Spook's open issues, to say what one of his own rules found. */
   issues?: readonly RepairsIssue[];
+  /**
+   * What it found that does not count yet: how many, and from when they
+   * do, in place of its description and state.
+   */
+  waiting?: boolean;
 }>();
 
 const hass = useHass();
@@ -73,6 +83,9 @@ const failingString = (key: string) =>
 // A check a newer Spook added, without strings in this panel yet, goes by
 // its key rather than by nothing.
 const name = computed(() => {
+  if (props.waiting) {
+    return t(`${strings.value}.name`) || props.checkKey;
+  }
   const [worst] = found.value;
   if (worst) {
     return issueTitle(hass.value, worst);
@@ -80,6 +93,16 @@ const name = computed(() => {
   return failingString("name") || t(`${strings.value}.name`) || props.checkKey;
 });
 const description = computed(() => {
+  if (props.waiting) {
+    const howMany = t("happiness.waiting.found", {
+      count: props.check.waiting ?? 0,
+    });
+    if (!props.check.counts_at) {
+      return howMany;
+    }
+    const when = countsWhen(props.check.counts_at, hass.value);
+    return `${howMany}. ${t("happiness.waiting.counts_from", { when })}`;
+  }
   if (found.value.length) {
     return found.value.length > 1
       ? t("happiness.cheer.more", { count: found.value.length - 1 })
@@ -89,6 +112,9 @@ const description = computed(() => {
 });
 
 const look = computed(() => {
+  if (props.waiting) {
+    return { icon: "i-mdi-timer-sand", color: "text-dimmed" };
+  }
   // A noticed check found something worth a look, never something broken.
   if (props.check.noticed) {
     return { icon: "i-mdi-eye-outline", color: "text-dimmed" };
@@ -148,6 +174,14 @@ const stateText = computed(() => {
       data-gain
     >
       {{ t("happiness.cheer.gain", { gain }) }}
+    </span>
+    <span
+      v-else-if="waiting"
+      class="shrink-0 rounded-md bg-elevated px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted"
+      :title="t('happiness.waiting.title')"
+      data-waiting
+    >
+      {{ t("happiness.waiting.badge") }}
     </span>
     <span
       v-else-if="!finding"

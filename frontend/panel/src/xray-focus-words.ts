@@ -4,7 +4,7 @@
  * is not reachable, in the time of the person looking.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
-import { timeOptionsOf } from "@spook/shared/time";
+import { dayNumber, timeOptionsOf } from "@spook/shared/time";
 import type { XrayUnavailableSince } from "@spook/shared/websocket/xray-focus";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { Translate } from "./composables/strings";
@@ -39,21 +39,6 @@ export const focusNames = (
 // ---------------------------------------------------------------------------
 // Since when.
 // ---------------------------------------------------------------------------
-
-const DAY = 24 * 60 * 60 * 1000;
-
-/** The calendar day of a moment in a time zone, as a count of days. */
-const dayNumber = (moment: Date, timeZone: string): number => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(moment);
-  const part = (type: string) =>
-    Number(parts.find((each) => each.type === type)?.value);
-  return Date.UTC(part("year"), part("month") - 1, part("day")) / DAY;
-};
 
 /**
  * A moment the way the rest of the panel would say it to this person:
