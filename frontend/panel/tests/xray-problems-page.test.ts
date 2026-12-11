@@ -833,6 +833,32 @@ describe("a page opened from a repair", () => {
     expect(document.activeElement).toBe(chip("all").element);
   });
 
+  it.each(["all", "unreachable"])(
+    "moves the focus to the Problems lens once the last problem of all goes, from the %s chip",
+    async (focusedChip) => {
+      const fake = home(WANTS_A_LOOK);
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray?lens=problems&view=picture&filter=${focusedChip}`,
+      );
+      await flushPromises();
+      (
+        wrapper.find(`[data-xray-look-filter-chip=${focusedChip}]`)
+          .element as HTMLElement
+      ).focus();
+
+      // Everything is fine again: the chips go, the lens bar stays.
+      fake.state.xrayProblems = NOTHING;
+      fake.tickXray({ changed: ["problems"], areas: [] });
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-look-filter]").exists()).toBe(false);
+      const lens = wrapper.find('[data-xray-lens="problems"]');
+      expect(lens.attributes("aria-current")).toBe("page");
+      expect(document.activeElement).toBe(lens.element);
+    },
+  );
+
   it("says what is gone by its kind, and only shows: no fix, no ignore", async () => {
     const { hass } = home(WITH_GONE);
     const { wrapper } = await mountPanel(
