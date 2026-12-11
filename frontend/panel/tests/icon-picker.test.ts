@@ -394,6 +394,43 @@ describe("the icon", () => {
     }
   });
 
+  it("leaves the try again to the last ask, not one it replaced", async () => {
+    vi.useFakeTimers();
+    // The first load is still out when the icon is cleared and picked
+    // again. Its failure, coming late, must not use up the new ask's try.
+    const pending: ((reason: Error) => void)[] = [];
+    let online = false;
+    const getIcon = vi.fn(() =>
+      pending.length < 2
+        ? new Promise((_resolve, reject) => pending.push(reject))
+        : online
+          ? Promise.resolve({ path: "F4" })
+          : Promise.reject(new TypeError("Failed to fetch")),
+    );
+    (window as { customIcons?: Record<string, unknown> }).customIcons!.flaky = {
+      getIcon,
+    };
+    try {
+      const wrapper = await draw("flaky:fan");
+      await wrapper.setProps({ icon: undefined });
+      await flushPromises();
+      await wrapper.setProps({ icon: "flaky:fan" });
+      await flushPromises();
+
+      pending[0]!(new TypeError("Failed to fetch"));
+      await vi.advanceTimersByTimeAsync(5_000);
+      pending[1]!(new TypeError("Failed to fetch"));
+      await flushPromises();
+      online = true;
+      await vi.advanceTimersByTimeAsync(5_000);
+      await flushPromises();
+
+      expect(wrapper.find("path").attributes("d")).toBe("F4");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not ask again for an icon its set does not have", async () => {
     vi.useFakeTimers();
     const getIcon = vi.fn().mockResolvedValue(undefined);

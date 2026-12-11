@@ -48,11 +48,14 @@ const TRY_AGAIN_AFTER = 5_000;
 const again = shallowRef(0);
 let triedAgain: string | undefined;
 let waiting: ReturnType<typeof setTimeout> | undefined;
+// Each ask counts up: only the answer to the last one is drawn.
+let asked = 0;
 onBeforeUnmount(() => clearTimeout(waiting));
 
 watch(
   () => [props.icon, props.drawn, again.value] as const,
   async ([icon, drawn], previous) => {
+    const ask = ++asked;
     clearTimeout(waiting);
     // Another icon asked for gets its own try again, and so does this one
     // asked for anew: a try that was waiting is gone with the change.
@@ -76,8 +79,9 @@ watch(
     // Trying again keeps the placeholder up meanwhile.
     loading.value = before === undefined && triedAgain !== icon;
     const found = await drawIcon(icon);
-    // Another icon was asked for meanwhile, like while typing.
-    if (props.icon !== icon || props.drawn) {
+    // Asked for again meanwhile, like while typing, or cleared and picked
+    // again: that ask draws it, and has its own try again.
+    if (ask !== asked) {
       return;
     }
     // One that did not answer this time keeps what it answered before.
