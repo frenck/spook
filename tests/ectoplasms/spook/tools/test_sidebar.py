@@ -113,12 +113,14 @@ async def test_xray_s_old_address_is_no_item(
     """Test X-ray's address without its item is not listed, nor changed.
 
     With **Show X-ray in the sidebar** off, its address only sends an old
-    link on to Spook's panel. It is no sidebar item: a switch for it would
-    put a door in the sidebar that shows nothing.
+    link on to Spook's panel. It is no sidebar item: shown, it would put
+    X-ray in the sidebar while Spook's own switch for it says off.
     """
     frontend.async_register_built_in_panel(
         hass,
         "custom",
+        "X-ray",
+        "spook:xray",
         frontend_url_path="xray",
         config={"page": "xray", "forward": "/spook"},
         require_admin=True,

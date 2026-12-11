@@ -78,8 +78,8 @@ const forwardsOnly = (panel: HassPanel): boolean =>
  * underscore: a name would put them in the sidebar, as a link to nothing.
  * And not Spook's own shortcuts: those have their own form, and a change
  * here would hide what that form says. And not X-ray's address while it has
- * no item: it only sends an old link on to Spook's panel, and a switch for
- * it would put a door in the sidebar that shows nothing.
+ * no item: it only sends an old link on to Spook's panel. Shown here, it
+ * would put X-ray in the sidebar while Spook's own switch for it says off.
  *
  * The backend picks the same for Spook's tools for assistants
  * (`custom_components/spook/frontend/sidebar_items.py`). Keep the two in step.

@@ -476,14 +476,15 @@ def _xray_item(hass: HomeAssistant) -> Any:
 def _assert_forwards(hass: HomeAssistant) -> None:
     """Assert /xray is there only to send an old link on to Spook's panel.
 
-    Out of the sidebar, without a name or an icon, so nothing lists it as an
-    item. The same build as Spook's panel, for administrators.
+    Out of the sidebar, with the item's own name and icon, for the places
+    of Home Assistant that list every page, like its quick bar. The same
+    build as Spook's panel, for administrators.
     """
     door = _xray_door(hass)
     assert door is not None
     assert door.show_in_sidebar is False
-    assert door.sidebar_title is None
-    assert door.sidebar_icon is None
+    assert door.sidebar_title == panel.XRAY_TITLE
+    assert door.sidebar_icon == panel.XRAY_ICON
     assert door.require_admin is True
     assert door.config_panel_domain is None
     assert door.config["forward"] == "/spook"
@@ -692,10 +693,11 @@ async def test_the_forward_is_nothing_the_sidebar_lists(
     static_path: Path,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test the frontend gets /xray without a name, out of the sidebar.
+    """Test the frontend gets /xray named like the item, out of the sidebar.
 
-    Home Assistant's sidebar leaves out a panel without a title, and one not
-    shown in it: this is both. Only administrators get it, like the item.
+    Home Assistant's sidebar leaves out a panel not shown in it. Its quick
+    bar lists every page, so there it is X-ray, not `xray`. Only
+    administrators get it, like the item.
     """
     _build(static_path)
     await _set_up(hass, set_up_spook)
@@ -703,14 +705,34 @@ async def test_the_forward_is_nothing_the_sidebar_lists(
     admin = await hass_ws_client(hass)
     await admin.send_json_auto_id({"type": "get_panels"})
     forward = (await admin.receive_json())["result"][panel.XRAY_URL_PATH]
-    assert forward["title"] is None
-    assert forward["icon"] is None
+    assert forward["title"] == "X-ray"
+    assert forward["icon"] == "spook:xray"
     assert forward["show_in_sidebar"] is False
     assert forward["config"]["forward"] == "/spook"
 
     user = await hass_ws_client(hass, hass_read_only_access_token)
     await user.send_json_auto_id({"type": "get_panels"})
     assert panel.XRAY_URL_PATH not in (await user.receive_json())["result"]
+
+
+async def test_the_forward_is_named_the_way_the_item_is(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test /xray has the same name and icon with its item on and off."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    await _set_xray_in_sidebar(hass, shown=True)
+    item = _xray_item(hass)
+    assert item is not None
+    named = (item.sidebar_title, item.sidebar_icon)
+
+    await _set_xray_in_sidebar(hass, shown=False)
+
+    _assert_forwards(hass)
+    door = _xray_door(hass)
+    assert (door.sidebar_title, door.sidebar_icon) == named
 
 
 async def test_only_administrators_get_xray_in_the_sidebar(

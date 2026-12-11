@@ -67,8 +67,8 @@ const PANELS: Record<string, HassPanel> = {
   // X-ray's address with its item off: it only sends an old link on.
   xray: panel("xray", {
     component_name: "custom",
-    title: null,
-    icon: null,
+    title: "X-ray",
+    icon: "spook:xray",
     require_admin: true,
     show_in_sidebar: false,
     config: { page: "xray", forward: "/spook" },
