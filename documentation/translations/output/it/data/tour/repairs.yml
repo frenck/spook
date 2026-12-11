@@ -17,7 +17,7 @@ hero:
   title: Trova quello che si è rotto in silenzio.
   description: Rinomini una lampada, sostituisci un sensore, rimuovi un'integrazione, e da qualche parte un'automazione smette di funzionare senza dire niente. Spook se ne accorge, e te lo dice nella tua pagina delle riparazioni. {repairs} tipi di problemi, e continua a cercare.
   screenshot: repairs-list
-  alt: La pagina delle riparazioni di Home Assistant con sette riparazioni di Spook, come un'area vuota, un'etichetta inutilizzata e un'automazione che usa entità che non esistono più.
+  alt: La pagina delle riparazioni di Home Assistant con un elenco di riparazioni di Spook, come una risorsa della plancia elencata più di una volta, dispositivi e aree sconosciuti usati in automazioni e script, e un piano vuoto.
 
 sections:
   - headline: Esattamente cosa, e dove

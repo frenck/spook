@@ -17,7 +17,7 @@ hero:
   title: Ele encontra o que quebrou em silêncio.
   description: Renomeie uma luminária, troque um sensor, remova uma integração, e em algum lugar uma automação para de funcionar sem dizer nada. O Spook percebe, e avisa na sua página de reparos. {repairs} tipos de problemas, e ele continua procurando.
   screenshot: repairs-list
-  alt: A página de reparos do Home Assistant com sete reparos do Spook, como uma área vazia, uma etiqueta sem uso e uma automação que usa entidades que não existem mais.
+  alt: A página de reparos do Home Assistant com uma lista de reparos do Spook, como um recurso de dashboard presente mais de uma vez, dispositivos e áreas desconhecidos usados em automações e scripts, e um andar vazio.
 
 sections:
   - headline: Exatamente o quê, e onde

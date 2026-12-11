@@ -17,7 +17,7 @@ hero:
   title: Encuentra lo que se rompió sin hacer ruido.
   description: Cambias el nombre de una lámpara, sustituyes un sensor, eliminas una integración, y en algún sitio una automatización deja de funcionar sin decir nada. Spook se da cuenta y te lo dice en tu página de reparaciones. {repairs} tipos de problemas, y sigue buscando.
   screenshot: repairs-list
-  alt: La página de reparaciones de Home Assistant con siete reparaciones de Spook, como un área vacía, una etiqueta sin usar y una automatización que usa entidades que ya no existen.
+  alt: La página de reparaciones de Home Assistant con una lista de reparaciones de Spook, como un recurso de panel de control que aparece más de una vez, dispositivos y áreas desconocidos usados en automatizaciones y scripts, y una planta vacía.
 
 sections:
   - headline: Exactamente qué, y dónde

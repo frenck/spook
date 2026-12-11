@@ -309,7 +309,7 @@
     "free": "無料、MITライセンス",
     "requires": "Home Assistant 2026.11以降",
     "noYaml": "YAMLは不要",
-    "heroAlt": "Spookからの7件の修復が表示されたHome Assistantの修復ページ。空のエリア、使われていないラベル、もう存在しないエンティティを使うオートメーションなど。",
+    "heroAlt": "Spookからの修復が並んだHome Assistantの修復ページ。重複して登録されたダッシュボードリソース、オートメーションやスクリプトで使われている不明なデバイスやエリア、空のフロアなど。",
     "stats": {
       "installations": "有効なインストール数",
       "stars": "GitHubのスター",
