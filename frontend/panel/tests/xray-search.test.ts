@@ -35,6 +35,7 @@ const device = (
   integration_name: null,
   battery_low: false,
   area_inherited: false,
+  icon: null,
   twin_of: null,
   ...overrides,
 });
