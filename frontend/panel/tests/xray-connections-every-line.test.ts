@@ -1381,7 +1381,7 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
       said.set(
         line.key,
         device === undefined
-          ? "unreachable_unsure"
+          ? "folded"
           : device.says?.status === "unreachable"
             ? "unreachable"
             : "tried",
@@ -1390,7 +1390,7 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
     // All three on this floor: a Hue bulb its bridge says, a Z-Wave node
     // tried, and devices below folded into one line, that cannot say.
     expect(new Set(said.values())).toEqual(
-      new Set(["unreachable", "tried", "unreachable_unsure"]),
+      new Set(["unreachable", "tried", "folded"]),
     );
 
     const fake = bigHome();
@@ -1544,6 +1544,34 @@ describe("a line with no signal to speak of", () => {
           "xray.connections.line.strength.failed",
         );
       }
+    }
+  });
+
+  it("never says a hub's word of a floor as if it were one device", () => {
+    const echo = (key: string) => key;
+    const line = {
+      protocol: "zigbee" as const,
+      strength: "strong" as const,
+      probably: false,
+      throughHub: true,
+      unreachableBy: undefined,
+      statusLast: false,
+    };
+    for (const status of ["reached", "issue", "one_way"] as const) {
+      const folded = lineSentences(
+        { ...line, status },
+        { from: "upstairs", to: "Hue Bridge", folded: true },
+        echo,
+      ).facts;
+      const own = lineSentences(
+        { ...line, status },
+        { from: "Bulb", to: "Hue Bridge" },
+        echo,
+      ).facts;
+
+      expect(folded, status).toContain("xray.connections.line.folded");
+      expect(folded, status).not.toContain(`xray.connections.line.${status}`);
+      expect(own, status).toContain(`xray.connections.line.${status}`);
     }
   });
 

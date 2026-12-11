@@ -274,7 +274,7 @@ export const lineSentences = (
     | "unreachableBy"
     | "statusLast"
   >,
-  names: { from: string; to: string; hub?: string },
+  names: { from: string; to: string; hub?: string; folded?: boolean },
   t: Translate,
 ): { title: string; facts: string[] } => {
   // None is a reading at the floor, or a message that was tried and did
@@ -324,18 +324,20 @@ export const lineSentences = (
   // floor elsewhere, which says nothing.
   const hub = names.hub ?? names.to;
   const said = { hub, device: names.from };
-  if (line.status === "unreachable") {
-    // The bridge's own word, or a message that was tried: only the device
-    // says which. One not known here, like one folded into a floor
-    // elsewhere, cannot: then neither is said.
+  // Folded into a floor elsewhere, several devices make one line, each with
+  // what its hub says of it: never said of a floor as if it were one. A
+  // line not reached that cannot say whose is such a line too.
+  const folded =
+    names.folded === true ||
+    (line.status === "unreachable" && line.unreachableBy === undefined);
+  if (line.status !== undefined && folded) {
+    facts.push(t("xray.connections.line.folded", { hub }));
+  } else if (line.status === "unreachable") {
+    // The bridge's own word, or a message that was tried.
     facts.push(
       t(
         `xray.connections.line.${
-          line.unreachableBy === "bridge"
-            ? "unreachable"
-            : line.unreachableBy === "tried"
-              ? "tried"
-              : "unreachable_unsure"
+          line.unreachableBy === "bridge" ? "unreachable" : "tried"
         }`,
         said,
       ),
@@ -348,7 +350,10 @@ export const lineSentences = (
     facts.push(t("xray.focus.route.reach_last", { by: hub }));
   }
   return {
-    title: t("xray.connections.line.title", names),
+    title: t("xray.connections.line.title", {
+      from: names.from,
+      to: names.to,
+    }),
     facts,
   };
 };

@@ -591,6 +591,7 @@ const lines = useConnectionLines<FloorLine>({
         from: endName(line.from),
         to: endName(line.to),
         hub: foldedHub(line),
+        folded: line.from.kind !== "device",
       },
       t,
     ),

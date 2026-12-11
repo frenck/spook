@@ -9956,7 +9956,7 @@
           "issue": "{hub} says it has trouble reaching {device}. Switched off at the wall looks the same.",
           "one_way": "{hub} hears {device}, but {device} does not hear it back.",
           "unreachable": "{hub} says it does not reach {device}. Switched off at the wall looks the same as gone.",
-          "unreachable_unsure": "{device} is not reached through {hub}. Switched off at the wall looks the same as gone.",
+          "folded": "{hub} speaks for each of these devices on its own. Their own floor shows what it says.",
           "tried": "Not reached: a message to {device} did not arrive.",
           "here": "Line {index} of {count} here. Select again for the next.",
           "let_go": "Let go"
