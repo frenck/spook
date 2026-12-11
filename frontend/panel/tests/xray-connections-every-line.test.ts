@@ -1381,16 +1381,17 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
       said.set(
         line.key,
         device === undefined
-          ? "folded"
+          ? "folded_unsaid"
           : device.says?.status === "unreachable"
             ? "unreachable"
             : "tried",
       );
     }
     // All three on this floor: a Hue bulb its bridge says, a Z-Wave node
-    // tried, and devices below folded into one line, that cannot say.
+    // tried, and devices below folded into one line, that cannot say: its
+    // hub is not credited with it.
     expect(new Set(said.values())).toEqual(
-      new Set(["unreachable", "tried", "folded"]),
+      new Set(["unreachable", "tried", "folded_unsaid"]),
     );
 
     const fake = bigHome();
@@ -1638,6 +1639,21 @@ describe("a line with no signal to speak of", () => {
       expect(loose, status).toContain("xray.connections.line.folded_home");
       expect(loose, status).not.toContain("xray.connections.line.folded_floor");
     }
+
+    // Not reached, folded: a hub's word or a try, nobody here knows whose.
+    const unsaid = lineSentences(
+      {
+        ...line,
+        strength: "none",
+        status: "unreachable",
+        unreachableBy: undefined,
+      },
+      { from: "downstairs", to: "Z-Wave stick", folded: "floor" },
+      echo,
+    ).facts;
+    expect(unsaid).toContain("xray.connections.line.folded_unsaid");
+    expect(unsaid).not.toContain("xray.connections.line.folded");
+    expect(unsaid).toContain("xray.connections.line.folded_floor");
   });
 
   it("words a weak line to a hub for every network that says it", () => {

@@ -347,7 +347,15 @@ export const lineSentences = (
   const hub = names.hub ?? names.to;
   const said = { hub, device: names.from };
   if (line.status !== undefined && folded) {
-    facts.push(t("xray.connections.line.folded", { hub }));
+    // Only a hub says it reaches a device, has trouble, or hears it one
+    // way. Not reached is a hub's word or a message that was tried, and
+    // folded, the devices it is about are not known here to tell which:
+    // then the hub is not credited with it.
+    facts.push(
+      line.status === "unreachable" && line.unreachableBy !== "bridge"
+        ? t("xray.connections.line.folded_unsaid")
+        : t("xray.connections.line.folded", { hub }),
+    );
     // Where each device's own word shows, when that is known.
     if (names.folded !== undefined) {
       facts.push(t(`xray.connections.line.folded_${names.folded}`));

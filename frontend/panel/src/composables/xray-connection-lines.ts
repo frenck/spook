@@ -90,7 +90,16 @@ export const useConnectionLines = <Line extends LineLook>(
    */
   const pointedLines = ref<string[]>();
   const focusedLine = ref<string>();
-  const picked = ref<{ key: string; index: number; count: number }>();
+  /**
+   * The line picked, and where it is among the lines under the spot it was
+   * picked at: `under`, topmost first.
+   */
+  const picked = ref<{
+    key: string;
+    index: number;
+    count: number;
+    under?: readonly string[];
+  }>();
   /** Whether the legend is open on a phone; anywhere wider it always is. */
   const legendOpen = ref(false);
   const toggleLegend = () => {
@@ -344,7 +353,8 @@ export const useConnectionLines = <Line extends LineLook>(
         picked.value = undefined;
         return;
       }
-      picked.value = nextPick(under, pickedNow.value?.key);
+      const next = nextPick(under, pickedNow.value?.key);
+      picked.value = next && { ...next, under };
     }
     if (!picked.value) {
       return;
@@ -501,9 +511,17 @@ export const useConnectionLines = <Line extends LineLook>(
   window.addEventListener("resize", onResize);
   onScopeDispose(() => window.removeEventListener("resize", onResize));
 
-  /** Where a picked line is among the lines under the same spot, if more. */
-  const hereOf = (pick: { index: number; count: number }) =>
-    pick.count > 1
+  /**
+   * Where a picked line is among the lines under the same spot, if more.
+   * Only while they all are still there: a live change that took one makes
+   * the count, and the next select it promises, untrue.
+   */
+  const hereOf = (pick: {
+    index: number;
+    count: number;
+    under?: readonly string[];
+  }) =>
+    pick.count > 1 && (pick.under ?? []).every((key) => lineKeys.value.has(key))
       ? t("xray.connections.line.here", {
           index: pick.index + 1,
           count: pick.count,

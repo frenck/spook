@@ -581,6 +581,21 @@ export const placeConnections = (
       [icon.x, icon.y] as Point,
     ]),
   );
+  // What a line of its own may not run through: every icon but its ends'.
+  const iconBoxes = icons.map((icon) => ({
+    id: icon.device.id,
+    box: {
+      x: icon.x - ICON / 2,
+      y: icon.y - ICON / 2,
+      width: ICON,
+      height: ICON,
+    },
+  }));
+  const othersOf = (line: HomeLine): Words[] =>
+    iconBoxes
+      .filter(({ id }) => id !== line.from && id !== line.to)
+      .map(({ box }) => box);
+
   const lines: PlacedLine[] = [];
   const trunks = new Map<string, PlacedTrunk>();
   const route = options.under
@@ -627,7 +642,7 @@ export const placeConnections = (
     }
 
     const placed = route
-      ? route.line(from, to, toNode, laneKey(line))
+      ? route.line(from, to, toNode, laneKey(line), othersOf(line))
       : direct(from, to);
     lines.push({ line, ...placed });
   }
@@ -809,9 +824,19 @@ const routing = (
   };
 
   return {
-    /** A line of its own, from `from` to `to`. */
-    line: (from: Point, to: Point, toNode: boolean, key: string) => {
-      if (!through(from, to, words)) {
+    /**
+     * A line of its own, from `from` to `to`. Straight there unless that
+     * runs through words, or through the icon of another device: one in
+     * between hides the middle of the line, and looks like a hop on it.
+     */
+    line: (
+      from: Point,
+      to: Point,
+      toNode: boolean,
+      key: string,
+      others: readonly Words[] = [],
+    ) => {
+      if (!through(from, to, [...words, ...others])) {
         return direct(from, to);
       }
 

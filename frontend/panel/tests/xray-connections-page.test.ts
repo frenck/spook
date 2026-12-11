@@ -2429,3 +2429,52 @@ describe("a hub the picture does not draw", () => {
     );
   });
 });
+
+describe("a line picked among others under the same spot", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("drops where it is among them once a live change takes one, and stays picked", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const hitOf = (device: string) =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) =>
+          JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
+        )!;
+    const plugLine = hitOf("coordinator");
+    const key = plugLine.attributes("data-xray-line-hit");
+    // Under the tap: the plug's line on top, the sensor's under it.
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [plugLine.element, hitOf("sensor").element],
+    });
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    expect(card()).toContain("xray.connections.line.here");
+
+    // A tick that changes nothing keeps it.
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(card()).toContain("xray.connections.line.here");
+
+    // The sensor's link goes: one line left there, nothing to select next.
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (each) => each.from !== "sensor",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    const picked = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((hit) => hit.attributes("data-xray-line-hit") === key)!;
+    expect(picked.attributes("aria-pressed")).toBe("true");
+    expect(card()).not.toContain("xray.connections.line.here");
+  });
+});

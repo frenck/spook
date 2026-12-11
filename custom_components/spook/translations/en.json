@@ -9958,8 +9958,9 @@
           "one_way": "{hub} hears {device}, but {device} does not hear it back.",
           "unreachable": "{hub} says it does not reach {device}. Switched off at the wall looks the same as gone.",
           "folded": "{hub} speaks for each of these devices on its own.",
-          "folded_floor": "Their own floor shows what it says.",
-          "folded_home": "The whole home shows what it says.",
+          "folded_unsaid": "Several devices share this line, and I cannot tell from here which of them this is about.",
+          "folded_floor": "Their own floor shows each device's own line.",
+          "folded_home": "The whole home shows each device's own line.",
           "tried": "Not reached: a message to {device} did not arrive.",
           "here": "Line {index} of {count} here. Select again for the next.",
           "let_go": "Let go"

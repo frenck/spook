@@ -9,6 +9,7 @@ import { readHome, type DrawnArea } from "../src/xray";
 import { connectionsFromAnswer } from "../src/xray-connections-answer";
 import {
   connectionSizes,
+  ICON,
   lineWords,
   placeConnections,
   type Words,
@@ -171,6 +172,41 @@ describe("the backbone on the whole home, laid out to read down", () => {
           .map((other) => `${one.line.line.key} on ${other.line.line.key}`),
       );
       expect(onAnother).toEqual([]);
+    },
+  );
+
+  it.each(homes.flatMap(([key]) => WIDTHS.map((width) => [key, width])))(
+    "case %s at %i wide runs no straight line through the icon of another device",
+    (key, width) => {
+      const { picture } = drawn(key as string, width as number);
+
+      // An icon over the middle of a line hides it there, and looks like a
+      // hop on the way. Its own ends it may run out of.
+      const through = picture.lines
+        .filter((line) => !line.d.includes("Q") && line.trunk === undefined)
+        .flatMap((placed) => {
+          const others = picture.icons
+            .filter(
+              (icon) =>
+                icon.device.id !== placed.line.from &&
+                icon.device.id !== placed.line.to,
+            )
+            .map((icon) => ({
+              id: icon.device.id,
+              box: {
+                x: icon.x - ICON / 2,
+                y: icon.y - ICON / 2,
+                width: ICON,
+                height: ICON,
+              },
+            }));
+          return others
+            .filter(({ box }) =>
+              pointsOf(placed.d).some((point) => inside(point, box)),
+            )
+            .map(({ id }) => `${placed.line.key} through ${id}`);
+        });
+      expect(through).toEqual([]);
     },
   );
 
