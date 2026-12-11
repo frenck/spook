@@ -41,7 +41,7 @@ import { useXrayView } from "../../composables/xray-view";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { readHome } from "../../xray";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import { isWeak, type Protocol } from "../../xray-connections";
 import { floorFromAnswer, roomFromAnswer } from "../../xray-connections-answer";
 import {
@@ -1170,7 +1170,7 @@ const place = (placed: {
                     undefined
                   "
                 >
-                  <UIcon :name="deviceIcon(placed.device)" class="size-5.5" />
+                  <UIcon :name="deviceIconOf(placed.device)" class="size-5.5" />
                   <span class="xray-floor-way" aria-hidden="true">
                     <UIcon
                       :name="WAY_ICONS[placed.device.way]"

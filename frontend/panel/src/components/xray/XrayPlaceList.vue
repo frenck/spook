@@ -13,7 +13,7 @@ import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import { focusPath } from "../../xray-focus";
 import {
   roomsInOrder,
@@ -119,7 +119,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
             :data-xray-place-device="row.device.id"
           >
             <span class="xray-impact-row-icon" aria-hidden="true">
-              <UIcon :name="deviceIcon(row.device)" class="size-4" />
+              <UIcon :name="deviceIconOf(row.device)" class="size-4" />
             </span>
             <span class="min-w-0 flex-1 leading-snug">
               <span
@@ -174,7 +174,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
             :data-xray-place-device="row.device.id"
           >
             <span class="xray-impact-row-icon" aria-hidden="true">
-              <UIcon :name="deviceIcon(row.device)" class="size-4" />
+              <UIcon :name="deviceIconOf(row.device)" class="size-4" />
             </span>
             <span class="min-w-0 flex-1 leading-snug">
               <span

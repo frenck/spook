@@ -15,6 +15,7 @@ import {
   drawnBefore,
   type IconDrawing,
 } from "../home-assistant-icons";
+import type { Icon } from "../spook-icons";
 
 const props = defineProps<{
   /** Like `mdi:hammer`. */
@@ -26,9 +27,10 @@ const props = defineProps<{
   drawn?: IconDrawing;
   /**
    * What stands in for an icon that cannot be drawn, like X-ray's icon for
-   * an area. A question mark, a little faded, without one.
+   * an area, or its own one of a device. A question mark, a little faded,
+   * without one.
    */
-  fallback?: string;
+  fallback?: Icon;
 }>();
 
 const drawing = shallowRef<IconDrawing>();

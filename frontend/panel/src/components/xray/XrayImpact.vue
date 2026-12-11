@@ -20,7 +20,7 @@ import { useXrayImpact } from "../../composables/xray-impact";
 import { keptQuery, useXrayPageLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import { focusPath } from "../../xray-focus";
 import { hasBehind, readHub } from "../../xray-hub";
 import { readImpact } from "../../xray-impact";
@@ -130,7 +130,7 @@ const others = computed(() => {
     .map((device) => ({
       id: device!.id,
       name: device!.name,
-      icon: deviceIcon(device!),
+      icon: deviceIconOf(device!),
     }));
 });
 
@@ -218,7 +218,7 @@ const wayHome = computed(() => {
             :hub="{
               id: device.id,
               name: device.name,
-              icon: deviceIcon(device),
+              icon: deviceIconOf(device),
             }"
             :where="where"
             :network="network"
@@ -239,7 +239,7 @@ const wayHome = computed(() => {
             :device="{
               id: device.id,
               name: device.name,
-              icon: deviceIcon(device),
+              icon: deviceIconOf(device),
             }"
             :model="device.model ?? undefined"
             :room="room"

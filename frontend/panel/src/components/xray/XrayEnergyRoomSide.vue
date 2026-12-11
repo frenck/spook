@@ -14,7 +14,7 @@ import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { navigateInHomeAssistant, useHass } from "../../hass";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import type { EnergyDevice, EnergyRoomReading } from "../../xray-energy-room";
 import {
   onceSentences,
@@ -111,7 +111,11 @@ const linkOf = (device: EnergyDevice) => ({
 });
 
 const iconOf = (device: EnergyDevice) =>
-  deviceIcon({ kind: device.tile.kind, domain: device.tile.device.domain });
+  deviceIconOf({
+    kind: device.tile.kind,
+    domain: device.tile.device.domain,
+    icon: device.tile.device.icon,
+  });
 
 const openEnergy = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {

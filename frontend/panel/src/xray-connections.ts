@@ -58,6 +58,8 @@ export interface ConnectedDevice {
   domain: string | null;
   /** For a sensor, what it senses: for its icon. */
   device_class: string | null;
+  /** The icon somebody gave it in Home Assistant: for its icon. */
+  icon: string | null;
   way: Way;
   /**
    * For a part, like one socket of a power strip: the device whose radio

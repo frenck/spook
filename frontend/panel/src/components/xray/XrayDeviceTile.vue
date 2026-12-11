@@ -15,7 +15,7 @@
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
 import type { PlacedTile } from "../../xray-area";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import { TILE_WIDTH } from "../../xray-area";
 import type { UseMark } from "../../xray-uses";
 
@@ -136,7 +136,7 @@ const label = computed(() => {
   >
     <span class="xray-node-box" aria-hidden="true">
       <UIcon
-        :name="deviceIcon({ ...device.device, kind: device.kind })"
+        :name="deviceIconOf({ ...device.device, kind: device.kind })"
         class="size-6"
       />
       <span

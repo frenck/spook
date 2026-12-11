@@ -8,7 +8,7 @@ import {
   type Icon,
 } from "./spook-icons";
 import type { Translate } from "./composables/strings";
-import { deviceIcon } from "./xray-area-icons";
+import { deviceIconOf } from "./xray-area-icons";
 import { WAY_ICONS } from "./xray-connections-icons";
 import { routeRole, type RouteHop, type RouteRole } from "./xray-route";
 
@@ -61,9 +61,10 @@ export const routeNodeIcon = (
   const role = node.stop.id === picked ? undefined : routeRole(hops, index);
   return role
     ? ROLE_ICONS[role]
-    : deviceIcon({
+    : deviceIconOf({
         kind: node.stop.device.kind,
         domain: node.stop.device.domain,
+        icon: node.stop.device.icon,
       });
 };
 
