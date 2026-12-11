@@ -58,16 +58,7 @@ const words = computed(() =>
     :data-xray-always-on-device-tile="room.id"
   >
     <span class="xray-node-box" aria-hidden="true">
-      <UIcon
-        :name="
-          deviceIconOf({
-            kind: room.kind,
-            domain: room.domain,
-            icon: room.icon,
-          })
-        "
-        class="size-6"
-      />
+      <UIcon :name="deviceIconOf(room)" class="size-6" />
     </span>
     <span class="xray-node-name" data-wrap aria-hidden="true">{{
       room.name
