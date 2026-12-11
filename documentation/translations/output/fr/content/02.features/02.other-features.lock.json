@@ -409,8 +409,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "6be657277ccfb302",
-      "source": "b7a45297f415bbfc",
+      "hash": "1ef5dca753208d76",
+      "source": "907677f039e54eb6",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -425,9 +425,11 @@
         "attribute": "attribut",
         "automation": "automatisation",
         "automation editor": "éditeur d'automatisation",
+        "custom integration": "intégration personnalisée",
         "device": "appareil",
         "integration": "intégration",
         "label": "étiquette",
+        "logs": "journaux",
         "state": "état",
         "trigger": "déclencheur",
         "how to use it": "comment l'utiliser",
@@ -444,8 +446,8 @@
         "list of strings": "liste de chaînes",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "position-reached",

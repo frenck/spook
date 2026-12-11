@@ -411,8 +411,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "247d368e22f1823c",
-      "source": "b7a45297f415bbfc",
+      "hash": "f1c1117326878dd1",
+      "source": "907677f039e54eb6",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -427,9 +427,11 @@
         "attribute": "属性",
         "automation": "自动化",
         "automation editor": "自动化编辑器",
+        "custom integration": "自定义集成",
         "device": "设备",
         "integration": "集成",
         "label": "标签",
+        "logs": "日志",
         "state": "状态",
         "trigger": "触发条件",
         "how to use it": "使用方法",
@@ -447,8 +449,8 @@
         "list of strings": "字符串列表",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "position-reached",
