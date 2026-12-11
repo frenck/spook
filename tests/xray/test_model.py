@@ -1671,7 +1671,7 @@ async def test_a_new_battery_level_ticks_everywhere(
     ticks.clear()
     settings = async_get_settings(hass)
 
-    settings.async_set_switches({XRAY_IN_SIDEBAR: False})
+    settings.async_set_switches({XRAY_IN_SIDEBAR: True})
     await _pass(hass, freezer)
     assert ticks == []
 
