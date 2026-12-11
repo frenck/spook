@@ -1139,3 +1139,27 @@ describe("the name of a floor marked outside", () => {
     expect(wrapper.find("[data-xray-outside-floor]").exists()).toBe(false);
   });
 });
+
+describe("the column of Outside, at rest", () => {
+  it("is never cut off in Problems: nothing more to the right", async () => {
+    let besideSeen = 0;
+    for (let width = 900; width <= 1600; width += 100) {
+      const { wrapper } = await lensAt(
+        terraceHome(),
+        "/xray?view=picture&lens=problems",
+        width,
+      );
+      // Under the house, it is as wide as the house: only beside it counts.
+      if (wrapper.find("[data-xray-outside][data-beside]").exists()) {
+        besideSeen++;
+        expect(
+          wrapper.find("[data-xray-picture-more-right]").exists(),
+          `${width} wide`,
+        ).toBe(false);
+      }
+      wrapper.unmount();
+    }
+
+    expect(besideSeen).toBeGreaterThan(0);
+  });
+});
