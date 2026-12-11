@@ -894,6 +894,37 @@ describe("a picked line of the big home, said and let go", () => {
     expect(cardOf(wrapper)).toBe(words(pointed.attributes("aria-label")));
   });
 
+  it("keeps the line with the focus in view while the mouse points at another", async () => {
+    const wrapper = await open();
+    // A line with a mark of what its network says, to see that stay too.
+    const focusedKey = wrapper
+      .find("[data-xray-status]")
+      .attributes("data-xray-status")!;
+    const focused = hitOf(wrapper, focusedKey);
+    const pointed = hits(wrapper).find(
+      (each) => each.attributes("data-xray-line-hit") !== focusedKey,
+    )!;
+
+    (focused.element as SVGElement).focus();
+    await wrapper.vm.$nextTick();
+    await pointed.trigger("pointerenter", { pointerType: "mouse" });
+
+    // The mouse pulls its own line forward, as it does.
+    expect(
+      wrapper.find("[data-xray-emphasis]").attributes("data-xray-emphasis"),
+    ).toBe(pointed.attributes("data-xray-line-hit"));
+    expect(document.activeElement).toBe(focused.element);
+    // The line with the focus, and its mark, do not step back.
+    const stroke = ownStrokes(wrapper).find(
+      (each) => each.attributes("data-xray-line") === focusedKey,
+    )!;
+    expect(stroke.attributes("data-stepped-back")).toBeUndefined();
+    const status = wrapper
+      .findAll("[data-xray-status]")
+      .find((each) => each.attributes("data-xray-status") === focusedKey)!;
+    expect(status.attributes("opacity")).toBeUndefined();
+  });
+
   it("says the picked line once, whatever the mouse points at", async () => {
     const wrapper = await open();
     const [picked, pointed] = twoLines(wrapper);

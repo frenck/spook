@@ -55,9 +55,15 @@ const membersOf = (stroke: Stroke<Line>): Line[] =>
     : stroke.trunk.lines
         .map((key) => props.lines.byKey.value.get(key)?.line)
         .filter((line) => line !== undefined);
+/**
+ * The line with the keyboard's focus never steps back: a mouse that points
+ * at another line pulls that one forward, and the focus stays in view.
+ */
+const stepsBackNow = (line: Line) =>
+  props.stepsBack(line) && line.key !== props.lines.focusedLine.value;
 // A trunk steps back only when every line on it does.
 const steppedBack = (stroke: Stroke<Line>) =>
-  membersOf(stroke).every((line) => props.stepsBack(line));
+  membersOf(stroke).every((line) => stepsBackNow(line));
 const isWeakRest = (stroke: Stroke<Line>) =>
   props.weakRest?.(membersOf(stroke)) ?? false;
 
@@ -295,7 +301,7 @@ useKeptFocus(hitsElement, (gone) => props.lines.nearestTo(gone));
       :key="`status:${placed.line.key}`"
       class="xray-status"
       :data-status="placed.line.status"
-      :opacity="stepsBack(placed.line) ? 0.16 : undefined"
+      :opacity="stepsBackNow(placed.line) ? 0.16 : undefined"
       :transform="statusAt(placed)"
       :data-xray-status="placed.line.key"
     >
