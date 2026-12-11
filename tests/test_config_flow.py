@@ -10,6 +10,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.loader import async_get_integration
 
 from custom_components.spook.const import DOMAIN
 
@@ -18,6 +19,19 @@ if TYPE_CHECKING:
 
 
 pytestmark = pytest.mark.usefixtures("skip_dependency_setup")
+
+
+async def test_spook_is_a_service_not_a_hub(hass: HomeAssistant) -> None:
+    """Spook's integration page offers to add a service, not a hub.
+
+    A hub puts Spook under "Hubs" with an "Add hub" button, while Spook
+    connects to nothing. Hiding the button takes `single_config_entry`,
+    which ends Spook's discovery (see the discovery flow tests).
+    """
+    integration = await async_get_integration(hass, DOMAIN)
+
+    assert integration.integration_type == "service"
+    assert not integration.single_config_entry
 
 
 async def test_config_flow_shows_initial_form(hass: HomeAssistant) -> None:
