@@ -305,6 +305,37 @@
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"
   },
+  "themeFilter": {
+    "label": "Thema's filteren",
+    "kind": "Soort",
+    "mode": "Modus",
+    "colour": "Kleur",
+    "all": "Alle",
+    "kinds": {
+      "spook-and-accessibility": "Spook en toegankelijkheid",
+      "classic-palettes": "Klassieke kleurenpaletten",
+      "neon-retro-and-calm": "Neon, retro en rust",
+      "holidays-and-celebrations": "Feestdagen en vieringen"
+    },
+    "modes": {
+      "light-and-dark": "Licht en donker",
+      "dark": "Alleen donker"
+    },
+    "colours": {
+      "red": "Rood",
+      "orange": "Oranje",
+      "yellow": "Geel",
+      "green": "Groen",
+      "blue": "Blauw",
+      "purple": "Paars",
+      "pink": "Roze",
+      "neutral": "Neutraal",
+      "rainbow": "Regenboog"
+    },
+    "shown": "{shown} van {total} thema's",
+    "none": "Geen thema is dat allemaal. Nog niet, tenminste. 👻",
+    "reset": "Alle thema's tonen"
+  },
   "blueprints": {
     "automation": "Automatisering",
     "script": "Script",

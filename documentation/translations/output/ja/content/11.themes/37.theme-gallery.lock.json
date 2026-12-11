@@ -13,13 +13,13 @@
     },
     {
       "id": "intro",
-      "hash": "83552820d864d415",
-      "source": "451ba1a889ff393f",
+      "hash": "54b0b67a06cb9607",
+      "source": "9107205775c810a2",
       "glossary": {
         "dashboard": "ダッシュボード"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-11"
     },
     {
       "id": "spook-and-accessibility",
