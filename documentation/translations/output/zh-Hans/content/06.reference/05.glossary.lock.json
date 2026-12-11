@@ -18,16 +18,16 @@
     },
     {
       "id": "intro",
-      "hash": "fb48f4c9d728da27",
-      "source": "9f75f825bbf15ae3",
+      "hash": "757e61e4e34043c9",
+      "source": "9c628523fd6151cc",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action",
-      "hash": "4de476fe08648f4b",
-      "source": "a69c8bd49108c22d",
+      "hash": "6974e8dbd5937f34",
+      "source": "1d6e3796e9220bef",
       "glossary": {
         "action": "动作",
         "device": "设备",
@@ -36,20 +36,19 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-name",
-      "hash": "ab00dd0624625c74",
-      "source": "6f3acecde5ff9e91",
+      "hash": "d7104341b0c5a802",
+      "source": "73b2c1f1ceccf9d4",
       "glossary": {
         "action": "动作",
-        "entity": "实体",
         "integration": "集成",
         "action name": "动作名称"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-response",
@@ -65,34 +64,49 @@
     },
     {
       "id": "term-action-targets",
-      "hash": "786b9890d1172d30",
-      "source": "50fb009ba8f93bd4",
+      "hash": "06f233cb1e104a8a",
+      "source": "3d54175b11d1c22b",
       "glossary": {
         "Targets": "目标",
         "action": "动作",
         "area": "区域",
         "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "label": "标签",
         "action targets": "动作目标"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-area",
-      "hash": "6f0fa894b30bc6be",
-      "source": "17d69d5ae90228ac",
+      "hash": "63b08e658adeee4d",
+      "source": "0e4d846aeb8b26d1",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "device": "设备"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
+    },
+    {
+      "id": "term-attribute",
+      "hash": "625b59a7c08dd12a",
+      "source": "1a6425631b612379",
+      "glossary": {
+        "attribute": "属性",
+        "entity": "实体",
+        "state": "状态"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-automation",
-      "hash": "02862981d0cbfbe7",
-      "source": "d3138b17a98a9e55",
+      "hash": "13332a918d5f2d2c",
+      "source": "220e5e27c1918e20",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -101,19 +115,21 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-blueprint",
-      "hash": "b8eefa2955084c2c",
-      "source": "e4090e4650a849d7",
+      "hash": "46c63734dff14e87",
+      "source": "7d235e5500003316",
       "glossary": {
         "automation": "自动化",
         "blueprint": "蓝图",
-        "script": "脚本"
+        "entity": "实体",
+        "script": "脚本",
+        "template": "模板"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-boolean",
@@ -143,14 +159,13 @@
     },
     {
       "id": "term-dashboard",
-      "hash": "192d54aa7d7de1f1",
-      "source": "dbba30d56629e4df",
+      "hash": "0c2f3640209739d5",
+      "source": "7dea56fa60dd85f9",
       "glossary": {
-        "dashboard": "仪表盘",
-        "user": "用户"
+        "dashboard": "仪表盘"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-device",
@@ -174,16 +189,16 @@
     },
     {
       "id": "term-entity",
-      "hash": "71b921f9deb6132c",
-      "source": "121f0b88d6785d29",
+      "hash": "a2215be16e441283",
+      "source": "82a68a58f54d5a8e",
       "glossary": {
-        "condition": "条件",
+        "attribute": "属性",
         "device": "设备",
         "entity": "实体",
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-entity-id",
@@ -202,15 +217,15 @@
     },
     {
       "id": "term-float",
-      "hash": "fbb5e16f61be546f",
-      "source": "c16810d7c64f999f",
+      "hash": "ab8bbbea08a00f7c",
+      "source": "3c69535c4fad4612",
       "glossary": {
         "string": "字符串",
         "integer": "整数",
         "float": "浮点数"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-floor",
@@ -237,8 +252,8 @@
     },
     {
       "id": "term-helper",
-      "hash": "78df9d5bfc83ba53",
-      "source": "c8a3c50dcc144c72",
+      "hash": "ff8f0776f46f8c5c",
+      "source": "b5f0a42ce6132b81",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -250,12 +265,12 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant",
-      "hash": "7c4a4dbdbe5255ae",
-      "source": "430a8d84d96d2c7f",
+      "hash": "02aaa26b8e672251",
+      "source": "cab3d6b63ac22912",
       "glossary": {
         "automation": "自动化",
         "custom integration": "自定义集成",
@@ -263,7 +278,7 @@
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant-link",
@@ -294,16 +309,17 @@
     },
     {
       "id": "term-integration",
-      "hash": "b5cac467bd2dc784",
-      "source": "705fbd9129ac77ba",
+      "hash": "f5f701dcdb3ccbb3",
+      "source": "3d584e3617b214a7",
       "glossary": {
         "action": "动作",
         "custom integration": "自定义集成",
         "device": "设备",
+        "helper": "辅助元素",
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-integration-entry",
@@ -369,18 +385,21 @@
     },
     {
       "id": "term-performing-actions",
-      "hash": "c4d759ae157f4ee3",
-      "source": "ec299c3120ff4bf7",
+      "hash": "610b7076444c7360",
+      "source": "421c16eeca69e5ca",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
         "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "label": "标签",
         "script": "脚本",
         "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-repairs",
@@ -456,6 +475,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-state",
+      "hash": "c196839ed7d6a7a8",
+      "source": "dc9cf2c664666917",
+      "glossary": {
+        "attribute": "属性",
+        "entity": "实体",
+        "state": "状态"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-string",
@@ -580,11 +611,15 @@
     },
     {
       "id": "term-yaml",
-      "hash": "f936f55949bf6e6e",
-      "source": "949df32b56cc27b0",
-      "glossary": {},
+      "hash": "56d070452fa428ef",
+      "source": "7d78628bd9f95271",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "entity": "实体"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     }
   ]
 }

@@ -18,16 +18,16 @@
     },
     {
       "id": "intro",
-      "hash": "fb48f4c9d728da27",
-      "source": "9f75f825bbf15ae3",
+      "hash": "757e61e4e34043c9",
+      "source": "9c628523fd6151cc",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action",
-      "hash": "7e7111f8ce4b209c",
-      "source": "a69c8bd49108c22d",
+      "hash": "6cfaabd5e3efddff",
+      "source": "1d6e3796e9220bef",
       "glossary": {
         "action": "action",
         "device": "appareil",
@@ -36,20 +36,19 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-name",
-      "hash": "5d0c62c4f797efd3",
-      "source": "6f3acecde5ff9e91",
+      "hash": "db05cc788c5f2355",
+      "source": "73b2c1f1ceccf9d4",
       "glossary": {
         "action": "action",
-        "entity": "entité",
         "integration": "intégration",
         "action name": "nom de l'action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-response",
@@ -64,34 +63,49 @@
     },
     {
       "id": "term-action-targets",
-      "hash": "6196351f47ef96a1",
-      "source": "50fb009ba8f93bd4",
+      "hash": "d7ad04e191343dd9",
+      "source": "3d54175b11d1c22b",
       "glossary": {
         "Targets": "Cibles",
         "action": "action",
         "area": "pièce",
         "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "label": "étiquette",
         "action targets": "cibles de l'action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-area",
-      "hash": "7994a64204d577aa",
-      "source": "17d69d5ae90228ac",
+      "hash": "c92f088da45f0dd4",
+      "source": "0e4d846aeb8b26d1",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "device": "appareil"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
+    },
+    {
+      "id": "term-attribute",
+      "hash": "ae0b5c7d1be28f1b",
+      "source": "1a6425631b612379",
+      "glossary": {
+        "attribute": "attribut",
+        "entity": "entité",
+        "state": "état"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-automation",
-      "hash": "a09213ef7c776b98",
-      "source": "d3138b17a98a9e55",
+      "hash": "202cf088daefd525",
+      "source": "220e5e27c1918e20",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -100,19 +114,21 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-blueprint",
-      "hash": "3024660f680c7307",
-      "source": "e4090e4650a849d7",
+      "hash": "2f47c16f085cc704",
+      "source": "7d235e5500003316",
       "glossary": {
         "automation": "automatisation",
         "blueprint": "blueprint",
-        "script": "script"
+        "entity": "entité",
+        "script": "script",
+        "template": "modèle"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-boolean",
@@ -142,14 +158,13 @@
     },
     {
       "id": "term-dashboard",
-      "hash": "793faf2237efd939",
-      "source": "dbba30d56629e4df",
+      "hash": "1744cdfa21c41058",
+      "source": "7dea56fa60dd85f9",
       "glossary": {
-        "dashboard": "tableau de bord",
-        "user": "utilisateur"
+        "dashboard": "tableau de bord"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-device",
@@ -173,16 +188,16 @@
     },
     {
       "id": "term-entity",
-      "hash": "eb788810cf84f2a0",
-      "source": "121f0b88d6785d29",
+      "hash": "9398f4f1dcd71e7c",
+      "source": "82a68a58f54d5a8e",
       "glossary": {
-        "condition": "condition",
+        "attribute": "attribut",
         "device": "appareil",
         "entity": "entité",
         "state": "état"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-entity-id",
@@ -201,8 +216,8 @@
     },
     {
       "id": "term-float",
-      "hash": "47923c21c1483e8d",
-      "source": "c16810d7c64f999f",
+      "hash": "9e3c16b21fd893cb",
+      "source": "3c69535c4fad4612",
       "glossary": {
         "string": "chaîne",
         "integer": "entier",
@@ -210,7 +225,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-floor",
@@ -237,8 +252,8 @@
     },
     {
       "id": "term-helper",
-      "hash": "7f67d728541f848d",
-      "source": "c8a3c50dcc144c72",
+      "hash": "ceade1448db227af",
+      "source": "b5f0a42ce6132b81",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -251,12 +266,12 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant",
-      "hash": "6f3e4ad53495736d",
-      "source": "430a8d84d96d2c7f",
+      "hash": "1902d1e3b0cf4aac",
+      "source": "cab3d6b63ac22912",
       "glossary": {
         "automation": "automatisation",
         "custom integration": "intégration personnalisée",
@@ -264,7 +279,7 @@
         "integration": "intégration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant-link",
@@ -296,16 +311,17 @@
     },
     {
       "id": "term-integration",
-      "hash": "93aa5ca8a66b65c8",
-      "source": "705fbd9129ac77ba",
+      "hash": "d8b7229c5b2bc1b4",
+      "source": "3d584e3617b214a7",
       "glossary": {
         "action": "action",
         "custom integration": "intégration personnalisée",
         "device": "appareil",
+        "helper": "entrée",
         "integration": "intégration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-integration-entry",
@@ -371,18 +387,21 @@
     },
     {
       "id": "term-performing-actions",
-      "hash": "57280e85909aca11",
-      "source": "ec299c3120ff4bf7",
+      "hash": "9b90d7e81a8c0337",
+      "source": "421c16eeca69e5ca",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "automation": "automatisation",
         "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "label": "étiquette",
         "script": "script",
         "tools": "outils"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-repairs",
@@ -458,6 +477,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-state",
+      "hash": "f9e945da3cc24a98",
+      "source": "dc9cf2c664666917",
+      "glossary": {
+        "attribute": "attribut",
+        "entity": "entité",
+        "state": "état"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-string",
@@ -582,11 +613,15 @@
     },
     {
       "id": "term-yaml",
-      "hash": "f936f55949bf6e6e",
-      "source": "949df32b56cc27b0",
-      "glossary": {},
+      "hash": "f357638f9546ed55",
+      "source": "7d78628bd9f95271",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "entity": "entité"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     }
   ]
 }

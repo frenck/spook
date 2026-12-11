@@ -18,16 +18,16 @@
     },
     {
       "id": "intro",
-      "hash": "fb48f4c9d728da27",
-      "source": "9f75f825bbf15ae3",
+      "hash": "757e61e4e34043c9",
+      "source": "9c628523fd6151cc",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action",
-      "hash": "9adab05629e82b97",
-      "source": "a69c8bd49108c22d",
+      "hash": "34573c12576ad27c",
+      "source": "1d6e3796e9220bef",
       "glossary": {
         "action": "アクション",
         "device": "デバイス",
@@ -36,20 +36,19 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-name",
-      "hash": "76ac484a7dd38ed1",
-      "source": "6f3acecde5ff9e91",
+      "hash": "1692ed2d63f3d88a",
+      "source": "73b2c1f1ceccf9d4",
       "glossary": {
         "action": "アクション",
-        "entity": "エンティティ",
         "integration": "統合",
         "action name": "アクション名"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-response",
@@ -65,34 +64,49 @@
     },
     {
       "id": "term-action-targets",
-      "hash": "41f20b8695826a7b",
-      "source": "50fb009ba8f93bd4",
+      "hash": "86335d4909778bb0",
+      "source": "3d54175b11d1c22b",
       "glossary": {
         "Targets": "対象",
         "action": "アクション",
         "area": "エリア",
         "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "label": "ラベル",
         "action targets": "アクションの対象"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-area",
-      "hash": "9a5bae27d6b58406",
-      "source": "17d69d5ae90228ac",
+      "hash": "1f1bfb525e9f278e",
+      "source": "0e4d846aeb8b26d1",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "device": "デバイス"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
+    },
+    {
+      "id": "term-attribute",
+      "hash": "66bd8bc1d273a115",
+      "source": "1a6425631b612379",
+      "glossary": {
+        "attribute": "属性",
+        "entity": "エンティティ",
+        "state": "状態"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-automation",
-      "hash": "0d3fca41c9f087c0",
-      "source": "d3138b17a98a9e55",
+      "hash": "40a4297f6b08f2e3",
+      "source": "220e5e27c1918e20",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -101,19 +115,21 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-blueprint",
-      "hash": "d07305fcef45c13f",
-      "source": "e4090e4650a849d7",
+      "hash": "f0a923e0cc315d05",
+      "source": "7d235e5500003316",
       "glossary": {
         "automation": "オートメーション",
         "blueprint": "ブループリント",
-        "script": "スクリプト"
+        "entity": "エンティティ",
+        "script": "スクリプト",
+        "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-boolean",
@@ -143,14 +159,13 @@
     },
     {
       "id": "term-dashboard",
-      "hash": "461bcdfae6c138fd",
-      "source": "dbba30d56629e4df",
+      "hash": "4f83909627ca993b",
+      "source": "7dea56fa60dd85f9",
       "glossary": {
-        "dashboard": "ダッシュボード",
-        "user": "ユーザー"
+        "dashboard": "ダッシュボード"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-device",
@@ -174,16 +189,16 @@
     },
     {
       "id": "term-entity",
-      "hash": "3e24c0dd09868125",
-      "source": "121f0b88d6785d29",
+      "hash": "36b3b25c8bdc51fb",
+      "source": "82a68a58f54d5a8e",
       "glossary": {
-        "condition": "条件",
+        "attribute": "属性",
         "device": "デバイス",
         "entity": "エンティティ",
         "state": "状態"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-entity-id",
@@ -202,15 +217,15 @@
     },
     {
       "id": "term-float",
-      "hash": "767798c976b74e68",
-      "source": "c16810d7c64f999f",
+      "hash": "b35ebd59f1f4307e",
+      "source": "3c69535c4fad4612",
       "glossary": {
         "string": "文字列",
         "integer": "整数",
         "float": "浮動小数点数"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-floor",
@@ -237,8 +252,8 @@
     },
     {
       "id": "term-helper",
-      "hash": "f5f2f1e6546818c0",
-      "source": "c8a3c50dcc144c72",
+      "hash": "8cee326c7555a143",
+      "source": "b5f0a42ce6132b81",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -250,12 +265,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant",
-      "hash": "21b566a02f2d1eed",
-      "source": "430a8d84d96d2c7f",
+      "hash": "ee5756bfff7878da",
+      "source": "cab3d6b63ac22912",
       "glossary": {
         "automation": "オートメーション",
         "custom integration": "カスタム統合",
@@ -263,7 +278,7 @@
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant-link",
@@ -294,16 +309,17 @@
     },
     {
       "id": "term-integration",
-      "hash": "dbfda98e63b2a502",
-      "source": "705fbd9129ac77ba",
+      "hash": "59fbc7712a162d07",
+      "source": "3d584e3617b214a7",
       "glossary": {
         "action": "アクション",
         "custom integration": "カスタム統合",
         "device": "デバイス",
+        "helper": "ヘルパー",
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-integration-entry",
@@ -369,18 +385,21 @@
     },
     {
       "id": "term-performing-actions",
-      "hash": "3a31c60ab4c5ac9b",
-      "source": "ec299c3120ff4bf7",
+      "hash": "5a19c395cca6b16b",
+      "source": "421c16eeca69e5ca",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
         "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "label": "ラベル",
         "script": "スクリプト",
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-repairs",
@@ -456,6 +475,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-state",
+      "hash": "ca7e0106cb7ef34b",
+      "source": "dc9cf2c664666917",
+      "glossary": {
+        "attribute": "属性",
+        "entity": "エンティティ",
+        "state": "状態"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-string",
@@ -580,11 +611,15 @@
     },
     {
       "id": "term-yaml",
-      "hash": "f936f55949bf6e6e",
-      "source": "949df32b56cc27b0",
-      "glossary": {},
+      "hash": "53e63ffaa9b14e82",
+      "source": "7d78628bd9f95271",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "entity": "エンティティ"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     }
   ]
 }
