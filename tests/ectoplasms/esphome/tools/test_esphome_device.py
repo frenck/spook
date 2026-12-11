@@ -446,6 +446,7 @@ substitutions:
   uart_tx: "17"
   door_pin: "1234"
   gate_code: "9876"
+  short_code: "12"
 remote_transmitter:
   pin: GPIO3
 uart:
@@ -456,6 +457,12 @@ status_led:
     number: P0.13
 lock:
   pin: ${gate_code}
+ota:
+  password: "42"
+  api_key_pin: GPIO5
+keypad:
+  password: ${short_code}
+  pin: ${short_code}
 """
     )
 
@@ -466,6 +473,10 @@ lock:
     assert "    number: P0.13" in yaml
     assert "1234" not in yaml
     assert "9876" not in yaml
+    # A secret that looks like a GPIO stays a secret.
+    assert "42" not in yaml
+    assert "GPIO5" not in yaml
+    assert "12" not in yaml
 
 
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:
