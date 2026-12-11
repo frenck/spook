@@ -64,6 +64,38 @@ const parts = computed(() => [
     icon: "i-mdi-ghost-outline",
     description: t("hub.panelText"),
   },
+  // Happiness and Discovery wear the icons of their settings in the panel,
+  // so a feature looks the same wherever you meet it.
+  {
+    title: t("hub.happiness"),
+    to: "/happiness",
+    icon: "i-mdi-heart-pulse",
+    description: t("hub.happinessText"),
+  },
+  {
+    title: t("hub.discovery"),
+    to: "/discovery",
+    icon: "i-mdi-radar",
+    description: t("hub.discoveryText"),
+  },
+  {
+    title: t("nav.groups.dashboards"),
+    to: "/dashboards",
+    icon: "i-mdi-view-dashboard-outline",
+    count: t(
+      "hub.pages",
+      { count: pagesIn("dashboards") },
+      pagesIn("dashboards"),
+    ),
+    description: t("hub.dashboardsText"),
+  },
+  {
+    title: t("hub.themes"),
+    to: "/theme-guide",
+    icon: "i-mdi-palette-outline",
+    count: t("hub.pages", { count: pagesIn("themes") }, pagesIn("themes")),
+    description: t("hub.themesText"),
+  },
   {
     title: t("nav.icons"),
     to: "/icons",
@@ -76,13 +108,6 @@ const parts = computed(() => [
     icon: "i-mdi-robot-happy-outline",
     count: t("hub.assistantsCount"),
     description: t("hub.assistantsText"),
-  },
-  {
-    title: t("hub.themes"),
-    to: "/theme-guide",
-    icon: "i-mdi-palette-outline",
-    count: t("hub.pages", { count: pagesIn("themes") }, pagesIn("themes")),
-    description: t("hub.themesText"),
   },
 ]);
 
