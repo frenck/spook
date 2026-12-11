@@ -50,7 +50,8 @@
     "viewMarkdown": "以 Markdown 查看",
     "moreCopy": "复制此页面的更多方式",
     "inShort": "In short",
-    "entryIndex": "Everything on this page"
+    "entryIndex": "Everything on this page",
+    "updated": "更新于"
   },
   "search": {
     "placeholder": "搜索 Spook：动作、修复、疑问",
@@ -449,7 +450,8 @@
   },
   "tour": {
     "title": "导览",
-    "description": "安装之前，先看看 Spook 在你的 Home Assistant 里做什么：它发现的问题、它让哪些自动化成为可能，以及工具箱里的其他一切。",
+    "seoTitle": "用截图看看 Spook 在 Home Assistant 里做什么",
+    "description": "安装之前，先看看 Spook 在你的 Home Assistant 里做什么：它发现的问题、它让哪些自动化成为可能，以及工具箱里的其余部分。",
     "headline": "导览 🕯️",
     "titleStart": "安装之前",
     "titleEnd": "先看一看。",

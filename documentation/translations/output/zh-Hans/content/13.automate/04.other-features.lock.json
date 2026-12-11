@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "899d827e4fc50bd9",
-      "source": "47c261aee7d7af3a",
+      "hash": "2848e1ece7c61abb",
+      "source": "5335fd62f169e023",
       "glossary": {
         "action": "动作",
+        "automation": "自动化",
         "condition": "条件",
         "integration": "集成",
         "trigger": "触发条件"

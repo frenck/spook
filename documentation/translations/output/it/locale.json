@@ -50,7 +50,8 @@
     "viewMarkdown": "Vedi come Markdown",
     "moreCopy": "Altri modi per copiare questa pagina",
     "inShort": "In short",
-    "entryIndex": "Everything on this page"
+    "entryIndex": "Everything on this page",
+    "updated": "Aggiornato"
   },
   "search": {
     "placeholder": "Cerca in Spook: un'azione, una riparazione, una domanda",
@@ -449,6 +450,7 @@
   },
   "tour": {
     "title": "Il tour",
+    "seoTitle": "Guarda cosa fa Spook in Home Assistant, in screenshot",
     "description": "Guarda cosa fa Spook nel tuo Home Assistant prima di installarlo: i problemi che trova, le automazioni che rende possibili e tutto il resto della cassetta degli attrezzi.",
     "headline": "Il tour 🕯️",
     "titleStart": "Guardalo prima",

@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f0fb42e1c061454a",
-      "source": "47c261aee7d7af3a",
+      "hash": "26bb4b0bccdd30da",
+      "source": "5335fd62f169e023",
       "glossary": {
         "action": "azione",
+        "automation": "automazione",
         "condition": "condizione",
         "integration": "integrazione",
         "trigger": "attivazione"

@@ -50,7 +50,8 @@
     "viewMarkdown": "Ver como Markdown",
     "moreCopy": "Más formas de copiar esta página",
     "inShort": "In short",
-    "entryIndex": "Everything on this page"
+    "entryIndex": "Everything on this page",
+    "updated": "Actualizado"
   },
   "search": {
     "placeholder": "Busca en Spook: una acción, una reparación, una pregunta",
@@ -449,7 +450,8 @@
   },
   "tour": {
     "title": "El recorrido",
-    "description": "Mira lo que hace Spook en tu Home Assistant antes de instalarlo: los problemas que encuentra, las automatizaciones que hace posibles y todo lo demás de la caja de herramientas.",
+    "seoTitle": "Mira lo que hace Spook en Home Assistant, en capturas de pantalla",
+    "description": "Mira lo que hace Spook en tu Home Assistant antes de instalarlo: los problemas que encuentra, las automatizaciones que hace posibles y el resto de la caja de herramientas.",
     "headline": "El recorrido 🕯️",
     "titleStart": "Míralo antes",
     "titleEnd": "de instalarlo.",

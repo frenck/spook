@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8cb66cb55866ad92",
-      "source": "47c261aee7d7af3a",
+      "hash": "aa1f72c8d7910c09",
+      "source": "5335fd62f169e023",
       "glossary": {
         "action": "actie",
+        "automation": "automatisering",
         "condition": "voorwaarde",
         "integration": "integratie",
         "trigger": "trigger"
