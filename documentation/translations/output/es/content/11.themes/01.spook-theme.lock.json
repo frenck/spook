@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "0dcce875969ad1bf",
-      "source": "38b66e2d4023d961",
+      "hash": "de42a9fcb067c1ea",
+      "source": "b4e56c414273e836",
       "glossary": {
         "automation": "automatización",
         "dashboard": "panel de control",
@@ -22,7 +22,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-11"
     }
   ]
 }
