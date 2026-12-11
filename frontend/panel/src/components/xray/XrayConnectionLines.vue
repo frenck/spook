@@ -335,6 +335,7 @@ useKeptFocus(hitsElement, (gone) => props.lines.nearestTo(gone));
           :data-xray-trunk-hit="stroke.trunk.key"
           aria-hidden="true"
           @pointerenter="lines.point($event, stroke.trunk.lines)"
+          @pointermove="lines.trackOnLine($event)"
           @pointerleave="lines.point($event, undefined)"
         />
         <path
@@ -349,6 +350,7 @@ useKeptFocus(hitsElement, (gone) => props.lines.nearestTo(gone));
           :data-xray-walk="walkAt.get(stroke.placed.line.key)"
           data-xray-reveal-spot
           @pointerenter="lines.point($event, [stroke.placed.line.key])"
+          @pointermove="lines.trackOnLine($event)"
           @pointerleave="lines.point($event, undefined)"
           @focus="lines.onLineFocus($event, stroke.placed.line.key)"
           @blur="lines.onLineBlur()"
