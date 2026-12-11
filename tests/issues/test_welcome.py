@@ -57,7 +57,7 @@ async def test_welcome_counts_the_open_findings(
     assert issue is not None
     assert issue.is_fixable
     assert issue.is_persistent
-    assert issue.translation_placeholders == {"count": "0", "panel": "/spook/repairs"}
+    assert issue.translation_placeholders == {"count": "0"}
 
     _finding(hass, "unused_labels_one")
     _finding(hass, "unused_labels_two")

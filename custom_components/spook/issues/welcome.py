@@ -98,7 +98,7 @@ async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
             is_persistent=True,
             severity=ir.IssueSeverity.WARNING,
             translation_key=WELCOME_ISSUE_ID,
-            translation_placeholders={"count": str(count), "panel": "/spook/repairs"},
+            translation_placeholders={"count": str(count)},
         )
 
     # Every finding filed on the first look is an update. A moment between
