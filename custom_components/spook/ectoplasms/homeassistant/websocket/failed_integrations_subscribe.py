@@ -23,7 +23,7 @@ from ....base.settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from ....base.websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
 from ....const import DOMAIN
 from ....happiness.lasts import DATA_HAPPINESS_LASTS
-from ....happiness.sources.config_entries import ENTRY_CHECKS
+from ....happiness.sources.config_entries import ENTRY_CHECKS, async_trouble_state
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -268,7 +268,8 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
             return None, None
 
         shown = self._shown.get(entry.entry_id)
-        if (check := _CHECK_OF_STATE.get(entry.state)) is None:
+        state = async_trouble_state(self._hass, entry)
+        if (check := _CHECK_OF_STATE.get(state)) is None:
             if entry.state in _TRYING_AGAIN and shown is not None:
                 return {**shown, "trying": True}, None
             return None, None

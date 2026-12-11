@@ -81,8 +81,12 @@ async def spook_tools(hass: HomeAssistant) -> None:
 
 
 def _entry(hass: HomeAssistant, domain: str, **kwargs: Any) -> MockConfigEntry:
-    """Return a config entry of an integration that is there."""
+    """Return a config entry of an integration that is there, and loaded.
+
+    An entry not loaded while its integration is not either did not load.
+    """
     mock_integration(hass, MockModule(domain))
+    hass.config.components.add(domain)
     entry = MockConfigEntry(domain=domain, **kwargs)
     entry.add_to_hass(hass)
     return entry

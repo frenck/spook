@@ -22,6 +22,8 @@ from pytest_homeassistant.common import (
 )
 
 from homeassistant.config_entries import ConfigEntryState, ConfigFlow
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import issue_registry as ir
 
@@ -396,6 +398,39 @@ async def test_a_finding_that_comes_due_is_counted_on_the_tick(
     await pass_time(hass, freezer, WORKED_OUT_EVERY)
     assert len(sent) == 1
     assert sent[0].checks["integration_setup_failed"].state is CheckState.FAILED
+
+    stop()
+    await manager.async_on_unload()
+
+
+async def test_an_entry_that_did_not_load_is_seen_once_started(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test an entry whose integration did not load is noted when started.
+
+    It sends nothing, ever. Its quarter of an hour starts there, not at the
+    first look after the home settled.
+    """
+
+    async def async_setup(_: HomeAssistant, __: object) -> bool:
+        """Fail to set up the integration itself."""
+        return False
+
+    mock_integration(hass, MockModule("did_not_load", async_setup=async_setup))
+    entry = MockConfigEntry(domain="did_not_load")
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+
+    manager = await set_up_rules(hass, freezer, stand_in_rule(RULE, RULE_DOMAIN))
+    hass.set_state(CoreState.starting)
+    stop = await async_setup_happiness(hass, manager)
+    lasts = hass.data[DATA_HAPPINESS_LASTS]
+    assert lasts.async_first_seen("integration_setup_failed", entry.entry_id) is None
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert lasts.async_first_seen("integration_setup_failed", entry.entry_id)
 
     stop()
     await manager.async_on_unload()

@@ -11,9 +11,17 @@
  */
 import type { HomeAssistant } from "../hass";
 
-/** What is wrong, in Home Assistant's own words for a config entry. */
+/**
+ * What is wrong, in Home Assistant's own words for a config entry. Not
+ * loaded is an entry whose integration did not load at all, like a custom
+ * integration that breaks on import: Home Assistant leaves it at that.
+ */
 export type FailedState =
-  "setup_error" | "setup_retry" | "migration_error" | "failed_unload";
+  | "setup_error"
+  | "setup_retry"
+  | "migration_error"
+  | "failed_unload"
+  | "not_loaded";
 
 /** One config entry in trouble. */
 export interface FailedIntegration {

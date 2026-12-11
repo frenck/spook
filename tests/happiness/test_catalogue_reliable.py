@@ -28,7 +28,7 @@ from homeassistant.config_entries import (
     ConfigFlow,
 )
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
-from homeassistant.core import callback
+from homeassistant.core import CoreState, callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -398,6 +398,28 @@ async def test_retrying_stays_shown_while_it_tries_again(
     assert flaky.read_while_setting_up
     for readings in flaky.read_while_setting_up:
         assert readings[RETRYING].waiting == (counts_at,)
+
+
+async def test_a_retry_that_then_did_not_load_is_no_retry_waiting(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, flaky: _Flaky
+) -> None:
+    """Test an entry that kept retrying, and then did not load, waits no more.
+
+    Not loaded is a state every entry passes through, so it keeps its first
+    sighting. Its integration did not load though: that is a failure to set
+    up now, not a retry in progress.
+    """
+    lasts = flaky.lasts = Lasts(hass)
+    _follow_entries(hass, lasts)
+    entry = await _flaky_entry(hass)
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    assert _read(hass, lasts)[RETRYING].waiting
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    hass.config.components.remove(FLAKY)
+
+    assert entry.state is ConfigEntryState.NOT_LOADED
+    assert not _read(hass, lasts)[RETRYING].waiting
 
 
 async def test_retrying_counts_after_the_hours_somebody_set(
@@ -812,6 +834,75 @@ async def test_integration_missing(hass: HomeAssistant) -> None:
     readings = _read(hass, Lasts(hass))
     assert readings[MISSING] == FAILED
     assert readings[FROM_INTEGRATIONS] == PASSED
+
+
+async def _entry_that_did_not_load(hass: HomeAssistant) -> MockConfigEntry:
+    """Add an entry of an integration that does not load at all.
+
+    Like a custom integration that raises on import: Home Assistant leaves
+    the entry not loaded, with no reason and no issue.
+    """
+
+    async def async_setup(_: HomeAssistant, __: Any) -> bool:
+        """Fail to set up the integration itself."""
+        return False
+
+    mock_integration(hass, MockModule("did_not_load", async_setup=async_setup))
+    entry = MockConfigEntry(domain="did_not_load")
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+    return entry
+
+
+async def test_an_entry_whose_integration_did_not_load_failed_to_set_up(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test an entry left not loaded by its integration counts as a setup failure.
+
+    After the same quarter of an hour as any other, not as an entry that
+    keeps retrying.
+    """
+    await _entry_that_did_not_load(hass)
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts)[SETUP_FAILED] == PASSED
+
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    readings = _read(hass, lasts)
+    assert readings[SETUP_FAILED] == FAILED
+    assert readings[RETRYING] == PASSED
+    assert readings[MISSING] == PASSED
+
+
+async def test_an_entry_not_loaded_while_home_assistant_starts_is_passing_through(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test every entry is not loaded while Home Assistant starts, and that is fine."""
+    await _entry_that_did_not_load(hass)
+    lasts = Lasts(hass)
+    hass.set_state(CoreState.starting)
+
+    _read(hass, lasts)
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    assert _read(hass, lasts)[SETUP_FAILED] == PASSED
+
+    hass.set_state(CoreState.running)
+
+
+async def test_an_integration_that_is_gone_is_only_missing(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test entries of code that is gone are the missing check's, not a setup failure."""
+    MockConfigEntry(domain="gone_for_good").add_to_hass(hass)
+    assert not await async_setup_component(hass, "gone_for_good", {})
+    lasts = Lasts(hass)
+
+    _read(hass, lasts)
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    readings = _read(hass, lasts)
+    assert readings[MISSING] == FAILED
+    assert readings[SETUP_FAILED] == PASSED
 
 
 async def test_integration_not_missing(hass: HomeAssistant) -> None:

@@ -7548,7 +7548,8 @@
         "setup_error": "Failed to set up",
         "setup_retry": "Not ready, keeps retrying",
         "migration_error": "Could not migrate its configuration",
-        "failed_unload": "Failed to unload, needs a restart"
+        "failed_unload": "Failed to unload, needs a restart",
+        "not_loaded": "Did not load, the logs say why"
       },
       "trying": "Trying again…",
       "reload": "Reload",
