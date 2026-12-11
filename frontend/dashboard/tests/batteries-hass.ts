@@ -1,7 +1,7 @@
 /**
  * A Home Assistant with batteries in it, for the batteries card and badge:
- * devices, areas and labels in the registries, and Spook telling which
- * label is its own and where a battery is low.
+ * devices and areas in the registries, and Spook telling which batteries
+ * count and where a battery is low.
  */
 import { vi } from "vitest";
 import type {
@@ -12,8 +12,6 @@ import type {
   HomeAssistant,
 } from "@spook/shared/hass";
 import { fakeHass } from "../../shared/tests/fake-hass";
-
-export const LABEL = "excluded_from_spook";
 
 // Well before any test's "now", so nothing reads as just changed.
 const LONG_AGO = "2026-11-01T08:00:00+00:00";
@@ -52,8 +50,12 @@ export interface Home {
   entities?: HassEntityRegistryEntry[];
   devices?: HassDeviceRegistryEntry[];
   areas?: HassAreaRegistryEntry[];
-  /** What `spook/exclusions/label` does: answer, or fail with this. */
-  label?: string | null | { fail: unknown };
+  /**
+   * What `spook/batteries/subscribe` sends first, or fails with. Every
+   * battery in `states` by default, like Spook with nothing skipped. `later`
+   * sends nothing until `setBatteries`.
+   */
+  batteries?: string[] | "later" | { fail: unknown };
   /** What `spook/settings/subscribe` sends first, or fails with. */
   lowBatteryLevel?: number | { fail: unknown };
   /** The home batteries of the energy dashboard that Spook sends along. */
@@ -66,17 +68,42 @@ export interface HomeBatteriesSent {
   entities: string[];
 }
 
+/** The batteries among these states, the way Spook counts them by default. */
+export const batteriesIn = (states: HassEntity[]): string[] =>
+  states
+    .filter(
+      (item) =>
+        item.attributes.device_class === "battery" &&
+        /^(sensor|binary_sensor)\./.test(item.entity_id),
+    )
+    .map((item) => item.entity_id);
+
 export const batteriesHass = ({
   states = [],
   entities = [],
   devices = [],
   areas = [],
-  label = LABEL,
+  batteries = batteriesIn(states),
   lowBatteryLevel = 20,
   homeBatteries = { devices: [], entities: [] },
 }: Home = {}) => {
-  let labelEvent: ((event: unknown) => void) | undefined;
+  let batteriesEvent: ((event: unknown) => void) | undefined;
   let settingsEvent: ((event: unknown) => void) | undefined;
+
+  const subscribeBatteries = async (callback: (event: unknown) => void) => {
+    if (typeof batteries === "object" && !Array.isArray(batteries)) {
+      throw batteries.fail;
+    }
+    batteriesEvent = callback;
+    if (batteries !== "later") {
+      callback({ batteries });
+    }
+    return async () => {
+      if (batteriesEvent === callback) {
+        batteriesEvent = undefined;
+      }
+    };
+  };
 
   const hass: HomeAssistant = fakeHass({
     user: { id: "abc", name: "Someone", is_admin: false },
@@ -88,17 +115,14 @@ export const batteriesHass = ({
     areas: Object.fromEntries(areas.map((item) => [item.area_id, item])),
     connection: {
       ...fakeHass().connection,
-      subscribeEvents: vi.fn(async (callback) => {
-        labelEvent = callback;
-        return async () => {
-          labelEvent = undefined;
-        };
-      }) as HomeAssistant["connection"]["subscribeEvents"],
       subscribeMessage: vi.fn(
         async (
           callback: (event: unknown) => void,
           message: { type: string },
         ) => {
+          if (message.type === "spook/batteries/subscribe") {
+            return subscribeBatteries(callback);
+          }
           if (message.type !== "spook/settings/subscribe") {
             throw new Error(`unexpected ${message.type}`);
           }
@@ -118,15 +142,6 @@ export const batteriesHass = ({
         },
       ) as unknown as HomeAssistant["connection"]["subscribeMessage"],
     },
-    callWS: vi.fn(async (message: { type: string }) => {
-      if (message.type !== "spook/exclusions/label") {
-        throw new Error(`unexpected ${message.type}`);
-      }
-      if (label !== null && typeof label === "object") {
-        throw label.fail;
-      }
-      return { label_id: label };
-    }) as HomeAssistant["callWS"],
     localize: vi.fn((key: string, values?: Record<string, unknown>) =>
       values ? `<${key} ${JSON.stringify(values)}>` : `<${key}>`,
     ),
@@ -135,8 +150,19 @@ export const batteriesHass = ({
 
   return {
     hass,
-    /** A label came or went. */
-    labelChanged: () => labelEvent?.({ data: { action: "create" } }),
+    /** Spook says other batteries count now, like after a skip. */
+    setBatteries: (next: string[]) => {
+      batteries = next;
+      batteriesEvent?.({ batteries: next });
+    },
+    /** Spook unloads: the last event of the batteries subscription. */
+    batteriesUnloaded: () => {
+      const callback = batteriesEvent;
+      batteriesEvent = undefined;
+      callback?.({ not_loaded: true });
+    },
+    /** Whether anything follows the batteries that count right now. */
+    followsBatteries: () => batteriesEvent !== undefined,
     /** Somebody set another low battery level in Spook's panel. */
     setLowBatteryLevel: (next: number) => {
       lowBatteryLevel = next;
@@ -161,9 +187,9 @@ export const batteriesHass = ({
     },
     /** Whether anything follows Spook's settings right now. */
     followsSettings: () => settingsEvent !== undefined,
-    /** Spook answers this from now on. */
-    answer: (next: string | null | { fail: unknown }) => {
-      label = next;
+    /** Spook answers a new subscription to the batteries with this. */
+    answer: (next: string[] | { fail: unknown }) => {
+      batteries = next;
     },
   };
 };

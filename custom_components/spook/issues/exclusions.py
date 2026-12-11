@@ -44,10 +44,14 @@ from homeassistant.helpers import (
     entity_registry as er,
     label_registry as lr,
 )
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.signal_type import SignalType
 
 from ..base.settings import (
     SIGNAL_EXCLUSION_LABEL_CHANGED,
@@ -121,6 +125,13 @@ EXCLUDED_BY: Mapping[ExcludedKind, tuple[ExclusionKind, ...]] = {
 }
 
 LABEL_ICON = "mdi:ghost-off"
+
+#: Sent after what Spook's list and label keep out was worked out again, and
+#: changed, with the kinds that changed. For what follows that without being
+#: a repair, like the batteries card.
+SIGNAL_EXCLUDED_CHANGED: SignalType[set[ExcludedKind]] = SignalType(
+    f"{DOMAIN}_excluded_changed"
+)
 
 DATA_EXCLUSIONS: HassKey[Exclusions] = HassKey("spook_exclusions")
 
@@ -486,10 +497,14 @@ async def async_setup_exclusions(
 
     @callback
     def _async_look_again(_: Event | str) -> None:
-        """Have the repairs look again that a change in exclusions touches."""
+        """Have the repairs look again that a change in exclusions touches.
+
+        And tell whoever else follows what is excluded.
+        """
         if not (changed := exclusions.async_update()):
             return
 
+        async_dispatcher_send(hass, SIGNAL_EXCLUDED_CHANGED, changed)
         for repair in repairs.repairs:
             if repair.excluded_by_label in changed or not changed.isdisjoint(
                 repair.excluded_as_well

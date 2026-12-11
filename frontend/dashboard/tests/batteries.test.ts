@@ -9,8 +9,8 @@ import {
   type BatteryOptions,
 } from "../src/elements/batteries/batteries";
 import {
-  LABEL,
   batteriesHass,
+  batteriesIn,
   charging,
   entity,
   level,
@@ -21,15 +21,22 @@ import {
 
 const NOW = Date.parse("2026-11-29T12:00:00+00:00");
 
+const NONE: ReadonlySet<string> = new Set();
+
 const options = (overrides: Partial<BatteryOptions> = {}): BatteryOptions => ({
-  labelId: LABEL,
+  counted: NONE,
   threshold: DEFAULT_THRESHOLD,
   now: NOW,
   ...overrides,
 });
 
+// Every battery in the home counts, like Spook with nothing skipped, unless
+// the test says which do.
 const rows = (home: Home, overrides: Partial<BatteryOptions> = {}) =>
-  batteryRows(batteriesHass(home).hass, options(overrides));
+  batteryRows(
+    batteriesHass(home).hass,
+    options({ counted: new Set(batteriesIn(home.states ?? [])), ...overrides }),
+  );
 
 const keys = (home: Home, overrides: Partial<BatteryOptions> = {}) =>
   rows(home, overrides).map((row) => row.key);
@@ -76,18 +83,6 @@ describe("which batteries need attention", () => {
     ]);
   });
 
-  it("is not a battery without the battery device class, or outside sensors", () => {
-    expect(
-      keys({
-        states: [
-          entity("sensor.voltage", "2", { device_class: "voltage" }),
-          entity("number.battery", "5", { device_class: "battery" }),
-          entity("sensor.plain", "5"),
-        ],
-      }),
-    ).toEqual([]);
-  });
-
   it("skips a state that is not a number, and one that is unknown", () => {
     expect(
       keys({
@@ -100,24 +95,12 @@ describe("which batteries need attention", () => {
     ).toEqual([]);
   });
 
-  it("skips a hidden battery, like Home Assistant's view", () => {
+  it("leaves out a battery Spook does not count, like one that is skipped", () => {
     expect(
-      keys({
-        states: [level("sensor.door", "5")],
-        entities: [{ entity_id: "sensor.door", hidden: true }],
-      }),
-    ).toEqual([]);
-  });
-
-  it("leaves out phones and tablets, the batteries of the companion app", () => {
-    expect(
-      keys({
-        states: [level("sensor.phone_battery", "4"), level("sensor.door", "4")],
-        entities: [
-          { entity_id: "sensor.phone_battery", platform: "mobile_app" },
-          { entity_id: "sensor.door", platform: "zha" },
-        ],
-      }),
+      keys(
+        { states: [level("sensor.door", "5"), level("sensor.shed", "5")] },
+        { counted: new Set(["sensor.door"]) },
+      ),
     ).toEqual(["sensor.door"]);
   });
 });
@@ -260,115 +243,6 @@ describe("what charges", () => {
   });
 });
 
-describe("Spook's label", () => {
-  const states = [level("sensor.remote", "5")];
-
-  it("leaves out an entity that carries it", () => {
-    expect(
-      keys({
-        states,
-        entities: [{ entity_id: "sensor.remote", labels: [LABEL] }],
-      }),
-    ).toEqual([]);
-  });
-
-  it("leaves out an entity whose device carries it", () => {
-    expect(
-      keys({
-        states,
-        entities: [{ entity_id: "sensor.remote", device_id: "remote" }],
-        devices: [{ id: "remote", labels: [LABEL] }],
-      }),
-    ).toEqual([]);
-  });
-
-  it("leaves out an entity of a device that is part of one carrying it", () => {
-    expect(
-      keys({
-        states,
-        entities: [{ entity_id: "sensor.remote", device_id: "child" }],
-        devices: [
-          { id: "child", parent_device_id: "hub" },
-          { id: "hub", labels: [LABEL] },
-        ],
-      }),
-    ).toEqual([]);
-  });
-
-  it("leaves out an entity in an area that carries it", () => {
-    expect(
-      keys({
-        states,
-        entities: [{ entity_id: "sensor.remote", area_id: "shed" }],
-        areas: [{ area_id: "shed", name: "Shed", labels: [LABEL] }],
-      }),
-    ).toEqual([]);
-  });
-
-  it("leaves out an entity whose device is in an area that carries it", () => {
-    expect(
-      keys({
-        states,
-        entities: [{ entity_id: "sensor.remote", device_id: "remote" }],
-        devices: [{ id: "remote", area_id: "shed" }],
-        areas: [{ area_id: "shed", name: "Shed", labels: [LABEL] }],
-      }),
-    ).toEqual([]);
-  });
-
-  it("leaves out an entity of a child device in its parent's area that carries it", () => {
-    // Home Assistant counts a child device without an area of its own where
-    // its parent is, and so does Spook's backend.
-    expect(
-      keys({
-        states,
-        entities: [{ entity_id: "sensor.remote", device_id: "child" }],
-        devices: [
-          { id: "child", parent_device_id: "hub" },
-          { id: "hub", area_id: "shed" },
-        ],
-        areas: [{ area_id: "shed", name: "Shed", labels: [LABEL] }],
-      }),
-    ).toEqual([]);
-  });
-
-  it("keeps an entity with an area of its own, when only its device's area carries it", () => {
-    expect(
-      keys({
-        states,
-        entities: [
-          { entity_id: "sensor.remote", device_id: "remote", area_id: "hall" },
-        ],
-        devices: [{ id: "remote", area_id: "shed" }],
-        areas: [
-          { area_id: "shed", name: "Shed", labels: [LABEL] },
-          { area_id: "hall", name: "Hall" },
-        ],
-      }),
-    ).toEqual(["remote"]);
-  });
-
-  it("goes by ID: another label, or no label of Spook's, leaves all in", () => {
-    const home: Home = {
-      states,
-      entities: [{ entity_id: "sensor.remote", labels: ["something_else"] }],
-    };
-
-    expect(keys(home)).toEqual(["sensor.remote"]);
-    expect(
-      keys(
-        {
-          ...home,
-          entities: [{ entity_id: "sensor.remote", labels: [LABEL] }],
-        },
-        {
-          labelId: null,
-        },
-      ),
-    ).toEqual(["sensor.remote"]);
-  });
-});
-
 describe("a battery that went silent", () => {
   const unavailableSince = (since: number, attributes = {}) =>
     entity(
@@ -452,6 +326,9 @@ describe("the icon", () => {
 });
 
 describe("what it costs", () => {
+  const remote: ReadonlySet<string> = new Set(["sensor.remote"]);
+  const door: ReadonlySet<string> = new Set(["sensor.door"]);
+
   const home = (): HomeAssistant =>
     batteriesHass({
       states: [level("sensor.remote", "5"), entity("light.kitchen", "on")],
@@ -460,60 +337,81 @@ describe("what it costs", () => {
   it("works the rows out again only when a battery changed", () => {
     const reader = new BatteryReader();
     let hass = home();
-    const first = reader.rows(hass, options());
+    const first = reader.rows(hass, options({ counted: remote }));
 
     // A lamp: a new `hass`, nothing to do.
     hass = withStates(hass, entity("light.kitchen", "off"));
-    expect(reader.rows(hass, options())).toBe(first);
+    expect(reader.rows(hass, options({ counted: remote }))).toBe(first);
     expect(reader.reads).toBe(1);
 
     // The battery itself.
     hass = withStates(hass, level("sensor.remote", "4"));
-    expect(reader.rows(hass, options())[0].level).toBe(4);
+    expect(reader.rows(hass, options({ counted: remote }))[0].level).toBe(4);
     expect(reader.reads).toBe(2);
   });
 
-  it("works them out again for a new battery, a registry, or another threshold", () => {
+  it("works them out again for a battery that counts, a registry, or another threshold", () => {
     const reader = new BatteryReader();
     let hass = home();
-    reader.rows(hass, options());
+    reader.rows(hass, options({ counted: remote }));
 
+    // A battery Spook does not count: nothing to do.
     hass = withStates(hass, level("sensor.new", "50"));
-    reader.rows(hass, options());
+    reader.rows(hass, options({ counted: remote }));
+    expect(reader.reads).toBe(1);
+
+    const both = new Set(["sensor.remote", "sensor.new"]);
+    reader.rows(hass, options({ counted: both }));
     expect(reader.reads).toBe(2);
 
     hass = { ...hass, entities: { ...hass.entities } };
-    reader.rows(hass, options());
+    reader.rows(hass, options({ counted: both }));
     expect(reader.reads).toBe(3);
 
-    reader.rows(hass, options({ threshold: 60 }));
+    reader.rows(hass, options({ counted: both, threshold: 60 }));
     expect(reader.reads).toBe(4);
+  });
 
-    reader.rows(hass, options({ labelId: null }));
-    expect(reader.reads).toBe(5);
+  it("works them out again when the state of a battery that counts comes", () => {
+    // Spook can tell of a new battery before the frontend has its state.
+    const reader = new BatteryReader();
+    let hass = home();
+    const both = new Set(["sensor.remote", "sensor.new"]);
+    reader.rows(hass, options({ counted: both }));
+
+    hass = withStates(hass, level("sensor.new", "3"));
+
+    expect(
+      reader.rows(hass, options({ counted: both })).map((row) => row.key),
+    ).toEqual(["sensor.new", "sensor.remote"]);
+    expect(reader.reads).toBe(2);
   });
 
   it("notices a battery that went away", () => {
     const reader = new BatteryReader();
     const hass = home();
-    reader.rows(hass, options());
+    reader.rows(hass, options({ counted: remote }));
 
     const states = { ...hass.states };
     delete states["sensor.remote"];
-    expect(reader.rows({ ...hass, states }, options())).toEqual([]);
+    expect(
+      reader.rows({ ...hass, states }, options({ counted: remote })),
+    ).toEqual([]);
   });
 
   it("notices a battery that went away while another entity came", () => {
     const reader = new BatteryReader();
     const hass = home();
-    reader.rows(hass, options());
+    reader.rows(hass, options({ counted: remote }));
 
     const states: HomeAssistant["states"] = {
       ...hass.states,
       "light.new": entity("light.new", "on"),
     };
     delete states["sensor.remote"];
-    expect(reader.rows({ ...hass, states }, options())).toEqual([]);
+    expect(
+      reader.rows({ ...hass, states }, options({ counted: remote })),
+    ).toEqual([]);
   });
 
   it("wakes every full hour while a battery is silent, so its time ages", () => {
@@ -528,7 +426,7 @@ describe("what it costs", () => {
         ),
       ],
     }).hass;
-    reader.rows(hass, options());
+    reader.rows(hass, options({ counted: door }));
 
     const hour = 60 * 60 * 1000;
     expect(reader.nextWake(NOW + 1)).toBe(NOW + hour);
@@ -537,7 +435,7 @@ describe("what it costs", () => {
 
   it("does not wake at all with nothing silent and nothing on its way", () => {
     const reader = new BatteryReader();
-    reader.rows(home(), options());
+    reader.rows(home(), options({ counted: remote }));
 
     expect(reader.nextWake(NOW)).toBeUndefined();
   });
@@ -556,11 +454,11 @@ describe("what it costs", () => {
       ],
     }).hass;
 
-    expect(reader.rows(hass, options())).toEqual([]);
+    expect(reader.rows(hass, options({ counted: door }))).toEqual([]);
     expect(reader.nextSilence).toBe(since + SILENT_AFTER);
 
     expect(
-      reader.rows(hass, options({ now: since + SILENT_AFTER })),
+      reader.rows(hass, options({ counted: door, now: since + SILENT_AFTER })),
     ).toHaveLength(1);
     expect(reader.reads).toBe(2);
   });

@@ -7,11 +7,11 @@
  *
  * Home Assistant's own Maintenance view decides what a battery is, what is
  * low and what charges, and this card decides it the same way. What it adds
- * is the threshold, one row per device, Spook's label, phones left out, and
- * batteries that went silent. See `batteries/batteries.ts` for how.
+ * is the threshold, one row per device, Spook's list and label, phones left
+ * out, and batteries that went silent. See `batteries/batteries.ts` for how.
  *
  * Nothing on it needs admin rights. Everybody in the house sees the same
- * batteries, the ones their frontend knows.
+ * batteries, the ones they may read.
  */
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -32,8 +32,12 @@ import {
   type BatteryRow,
   type HomeBatteries,
 } from "./batteries/batteries";
+import {
+  watchSpookBatteries,
+  type CountedBatteries,
+  type WatchStatus,
+} from "./batteries/counted";
 import { batteryLevel, checkThreshold } from "./batteries/format";
-import { watchSpookLabel, type LabelStatus } from "./batteries/label";
 import { watchSpookLowBatteryLevel } from "./batteries/level";
 import { fireTapAction, setShown } from "./common/cards";
 import { areaWorthSaying } from "./common/devices";
@@ -75,15 +79,15 @@ class SpookBatteriesCard extends LitElement {
 
   @state() private _config?: BatteriesCardConfig;
 
-  @state() private _labelId: string | null = null;
+  @state() private _counted: CountedBatteries = new Set();
 
-  @state() private _labelStatus: LabelStatus = "waiting";
+  @state() private _countedStatus: WatchStatus = "waiting";
 
   @state() private _lowBatteryLevel = DEFAULT_THRESHOLD;
 
   @state() private _homeBatteries?: HomeBatteries;
 
-  @state() private _levelStatus: LabelStatus = "waiting";
+  @state() private _levelStatus: WatchStatus = "waiting";
 
   // What draws the ghost, once its chunk is in. Empty while it loads.
   @state() private _ghost?: GhostMarkup | null;
@@ -190,7 +194,7 @@ class SpookBatteriesCard extends LitElement {
   /**
    * Skips an update that changes nothing on the card. Home Assistant hands
    * out a new `hass` on every state change in the house, and the rows only
-   * change with a battery, a registry or the label.
+   * change with a battery, a registry or the batteries that count.
    */
   protected shouldUpdate(changed: PropertyValues<this>): boolean {
     if (!this.hass || changed.size !== 1 || !changed.has("hass")) {
@@ -345,9 +349,9 @@ class SpookBatteriesCard extends LitElement {
       return;
     }
 
-    this._stopWatching = watchSpookLabel(this.hass, (labelId, status) => {
-      this._labelId = labelId;
-      this._labelStatus = status;
+    this._stopWatching = watchSpookBatteries(this.hass, (counted, status) => {
+      this._counted = counted;
+      this._countedStatus = status;
     });
     this._stopWatchingLevel = watchSpookLowBatteryLevel(
       this.hass,
@@ -360,13 +364,13 @@ class SpookBatteriesCard extends LitElement {
   }
 
   /**
-   * Whether Spook said which label is its own, and where a battery is low.
+   * Whether Spook said which batteries count, and where a battery is low.
    * Before that, a row could be left out, or come in, a moment later. A
    * card with its own threshold waits too: the home batteries, never low,
    * come with the level.
    */
   private _known(): boolean {
-    return this._labelStatus === "known" && this._levelStatus === "known";
+    return this._countedStatus === "known" && this._levelStatus === "known";
   }
 
   /**
@@ -426,8 +430,8 @@ class SpookBatteriesCard extends LitElement {
   }
 
   /**
-   * Shown with something to show. Not before Spook said which label is its
-   * own: a row that is left out a moment later is a row that flashed up.
+   * Shown with something to show. Not before Spook said which batteries
+   * count: a row that is left out a moment later is a row that flashed up.
    */
   private _updateShown(): void {
     const known = this._known();
@@ -444,7 +448,7 @@ class SpookBatteriesCard extends LitElement {
     }
 
     return this._reader.rows(this.hass, {
-      labelId: this._labelId,
+      counted: this._counted,
       threshold: this._config?.threshold ?? this._lowBatteryLevel,
       homeBatteries: this._homeBatteries,
       now: Date.now(),

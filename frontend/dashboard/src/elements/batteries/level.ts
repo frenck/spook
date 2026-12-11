@@ -21,13 +21,13 @@ import {
   type SpookHomeBatteries,
 } from "@spook/shared/websocket/settings-subscribe";
 import { DEFAULT_THRESHOLD, type HomeBatteries } from "./batteries";
-import { LINGER, RETRY_AFTER, type LabelStatus } from "./label";
+import { LINGER, RETRY_AFTER, type WatchStatus } from "./counted";
 
 type Connection = HomeAssistant["connection"];
 
 type Listener = (
   level: number,
-  status: LabelStatus,
+  status: WatchStatus,
   homeBatteries: HomeBatteries,
 ) => void;
 
@@ -53,7 +53,7 @@ const isUnknownCommand = (error: unknown): boolean =>
 class SharedLevel {
   private _level = DEFAULT_THRESHOLD;
 
-  private _status: LabelStatus = "waiting";
+  private _status: WatchStatus = "waiting";
 
   private _homeBatteries = NO_HOME_BATTERIES;
 
@@ -75,7 +75,7 @@ class SharedLevel {
   ) {
     // The connection subscribes again by itself after a reconnect, but a
     // Spook that is not ready yet refuses, and that refusal reaches nobody.
-    // So it starts over, like the label does.
+    // So it starts over, like the batteries that count do.
     _hass.connection.addEventListener("ready", this._subscribe);
     this._subscribe();
   }
@@ -157,7 +157,7 @@ class SharedLevel {
 
   private _publish(
     level: number,
-    status: LabelStatus,
+    status: WatchStatus,
     homeBatteries: HomeBatteries,
   ): void {
     if (
