@@ -484,6 +484,20 @@ ota:
     assert "  access_pin: **REDACTED**" in yaml
 
 
+@pytest.mark.parametrize(
+    "yaml",
+    [
+        '"substitutions":\n  access_pin: "19"\nmqtt:\n  password: ${access_pin}\n',
+        '  substitutions:\n    access_pin: "19"\n  mqtt:\n    broker: hub\n',
+        "substitutions: {}\nmqtt:\n  password: ${access_pin}\naccess_pin: 19\n",
+    ],
+    ids=["quoted-section", "indented-root", "used-by-a-secret"],
+)
+def test_a_pin_under_substitutions_is_found(yaml: str) -> None:
+    """Under substitutions, however written, or put in a secret: kept back."""
+    assert "19" not in builder.without_secrets(yaml)
+
+
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:
     """A YAML larger than a model reads whole is told, not cut."""
     (tmp_path / "big.yaml").write_text("x" * (builder.MAX_CONFIGURATION_SIZE + 1))

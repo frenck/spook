@@ -60,6 +60,12 @@ _KEY_LINE: Final = re.compile(
     r"(?P<lead>\s*(?:-\s+)*)(?P<key>[\w.-]+):(?:\s+(?P<value>[^#]*?))?\s*(?:#.*)?"
 )
 
+# A key that starts a section, quoted or not: to know when a line is under
+# `substitutions`.
+_SECTION_LINE: Final = re.compile(
+    r"""(?P<indent>[ \t]*)(?P<quote>["']?)(?P<key>[\w.-]+)(?P=quote)[ \t]*:.*"""
+)
+
 # A value that refers to secrets.yaml says nothing secret: kept as written.
 _SECRET_REFERENCE: Final = re.compile(r"!secret\s+\S+")
 
@@ -174,14 +180,37 @@ def _hidden_substitutions(lines: list[str]) -> set[str]:
     return hidden
 
 
-def _is_gpio(found: re.Match[str], *, in_substitutions: bool) -> bool:
+def _substitution_lines(lines: list[str]) -> set[int]:
+    """Return which lines are under `substitutions`, by their index.
+
+    A section is a key at the indent of the first key, the way YAML reads
+    it, quoted or not.
+    """
+    under: set[int] = set()
+    root: int | None = None
+    in_substitutions = False
+    for index, line in enumerate(lines):
+        if (found := _SECTION_LINE.fullmatch(line)) is not None:
+            indent = len(found["indent"])
+            if root is None:
+                root = indent
+            if indent <= root:
+                in_substitutions = found["key"] == "substitutions"
+        if in_substitutions:
+            under.add(index)
+    return under
+
+
+def _is_gpio(found: re.Match[str], *, hidden: set[str], in_substitutions: bool) -> bool:
     """Return whether a key line is a pin a device is wired to.
 
-    Never under `substitutions`: a value there can end up anywhere, also in
-    a password, through another substitution or a form Spook does not read.
+    Never under `substitutions`, nor what a secret puts in: a value there
+    can end up anywhere, also in a password, through another substitution
+    or a form Spook does not read.
     """
     return (
         not in_substitutions
+        and found["key"] not in hidden
         and _is_pin_key(found["key"])
         and bool(_GPIO.fullmatch(found["value"] or ""))
     )
@@ -209,8 +238,8 @@ def without_secrets(text: str) -> str:
     kept: list[str] = []
     # The column of a secret key whose value goes on below it, while in it.
     below: int | None = None
-    in_substitutions = False
-    for line in lines:
+    substitution_lines = _substitution_lines(lines)
+    for index, line in enumerate(lines):
         if below is not None:
             if not line.strip() or _indent(line) > below:
                 continue
@@ -220,14 +249,12 @@ def without_secrets(text: str) -> str:
         if found is None:
             kept.append(text_without_secrets(line, _is_secret))
             continue
-        if not found["lead"]:
-            in_substitutions = found["key"] == "substitutions"
 
         # The key is judged here, the rest of the line as any text: the
         # check for text would take `pin: GPIO4` for a PIN code.
         value = found["value"] or ""
         if not _is_secret(found["key"]) or _is_gpio(
-            found, in_substitutions=in_substitutions
+            found, hidden=hidden, in_substitutions=index in substitution_lines
         ):
             after_key = found.end("key") + 1
             kept.append(
