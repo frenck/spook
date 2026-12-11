@@ -21,6 +21,7 @@ import XrayAlwaysOnSide from "./XrayAlwaysOnSide.vue";
 import XrayAlwaysOnTotal from "./XrayAlwaysOnTotal.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayIcon from "./XrayIcon.vue";
+import XrayOutsideTag from "./XrayOutsideTag.vue";
 
 const props = defineProps<{
   reading: AlwaysOnHome;
@@ -42,17 +43,21 @@ const counted = computed(() =>
     )
     .map((room) => {
       const name = room.room.area?.name ?? t("xray.corner.title");
+      const outside = room.room.area?.outside === true;
+      // The row is said by its label: the tag the eye sees is in it too.
+      const said = outside ? `${name}. ${t("xray.outside.title")}` : name;
       return {
         room,
         key: room.room.area?.id ?? "",
         name,
+        outside,
         icon: room.room.area
           ? areaIcon(room.room.area.icon)
           : "i-mdi-help-circle-outline",
         path: room.room.area
           ? `/xray/area/${encodeURIComponent(room.room.area.id)}`
           : "/xray/no-room",
-        words: roomWords(room, name, props.reading.setUp, language.value, t),
+        words: roomWords(room, said, props.reading.setUp, language.value, t),
       };
     }),
 );
@@ -146,9 +151,10 @@ const labelledBy = computed(() => {
                 </span>
                 <span class="min-w-0 flex-1 leading-snug" aria-hidden="true">
                   <span
-                    class="block text-[14px] font-semibold text-highlighted"
+                    class="flex flex-wrap items-center gap-x-2 text-[14px] font-semibold text-highlighted"
                   >
                     {{ row.name }}
+                    <XrayOutsideTag v-if="row.outside" />
                   </span>
                   <span class="xray-energy-foot block text-[12.5px]!">
                     {{ row.words.line }}
@@ -213,9 +219,10 @@ const labelledBy = computed(() => {
                 </span>
                 <span class="min-w-0 flex-1 leading-snug">
                   <span
-                    class="block text-[14px] font-semibold text-highlighted"
+                    class="flex flex-wrap items-center gap-x-2 text-[14px] font-semibold text-highlighted"
                   >
                     {{ row.name }}
+                    <XrayOutsideTag v-if="row.outside" />
                   </span>
                   <span class="block text-[12.5px] text-muted">
                     {{ row.reason }}

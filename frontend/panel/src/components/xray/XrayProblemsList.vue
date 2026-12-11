@@ -30,6 +30,7 @@ import {
   type LookKind,
   type LookRoom,
 } from "../../xray-problems";
+import XrayOutsideTag from "./XrayOutsideTag.vue";
 
 const props = defineProps<{
   problems: XrayProblems;
@@ -57,6 +58,9 @@ const areaName = (areaId: string | null) =>
   areaId === null
     ? t("xray.look.no_room")
     : (props.overview.areas.find((area) => area.id === areaId)?.name ?? areaId);
+// Marked outside, itself or by its floor.
+const areaOutside = (areaId: string | null) =>
+  props.overview.areas.find((area) => area.id === areaId)?.outside === true;
 
 interface Row {
   key: string;
@@ -113,6 +117,7 @@ const floors = computed(() => {
   const groups: {
     key: string;
     name: string;
+    outside: boolean;
     repairs: Row[];
     rooms: { place: XrayProblemPlace; rows: Row[] }[];
   }[] = [];
@@ -143,6 +148,7 @@ const floors = computed(() => {
     groups.push({
       key: floor.id,
       name: floor.name,
+      outside: floor.outside,
       repairs: floorRows(floor.id),
       rooms: [],
     });
@@ -155,6 +161,7 @@ const floors = computed(() => {
       group = {
         key,
         name: floorName(place.floor, place),
+        outside: false,
         repairs: floorRows(place.floor),
         rooms: [],
       };
@@ -241,7 +248,10 @@ const openRepairs = (event: MouseEvent) => {
       class="flex flex-col gap-3"
       :data-xray-look-list-floor="floor.key"
     >
-      <h2 class="xray-look-head">{{ floor.name }}</h2>
+      <h2 class="xray-look-head flex flex-wrap items-center gap-2">
+        {{ floor.name }}
+        <XrayOutsideTag v-if="floor.outside" />
+      </h2>
 
       <ul
         v-if="floor.repairs.length > 0"
@@ -292,6 +302,7 @@ const openRepairs = (event: MouseEvent) => {
           class="flex items-center gap-2 font-semibold text-highlighted hover:underline"
         >
           {{ areaName(room.place.area) }}
+          <XrayOutsideTag v-if="areaOutside(room.place.area)" />
           <span class="text-sm font-normal text-muted">
             {{
               t("xray.look.room.summary", {

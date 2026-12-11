@@ -21,6 +21,7 @@ import XrayEnergySide from "./XrayEnergySide.vue";
 import XrayEnergyTotal from "./XrayEnergyTotal.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayIcon from "./XrayIcon.vue";
+import XrayOutsideTag from "./XrayOutsideTag.vue";
 
 const props = defineProps<{
   reading: EnergyHome;
@@ -53,6 +54,7 @@ const rows = computed(() =>
       room,
       key: room.area?.id ?? "",
       name: room.area?.name ?? t("xray.corner.title"),
+      outside: room.area?.outside === true,
       icon: room.area ? areaIcon(room.area.icon) : "i-mdi-help-circle-outline",
       path: room.area
         ? `/xray/area/${encodeURIComponent(room.area.id)}`
@@ -134,8 +136,11 @@ const nothing = computed(() =>
                 <XrayIcon :name="row.icon" class="size-5" />
               </span>
               <span class="min-w-0 flex-1 leading-snug">
-                <span class="block text-[14px] font-semibold text-highlighted">
+                <span
+                  class="flex flex-wrap items-center gap-x-2 text-[14px] font-semibold text-highlighted"
+                >
                   {{ row.name }}
+                  <XrayOutsideTag v-if="row.outside" />
                 </span>
                 <span
                   class="xray-energy-foot block text-[12.5px]!"

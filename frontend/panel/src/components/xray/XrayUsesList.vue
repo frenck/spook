@@ -19,6 +19,7 @@ import type { UsesHome } from "../../xray-uses";
 import { roomSentence, thingSentence } from "../../xray-uses-words";
 import XrayUsesSide from "./XrayUsesSide.vue";
 import XrayIcon from "./XrayIcon.vue";
+import XrayOutsideTag from "./XrayOutsideTag.vue";
 
 const props = defineProps<{
   home: Home;
@@ -53,6 +54,7 @@ const thingsSaid = (devices: readonly DrawnDevice[]) =>
 const rowOf = (area: DrawnArea) => ({
   key: area.id,
   name: area.name,
+  outside: area.outside,
   icon: areaIcon(area.icon),
   path: `/xray/area/${encodeURIComponent(area.id)}`,
   said: roomSentence(props.reading.rooms.get(area.id)!, language.value, t),
@@ -65,12 +67,14 @@ const groups = computed(() => {
   const groups: {
     key: string;
     title?: string;
+    outside?: boolean;
     rows: ReturnType<typeof rowOf>[];
   }[] = props.home.floors
     .filter((floor) => floor.areas.length > 0)
     .map((floor) => ({
       key: `floor:${floor.id}`,
       title: floor.name,
+      outside: floor.outside,
       rows: floor.areas.map(rowOf),
     }));
 
@@ -94,6 +98,7 @@ const groups = computed(() => {
         {
           key: "",
           name: t("xray.corner.title"),
+          outside: false,
           icon: "i-mdi-help-circle-outline",
           path: "/xray/no-room",
           said: roomSentence(props.reading.rooms.get(null)!, language.value, t),
@@ -122,9 +127,10 @@ const groups = computed(() => {
         <div v-for="group in groups" :key="group.key">
           <h2
             v-if="group.title"
-            class="mb-2 text-[13px] font-semibold text-highlighted"
+            class="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-highlighted"
           >
             {{ group.title }}
+            <XrayOutsideTag v-if="group.outside" />
           </h2>
           <ul
             class="overflow-hidden rounded-2xl border border-default bg-default shadow-xs"
@@ -147,9 +153,10 @@ const groups = computed(() => {
                 </span>
                 <span class="min-w-0 flex-1 leading-snug">
                   <span
-                    class="block text-[14px] font-semibold text-highlighted"
+                    class="flex flex-wrap items-center gap-x-2 text-[14px] font-semibold text-highlighted"
                   >
                     {{ row.name }}
+                    <XrayOutsideTag v-if="row.outside" />
                   </span>
                   <span class="block text-[12.5px] text-muted">
                     {{ row.said }}

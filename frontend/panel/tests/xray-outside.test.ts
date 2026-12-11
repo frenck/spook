@@ -1169,3 +1169,136 @@ describe("the column of Outside, at rest", () => {
     expect(besideSeen).toBeGreaterThan(0);
   });
 });
+
+describe("the tag Outside, in the list of each lens", () => {
+  // A porch marked outside downstairs, the lawn on the yard marked outside.
+  const home = () =>
+    yardHome([{ id: "porch", floor: "down", outside: "area" }]);
+  const tagged = (wrapper: Mounted, selector: string) =>
+    wrapper.find(`${selector} [data-xray-list-outside]`).exists();
+
+  it("stands beside an area and a floor marked outside in Problems", async () => {
+    const unreachable = (area: string) => ({
+      name: `${area}-0`,
+      area,
+      mark: "unreachable" as const,
+      unreachable: { at: "2026-12-07T07:20:00Z", exact: true },
+      low: null,
+      on_battery: false,
+      repairs: [],
+    });
+    const { wrapper } = await lensAt(
+      home(),
+      "/xray?view=list&lens=problems",
+      1100,
+      (state) => {
+        state.xrayProblems = problemsAnswer({
+          counts: {
+            devices: 3,
+            unreachable: 3,
+            low: 0,
+            repairs: 0,
+            not_in_house: 0,
+          },
+          places: [
+            ["kitchen", "down"],
+            ["porch", "down"],
+            ["lawn", "yard"],
+          ].map(([area, floor]) => ({
+            area: area!,
+            floor: floor!,
+            devices: [`${area}-0`],
+            fine: 2,
+            total: 3,
+            repairs: [],
+          })),
+          devices: Object.fromEntries(
+            ["kitchen", "porch", "lawn"].map((area) => [
+              `${area}-0`,
+              unreachable(area),
+            ]),
+          ),
+        });
+      },
+    );
+
+    expect(tagged(wrapper, "[data-xray-look-list-floor=yard] h2")).toBe(true);
+    expect(tagged(wrapper, "[data-xray-look-list-floor=down] h2")).toBe(false);
+    expect(tagged(wrapper, "[data-xray-look-list-room=porch]")).toBe(true);
+    expect(tagged(wrapper, "[data-xray-look-list-room=lawn]")).toBe(true);
+    expect(tagged(wrapper, "[data-xray-look-list-room=kitchen]")).toBe(false);
+  });
+
+  it("stands beside an area marked outside in Energy", async () => {
+    const { wrapper } = await lensAt(
+      home(),
+      "/xray?view=list&lens=energy",
+      1100,
+      measures(["kitchen-0", "porch-0", "lawn-0"]),
+    );
+
+    expect(tagged(wrapper, "[data-xray-energy-row=porch]")).toBe(true);
+    expect(tagged(wrapper, "[data-xray-energy-row=lawn]")).toBe(true);
+    expect(tagged(wrapper, "[data-xray-energy-row=kitchen]")).toBe(false);
+  });
+
+  it("stands beside an area marked outside in Always on, and is heard", async () => {
+    const { wrapper } = await lensAt(
+      home(),
+      "/xray?view=list&lens=energy&energy=always_on",
+      1100,
+      (state) => {
+        measures(["kitchen-0", "porch-0"])(state);
+        state.xrayAlwaysOn = {
+          ...state.xrayAlwaysOn,
+          statistics: true,
+          rooms: ["kitchen", "porch"].map((area) => ({
+            area,
+            part_missing: false,
+            watts: 5,
+            kwh_a_day: 0.12,
+            lows: [],
+            reason: null,
+            from: null,
+          })),
+        };
+      },
+    );
+    const row = (area: string) =>
+      wrapper.find(`[data-xray-always-on-row=${area}]`);
+
+    expect(row("porch").find("[data-xray-list-outside]").exists()).toBe(true);
+    expect(row("kitchen").find("[data-xray-list-outside]").exists()).toBe(
+      false,
+    );
+    // The row is heard by its label: the tag is in it.
+    expect(row("porch").find("a").attributes("aria-label")).toMatch(
+      /^porch\. <component\.spook\.config_panel\.xray\.outside\.title>\. /u,
+    );
+    expect(row("kitchen").find("a").attributes("aria-label")).not.toContain(
+      "xray.outside.title",
+    );
+  });
+
+  it("stands beside an area and a floor marked outside in What uses it", async () => {
+    const { wrapper } = await lensAt(
+      home(),
+      "/xray?view=list&lens=who_uses",
+      1100,
+    );
+    const heading = (floor: string) =>
+      wrapper
+        .findAll("[data-xray-uses-list] h2")
+        .find((each) => each.text().startsWith(floor))!;
+
+    expect(heading("yard").find("[data-xray-list-outside]").exists()).toBe(
+      true,
+    );
+    expect(heading("down").find("[data-xray-list-outside]").exists()).toBe(
+      false,
+    );
+    expect(tagged(wrapper, "[data-xray-uses-row=porch]")).toBe(true);
+    expect(tagged(wrapper, "[data-xray-uses-row=lawn]")).toBe(true);
+    expect(tagged(wrapper, "[data-xray-uses-row=kitchen]")).toBe(false);
+  });
+});
