@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "53c11c3b9d31b24c",
-      "source": "bd1c3b2b3d79fabc",
+      "hash": "cf1952a232644329",
+      "source": "6437518c1e75c795",
       "glossary": {
+        "Learn more": "Ulteriori informazioni",
         "dashboard": "plancia",
         "integration": "integrazione",
         "repair": "riparazione",
@@ -29,7 +30,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     }
   ]
 }
