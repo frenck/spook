@@ -19,7 +19,7 @@ groups:
         link:
           { label: Sponsor Frenck, to: "https://github.com/sponsors/frenck" }
       - question: Does it send anything anywhere?
-        answer: No. No account, no cloud, no tracking. The only thing Spook fetches from the internet is a new version of a blueprint you imported, from where you imported it. If you share Home Assistant's own analytics, Spook shows up in that count, like every other integration you have.
+        answer: Spook has no account, no cloud and no tracking of its own. It goes online for things you use. It checks the blueprints you imported from an address about once a day, and fetches one when you import or update it. A search in Iconify sends what you typed to Iconify. An integration you install for a device Spook discovered comes from the Marketplace, like any other install there. And an AI agent you give Spook's tools gets what those tools answer. If the agent uses a cloud service, those answers can go to that service. If you share Home Assistant's own analytics, Spook shows up in that count, like every other integration you have.
 
   - title: Living with it
     icon: i-mdi-home-heart
@@ -39,7 +39,7 @@ groups:
     icon: i-mdi-door-open
     questions:
       - question: What happens when I remove it?
-        answer: Its repairs and sensors go with it. Helpers you made with Spook stay behind but can't load anymore, so delete those first. Automations that use Spook's actions, triggers or conditions stop working, and Spook isn't around anymore to tell you. So check those first. Your devices, entities and everything else stay exactly as they were.
+        answer: Its repairs, settings, devices and entities go with it. Helpers you made with Spook stay behind but can't load anymore, so delete those first. Automations that use Spook's actions, triggers or conditions stop working, and Spook isn't around anymore to tell you. So check those first. Spook won't end a snooze or turn a light back off while it's gone. A script Spook was going to start later doesn't start while Spook is gone. Its cards, badges, icons and themes no longer load. Your own devices, entities, automations and dashboards stay.
         link: { label: How to remove it, to: /uninstalling }
       - question: Is it here to stay?
         answer: Spook has been around since February 2023, with a release whenever there is something worth releasing. When Home Assistant takes a feature over, it leaves Spook, and the release notes and the docs say where it went.

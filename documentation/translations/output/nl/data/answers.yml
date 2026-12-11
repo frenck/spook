@@ -23,7 +23,7 @@ groups:
         answer: Niets. Spook is gratis en MIT-gelicenseerd, zonder pro-versie en zonder addertje. Wil je bedanken? Frenck sponsoren op GitHub houdt het spook gevoed.
         link: { label: Sponsor Frenck, to: "https://github.com/sponsors/frenck" }
       - question: Stuurt het ergens iets naartoe?
-        answer: Nee. Geen account, geen cloud, geen tracking. Het enige wat Spook van internet haalt, is een nieuwe versie van een blueprint die je hebt geïmporteerd, van de plek waar je hem vandaan hebt. Deel je de analytics van Home Assistant zelf, dan telt Spook daarin mee, net als elke andere integratie die je hebt.
+        answer: Spook heeft zelf geen account, geen cloud en geen tracking. Hij gaat online voor dingen die je gebruikt. Hij controleert ongeveer één keer per dag de blueprints die je van een adres hebt geïmporteerd, en haalt er een op als je hem importeert of bijwerkt. Een zoekopdracht in Iconify stuurt wat je typte naar Iconify. Een integratie die je installeert voor een apparaat dat Spook ontdekte, komt uit de Marktplaats, net als elke andere installatie daar. En een AI-agent die je de tools van Spook geeft, krijgt wat die tools antwoorden. Gebruikt de agent een clouddienst, dan kunnen die antwoorden daar terechtkomen. Deel je de analytics van Home Assistant zelf, dan telt Spook daarin mee, net als elke andere integratie die je hebt.
 
   - title: Ermee leven
     icon: i-mdi-home-heart
@@ -42,7 +42,7 @@ groups:
     icon: i-mdi-door-open
     questions:
       - question: Wat gebeurt er als ik hem verwijder?
-        answer: Zijn reparaties en sensoren gaan met hem mee. Helpers die je met Spook hebt gemaakt blijven achter, maar laden niet meer, dus verwijder die eerst. Automatiseringen die de acties, triggers of voorwaarden van Spook gebruiken, werken niet meer, en Spook is er niet meer om het je te vertellen. Controleer die dus eerst. Je apparaten, entiteiten en al het andere blijven precies zoals ze waren.
+        answer: Zijn reparaties, instellingen, apparaten en entiteiten gaan met hem mee. Helpers die je met Spook hebt gemaakt blijven achter, maar laden niet meer, dus verwijder die eerst. Automatiseringen die de acties, triggers of voorwaarden van Spook gebruiken, werken niet meer, en Spook is er niet meer om het je te vertellen. Controleer die dus eerst. Zolang Spook weg is, beëindigt hij geen snooze en zet hij geen lamp weer uit. Een script dat Spook later zou starten, start niet zolang Spook weg is. Zijn kaarten, badges, iconen en thema's laden niet meer. Je eigen apparaten, entiteiten, automatiseringen en dashboards blijven.
         link: { label: Zo verwijder je hem, to: /uninstalling }
       - question: Blijft het bestaan?
         answer: Spook bestaat sinds februari 2023, met een release zodra er iets is dat het uitbrengen waard is. Neemt Home Assistant een functie over, dan verdwijnt die uit Spook, en de release notes en de documentatie zeggen waar hij naartoe ging.
