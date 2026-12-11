@@ -1,0 +1,3553 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/13.automate/01.actions.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/13.automate/01.actions.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "133ff1b376315357",
+      "source": "7e78315b3a6fc094",
+      "glossary": {
+        "action": "动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "intro",
+      "hash": "e82b486f0a7ecdf7",
+      "source": "14debb4969877b50",
+      "glossary": {
+        "Add action": "添加动作",
+        "action": "动作",
+        "automation": "自动化",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "alarm-control-panel-set-default-code",
+      "hash": "d6e41866365ef34a",
+      "source": "2b7b9a7c2f64cde8",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "areas-create-an-area",
+      "hash": "e4607f9e3fb2055f",
+      "source": "45363e20afdcda24",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-update-an-area",
+      "hash": "b0494792f4d994d4",
+      "source": "147235e48b01a768",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-delete-an-area",
+      "hash": "49633ab508d81075",
+      "source": "a29512aa4300b464",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-add-an-alias-to-an-area",
+      "hash": "7441ba8897df1bf7",
+      "source": "e4d1747d2a017522",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-remove-an-alias-from-an-area",
+      "hash": "96fc81817d8ab34e",
+      "source": "6ca2ac5592c963f3",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-set-aliases-for-an-area",
+      "hash": "4a09330dd22751f9",
+      "source": "e337300689fe1ab6",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "areas-add-a-device-to-an-area",
+      "hash": "c42bbd2c5a9a42c6",
+      "source": "4c202c096c7d2410",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-remove-a-device-from-an-area",
+      "hash": "8f8cb77c5eeb49f1",
+      "source": "736ac6fbdf98c25e",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-add-an-entity-to-an-area",
+      "hash": "ebbe109f10590646",
+      "source": "7fee1b296bed1e7b",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "areas-remove-an-entity-from-an-area",
+      "hash": "2c6795aa1f4c73ae",
+      "source": "43187a122242003f",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "assist-pipeline-set-preferred-pipeline",
+      "hash": "2078ce9062d94086",
+      "source": "8db68a70aa138520",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automation-get-traces",
+      "hash": "ebfb08e6da155ecd",
+      "source": "62aaadf2b65ac807",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "state": "状态",
+        "trigger": "触发条件",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "automation-run",
+      "hash": "d9e13d9400f60755",
+      "source": "7a03c59f033d8cef",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "trigger": "触发条件",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "automation-snooze",
+      "hash": "c1f2a47828f5db81",
+      "source": "38f32d05691898ef",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "restart": "重启",
+        "snooze": "打盹",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "automation-turn-on-for",
+      "hash": "7760de6de8986d6b",
+      "source": "319c5f79a85e0ea9",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "backup-list-backups",
+      "hash": "8b81a6909873bb08",
+      "source": "36194f8e7e29fd60",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-delete-backups",
+      "hash": "1e0eef2b99303eed",
+      "source": "9c9c55aac2ac7b3c",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-purge-backups",
+      "hash": "973bc11747b3c203",
+      "source": "887b5364c38b72d9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "backup-create-manual-backup",
+      "hash": "06d5255470487770",
+      "source": "1a99de5cdffbcbd2",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "blueprint-import-blueprint",
+      "hash": "3a1acd09d2a8e00f",
+      "source": "5aaf31385221b456",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "script": "脚本",
+        "template": "模板",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "calendar-find-events",
+      "hash": "a50be24590e48ca1",
+      "source": "2b79e620ff84655b",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "calendar-delete-event",
+      "hash": "e142ccc1341fefd0",
+      "source": "c41a3ca47547624e",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "calendar-update-event",
+      "hash": "bc956bdea2761c2c",
+      "source": "059e83d8b27feec9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "categories-create-a-category",
+      "hash": "11ec64e691c399e9",
+      "source": "58639afb175f4b59",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "scene": "场景",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "categories-update-a-category",
+      "hash": "4ed7b4ac457e525f",
+      "source": "c7ea912d3dd1fbcc",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "categories-delete-a-category",
+      "hash": "d4283868d143b686",
+      "source": "fc34b1c6fbfbf1fb",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "categories-add-a-category-to-an-entity",
+      "hash": "fd13137dc170e81d",
+      "source": "528a705c50a89d40",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "scene": "场景",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "categories-remove-a-category-from-an-entity",
+      "hash": "6d11a745decc0b7a",
+      "source": "1f324254a8141e73",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "scene": "场景",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "climate-increase-temperature",
+      "hash": "d88aa905cb7e2a7c",
+      "source": "f34f3038961c2df4",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "climate-decrease-temperature",
+      "hash": "c3c3aa7506b6c454",
+      "source": "2138a785090d9847",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "climate-increase-humidity",
+      "hash": "8f09f40a63fac251",
+      "source": "b83195d6dfbd309e",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-decrease-humidity",
+      "hash": "a2c2aeece677448c",
+      "source": "7768359921b2c5d9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-preset-mode",
+      "hash": "1bc6a3e37b7a35e5",
+      "source": "075cec9559dd6235",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-preset-mode",
+      "hash": "5a6bbd4cb48d43b6",
+      "source": "7770b3b4f7cb8e21",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-hvac-mode",
+      "hash": "0ac5567062d8ff22",
+      "source": "07eb2a94b46b12fc",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "climate-previous-hvac-mode",
+      "hash": "84591d75a26b6d94",
+      "source": "d46dd6611f5ab13d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "climate-next-fan-mode",
+      "hash": "1e42768e9dbf6678",
+      "source": "24b896da226ebc16",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-fan-mode",
+      "hash": "d77aa8f8fbed6a3b",
+      "source": "264bbe2aef6fa2df",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-swing-mode",
+      "hash": "c06ad80298f98def",
+      "source": "7ac99a049c1f4013",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-swing-mode",
+      "hash": "a460b7aaa11245a1",
+      "source": "f25a31100cc4766b",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-horizontal-swing-mode",
+      "hash": "98cb2f3c69651520",
+      "source": "12ae0aae608d403e",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-horizontal-swing-mode",
+      "hash": "b6d742dfa2abbfaf",
+      "source": "ba972cddc3f2adf9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-set-hvac-mode-for",
+      "hash": "482d3c8608783d3f",
+      "source": "c124c9520afb82f1",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "climate-turn-on-for",
+      "hash": "80e41ad6165e996d",
+      "source": "01cb405109a6b918",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "climate-turn-off-for",
+      "hash": "ea962c3d22f08708",
+      "source": "c46e066bbdeecf40",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "counter-create",
+      "hash": "86f3e9c99bc78d3b",
+      "source": "f0df5c3077f1c9cc",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "counter-delete",
+      "hash": "d3f17ead645c4a21",
+      "source": "11b3334e6161eed4",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "counter-update",
+      "hash": "a3ec911d39aae89b",
+      "source": "29579248f572c432",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "counter-decrement-counter",
+      "hash": "26ee54ce56e24347",
+      "source": "d9afc986f3bb1657",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "counter-increment-counter",
+      "hash": "278d68aff2003816",
+      "source": "99a411e86d3f35fd",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "cover-increase-position",
+      "hash": "38972ecda3df3873",
+      "source": "54587b992c95b8ad",
+      "glossary": {
+        "action": "动作",
+        "cover": "卷帘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "cover-decrease-position",
+      "hash": "49e7d39986e79636",
+      "source": "346b63c59f6b3f1a",
+      "glossary": {
+        "action": "动作",
+        "cover": "卷帘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "cover-increase-tilt-position",
+      "hash": "eeba28b8cf4a2ab2",
+      "source": "2a24e4e4c81861e4",
+      "glossary": {
+        "action": "动作",
+        "cover": "卷帘",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cover-decrease-tilt-position",
+      "hash": "b7eedf237ecfad5e",
+      "source": "66802d2f489cb842",
+      "glossary": {
+        "action": "动作",
+        "cover": "卷帘",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "dashboards-get-configuration",
+      "hash": "6c7fb5a32503865d",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "d8ba932df6345a69",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "ce930e645694a971",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "3efe649288de1e47",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "b9ddc3255d5bf157",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "fde79433f3ae3429",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "derivative-set-time-window",
+      "hash": "6ff3ff3f8aefd516",
+      "source": "3388d2629a9fe864",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "device-disable",
+      "hash": "6f5168466227239e",
+      "source": "56c04b39226a5fc6",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "device-enable",
+      "hash": "f21c81c050ac0e56",
+      "source": "badd38fcf80e88aa",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "device-update",
+      "hash": "bc531ac505fbf754",
+      "source": "5a82aae7771e5b72",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "device": "设备",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "energy-add-an-individual-device",
+      "hash": "4842808cb1f0c6db",
+      "source": "e5a6e0aa2884374f",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy-remove-an-individual-device",
+      "hash": "9e3c34c9421a7e3b",
+      "source": "77ef6a8fad992873",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-all-orphaned-entities",
+      "hash": "fdd5a6c498190d65",
+      "source": "52b1aa872f0e0c1d",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "entity-disable",
+      "hash": "f9c835191d671ab9",
+      "source": "9bb96cba78bc28d6",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "entity-enable",
+      "hash": "9cd67c03b76c65c1",
+      "source": "0150751dd2826152",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "entity-hide",
+      "hash": "118ee6428fc2ac2d",
+      "source": "87609df74b0a60a1",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "entity-unhide",
+      "hash": "76186d1656a68a17",
+      "source": "98255324d69283b1",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "entity-rename",
+      "hash": "28445a3f2965ef7b",
+      "source": "e810175eb2dd8886",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "entity-set-icon",
+      "hash": "23ed181548f4b918",
+      "source": "bf4e306920ce0d7d",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "icon": "图标",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "entity-set-what-it-is-shown-as",
+      "hash": "430aed2dabfcce1a",
+      "source": "fcf16a2fed896de7",
+      "glossary": {
+        "action": "动作",
+        "cover": "卷帘",
+        "entity": "实体",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "entity-add-an-alias",
+      "hash": "89aace0da8bec02f",
+      "source": "ae66375ea7e68988",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "entity-remove-an-alias",
+      "hash": "9f6aa9bf41c49579",
+      "source": "0e1a71b930edf934",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "entity-set-aliases",
+      "hash": "3d193bd79f911659",
+      "source": "4377d0257d0eedeb",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "entity-expose-to-assistants",
+      "hash": "e82f1259bf39f408",
+      "source": "58cd034d696a80cc",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "entity-stop-exposing-to-assistants",
+      "hash": "7a48e7f1f3945803",
+      "source": "c1aa37b13a740217",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "entity-update-id",
+      "hash": "c14f74e976de212c",
+      "source": "dd3bb40e0445a456",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "list-all-orphaned-database-entities",
+      "hash": "4fb106e8b2baadc3",
+      "source": "f25f9690ebea16f2",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "state": "状态",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "entity-search",
+      "hash": "7275c0bae0436b8f",
+      "source": "3abfecfaeda06d85",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "floor": "楼层",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entity-get-settings",
+      "hash": "ac7b07dc4abd6880",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "device": "设备",
+        "entity": "实体",
+        "icon": "图标",
+        "integration": "集成",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "fan-next-preset-mode",
+      "hash": "3fd593eed3321b85",
+      "source": "ac7fac6c1d53240f",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "fan-previous-preset-mode",
+      "hash": "995a6f7182010ddc",
+      "source": "eb74f1b1da116172",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "fan-turn-on-for",
+      "hash": "cc5dfaa96b83a3f2",
+      "source": "c2f331e0ee16af3e",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "fan-turn-off-for",
+      "hash": "96046bad3028ad80",
+      "source": "88d570df790906c5",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "file-list-files",
+      "hash": "af6b12f9901db6ce",
+      "source": "8973e8d2ff0df8de",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "file-delete-files",
+      "hash": "342362c210833b63",
+      "source": "03350483171c3a6d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "filter-set-options",
+      "hash": "96c1248762a1f201",
+      "source": "9b4cd3c0659f366c",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "frontend-update-panel",
+      "hash": "914d6cee7d03eb7e",
+      "source": "aeea54bdf0f52437",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "sidebar": "侧边栏",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "floors-create-a-floor",
+      "hash": "a388842aab3ca7ed",
+      "source": "f013fde69736ec00",
+      "glossary": {
+        "action": "动作",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "floors-update-a-floor",
+      "hash": "56cee8a75aa9d8e9",
+      "source": "27fc103b228da07d",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "floors-delete-a-floor",
+      "hash": "cf73ff241811af2c",
+      "source": "187892c90bdedf01",
+      "glossary": {
+        "action": "动作",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "floors-add-an-alias-to-a-floor",
+      "hash": "7f70c38320af2f36",
+      "source": "286fdd62f1fc246c",
+      "glossary": {
+        "action": "动作",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "floors-remove-an-alias-from-a-floor",
+      "hash": "dd786fedbfa89992",
+      "source": "38bbc968049f2de8",
+      "glossary": {
+        "action": "动作",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "floors-set-aliases-for-a-floor",
+      "hash": "a7ddc3b99384e791",
+      "source": "4e0cd272e7a3917b",
+      "glossary": {
+        "action": "动作",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "floors-add-an-area-to-a-floor",
+      "hash": "021314fdab104b98",
+      "source": "fab6e98bd700aa4a",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "floors-remove-an-area-from-a-floor",
+      "hash": "6cf8b3022cb7af1e",
+      "source": "b2a6dab5b0feab3f",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "floor": "楼层",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "generic-hygrostat-set-tolerances",
+      "hash": "1f9a13d831edeeca",
+      "source": "0543e10fbb90cd09",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "generic-thermostat-set-preset-temperature",
+      "hash": "ec8f7b5690a99789",
+      "source": "e2b9bc13f6a5af06",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "group-add-members",
+      "hash": "5c14e835cc52688e",
+      "source": "f0824ee81e467c37",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "group-remove-members",
+      "hash": "7ba1e25482be09d2",
+      "source": "3538cf936edb23b5",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "group-set-members",
+      "hash": "59c96cdafeb40350",
+      "source": "c51bdac59389f959",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "history-stats-set-period",
+      "hash": "5ab62d1f082fde4c",
+      "source": "dc1a090d05db95ef",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "restart",
+      "hash": "52d81c68326f8023",
+      "source": "56902000faf43577",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "home-assistant-turn-on-for",
+      "hash": "0b5242cc6a48cd17",
+      "source": "54a55c946789f441",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "home-assistant-turn-off-for",
+      "hash": "977598ddbd44608f",
+      "source": "4eb2731598e63bef",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "home-assistant-set-time-zone",
+      "hash": "a122c9bde9dcef89",
+      "source": "0191fa4b99cac9b2",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "home-assistant-list-devices-and-entities",
+      "hash": "6b62540b25043a66",
+      "source": "b34f82ac18a73df8",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "http-list-ip-bans",
+      "hash": "ad76d2cff0a2d58d",
+      "source": "153c3add6c196b32",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "http-unban-ip-address",
+      "hash": "fb805beb6e03e983",
+      "source": "32b8bd31bb5e24cd",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "humidifier-increase-humidity",
+      "hash": "7dbb2e6ecaccdef6",
+      "source": "ee8e1c579fbfe7c1",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "humidifier-decrease-humidity",
+      "hash": "582c8633ee29b490",
+      "source": "cacd68ec074639ff",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "humidifier-next-mode",
+      "hash": "3c9e814a5e8be768",
+      "source": "cf0df309fa0dbf5f",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "humidifier-previous-mode",
+      "hash": "2eef38205669a7da",
+      "source": "0003cb6396183e04",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "humidifier-turn-on-for",
+      "hash": "84cf499190354a1b",
+      "source": "8db5586fca961993",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "humidifier-turn-off-for",
+      "hash": "350b3476cd50ce02",
+      "source": "e27ec42381463bad",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-boolean-create",
+      "hash": "fb7b22ba419f8723",
+      "source": "f7812cf040570ee8",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-boolean-delete",
+      "hash": "96468ea92dfc0709",
+      "source": "b6d6d5f9b92faaf6",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-boolean-update",
+      "hash": "e2ec7f3424ed81a1",
+      "source": "75ba2f69203e4a24",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-boolean-turn-on-for",
+      "hash": "f6e0fc704f6d8fc6",
+      "source": "8005b7205821e218",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-boolean-turn-off-for",
+      "hash": "75be9c868e508002",
+      "source": "b4fb8e1764fefa4a",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-button-create",
+      "hash": "4383480dc510af92",
+      "source": "f9932c2286f44825",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-button-delete",
+      "hash": "d15f822c4a27fca1",
+      "source": "0bd2ed2cdad955f7",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-button-update",
+      "hash": "980a5ca27915e565",
+      "source": "9fa3d1cec2b6613d",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-datetime-create",
+      "hash": "b64d1ef31b29bb29",
+      "source": "f64bad322606e1ac",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "datetime": "日期时间",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-datetime-delete",
+      "hash": "3f6cedb620a621c5",
+      "source": "0adaf4e950b99697",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "datetime": "日期时间",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-datetime-update",
+      "hash": "871dc9d3940c7c46",
+      "source": "f7665b73314188b4",
+      "glossary": {
+        "action": "动作",
+        "datetime": "日期时间",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-number-create",
+      "hash": "2f58a5ebdb680e5a",
+      "source": "50d14866a6f13b85",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-delete",
+      "hash": "f32ac8d9ec12a5eb",
+      "source": "0ee055a2753f6f82",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-number-update",
+      "hash": "2331bdd86ce96a2d",
+      "source": "070b1253443411cb",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-number-decrease-value",
+      "hash": "4d80ec00a9abb0a5",
+      "source": "49c3da7c30c7174c",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-number-increase-value",
+      "hash": "8a6cc7de55547d2d",
+      "source": "c0344daa53ac009d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-number-set-maximum-value",
+      "hash": "1b59fa5d227d1ebc",
+      "source": "14738757955cd2a1",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-set-minimum-value",
+      "hash": "e067d43e5fff3449",
+      "source": "881051a428403506",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-set-range",
+      "hash": "bb9c2745ebf12158",
+      "source": "c690b509aa3834b4",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-select-create",
+      "hash": "7618cd2af81781ac",
+      "source": "70df3e925b7f666d",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-select-delete",
+      "hash": "3193c9651eef40e2",
+      "source": "721ff7c60fccfa3f",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-select-update",
+      "hash": "5d271af292a7a543",
+      "source": "1e27a95f04b1a3ba",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-add-options",
+      "hash": "065de43a4e00d979",
+      "source": "f57147a0a10a45e4",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-remove-options",
+      "hash": "5fd225976a1ef131",
+      "source": "74d4222162e21570",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-select-random-option",
+      "hash": "530ba4999a22c6ed",
+      "source": "0cf9223cd3d2b253",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "optional": "可选",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "human",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-select-reverse-options",
+      "hash": "0f34b14e730f29b7",
+      "source": "d0c565812e02a769",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "restart": "重启",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-select-shuffle-options",
+      "hash": "6f70c2935e03a44d",
+      "source": "8a8f9c44ee464f9c",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "restart": "重启",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-select-sort-options",
+      "hash": "f80177b6dcded127",
+      "source": "1c296827b78217bd",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "restart": "重启",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "input-text-create",
+      "hash": "d36567a574ff132e",
+      "source": "f65dd272abc769ca",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-text-delete",
+      "hash": "77e075a751199dc9",
+      "source": "d336d44982db6ad3",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "input-text-update",
+      "hash": "19065c2d92d66376",
+      "source": "482ced74323dfadf",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "ignore-all-discovered-devices-services",
+      "hash": "71d8ce7be87dead0",
+      "source": "1e0686ce57c0ff90",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "integration-disable",
+      "hash": "aec897650011a42c",
+      "source": "8859f07da208ae2a",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "integration-enable",
+      "hash": "61ade6db8a14e713",
+      "source": "100dafae9be1ce67",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "integration-disable-polling-for-updates",
+      "hash": "52499cd7077716a5",
+      "source": "773f65ebc267a698",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "integration-enable-polling-for-updates",
+      "hash": "facc496b1d45d3ae",
+      "source": "d52f6741f107da2c",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "integration-list",
+      "hash": "fab556b3020ee350",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "state": "状态",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "c6fd661f9cea756a",
+      "source": "5326bcf6996fbba7",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "labels-create-a-label",
+      "hash": "0c784451d30b91f8",
+      "source": "aae2e31ec3ebd56a",
+      "glossary": {
+        "action": "动作",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-update-a-label",
+      "hash": "6d9f29bb18657787",
+      "source": "9aba8fe880ef45a2",
+      "glossary": {
+        "action": "动作",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-delete-a-label",
+      "hash": "3919d0e38e3022c4",
+      "source": "b5244dbfa714aa43",
+      "glossary": {
+        "action": "动作",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-add-a-label-to-an-area",
+      "hash": "b04afcd7b68a35b1",
+      "source": "aa6400d84df2e5e0",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-remove-a-label-from-an-area",
+      "hash": "46e598cc1adc328d",
+      "source": "0c105083bf7450a9",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-add-a-label-to-a-device",
+      "hash": "79bfa81ea4aa7750",
+      "source": "e0668f0d78cb6cf9",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-remove-a-label-from-a-device",
+      "hash": "2e49176567b53059",
+      "source": "6e056912c9a3f9b6",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-add-a-label-to-an-entity",
+      "hash": "63640ff377aa71db",
+      "source": "8595f13ce982d316",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labels-remove-a-label-from-an-entity",
+      "hash": "373e6ba55ec701cb",
+      "source": "257c2b2b46c88802",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "labs-enable-preview-feature",
+      "hash": "18afa0b769583f01",
+      "source": "6b08d2d32be8fdb8",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "labs-disable-preview-feature",
+      "hash": "cd0a85f583a3a9be",
+      "source": "a26ddb1242de0172",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "light-set-brightness",
+      "hash": "3a828f2270df7eac",
+      "source": "68a205bacaf6b2fc",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "light-increase-brightness",
+      "hash": "378ee05810be1bea",
+      "source": "e3f48b829279af10",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "light-decrease-brightness",
+      "hash": "76f412a8812a664d",
+      "source": "8cd4775f20b68333",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "light-set-color",
+      "hash": "2236c65a1415f1a1",
+      "source": "13830bd6bdd89cb9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "light-set-color-temperature",
+      "hash": "d1a4e2a6d5268d8c",
+      "source": "e7df1233759a686b",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "light-increase-color-temperature",
+      "hash": "ba268ce88e189890",
+      "source": "9769fcd24e39ef55",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-decrease-color-temperature",
+      "hash": "777654d81bbf6970",
+      "source": "4dd98f9b5f4716f7",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-set-effect",
+      "hash": "b91b4e4695b71804",
+      "source": "a389ea5f3ddbcd1d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "light-next-effect",
+      "hash": "609ae9112b018e85",
+      "source": "7bcea01fe631298a",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-previous-effect",
+      "hash": "b59112dede5e1397",
+      "source": "8245737b45f0f606",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "light-turn-on-for",
+      "hash": "cd61aae4e5599b35",
+      "source": "a51e8257da806098",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "light-turn-off-for",
+      "hash": "323e5928664e5b9b",
+      "source": "fff4beab3f9760a0",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "light-fade",
+      "hash": "004a1d458e05dd7e",
+      "source": "c8d8198baa0123c3",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "light-stop-fade",
+      "hash": "0d9a8a97c275ce10",
+      "source": "ea4b6b54ffc3a64f",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "lock-set-default-code",
+      "hash": "929bc43925cb27ff",
+      "source": "812139c6ead4a44e",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "logbook-get-logbook-entries",
+      "hash": "e8eadfa26bd93e53",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "logger-set-integration-log-level",
+      "hash": "93fb4781ff10f735",
+      "source": "133597b330abff63",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "debug logging": "调试日志",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-increase-volume",
+      "hash": "c1997f0fb5566908",
+      "source": "e3877319b2187f0a",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "media-player-decrease-volume",
+      "hash": "bf1c75a98bcbd3b4",
+      "source": "fd5fbe306c81d56c",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "media-player-fade-volume",
+      "hash": "cc0f89b5f5561670",
+      "source": "cea50ba2683e2bae",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-stop-fade-volume",
+      "hash": "4a2cde8064ca0c69",
+      "source": "8483d9150dbe32db",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "media-player-announce",
+      "hash": "b3efdf5a702e4167",
+      "source": "e4340d953af7e59e",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "media-player-next-source",
+      "hash": "56e87e18c74f5890",
+      "source": "f9118870d2b5e9eb",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-source",
+      "hash": "97f8234375b1e907",
+      "source": "98d085326d1c171f",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-next-sound-mode",
+      "hash": "f20d2b310f41c495",
+      "source": "54cb03b1a4149b00",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-previous-sound-mode",
+      "hash": "d3f8532628b96921",
+      "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-forward",
+      "hash": "2c9b8f85277780f9",
+      "source": "c78f995ccae829c1",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "279835643ac0d73a",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-turn-on-for",
+      "hash": "2aef91d1e74fb9fa",
+      "source": "0e20e20e04c20ee3",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "media-player-turn-off-for",
+      "hash": "2b742f70c35acf02",
+      "source": "12c60dc72baa808f",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "media-source-list-media",
+      "hash": "91767c78e79eabae",
+      "source": "253f416f44fefa0e",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "media-source-delete-media",
+      "hash": "89c828a3a60a51c6",
+      "source": "9743ca00c15a587d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "mobile-app-ask",
+      "hash": "2fa8ea76a1628f70",
+      "source": "182791bb958ea6ba",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "mqtt-clear-retained-messages",
+      "hash": "bc28b579307bbc58",
+      "source": "7bff4cf8a5da58e5",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "number-decrease-value",
+      "hash": "23f6c52873ae5117",
+      "source": "35485b249f9d26f2",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "number-increase-value",
+      "hash": "6ffdf59dc17ed7fb",
+      "source": "5403c49c15a0239a",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "number-set-maximum-value",
+      "hash": "9b7812fa958182d6",
+      "source": "4ef6d2bfca521e08",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "number-set-minimum-value",
+      "hash": "0fe5c1fdfa1d15ed",
+      "source": "5455cf7bebca98c3",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "number-set-unit-of-measurement",
+      "hash": "9ef4fe32ec277dd0",
+      "source": "3a6e1e2a83c6c704",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "persistent-notification-list-notifications",
+      "hash": "bef5b3004c73f0b3",
+      "source": "71d6bbf8a2330a96",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "person-create",
+      "hash": "6a5de960470d0885",
+      "source": "24834a5c4dfca1bf",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-delete",
+      "hash": "5536a3d9a658f38e",
+      "source": "6dbff5a9f76b9fea",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-update",
+      "hash": "9a3434abc7d826cd",
+      "source": "3c131ef362102c48",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-add-a-device-tracker",
+      "hash": "6364562bfbcf796f",
+      "source": "49e6c182192889dc",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "person-remove-a-device-tracker",
+      "hash": "79b0cfd6ad1f4f69",
+      "source": "c6f9b77d9f63b3b9",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "recorder-import-statistics",
+      "hash": "275875ff22589033",
+      "source": "24ea765fabc46c1d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "remote-next-activity",
+      "hash": "ee403ac6c60dd839",
+      "source": "875d3f5cdc8c6555",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "remote-previous-activity",
+      "hash": "26e08964af878a4a",
+      "source": "ccfe5e6d89b8d49a",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "remote-turn-on-for",
+      "hash": "7668881922477c22",
+      "source": "95be78f905c4900f",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "remote-turn-off-for",
+      "hash": "1b0bf77dd2446869",
+      "source": "b590250015bfcfdb",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "repairs-create-issue",
+      "hash": "c5616acf06c51a7f",
+      "source": "7d7749fd65a1d555",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "issue": "问题",
+        "repair": "修复",
+        "repairs dashboard": "修复页面",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "repairs-ignore-all-issues",
+      "hash": "9673e84b489e5d38",
+      "source": "4c7d25623c929def",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "issue": "问题",
+        "repair": "修复",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "repairs-list-issues",
+      "hash": "2495b91afd28afad",
+      "source": "4827f6642473f134",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "issue": "问题",
+        "repair": "修复",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "repairs-remove-issue",
+      "hash": "15394559766c5305",
+      "source": "15ddeedd3336231e",
+      "glossary": {
+        "action": "动作",
+        "issue": "问题",
+        "repair": "修复",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "repairs-snooze-issue",
+      "hash": "6d1185376adf8909",
+      "source": "f9934d1e2e62e627",
+      "glossary": {
+        "action": "动作",
+        "issue": "问题",
+        "repair": "修复",
+        "restart": "重启",
+        "snooze": "打盹",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "repairs-unignore-all-issues",
+      "hash": "f857a4baf4bee251",
+      "source": "c3abeca3a02e8c62",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成",
+        "issue": "问题",
+        "repair": "修复",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "scene-snapshot",
+      "hash": "d3c631ec49a991bd",
+      "source": "054024683ecac7b3",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "scene": "场景",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-restore",
+      "hash": "f6eb6af99e4423de",
+      "source": "512b93f2a87be025",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "scene": "场景",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "scene-forget",
+      "hash": "dbb331d1aa5f9d91",
+      "source": "049747b0de130f15",
+      "glossary": {
+        "action": "动作",
+        "scene": "场景",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "schedule-create",
+      "hash": "b7af2a9aedcf8f87",
+      "source": "93397dde51f95061",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "schedule-delete",
+      "hash": "6bb84a486eb0a554",
+      "source": "cea37985b6a22849",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "schedule-set-the-time-blocks-of-a-day",
+      "hash": "5cff09005fa5793b",
+      "source": "6a8316128da4acd2",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "script-run-in",
+      "hash": "4b3ee13c99e5336a",
+      "source": "1279e3c8bd1fadac",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "script-run-at",
+      "hash": "8172d1a106258898",
+      "source": "4d1ecc4460c1e188",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "script-cancel-scheduled-run",
+      "hash": "e3a5e248860badaa",
+      "source": "37e77bc9f5b39b6c",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-list-scheduled-runs",
+      "hash": "43046965a31cb4f7",
+      "source": "82e93aaf4b1cb276",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-get-traces",
+      "hash": "3b5837cab46e0afa",
+      "source": "73eaec107b066fc5",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "state": "状态",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "select-select-random-option",
+      "hash": "ebf3bde736988c63",
+      "source": "b6d353c408aa135a",
+      "glossary": {
+        "action": "动作",
+        "entity": "实体",
+        "optional": "可选",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "sensor-set-display-precision",
+      "hash": "602199cceac544b9",
+      "source": "d628b43e7535cb1a",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "sensor-set-unit-of-measurement",
+      "hash": "4f67bacb76744eb5",
+      "source": "369e89346e93d1cd",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "siren-turn-on-for",
+      "hash": "0105acd851e9b2ec",
+      "source": "c6b5b5f2a1752ff0",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "siren-turn-off-for",
+      "hash": "3d52349942a4ac92",
+      "source": "cbdfaae47f9ae070",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "wait-for-a-condition",
+      "hash": "9b92b7504126c8da",
+      "source": "e708f91ce886296e",
+      "glossary": {
+        "action": "动作",
+        "condition": "条件",
+        "template": "模板",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "boo",
+      "hash": "5590b9274d72a7a8",
+      "source": "2c16230c8cc44b70",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "random-fail",
+      "hash": "9428aec2d5375ee1",
+      "source": "44ba1adb6a3b91c4",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "statistics-set-sampling",
+      "hash": "4d817f653f2ef650",
+      "source": "5301d184281e0004",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "switch-turn-on-for",
+      "hash": "94f2e049dc7c394b",
+      "source": "4f5b142201a2f60a",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "switch-turn-off-for",
+      "hash": "e6536da216303c8e",
+      "source": "7ac1eb141a854ffc",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "system-log-list-errors-and-warnings",
+      "hash": "1427abc113567d36",
+      "source": "fc96abff476e453c",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "integration": "集成",
+        "logs": "日志",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "tag-create",
+      "hash": "edb41a385345468e",
+      "source": "95baca64b93c1be8",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-delete",
+      "hash": "690435d33e76a11a",
+      "source": "7c04f0d524433724",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-update",
+      "hash": "9949d6939054fc64",
+      "source": "ed76a34b27cd88a9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "threshold-set-limits",
+      "hash": "729dba5bcc50d7ea",
+      "source": "26ce4c8935d49046",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "timer-create",
+      "hash": "5b42ab4c896786b4",
+      "source": "00844ea89714d0d8",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "timer-delete",
+      "hash": "d84ec20bbe4aea56",
+      "source": "4ceb5f9060116c94",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "timer-update",
+      "hash": "74871fb79b7c9194",
+      "source": "fa91807b722b4fe4",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "timer-set-duration",
+      "hash": "0b72137e3b2064c2",
+      "source": "1c8e1521a93e606d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "timer-set-remaining-time",
+      "hash": "a7b2a757415e9580",
+      "source": "625fc47ce688bf90",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "times-of-the-day-set-times",
+      "hash": "0e78c02bc5f3220a",
+      "source": "e9213dbebd66af57",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "to-do-list-add-items",
+      "hash": "432312af6d681dc2",
+      "source": "23dbc8d1c9360ea2",
+      "glossary": {
+        "action": "动作",
+        "optional": "可选",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "to-do-list-copy-items",
+      "hash": "7d1acededfbf035d",
+      "source": "3af1b6b4cbe457cb",
+      "glossary": {
+        "action": "动作",
+        "template": "模板",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "to-do-list-move-item",
+      "hash": "a2b12945a457739a",
+      "source": "bbb15cc31bde37a2",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "to-do-list-move-items",
+      "hash": "d1a4ab38edf21e0e",
+      "source": "545d8005b160871f",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "to-do-list-set-items-status",
+      "hash": "b4b80c15907b0520",
+      "source": "e81b20acb8b7eb28",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "to-do-list-shift-due",
+      "hash": "1e7a3657afbb9ade",
+      "source": "a48c893c39ef98e8",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "trend-set-sampling",
+      "hash": "e37a07303a3ef044",
+      "source": "31441155ce133ab8",
+      "glossary": {
+        "action": "动作",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "update-install-all-updates",
+      "hash": "91e1264ef82c3dda",
+      "source": "183833aa23af5f1b",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "update-get-release-notes",
+      "hash": "ab9ca3af71aad88a",
+      "source": "700ed4c7e8a5c834",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "user-disable",
+      "hash": "c97d754f8ffd3753",
+      "source": "7f2c5a15c7a545ac",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "user-enable",
+      "hash": "b47c010d354f0ffa",
+      "source": "ec64813cf20df0b2",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "user-list",
+      "hash": "829be576e0e4a683",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-list-sessions",
+      "hash": "16e8216837a066a6",
+      "source": "ca7207b8c026e756",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "user": "用户",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "user-sign-out-a-session",
+      "hash": "22a4ed097e5f3e47",
+      "source": "94d326f60e4b2d14",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-everywhere",
+      "hash": "6a728f0d7ee18da7",
+      "source": "278a2cd3b0044f4d",
+      "glossary": {
+        "action": "动作",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-update",
+      "hash": "990228c18ee5d7ea",
+      "source": "d2cbb2c23c5a7907",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "user-set-language",
+      "hash": "e1f8f7ff694cb8ca",
+      "source": "c0f6a10a93d85172",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "vacuum-next-fan-speed",
+      "hash": "2dff096630d473c6",
+      "source": "e773f12ee7ebd1d4",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-previous-fan-speed",
+      "hash": "1347c70a163ea282",
+      "source": "5f359a1735d72ad6",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "09af66dd5a990995",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "valve-increase-position",
+      "hash": "e99c55dd9d432282",
+      "source": "f2f4e45d5feab91b",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "valve-decrease-position",
+      "hash": "d2974edd4f913307",
+      "source": "c92856e472c3bf2b",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "water-heater-increase-temperature",
+      "hash": "58b2017335797b8c",
+      "source": "7adafb60f6679ce9",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "water-heater-decrease-temperature",
+      "hash": "167f40aa14e230b9",
+      "source": "bcb3ef24d232159e",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "water-heater-next-operation-mode",
+      "hash": "46a1fb241be053df",
+      "source": "9aee77d83cb240d1",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "water-heater-previous-operation-mode",
+      "hash": "d00f1f45b97de839",
+      "source": "637fc871ab05aef5",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "weather-set-units",
+      "hash": "d8ac7e6291240a7e",
+      "source": "7d760569d1915d27",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "zone-create",
+      "hash": "ed8f6224bf385ac1",
+      "source": "5f4a74834751d2b2",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "zone-update",
+      "hash": "37425bafd173b67f",
+      "source": "8e0629178742af2a",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "zone-delete",
+      "hash": "d1f232cd7eccc040",
+      "source": "4d05f7ecee24e40c",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "z-wave-rebuild-device-routes",
+      "hash": "0ba09479b506dd1d",
+      "source": "10553cf96be4bb79",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "z-wave-rebuild-network-routes",
+      "hash": "4a2e4c8a94b2ccce",
+      "source": "43f27ee447f6ae24",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "z-wave-re-interview-devices",
+      "hash": "a0413a8e9bc7095f",
+      "source": "e2a4187b44b03923",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "repair": "修复",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/07.spook-vs-haghs.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/07.spook-vs-haghs.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9af4793fc7d59d3d",
+      "source": "cacaaa1b80b098fb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "5b8ee24cfeb2573f",
+      "source": "5fc7e36d8e041e93",
+      "glossary": {
+        "integration": "intégration",
+        "repair": "correction",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-haghs-does",
+      "hash": "ab464ea09ff980d3",
+      "source": "c2f8710d32ae54de",
+      "glossary": {
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "e7ca6799faa218f7",
+      "source": "20f2e3aefe3cfdbb",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "helper": "entrée",
+        "integration": "intégration",
+        "repair": "correction",
+        "script": "script",
+        "trigger": "déclencheur",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-haghs-compared",
+      "hash": "885856b3aa7e99b1",
+      "source": "d71a561d0751113f",
+      "glossary": {
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "helper": "entrée",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-haghs-is-the-better-pick",
+      "hash": "b43e9a6662771c5d",
+      "source": "3ab421537297669c",
+      "glossary": {
+        "device": "appareil",
+        "entity": "entité",
+        "integration": "intégration",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "42638354777040f8",
+      "source": "364d76ea1a89942e",
+      "glossary": {
+        "area": "pièce",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "helper": "entrée",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "state": "état",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "d49664b6bcee3f7e",
+      "source": "56c7ddc0ec7b3935",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "25b3918a82c61d45",
+      "source": "247489ee37e7c148",
+      "glossary": {
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

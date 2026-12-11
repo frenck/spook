@@ -95,7 +95,7 @@ def _documentation_page(slug: str) -> Path:
     """Return the content file the site serves at `/<slug>`.
 
     Each file is named after its address, behind the number that orders it
-    within its section, like `06.reference/01.actions.md`.
+    within its section, like `13.automate/01.actions.md`.
     """
     (path,) = DOCS.glob(f"*/[0-9][0-9].{slug}.md")
     return path

@@ -1,0 +1,321 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/01.ai-agents.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/01.ai-agents.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "69733032e74c3b28",
+      "source": "828d7a4ce51a586e",
+      "glossary": {
+        "AI agent": "agent IA",
+        "automation": "automatisation",
+        "tools": "outils"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "5de2b14990eaa021",
+      "source": "5f443a3e47478033",
+      "glossary": {
+        "AI agent": "agent IA",
+        "automation": "automatisation",
+        "device": "appareil",
+        "repair": "correction",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "using-them",
+      "hash": "75adeec75aff3146",
+      "source": "b414b3b48d9c95da",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "agent IA",
+        "automation": "automatisation",
+        "device": "appareil",
+        "issue": "problème",
+        "repair": "correction",
+        "user": "utilisateur",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "choose-what-ai-agents-may-do",
+      "hash": "9b04c4981dfb46da",
+      "source": "0ca0f1f818775267",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Energy": "Énergie",
+        "AI agent": "agent IA",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "what-asks-first",
+      "hash": "1dac31917d22e0fb",
+      "source": "6a3b296fd66f6618",
+      "glossary": {
+        "AI agent": "agent IA",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "sidebar": "barre latérale",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-tools",
+      "hash": "f4d11dd8dfc3c837",
+      "source": "1430c333b8e0d85a",
+      "glossary": {
+        "AI agent": "agent IA",
+        "area": "pièce",
+        "dashboard": "tableau de bord",
+        "floor": "étage",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "notes",
+      "hash": "9a6f574e752c7b30",
+      "source": "a5d962cee2dd3d7f",
+      "glossary": {
+        "AI agent": "agent IA",
+        "automation": "automatisation",
+        "tools": "outils"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "f8920c72a95ed257",
+      "source": "2a7e2d1f190223fb",
+      "glossary": {
+        "device": "appareil",
+        "tools": "outils"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "757cf023fdb72868",
+      "source": "1439155393e9b5df",
+      "glossary": {
+        "automation": "automatisation",
+        "helper": "entrée",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "helpers",
+      "hash": "d70cd79f4bb4379b",
+      "source": "296957229fb363d4",
+      "glossary": {
+        "automation": "automatisation",
+        "helper": "entrée",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "dashboards",
+      "hash": "3c7b84219ac957d2",
+      "source": "a29bfc8eb7569dbe",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "sidebar": "barre latérale"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "energy",
+      "hash": "419dc633a5b0c6ff",
+      "source": "c378267d9431d4ce",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "device": "appareil"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "7cb86284107bfe63",
+      "source": "0ff803c3b6dd963a",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "apps",
+      "hash": "aa4f9ea77d4aa27b",
+      "source": "1b2e926130503d42",
+      "glossary": {
+        "action": "action",
+        "logs": "journaux",
+        "restart": "redémarrer",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-system",
+      "hash": "b92ac255fb5f42cf",
+      "source": "0e1ce81f2fd64d96",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "8d28e3f4279f4abc",
+      "source": "df719c7e93771811",
+      "glossary": {
+        "custom integration": "intégration personnalisée",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "556a472b824bf7df",
+      "source": "55e17ffb4e0d4684",
+      "glossary": {
+        "user": "utilisateur"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "voice",
+      "hash": "a5d5314af5fc07c5",
+      "source": "4d63172d7e9ce01a",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "336b7346bb924e08",
+      "source": "b7617d41c9c0c162",
+      "glossary": {
+        "automation": "automatisation",
+        "helper": "entrée",
+        "script": "script",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "736dcf6a51f228dc",
+      "source": "0f680c590c6c4bae",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "cd4b2369b8416a3a",
+      "source": "fdf7f2f56d26e1e2",
+      "glossary": {
+        "device": "appareil",
+        "diagnostics": "diagnostics",
+        "logs": "journaux"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "radios",
+      "hash": "bd318839554a544f",
+      "source": "f1ca399350f74c08",
+      "glossary": {
+        "device": "appareil"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "8a9c657cfe62f029",
+      "source": "b93f6127438b4fc3",
+      "glossary": {
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "an-agent-skill-too",
+      "hash": "e6eae3421264cf56",
+      "source": "725beda9db95c044",
+      "glossary": {
+        "action": "action",
+        "AI agent": "agent IA",
+        "condition": "condition",
+        "helper": "entrée",
+        "repair": "correction",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "repairs",
+      "hash": "26ce4e8a13bfe599",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "c19c277b461c94c3",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "problème",
+        "repair": "correction",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    }
+  ]
+}

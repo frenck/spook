@@ -13,6 +13,7 @@ from homeassistant.helpers.llm import ToolResult
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ..builder import async_builder, async_configuration, configuration_file_names
 from ..devices import (
+    DISABLED,
     ESPHOME_DOMAIN,
     DeviceNotFoundError,
     EsphomeDevice,
@@ -46,6 +47,7 @@ _LIST_KEYS: Final = (
     "name",
     "host",
     "available",
+    "disabled_by",
     "unavailable_reason",
     "esphome_version",
     "project_name",
@@ -81,6 +83,12 @@ def _updates(hass: HomeAssistant, found: EsphomeDevice) -> list[JsonObjectType]:
                 else "device"
             ),
         }
+        if entity.disabled_by is not None:
+            row["update_available"] = None
+            row["disabled_by"] = entity.disabled_by.value
+            updates.append(row)
+            continue
+
         state = hass.states.get(entity.entity_id)
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             row["update_available"] = None
@@ -90,8 +98,16 @@ def _updates(hass: HomeAssistant, found: EsphomeDevice) -> list[JsonObjectType]:
 
         row["update_available"] = state.state == STATE_ON
         for attribute in _UPDATE_ATTRIBUTES:
-            if (value := state.attributes.get(attribute)) is not None:
+            if (value := state.attributes.get(attribute)) not in (None, ""):
                 row[attribute] = value
+
+        # An update entity of a project can come without any version, as
+        # Everything Presence One 1.2.5 does: off, but it cannot tell.
+        if "latest_version" not in row:
+            row["update_available"] = None
+            row["update_available_reason"] = (
+                "The update entity knows no latest version, so it cannot tell."
+            )
         updates.append(row)
     return updates
 
@@ -123,7 +139,9 @@ def _list(hass: HomeAssistant) -> list[JsonObjectType]:
 def _next(row: JsonObjectType) -> str:
     """Return what to do next, for how the device is doing."""
     steps = []
-    if row.get("available"):
+    if row.get("disabled_by"):
+        steps.append(DISABLED)
+    elif row.get("available"):
         steps.append(
             "spook__esphome_logs to see what the device logs, when it acts weird."
         )

@@ -18,11 +18,14 @@
     "findIn": "Cerca in {group}",
     "nothingFound": "Niente con questo nome.",
     "groups": {
-      "getting-started": "Per iniziare 🚀",
+      "getting-started": "Inizia da qui",
       "guides": "Guide",
-      "core-extensions": "Estensioni del core",
+      "find-and-fix": "Trova e risolvi",
+      "automate": "Automatizza",
+      "core-extensions": "Gestisci la tua casa",
       "helpers": "Aiutanti",
-      "features": "Altre funzioni",
+      "icons": "Icone",
+      "ai-agents": "Agenti IA",
       "reference": "Riferimento",
       "enhanced-integrations": "Integrazioni",
       "about-the-project": "Sul progetto",
@@ -337,6 +340,11 @@
     "none": "Nessun tema ha tutto questo. Almeno, non ancora. 👻",
     "reset": "Mostra tutti i temi"
   },
+  "themeSwatches": {
+    "label": "Prova un tema sulla plancia",
+    "picture": "Una plancia di Home Assistant con {theme}",
+    "more": "Scopri di più su {theme}"
+  },
   "blueprints": {
     "automation": "Automazione",
     "script": "Script",
@@ -354,6 +362,7 @@
     "install": "Installa Spook",
     "readDocs": "Leggi la documentazione",
     "takeTour": "Fai il tour",
+    "seeWhatIDo": "Guarda cosa faccio",
     "star": "Metti una stella su GitHub",
     "whatIs": "Che cos'è Spook?",
     "ready": "Pronto per il {booo}",
@@ -371,36 +380,93 @@
     "free": "Gratis e con licenza MIT",
     "requires": "Home Assistant 2026.11 o successivo",
     "noYaml": "Niente YAML",
-    "heroAlt": "La pagina delle riparazioni di Home Assistant con un elenco di riparazioni di Spook, come una risorsa della plancia elencata più di una volta, dispositivi e aree sconosciuti usati in automazioni e script, e un piano vuoto.",
+    "heroAlt": "Il pannello di Spook in Home Assistant: il fantasma in un anello quasi pieno, che si dice felice all'88 per cento della tua casa.",
     "stats": {
       "installations": "Installazioni attive",
-      "stars": "Stelle su GitHub",
-      "repairs": "Problemi che rileva",
-      "actions": "Azioni",
-      "triggersConditions": "Attivazioni e condizioni",
-      "integrations": "Integrazioni potenziate"
+      "stars": "Stelle su GitHub"
     },
+    "madeBy": "Fatto da {frenck}, che lavora anche su Home Assistant stesso.",
     "estimate": "Stima dalle statistiche facoltative di Home Assistant: più o meno un'installazione su quattro condivide i suoi dati, quindi il numero che c'è lì viene moltiplicato per quattro.",
+    "problem": {
+      "headline": "Ti dice qualcosa? 🫣",
+      "title": "Le case cambiano. In silenzio.",
+      "lamp": "Hai sostituito una lampada. Tre automazioni puntano ancora a quella vecchia.",
+      "plug": "Hai tolto una presa smart la primavera scorsa. La tua plancia la mostra ancora.",
+      "battery": "Una batteria è quasi scarica da settimane. Nessuno te l'ha detto.",
+      "closing": "Niente va in crash. Le cose smettono e basta. Io le trovo."
+    },
     "share": {
       "eyebrow": "Una cassetta degli attrezzi per Home Assistant",
       "title": "Spaventosamente potente. Il tuo compare.",
       "installations": "installazioni",
       "repairs": "problemi che trova"
     },
-    "toolbox": {
-      "headline": "Cosa c'è nella cassetta degli attrezzi 🧰",
-      "title": "Centinaia di extra.{br}Prendi quello che ti serve.",
-      "ghosts": "Trova i fantasmi",
-      "ghostsText": "Fluttuo nella tua istanza e segnalo {count} tipi di problemi nella tua pagina delle riparazioni: riferimenti a cose che non ci sono più, aree vuote, etichette inutilizzate. Trovati prima che ti mordano.",
-      "unknownEntities": "Entità referenziate sconosciute",
-      "emptyAreas": "Aree vuote",
-      "unusedLabels": "Etichette inutilizzate",
-      "triggers": "Attivazioni e condizioni",
-      "triggersText": "Per i momenti a cui Home Assistant non sa dare un nome: una pianificazione cron, un'automazione disattivata, un dispositivo appena comparso, un tempo di attesa dall'ultima esecuzione.",
-      "integrations": "Integrazioni potenziate",
-      "integrationsText": "Nuove azioni e riparazioni per {count} integrazioni che usi già, dalle automazioni e plance alle luci e ai termostati.",
-      "actions": "{count} azioni",
-      "actionsText": "Piccoli mattoncini che rendono più furbe le tue automazioni: le azioni che cercavi sempre e non trovavi mai."
+    "repairs": {
+      "headline": "Riparazioni 🔦",
+      "title": "Lo trovo. A volte lo riparo anche.",
+      "description": "Cerco nelle tue automazioni, negli script e nelle plance le cose che non ci sono più, e metto quello che trovo dove guardi già: nelle riparazioni di Home Assistant. {count} tipi di problemi. Alcuni hanno un pulsante che li risolve.",
+      "alt": "Una riparazione di Spook in Home Assistant, che dice che Spook ha trovato un fantasma nelle tue automazioni: l'automazione Doorbell flash usa ancora un dispositivo che non esiste più.",
+      "all": "Guarda cosa trovo",
+      "discoveryTitle": "Qualcosa di nuovo sulla tua rete?",
+      "discoveryText": "Individuo anche i dispositivi che hanno bisogno di un'integrazione che non hai ancora configurato, e li mostro come rilevati in Dispositivi e servizi. Seleziona Aggiungi, e ti dico quale integrazione è fatta per il dispositivo.",
+      "discoveryLink": "Come funziona il rilevamento"
+    },
+    "happiness": {
+      "headline": "Felicità 💛",
+      "title": "Come sta la tua casa?",
+      "description": "Un numero da 0 a 100, e un fantasma con l'umore giusto. Home Assistant è aggiornato? C'è un backup che funziona? Le batterie si stanno scaricando? Quando il numero scende, ti dico perché, e cosa sistemare per primo.",
+      "alt": "La scheda della felicità di Spook su una plancia: il fantasma, felice, all'88 percento, e sei prospettive, due con qualcosa da guardare.",
+      "more": "Come funziona il numero",
+      "panel": "Il pannello di Spook"
+    },
+    "automations": {
+      "headline": "Attivazioni, condizioni e azioni ⚡",
+      "title": "Insegna nuovi trucchi alle tue automazioni.",
+      "description": "Le scegli nell'editor di automazione che conosci già, le compili e salvi. Preferisci scrivere YAML? Va bene anche così.",
+      "snooze": "Disattiva un'automazione per due ore. Si riattiva da sola.",
+      "stale": "Fai qualcosa quando un sensore tace da un'ora.",
+      "cooldown": "Eseguila al massimo una volta ogni dieci minuti.",
+      "fade": "Abbassa le luci piano piano, in mezz'ora.",
+      "cron": "Eseguila l'ultimo venerdì di ogni mese.",
+      "counts": "{actions} azioni, {triggers} attivazioni e {conditions} condizioni. E nuove azioni e riparazioni per {integrations} integrazioni che usi già.",
+      "editor": "Nell'editor",
+      "yaml": "In YAML",
+      "example": "Questa accende le luci della cucina alle sei e mezza, nei giorni feriali.",
+      "alt": "L'automazione nell'editor di Home Assistant, con l'attivazione a pianificazione cron e la condizione tempo di attesa di Spook."
+    },
+    "helpers": {
+      "headline": "Aiutanti 🧩",
+      "title": "Piccoli aiutanti per piccoli fastidi.",
+      "description": "{count} aiutanti, da configurare nell'interfaccia di Home Assistant. Inverti un interruttore che funziona al contrario. Correggi un termometro che segna un grado in più. Sappi da quando la porta è chiusa. Tieni d'occhio quando va cambiato il filtro.",
+      "alt": "La finestra dell'aiutante Calibrazione, compilata per correggere la temperatura del soggiorno di -1.5 gradi.",
+      "all": "Scopri gli aiutanti"
+    },
+    "looks": {
+      "headline": "Aspetto 🎨",
+      "title": "Il bello aiuta.",
+      "description": "Temi, icone e schede per le tue plance. Arrivano con me: niente da copiare, niente YAML.",
+      "themesTitle": "{count} temi. Scegline uno, fatto.",
+      "themesText": "Chiari e scuri, ad alto contrasto, per daltonici, di stagione e solo per divertimento. Installami, e li trovi nella scelta del tema del tuo profilo.",
+      "themesAlt": "Una plancia di Home Assistant con il tema Spook, con riquadri per le lampade del soggiorno, della cucina e del piano di sopra.",
+      "themesAll": "Vedi tutti i temi",
+      "iconsTitle": "{count} icone, fatte per stare accanto a quelle che conosci.",
+      "iconsText": "Una pompa di calore spenta. Una tapparella a metà. Una lavastoviglie con lo sportello aperto. Sembrano le icone che usi già, e sono nella stessa scelta delle icone.",
+      "iconsFind": "Trova un'icona",
+      "cardsTitle": "Schede per quello che ha bisogno di te.",
+      "cardsText": "Quali batterie si stanno scaricando, quali dispositivi sono offline, quali integrazioni non sono partite e cosa si è rotto. Schede e badge per la tua plancia, o una plancia intera di schede, senza niente da configurare.",
+      "cardsAlt": "La plancia di Spook: una fila di badge, la scheda della felicità all'88 percento, riparazioni, un'integrazione non partita, un dispositivo non disponibile, tre batterie scariche e un'automazione in pausa.",
+      "cardsAll": "Vedi le schede e i badge"
+    },
+    "agents": {
+      "headline": "Agenti IA 🤖",
+      "title": "Ehi, cosa non va in casa mia?",
+      "description": "Usi un agente IA con Home Assistant? Gli passo quello che so. Può chiedermi cosa è rotto, dove è usata una luce e perché un'automazione non è partita.",
+      "admins": "Solo per gli amministratori, e mai tramite un assistente vocale.",
+      "wink": "Spaventosamente potente. Sempre il tuo compare.",
+      "more": "Come funziona con gli agenti IA",
+      "question": "Cosa non va in casa mia?",
+      "answer": "Spook 👻 ha trovato due cose. L'integrazione Garden hub non si è configurata e continua a riprovare. E tre batterie sono scariche: i sensori del portico, della temperatura esterna e del capanno.",
+      "sketch": "Uno schizzo di una conversazione, non uno screenshot."
     },
     "steps": {
       "headline": "Come funziona l'infestazione 🕯️",
@@ -413,14 +479,6 @@
       "seeText": "I problemi compaiono nella tua pagina delle riparazioni, e le nuove azioni, attivazioni e condizioni sono pronte all'uso. 👻",
       "guide": "La guida di installazione completa"
     },
-    "example": {
-      "headline": "Uguale a tutto il resto",
-      "title": "Niente di nuovo da imparare.",
-      "description": "Le attivazioni, le condizioni e le azioni di Spook funzionano come quelle di Home Assistant: scegline una nell'editor di automazione, compilala, salva. Preferisci scrivere YAML? Va bene anche così. Questa accende le luci della cucina alle sei e mezza, nei giorni feriali.",
-      "editor": "Nell'editor",
-      "yaml": "In YAML",
-      "alt": "L'automazione nell'editor di Home Assistant, con l'attivazione a pianificazione cron e la condizione tempo di attesa di Spook."
-    },
     "quotes": {
       "headline": "Cosa dice la gente 💬",
       "title": "Non fidarti di me.",
@@ -432,10 +490,10 @@
       "description": "Spook non è supportato dal progetto Home Assistant, e piega qualche regola per fare quello che fa. Ecco cosa significa per te.",
       "all": "Tutte le risposte dirette"
     },
-    "own": {
-      "quote": "\"La documentazione fa schifo? La documentazione fa sempre schifo, ma grazie per i complimenti al mio duro lavoro 😂\"",
-      "caption": "Spook, nella {link}",
-      "link": "sua documentazione"
+    "frenck": {
+      "title": "Ciao, sono Frenck.",
+      "text": "Lavoro su Home Assistant. Spook è un mio progetto a parte, sviluppato apertamente su GitHub.",
+      "link": "Come è nato Spook"
     },
     "end": {
       "description": "È gratis e con licenza MIT. Spook non è supportato dal progetto Home Assistant, quindi per avere aiuto, {link}.",

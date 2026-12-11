@@ -84,29 +84,44 @@
       "date": "2026-11-25"
     },
     "nav.groups.getting-started": {
-      "hash": "6cfe5d5d153ae170",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "84ef5edb3e55a7dd",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "nav.groups.guides": {
       "hash": "82b9fa1f5759c283",
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "nav.groups.find-and-fix": {
+      "hash": "9ad3de08a273e7a9",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "nav.groups.automate": {
+      "hash": "e82fbcda937d3a17",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
     "nav.groups.core-extensions": {
-      "hash": "e19afc5764cfcd45",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "10ff8dc618fb231b",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "nav.groups.helpers": {
       "hash": "fc1057b9d82ea544",
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
-    "nav.groups.features": {
-      "hash": "a25db337788c8026",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "nav.groups.icons": {
+      "hash": "473414876554a9d3",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "nav.groups.ai-agents": {
+      "hash": "d92b552f01cbc746",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "nav.groups.reference": {
       "hash": "8e1669bd3ac682bf",
@@ -1013,6 +1028,21 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "themeSwatches.label": {
+      "hash": "fb224cc7df9115a8",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeSwatches.picture": {
+      "hash": "64833769bf7202fd",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeSwatches.more": {
+      "hash": "fa64fa68df22d787",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "blueprints.automation": {
       "hash": "0649beb004b2b44a",
       "model": "manual-pilot",
@@ -1072,6 +1102,11 @@
       "hash": "886ef114ed511446",
       "model": "manual-pilot",
       "date": "2026-11-25"
+    },
+    "cta.seeWhatIDo": {
+      "hash": "4c6bf1efb3d16490",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "cta.star": {
       "hash": "2578f5afbcbeaa23",
@@ -1139,7 +1174,7 @@
       "date": "2026-11-25"
     },
     "home.heroAlt": {
-      "hash": "d4a5b795e4cd99ed",
+      "hash": "5720faa8c02a8c2c",
       "model": "manual",
       "date": "2026-12-11"
     },
@@ -1153,30 +1188,45 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
-    "home.stats.repairs": {
-      "hash": "53121c5077d71505",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.stats.actions": {
-      "hash": "1319d0bbcde51910",
+    "home.madeBy": {
+      "hash": "3d1e9f30334f1fa6",
       "model": "manual",
-      "date": "2026-12-08"
-    },
-    "home.stats.triggersConditions": {
-      "hash": "b63a21c8e86c59e9",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.stats.integrations": {
-      "hash": "f41156d83a223d49",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     "home.estimate": {
       "hash": "6e8bd07b2c04ecc9",
       "model": "manual-pilot",
       "date": "2026-11-25"
+    },
+    "home.problem.headline": {
+      "hash": "93b3de7f3e468384",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.title": {
+      "hash": "379a76fe84bc183e",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.lamp": {
+      "hash": "051359fc177c69b5",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.plug": {
+      "hash": "8f0465af0fcc24d9",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.battery": {
+      "hash": "de0fa936448c4561",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.problem.closing": {
+      "hash": "761a316e2aa95de9",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "home.share.eyebrow": {
       "hash": "764aec562201f20e",
@@ -1198,70 +1248,280 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
-    "home.toolbox.headline": {
-      "hash": "fce0ca49cac5050b",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.toolbox.title": {
-      "hash": "87bed62db7b383b5",
+    "home.repairs.headline": {
+      "hash": "58675d8131f76018",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "home.toolbox.ghosts": {
-      "hash": "aabe2a39f18dd936",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.repairs.title": {
+      "hash": "bb06ce008039a862",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.ghostsText": {
-      "hash": "8f5f029fe39a3a3b",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.repairs.description": {
+      "hash": "61d4501e4741576a",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.unknownEntities": {
-      "hash": "358736b443b9876e",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.repairs.alt": {
+      "hash": "23675a8a436b6dfe",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.emptyAreas": {
-      "hash": "0ea956c0a6a8342a",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.repairs.all": {
+      "hash": "39d6809bd4e6c844",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.unusedLabels": {
-      "hash": "248b984584539b9e",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.repairs.discoveryTitle": {
+      "hash": "2ab69fd3b2f09295",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.triggers": {
-      "hash": "b63a21c8e86c59e9",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.repairs.discoveryText": {
+      "hash": "eee15150d14e66da",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.triggersText": {
-      "hash": "85a815a70bdd18d3",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.repairs.discoveryLink": {
+      "hash": "b21698225b285eaa",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.integrations": {
-      "hash": "ea5ad8de8582330e",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.happiness.headline": {
+      "hash": "e09b28b4e4d821ea",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.integrationsText": {
-      "hash": "f8983bc30075315e",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.happiness.title": {
+      "hash": "2dc2d072e62492ff",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.actions": {
-      "hash": "5c1f27016ff2809d",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.happiness.description": {
+      "hash": "156eaade4ed22d09",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.toolbox.actionsText": {
-      "hash": "abcdc29249bf6cee",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.happiness.alt": {
+      "hash": "1a956aaea0adfbbc",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.happiness.more": {
+      "hash": "4bbb6e7149618f9d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.happiness.panel": {
+      "hash": "7b01e5d356934592",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.headline": {
+      "hash": "5a793103e99266bf",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.title": {
+      "hash": "f0bcd3f5222eebfb",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.description": {
+      "hash": "434a4abe217e1baa",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.snooze": {
+      "hash": "57f1955a314b1aba",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.stale": {
+      "hash": "c33fca75a7d9a47c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.cooldown": {
+      "hash": "907b641623c8c627",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.fade": {
+      "hash": "cbf924244d61bb76",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.cron": {
+      "hash": "2387eb402350aac5",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.counts": {
+      "hash": "b75ae7d773ef214d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.editor": {
+      "hash": "715d63fdf223c49f",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.yaml": {
+      "hash": "3d37be6d6d4b0092",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.example": {
+      "hash": "4111773ab5de1426",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.automations.alt": {
+      "hash": "28793d649f8c8f64",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.headline": {
+      "hash": "719660cc937429a1",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.title": {
+      "hash": "a2103b81be946dd0",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.description": {
+      "hash": "4dc3d0053fa6e90d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.alt": {
+      "hash": "36829f0fc5735cf4",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.helpers.all": {
+      "hash": "56d9f1616dbd77bc",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.headline": {
+      "hash": "2cd50fa11174a00c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.title": {
+      "hash": "6e41ef9282ac4f73",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.description": {
+      "hash": "961195ef5e2db30d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesTitle": {
+      "hash": "ac6eb168c827409b",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesText": {
+      "hash": "d0845294f2513584",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesAlt": {
+      "hash": "fb7951af80e01038",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.themesAll": {
+      "hash": "4244bdd9da20422c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.iconsTitle": {
+      "hash": "34f2182d6d391f11",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.iconsText": {
+      "hash": "514ffb4e113a5fdf",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.iconsFind": {
+      "hash": "114c24690ede6e8f",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsTitle": {
+      "hash": "bc87d4a672524169",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsText": {
+      "hash": "f423dab32614a954",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsAlt": {
+      "hash": "f01147295c55d1ea",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.looks.cardsAll": {
+      "hash": "0f271b492a11a65c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.headline": {
+      "hash": "bc78216a5765284c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.title": {
+      "hash": "8055c332741ec297",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.description": {
+      "hash": "dbb4ad0d111398bc",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.admins": {
+      "hash": "69b1bb4e001e30ae",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.wink": {
+      "hash": "6c885beaca30b513",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.more": {
+      "hash": "a5f44601eedfffa4",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.question": {
+      "hash": "8bd51d58fe7773a8",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.answer": {
+      "hash": "a9bf1b37bba1bf5a",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "home.agents.sketch": {
+      "hash": "9a5719848db7fbc4",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "home.steps.headline": {
       "hash": "e93e7a8f5f01f25e",
@@ -1308,36 +1568,6 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
-    "home.example.headline": {
-      "hash": "f7af2633f2127318",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.example.title": {
-      "hash": "5a81de2bf8d69192",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.example.description": {
-      "hash": "b6e3cdbf03180e5f",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.example.editor": {
-      "hash": "715d63fdf223c49f",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.example.yaml": {
-      "hash": "3d37be6d6d4b0092",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
-    "home.example.alt": {
-      "hash": "28793d649f8c8f64",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
-    },
     "home.quotes.headline": {
       "hash": "2f9982da45a6bde1",
       "model": "manual-pilot",
@@ -1373,20 +1603,20 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
-    "home.own.quote": {
-      "hash": "55409c0b07d38411",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.frenck.title": {
+      "hash": "30978428daa212a3",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.own.caption": {
-      "hash": "1fc2d65944e542c7",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.frenck.text": {
+      "hash": "5b1425668e35a3ad",
+      "model": "manual",
+      "date": "2026-12-11"
     },
-    "home.own.link": {
-      "hash": "f665cfd0031fca8d",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "home.frenck.link": {
+      "hash": "a69dbcf2ab810a5f",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "home.end.description": {
       "hash": "ec6ba71312c86e88",

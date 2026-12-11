@@ -9,19 +9,73 @@ import { fileURLToPath } from "node:url";
 
 /**
  * When each file was last changed, from `git log` output made with
- * `--format=%x00%cI --name-only`: every commit is a NUL, its date, and the
- * files it touched. Newest first, so the first date seen for a file is the
- * one that counts.
+ * `--format=%x00%cI --name-status -M`: every commit is a NUL, its date, and
+ * the files it touched with how. Newest first, so the first date seen for a
+ * file is the one that counts.
+ *
+ * A move is not a change. A file that only moved (`R100`) keeps the date of
+ * its last real change, so the history of its old path carries on as its
+ * own. A move with edits in it is a change like any other.
  */
 export function parseGitLog(output: string): Record<string, string> {
   const dates: Record<string, string> = {};
 
+  // An old path, and the path it goes by today. Null when the history on
+  // that path belongs to a file that is no longer there.
+  const movedTo = new Map<string, string | null>();
+
+  // Paths where a file of today began, by being added or moved there.
+  // Anything older on such a path was another file.
+  const begun = new Set<string>();
+
+  const current = (path: string): string | null => {
+    if (movedTo.has(path)) {
+      return movedTo.get(path)!;
+    }
+    return begun.has(path) ? null : path;
+  };
+
   for (const commit of output.split("\0").slice(1)) {
-    const [date, ...files] = commit.split("\n");
-    for (const file of files) {
-      if (file && !(file in dates)) {
+    const [date, ...lines] = commit.split("\n");
+
+    // The moves of one commit happen at once. Read every path in it against
+    // the names from before this commit, or `a > b` next to `b > c` would
+    // send both histories to the same file.
+    const moves: [string, string | null][] = [];
+    const starts: string[] = [];
+
+    for (const line of lines) {
+      const [status, ...paths] = line.split("\t");
+      if (!status || !paths.length) {
+        continue;
+      }
+
+      const path = paths.at(-1)!;
+      const file = current(path);
+      if (status.startsWith("A") || status.startsWith("R")) {
+        starts.push(path);
+      }
+      if (status.startsWith("R")) {
+        moves.push([paths[0]!, file]);
+        if (status === "R100") {
+          continue;
+        }
+      }
+
+      if (file !== null && !(file in dates)) {
         dates[file] = date!.trim();
       }
+    }
+
+    // A path a file began on drops what a newer commit taught about it: the
+    // older history there is another file's. Unless this same commit moved
+    // a file away from it, which the moves below set again.
+    for (const path of starts) {
+      begun.add(path);
+      movedTo.delete(path);
+    }
+    for (const [from, to] of moves) {
+      movedTo.set(from, to);
     }
   }
 
@@ -51,7 +105,15 @@ export function lastChanged(directory: string): Record<string, string> {
     }
 
     return parseGitLog(
-      git("log", "--format=%x00%cI", "--name-only", "--relative", "--", "."),
+      git(
+        "log",
+        "--format=%x00%cI",
+        "--name-status",
+        "-M",
+        "--relative",
+        "--",
+        ".",
+      ),
     );
   } catch {
     return {};

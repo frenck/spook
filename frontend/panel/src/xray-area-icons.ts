@@ -104,6 +104,18 @@ export const GROUP_ICONS: Readonly<Record<GroupKey, string>> = {
   other: "i-mdi-dots-horizontal",
 };
 
+/**
+ * What a map has for a name, never what every object has: a device class
+ * is any text an integration or a person gives, like `constructor`.
+ */
+const lookUp = <Value>(
+  map: Readonly<Record<string, Value>> | undefined,
+  name: string,
+): Value | undefined =>
+  map !== undefined && Object.prototype.hasOwnProperty.call(map, name)
+    ? map[name]
+    : undefined;
+
 export const deviceIcon = (device: {
   kind: string;
   domain: string | null;
@@ -115,15 +127,15 @@ export const deviceIcon = (device: {
 
   const domain = device.domain ?? "";
   return (
-    SENSING_ICONS[domain]?.[device.device_class ?? ""] ??
-    DEVICE_ICONS[domain] ??
-    DOMAIN_ICONS[domain] ??
+    lookUp(lookUp(SENSING_ICONS, domain), device.device_class ?? "") ??
+    lookUp(DEVICE_ICONS, domain) ??
+    lookUp(DOMAIN_ICONS, domain) ??
     FALLBACK
   );
 };
 
 export const entityIcon = (domain: string, fallback = FALLBACK): string =>
-  DOMAIN_ICONS[domain] ?? fallback;
+  lookUp(DOMAIN_ICONS, domain) ?? fallback;
 
 /**
  * The icon somebody gave a device or an entity in Home Assistant, drawn the

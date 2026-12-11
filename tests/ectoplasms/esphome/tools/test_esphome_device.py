@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 from tests.tool_helpers import SPOOK_CREDIT
 
@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from pytest_homeassistant.common import MockConfigEntry, MockUser
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import device_registry as dr
 
     from .conftest import CallTool
 
@@ -202,7 +201,13 @@ async def test_the_list_of_every_device(
 ) -> None:
     """Without a device ID: one short row per device, and whether it has an update."""
     entry, device = make_device()
-    add_update(entry, device, "off", installed_version="2026.11.2")
+    add_update(
+        entry,
+        device,
+        "off",
+        installed_version="2026.11.2",
+        latest_version="2026.11.2",
+    )
 
     result = await call(_NAME, hass_admin_user)
 
@@ -226,6 +231,7 @@ async def test_the_list_of_every_device(
 async def test_an_update_nobody_can_tell_about_is_none(
     add_update: AddUpdate,
     call: CallTool,
+    hass: HomeAssistant,
     hass_admin_user: MockUser,
     make_device: Callable[..., tuple[MockConfigEntry, dr.DeviceEntry]],
 ) -> None:
@@ -238,6 +244,58 @@ async def test_an_update_nobody_can_tell_about_is_none(
     add_update(entry, device, "unavailable")
     result = await call(_NAME, hass_admin_user)
     assert result.data["devices"][0]["update_available"] is None
+
+    # Off, but without a version to compare: Everything Presence One 1.2.5.
+    entity_id = add_update(
+        entry, device, "off", installed_version="", latest_version=""
+    )
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+    assert result.data["updates"] == [
+        {
+            "entity_id": entity_id,
+            "source": "device_builder",
+            "update_available": None,
+            "update_available_reason": (
+                "The update entity knows no latest version, so it cannot tell."
+            ),
+        }
+    ]
+
+    # Disabled by ESPHome itself: said so, not a state of None.
+    er.async_get(hass).async_update_entity(
+        entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+    )
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+    assert result.data["updates"] == [
+        {
+            "entity_id": entity_id,
+            "source": "device_builder",
+            "update_available": None,
+            "disabled_by": "integration",
+        }
+    ]
+
+
+async def test_a_disabled_device_is_not_called_offline(
+    call: CallTool,
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    make_device: Callable[..., tuple[MockConfigEntry, dr.DeviceEntry]],
+) -> None:
+    """A device put aside on purpose is said to be, not sent to check its Wi-Fi."""
+    _, device = make_device(available=False)
+    dr.async_get(hass).async_update_device(
+        device.id, disabled_by=dr.DeviceEntryDisabler.USER
+    )
+
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+
+    assert result.data["disabled_by"] == "user"
+    assert result.data["next"].startswith("The device is disabled in Home Assistant")
+
+    # The list says so too.
+    result = await call(_NAME, hass_admin_user)
+    assert result.data["devices"][0]["disabled_by"] == "user"
 
 
 async def test_without_a_device_builder(
@@ -382,6 +440,72 @@ ota:
     assert "  name: bedroom" in yaml
     assert "    ssid: attic" in yaml
     assert "  - platform: esphome" in yaml
+
+
+def test_a_gpio_pin_is_no_secret() -> None:
+    """Where a device is wired stays, a PIN code does not, whatever its key."""
+    yaml = builder.without_secrets(
+        """\
+substitutions:
+  uart_tx: "17"
+  door_pin: "1234"
+  access_pin: "19"
+  login_value: ${access_pin}
+  gate_code: "9876"
+remote_transmitter:
+  pin: GPIO3
+uart:
+  tx_pin: ${uart_tx}
+  rx_pin: D4
+status_led:
+  pin:
+    number: P0.13
+lock:
+  pin: ${gate_code}
+mqtt:
+  password: ${login_value}
+ota:
+  password: "42"
+  api_key_pin: GPIO5
+  pwd_pin: "18"
+"""
+    )
+
+    assert "  pin: GPIO3" in yaml
+    assert "  tx_pin: ${uart_tx}" in yaml
+    assert "  rx_pin: D4" in yaml
+    assert "    number: P0.13" in yaml
+    # A secret that looks like a GPIO stays a secret.
+    for secret in ("1234", "9876", "42", "GPIO5", "18"):
+        assert secret not in yaml
+    # Under substitutions, a value can end up anywhere: a pin is kept back
+    # there, also when it looks like a GPIO.
+    assert "  uart_tx: **REDACTED**" in yaml
+    assert "  access_pin: **REDACTED**" in yaml
+
+
+@pytest.mark.parametrize(
+    "yaml",
+    [
+        '"substitutions":\n  access_pin: "19"\nmqtt:\n  password: ${access_pin}\n',
+        '  substitutions:\n    access_pin: "19"\n  mqtt:\n    broker: hub\n',
+        "substitutions: {}\nmqtt:\n  password: ${access_pin}\naccess_pin: 19\n",
+        "packages:\n  door:\n    substitutions:\n      access_pin: '19'\n",
+        "packages:\n  - substitutions:\n      access_pin: '19'\n",
+        "packages:\n  door: !include\n    file: door.yaml\n    vars:\n      access_pin: 19\n",
+    ],
+    ids=[
+        "quoted-section",
+        "indented-root",
+        "used-by-a-secret",
+        "package",
+        "package-in-a-list",
+        "package-vars",
+    ],
+)
+def test_a_pin_under_substitutions_is_found(yaml: str) -> None:
+    """Under substitutions, however written, or put in a secret: kept back."""
+    assert "19" not in builder.without_secrets(yaml)
 
 
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:

@@ -95,16 +95,7 @@ const groups = computed(() => {
               "
               aria-hidden="true"
             >
-              <UIcon
-                :name="
-                  deviceIconOf({
-                    kind: device.tile.kind,
-                    domain: device.tile.domain,
-                    icon: device.tile.icon,
-                  })
-                "
-                class="size-4"
-              />
+              <UIcon :name="deviceIconOf(device.tile)" class="size-4" />
             </span>
             <span
               class="min-w-0 flex-1 text-[13px] leading-snug"

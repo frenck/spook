@@ -6,7 +6,10 @@
 // - "integration": an integration page, with its brand icon and how much
 //   Spook adds to it.
 // - "docs": every other page. Its title is the point, so no screenshot: at
-//   the size of a link preview, it would only be noise.
+//   the size of a link preview, a screenshot of a page of text would only
+//   be noise. Except on a page about something to look at, like a theme or
+//   a card: there the picture sells it better than the title. Those pages
+//   and their screenshots are in `SHARE_SCREENSHOTS`.
 //
 // Cards are always on ink: dark is where Spook looks best.
 //
@@ -23,9 +26,10 @@ const props = withDefaults(
     description?: string;
     // The path of the page, shown at the bottom.
     path?: string;
-    // A screenshot from the screenshot tool, by name. Always the dark one,
-    // in the language of the page: its text comes from the page already.
+    // A screenshot from the screenshot tool, by name. Always the dark one.
     screenshot?: string;
+    // The language of the screenshot: the page's own when it was made in
+    // it, English otherwise. `screenshotLanguage` knows which.
     language?: string;
     // The domain of an integration, for its icon from the brands repository.
     brand?: string;

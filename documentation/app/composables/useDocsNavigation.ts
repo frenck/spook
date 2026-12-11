@@ -193,10 +193,13 @@ export function useDocsNavigation() {
   );
 
   // Previous and next stay inside the section, in sidebar order.
+  // The overview is left out, the same way the sidebar leaves it out: its
+  // file sits in a group, but it is not a step on the way through it.
   const surround = computed(() => {
-    const pages = (currentSection.value?.groups ?? []).flatMap(
-      (group) => group.children ?? [],
-    );
+    const hub = currentSection.value?.hub;
+    const pages = (currentSection.value?.groups ?? [])
+      .flatMap((group) => group.children ?? [])
+      .filter((page) => page.canonical !== hub);
     const index = pages.findIndex((page) => page.canonical === pagePath.value);
 
     // The overview of an area leads everywhere; it has no previous or next.

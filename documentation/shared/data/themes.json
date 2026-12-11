@@ -1,5 +1,5 @@
 {
-  "//": "What each of Spook's themes is, for the gallery on /themes: its section, its modes and the colour it reads as. Written by hand; tests/themes/test_themes.py checks it against the themes and the gallery.",
+  "//": "What each of Spook's themes is, for the gallery on /themes: its section, its modes, the colour it reads as, its page, and per mode its primary and page background for the swatches. Written by hand; tests/themes/test_themes.py checks it against the themes and the gallery.",
   "kinds": [
     "spook-and-accessibility",
     "classic-palettes",
@@ -24,294 +24,500 @@
       "shot": "theme-spook",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/spook-theme",
+      "swatches": {
+        "light": { "primary": "#156875", "background": "#f6f7f8" },
+        "dark": { "primary": "#24fefd", "background": "#17191b" }
+      }
     },
     {
       "theme": "Spook High Contrast 👻",
       "shot": "theme-spook-high-contrast",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/high-contrast-themes",
+      "swatches": {
+        "light": { "primary": "#083b44", "background": "#ffffff" },
+        "dark": { "primary": "#24fefd", "background": "#000000" }
+      }
     },
     {
       "theme": "Home Assistant High Contrast 👻",
       "shot": "theme-home-assistant-high-contrast",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/high-contrast-themes",
+      "swatches": {
+        "light": { "primary": "#004156", "background": "#ffffff" },
+        "dark": { "primary": "#37c8fd", "background": "#000000" }
+      }
     },
     {
       "theme": "Spook Colour Blind Red-Green 👻",
       "shot": "theme-spook-colour-blind-red-green",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/colour-blind-themes",
+      "swatches": {
+        "light": { "primary": "#156875", "background": "#f6f7f8" },
+        "dark": { "primary": "#24fefd", "background": "#17191b" }
+      }
     },
     {
       "theme": "Home Assistant Colour Blind Red-Green 👻",
       "shot": "theme-home-assistant-colour-blind-red-green",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/colour-blind-themes",
+      "swatches": {
+        "light": { "primary": "#009ac7", "background": "#fafafa" },
+        "dark": { "primary": "#009ac7", "background": "#111111" }
+      }
     },
     {
       "theme": "Spook Colour Blind Blue-Yellow 👻",
       "shot": "theme-spook-colour-blind-blue-yellow",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/colour-blind-themes",
+      "swatches": {
+        "light": { "primary": "#156875", "background": "#f6f7f8" },
+        "dark": { "primary": "#24fefd", "background": "#17191b" }
+      }
     },
     {
       "theme": "Home Assistant Colour Blind Blue-Yellow 👻",
       "shot": "theme-home-assistant-colour-blind-blue-yellow",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/colour-blind-themes",
+      "swatches": {
+        "light": { "primary": "#009ac7", "background": "#fafafa" },
+        "dark": { "primary": "#009ac7", "background": "#111111" }
+      }
     },
     {
       "theme": "Spook Dimmed 👻",
       "shot": "theme-spook-dimmed",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/dimmed-themes",
+      "swatches": {
+        "light": { "primary": "#156875", "background": "#f6f7f8" },
+        "dark": { "primary": "#3dd5dc", "background": "#22262c" }
+      }
     },
     {
       "theme": "Home Assistant Dimmed 👻",
       "shot": "theme-home-assistant-dimmed",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/dimmed-themes",
+      "swatches": {
+        "light": { "primary": "#009ac7", "background": "#fafafa" },
+        "dark": { "primary": "#009ac7", "background": "#1f1f1f" }
+      }
     },
     {
       "theme": "Spook Midnight 👻",
       "shot": "theme-spook-midnight",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/midnight-themes",
+      "swatches": {
+        "light": { "primary": "#156875", "background": "#f6f7f8" },
+        "dark": { "primary": "#24fefd", "background": "#000000" }
+      }
     },
     {
       "theme": "Home Assistant Midnight 👻",
       "shot": "theme-home-assistant-midnight",
       "kind": "spook-and-accessibility",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/midnight-themes",
+      "swatches": {
+        "light": { "primary": "#009ac7", "background": "#fafafa" },
+        "dark": { "primary": "#009ac7", "background": "#000000" }
+      }
     },
     {
       "theme": "Solarized 👻",
       "shot": "theme-solarized",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/solarized-theme",
+      "swatches": {
+        "light": { "primary": "#01629b", "background": "#eee8d5" },
+        "dark": { "primary": "#52b1fa", "background": "#012129" }
+      }
     },
     {
       "theme": "Gruvbox 👻",
       "shot": "theme-gruvbox",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "yellow"
+      "colour": "yellow",
+      "page": "/gruvbox-theme",
+      "swatches": {
+        "light": { "primary": "#076678", "background": "#f2e5bc" },
+        "dark": { "primary": "#87aa9c", "background": "#1d2021" }
+      }
     },
     {
       "theme": "Nord 👻",
       "shot": "theme-nord",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/nord-theme",
+      "swatches": {
+        "light": { "primary": "#3e6088", "background": "#e5e9f0" },
+        "dark": { "primary": "#8cc5d5", "background": "#232935" }
+      }
     },
     {
       "theme": "Tokyo Night 👻",
       "shot": "theme-tokyo-night",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/tokyo-night-theme",
+      "swatches": {
+        "light": { "primary": "#2959aa", "background": "#e6e7ed" },
+        "dark": { "primary": "#7aa2f7", "background": "#16161e" }
+      }
     },
     {
       "theme": "Shades of Purple 👻",
       "shot": "theme-shades-of-purple",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "purple"
+      "colour": "purple",
+      "page": "/shades-of-purple-theme",
+      "swatches": {
+        "light": { "primary": "#852cca", "background": "#f2f3fe" },
+        "dark": { "primary": "#ba79fd", "background": "#1e1e3f" }
+      }
     },
     {
       "theme": "Kanagawa 👻",
       "shot": "theme-kanagawa",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/kanagawa-theme",
+      "swatches": {
+        "light": { "primary": "#4c6799", "background": "#f2ecbc" },
+        "dark": { "primary": "#7e9cd8", "background": "#16161d" }
+      }
     },
     {
       "theme": "Everforest 👻",
       "shot": "theme-everforest",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "green"
+      "colour": "green",
+      "page": "/everforest-theme",
+      "swatches": {
+        "light": { "primary": "#627005", "background": "#fdf6e3" },
+        "dark": { "primary": "#a7c080", "background": "#232a2e" }
+      }
     },
     {
       "theme": "Ayu 👻",
       "shot": "theme-ayu",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "yellow"
+      "colour": "yellow",
+      "page": "/ayu-theme",
+      "swatches": {
+        "light": { "primary": "#995e09", "background": "#f8f9fa" },
+        "dark": { "primary": "#e6b450", "background": "#0d1017" }
+      }
     },
     {
       "theme": "Night Owl 👻",
       "shot": "theme-night-owl",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "purple"
+      "colour": "purple",
+      "page": "/night-owl-theme",
+      "swatches": {
+        "light": { "primary": "#0a736c", "background": "#f0f0f0" },
+        "dark": { "primary": "#c792ea", "background": "#010f1c" }
+      }
     },
     {
       "theme": "Dracula 👻",
       "shot": "theme-dracula",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "purple"
+      "colour": "purple",
+      "page": "/dracula-theme",
+      "swatches": {
+        "light": { "primary": "#644ac9", "background": "#efeddc" },
+        "dark": { "primary": "#bd93f9", "background": "#21222c" }
+      }
     },
     {
       "theme": "Rosé Pine 👻",
       "shot": "theme-rose-pine",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "pink"
+      "colour": "pink",
+      "page": "/rose-pine-theme",
+      "swatches": {
+        "light": { "primary": "#286983", "background": "#faf4ed" },
+        "dark": { "primary": "#ebbcba", "background": "#191724" }
+      }
     },
     {
       "theme": "One Dark 👻",
       "shot": "theme-one-dark",
       "kind": "classic-palettes",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/one-dark-theme",
+      "swatches": {
+        "light": { "primary": "#2d62da", "background": "#eaeaeb" },
+        "dark": { "primary": "#61afef", "background": "#21252b" }
+      }
     },
     {
       "theme": "Synthwave 👻",
       "shot": "theme-synthwave",
       "kind": "neon-retro-and-calm",
       "modes": ["light", "dark"],
-      "colour": "pink"
+      "colour": "pink",
+      "page": "/synthwave-theme",
+      "swatches": {
+        "light": { "primary": "#b5066e", "background": "#f8f6ff" },
+        "dark": { "primary": "#fd7ab5", "background": "#13072a" }
+      }
     },
     {
       "theme": "Cyberpunk 👻",
       "shot": "theme-cyberpunk",
       "kind": "neon-retro-and-calm",
       "modes": ["dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/cyberpunk-theme",
+      "swatches": {
+        "dark": { "primary": "#00d2ff", "background": "#020d14" }
+      }
     },
     {
       "theme": "Phosphor 👻",
       "shot": "theme-phosphor",
       "kind": "neon-retro-and-calm",
       "modes": ["dark"],
-      "colour": "green"
+      "colour": "green",
+      "page": "/phosphor-theme",
+      "swatches": {
+        "dark": { "primary": "#39ff5a", "background": "#020803" }
+      }
     },
     {
       "theme": "Blueprint 👻",
       "shot": "theme-blueprint",
       "kind": "neon-retro-and-calm",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/blueprint-theme",
+      "swatches": {
+        "light": { "primary": "#1d4f91", "background": "#e9f0f7" },
+        "dark": { "primary": "#a6dcff", "background": "#0f3b6f" }
+      }
     },
     {
       "theme": "Paper 👻",
       "shot": "theme-paper",
       "kind": "neon-retro-and-calm",
       "modes": ["light", "dark"],
-      "colour": "neutral"
+      "colour": "neutral",
+      "page": "/paper-theme",
+      "swatches": {
+        "light": { "primary": "#2f4b7c", "background": "#f3eee5" },
+        "dark": { "primary": "#a3b8de", "background": "#1c1916" }
+      }
     },
     {
       "theme": "Soft 👻",
       "shot": "theme-soft",
       "kind": "neon-retro-and-calm",
       "modes": ["light", "dark"],
-      "colour": "green"
+      "colour": "green",
+      "page": "/soft-theme",
+      "swatches": {
+        "light": { "primary": "#21716f", "background": "#eef0f4" },
+        "dark": { "primary": "#8fd3cc", "background": "#1d2026" }
+      }
     },
     {
       "theme": "Halloween 👻",
       "shot": "theme-halloween",
       "kind": "holidays-and-celebrations",
       "modes": ["dark"],
-      "colour": "orange"
+      "colour": "orange",
+      "page": "/halloween-theme",
+      "swatches": {
+        "dark": { "primary": "#ffa777", "background": "#0f0814" }
+      }
     },
     {
       "theme": "Christmas 👻",
       "shot": "theme-christmas",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "green"
+      "colour": "green",
+      "page": "/christmas-theme",
+      "swatches": {
+        "light": { "primary": "#096c3b", "background": "#f4f8fc" },
+        "dark": { "primary": "#2fbf71", "background": "#081220" }
+      }
     },
     {
       "theme": "New Year's Eve 👻",
       "shot": "theme-new-years-eve",
       "kind": "holidays-and-celebrations",
       "modes": ["dark"],
-      "colour": "yellow"
+      "colour": "yellow",
+      "page": "/new-years-eve-theme",
+      "swatches": {
+        "dark": { "primary": "#ffd56f", "background": "#060a1a" }
+      }
     },
     {
       "theme": "Easter 👻",
       "shot": "theme-easter",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "green"
+      "colour": "green",
+      "page": "/easter-theme",
+      "swatches": {
+        "light": { "primary": "#396a02", "background": "#f4f8f7" },
+        "dark": { "primary": "#7cc540", "background": "#0b1517" }
+      }
     },
     {
       "theme": "King's Day 👻",
       "shot": "theme-kings-day",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "orange"
+      "colour": "orange",
+      "page": "/kings-day-theme",
+      "swatches": {
+        "light": { "primary": "#9a4c07", "background": "#f5f7fd" },
+        "dark": { "primary": "#fe8627", "background": "#0a0f1f" }
+      }
     },
     {
       "theme": "Lunar New Year 👻",
       "shot": "theme-lunar-new-year",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "red"
+      "colour": "red",
+      "page": "/lunar-new-year-theme",
+      "swatches": {
+        "light": { "primary": "#b22d0a", "background": "#fbf6ef" },
+        "dark": { "primary": "#fd6940", "background": "#150909" }
+      }
     },
     {
       "theme": "Diwali 👻",
       "shot": "theme-diwali",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "pink"
+      "colour": "pink",
+      "page": "/diwali-theme",
+      "swatches": {
+        "light": { "primary": "#9f198a", "background": "#fcf6ee" },
+        "dark": { "primary": "#e95cc8", "background": "#010d16" }
+      }
     },
     {
       "theme": "Ramadan and Eid 👻",
       "shot": "theme-ramadan-and-eid",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "green"
+      "colour": "green",
+      "page": "/ramadan-and-eid-theme",
+      "swatches": {
+        "light": { "primary": "#036f58", "background": "#fef7eb" },
+        "dark": { "primary": "#06bc98", "background": "#0e0d25" }
+      }
     },
     {
       "theme": "Hanukkah 👻",
       "shot": "theme-hanukkah",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "blue"
+      "colour": "blue",
+      "page": "/hanukkah-theme",
+      "swatches": {
+        "light": { "primary": "#3b5fad", "background": "#f5f7fc" },
+        "dark": { "primary": "#9abcff", "background": "#09101b" }
+      }
     },
     {
       "theme": "Valentine's Day 👻",
       "shot": "theme-valentines-day",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "pink"
+      "colour": "pink",
+      "page": "/valentines-day-theme",
+      "swatches": {
+        "light": { "primary": "#9f4166", "background": "#fef5f8" },
+        "dark": { "primary": "#ff7bad", "background": "#1f0811" }
+      }
     },
     {
       "theme": "Pride 👻",
       "shot": "theme-pride",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "rainbow"
+      "colour": "rainbow",
+      "page": "/pride-theme",
+      "swatches": {
+        "light": { "primary": "#791eba", "background": "#f9f6fd" },
+        "dark": { "primary": "#cda2ff", "background": "#130d1d" }
+      }
     },
     {
       "theme": "Wedding 👻",
       "shot": "theme-wedding",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "neutral"
+      "colour": "neutral",
+      "page": "/wedding-theme",
+      "swatches": {
+        "light": { "primary": "#49694f", "background": "#fbf7ee" },
+        "dark": { "primary": "#8caf92", "background": "#0a0f1f" }
+      }
     },
     {
       "theme": "Birthday 👻",
       "shot": "theme-birthday",
       "kind": "holidays-and-celebrations",
       "modes": ["light", "dark"],
-      "colour": "rainbow"
+      "colour": "rainbow",
+      "page": "/birthday-theme",
+      "swatches": {
+        "light": { "primary": "#305bc2", "background": "#f8f6ff" },
+        "dark": { "primary": "#7ba5fe", "background": "#130b25" }
+      }
     }
   ]
 }
