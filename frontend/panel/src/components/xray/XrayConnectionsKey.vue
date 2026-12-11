@@ -185,8 +185,10 @@ const legendLabel = (key: string) =>
           </span>
         </p>
       </div>
+      <!-- Only on the card of the line picked: on another, Let go would let
+      go of a line this card does not say. -->
       <UButton
-        v-if="lines.pickedNow.value"
+        v-if="lines.pickedNow.value?.key === lines.carded.value.line.key"
         class="pointer-events-auto -me-1.5 shrink-0"
         icon="i-mdi-close"
         color="neutral"

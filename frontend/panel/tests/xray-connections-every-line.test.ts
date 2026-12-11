@@ -860,6 +860,25 @@ describe("a picked line of the big home, said and let go", () => {
     expect(said(wrapper)).toBe(once);
   });
 
+  it("offers Let go only on the card of the line picked", async () => {
+    const wrapper = await open();
+    const first = wrapper.find("[data-xray-line-hit][data-xray-walk='0']");
+    (first.element as SVGElement).focus();
+    await first.trigger("keydown", { key: "Enter" });
+    expect(wrapper.find("[data-xray-let-go]").exists()).toBe(true);
+
+    // The focus moves on, the card with it: that line is not picked.
+    await first.trigger("keydown", { key: "ArrowRight" });
+    await wrapper.vm.$nextTick();
+    const second = wrapper.find("[data-xray-line-hit][data-xray-walk='1']");
+    expect(document.activeElement).toBe(second.element);
+    expect(first.attributes("aria-pressed")).toBe("true");
+    expect(wrapper.find("[data-xray-line-card]").text()).toContain(
+      second.attributes("aria-label")!.split(".")[0]!,
+    );
+    expect(wrapper.find("[data-xray-let-go]").exists()).toBe(false);
+  });
+
   it("puts the focus back on the line on Let go", async () => {
     const wrapper = await open();
     const key = hits(wrapper)[3]!.attributes("data-xray-line-hit")!;
