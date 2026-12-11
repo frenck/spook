@@ -905,6 +905,40 @@ async def test_an_integration_that_is_gone_is_only_missing(
     assert readings[SETUP_FAILED] == PASSED
 
 
+async def test_an_integration_gone_before_a_restart_that_is_back_and_broken(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test the missing issue of an earlier start hides no failure to set up.
+
+    Home Assistant brings that issue back inactive. The code is back now,
+    and fails to load.
+    """
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "integration_not_found.did_not_load",
+        is_fixable=True,
+        is_persistent=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="integration_not_found",
+    )
+    await restart_the_issue_registry(hass, hass_storage)
+    issue = ir.async_get(hass).async_get_issue(
+        "homeassistant", "integration_not_found.did_not_load"
+    )
+    assert issue is not None
+    assert not issue.active
+
+    await _entry_that_did_not_load(hass)
+    lasts = Lasts(hass)
+
+    _read(hass, lasts)
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    assert _read(hass, lasts)[SETUP_FAILED] == FAILED
+
+
 async def test_integration_not_missing(hass: HomeAssistant) -> None:
     """Test code that is gone without entries of it is nobody's problem."""
     assert not await async_setup_component(hass, "gone_for_good", {})

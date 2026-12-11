@@ -108,7 +108,9 @@ def async_trouble_state(hass: HomeAssistant, entry: ConfigEntry) -> ConfigEntryS
     failed to set up.
 
     Not one whose code is gone: Home Assistant raises its own issue for that
-    (`setup.py:428-441`), and it is the missing integration check's.
+    (`setup.py:428-441`), and it is the missing integration check's. Only
+    while that issue is active: it is not persistent, so one from before a
+    restart comes back inactive, and the code may be back by now.
     """
     if (
         entry.state is not ConfigEntryState.NOT_LOADED
@@ -117,9 +119,10 @@ def async_trouble_state(hass: HomeAssistant, entry: ConfigEntry) -> ConfigEntryS
     ):
         return entry.state
 
-    if ir.async_get(hass).async_get_issue(
+    gone = ir.async_get(hass).async_get_issue(
         "homeassistant", f"integration_not_found.{entry.domain}"
-    ):
+    )
+    if gone is not None and gone.active:
         return entry.state
 
     return ConfigEntryState.SETUP_ERROR
