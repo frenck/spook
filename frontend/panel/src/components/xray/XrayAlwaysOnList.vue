@@ -116,10 +116,10 @@ const labelledBy = computed(() => {
         <template v-if="rows.length > 0">
           <h2
             id="xray-always-on-rooms-title"
-            class="mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+            class="mb-2 flex items-baseline justify-between text-[13px] font-semibold text-highlighted"
           >
             {{ t("xray.energy.list.rooms") }}
-            <small class="text-xs font-medium tracking-normal normal-case">
+            <small class="text-xs font-normal text-muted">
               {{ t("xray.energy.list.biggest_first") }}
             </small>
           </h2>
@@ -184,7 +184,7 @@ const labelledBy = computed(() => {
         <template v-if="cannotTell.length > 0">
           <h2
             id="xray-always-on-cannot-tell-title"
-            class="mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+            class="mb-2 flex items-baseline justify-between text-[13px] font-semibold text-highlighted"
             :class="{ 'mt-6': rows.length > 0 }"
           >
             {{ t("xray.energy.always_on.cannot_tell_title") }}

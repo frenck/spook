@@ -122,7 +122,7 @@ const groups = computed(() => {
         <div v-for="group in groups" :key="group.key">
           <h2
             v-if="group.title"
-            class="mb-2 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+            class="mb-2 text-[13px] font-semibold text-highlighted"
           >
             {{ group.title }}
           </h2>

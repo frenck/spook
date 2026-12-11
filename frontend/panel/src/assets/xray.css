@@ -1043,11 +1043,9 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ui-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text-highlighted);
 }
 
 .xray-look-row {

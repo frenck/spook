@@ -183,9 +183,7 @@ const query = computed(() => ({
     </p>
 
     <section v-if="reading.most.length > 0">
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.side.most_title") }}
       </h3>
       <ul class="divide-y divide-default">
@@ -223,9 +221,7 @@ const query = computed(() => ({
 
     <!-- Neutral, and no way to remove anything: found nowhere is not unused. -->
     <section v-if="reading.nowhere.length > 0" data-xray-uses-nowhere>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.side.nowhere_title") }}
       </h3>
       <div class="flex items-start gap-3 py-2.5">
