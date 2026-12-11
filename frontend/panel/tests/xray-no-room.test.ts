@@ -11,6 +11,7 @@ import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { icons } from "@iconify-json/mdi";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readHome } from "../src/xray";
 import {
@@ -69,6 +70,7 @@ const row = (overrides: Partial<NoRoomRow> = {}): NoRoomRow => ({
   id: "row",
   name: "Row",
   domain: null,
+  device_class: null,
   icon: null,
   kind: "device",
   integration: null,
@@ -1017,5 +1019,28 @@ describe("touch on a phone", () => {
     const house = wrapper.find('[data-xray-hero] [role="group"].xray-canvas');
     expect(house.exists()).toBe(true);
     expect(house.classes()).not.toContain("xray-backdrop");
+  });
+});
+
+describe("a row that says what it senses", () => {
+  it("carries the device class and draws the sensor by it", async () => {
+    // The motion sensor is drawn as one, the way its room would draw it.
+    const answer = twelve();
+    answer.devices[0] = { ...answer.devices[0]!, device_class: "motion" };
+    const motion = /d="([^"]+)"/.exec(icons.icons["motion-sensor"]!.body)![1];
+
+    expect(rowsOf(answer)[0]).toMatchObject({
+      id: "motion",
+      domain: "binary_sensor",
+      device_class: "motion",
+    });
+
+    const { hass } = withNoRoom(answer);
+    const { wrapper } = await mountPanel(hass, "/xray/no-room");
+    await vi.dynamicImportSettled();
+
+    expect(
+      wrapper.find("[data-no-room-row=motion] svg path").attributes("d"),
+    ).toBe(motion);
   });
 });
