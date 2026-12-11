@@ -17,7 +17,8 @@ import FindingGroup from "../components/FindingGroup.vue";
 import FindingsByRoom from "../components/FindingsByRoom.vue";
 import IssueRow from "../components/IssueRow.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
-import PanelCard from "../components/PanelCard.vue";
+import QuietSection from "../components/QuietSection.vue";
+import SpookGhost from "../components/SpookGhost.vue";
 import XrayRepairPaths from "../components/xray/XrayRepairPaths.vue";
 import { useAskedWithHappiness } from "../composables/asked-with-happiness";
 import { SETTLE_FOR } from "../composables/exclusions";
@@ -348,14 +349,49 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
         :label="t('rule_filter.all_repairs')"
       />
 
-      <div class="flex justify-end">
+      <!-- One thing big: how much there is to tidy, the ghost's face
+           saying how he feels about it. The lists below are quiet. -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <header
+          v-if="view !== 'room' && open.length > 0"
+          class="flex items-center gap-4"
+          data-findings-head
+        >
+          <SpookGhost
+            :mood="urgentCount ? 'spooked' : 'uneasy'"
+            :size="64"
+            :light="!hass.themes.darkMode"
+            data-findings-ghost
+          />
+          <div class="min-w-0">
+            <h2
+              class="font-display text-2xl leading-tight font-bold tracking-tight text-highlighted"
+            >
+              {{ summary }}
+            </h2>
+            <p class="mt-0.5 text-sm">
+              <!-- Untidy is not urgent: only what needs you soon gets a
+                   colour. -->
+              <span
+                v-if="urgentCount"
+                class="font-semibold text-error"
+                data-needs-you-soon
+              >
+                {{ t("repairs.needs_you_soon", { count: urgentCount }) }}
+              </span>
+              <span v-else class="text-muted">
+                {{ t("overview.found.none_urgent") }}
+              </span>
+            </p>
+          </div>
+        </header>
         <UTabs
           v-model="view"
           :items="views"
           :content="false"
           size="xs"
           color="neutral"
-          class="w-full sm:w-auto"
+          class="ms-auto w-full sm:w-auto"
           :aria-label="t('repairs.view.label')"
           data-view
         />
@@ -370,28 +406,10 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
         :rule="onlyRule"
       />
 
-      <PanelCard
-        v-else
-        :title="open.length ? summary : t('repairs.all_clear')"
-        icon="i-mdi-wrench-outline"
-        icon-class="text-muted"
-        data-findings
-      >
-        <template #aside>
-          <UBadge
-            v-if="urgentCount"
-            color="error"
-            variant="soft"
-            size="sm"
-            data-needs-you-soon
-          >
-            {{ t("repairs.needs_you_soon", { count: urgentCount }) }}
-          </UBadge>
-        </template>
-
+      <section v-else data-findings>
         <p
           v-if="welcome && open.length > 0"
-          class="border-b border-muted px-4 py-3 text-[13px] text-muted sm:px-5"
+          class="px-4 pb-3 text-[13px] text-muted sm:px-5"
           data-welcome
         >
           {{ t("repairs.welcome") }}
@@ -403,52 +421,54 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
           :title="t('repairs.empty.title')"
           :text="t('repairs.empty.text')"
         />
-        <XrayRepairPaths v-if="open.length > 0" v-slot="{ pathFor }">
-          <template v-if="view === 'thing'">
-            <FindingGroup
-              v-for="group in groups"
-              :key="group.key"
-              :group="group"
-              :name="group.owner ? thingName(group.owner) : undefined"
-              :checks-of="checksOf"
-              :came-back="cameBack"
-              :xray="
-                withFromView(
-                  group.issues.map(pathFor).find((path) => path !== undefined),
-                  view,
-                )
-              "
-              :kept-out="isKeptOut(group.issues[0]!)"
-              :keeping="keepingOf(group.owner)"
-              @ignore="change($event, true)"
-              @ignore-all="changeAll(group.issues, true)"
-              @keep-out="keep(group.owner)"
-              @let-back-in="backIn(group.owner!, true)"
-            />
-          </template>
-          <template v-else>
-            <IssueRow
-              v-for="issue in open"
-              :key="issue.issue_id"
-              :issue="issue"
-              :owner="ownerOf(issue) ? thingName(ownerOf(issue)!) : undefined"
-              :kept-out="isKeptOut(issue)"
-              :keeping="keepingOf(ownerOf(issue))"
-              :xray="withFromView(pathFor(issue), view)"
-              :came-back="cameBack(issue)"
-              @ignore="change(issue, true)"
-              @keep-out="keep(ownerOf(issue))"
-              @let-back-in="backIn(ownerOf(issue)!, true)"
-            />
-          </template>
-        </XrayRepairPaths>
-      </PanelCard>
+        <div v-else class="border-y border-default">
+          <XrayRepairPaths v-slot="{ pathFor }">
+            <template v-if="view === 'thing'">
+              <FindingGroup
+                v-for="group in groups"
+                :key="group.key"
+                :group="group"
+                :name="group.owner ? thingName(group.owner) : undefined"
+                :checks-of="checksOf"
+                :came-back="cameBack"
+                :xray="
+                  withFromView(
+                    group.issues
+                      .map(pathFor)
+                      .find((path) => path !== undefined),
+                    view,
+                  )
+                "
+                :kept-out="isKeptOut(group.issues[0]!)"
+                :keeping="keepingOf(group.owner)"
+                @ignore="change($event, true)"
+                @ignore-all="changeAll(group.issues, true)"
+                @keep-out="keep(group.owner)"
+                @let-back-in="backIn(group.owner!, true)"
+              />
+            </template>
+            <template v-else>
+              <IssueRow
+                v-for="issue in open"
+                :key="issue.issue_id"
+                :issue="issue"
+                :owner="ownerOf(issue) ? thingName(ownerOf(issue)!) : undefined"
+                :kept-out="isKeptOut(issue)"
+                :keeping="keepingOf(ownerOf(issue))"
+                :xray="withFromView(pathFor(issue), view)"
+                :came-back="cameBack(issue)"
+                @ignore="change(issue, true)"
+                @keep-out="keep(ownerOf(issue))"
+                @let-back-in="backIn(ownerOf(issue)!, true)"
+              />
+            </template>
+          </XrayRepairPaths>
+        </div>
+      </section>
 
-      <PanelCard
+      <QuietSection
         v-if="view !== 'room' && ignored.length"
         :title="t('repairs.ignored_count', { count: ignored.length })"
-        icon="i-mdi-eye-off-outline"
-        icon-class="text-dimmed"
         data-ignored
       >
         <template #aside>
@@ -456,6 +476,7 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
             size="xs"
             variant="ghost"
             color="neutral"
+            class="ms-auto"
             :trailing-icon="
               showsIgnored ? 'i-mdi-chevron-up' : 'i-mdi-chevron-down'
             "
@@ -468,33 +489,33 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
         </template>
 
         <template v-if="showsIgnored">
-          <p
-            class="border-b border-muted px-4 py-3 text-[13px] text-muted sm:px-5"
-          >
+          <p class="px-4 pb-3 text-[13px] text-muted sm:px-5">
             {{ t("repairs.ignored_text") }}
           </p>
-          <template v-if="view === 'thing'">
-            <FindingGroup
-              v-for="group in ignoredGroups"
-              :key="group.key"
-              :group="group"
-              :name="group.owner ? thingName(group.owner) : undefined"
-              :checks-of="checksOf"
-              :came-back="cameBack"
-              ignored
-              @undo="change($event, false)"
-            />
-          </template>
-          <template v-else>
-            <IssueRow
-              v-for="issue in ignored"
-              :key="issue.issue_id"
-              :issue="issue"
-              @undo="change(issue, false)"
-            />
-          </template>
+          <div class="border-y border-default">
+            <template v-if="view === 'thing'">
+              <FindingGroup
+                v-for="group in ignoredGroups"
+                :key="group.key"
+                :group="group"
+                :name="group.owner ? thingName(group.owner) : undefined"
+                :checks-of="checksOf"
+                :came-back="cameBack"
+                ignored
+                @undo="change($event, false)"
+              />
+            </template>
+            <template v-else>
+              <IssueRow
+                v-for="issue in ignored"
+                :key="issue.issue_id"
+                :issue="issue"
+                @undo="change(issue, false)"
+              />
+            </template>
+          </div>
         </template>
-      </PanelCard>
+      </QuietSection>
     </template>
   </div>
 </template>

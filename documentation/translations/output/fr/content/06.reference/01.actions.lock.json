@@ -1782,15 +1782,15 @@
     },
     {
       "id": "input-select-select-random-option",
-      "hash": "2cf99c22aeadbfb4",
-      "source": "bd1e214df14037b0",
+      "hash": "eaafbf2c7ce7d2bd",
+      "source": "0cf9223cd3d2b253",
       "glossary": {
         "action": "action",
         "entity": "entité",
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
+      "model": "human",
       "date": "2026-12-11"
     },
     {

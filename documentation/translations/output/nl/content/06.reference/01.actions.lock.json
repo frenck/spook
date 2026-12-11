@@ -1616,13 +1616,13 @@
     },
     {
       "id": "input-select-select-random-option",
-      "hash": "eedaf1fe6a3d3e37",
-      "source": "bd1e214df14037b0",
+      "hash": "04f3c90ffa1461a9",
+      "source": "0cf9223cd3d2b253",
       "glossary": {
         "action": "actie",
         "entity": "entiteit"
       },
-      "model": "manual",
+      "model": "human",
       "date": "2026-12-11"
     },
     {

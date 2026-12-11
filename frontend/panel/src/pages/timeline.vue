@@ -12,6 +12,7 @@ import { timeAgo, timeOptionsOf } from "@spook/shared/time";
 import { computed, ref } from "vue";
 import HappinessChart from "../components/HappinessChart.vue";
 import PanelCard from "../components/PanelCard.vue";
+import QuietSection from "../components/QuietSection.vue";
 import { useSpookHappiness } from "../composables/happiness";
 import { useNow } from "../composables/now";
 import { useStrings } from "../composables/strings";
@@ -142,89 +143,92 @@ const deltaLook = (move: HappinessMove) => {
       </div>
     </PanelCard>
 
-    <PanelCard
+    <QuietSection
       v-if="loaded && !problem && moves.length > 0"
       :title="t('happiness.timeline.moves')"
-      icon="i-mdi-history"
     >
-      <ol class="divide-y divide-muted">
-        <li
-          v-for="move in shown"
-          :key="move.at"
-          class="flex gap-4 px-4 py-3 sm:px-5"
-          data-move
-        >
-          <div class="w-16 shrink-0 text-end">
-            <div
-              class="font-display text-lg leading-tight font-bold text-highlighted tabular-nums"
-              data-move-number
-            >
-              {{ numberText(move.number) }}
-            </div>
-            <div
-              v-if="deltaLook(move).text"
-              class="text-xs font-medium tabular-nums"
-              :class="deltaLook(move).color"
-              data-move-delta
-            >
-              {{ deltaLook(move).text }}
-            </div>
-          </div>
-          <div class="min-w-0 flex-1">
-            <ul class="flex flex-col gap-1">
-              <li
-                v-for="(reason, index) in reasonsOf(move)"
-                :key="index"
-                class="text-[13px] text-default"
-                data-reason
+      <div class="border-y border-default">
+        <ol class="divide-y divide-muted">
+          <li
+            v-for="move in shown"
+            :key="move.at"
+            class="flex gap-4 px-4 py-3 sm:px-5"
+            data-move
+          >
+            <div class="w-16 shrink-0 text-end">
+              <div
+                class="font-display text-lg leading-tight font-bold text-highlighted tabular-nums"
+                data-move-number
               >
-                {{ reasonText(reason) }}
-                <span v-if="statesOf(reason)" class="ms-1 text-xs text-muted">
-                  {{ statesOf(reason) }}
-                </span>
-                <p
-                  v-if="reason.version !== undefined"
-                  class="mt-0.5 text-[12px] text-muted"
-                  data-model-version
+                {{ numberText(move.number) }}
+              </div>
+              <div
+                v-if="deltaLook(move).text"
+                class="text-xs font-medium tabular-nums"
+                :class="deltaLook(move).color"
+                data-move-delta
+              >
+                {{ deltaLook(move).text }}
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <ul class="flex flex-col gap-1">
+                <li
+                  v-for="(reason, index) in reasonsOf(move)"
+                  :key="index"
+                  class="text-[13px] text-default"
+                  data-reason
                 >
-                  {{ t(`happiness.timeline.model_versions.${reason.version}`) }}
-                  <a
-                    :href="`${HAPPINESS_DOCUMENTATION}#model-versions`"
-                    target="_blank"
-                    rel="noreferrer"
-                    class="text-primary hover:underline"
+                  {{ reasonText(reason) }}
+                  <span v-if="statesOf(reason)" class="ms-1 text-xs text-muted">
+                    {{ statesOf(reason) }}
+                  </span>
+                  <p
+                    v-if="reason.version !== undefined"
+                    class="mt-0.5 text-[12px] text-muted"
+                    data-model-version
                   >
-                    {{ t("happiness.timeline.model_learn_more") }}
-                  </a>
-                </p>
-              </li>
-            </ul>
-            <time :datetime="move.at" class="mt-1 block text-xs text-muted">
-              {{ timeAgo(move.at, hass.language, now) }} ·
-              {{ dateFormat.format(new Date(move.at)) }}
-            </time>
-          </div>
-        </li>
-      </ol>
-      <button
-        v-if="moves.length > FIRST_SHOWN"
-        type="button"
-        class="flex w-full items-center gap-2 border-t border-muted px-4 py-3 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted sm:px-5"
-        :aria-expanded="showAll"
-        data-moves-all
-        @click="showAll = !showAll"
-      >
-        <UIcon
-          name="i-mdi-chevron-down"
-          class="size-4 transition-transform"
-          :class="{ 'rotate-180': showAll }"
-        />
-        {{
-          showAll
-            ? t("happiness.timeline.show_fewer")
-            : t("happiness.timeline.show_all", { count: moves.length })
-        }}
-      </button>
-    </PanelCard>
+                    {{
+                      t(`happiness.timeline.model_versions.${reason.version}`)
+                    }}
+                    <a
+                      :href="`${HAPPINESS_DOCUMENTATION}#model-versions`"
+                      target="_blank"
+                      rel="noreferrer"
+                      class="text-primary hover:underline"
+                    >
+                      {{ t("happiness.timeline.model_learn_more") }}
+                    </a>
+                  </p>
+                </li>
+              </ul>
+              <time :datetime="move.at" class="mt-1 block text-xs text-muted">
+                {{ timeAgo(move.at, hass.language, now) }} ·
+                {{ dateFormat.format(new Date(move.at)) }}
+              </time>
+            </div>
+          </li>
+        </ol>
+        <button
+          v-if="moves.length > FIRST_SHOWN"
+          type="button"
+          class="flex w-full items-center gap-2 border-t border-muted px-4 py-3 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted sm:px-5"
+          :aria-expanded="showAll"
+          data-moves-all
+          @click="showAll = !showAll"
+        >
+          <UIcon
+            name="i-mdi-chevron-down"
+            class="size-4 transition-transform"
+            :class="{ 'rotate-180': showAll }"
+          />
+          {{
+            showAll
+              ? t("happiness.timeline.show_fewer")
+              : t("happiness.timeline.show_all", { count: moves.length })
+          }}
+        </button>
+      </div>
+    </QuietSection>
   </div>
 </template>
