@@ -1433,3 +1433,80 @@ describe("a tall column of Outside, on a wide screen", () => {
     expect(new Set(xs).size).toBe(1);
   });
 });
+
+describe("the head of Outside, at the cut", () => {
+  /** Where a drawn box is on the screen, from its style and the picture's. */
+  const onScreen = (wrapper: Mounted, element: Element) => {
+    const world = (wrapper.find("[data-xray-world]").element as HTMLElement)
+      .style.transform;
+    const [, y, scale] = world
+      .match(/translate\([-\d.]+px, ([-\d.]+)px\) scale\(([\d.]+)\)/u)!
+      .map(Number);
+    const style = (element as HTMLElement).style;
+    const top = Number.parseFloat(style.top);
+    return {
+      top: y! + top * scale!,
+      bottom: y! + (top + Number.parseFloat(style.height)) * scale!,
+    };
+  };
+
+  // Beside the house, the head stands level with the rooms: a cut under
+  // one of them can go through it. Four storeys, and a terrace beside them.
+  const tall = () =>
+    overviewOf(
+      ["attic", "up", "down", "cellar"],
+      [
+        { id: "loft", floor: "attic" },
+        { id: "bedroom", floor: "up" },
+        { id: "kitchen", floor: "down" },
+        { id: "storage", floor: "cellar" },
+        { id: "terrace", floor: "down", outside: "area" },
+      ],
+    );
+
+  it("is never cut in two at rest, and More below counts only rooms", async () => {
+    let cutAboveTheHead = 0;
+    for (let height = 300; height <= 800; height += 20) {
+      const { wrapper } = await lensAt(tall(), "/xray", 1100, () => {}, height);
+      const cut = Number.parseFloat(
+        (wrapper.find("[data-xray-cut]").element as HTMLElement).style.height,
+      );
+      const head = onScreen(
+        wrapper,
+        wrapper.find("[data-xray-outside-head]").element,
+      );
+      const where = `a pane ${height} high, cut at ${cut}`;
+
+      expect(cut <= head.top + 0.5 || cut >= head.bottom - 0.5, where).toBe(
+        true,
+      );
+      if (cut <= head.top + 0.5) {
+        cutAboveTheHead++;
+      }
+
+      expect(wrapper.find("[data-xray-outside][data-beside]").exists()).toBe(
+        true,
+      );
+      const drawn = wrapper
+        .findAll("[data-xray-area], [data-xray-corner]")
+        .map((room) => onScreen(wrapper, room.element));
+      // Rooms first: never one cut in two either.
+      for (const room of drawn) {
+        expect(room.bottom <= cut + 0.5 || room.top >= cut - 0.5, where).toBe(
+          true,
+        );
+      }
+      const rooms = drawn.filter((room) => room.bottom > cut + 0.5);
+      const more = wrapper.find("[data-xray-picture-more-below]");
+      expect(more.exists() ? more.text() : "", where).toBe(
+        rooms.length > 0
+          ? `<component.spook.config_panel.xray.look.more_below {"count":${rooms.length}}>`
+          : "",
+      );
+      wrapper.unmount();
+    }
+
+    // The sweep has to reach a cut above the head to prove anything.
+    expect(cutAboveTheHead).toBeGreaterThan(0);
+  }, 30_000);
+});

@@ -446,16 +446,27 @@ const beyond = computed((): ReadonlySet<string> => {
 
 /**
  * The rooms, and the empty floors, the box shows across now, by where each
- * ends, top first. An empty floor is never cut in two either.
+ * ends, top first. An empty floor is never cut in two either. With `heads`,
+ * the head of Outside too: the cut keeps it whole, but it is no room for
+ * More below to count.
  */
-const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
+const blocksShown = (
+  at: View,
+  hidden: ReadonlySet<string>,
+  heads = false,
+): Block[] => {
   const width = atRest.value?.width ?? 0;
   const across = (box: { x: number; width: number }) =>
     at.x + box.x * at.scale < width &&
     at.x + (box.x + box.width) * at.scale > 0;
+  const head = heads ? props.layout.outside?.head : undefined;
   return [
     ...cards.value.filter((card) => !hidden.has(card.key) && across(card)),
-    ...[...props.layout.emptyFloors, ...whatSaysSo.value]
+    ...[
+      ...props.layout.emptyFloors,
+      ...whatSaysSo.value,
+      ...(head ? [head] : []),
+    ]
       .filter(across)
       .map((empty) => ({ top: empty.y, bottom: empty.y + empty.height })),
   ]
@@ -484,13 +495,18 @@ const cutHeight = computed(() => {
   }
   const { room, width, rest } = atRest.value;
   // The ground line is drawn, the air under it is not: it may go.
-  return restingHeight(
-    size.value.height - AIR_UNDER + GROUND_LINE,
-    blocksShown(rest, cutInTwo(rest, width)),
-    rest,
-    room,
-    CUT_ROOM,
-  );
+  const cutKeeping = (heads: boolean) =>
+    restingHeight(
+      size.value.height - AIR_UNDER + GROUND_LINE,
+      blocksShown(rest, cutInTwo(rest, width), heads),
+      rest,
+      room,
+      CUT_ROOM,
+    );
+  // The head of Outside whole too, where a cut can. Where none can, the
+  // rooms come first: a cut under a whole room, through the head.
+  const withHead = cutKeeping(true);
+  return withHead < room ? withHead : cutKeeping(false);
 });
 
 /**
