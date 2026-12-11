@@ -1,0 +1,142 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/01.getting-started/04.fix-your-first-repair.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/01.getting-started/04.fix-your-first-repair.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e1e6e77d0abbf8d0",
+      "source": "640456b6ccf06f74",
+      "glossary": {
+        "automation": "automatisation",
+        "entity": "entité",
+        "repair": "correction"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "intro",
+      "hash": "ff1be3567169ed0a",
+      "source": "9f6faf0e41e855f7",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "what-happened",
+      "hash": "89dedcb967eecd3d",
+      "source": "3446fde8a2b5d00c",
+      "glossary": {
+        "automation": "automatisation",
+        "integration": "intégration",
+        "repair": "correction"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "step-1-open-the-repair",
+      "hash": "b82c53d02fdef041",
+      "source": "983708e1d3a857e7",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Repairs": "Corrections",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "step-2-read-what-spook-found",
+      "hash": "f3cd10df320c372d",
+      "source": "5192e1505214980f",
+      "glossary": {
+        "automation": "automatisation",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "repair": "correction",
+        "scene": "scène",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "step-3-fix-the-automation",
+      "hash": "1c0f15eccd95eeed",
+      "source": "c3a4905cc85f700f",
+      "glossary": {
+        "Unknown entity": "Entité inconnue",
+        "Save": "Enregistrer",
+        "action": "action",
+        "automation": "automatisation",
+        "automation editor": "éditeur d'automatisation",
+        "condition": "condition",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "repair": "correction",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-11-26"
+    },
+    {
+      "id": "step-4-watch-the-repair-disappear",
+      "hash": "426d8ef3e582a207",
+      "source": "77f2a09524fc008c",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Repairs": "Corrections",
+        "automation": "automatisation",
+        "entity": "entité",
+        "issue": "problème",
+        "repair": "correction",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
+      "hash": "730f5d701a6e2bc2",
+      "source": "c4876f6e1a06ec03",
+      "glossary": {
+        "Ignore": "Ignorer",
+        "area": "pièce",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "label": "étiquette",
+        "repair": "correction",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "whats-next",
+      "hash": "7aba88f07819f3f1",
+      "source": "60ea18edd9bedb8d",
+      "glossary": {
+        "automation": "automatisation",
+        "integration": "intégration",
+        "repair": "correction"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    }
+  ]
+}

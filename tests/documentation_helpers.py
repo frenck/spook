@@ -22,7 +22,7 @@ def page(slug: str) -> Path | None:
     """Return the file the site serves at `/<slug>`, if there is one.
 
     Files are named after their address, behind the number that orders them
-    in their section, like `06.reference/01.actions.md` for `/actions`.
+    in their section, like `13.automate/01.actions.md` for `/actions`.
     """
     found = list(CONTENT.glob(f"*/[0-9][0-9].{slug}.md"))
     return found[0] if len(found) == 1 else None

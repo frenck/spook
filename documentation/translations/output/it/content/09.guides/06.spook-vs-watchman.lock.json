@@ -1,0 +1,175 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/06.spook-vs-watchman.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/06.spook-vs-watchman.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f811b317e5d4c89e",
+      "source": "23ca46e1bb4d1a52",
+      "glossary": {
+        "action": "azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "ae1e557590a23305",
+      "source": "e1d35f61a0e6a0c0",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-watchman-does",
+      "hash": "c087ba8e705c7197",
+      "source": "68b09892441f38db",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "custom integration": "integrazione personalizzata",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "template": "modello",
+        "action name": "nome dell'azione",
+        "made in the UI": "creato nell'interfaccia",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "78cb40386dc643c8",
+      "source": "432d0fc9bb21cfd8",
+      "glossary": {
+        "action": "azione",
+        "alert": "allarme",
+        "area": "area",
+        "automation": "automazione",
+        "condition": "condizione",
+        "custom integration": "integrazione personalizzata",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "helper": "aiutante",
+        "icon": "icona",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "scene": "scena",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "user": "utente",
+        "made in the UI": "creato nell'interfaccia",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-watchman-compared",
+      "hash": "be83f3e078eedf03",
+      "source": "5623eb7711051ca5",
+      "glossary": {
+        "Ignore": "Ignora",
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "helper": "aiutante",
+        "icon": "icona",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
+        "state": "stato",
+        "template": "modello",
+        "trigger": "attivazione",
+        "user": "utente",
+        "action response": "risposta dell'azione",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-watchman-is-the-better-pick",
+      "hash": "41d08f365c2e79aa",
+      "source": "63cbc478a64ff75e",
+      "glossary": {
+        "action": "azione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "7c73fc9fa3d94ba2",
+      "source": "a7a48ca7762ae9f2",
+      "glossary": {
+        "area": "area",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
+        "template": "modello",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "made in the UI": "creato nell'interfaccia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "ea2e82a3af2e9160",
+      "source": "069bd34256ad8ed2",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "entity": "entità",
+        "repair": "riparazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "1c4f99d6df52372b",
+      "source": "b7351f1db6ed6613",
+      "glossary": {
+        "action": "azione",
+        "repair": "riparazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

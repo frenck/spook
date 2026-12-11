@@ -1,0 +1,33 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/01.all-repairs.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/01.all-repairs.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a9f2ae605725e248",
+      "source": "95b19e79c692be2a",
+      "glossary": {
+        "dashboard": "dashboard",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "2fa30e69486b1844",
+      "source": "6437518c1e75c795",
+      "glossary": {
+        "Learn more": "Saiba mais",
+        "dashboard": "dashboard",
+        "integration": "integração",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    }
+  ]
+}

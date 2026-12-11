@@ -1,0 +1,227 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/01.getting-started/06.troubleshooting.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/01.getting-started/06.troubleshooting.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "92b107d63d688ffc",
+      "source": "bc5b6d3c940cba39",
+      "glossary": {
+        "action": "azione",
+        "logs": "registri",
+        "repair": "riparazione"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "intro",
+      "hash": "429b44531753105d",
+      "source": "ada95caf861c35b4",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "no-repairs-showed-up-after-installing",
+      "hash": "ec150b3d7b531b79",
+      "source": "37d7d86ab1418496",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
+        "Repairs": "Riparazioni",
+        "Marketplace": "Marketplace",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "issue": "problema",
+        "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "a-repair-is-wrong",
+      "hash": "c662c7f69d3aee19",
+      "source": "3830999eb4010412",
+      "glossary": {
+        "Ignore": "Ignora",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "a-repair-came-back-after-i-ignored-it",
+      "hash": "676f66b2dde561c6",
+      "source": "ef1ae0cd31192f55",
+      "glossary": {
+        "Unignore all": "Non ignorare più nulla",
+        "Repairs": "Riparazioni",
+        "Repairs: Unignore all issues 👻": "Repairs: Smetti di ignorare tutti i problemi 👻",
+        "action": "azione",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "issue": "problema",
+        "repair": "riparazione",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "452412a7de37563f",
+      "source": "81b4a3e39f88a21e",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
+        "alert": "allarme",
+        "area": "area",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "floor": "piano",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
+        "issue": "problema",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "scene": "scena",
+        "script": "script",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "75be6a8e4f7f97ce",
+      "source": "907315721e2cf9dc",
+      "glossary": {
+        "area": "area",
+        "device": "dispositivo",
+        "entity": "entità",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "an-action-is-not-in-the-list",
+      "hash": "6a8a086b78388eac",
+      "source": "10bbd8dbde6582ff",
+      "glossary": {
+        "action": "azione",
+        "cover": "copertura",
+        "integration": "integrazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "searching-for-finds-no-trigger-or-condition",
+      "hash": "5c47181206f7ac57",
+      "source": "e4fa98866ea8db6c",
+      "glossary": {
+        "action": "azione",
+        "condition": "condizione",
+        "helper": "aiutante",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "spook-stopped-working-after-a-home-assistant-update",
+      "hash": "c3a960ab4547b73e",
+      "source": "e552404dedf6bdf4",
+      "glossary": {
+        "issue": "problema",
+        "logs": "registri"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "home-assistant-feels-slow-since-spook",
+      "hash": "52698228491b1cb6",
+      "source": "394c0ed05cf82f65",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "diagnostics": "diagnostica",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
+        "logs": "registri",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-26"
+    },
+    {
+      "id": "getting-the-logs",
+      "hash": "5b90cb5fe5af5c22",
+      "source": "0e797ab62c51c915",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "System": "Sistema",
+        "Logs": "Registri",
+        "Devices & services": "Dispositivi e servizi",
+        "automation": "automazione",
+        "custom integration": "integrazione personalizzata",
+        "debug logging": "registrazione di debug",
+        "device": "dispositivo",
+        "diagnostics": "diagnostica",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "logs": "registri",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "state": "stato"
+      },
+      "model": "manual",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "system-information",
+      "hash": "23aa95398145877d",
+      "source": "0fd3603b42c0750f",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "System": "Sistema",
+        "Repairs": "Riparazioni",
+        "helper": "aiutante",
+        "repair": "riparazione"
+      },
+      "model": "manual",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "still-stuck",
+      "hash": "3805ebddb21c842e",
+      "source": "f02a1d9576ea4c09",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-25"
+    }
+  ]
+}

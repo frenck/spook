@@ -120,9 +120,9 @@ usage {"date":"2026-12-03T12:00:00.000Z","lang":"nl","models":{...},"total":{...
 `export` and `import` are the same run with a person in the place of the model. The first translations of Dutch and German were made this way.
 
 ```bash
-npm run translate -- export --lang nl --page 09.guides/02.updating.md --work /tmp/translate
-# Translate /tmp/translate/nl/09.guides/02.updating.en.md into 02.updating.nl.md, next to it.
-npm run translate -- import --lang nl --page 09.guides/02.updating.md --work /tmp/translate
+npm run translate -- export --lang nl --page 01.getting-started/05.updating.md --work /tmp/translate
+# Translate /tmp/translate/nl/01.getting-started/05.updating.en.md into 05.updating.nl.md, next to it.
+npm run translate -- import --lang nl --page 01.getting-started/05.updating.md --work /tmp/translate
 ```
 
 The import puts the translation through the same checks as a model run. The page is still generated: change the English or the corpus, and the affected sections are translated again.

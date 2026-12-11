@@ -1,0 +1,162 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/06.spook-vs-watchman.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/06.spook-vs-watchman.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "22e97ea1462c0f9b",
+      "source": "23ca46e1bb4d1a52",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "f6c7a94d52a4f82c",
+      "source": "e1d35f61a0e6a0c0",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "repair": "Reparatur",
+        "repairs dashboard": "Reparaturen-Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-watchman-does",
+      "hash": "b9b110038e31ea25",
+      "source": "68b09892441f38db",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "8ab3e0cd24304f30",
+      "source": "432d0fc9bb21cfd8",
+      "glossary": {
+        "action": "Aktion",
+        "alert": "Alert",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "scene": "Szene",
+        "script": "Skript",
+        "template": "Template",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-watchman-compared",
+      "hash": "44d2ec8bbdf190d1",
+      "source": "5623eb7711051ca5",
+      "glossary": {
+        "Ignore": "Ignorieren",
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "repair": "Reparatur",
+        "repairs dashboard": "Reparaturen-Dashboard",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-watchman-is-the-better-pick",
+      "hash": "3caf9710f8f88c5d",
+      "source": "63cbc478a64ff75e",
+      "glossary": {
+        "action": "Aktion",
+        "device": "Gerät",
+        "entity": "Entität",
+        "integration": "Integration",
+        "repair": "Reparatur",
+        "restart": "neu starten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "3d43a0d60243d422",
+      "source": "a7a48ca7762ae9f2",
+      "glossary": {
+        "area": "Bereich",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "repair": "Reparatur",
+        "repairs dashboard": "Reparaturen-Dashboard",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "d8e8f1b200bc5f11",
+      "source": "069bd34256ad8ed2",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "entity": "Entität",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "f155fd6fbb0afae6",
+      "source": "b7351f1db6ed6613",
+      "glossary": {
+        "action": "Aktion",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
