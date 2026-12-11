@@ -13,6 +13,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
@@ -502,6 +503,39 @@ async def test_an_entry_that_did_not_load_is_seen_once_started(
 
     assert len(ran) == 1
     assert ran[0]["state"] == "not_loaded"
+
+    await _detach(hass)
+
+
+async def test_an_entry_whose_integration_turns_out_gone_is_not_reported(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """An entry is announced before its setup finds the integration gone.
+
+    Gone is not broken, and the entry announces nothing after: it stays not
+    loaded. So the wait looks again before it reports.
+    """
+    freezer.move_to(dt_util.as_utc(dt_util.parse_datetime("2026-08-28 12:00:00")))
+    _entry_that_did_not_load(hass)
+
+    ran = await _automation(hass, {"for": "00:15:00"})
+
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "integration_not_found.did_not_load",
+        is_fixable=True,
+        is_persistent=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="integration_not_found",
+    )
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not ran
 
     await _detach(hass)
 

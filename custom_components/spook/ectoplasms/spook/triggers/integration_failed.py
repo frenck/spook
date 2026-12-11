@@ -225,8 +225,18 @@ class _FailedEntryTracker:
 
     @callback
     def _still_broken(self, entry: ConfigEntry, _fired_at: datetime) -> None:
-        """Report an entry that has been unable to set up all this time."""
+        """Report an entry that has been unable to set up all this time.
+
+        One left not loaded is looked at again. It never announces a change,
+        so it can stop being broken without anyone hearing: a new entry is
+        announced before its setup finds the integration is gone, and gone
+        is not broken.
+        """
         if (trouble := self._troubles.get(entry.entry_id)) is None:
+            return
+
+        if trouble.state is ConfigEntryState.NOT_LOADED and not self._is_broken(entry):
+            self._forget(entry.entry_id)
             return
 
         trouble.wait = None
