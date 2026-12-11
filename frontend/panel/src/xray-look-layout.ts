@@ -149,6 +149,11 @@ const rowWidth = (row: readonly Placed[]): number => {
 const COLUMN_GAP = 48;
 /** The name of a floor over its areas outside. */
 const CAPTION = 28;
+/**
+ * A note under that name, like the rail's: its gap, and two lines in the
+ * narrow column, padding and border included. See `.xray-rail-note`.
+ */
+const CAPTION_NOTE = 4 + 2 * 18;
 /** Between the floors outside, and between what is outside and the rest. */
 const PART_GAP = 14;
 const UNDER_GAP = 24;
@@ -162,9 +167,17 @@ export interface LookOptions {
   outsideBeside?: boolean;
   /**
    * The name of each floor over its areas outside. Off on the page of one
-   * floor: every area outside is of that floor, the name says nothing.
+   * floor: every area outside is of that floor, the name says nothing. A
+   * floor marked outside keeps it there when it says something after all:
+   * that it has no areas yet, or its note. Without a storey it has no rail
+   * to carry either.
    */
   outsideCaptions?: boolean;
+  /**
+   * The floors with a note under their name, like Problems' repairs on a
+   * floor itself: their name outside gets the room for it.
+   */
+  floorNote?: (floor: DrawnFloor) => boolean;
 }
 
 /**
@@ -203,12 +216,13 @@ export const layoutLook = (
   // never what a floor counts.
   const apart = options.outsideBeside === true;
   const captions = options.outsideCaptions ?? true;
+  const floorNote = options.floorNote ?? (() => false);
   const isOutside = (area: DrawnArea) => apart && area.outside;
   const hasFloors = home.floors.length > 0;
 
   // The storeys: the floors not marked outside, with their areas inside.
   // Without floors, every area inside is in the house, on one storey with
-  // no name. With everything outside, the house keeps one empty storey.
+  // no name.
   const storeyAreas: { floor: DrawnFloor | undefined; areas: DrawnArea[] }[] =
     hasFloors
       ? home.floors
@@ -223,10 +237,6 @@ export const layoutLook = (
             areas: home.loose.filter((area) => !isOutside(area)),
           },
         ];
-  if (storeyAreas.length === 0) {
-    storeyAreas.push({ floor: undefined, areas: [] });
-  }
-
   // Outside: its floors top first, then what is on no floor, last.
   const lone = home.loose.filter(isOutside);
   const outsideParts: { floor: DrawnFloor | undefined; areas: DrawnArea[] }[] =
@@ -241,13 +251,34 @@ export const layoutLook = (
   // Not on a floor: under the house, as ever.
   const loose = hasFloors ? home.loose.filter((area) => !isOutside(area)) : [];
 
+  // With every floor marked outside, the house keeps one storey with no
+  // name, to say its areas went outside. Only when one did: a storey that
+  // says nothing is a blank in the picture, like on the page of an empty
+  // floor marked outside. Its part under Outside says it has no areas.
+  const wentOutside = outsideParts.some((part) => part.areas.length > 0);
+  if (storeyAreas.length === 0 && wentOutside) {
+    storeyAreas.push({ floor: undefined, areas: [] });
+  }
+
+  // How tall the name of a floor over its areas outside is: none for the
+  // areas on no floor, and none when the name says nothing. Its note only
+  // for a floor marked outside: any other has it on its rail already.
+  const captionHeight = ({ floor, areas }: (typeof outsideParts)[number]) => {
+    if (!floor) {
+      return 0;
+    }
+
+    const note = floor.outside && floorNote(floor);
+    if (!captions && !(floor.outside && (areas.length === 0 || note))) {
+      return 0;
+    }
+    return CAPTION + (note ? CAPTION_NOTE : 0);
+  };
+
   // A storey that had areas, all of them outside now, says so. The storey
-  // with no name only when an area went outside: an empty floor marked
-  // outside took nothing out of the house.
+  // with no name only when an area went outside.
   const saysNothingInside = (floor: DrawnFloor | undefined) =>
-    floor
-      ? floor.areas.length > 0
-      : outsideParts.some((part) => part.areas.length > 0);
+    floor ? floor.areas.length > 0 : wentOutside;
 
   // The column is as narrow as its areas read: a room with something to
   // look at at its narrowest, the rest at the width of a fine room.
@@ -420,7 +451,7 @@ export const layoutLook = (
       const tileHeightOf = (area: DrawnArea) =>
         Math.max(84, sizes.tile(area, columnWidth, sayOf(area)));
       const partHeight = (part: (typeof outsideParts)[number]) =>
-        (part.floor && captions ? CAPTION : 0) +
+        captionHeight(part) +
         (part.areas.length > 0
           ? part.areas.reduce(
               (sum, area, index) =>
@@ -442,11 +473,12 @@ export const layoutLook = (
 
       let at = columnTop;
       const parts = outsideParts.map((part) => {
+        const nameHeight = captionHeight(part);
         const caption =
-          part.floor && captions
-            ? { x: columnX, y: at, width: columnWidth, height: CAPTION }
+          nameHeight > 0
+            ? { x: columnX, y: at, width: columnWidth, height: nameHeight }
             : undefined;
-        at += caption ? CAPTION : 0;
+        at += nameHeight;
         let empty: Box | undefined;
         if (part.areas.length === 0) {
           empty = {
@@ -516,11 +548,17 @@ export const layoutLook = (
       };
       top += headHeight + PART_GAP;
       const parts = outsideParts.map((part, index) => {
+        const nameHeight = captionHeight(part);
         const caption =
-          part.floor && captions
-            ? { x: x0 + WALL_PADDING, y: top, width: inner, height: CAPTION }
+          nameHeight > 0
+            ? {
+                x: x0 + WALL_PADDING,
+                y: top,
+                width: inner,
+                height: nameHeight,
+              }
             : undefined;
-        top += caption ? CAPTION : 0;
+        top += nameHeight;
         let empty: Box | undefined;
         if (part.areas.length === 0) {
           empty = {

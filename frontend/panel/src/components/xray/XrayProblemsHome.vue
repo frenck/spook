@@ -260,6 +260,7 @@ const layout = computed(() =>
     {
       outsideBeside: true,
       outsideCaptions: !props.floor,
+      floorNote: (floor) => railNote(floor) !== undefined,
     },
   ),
 );

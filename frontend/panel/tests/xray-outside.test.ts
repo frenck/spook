@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type { XrayProblemRepair } from "@spook/shared/websocket/xray-problems";
 import type {
   XrayDevice,
   XrayOverview,
@@ -25,7 +26,12 @@ import {
   type Sizes,
 } from "../src/xray";
 import { LOOK_NARROWEST, layoutLook } from "../src/xray-look-layout";
-import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import {
+  homeAssistant,
+  mountPanel,
+  problemsAnswer,
+  xrayOverview,
+} from "./home-assistant";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -852,5 +858,284 @@ describe("dashed, in each lens", () => {
       garden: true,
       shed: true,
     });
+  });
+});
+
+/** A repair on the yard itself, in none of its areas. */
+const ON_YARD: XrayProblemRepair = {
+  domain: "spook",
+  issue_id: "floor_unknown_references_yard",
+  spook: true,
+  issue_domain: null,
+  severity: "warning",
+  translation_key: null,
+  placeholders: {},
+  created: "2026-12-07T07:00:00Z",
+  placed_by: "owner",
+  owner: { kind: "floor", id: "yard" },
+  names: [],
+  gone: ["light.gone"],
+  gone_kinds: {},
+  devices: [],
+  areas: [],
+  floors: ["yard"],
+  link: "/config/repairs",
+};
+
+/** Upstairs, downstairs, and a yard marked outside with a lawn on it. */
+const yardHome = (more: Room[] = []): XrayOverview =>
+  overviewOf(
+    ["up", "down", "yard"],
+    [
+      { id: "bedroom", floor: "up" },
+      { id: "bathroom", floor: "up" },
+      { id: "kitchen", floor: "down" },
+      { id: "living", floor: "down" },
+      { id: "lawn", floor: "yard" },
+      ...more,
+    ],
+    ["yard"],
+  );
+
+/** Problems with one repair on the yard itself. */
+const repairOnYard = (state: State) => {
+  state.xrayProblems = problemsAnswer({
+    counts: { devices: 0, unreachable: 0, low: 0, repairs: 1, not_in_house: 0 },
+    repairs: { "spook.floor_unknown_references_yard": ON_YARD },
+  });
+};
+
+describe("a repair on a floor marked outside, in Problems", () => {
+  it("keeps the floor's name over its areas on its own page, to carry the note", async () => {
+    const { wrapper } = await lensAt(
+      yardHome(),
+      "/xray/floor/yard?view=picture&lens=problems",
+      1100,
+      repairOnYard,
+    );
+
+    const caption = wrapper.find(
+      "[data-xray-outside] [data-xray-outside-floor=yard]",
+    );
+    expect(caption.find("[data-xray-rail-note]").text()).toBe(
+      '<component.spook.config_panel.xray.look.floor_repairs {"count":1}>',
+    );
+  });
+
+  it.each([
+    ["beside the house", 1100],
+    ["under it, on a phone", 358],
+  ])(
+    "stands under the floor's name over Outside, as beside a floor in the house: %s",
+    async (_, width) => {
+      const { wrapper } = await lensAt(
+        // A porch marked outside downstairs: its floor named over it too.
+        yardHome([{ id: "porch", floor: "down", outside: "area" }]),
+        "/xray?view=picture&lens=problems",
+        width,
+        (state) => {
+          state.xrayProblems = problemsAnswer({
+            counts: {
+              devices: 0,
+              unreachable: 0,
+              low: 0,
+              repairs: 1,
+              not_in_house: 0,
+            },
+            repairs: {
+              "spook.floor_unknown_references_yard": ON_YARD,
+              // One on a floor in the house too: its rail is the measure.
+              "spook.floor_unknown_references_down": {
+                ...ON_YARD,
+                issue_id: "floor_unknown_references_down",
+                owner: { kind: "floor", id: "down" },
+                floors: ["down"],
+              },
+            },
+          });
+        },
+      );
+
+      const caption = wrapper.find(
+        "[data-xray-outside] [data-xray-outside-floor=yard]",
+      );
+      const note = caption.find("[data-xray-rail-note]");
+      expect(note.text()).toBe(
+        '<component.spook.config_panel.xray.look.floor_repairs {"count":1}>',
+      );
+      // The same note as beside a floor in the house: its icon and all.
+      const rail = wrapper.find(
+        "[data-xray-floor-link=down] [data-xray-rail-note]",
+      );
+      expect(note.html()).toBe(rail.html());
+      // Downstairs has its rail: its name outside says it once is enough.
+      const porch = wrapper.find(
+        "[data-xray-outside] [data-xray-outside-floor=down]",
+      );
+      expect(porch.exists()).toBe(true);
+      expect(porch.find("[data-xray-rail-note]").exists()).toBe(false);
+    },
+  );
+});
+
+/** The yard marked outside has no areas yet, and a place names the yard. */
+const emptyYard = (state: State) => {
+  state.xray = overviewOf(
+    ["up", "yard"],
+    [{ id: "bedroom", floor: "up" }],
+    ["yard"],
+  );
+  state.xrayUsageCounts = {
+    ...state.xrayUsageCounts,
+    floors: { yard: { direct: 1, through: 0, kinds: { automation: 1 } } },
+    places: 1,
+    kinds: { automation: 1 },
+  };
+};
+
+describe("the page of a floor marked outside, with no areas", () => {
+  it("draws no storey without a name: the house has nothing in it", () => {
+    const overview = overviewOf(
+      ["up", "yard"],
+      [{ id: "bedroom", floor: "up" }],
+      ["yard"],
+    );
+    const yard = homeOfFloor(readHome(overview), "yard")!;
+    const nothing = homeOfFloor(
+      readHome(overviewOf(["up", "yard"], [{ id: "bedroom", floor: "up" }])),
+      "yard",
+    )!;
+
+    for (const frame of [390, 1100]) {
+      const layout = look(yard, frame, true, false);
+      const wall = wallOf(layout);
+      // An empty floor in the house is one storey: its wall as high.
+      const empty = look(nothing, frame, true, false);
+
+      expect(layout.emptyFloors).toEqual([]);
+      expect(layout.nothingInside ?? []).toEqual([]);
+      expect(layout.rails).toEqual([]);
+      expect(wall.ground).toBeLessThan(wallOf(empty).ground);
+      // Under Outside: its name, and that it has no areas yet.
+      const [part] = layout.outside!.parts;
+      expect(part?.floor?.id).toBe("yard");
+      expect(part?.caption).toBeDefined();
+      expect(part?.empty).toBeDefined();
+      expect(part!.caption!.y).toBeGreaterThan(wall.ground);
+    }
+  });
+
+  it("in What uses it, says so under Outside, and keeps what uses the floor beside it", async () => {
+    const { wrapper } = await lensAt(
+      xrayOverview(),
+      "/xray/floor/yard?view=picture&lens=who_uses",
+      1100,
+      emptyYard,
+    );
+
+    expect(wrapper.find("[data-xray-floor-empty]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-nothing-inside]").exists()).toBe(false);
+    const outside = wrapper.find("[data-xray-outside]");
+    expect(outside.find("[data-xray-outside-floor=yard]").text()).toBe("yard");
+    expect(outside.text()).toContain(
+      "<component.spook.config_panel.xray.empty_floor>",
+    );
+    // What uses the floor itself, beside it, as on any floor's page.
+    expect(wrapper.find("[data-xray-uses-title]").text()).toBe("yard");
+    expect(wrapper.find("[data-xray-uses-floor-places]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.floor.places {"count":1}>',
+    );
+    expect(
+      wrapper
+        .findAll("[data-xray-uses-kind]")
+        .map((kind) => kind.attributes("data-xray-uses-kind")),
+    ).toEqual(["automation"]);
+  });
+
+  it.each([
+    ["Rooms", "/xray/floor/yard?view=picture"],
+    ["Problems", "/xray/floor/yard?view=picture&lens=problems"],
+    ["Energy", "/xray/floor/yard?view=picture&lens=energy"],
+    ["Always on", "/xray/floor/yard?view=picture&lens=energy&energy=always_on"],
+  ])(
+    "in %s, says the floor has no areas yet, as before",
+    async (_, address) => {
+      const { wrapper } = await lensAt(
+        xrayOverview(),
+        address,
+        1100,
+        emptyYard,
+      );
+
+      expect(wrapper.find("[data-xray-floor-empty]").exists()).toBe(true);
+      expect(wrapper.find("[data-xray-world]").exists()).toBe(false);
+    },
+  );
+});
+
+describe("the name of a floor marked outside", () => {
+  it("gets the room for a note under it, never running into its areas", () => {
+    const home = readHome(
+      yardHome([{ id: "porch", floor: "down", outside: "area" }]),
+    );
+    const captionOf = (layout: Layout, floor: string) =>
+      layout.outside!.parts.find((part) => part.floor?.id === floor)!.caption!;
+    for (const frame of [390, 1100, 1600]) {
+      const plain = look(home, frame);
+      const layout = layoutLook(
+        home,
+        SQUARES,
+        frame,
+        hasDevices,
+        () => undefined,
+        { outsideBeside: true, floorNote: () => true },
+      );
+      const yard = captionOf(layout, "yard");
+      const where = `frame ${frame}`;
+
+      expect(yard.height, where).toBeGreaterThan(
+        captionOf(plain, "yard").height,
+      );
+      expect(tileOf(layout, "lawn").y, where).toBeGreaterThanOrEqual(
+        yard.y + yard.height,
+      );
+      // Downstairs has its note on its rail: its name outside stays plain.
+      expect(captionOf(layout, "down").height, where).toBe(
+        captionOf(plain, "down").height,
+      );
+    }
+  });
+
+  it("on its own page, is named only with a note to carry", () => {
+    const home = homeOfFloor(readHome(yardHome()), "yard")!;
+    for (const frame of [390, 1100]) {
+      const plain = look(home, frame, true, false);
+      const noted = layoutLook(
+        home,
+        SQUARES,
+        frame,
+        hasDevices,
+        () => undefined,
+        { outsideBeside: true, outsideCaptions: false, floorNote: () => true },
+      );
+
+      expect(plain.rails).toEqual([]);
+      expect(
+        plain.outside?.parts[0]?.caption,
+        `frame ${frame}`,
+      ).toBeUndefined();
+      expect(noted.outside?.parts[0]?.caption, `frame ${frame}`).toBeDefined();
+    }
+  });
+
+  it("names no floor over its areas on the page of Rooms", async () => {
+    const { wrapper } = await lensAt(
+      yardHome(),
+      "/xray/floor/yard?view=picture",
+      1100,
+    );
+
+    expect(drawnOutside(wrapper)).toEqual({ lawn: true });
+    expect(wrapper.find("[data-xray-outside-floor]").exists()).toBe(false);
   });
 });
