@@ -149,6 +149,9 @@ const givenIcon = (icon: string, fallback: Icon): Component => {
     drawn = markRaw(
       defineComponent({
         name: "XrayGivenIcon",
+        // Its attributes go on by hand, with the icon. Vue would merge them
+        // in a second time; one merge is enough.
+        inheritAttrs: false,
         setup:
           (_, { attrs }) =>
           () =>
