@@ -2507,6 +2507,97 @@ describe("a line picked among others under the same spot", () => {
   });
 });
 
+describe("a line picked on a trunk it shares", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  /** A bridge in the kitchen, two bulbs behind it in the hallway, a study. */
+  const bulbsDownTheHall = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("bridge", { name: "Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_1", { name: "Bulb 1", integration: "hue", hub: "bridge" }),
+      device("bulb_2", { name: "Bulb 2", integration: "hue", hub: "bridge" }),
+    );
+    fake.state.xray.areas[0]!.devices.push("bridge");
+    fake.state.xray.areas.push(
+      {
+        id: "hallway",
+        name: "Hallway",
+        floor: null,
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: ["bulb_1", "bulb_2"],
+      },
+      {
+        id: "study",
+        name: "Study",
+        floor: null,
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: [],
+      },
+    );
+    return fake;
+  };
+
+  it("drops where it is among them once one moves off it, and stays picked", async () => {
+    const fake = bulbsDownTheHall();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const trunk = wrapper.find("[data-xray-trunk-hit]");
+    expect(trunk.exists()).toBe(true);
+    // Under the tap: the trunk of the hallway to the bridge, both bulbs on it.
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [trunk.element],
+    });
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+    const key = wrapper
+      .find("[data-xray-line-hit][aria-pressed=true]")
+      .attributes("data-xray-line-hit");
+
+    // The second bulb goes to the study and keeps its bridge: its line is
+    // still there, but no longer on the trunk under the tap.
+    const areas = fake.state.xray.areas;
+    areas.find((area) => area.id === "hallway")!.devices = ["bulb_1"];
+    areas.find((area) => area.id === "study")!.devices = ["bulb_2"];
+    fake.tickXray({ changed: ["areas"], areas: ["hallway", "study"] });
+    await flushPromises();
+    await vi.waitFor(() =>
+      expect(
+        wrapper
+          .findAll("[data-xray-line-hit]")
+          .some((hit) =>
+            hit.attributes("data-xray-line-hit")!.includes("bulb_2"),
+          ),
+      ).toBe(true),
+    );
+    await vi.waitFor(() =>
+      expect(
+        wrapper.find("[data-xray-trunk-hit]").attributes("data-xray-trunk-hit"),
+      ).toBe(trunk.attributes("data-xray-trunk-hit")),
+    );
+
+    const picked = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((hit) => hit.attributes("data-xray-line-hit") === key)!;
+    expect(picked.attributes("aria-pressed")).toBe("true");
+    expect(card()).not.toContain("xray.connections.line.here");
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+});
+
 describe("a room full of devices on one network", () => {
   /** A coordinator and twelve sensors that each reach it on their own. */
   const crowdedKitchen = () => {

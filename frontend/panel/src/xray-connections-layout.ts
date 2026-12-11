@@ -423,17 +423,84 @@ const direct = (a: Point, b: Point) => ({
 });
 
 /**
- * The device end of a path through points: along its first stretch that
- * is longer than a lane's step aside.
+ * The device end of a path through points: where the drawn path, its
+ * corners rounded as `around` rounds them, first gets as far from the
+ * icon as `OFF_ICON`, heading the way the path heads there. A first turn
+ * nearer than that, like a step aside to a lane or out of a detour, is
+ * followed, never cut: the mark sits on the line, the arrow along it.
  */
 const endOf = (points: readonly Point[]): PlacedLine["end"] => {
   const start = points[0]!;
-  const next =
-    points.find(
-      (point) =>
-        Math.hypot(point[0] - start[0], point[1] - start[1]) > OFF_ICON,
-    ) ?? points[points.length - 1]!;
-  return endAt(start, next);
+  const drawn = flattened(points);
+  for (let index = 1; index < drawn.length; index++) {
+    const from = drawn[index - 1]!;
+    const to = drawn[index]!;
+    const along = offIconOn(start, from, to);
+    if (along === undefined) {
+      continue;
+    }
+
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    return {
+      x: from[0] + dx * along,
+      y: from[1] + dy * along,
+      angle: (Math.atan2(dy, dx) * 180) / Math.PI,
+    };
+  }
+  return endAt(start, points[points.length - 1]!);
+};
+
+/**
+ * Where on the stretch from `from` to `to`, as a part of it, a point first
+ * is `OFF_ICON` from `start`. Undefined when it stays nearer, or the
+ * stretch starts farther already.
+ */
+const offIconOn = (
+  start: Point,
+  from: Point,
+  to: Point,
+): number | undefined => {
+  const fx = from[0] - start[0];
+  const fy = from[1] - start[1];
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const near = fx * fx + fy * fy - OFF_ICON * OFF_ICON;
+  if (near > 0) {
+    return undefined;
+  }
+
+  // Where |from + t * (to - from) - start| is OFF_ICON: the larger root,
+  // since the stretch starts inside.
+  const a = dx * dx + dy * dy;
+  if (a === 0) {
+    return undefined;
+  }
+  const b = 2 * (fx * dx + fy * dy);
+  const t = (-b + Math.sqrt(b * b - 4 * a * near)) / (2 * a);
+  return t <= 1 ? t : undefined;
+};
+
+/** How many straight stretches a rounded corner is followed by. */
+const CORNER_STEPS = 8;
+
+/** The path `around` draws through points, as straight stretches. */
+const flattened = (points: readonly Point[]): Point[] => {
+  const kept = keptOf(points);
+  const drawn: Point[] = [kept[0]!];
+  for (const turn of turnsOf(kept)) {
+    drawn.push(turn.in);
+    for (let step = 1; step <= CORNER_STEPS; step++) {
+      const t = step / CORNER_STEPS;
+      const u = 1 - t;
+      drawn.push([
+        u * u * turn.in[0] + 2 * u * t * turn.at[0] + t * t * turn.out[0],
+        u * u * turn.in[1] + 2 * u * t * turn.at[1] + t * t * turn.out[1],
+      ]);
+    }
+  }
+  drawn.push(kept[kept.length - 1]!);
+  return drawn;
 };
 
 /** A box of text on the picture: what no line may run through. */
@@ -495,26 +562,39 @@ const through = (
   return false;
 };
 
-/** A path through these points, its corners rounded. */
-const around = (points: readonly [number, number][]): string => {
-  const kept = points.filter(
+/** Points of a path, each one that repeats the one before it left out. */
+const keptOf = (points: readonly Point[]): Point[] =>
+  points.filter(
     (point, index) =>
       index === 0 ||
       point[0] !== points[index - 1]![0] ||
       point[1] !== points[index - 1]![1],
   );
-  let d = `M${round(kept[0]![0])} ${round(kept[0]![1])}`;
+
+/** Each corner of a path, rounded: in at `in`, around `at`, out at `out`. */
+const turnsOf = (kept: readonly Point[]) => {
+  const turns: { in: Point; at: Point; out: Point }[] = [];
   for (let index = 1; index < kept.length - 1; index++) {
     const [x, y] = kept[index]!;
     const [px, py] = kept[index - 1]!;
     const [nx, ny] = kept[index + 1]!;
     const into = Math.min(TURN, Math.hypot(x - px, y - py) / 2);
     const out = Math.min(TURN, Math.hypot(nx - x, ny - y) / 2);
-    const inX = x - Math.sign(x - px) * into;
-    const inY = y - Math.sign(y - py) * into;
-    const outX = x + Math.sign(nx - x) * out;
-    const outY = y + Math.sign(ny - y) * out;
-    d += `L${round(inX)} ${round(inY)}Q${round(x)} ${round(y)} ${round(outX)} ${round(outY)}`;
+    turns.push({
+      in: [x - Math.sign(x - px) * into, y - Math.sign(y - py) * into],
+      at: [x, y],
+      out: [x + Math.sign(nx - x) * out, y + Math.sign(ny - y) * out],
+    });
+  }
+  return turns;
+};
+
+/** A path through these points, its corners rounded. */
+const around = (points: readonly [number, number][]): string => {
+  const kept = keptOf(points);
+  let d = `M${round(kept[0]![0])} ${round(kept[0]![1])}`;
+  for (const turn of turnsOf(kept)) {
+    d += `L${round(turn.in[0])} ${round(turn.in[1])}Q${round(turn.at[0])} ${round(turn.at[1])} ${round(turn.out[0])} ${round(turn.out[1])}`;
   }
   const last = kept[kept.length - 1]!;
   return `${d}L${round(last[0])} ${round(last[1])}`;

@@ -1256,3 +1256,89 @@ describe("two bulbs upstairs behind a hub on this floor", () => {
     );
   });
 });
+
+describe("a bulb upstairs its bridge only has a last word of", () => {
+  /** Home Assistant lost the Hue Bridge: its word on a bulb is from before. */
+  const lostBridge = () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_before", {
+        name: "Landing bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+      device("bulb_now", {
+        name: "Bedside bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("bridge");
+    overview.areas
+      .find((area) => area.id === "bedroom")!
+      .devices.push("bulb_before", "bulb_now");
+    const said = (
+      device: string,
+      status: "reached" | "issue",
+      at: string | null,
+    ) => ({
+      device,
+      node: `mac-${device}`,
+      protocol: "zigbee",
+      source: "hue",
+      entry_id: "hue-entry",
+      strength: null,
+      value: null,
+      unit: null,
+      rssi: null,
+      measured: { at, exact: at !== null },
+      status,
+    });
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      // The trouble is the last word of before, reached is said now.
+      signals: [
+        said("bulb_before", "issue", null),
+        said("bulb_now", "reached", "2026-12-05T10:00:00Z"),
+      ],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+          listen_only: [],
+        },
+      ],
+    };
+    return fake;
+  };
+
+  it("says the word that wins is the last it said, folded as on the whole home", async () => {
+    const { hass } = lostBridge();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const hit = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((each) =>
+        each.attributes("data-xray-line-hit")!.includes("through_hub"),
+      )!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+    expect(facts).toContain("xray.connections.line.folded_issue");
+    expect(facts).toContain("xray.focus.route.reach_last");
+    expect(hit.attributes("aria-label")).toContain(
+      "xray.focus.route.reach_last",
+    );
+  });
+});

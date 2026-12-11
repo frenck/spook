@@ -314,6 +314,7 @@ def merged_line(
             else link["known_from"]
         ),
         "status": None,
+        "status_last": False,
         "backbone": (known is not None and known["backbone"]) or backbone,
     }
 
@@ -1166,6 +1167,13 @@ def _hub_lines(
             "behind": [device_id],
             "known_from": KNOWN_THROUGH_HUB,
             "status": status,
+            # The bridge's last word, from before Home Assistant lost it:
+            # never a message tried on the device's own radio.
+            "status_last": (
+                not device["tried"]
+                and device["says"] is not None
+                and device["says"]["last"]
+            ),
             "backbone": False,
         }
 

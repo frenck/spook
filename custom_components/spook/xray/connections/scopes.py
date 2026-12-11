@@ -229,6 +229,7 @@ _HUB_LINE_FIELDS = (
     "probably",
     "known_from",
     "status",
+    "status_last",
     "backbone",
 )
 
@@ -261,9 +262,12 @@ def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, A
     the same hub here are one line. Its devices are both's, it is as weak
     as the weaker and as old as the older, and unreachable when either is.
     The weaker is only a bridge's word when every one that rates it so is:
-    a measured weak link among them is a reading.
+    a measured weak link among them is a reading. The worse word is only a
+    last word, from before Home Assistant lost the bridge, when every one
+    that says it so is: one said now is now.
     """
     strength = weaker(known["strength"], line["strength"])
+    status = _worse_status(known["status"], line["status"])
     return {
         **known,
         "strength": strength,
@@ -273,7 +277,11 @@ def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, A
             if each["strength"] == strength
         ),
         "measured": older(known["measured"], line["measured"]),
-        "status": _worse_status(known["status"], line["status"]),
+        "status": status,
+        "status_last": status is not None
+        and all(
+            each["status_last"] for each in (known, line) if each["status"] == status
+        ),
         "behind": {**known["behind"], **line["behind"]},
     }
 

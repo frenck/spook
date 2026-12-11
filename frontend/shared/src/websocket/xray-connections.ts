@@ -105,6 +105,12 @@ export interface XrayConnectionsLine {
    * did not arrive. Null for every other line.
    */
   status: XraySignalStatus | null;
+  /**
+   * Its status is a bridge's last word, from before Home Assistant lost
+   * it: never a message that failed on the device's own radio. Folded, only
+   * when every device that says the status does so by its last word.
+   */
+  status_last: boolean;
   /** A hop of the backbone: the device it starts at passes others on. */
   backbone: boolean;
 }

@@ -261,6 +261,7 @@ def test_a_folded_weak_is_a_bridge_word_only_when_every_weak_one_is() -> None:
             "strength_by_word": by_word,
             "measured": {"at": None, "exact": False},
             "status": status,
+            "status_last": False,
             "behind": {},
         }
 
@@ -277,6 +278,36 @@ def test_a_folded_weak_is_a_bridge_word_only_when_every_weak_one_is() -> None:
     # A measured weak among them: a reading, whichever comes first.
     assert not _merged_hub_line(one_way, measured)["strength_by_word"]
     assert not _merged_hub_line(measured, one_way)["strength_by_word"]
+
+
+def test_a_folded_word_is_a_last_word_only_when_every_one_saying_it_is() -> None:
+    """Test a folded line says the bridge's last word only of what it said then."""
+
+    def line(status: str | None, *, last: bool) -> dict:
+        return {
+            "strength": None,
+            "strength_by_word": False,
+            "measured": {"at": None, "exact": False},
+            "status": status,
+            "status_last": last,
+            "behind": {},
+        }
+
+    before = line("issue", last=True)
+    now = line("reached", last=False)
+    trouble_now = line("issue", last=False)
+
+    # The trouble wins, and only the last word says it.
+    folded = _merged_hub_line(now, before)
+    assert (folded["status"], folded["status_last"]) == ("issue", True)
+    assert _merged_hub_line(before, now)["status_last"]
+
+    # Said now too: now.
+    assert not _merged_hub_line(before, trouble_now)["status_last"]
+    assert not _merged_hub_line(trouble_now, before)["status_last"]
+
+    # The last word of a status that does not win says nothing.
+    assert not _merged_hub_line(line("reached", last=True), trouble_now)["status_last"]
 
 
 def test_a_box_says_low_and_very_low_weak_and_never_unreachable() -> None:
@@ -1583,6 +1614,58 @@ def test_a_try_that_did_not_arrive_is_a_line_that_does_not_reach() -> None:
     assert line["status"] == "unreachable"
     assert line["strength"] == "none"
     assert line["measured"] == TWO_HOURS_AGO
+
+
+@pytest.mark.parametrize(
+    ("at", "last"), [(None, True), ("2026-12-05T10:00:00Z", False)]
+)
+def test_a_hue_bulb_line_says_when_its_word_is_the_last(
+    at: str | None, *, last: bool
+) -> None:
+    """Test a word of before Home Assistant lost the bridge says so on the line."""
+    links = _hue_home("issue")
+    links["signals"][0]["measured"] = {"at": at, "exact": at is not None}
+
+    (line,) = _lines_of(answer(read(_home(), links)), "bulb")
+
+    assert line["status"] == "issue"
+    assert line["status_last"] is last
+
+
+def test_a_try_that_did_not_arrive_is_never_a_last_word() -> None:
+    """Test a failed try is said now, whatever its bridge last said of it."""
+    overview = _home(
+        _device("stick", kind="hub", integration="zwave_js"),
+        _device("radiator", integration="zwave_js", hub="stick"),
+    )
+    links = _links(
+        [
+            _signal(
+                "radiator",
+                protocol="zwave",
+                status="reached",
+                measured={"at": None, "exact": False},
+            )
+        ]
+    )
+    links["links"].append(
+        _link("radiator", "stick")
+        | _ZWAVE
+        | {
+            "uses": False,
+            "known_from": "tried",
+            "strength": "none",
+            "route_for": "radiator",
+            "to_home": True,
+        }
+    )
+    reading = read(overview, links)
+    assert reading.devices["radiator"]["says"]["last"] is True
+
+    (line,) = _lines_of(answer(reading), "radiator")
+
+    assert line["status"] == "unreachable"
+    assert line["status_last"] is False
 
 
 def test_a_zwave_end_device_draws_its_own_first_hop() -> None:

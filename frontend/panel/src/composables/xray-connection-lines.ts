@@ -92,13 +92,15 @@ export const useConnectionLines = <Line extends LineLook>(
   const focusedLine = ref<string>();
   /**
    * The line picked, and where it is among the lines under the spot it was
-   * picked at: `under`, topmost first.
+   * picked at: `under`, topmost first, and the trunks there with the lines
+   * each carried then, by key.
    */
   const picked = ref<{
     key: string;
     index: number;
     count: number;
     under?: readonly string[];
+    trunks?: Readonly<Record<string, readonly string[]>>;
   }>();
   /** Whether the legend is open on a phone; anywhere wider it always is. */
   const legendOpen = ref(false);
@@ -305,10 +307,13 @@ export const useConnectionLines = <Line extends LineLook>(
    * there. After the last it lets go. Anywhere else, it lets go. A drag is
    * a pan, and never ends in a select: the picture sees to that.
    */
-  const linesUnder = (event: MouseEvent): string[] => {
+  const linesUnder = (
+    event: MouseEvent,
+  ): { keys: string[]; trunks: Record<string, string[]> } => {
     const root = (event.currentTarget as Element).getRootNode() as
       Document | ShadowRoot;
     const keys: string[] = [];
+    const trunks: Record<string, string[]> = {};
     // Not every browser finds what is under a point: then nothing is.
     const under = root.elementsFromPoint?.(event.clientX, event.clientY) ?? [];
     for (const element of under) {
@@ -321,13 +326,16 @@ export const useConnectionLines = <Line extends LineLook>(
         ? (options.picture()?.trunks.find((trunk) => trunk.key === hit)
             ?.lines ?? [])
         : [hit];
+      if (data.xrayTrunkHit) {
+        trunks[hit] = [...members];
+      }
       for (const key of members) {
         if (!keys.includes(key)) {
           keys.push(key);
         }
       }
     }
-    return keys;
+    return { keys, trunks };
   };
   const onPictureClick = async (event: MouseEvent) => {
     // A link or a button on the picture does its own thing.
@@ -348,13 +356,13 @@ export const useConnectionLines = <Line extends LineLook>(
           ? undefined
           : { key: sentTo, index: 0, count: 1 };
     } else {
-      const under = linesUnder(event);
+      const { keys: under, trunks } = linesUnder(event);
       if (under.length === 0) {
         picked.value = undefined;
         return;
       }
       const next = nextPick(under, pickedNow.value?.key);
-      picked.value = next && { ...next, under };
+      picked.value = next && { ...next, under, trunks };
     }
     if (!picked.value) {
       return;
@@ -513,16 +521,34 @@ export const useConnectionLines = <Line extends LineLook>(
 
   /**
    * Where a picked line is among the lines under the same spot, if more.
-   * Only while they all are still there: a live change that took one makes
-   * the count, and the next select it promises, untrue. On the last one,
-   * the next select lets go: see `nextPick`.
+   * Only while that spot is still what it was: a live change that took a
+   * line, or moved one off a trunk there, like a device to another room
+   * that keeps its hub, makes the count, and the next select it promises,
+   * untrue. On the last one, the next select lets go: see `nextPick`.
    */
+  const stillUnder = (pick: {
+    under?: readonly string[];
+    trunks?: Readonly<Record<string, readonly string[]>>;
+  }): boolean => {
+    if (!(pick.under ?? []).every((key) => lineKeys.value.has(key))) {
+      return false;
+    }
+
+    const drawn = options.picture()?.trunks ?? [];
+    return Object.entries(pick.trunks ?? {}).every(([key, lines]) => {
+      const now = drawn.find((trunk) => trunk.key === key)?.lines ?? [];
+      return (
+        now.length === lines.length && lines.every((line) => now.includes(line))
+      );
+    });
+  };
   const hereOf = (pick: {
     index: number;
     count: number;
     under?: readonly string[];
+    trunks?: Readonly<Record<string, readonly string[]>>;
   }) =>
-    pick.count > 1 && (pick.under ?? []).every((key) => lineKeys.value.has(key))
+    pick.count > 1 && stillUnder(pick)
       ? t(
           pick.index + 1 === pick.count
             ? "xray.connections.line.here_last"
