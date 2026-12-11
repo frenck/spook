@@ -11,7 +11,9 @@ show, so nothing is registered either.
 
 X-ray is a page of that same panel, and has a door of its own: an item in
 the sidebar, for administrators, while Spook's setting for it is on. The
-same build behind it, told to show X-ray alone.
+same build behind it, told to show X-ray alone. With the setting off, its
+address stays: out of the sidebar, without a name, and told to send an old
+link or bookmark on to X-ray in Spook's panel, where nothing is lost.
 
 Both settings are followed while Home Assistant runs, both ways, no
 restart.
@@ -54,6 +56,10 @@ XRAY_URL_PATH: Final = "xray"
 # What the sidebar shows for it. A name, the same in every language.
 XRAY_TITLE: Final = "X-ray"
 XRAY_ICON: Final = "spook:xray"
+
+# Where X-ray's address sends a link on to while it has no item: Spook's
+# panel, where X-ray is a tab at the same path under it.
+XRAY_FORWARD: Final = f"/{PANEL_URL_PATH}"
 
 # The custom element the panel's entry defines, for Home Assistant to create
 # inside the iframe.
@@ -148,7 +154,14 @@ async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
             # What the panel shows behind this door: X-ray alone.
             "config": {"page": "xray"},
         },
-        when_off=None,
+        # No item, but the address answers: an old link or bookmark is sent
+        # on to Spook's panel. Without a name or an icon, and out of the
+        # sidebar, so no list of sidebar items has an X-ray to show or hide.
+        when_off={
+            **shared,
+            "config": {"page": "xray", "forward": XRAY_FORWARD},
+            "show_in_sidebar": False,
+        },
     )
     followers = (spook_panel, xray_item)
 

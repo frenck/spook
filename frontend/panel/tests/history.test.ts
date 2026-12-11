@@ -2,7 +2,11 @@ import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 import { createRouter } from "vue-router";
-import { createHomeAssistantHistory, type MainWindow } from "../src/history";
+import {
+  createHomeAssistantHistory,
+  forwardOldLink,
+  type MainWindow,
+} from "../src/history";
 
 const page = defineComponent({ render: () => null });
 const routes = [
@@ -191,5 +195,73 @@ describe("X-ray's own address, behind its door in the sidebar", () => {
     await router.push("/rules");
 
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("an old link to X-ray's own address, with its item off", () => {
+  /** The main window at an address, with what Home Assistant navigates. */
+  const at = (pathname: string, search = "", hash = "") => {
+    const navigate = vi.fn();
+    const mainWindow = {
+      location: { pathname, search, hash },
+      customPanel: { navigate },
+    } as unknown as MainWindow;
+    return { mainWindow, navigate };
+  };
+
+  it("goes on to X-ray in Spook's panel, in place of the old one", () => {
+    const { mainWindow, navigate } = at("/xray/area/kitchen", "?lens=problems");
+
+    forwardOldLink(mainWindow, "/xray", "/spook");
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(
+      "/spook/xray/area/kitchen?lens=problems",
+      { replace: true },
+    );
+  });
+
+  it("keeps the path, the query and the hash as they were, encoded", () => {
+    const { mainWindow, navigate } = at(
+      "/xray/area/living%20room%2Fnorth",
+      "?lens=problems&repair=spook.a%2Fb%20c&view=picture",
+      "#outside",
+    );
+
+    forwardOldLink(mainWindow, "/xray", "/spook");
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(
+      "/spook/xray/area/living%20room%2Fnorth?lens=problems&repair=spook.a%2Fb%20c&view=picture#outside",
+      { replace: true },
+    );
+  });
+
+  it("goes to X-ray itself from X-ray's own address", () => {
+    const { mainWindow, navigate } = at("/xray");
+
+    forwardOldLink(mainWindow, "/xray", "/spook");
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith("/spook/xray", {
+      replace: true,
+    });
+  });
+
+  it("never goes on from Spook's own panel: nothing can go round", () => {
+    const { mainWindow, navigate } = at("/spook/xray/area/kitchen");
+
+    forwardOldLink(mainWindow, "/xray", "/spook");
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("does nothing without Home Assistant around it", () => {
+    expect(() =>
+      forwardOldLink(
+        {
+          location: { pathname: "/xray", search: "", hash: "" },
+        } as unknown as MainWindow,
+        "/xray",
+        "/spook",
+      ),
+    ).not.toThrow();
   });
 });

@@ -462,9 +462,35 @@ async def test_only_administrators_get_spook_in_the_sidebar(
     assert panel.PANEL_URL_PATH not in (await user.receive_json())["result"]
 
 
+def _xray_door(hass: HomeAssistant) -> Any:
+    """Return the panel at /xray, shown in the sidebar or not, or None."""
+    return hass.data.get(DATA_PANELS, {}).get(panel.XRAY_URL_PATH)
+
+
 def _xray_item(hass: HomeAssistant) -> Any:
     """Return X-ray's item in the sidebar, at /xray, or None."""
-    return hass.data.get(DATA_PANELS, {}).get(panel.XRAY_URL_PATH)
+    door = _xray_door(hass)
+    return door if door is not None and door.show_in_sidebar else None
+
+
+def _assert_forwards(hass: HomeAssistant) -> None:
+    """Assert /xray is there only to send an old link on to Spook's panel.
+
+    Out of the sidebar, without a name or an icon, so nothing lists it as an
+    item. The same build as Spook's panel, for administrators.
+    """
+    door = _xray_door(hass)
+    assert door is not None
+    assert door.show_in_sidebar is False
+    assert door.sidebar_title is None
+    assert door.sidebar_icon is None
+    assert door.require_admin is True
+    assert door.config_panel_domain is None
+    assert door.config["forward"] == "/spook"
+    assert (
+        door.config["_panel_custom"]["module_url"]
+        == _spook_panel(hass).config["_panel_custom"]["module_url"]
+    )
 
 
 async def _set_xray_in_sidebar(hass: HomeAssistant, *, shown: bool) -> None:
@@ -480,13 +506,15 @@ async def test_xray_is_not_in_the_sidebar_by_default(
 ) -> None:
     """Test X-ray has no item of its own without a switch flipped.
 
-    Spook's panel is there, with X-ray as one of its tabs.
+    Spook's panel is there, with X-ray as one of its tabs. Its address is
+    still there too: an old link to it opens X-ray in Spook's panel.
     """
     _build(static_path)
     await _set_up(hass, set_up_spook)
 
     assert _xray_item(hass) is None
     assert _spook_panel(hass) is not None
+    _assert_forwards(hass)
 
 
 async def test_xray_switched_on_gets_an_item_of_its_own(
@@ -510,6 +538,8 @@ async def test_xray_switched_on_gets_an_item_of_its_own(
     assert item.require_admin is True
     assert item.config_panel_domain is None
     assert item.config["page"] == "xray"
+    # Its own door, showing X-ray: nothing is sent on.
+    assert "forward" not in item.config
 
     config = item.config["_panel_custom"]
     assert config["name"] == "spook-panel"
@@ -537,9 +567,15 @@ async def test_the_setting_takes_xray_out_of_the_sidebar_and_back(
     await _set_xray_in_sidebar(hass, shown=False)
     assert _xray_item(hass) is None
     assert _spook_panel(hass) is not None
+    _assert_forwards(hass)
 
     await _set_xray_in_sidebar(hass, shown=True)
     assert _xray_item(hass) is not None
+    assert _xray_item(hass).sidebar_title == "X-ray"
+    assert "forward" not in _xray_item(hass).config
+
+    await _set_xray_in_sidebar(hass, shown=False)
+    _assert_forwards(hass)
 
 
 async def test_xray_is_in_the_sidebar_when_switched_on_before(
@@ -598,12 +634,12 @@ async def test_an_unload_takes_xray_out_of_the_sidebar(
 
     assert await hass.config_entries.async_unload(set_up_spook.entry_id)
     await hass.async_block_till_done()
-    assert _xray_item(hass) is None
+    assert _xray_door(hass) is None
 
     # The settings outlive the unload. Flipping them now brings nothing back.
     await _set_xray_in_sidebar(hass, shown=False)
     await _set_xray_in_sidebar(hass, shown=True)
-    assert _xray_item(hass) is None
+    assert _xray_door(hass) is None
 
 
 async def test_a_reload_keeps_one_xray_item(
@@ -626,11 +662,55 @@ async def test_no_xray_item_without_a_build(
     hass: HomeAssistant,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test a checkout nobody built has no X-ray in the sidebar either."""
+    """Test a checkout nobody built has no X-ray at its address either."""
     await _set_up(hass, set_up_spook)
-    await _set_xray_in_sidebar(hass, shown=True)
+    assert _xray_door(hass) is None
 
-    assert _xray_item(hass) is None
+    await _set_xray_in_sidebar(hass, shown=True)
+    assert _xray_door(hass) is None
+
+
+async def test_an_unload_takes_the_forward_away_too(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test unloading Spook with the item off leaves nothing at /xray."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    _assert_forwards(hass)
+
+    assert await hass.config_entries.async_unload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+    assert _xray_door(hass) is None
+
+
+async def test_the_forward_is_nothing_the_sidebar_lists(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the frontend gets /xray without a name, out of the sidebar.
+
+    Home Assistant's sidebar leaves out a panel without a title, and one not
+    shown in it: this is both. Only administrators get it, like the item.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id({"type": "get_panels"})
+    forward = (await admin.receive_json())["result"][panel.XRAY_URL_PATH]
+    assert forward["title"] is None
+    assert forward["icon"] is None
+    assert forward["show_in_sidebar"] is False
+    assert forward["config"]["forward"] == "/spook"
+
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    await user.send_json_auto_id({"type": "get_panels"})
+    assert panel.XRAY_URL_PATH not in (await user.receive_json())["result"]
 
 
 async def test_only_administrators_get_xray_in_the_sidebar(
