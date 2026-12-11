@@ -148,7 +148,7 @@
     "happiness": "Spookの幸福度",
     "happinessText": "Home Assistant全体の調子を0から100の数字で表し、まず何を直すべきかを伝えます。ダッシュボードに置いたり、オートメーションで使ったりできます。",
     "discovery": "デバイスの検出",
-    "discoveryText": "カスタム統合が必要なデバイスや、赤外線受信機が受け取るリモコンを、Spookが見つけます。発見済みとして表示され、すぐに追加できます。",
+    "discoveryText": "カスタム統合が必要なデバイスや、赤外線受信機が受け取るリモコンのうちHome Assistantに統合があるものを、Spookが見つけます。発見済みとして表示され、すぐに追加できます。",
     "dashboardsText": "ダッシュボード用のカード、バッジ、ボタンに、対応が必要なものをまとめた出来合いのダッシュボード。設定することはなく、YAMLも要りません。",
     "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "統合",

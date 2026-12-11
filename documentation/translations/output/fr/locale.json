@@ -148,7 +148,7 @@
     "happiness": "Le bonheur de Spook",
     "happinessText": "Un nombre de 0 à 100 pour l'état de tout votre Home Assistant, et ce qu'il faut régler en premier. Mettez-le sur un tableau de bord, ou utilisez-le dans une automatisation.",
     "discovery": "Découvrir des appareils",
-    "discoveryText": "Spook repère les appareils qui ont besoin d'une intégration personnalisée, et les télécommandes qu'entendent vos récepteurs infrarouges. Ils apparaissent comme découverts, prêts à être ajoutés.",
+    "discoveryText": "Spook repère les appareils qui ont besoin d'une intégration personnalisée, et les télécommandes qu'entendent vos récepteurs infrarouges et pour lesquelles Home Assistant a une intégration. Ils apparaissent comme découverts, prêts à être ajoutés.",
     "dashboardsText": "Des cartes, des badges et des boutons pour vos tableaux de bord, et un tableau de bord tout prêt de ce qui a besoin de vous. Rien à configurer, pas de YAML.",
     "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "Intégrations",

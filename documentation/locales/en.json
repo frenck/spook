@@ -147,7 +147,7 @@
     "happiness": "Spook's happiness",
     "happinessText": "One number from 0 to 100 for how your whole Home Assistant is doing, and what to fix first. Put it on a dashboard, or use it in an automation.",
     "discovery": "Discovering devices",
-    "discoveryText": "Spook spots devices that need a custom integration, and remotes your infrared receivers hear. They show up as discovered, ready to add.",
+    "discoveryText": "Spook spots devices that need a custom integration, and remotes your infrared receivers hear that Home Assistant has an integration for. They show up as discovered, ready to add.",
     "dashboardsText": "Cards, badges and buttons for your dashboards, and a ready-made dashboard of what needs you. Nothing to set up, no YAML.",
     "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "Integrations",

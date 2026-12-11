@@ -148,7 +148,7 @@
     "happiness": "A felicidade do Spook",
     "happinessText": "Um número de 0 a 100 para como está o seu Home Assistant inteiro, e o que corrigir primeiro. Coloque num dashboard ou use numa automação.",
     "discovery": "Descobrindo dispositivos",
-    "discoveryText": "O Spook encontra dispositivos que precisam de uma integração personalizada, e controles remotos que seus receptores infravermelhos captam. Eles aparecem como descobertos, prontos para adicionar.",
+    "discoveryText": "O Spook encontra dispositivos que precisam de uma integração personalizada, e controles remotos que seus receptores infravermelhos captam e para os quais o Home Assistant tem uma integração. Eles aparecem como descobertos, prontos para adicionar.",
     "dashboardsText": "Cards, badges e botões para seus dashboards, e um dashboard pronto com o que precisa de você. Nada para configurar, nada de YAML.",
     "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "Integrações",

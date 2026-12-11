@@ -148,7 +148,7 @@
     "happiness": "Spook 的幸福度",
     "happinessText": "用一个 0 到 100 的分数说明你的整个 Home Assistant 状况如何，以及先修什么。放到仪表盘上，或者用在自动化里。",
     "discovery": "发现设备",
-    "discoveryText": "Spook 能找到需要自定义集成的设备，以及你的红外接收器听到的遥控器。它们会显示为已发现，随时可以添加。",
+    "discoveryText": "Spook 能找到需要自定义集成的设备，以及你的红外接收器听到、并且 Home Assistant 有对应集成的遥控器。它们会显示为已发现，随时可以添加。",
     "dashboardsText": "给你的仪表盘用的卡片、徽章和按钮，还有一个现成的仪表盘，放着需要你处理的东西。什么都不用设置，也不用写 YAML。",
     "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "集成",

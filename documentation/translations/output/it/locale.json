@@ -148,7 +148,7 @@
     "happiness": "La felicità di Spook",
     "happinessText": "Un numero da 0 a 100 per come sta tutto il tuo Home Assistant, e cosa sistemare prima. Mettilo su una plancia, o usalo in un'automazione.",
     "discovery": "Rilevare dispositivi",
-    "discoveryText": "Spook individua i dispositivi che hanno bisogno di un'integrazione personalizzata, e i telecomandi che i tuoi ricevitori a infrarossi sentono. Compaiono come rilevati, pronti da aggiungere.",
+    "discoveryText": "Spook individua i dispositivi che hanno bisogno di un'integrazione personalizzata, e i telecomandi che i tuoi ricevitori a infrarossi sentono e per cui Home Assistant ha un'integrazione. Compaiono come rilevati, pronti da aggiungere.",
     "dashboardsText": "Schede, badge e pulsanti per le tue plance, e una plancia già pronta con quello che ha bisogno di te. Niente da configurare, niente YAML.",
     "iconsText": "Find a Spook icon by name and copy it for your dashboard.",
     "integrations": "Integrazioni",
