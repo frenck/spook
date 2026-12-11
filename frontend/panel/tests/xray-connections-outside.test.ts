@@ -393,6 +393,78 @@ describe("what is marked outside, on the Connections lens", () => {
     },
   );
 
+  it("keeps the walls of a narrow house out of Outside, past a long name of a node", () => {
+    // A storey of one room each, Outside beside them, and a border router
+    // with a name that makes the box of nodes under the house wider than
+    // the house.
+    const floors = ["f0", "f1", "f2", "f3"].map((id) => ({
+      id,
+      outside: false,
+    }));
+    const home = homeOf(floors, [
+      ...floors.map((floor, index) => ({
+        id: `r${index}`,
+        floor: floor.id,
+        outside: false,
+        devices: [`d${index}`],
+      })),
+      { id: "garden", floor: "f0", outside: true, devices: ["sensor"] },
+    ]);
+    const connections = connectionsOf(
+      [
+        { id: "d0", way: "thread" },
+        { id: "d1", way: "zigbee" },
+        { id: "d2", way: "zigbee" },
+        { id: "d3", way: "zigbee" },
+        { id: "sensor", way: "zigbee" },
+      ],
+      [
+        homeLine("sensor", "d1", "zigbee"),
+        homeLine("d0", undefined, "thread", { node: "thread:br" }),
+      ],
+      [
+        {
+          key: "thread:br",
+          protocol: "thread",
+          name: "The border router in the meter cupboard under the stairs",
+          home: true,
+        },
+      ],
+    );
+    const { layout, picture } = draw(home, connections, 760);
+    const nodes = picture.nodes!;
+
+    expect(layout.outside?.beside).toBe(true);
+    expect(nodes.box.x + nodes.box.width).toBeGreaterThan(
+      layout.outside!.head.x,
+    );
+
+    // To Outside: between the house and the column only along the ground,
+    // and never through what Outside says.
+    const line = lineOf(picture, "zigbee:sensor>d1");
+    const points = pointsOf(line.d);
+    expect(near(points[0]!, iconOf(picture, "sensor"))).toBe(true);
+    expect(near(points[points.length - 1]!, iconOf(picture, "d1"))).toBe(true);
+    for (const y of crossingsAt(line.d, gapMiddle(layout))) {
+      expect(y).toBeGreaterThan(lowestRoom(layout));
+      expect(y).toBeLessThan(wallOf(layout).ground);
+    }
+    for (const point of points) {
+      expect(
+        outsideWords(layout).some((box) => within(point, box)),
+        `through what Outside says at ${point.join(",")}`,
+      ).toBe(false);
+    }
+
+    // To the node: down the left wall and in, still at its icon.
+    const toNode = pointsOf(lineOf(picture, "thread:d0>thread:br").d);
+    const icon = nodes.icons.find((each) => each.node.key === "thread:br")!;
+    expect(near(toNode[toNode.length - 1]!, [icon.x, icon.y])).toBe(true);
+    for (const point of toNode) {
+      expect(point[0]).toBeLessThan(wallOf(layout).right);
+    }
+  });
+
   it.each([390, 600])(
     "runs no line through what Outside says, under the house, %s wide",
     (frame) => {

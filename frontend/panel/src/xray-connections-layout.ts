@@ -884,7 +884,12 @@ const routing = (
   const inColumn = (box: Box) => column !== undefined && box.x >= column.x;
   const outside = (point: Point) =>
     column !== undefined && point[0] >= column.x;
-  const house = all.filter((box) => !inColumn(box));
+  // With the column beside it, the box of nodes under a narrow house may
+  // reach past the house, a long name more so: its walls are the rooms'.
+  // A line to a node runs down the left wall, which the box starts at.
+  const underHouse = (box: Box) =>
+    column !== undefined && nodes !== undefined && box.y >= nodes.box.y;
+  const house = all.filter((box) => !inColumn(box) && !underHouse(box));
   const left = Math.min(...house.map((box) => box.x));
   const right = Math.max(...house.map((box) => box.x + box.width));
   const sized: Box[] = layout.tiles.map((tile) => ({
