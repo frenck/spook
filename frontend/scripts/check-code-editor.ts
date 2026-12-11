@@ -138,6 +138,12 @@ const ICONSETS = "src/data/iconsets.ts";
 const CUSTOM_ICONS = "src/data/custom_icons.ts";
 const CUSTOM_ICONSETS = "src/data/custom_iconsets.ts";
 const COMPUTE_COLOR = "src/common/color/compute-color.ts";
+const FIRE_EVENT = "src/common/dom/fire_event.ts";
+const HA_SELECTOR = "src/components/ha-selector/ha-selector.ts";
+const SELECTOR_UI_COLOR = "src/components/ha-selector/ha-selector-ui-color.ts";
+const SELECTOR_COLOR_RGB =
+  "src/components/ha-selector/ha-selector-color-rgb.ts";
+const COLOR_PICKER = "src/components/ha-color-picker.ts";
 const CORE_COLOR_UTIL = "util/color.py";
 
 /** The strings of a `new Set([...])` or `[...]` after `const <name>` of previews.ts. */
@@ -1550,6 +1556,165 @@ const CHECKS: Check[] = [
         /"navyblue": RGBColor\(0, 0, 128\)/.test(source) &&
           /"homeassistant": RGBColor\(24, 188, 242\)/.test(source),
         "core's own `navyblue` or `homeassistant` changed colour",
+      );
+    },
+  },
+  // The colour picker behind a swatch: color-picker.ts.
+  {
+    what: "`ha-selector` loads the picker of a `ui_color` and a `color_rgb` selector, and draws it with `hass`, `selector`, `value` and `required`",
+    why: "Spook cannot load Home Assistant's chunks. Before Home Assistant loaded a colour picker, Spook's popover holds an `ha-selector` of these two, which loads it.",
+    async check() {
+      const source = await frontendFile(HA_SELECTOR);
+      expect(
+        source.includes('@customElement("ha-selector")'),
+        'no @customElement("ha-selector")',
+      );
+      expect(
+        source.includes('ui_color: () => import("./ha-selector-ui-color"),') &&
+          source.includes(
+            'color_rgb: () => import("./ha-selector-color-rgb"),',
+          ),
+        "`ha-selector` no longer loads `ui_color` or `color_rgb`",
+      );
+      expect(
+        /LOAD_ELEMENTS\[this\._type\]\?\.\(\);/.test(source) &&
+          /dynamicElement\(`ha-selector-\$\{this\._type\}`/.test(source),
+        "`ha-selector` no longer loads and draws the element of its selector type",
+      );
+      for (const declaration of [
+        /public hass!: HomeAssistant;/,
+        /public selector!: Selector;/,
+        /@property\(\) public value\?: any;/,
+        /@property\(\{ type: Boolean \}\) public required = true;/,
+      ]) {
+        expect(
+          declaration.test(source),
+          `\`ha-selector\` lost ${declaration.source}`,
+        );
+      }
+    },
+  },
+  {
+    what: "`ha-selector-ui_color` is `ha-color-picker`, and sends its pick on as `value-changed`",
+    why: "The theme list of Spook's popover, before Home Assistant loaded `ha-color-picker` itself.",
+    async check() {
+      const source = await frontendFile(SELECTOR_UI_COLOR);
+      expect(
+        source.includes('@customElement("ha-selector-ui_color")') &&
+          source.includes('import "../ha-color-picker";') &&
+          /<ha-color-picker[\s\S]*?\.value=\$\{this\.value\}/.test(source),
+        "`ha-selector-ui_color` no longer draws `ha-color-picker` with its value",
+      );
+      expect(
+        /fireEvent\(this, "value-changed", \{ value: ev\.detail\.value \}\);/.test(
+          source,
+        ),
+        "`ha-selector-ui_color` no longer sends the pick on",
+      );
+    },
+  },
+  {
+    what: "`ha-color-picker` takes `value`, lists the colours of the theme, and sends `value-changed` with the name picked",
+    why: "Spook's popover shows it for a colour of the theme, and writes the name picked back, when it is one of the theme.",
+    async check() {
+      const source = await frontendFile(COLOR_PICKER);
+      expect(
+        source.includes('@customElement("ha-color-picker")'),
+        'no @customElement("ha-color-picker")',
+      );
+      expect(
+        /@property\(\) public value\?: string;/.test(source),
+        "`ha-color-picker` has no `value` of text",
+      );
+      expect(
+        /@property\(\{ type: Boolean \}\) public required = false;/.test(
+          source,
+        ) && /\.required=\$\{this\.required\}/.test(source),
+        "`ha-color-picker` no longer takes `required`, which hides the button that clears it",
+      );
+      expect(
+        /import \{[^}]*\bTHEME_COLORS\b[^}]*\} from "\.\.\/common\/color\/compute-color";/.test(
+          source,
+        ) && /Array\.from\(THEME_COLORS\)/.test(source),
+        "`ha-color-picker` no longer lists the theme colours a dashboard draws",
+      );
+      expect(
+        /fireEvent\(this, "value-changed", \{ value: this\.value \}\);/.test(
+          source,
+        ),
+        "`ha-color-picker` no longer sends its value",
+      );
+    },
+  },
+  {
+    what: "`ha-selector-color_rgb` takes and sends red, green and blue",
+    why: "The colour picker of Spook's popover for a `#hex` or an `rgb_color`. Spook hands it the colour written, and writes back what it sends.",
+    async check() {
+      const source = await frontendFile(SELECTOR_COLOR_RGB);
+      expect(
+        source.includes('@customElement("ha-selector-color_rgb")'),
+        'no @customElement("ha-selector-color_rgb")',
+      );
+      expect(
+        /\.value=\$\{this\.value \? rgb2hex\(this\.value as any\) : ""\}/.test(
+          source,
+        ),
+        "`ha-selector-color_rgb` no longer takes red, green and blue",
+      );
+      expect(
+        /fireEvent\(this, "value-changed", \{\s*value: hex2rgb\(value\),\s*\}\);/.test(
+          source,
+        ),
+        "`ha-selector-color_rgb` no longer sends red, green and blue",
+      );
+    },
+  },
+  {
+    what: "`fireEvent` sends an event that bubbles out of shadow roots, with its `detail`",
+    why: "Spook hears a pick on the picker element itself, and stops it at its popover: `ha-yaml-editor` around the editor would take a `value-changed` for new text.",
+    async check() {
+      const source = await frontendFile(FIRE_EVENT);
+      expect(
+        /bubbles: options\.bubbles === undefined \? true : options\.bubbles,/.test(
+          source,
+        ) &&
+          /composed: options\.composed === undefined \? true : options\.composed,/.test(
+            source,
+          ) &&
+          /\(event as any\)\.detail = detail;/.test(source),
+        "`fireEvent` no longer bubbles out of shadow roots with its detail",
+      );
+    },
+  },
+  {
+    what: "The editor's view lives in its render root, finds a widget's place by `posAtDOM` and a place on screen by `coordsAtPos`, and leaves an event on a widget that ignores it alone",
+    why: "Spook's popover goes next to the view, inside the page, so Home Assistant's pickers find its translations. A swatch that is a button says it ignores events, and opens the picker at the place of its colour, found again from the swatch.",
+    async check() {
+      const editor = await frontendFile(EDITOR);
+      expect(
+        /parent: this\.renderRoot,/.test(editor),
+        "the view is no longer drawn into the editor's render root",
+      );
+
+      const { EditorView } = await pkg("@codemirror/view");
+      expect(
+        typeof EditorView.prototype.posAtDOM === "function" &&
+          typeof EditorView.prototype.coordsAtPos === "function",
+        "no posAtDOM or coordsAtPos on EditorView",
+      );
+      const { ChangeSet } = await pkg("@codemirror/state");
+      const changes = ChangeSet.of([{ from: 0, insert: "ab" }], 5);
+      expect(
+        changes.mapPos(3, 1) === 5 && changes.mapPos(3, -1) === 5,
+        "ChangeSet.mapPos no longer moves a place along with an insert",
+      );
+
+      const source = (await loadOnce()).viewSource;
+      expect(
+        /tile\.isWidget\(\) && !tile\.isHidden && tile\.widget\.ignoreEvent\(event\)\)\)\s*return false;/.test(
+          source,
+        ),
+        "an event on a widget that ignores it is no longer left alone",
       );
     },
   },

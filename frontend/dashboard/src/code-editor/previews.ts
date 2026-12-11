@@ -22,11 +22,27 @@
  * the walk over the values (`yamlValues` of `navigate.ts`) leaves those
  * out already.
  *
+ * A swatch of a colour of the theme, of a quoted `#hex` and of an
+ * `rgb_color` is a button: it opens Home Assistant's own colour picker
+ * (`color-picker.ts`), and writes the pick back the way the colour was
+ * written. A colour by its name of CSS or of `color_name` gets no button:
+ * there is no picker of names, and no guessing the nearest one.
+ *
  * Its own layer, apart from the inlay hints: those are drawn anew when a
  * name in Home Assistant changes, these only when the text does. Drawn a
  * moment after the text changes, and only when they differ from what is
  * drawn.
  */
+import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
+import {
+  type OpenColorPicker,
+  openColorPicker,
+  type PickedColor,
+  pickerAvailable,
+  type PickerKind,
+  type RgbColor,
+  whenPickersDefined,
+} from "./color-picker";
 import { type DecorationKit, installDecorationLayer } from "./decorations";
 import { yamlValues } from "./navigate";
 
@@ -40,6 +56,7 @@ export const MAX_PREVIEWS = 500;
 
 const ICON_CLASS = "spook-preview-icon";
 const COLOR_CLASS = "spook-preview-color";
+const COLOR_BUTTON_CLASS = "spook-preview-color-button";
 
 // What `ha-icon` draws as Material Design Icons. Every other prefix is a
 // set registered in `window.customIcons`, or the older `customIconsets`.
@@ -136,6 +153,12 @@ const CORE_ONLY_COLORS: Record<string, string> = {
   homeassistant: "#18bcf2",
 };
 
+/**
+ * How a colour is written, when a picker can write it back: a colour of
+ * the theme by its name, a quoted `#hex`, or a list of `rgb_color`.
+ */
+export type ColorWriting = "theme" | "hex" | "rgb";
+
 /** A preview: what it shows, before the value it shows it for. */
 export type Preview =
   | { kind: "icon"; at: number; icon: string }
@@ -147,17 +170,33 @@ export type Preview =
       /** Where the colour is written, the list of `rgb_color` whole. */
       from: number;
       to: number;
+      /** How it is written. None for a name of CSS or of `color_name`. */
+      writing?: ColorWriting;
+      /** Where each number of an `rgb_color` is written. */
+      numbers?: { from: number; to: number }[];
     };
+
+type ColorPreview = Extract<Preview, { kind: "color" }>;
 
 export interface PreviewsOptions {
   /** Whether the user has Spook in the code editor. */
   on: () => boolean;
+  hass: () => HomeAssistant | undefined;
+  strings: () => Promise<LocalizeFunc>;
+  stringKey: (key: string) => string;
 }
 
 interface CodeEditorElement extends HTMLElement {
   mode?: string;
   readOnly?: boolean;
 }
+
+// The picker of each way a colour is written.
+const PICKERS: Record<ColorWriting, PickerKind> = {
+  theme: "theme",
+  hex: "rgb",
+  rgb: "rgb",
+};
 
 interface Value {
   key: string;
@@ -267,15 +306,24 @@ function colorPreview(
   { key, named }: Value,
 ): Preview | undefined {
   const color = colorOf(text, key, named);
-  return color
-    ? {
-        kind: "color",
-        at: before(text, named),
-        color,
-        from: named.from,
-        to: named.to,
-      }
-    : undefined;
+  if (!color) {
+    return undefined;
+  }
+
+  const preview: ColorPreview = {
+    kind: "color",
+    at: before(text, named),
+    color,
+    from: named.from,
+    to: named.to,
+  };
+  // A name of CSS or of `color_name` stays a plain swatch.
+  if (color.startsWith("#")) {
+    preview.writing = "hex";
+  } else if (color.startsWith("var(")) {
+    preview.writing = "theme";
+  }
+  return preview;
 }
 
 /** The colour a value of a key is, as CSS draws it, when that is certain. */
@@ -375,6 +423,8 @@ function rgbPreview(text: string, list: Value[]): Preview | undefined {
           color,
           from: first.line.valueFrom,
           to: first.line.valueTo,
+          writing: "rgb",
+          numbers: rgbNumbers(list),
         }
       : undefined;
   }
@@ -425,7 +475,86 @@ function rgbPreview(text: string, list: Value[]): Preview | undefined {
     color,
     from: first.named.from,
     to: last.named.to,
+    writing: "rgb",
+    numbers: rgbNumbers(list),
   };
+}
+
+const rgbNumbers = (list: Value[]) =>
+  list.map(({ named }) => ({ from: named.from, to: named.to }));
+
+/** The colour a swatch shows as red, green and blue, for the RGB selector. */
+export function rgbOf(text: string, preview: ColorPreview): RgbColor {
+  if (preview.writing === "rgb" && preview.numbers) {
+    return preview.numbers.map(({ from, to }) =>
+      Number(text.slice(from, to)),
+    ) as RgbColor;
+  }
+
+  const hex = text.slice(preview.from + 1, preview.to);
+  const full =
+    hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex;
+  return [0, 2, 4].map((at) =>
+    parseInt(full.slice(at, at + 2), 16),
+  ) as RgbColor;
+}
+
+/**
+ * What replaces a colour, from `preview.from` to `preview.to`, written the
+ * way it was. Undefined when the pick does not fit how it is written.
+ *
+ * - A colour of the theme: the name picked, when it is one of the theme.
+ *   The picker also takes any text typed in as a colour of its own.
+ * - `#hex`: in the same case, and as short as it was when the colour can
+ *   be: `#abc` stays three digits, unless the pick needs six. The quotes
+ *   are around it, not in it, and stay as they are.
+ * - `rgb_color`: the three numbers, and nothing between them changed: the
+ *   spaces of a list on one line, the lines and indent of a list of three.
+ */
+export function colorText(
+  text: string,
+  preview: ColorPreview,
+  picked: PickedColor,
+): string | undefined {
+  if (preview.writing === "theme") {
+    return "name" in picked && THEME_COLORS.has(picked.name)
+      ? picked.name
+      : undefined;
+  }
+  if (!("rgb" in picked) || !validRgb(picked.rgb)) {
+    return undefined;
+  }
+
+  if (preview.writing === "hex") {
+    return hexLike(text.slice(preview.from, preview.to), picked.rgb);
+  }
+
+  if (preview.writing === "rgb" && preview.numbers?.length === 3) {
+    let written = "";
+    let at = preview.from;
+    preview.numbers.forEach(({ from, to }, index) => {
+      written += text.slice(at, from) + String(picked.rgb[index]);
+      at = to;
+    });
+    return written + text.slice(at, preview.to);
+  }
+  return undefined;
+}
+
+const validRgb = (rgb: readonly number[]) =>
+  rgb.length === 3 &&
+  rgb.every((part) => Number.isInteger(part) && part >= 0 && part <= 255);
+
+/** A colour as `#hex`, in the case and the length of one written before. */
+export function hexLike(written: string, rgb: RgbColor): string {
+  const pairs = rgb.map((part) => part.toString(16).padStart(2, "0"));
+  const short =
+    written.length === 4 && pairs.every((pair) => pair[0] === pair[1]);
+  const hex = `#${(short ? pairs.map((pair) => pair[0]) : pairs).join("")}`;
+
+  // Capitals only when it was written in capitals: digits alone say nothing.
+  const capitals = /[A-F]/.test(written) && !/[a-f]/.test(written);
+  return capitals ? hex.toUpperCase() : hex;
 }
 
 // The preview widgets, one class each per copy of CodeMirror, like the
@@ -433,8 +562,14 @@ function rgbPreview(text: string, list: Value[]): Preview | undefined {
 const iconClasses = new WeakMap<object, new (icon: string) => object>();
 const swatchClasses = new WeakMap<
   object,
-  new (color: string, from: number, to: number) => object
+  new (color: string, from: number, to: number, button?: SwatchButton) => object
 >();
+
+/** What makes a swatch a button: what it is called, and what it opens. */
+export interface SwatchButton {
+  label: string;
+  open: (element: HTMLElement) => void;
+}
 
 // How long an icon gets to show up, in steps that grow: a set loads its
 // icons from the network the first time.
@@ -514,15 +649,16 @@ function showOnceDrawn(
 }
 
 /**
- * A swatch of a colour. Holds where the colour is written, so it can
- * become a button that opens a colour picker and writes the pick back.
- * Until then it takes no events of its own.
+ * A swatch of a colour. Holds where the colour is written. With a button,
+ * a select on it opens a colour picker. Without, it takes no events of its
+ * own.
  */
 export function swatchWidget(
   kit: DecorationKit,
   color: string,
   from: number,
   to: number,
+  button?: SwatchButton,
 ): object {
   let Swatch = swatchClasses.get(kit.WidgetType);
   if (!Swatch) {
@@ -530,45 +666,76 @@ export function swatchWidget(
       color: string;
       from: number;
       to: number;
+      button?: SwatchButton;
 
-      constructor(color: string, from: number, to: number) {
+      constructor(
+        color: string,
+        from: number,
+        to: number,
+        button?: SwatchButton,
+      ) {
         super();
         this.color = color;
         this.from = from;
         this.to = to;
+        this.button = button;
       }
 
-      eq(other: { color: string; from: number; to: number }): boolean {
+      eq(other: {
+        color: string;
+        from: number;
+        to: number;
+        button?: SwatchButton;
+      }): boolean {
         return (
           other.color === this.color &&
           other.from === this.from &&
-          other.to === this.to
+          other.to === this.to &&
+          other.button?.label === this.button?.label
         );
       }
 
       toDOM(): HTMLElement {
         const element = document.createElement("span");
         element.className = COLOR_CLASS;
-        element.setAttribute("aria-hidden", "true");
         element.style.backgroundColor = this.color;
+
+        const { button } = this;
+        if (!button) {
+          element.setAttribute("aria-hidden", "true");
+          return element;
+        }
+
+        element.classList.add(COLOR_BUTTON_CLASS);
+        element.setAttribute("role", "button");
+        element.setAttribute("aria-label", button.label);
+        element.title = button.label;
+        // Not into the editor: no cursor placed, no focus taken from it.
+        element.addEventListener("mousedown", (event) => {
+          event.preventDefault();
+        });
+        element.addEventListener("click", (event) => {
+          event.preventDefault();
+          button.open(element);
+        });
         return element;
       }
 
-      // Not a button yet: a select on it places the cursor, as on the
-      // text around it. As a button, it says `true` here, and handles its
-      // own select.
+      // A plain swatch: a select on it places the cursor, as on the text
+      // around it. A button handles its own.
       ignoreEvent(): boolean {
-        return false;
+        return this.button !== undefined;
       }
     };
     swatchClasses.set(kit.WidgetType, Swatch);
   }
-  return new Swatch(color, from, to);
+  return new Swatch(color, from, to, button);
 }
 
-// In the line, never of it: not selectable, and nothing to click yet. The
-// border is the colour of the text, faint, so a white swatch shows on a
-// light editor and a black one on a dark editor.
+// In the line, never of it: not selectable, and nothing to select but a
+// swatch that opens a picker. The border is the colour of the text, faint,
+// so a white swatch shows on a light editor and a black one on a dark
+// editor.
 const THEME = {
   [`.${ICON_CLASS}`]: {
     display: "none",
@@ -593,15 +760,29 @@ const THEME = {
     userSelect: "none",
     pointerEvents: "none",
   },
+  [`.${COLOR_BUTTON_CLASS}`]: {
+    pointerEvents: "auto",
+    cursor: "pointer",
+  },
+  [`.${COLOR_BUTTON_CLASS}:hover`]: {
+    borderColor: "var(--primary-text-color, #000)",
+  },
 };
 
-/** A list of previews as one text, to tell whether two lists are the same. */
-const keyOf = (previews: Preview[]) =>
+/**
+ * A list of previews as one text, to tell whether two lists are the same.
+ * With what a swatch can be picked by: a swatch turns into a button once a
+ * picker comes along.
+ */
+const keyOf = (
+  previews: Preview[],
+  button: (preview: ColorPreview) => boolean,
+) =>
   previews
     .map((preview) =>
       preview.kind === "icon"
         ? `${preview.at}\u0000i\u0000${preview.icon}`
-        : `${preview.at}\u0000c\u0000${preview.color}\u0000${preview.from}\u0000${preview.to}`,
+        : `${preview.at}\u0000c\u0000${preview.color}\u0000${preview.from}\u0000${preview.to}\u0000${button(preview)}`,
     )
     .join("\u0001");
 
@@ -627,14 +808,145 @@ export function installPreviews(
   let drawn: string | undefined = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   // What the previews were last found with. A set of icons can be
-  // registered after the editor opened.
+  // registered after the editor opened, a picker loaded, a string come in.
   let seen: unknown[] = [];
+
+  // What a swatch button is called: none until Spook's strings are in,
+  // and no button before that.
+  let label: string | undefined;
+  options
+    .strings()
+    .then((localize) => {
+      label = localize(options.stringKey("color_picker.label")) || undefined;
+      refresh();
+    })
+    .catch(() => {
+      // No strings, no buttons: the swatches stay swatches.
+    });
+  whenPickersDefined(() => refresh());
+
+  const shown = () =>
+    options.on() && !editor.readOnly && editor.mode === "yaml";
   const sources = () => [
     options.on(),
     editor.mode,
     editor.readOnly,
     [...knownIconSets()].sort().join(" "),
+    label,
+    pickerAvailable("theme"),
+    pickerAvailable("rgb"),
   ];
+
+  const hasButton = (preview: ColorPreview) =>
+    label !== undefined &&
+    preview.writing !== undefined &&
+    pickerAvailable(PICKERS[preview.writing]);
+
+  // The picker that is open, and where the colour it opened on is now.
+  // Edits around it while it is open move it along.
+  let picking:
+    { from: number; to: number; picker?: OpenColorPicker } | undefined;
+  let lastPicker: OpenColorPicker | undefined;
+
+  const open = (element: HTMLElement) => {
+    // A select on the swatch that opened the picker closed it: it stays
+    // closed.
+    if (lastPicker?.closedBy(element)) {
+      lastPicker = undefined;
+      return;
+    }
+    if (!shown() || label === undefined) {
+      return;
+    }
+
+    // Found again in the text as it is now: the swatch can be a moment
+    // behind an edit.
+    let at: number;
+    try {
+      at = view.posAtDOM(element);
+    } catch {
+      return;
+    }
+    const text = view.state.doc.toString();
+    const preview = findPreviews(text, knownIconSets()).find(
+      (candidate): candidate is ColorPreview =>
+        candidate.kind === "color" &&
+        candidate.at === at &&
+        hasButton(candidate),
+    );
+    if (!preview?.writing) {
+      return;
+    }
+
+    const written = text.slice(preview.from, preview.to);
+    const writing = preview.writing;
+    const kind = PICKERS[writing];
+    const spot: NonNullable<typeof picking> = {
+      from: preview.from,
+      to: preview.to,
+    };
+    picking = spot;
+    spot.picker = openColorPicker({
+      kind,
+      value: kind === "theme" ? written : rgbOf(text, preview),
+      // Under the colour, wherever it is now. Scrolled out of the editor's
+      // reach, and the picker closes.
+      anchor: () =>
+        view.dom?.isConnected ? view.coordsAtPos(spot.from) : undefined,
+      host: view.dom.parentNode ?? editor,
+      opener: element,
+      label,
+      hass: options.hass,
+      picked: (color) => write(spot.from, spot.to, written, writing, color),
+      closed: () => {
+        if (picking === spot) {
+          picking = undefined;
+        }
+      },
+    });
+    lastPicker = spot.picker;
+  };
+
+  /**
+   * Writes a pick, when the colour is still there exactly as the picker
+   * opened on it, written the same way. Anything else changed it since,
+   * and what is there now is not Spook's to overwrite.
+   */
+  const write = (
+    from: number,
+    to: number,
+    written: string,
+    writing: ColorWriting,
+    color: PickedColor,
+  ) => {
+    if (!shown() || !view.dom?.isConnected) {
+      return;
+    }
+    const text = view.state.doc.toString();
+    if (text.slice(from, to) !== written) {
+      return;
+    }
+    const preview = findPreviews(text, knownIconSets()).find(
+      (candidate): candidate is ColorPreview =>
+        candidate.kind === "color" &&
+        candidate.from === from &&
+        candidate.to === to &&
+        candidate.writing === writing,
+    );
+    const insert = preview && colorText(text, preview, color);
+    if (insert === undefined || insert === written) {
+      return;
+    }
+
+    // Its own undo step: a change without a user event joins the typing
+    // just before it in CodeMirror's history, and a completion's does not.
+    view.dispatch({
+      changes: { from, to, insert },
+      userEvent: "input.complete",
+    });
+  };
+
+  const button: SwatchButton["open"] = (element) => open(element);
 
   const draw = () => {
     timer = undefined;
@@ -643,12 +955,16 @@ export function installPreviews(
     }
 
     seen = sources();
-    const previews =
-      options.on() && !editor.readOnly && editor.mode === "yaml"
-        ? findPreviews(view.state.doc.toString(), knownIconSets())
-        : [];
+    const previews = shown()
+      ? findPreviews(view.state.doc.toString(), knownIconSets())
+      : [];
 
-    const key = keyOf(previews);
+    // Switched off, read-only or no YAML any more: no picker either.
+    if (!shown()) {
+      picking?.picker?.close();
+    }
+
+    const key = keyOf(previews, hasButton);
     if (key === drawn) {
       return;
     }
@@ -664,6 +980,9 @@ export function installPreviews(
                   preview.color,
                   preview.from,
                   preview.to,
+                  hasButton(preview) && label !== undefined
+                    ? { label, open: button }
+                    : undefined,
                 ),
           side: -1,
         }).range(preview.at),
@@ -675,6 +994,12 @@ export function installPreviews(
     effects: StateEffect.appendConfig.of(
       EditorView.updateListener.of((update: any) => {
         if (update.docChanged) {
+          // The colour a picker is open on moves along with the edit.
+          if (picking) {
+            picking.from = update.changes.mapPos(picking.from, 1);
+            picking.to = update.changes.mapPos(picking.to, -1);
+          }
+
           // What is drawn moved with the edit, and can sit somewhere else
           // than the same previews would go now. Drawn anew whatever
           // comes out, a moment after typing stops.

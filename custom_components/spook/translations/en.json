@@ -8756,6 +8756,9 @@
       "quick_fix": {
         "replace": "Replace with {value}"
       },
+      "color_picker": {
+        "label": "Pick a color"
+      },
       "format": {
         "label": "👻 Format the template"
       },
