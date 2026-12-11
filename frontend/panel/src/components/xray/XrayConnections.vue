@@ -118,7 +118,8 @@ const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
 
 // A room with devices gets the width for its runs of icons, an empty one
 // less. The tiles say nothing under their icons: what needs a look is in
-// the list.
+// the list. What is marked outside stands apart, like in Rooms: the lines
+// to it run along the ground, see `placeConnections`.
 const hasDevices = (area: DrawnArea) => area.devices.length > 0;
 const layout = computed(() =>
   connections.value
@@ -127,6 +128,8 @@ const layout = computed(() =>
         connectionSizes(connections.value, props.home.noRoom),
         readable.value.width || FIRST_WIDTH,
         hasDevices,
+        undefined,
+        { outsideBeside: true },
       )
     : undefined,
 );

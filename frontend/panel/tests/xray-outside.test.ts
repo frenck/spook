@@ -798,25 +798,65 @@ const measures = (devices: string[]) => (state: State) => {
  */
 const measuring = measures(["kitchen-0", "terrace-0", "shed-0"]);
 
+/**
+ * A sensor in the garden talks through the kitchen to the stick: a line
+ * from what is outside into the house, for Connections to draw.
+ */
+const connected = (state: State) => {
+  measuring(state);
+  const link = (from: string, to: string, toHome: boolean) => ({
+    from,
+    to,
+    from_node: from,
+    to_node: to,
+    protocol: "zigbee",
+    source: "zha",
+    entry_id: "zha-entry",
+    uses: true,
+    known_from: "route_table" as const,
+    strength: "strong" as const,
+    value: 200,
+    unit: "lqi",
+    heard_by: "to" as const,
+    measured: { at: "2026-12-05T10:00:00Z", exact: true },
+    to_home: toHome,
+    sleeps: false,
+    route_for: null,
+  });
+  state.xrayLinks = {
+    links: [
+      link("garden-0", "kitchen-0", false),
+      link("kitchen-0", "stick", true),
+    ],
+    signals: [],
+    sources: [
+      {
+        protocol: "zigbee",
+        integration: "zha",
+        entry_id: "zha-entry",
+        title: "Zigbee",
+        problem: null,
+        listen_only: [],
+      },
+    ],
+  };
+};
+
 const LENSES = [
-  ["Problems", "/xray?view=picture&lens=problems"],
-  ["Energy, now", "/xray?view=picture&lens=energy"],
-  ["Energy, today", "/xray?view=picture&lens=energy&energy=today"],
-  ["Always on", "/xray?view=picture&lens=energy&energy=always_on"],
-  ["What uses it", "/xray?view=picture&lens=who_uses"],
+  ["Problems", "/xray?view=picture&lens=problems", measuring],
+  ["Energy, now", "/xray?view=picture&lens=energy", measuring],
+  ["Energy, today", "/xray?view=picture&lens=energy&energy=today", measuring],
+  ["Always on", "/xray?view=picture&lens=energy&energy=always_on", measuring],
+  ["What uses it", "/xray?view=picture&lens=who_uses", measuring],
+  ["Connections", "/xray?view=picture&lens=connections", connected],
 ] as const;
 
 describe("what is marked outside, in the other lenses", () => {
   it.each(LENSES)(
     "stands apart from the house in %s, beside it or under it",
-    async (_, address) => {
+    async (_, address, change) => {
       for (const width of [1100, 358]) {
-        const { wrapper } = await lensAt(
-          terraceHome(),
-          address,
-          width,
-          measuring,
-        );
+        const { wrapper } = await lensAt(terraceHome(), address, width, change);
 
         expect(wrapper.find("[data-xray-outside-head]").exists()).toBe(true);
         expect(drawnOutside(wrapper), `${width} wide`).toEqual({
