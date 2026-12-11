@@ -7,12 +7,12 @@
   "device": "Bold smart lock",
   "card": "integration",
   "reviewed": {
-    "ref": "v1.2.2",
-    "manifest_sha256": "328fe653c9696f1908c14517831990c62dade2283bc5cefe331b4a24bdf29764",
-    "config_flow_sha256": "83a700fc8f40e3d6bcc56a2c58b4cac41bed4665c2a58d65940e7605f1371006",
-    "date": "2026-12-03",
+    "ref": "v1.3.0",
+    "manifest_sha256": "6f7dd2333a535de622d387f4b62710c903e19b4fdfd7a216dd87fca4a837e4d0",
+    "config_flow_sha256": "a4973599323279b679b36d2258ff3c4bbdac473d6efda5e27b96b6cf7d17fff4",
+    "date": "2026-12-11",
     "by": "frenck",
-    "evidence": "manifest.json:8-13 matches Sesam Solutions' manufacturer ID together with its service UUID. config_flow.py:75-98 sends every Bluetooth discovery to one step that aborts once any entry exists (94-95) and sets the domain as unique ID (96-97): a discovered lock cannot be tied to an account before signing in, so all discoveries share one card"
+    "evidence": "manifest.json:8-13 matches Sesam Solutions' manufacturer ID together with its service UUID. config_flow.py:87-110 sends every Bluetooth discovery to one step that aborts once any entry exists (106-107) and sets the domain as unique ID (108-109): a discovered lock cannot be tied to an account before signing in, so all discoveries share one card"
   },
   "rules": [
     {
