@@ -41,6 +41,8 @@ export interface DrawnArea {
   unreachable: DrawnDevice[];
   /** The things with a low battery, emptiest first. */
   low: DrawnDevice[];
+  /** Marked outside, itself or by its floor: Spook's mark, not Home Assistant's. */
+  outside: boolean;
 }
 
 /** What a room holds besides its squares, for the counts of a floor. */
@@ -57,6 +59,8 @@ export interface DrawnFloor {
   areas: DrawnArea[];
   /** The things on this floor, all its areas together. */
   devices: number;
+  /** Marked outside: every area on it is outside too. */
+  outside: boolean;
 }
 
 /** A thing that needs a look, and the area it is in, if any. */
@@ -206,6 +210,7 @@ export const readHome = (overview: XrayOverview): Home => {
       devices: drawn,
       unreachable: drawn.filter((device) => device.mark === "unreachable"),
       low: drawn.filter((device) => device.mark === "low").sort(byBattery),
+      outside: area.outside,
     };
   };
 
@@ -239,6 +244,7 @@ export const readHome = (overview: XrayOverview): Home => {
       name: floor.name,
       areas: onFloor,
       devices: onFloor.reduce((sum, area) => sum + area.devices.length, 0),
+      outside: floor.outside,
     };
   });
 

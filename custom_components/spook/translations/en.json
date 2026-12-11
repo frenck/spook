@@ -9801,6 +9801,9 @@
         "house": "Areas without a floor sit outside the house. Give them one, and they move in.",
         "roof": "Areas without a floor sit outside the roof. Give them one, and they move in."
       },
+      "outside": {
+        "title": "Outside"
+      },
       "no_floors": {
         "title": "No floors yet",
         "text": "Floors stack your areas. Add them in Home Assistant, under Areas, and the roof gets storeys."
