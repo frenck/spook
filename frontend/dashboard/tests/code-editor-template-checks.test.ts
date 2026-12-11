@@ -55,6 +55,22 @@ describe("where the code editor is", () => {
     expect(checkContext(editor, "/config/areas")).toEqual({});
   });
 
+  it("takes the page an editor says it is on over the path", () => {
+    // The preview on Spook's Settings page: an automation, on a page whose
+    // path would make it a dashboard.
+    const editor = document.createElement("ha-code-editor");
+    editor.dataset.spookCheckKind = "automation";
+    expect(checkContext(editor, "/spook/settings")).toEqual({
+      kind: "automation",
+    });
+
+    // Anything Spook does not know is no kind: the path decides.
+    editor.dataset.spookCheckKind = "toaster";
+    expect(checkContext(editor, "/spook/settings")).toEqual({
+      kind: "dashboard",
+    });
+  });
+
   it("knows a template that has to pass by the element around it, through shadow roots", () => {
     expect(
       checkContext(inside("ha-automation-condition-template"), "/config/x"),

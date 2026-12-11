@@ -8791,7 +8791,7 @@
           "live_triggers": {
             "name": "Triggers and conditions",
             "description": "In the YAML of an automation, a flash on a trigger that fires, and a check or a cross on a condition as it changes.",
-            "note": "Only in the automation editor: the preview below has no automation to follow."
+            "note": "Only in the automation editor: the preview has no automation to follow."
           }
         },
         "preview": {

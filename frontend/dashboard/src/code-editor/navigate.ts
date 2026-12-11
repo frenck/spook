@@ -615,16 +615,33 @@ function modKey(): string {
 }
 
 /**
+ * The frame on Home Assistant's page that holds an editor, like the
+ * preview in Spook's panel: Home Assistant listens on its own page, and
+ * an event or a select in the frame's document never reaches it. Undefined
+ * for an editor on Home Assistant's page itself.
+ */
+function frameAround(from: Element): Element | undefined {
+  if (from.ownerDocument === document) {
+    return undefined;
+  }
+
+  const frame = from.ownerDocument.defaultView?.frameElement;
+  return frame?.ownerDocument === document ? frame : undefined;
+}
+
+/**
  * Goes to a page of Home Assistant the way a link in it does: a select on
  * a link, which Home Assistant catches and hands to its own `navigate`.
  * That one asks first when the page has unsaved changes, and closes open
  * dialogs. Without Home Assistant around, the browser follows the link.
+ * From a frame, the link goes next to the frame: in the frame, the frame
+ * itself would follow it.
  */
 export function goTo(from: HTMLElement, path: string): void {
   const link = document.createElement("a");
   link.href = path;
   link.hidden = true;
-  from.append(link);
+  (frameAround(from)?.parentNode ?? from).appendChild(link);
   try {
     link.click();
   } finally {
@@ -634,7 +651,7 @@ export function goTo(from: HTMLElement, path: string): void {
 
 /** Opens the more-info dialog of an entity, the way Home Assistant does. */
 export function openMoreInfo(from: HTMLElement, entityId: string): void {
-  from.dispatchEvent(
+  (frameAround(from) ?? from).dispatchEvent(
     new CustomEvent("hass-more-info", {
       detail: { entityId },
       bubbles: true,
@@ -764,7 +781,23 @@ export function navigateCard(
         "font-size: 0.9em; color: var(--primary-color);",
         label,
       ) as HTMLAnchorElement;
-      link.href = xrayPath(entityId);
+      const path = xrayPath(entityId);
+      link.href = path;
+      // In a frame, the frame would follow the link itself: Home Assistant
+      // goes there instead. A select with a modifier, like for a new tab,
+      // stays the browser's.
+      link.addEventListener("click", (event) => {
+        const plain =
+          event.button === 0 &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey;
+        if (plain && frameAround(link)) {
+          event.preventDefault();
+          goTo(link, path);
+        }
+      });
       card.append(link);
     }
   }

@@ -84,6 +84,9 @@ onMounted(async () => {
     disableFullscreen: true,
     value: sample(),
   });
+  // The sample is an automation. Without this, the template checks go by
+  // the path of the page, and take Spook's panel for a dashboard.
+  created.dataset.spookCheckKind = "automation";
   variables.value = pageVariables();
   holder.value.append(created);
   editor.value = created;

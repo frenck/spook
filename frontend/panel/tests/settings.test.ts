@@ -419,6 +419,42 @@ describe("the parts of the code editor", () => {
     ).toContain("live_triggers.note");
   });
 
+  it("has the template checks take the preview for the automation it is", async () => {
+    // The page around the panel, with its code editor already loaded.
+    const main = {
+      customElements: {
+        get: (tag: string) => (tag === "ha-code-editor" ? class {} : undefined),
+      },
+      document: {
+        createElement: (tag: string) => document.createElement(tag),
+        documentElement: document.documentElement,
+      },
+      getComputedStyle: () => Object.assign([], { getPropertyValue: () => "" }),
+      ShadowRoot: class {},
+    };
+    Object.defineProperty(window, "parent", {
+      configurable: true,
+      value: main,
+    });
+
+    try {
+      const { hass } = homeAssistant();
+      const { wrapper } = await mountPanel(hass, "/settings");
+      await flushPromises();
+
+      const editor = wrapper
+        .find("[data-code-editor-preview]")
+        .find("ha-code-editor");
+      expect(editor.exists()).toBe(true);
+      expect(editor.attributes("data-spook-check-kind")).toBe("automation");
+    } finally {
+      Object.defineProperty(window, "parent", {
+        configurable: true,
+        value: window,
+      });
+    }
+  });
+
   it("shows no preview where Home Assistant has no code editor to lend", async () => {
     const { hass } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
