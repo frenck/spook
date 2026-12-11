@@ -447,6 +447,32 @@ describe("the icon", () => {
     }
   });
 
+  it("tries again a failed load of an icon its set did not have before", async () => {
+    vi.useFakeTimers();
+    // The set said it has no such icon, then gained it. The next visit
+    // fails to load: that failure gets its try again, like any other.
+    const getIcon = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue({ path: "F5" });
+    (window as { customIcons?: Record<string, unknown> }).customIcons!.flaky = {
+      getIcon,
+    };
+    try {
+      await draw("flaky:heater");
+      const wrapper = await draw("flaky:heater");
+      expect(getIcon).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await flushPromises();
+
+      expect(wrapper.find("path").attributes("d")).toBe("F5");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("follows a new icon", async () => {
     const wrapper = await draw("mdi:hammer");
     await wrapper.setProps({ icon: "mdi:ghost" });

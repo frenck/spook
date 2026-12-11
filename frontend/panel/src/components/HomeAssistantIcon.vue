@@ -10,8 +10,8 @@
  */
 import { onBeforeUnmount, shallowRef, watch } from "vue";
 import {
+  askIcon,
   canDraw,
-  drawIcon,
   drawnBefore,
   type IconDrawing,
 } from "../home-assistant-icons";
@@ -78,17 +78,20 @@ watch(
     drawing.value = before?.drawing;
     // Trying again keeps the placeholder up meanwhile.
     loading.value = before === undefined && triedAgain !== icon;
-    const found = await drawIcon(icon);
+    const answer = await askIcon(icon);
     // Asked for again meanwhile, like while typing, or cleared and picked
     // again: that ask draws it, and has its own try again.
     if (ask !== asked) {
       return;
     }
     // One that did not answer this time keeps what it answered before.
-    drawing.value = found ?? drawnBefore(icon)?.drawing;
+    const earlier = drawnBefore(icon)?.drawing;
+    drawing.value = answer ? answer.drawing : earlier;
     loading.value = false;
 
-    const failed = found === undefined && drawnBefore(icon) === undefined;
+    // A set that said before it has no such icon may have it now: this
+    // failure gets its try again too.
+    const failed = answer === undefined && earlier === undefined;
     if (failed && triedAgain !== icon) {
       triedAgain = icon;
       waiting = setTimeout(() => (again.value += 1), TRY_AGAIN_AFTER);
