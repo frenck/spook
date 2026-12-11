@@ -29,7 +29,7 @@ import { checkStrings, HAPPINESS_DOCUMENTATION } from "../happiness";
 import { useHass } from "../hass";
 import { checkGain, groupThings, thingGain, type FindingName } from "../things";
 import FindingWhy from "./FindingWhy.vue";
-import PanelCard from "./PanelCard.vue";
+import QuietSection from "./QuietSection.vue";
 
 const props = defineProps<{
   /** What `spook/happiness/list_things` answered, none until it did. */
@@ -140,19 +140,18 @@ const gainOf = (check: HappinessThingCheck) =>
     />
 
     <template v-if="loaded && !problem">
-      <PanelCard
+      <QuietSection
         v-if="shown.length === 0"
         :title="t('happiness.things.title')"
-        icon="i-mdi-home-search-outline"
         data-things-empty
       >
-        <p class="px-4 py-4 text-[13px] text-muted sm:px-5">
+        <p class="px-4 text-[13px] text-muted sm:px-5">
           {{ t("happiness.things.empty") }}
         </p>
-      </PanelCard>
+      </QuietSection>
 
       <template v-else>
-        <p class="text-[13px] text-muted" data-things-intro>
+        <p class="px-4 text-[13px] text-muted sm:px-5" data-things-intro>
           {{ t("happiness.things.intro") }}
           <a
             :href="`${HAPPINESS_DOCUMENTATION}#things`"
@@ -164,18 +163,13 @@ const gainOf = (check: HappinessThingCheck) =>
           </a>
         </p>
 
-        <PanelCard
+        <QuietSection
           v-for="group in groups"
           :key="group.areaId ?? ''"
           :title="areaName(group.areaId)"
-          :icon="
-            group.areaId === null
-              ? 'i-mdi-help-box-outline'
-              : 'i-mdi-texture-box'
-          "
           :data-area="group.areaId ?? ''"
         >
-          <ul class="divide-y divide-muted">
+          <ul class="divide-y divide-muted border-y border-default">
             <li
               v-for="thing in group.things"
               :key="`${thing.kind} ${thing.thing_id}`"
@@ -262,7 +256,7 @@ const gainOf = (check: HappinessThingCheck) =>
               </div>
             </li>
           </ul>
-        </PanelCard>
+        </QuietSection>
       </template>
     </template>
   </div>

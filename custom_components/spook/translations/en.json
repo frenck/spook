@@ -6956,7 +6956,6 @@
       }
     },
     "repairs": {
-      "all_clear": "All clear",
       "summary": {
         "findings": "Findings: {count}",
         "things": "Things: {count}"

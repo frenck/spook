@@ -11,7 +11,7 @@ import type {
   SpookSessionUser,
 } from "@spook/shared/websocket/sessions-list";
 import { computed, ref } from "vue";
-import PanelCard from "../components/PanelCard.vue";
+import QuietSection from "../components/QuietSection.vue";
 import SessionRow from "../components/SessionRow.vue";
 import { sessionRefusalOf, useSpookSessions } from "../composables/sessions";
 import { useStrings } from "../composables/strings";
@@ -23,17 +23,6 @@ const { loaded, problem, sessions, busy, remove } = useSpookSessions();
 
 const nameOf = (user: SpookSessionUser) =>
   user.name || t("sessions_page.unnamed_user");
-
-// Who owns the house, who runs it, and the rest.
-const userIconOf = (user: SpookSessionUser) => {
-  if (user.is_owner) {
-    return "i-mdi-account-star-outline";
-  }
-  if (user.is_admin) {
-    return "i-mdi-shield-account-outline";
-  }
-  return "i-mdi-account-outline";
-};
 
 // The one asked about, while the question is open.
 const asking = ref<{ user: SpookSessionUser; session: SpookSession }>();
@@ -102,25 +91,26 @@ const confirm = async () => {
     />
 
     <template v-if="loaded && !problem && sessions">
-      <PanelCard
-        :title="t('sessions_page.title')"
-        icon="i-mdi-account-key-outline"
-      >
-        <div class="flex flex-col gap-2 px-4 py-3.5 text-sm text-muted sm:px-5">
+      <header class="px-4 sm:px-5">
+        <h2
+          class="font-display text-2xl leading-tight font-bold tracking-tight text-highlighted"
+        >
+          {{ t("sessions_page.title") }}
+        </h2>
+        <div class="mt-1 flex flex-col gap-1 text-sm text-muted">
           <p data-intro>{{ t("sessions_page.intro") }}</p>
           <p data-no-use-note>{{ t("sessions_page.no_use_note") }}</p>
         </div>
-      </PanelCard>
+      </header>
 
-      <PanelCard
+      <QuietSection
         v-for="user in sessions.users"
         :key="user.id"
         :title="nameOf(user)"
-        :icon="userIconOf(user)"
         :data-user="user.id"
       >
         <template #aside>
-          <div class="flex flex-wrap justify-end gap-1">
+          <div class="flex flex-wrap gap-1">
             <UBadge
               v-for="role in rolesOf(user)"
               :key="role"
@@ -134,22 +124,19 @@ const confirm = async () => {
           </div>
         </template>
 
-        <SessionRow
-          v-for="session in user.tokens"
-          :key="session.id"
-          :session="session"
-          :busy="busy.has(session.id)"
-          @remove="asking = { user, session }"
-        />
-
-        <p
-          v-if="user.tokens.length === 0"
-          class="px-4 py-3.5 text-[13px] text-muted sm:px-5"
-          data-nowhere
-        >
+        <div v-if="user.tokens.length" class="border-y border-default">
+          <SessionRow
+            v-for="session in user.tokens"
+            :key="session.id"
+            :session="session"
+            :busy="busy.has(session.id)"
+            @remove="asking = { user, session }"
+          />
+        </div>
+        <p v-else class="px-4 text-[13px] text-muted sm:px-5" data-nowhere>
           {{ t("sessions_page.nowhere") }}
         </p>
-      </PanelCard>
+      </QuietSection>
     </template>
 
     <UModal
