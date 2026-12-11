@@ -848,6 +848,41 @@ async def test_a_hub_by_its_parts_counts_what_names_them(
     assert counts["things"][meter]["direct"] == 0
 
 
+async def test_a_hub_by_its_parts_is_a_single_point(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a device with only a part behind it is a single point too.
+
+    The plug's switch moves to a socket, a part of a power strip nothing
+    connects through. The strip goes with what names the switch: it is a
+    hub by the test of its own page, and the mark says the same number.
+    """
+    shelly = hass.config_entries.async_entries("shelly")[0].entry_id
+    device_registry = dr.async_get(hass)
+    strip = device_registry.async_get_or_create(
+        config_entry_id=shelly, identifiers={("shelly", "strip")}, name="Strip"
+    ).id
+    socket = device_registry.async_get_or_create_child(
+        config_entry_id=shelly,
+        identifiers={("shelly", "socket")},
+        name="Socket",
+        parent_device_id=strip,
+    ).id
+    er.async_get(hass).async_update_entity(home["plug_switch"], device_id=socket)
+
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    hubs = {hub["device_id"]: hub for hub in async_single_points(hass, model, usages)}
+    counts = async_usage_counts(hass, model, usages)
+
+    assert not model.devices[strip].behind
+    naming_the_switch = usages.naming("entity", home["plug_switch"])
+    assert naming_the_switch
+    assert hubs[strip]["behind"] == 1
+    assert hubs[strip]["places"] == len(naming_the_switch)
+    assert hubs[strip]["places"] == counts["behind"][strip]["places"]
+
+
 async def test_a_hub_does_not_count_what_may_find_another_way(
     hass: HomeAssistant, home: dict[str, str]
 ) -> None:
