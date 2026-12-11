@@ -447,8 +447,8 @@ const beyond = computed((): ReadonlySet<string> => {
 /**
  * The rooms, and the empty floors, the box shows across now, by where each
  * ends, top first. An empty floor is never cut in two either. With `heads`,
- * the head of Outside too: the cut keeps it whole, but it is no room for
- * More below to count.
+ * the head of Outside and the floor names in it too: the cut keeps them
+ * whole, but they are no room for More below to count.
  */
 const blocksShown = (
   at: View,
@@ -460,12 +460,20 @@ const blocksShown = (
     at.x + box.x * at.scale < width &&
     at.x + (box.x + box.width) * at.scale > 0;
   const head = heads ? props.layout.outside?.head : undefined;
+  // The name of each floor over its areas outside too: a cut through it
+  // leaves half a word.
+  const captions = heads
+    ? (props.layout.outside?.parts ?? []).flatMap((part) =>
+        part.caption ? [part.caption] : [],
+      )
+    : [];
   return [
     ...cards.value.filter((card) => !hidden.has(card.key) && across(card)),
     ...[
       ...props.layout.emptyFloors,
       ...whatSaysSo.value,
       ...(head ? [head] : []),
+      ...captions,
     ]
       .filter(across)
       .map((empty) => ({ top: empty.y, bottom: empty.y + empty.height })),

@@ -1563,4 +1563,27 @@ describe("the head of Outside, at the cut", () => {
     // The sweep has to reach a cut above the head to prove anything.
     expect(cutAboveTheHead).toBeGreaterThan(0);
   }, 30_000);
+
+  it("never cuts the name of a floor over its areas outside in two either", async () => {
+    let captionsSeen = 0;
+    for (let height = 300; height <= 800; height += 20) {
+      const { wrapper } = await lensAt(tall(), "/xray", 1100, () => {}, height);
+      const cut = Number.parseFloat(
+        (wrapper.find("[data-xray-cut]").element as HTMLElement).style.height,
+      );
+      const where = `a pane ${height} high, cut at ${cut}`;
+
+      for (const element of wrapper.findAll("[data-xray-outside-floor]")) {
+        const caption = onScreen(wrapper, element.element);
+        captionsSeen++;
+        expect(
+          cut <= caption.top + 0.5 || cut >= caption.bottom - 0.5,
+          where,
+        ).toBe(true);
+      }
+      wrapper.unmount();
+    }
+
+    expect(captionsSeen).toBeGreaterThan(0);
+  }, 30_000);
 });
