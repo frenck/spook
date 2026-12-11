@@ -1,16 +1,16 @@
 ---
 title: Spook 👻 Your homie.
-description: Spook is a scary powerful toolbox for Home Assistant 👻 It finds the ghosts in your setup and adds the actions, triggers and conditions Home Assistant leaves out.
+description: "Spook is a scary powerful toolbox for Home Assistant 👻 Hundreds of extras: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing."
 seo:
   title: Spook 👻 Your homie.
-  description: Spook is a scary powerful toolbox for Home Assistant 👻 It finds the ghosts in your setup and adds the actions, triggers and conditions Home Assistant leaves out.
+  description: "Spook is a scary powerful toolbox for Home Assistant 👻 Hundreds of extras: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing."
 ---
 
 # Spook 👻 Your homie
 
 Hi! I'm Spook 👻 A scary powerful toolbox for Home Assistant, but don't be scared: I'm your homie.
 
-I find the ghosts in your Home Assistant, like an automation still pointing at a device you removed months ago, and raise them on your repairs dashboard. And I bring the actions, triggers and conditions Home Assistant leaves out.
+I pack hundreds of extras for your Home Assistant: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing. I spot what quietly broke, like an automation still pointing at a device you removed months ago, and I help your AI agent make sense of your home.
 
 - [Install Spook](/installation)
 - [What Spook does](/about)

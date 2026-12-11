@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 Uma caixa de ferramentas assustadoramente poderosa para o Home Assistant",
-      "description": "O Spook é uma caixa de ferramentas assustadoramente poderosa para o Home Assistant 👻 Ele encontra os fantasmas na sua instalação e adiciona as ações, gatilhos e condições que o Home Assistant deixa de fora."
+      "description": "O Spook é uma caixa de ferramentas assustadoramente poderosa para o Home Assistant 👻 Centenas de extras: ações, helpers, temas, ícones, um dashboard e uma pontuação que diz como vai a sua casa."
     },
     "headline": "Uma caixa de ferramentas assustadoramente poderosa{br}para o Home Assistant",
     "titleStart": "Assustadoramente poderoso.",
     "titleEnd": "Seu mano.",
-    "description": "Oi! Eu sou o Spook 👻 Eu encontro os fantasmas no seu Home Assistant, como uma automação que ainda aponta para um dispositivo que você removeu há meses. E trago as ações, gatilhos e condições que o Home Assistant deixa de fora.",
+    "description": "Oi! Eu sou o Spook 👻 Centenas de extras para o seu Home Assistant: ações, helpers, temas, ícones e mais. E eu aviso quando algo quebra em silêncio.",
     "free": "Gratuito e com licença MIT",
     "requires": "Home Assistant 2026.11 ou mais recente",
     "noYaml": "Sem precisar de YAML",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "O que tem na caixa de ferramentas 🧰",
-      "title": "Coisas que o Home Assistant não vai lançar.{br}Coisas que você queria mesmo assim.",
+      "title": "Centenas de extras.{br}Pegue o que precisar.",
       "ghosts": "Encontra os fantasmas",
       "ghostsText": "Eu flutuo pela sua instância e crio {count} tipos de problemas na sua página de reparos: referências a coisas que não existem mais, áreas vazias, etiquetas sem uso. Encontrados antes de morderem você.",
       "unknownEntities": "Entidades referenciadas desconhecidas",

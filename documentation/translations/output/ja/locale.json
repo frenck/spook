@@ -300,12 +300,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 Home Assistantのための、怖いほど強力な道具箱",
-      "description": "Spookは、Home Assistantのための怖いほど強力な道具箱です 👻 設定の中のゴーストを見つけ、Home Assistantにないアクション、トリガー、条件を追加します。"
+      "description": "Spookは、Home Assistantのための怖いほど強力な道具箱です 👻 数百の追加機能：アクション、ヘルパー、テーマ、アイコン、ダッシュボード、そして家の調子を教えてくれるスコア。"
     },
     "headline": "Home Assistantのための{br}怖いほど強力な道具箱",
     "titleStart": "怖いほど強力。",
     "titleEnd": "あなたの相棒。",
-    "description": "こんにちは！Spookです 👻 Home Assistantの中のゴーストを見つけます。たとえば、何か月も前に外したデバイスをまだ指しているオートメーション。そして、Home Assistantにないアクション、トリガー、条件を持ってきます。",
+    "description": "こんにちは！Spookです 👻 あなたのHome Assistantに数百の追加機能を。アクション、ヘルパー、テーマ、アイコンなど。いつの間にか何かが壊れたときも、お知らせします。",
     "free": "無料、MITライセンス",
     "requires": "Home Assistant 2026.11以降",
     "noYaml": "YAMLは不要",
@@ -327,7 +327,7 @@
     },
     "toolbox": {
       "headline": "道具箱の中身 🧰",
-      "title": "Home Assistantが出さないもの。{br}それでも欲しかったもの。",
+      "title": "数百の追加機能。{br}必要なものをどうぞ。",
       "ghosts": "ゴーストを見つける",
       "ghostsText": "インスタンスの中を漂って、{count}種類の問題を修復ページに出します：もうないものへの参照、空のエリア、使われていないラベル。噛みつかれる前に見つけます。",
       "unknownEntities": "参照されている不明なエンティティ",

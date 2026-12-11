@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "523e0bd8b8da9a83",
-      "source": "7de33f3f021be092",
+      "hash": "899d827e4fc50bd9",
+      "source": "47c261aee7d7af3a",
       "glossary": {
         "action": "动作",
         "condition": "条件",
@@ -14,12 +14,12 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "c825dc2d2063f870",
-      "source": "0fd4c9476384a496",
+      "hash": "42fd1dd0ff4cd078",
+      "source": "a938845dd42f5090",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -29,7 +29,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

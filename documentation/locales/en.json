@@ -299,12 +299,12 @@
   "home": {
     "meta": {
       "title": "Spook 👻 A scary powerful toolbox for Home Assistant",
-      "description": "Spook is a scary powerful toolbox for Home Assistant 👻 It finds the ghosts in your setup and adds the actions, triggers and conditions Home Assistant leaves out."
+      "description": "Spook is a scary powerful toolbox for Home Assistant 👻 Hundreds of extras: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing."
     },
     "headline": "A scary powerful toolbox{br}for Home Assistant",
     "titleStart": "Scary powerful.",
     "titleEnd": "Your homie.",
-    "description": "Hi! I'm Spook 👻 I find the ghosts in your Home Assistant, like an automation still pointing at a device you removed months ago. And I bring the actions, triggers and conditions Home Assistant leaves out.",
+    "description": "Hi! I'm Spook 👻 Hundreds of extras for your Home Assistant: actions, helpers, themes, icons and more. I also tell you when something quietly broke.",
     "free": "Free & MIT licensed",
     "requires": "Home Assistant 2026.11 or newer",
     "noYaml": "No YAML needed",
@@ -326,7 +326,7 @@
     },
     "toolbox": {
       "headline": "What's in the toolbox 🧰",
-      "title": "Stuff Home Assistant won't ship.{br}Stuff you wanted anyway.",
+      "title": "Hundreds of extras.{br}Take what you need.",
       "ghosts": "Finds the ghosts",
       "ghostsText": "I float around your instance and raise {count} kinds of issues on your repairs dashboard: references to things that are gone, empty areas, unused labels. Found before they bite you.",
       "unknownEntities": "Unknown referenced entities",
