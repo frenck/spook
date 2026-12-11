@@ -7,7 +7,7 @@
         "level": 0,
         "icon": null,
         "outside": false,
-        "areas": ["kitchen", "hall"]
+        "areas": ["kitchen", "hall", "porch"]
       },
       {
         "id": "first",
@@ -36,6 +36,15 @@
         "outside": false,
         "outside_from": null,
         "devices": ["Door", "TV", "TV remote"]
+      },
+      {
+        "id": "porch",
+        "name": "Porch",
+        "floor": "ground",
+        "icon": null,
+        "outside": true,
+        "outside_from": "area",
+        "devices": ["Doorbell"]
       },
       {
         "id": "attic",
@@ -202,6 +211,23 @@
         "battery_low": false
       },
       {
+        "id": "Doorbell",
+        "name": "Doorbell",
+        "kind": "device",
+        "domain": "binary_sensor",
+        "device_class": null,
+        "integration": "zha",
+        "integration_name": "Zigbee Home Automation",
+        "hub": null,
+        "part_of": null,
+        "same_as": [],
+        "twin_of": null,
+        "area_inherited": false,
+        "state": "unavailable",
+        "battery": null,
+        "battery_low": false
+      },
+      {
         "id": "Heater",
         "name": "Heater",
         "kind": "device",
@@ -291,14 +317,14 @@
     "services": ["Weather"],
     "counts": {
       "floors": 2,
-      "areas": 3,
-      "devices": 14,
-      "things": 11,
-      "entities": 14,
+      "areas": 4,
+      "devices": 15,
+      "things": 12,
+      "entities": 15,
       "hubs": 1,
       "no_room": 1,
       "services": 1,
-      "unavailable": 4,
+      "unavailable": 5,
       "disabled": 2
     }
   },
@@ -311,6 +337,11 @@
     "hall": {
       "total": 2,
       "unreachable": 2,
+      "low": 0
+    },
+    "porch": {
+      "total": 1,
+      "unreachable": 1,
       "low": 0
     },
     "attic": {
@@ -330,8 +361,8 @@
       "from": "spook_settings"
     },
     "counts": {
-      "devices": 7,
-      "unreachable": 4,
+      "devices": 8,
+      "unreachable": 5,
       "low": 3,
       "repairs": 0,
       "not_in_house": 0
@@ -351,6 +382,14 @@
         "devices": ["Door", "TV"],
         "fine": 0,
         "total": 2,
+        "repairs": []
+      },
+      {
+        "area": "porch",
+        "floor": "ground",
+        "devices": ["Doorbell"],
+        "fine": 0,
+        "total": 1,
         "repairs": []
       },
       {
@@ -461,6 +500,18 @@
         "low": null,
         "on_battery": false,
         "repairs": []
+      },
+      "Doorbell": {
+        "name": "Doorbell",
+        "area": "porch",
+        "mark": "unreachable",
+        "unreachable": {
+          "at": null,
+          "exact": false
+        },
+        "low": null,
+        "on_battery": false,
+        "repairs": []
       }
     },
     "repairs": {},
@@ -468,8 +519,8 @@
   },
   "expected_floors": {
     "ground": {
-      "total": 7,
-      "unreachable": 4,
+      "total": 8,
+      "unreachable": 5,
       "low": 1
     },
     "first": {
@@ -485,8 +536,8 @@
         "from": "spook_settings"
       },
       "counts": {
-        "devices": 5,
-        "unreachable": 4,
+        "devices": 6,
+        "unreachable": 5,
         "low": 1,
         "repairs": 0,
         "not_in_house": 0
@@ -506,6 +557,14 @@
           "devices": ["Door", "TV"],
           "fine": 0,
           "total": 2,
+          "repairs": []
+        },
+        {
+          "area": "porch",
+          "floor": "ground",
+          "devices": ["Doorbell"],
+          "fine": 0,
+          "total": 1,
           "repairs": []
         }
       ],
@@ -566,6 +625,18 @@
         "Stick": {
           "name": "Stick",
           "area": "kitchen",
+          "mark": "unreachable",
+          "unreachable": {
+            "at": null,
+            "exact": false
+          },
+          "low": null,
+          "on_battery": false,
+          "repairs": []
+        },
+        "Doorbell": {
+          "name": "Doorbell",
+          "area": "porch",
           "mark": "unreachable",
           "unreachable": {
             "at": null,

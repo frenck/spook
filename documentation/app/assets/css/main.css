@@ -23,6 +23,16 @@
     linear-gradient(160deg, var(--color-spook-50) 0%, #fff 70%);
 }
 
+/*
+ * The docs have a row of tabs in the header, under the links. The header
+ * grows by that row, and everything that sticks below the header (the
+ * sidebar, the bars of the reference pages, the jumps to a heading) moves
+ * down with it, because it all reads this one height.
+ */
+:root.docs-tabs {
+  --ui-header-height: calc(4rem + 2.75rem);
+}
+
 .dark {
   /* The haunt, with the ghost's glow coming in from the top. */
   --screenshot-backdrop: var(--gradient-glow), var(--gradient-haunt);

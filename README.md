@@ -2,7 +2,7 @@
 
 # Your Home Assistant has ghosts. Spook finds them. 👻
 
-Broken automations, forgotten devices, dead batteries, integrations that quietly gave up. Spook finds them before you trip over them, tells you how to fix them, and brings the tools you keep wishing Home Assistant had.
+Broken automations, forgotten devices, dead batteries, integrations that quietly gave up. Spook finds them before you trip over them, tells you how to fix them, and adds hundreds of extras to your Home Assistant: actions, helpers, themes, icons and more.
 
 Free. No YAML. Set up in a few minutes.
 
@@ -30,7 +30,7 @@ Home Assistant does not see most of this. Spook does.
 
 **📊 Everything that needs you, on one page.** Add the Spook dashboard and you are done: repairs, failed integrations, devices that dropped off, low batteries, snoozed automations. A card disappears when there is nothing to say, so a healthy home is just a happy ghost. [The Spook dashboard](https://spook.boo/spook-dashboard)
 
-**🛠️ The actions Home Assistant leaves out.** Over 200 of them. Snooze an automation for the weekend and have it come back on its own. Create areas, labels and helpers from an automation. Plus triggers like "a sensor fell silent", "an integration failed to set up" or "the last Friday of the month", and conditions like "only when a person started it". [Actions](https://spook.boo/actions), [triggers](https://spook.boo/triggers), [conditions](https://spook.boo/conditions)
+**🛠️ Over 200 extra actions.** Snooze an automation for the weekend and have it come back on its own. Create areas, labels and helpers from an automation. Plus triggers like "a sensor fell silent", "an integration failed to set up" or "the last Friday of the month", and conditions like "only when a person started it". [Actions](https://spook.boo/actions), [triggers](https://spook.boo/triggers), [conditions](https://spook.boo/conditions)
 
 **🧩 Helpers that save you a template.** Flip a switch the other way round. Fix a sensor that reads a degree too high. Count the lights that are on. Track a chore that comes back. [Helpers](https://spook.boo/helpers)
 

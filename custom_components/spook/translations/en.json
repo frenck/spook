@@ -4223,7 +4223,7 @@
         },
         "force": {
           "name": "Force restart",
-          "description": "Forces the restart. Home Assistant does not shut down cleanly, skips the configuration check, and ignores database migrations that are still running. Only for when a normal restart does not work."
+          "description": "Forces the restart. Home Assistant does not shut down cleanly, skips the configuration check, and ignores database migrations that are still running. Only for when a normal restart does not work. Cannot be combined with safe mode."
         }
       }
     },
@@ -9993,7 +9993,8 @@
           "all": "All: {count}",
           "unreachable": "Not reachable: {count}",
           "low": "Running low: {count}",
-          "repairs": "Repairs: {count}"
+          "repairs": "Repairs: {count}",
+          "fell_back": "Nothing of this kind here, so I show all."
         },
         "more_below": "More below: {count}",
         "more_right": "More to the right: {count}",

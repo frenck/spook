@@ -140,8 +140,8 @@ describe("the Rooms page of one floor", () => {
         ]),
     );
     // Entities are counted for the whole home only. Never a zero for them.
+    // Nor a count of one floor on that floor's own page.
     expect(glance).toEqual({
-      floors: "1",
       areas: "2",
       devices: "4",
       hubs: "0",

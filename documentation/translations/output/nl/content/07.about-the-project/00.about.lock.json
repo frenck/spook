@@ -5,32 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "84af63253df03ab7",
-      "source": "2e829532c94d8599",
+      "hash": "fba3a30f820442be",
+      "source": "962d116c02abdd69",
       "glossary": {
         "action": "actie",
         "helper": "helper",
+        "icon": "icoon",
         "trigger": "trigger"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "58fb251fa93d3615",
-      "source": "d86b1be6ed621356",
+      "hash": "fddc13d9a345171a",
+      "source": "01d78a702a89c657",
       "glossary": {
+        "action": "actie",
         "automation": "automatisering",
         "automation editor": "automatiseringseditor",
         "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "helper": "helper",
+        "icon": "icoon",
         "integration": "integratie",
         "repair": "reparatie",
-        "repairs dashboard": "reparatiedashboard"
+        "repairs dashboard": "reparatiedashboard",
+        "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "what-do-i-get-from-spook",

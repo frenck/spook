@@ -179,6 +179,19 @@ describe("X-ray in Spook's panel", () => {
 });
 
 describe("the picture", () => {
+  it("wraps a long room name on its tile, never cut with an ellipsis", async () => {
+    const { hass, state } = homeAssistant();
+    state.xray = twoFloors();
+    const { wrapper } = await mountPanel(hass, "/xray");
+
+    for (const area of wrapper.findAll("[data-xray-area]")) {
+      expect(area.find(".truncate").exists()).toBe(false);
+      expect(area.find("[data-xray-tile-name]").classes()).toContain(
+        "break-words",
+      );
+    }
+  });
+
   it("draws every area as a link with a whole sentence, and steps inside", async () => {
     const { hass, state } = homeAssistant();
     state.xray = twoFloors();

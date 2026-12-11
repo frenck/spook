@@ -39,6 +39,8 @@ const props = defineProps<{
   fromRepair?: XrayProblemRepair;
   /** On a floor's page: what it counts is this floor's. */
   floor?: boolean;
+  /** On a floor's page: a repair it counts counts on another floor too. */
+  apart?: boolean;
 }>();
 defineSlots<{ legend?: () => unknown }>();
 const t = useStrings();
@@ -189,7 +191,7 @@ const openRepairs = (event: MouseEvent) => {
             })
           }}
         </p>
-        <p v-if="floor" class="mt-1 text-sm text-muted" data-xray-look-apart>
+        <p v-if="apart" class="mt-1 text-sm text-muted" data-xray-look-apart>
           {{ t("xray.look.floor.apart") }}
         </p>
       </template>

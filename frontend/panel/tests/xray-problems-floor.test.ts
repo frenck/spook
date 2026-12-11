@@ -223,8 +223,41 @@ describe("the Problems page of one floor", () => {
     );
   });
 
-  it("says the floors do not add up to the home, beside the picture and in the list", async () => {
+  it("says nothing of the floors adding up when every repair here is on this floor alone", async () => {
     const { hass } = house();
+    const { wrapper, router } = await mountPanel(hass, DOWN);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-look-apart]").exists()).toBe(false);
+
+    await router.push("/xray/floor/down?view=list&lens=problems");
+    await flushPromises();
+    expect(wrapper.find("[data-xray-look-apart]").exists()).toBe(false);
+  });
+
+  it.each([
+    ["a room upstairs it names", { areas: ["bedroom"], floors: ["down"] }],
+    ["a floor it names", { floors: ["down", "up"] }],
+    ["rooms on two floors", { areas: ["kitchen", "bedroom"], floors: [] }],
+  ])(
+    "says the floors do not add up when a repair here is on another floor too, by %s",
+    async (_by, where) => {
+      const ground = GROUND();
+      ground.repairs[ON_FLOOR_KEY] = { ...ON_FLOOR, ...where };
+      const { hass } = house(ground);
+      const { wrapper } = await mountPanel(hass, DOWN);
+      await flushPromises();
+
+      expect(wrapper.find("[data-xray-look-apart]").text()).toContain(
+        "xray.look.floor.apart",
+      );
+    },
+  );
+
+  it("says the floors do not add up to the home, beside the picture and in the list", async () => {
+    const ground = GROUND();
+    ground.repairs[ON_FLOOR_KEY] = { ...ON_FLOOR, floors: ["down", "up"] };
+    const { hass } = house(ground);
     const { wrapper, router } = await mountPanel(hass, DOWN);
     await flushPromises();
 

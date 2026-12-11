@@ -7,7 +7,14 @@
  * their heights change. Plain arithmetic, like `layoutHome`: no text is
  * measured here, the page measures what it says once drawn.
  */
-import { COLUMN_WIDTH, saidKey, type DrawnArea, type Sizes } from "./xray";
+import {
+  COLUMN_WIDTH,
+  countWidth,
+  nameHeight,
+  saidKey,
+  type DrawnArea,
+  type Sizes,
+} from "./xray";
 
 /** An icon of a thing. */
 export const CHIP = 22;
@@ -53,7 +60,11 @@ export const chipsHeight = (
 export const usesSizes = (said: ReadonlyMap<string, number>): Sizes => ({
   tile: (area: DrawnArea, width: number, say: string | undefined) => {
     // Padding, the name, the room for a number above the first row.
-    let height = 11 + 20 + 12 + chipsHeight(area.devices.length, width);
+    let height =
+      11 +
+      nameHeight(area, width, countWidth(area.devices.length)) +
+      12 +
+      chipsHeight(area.devices.length, width);
     if (say) {
       const guess =
         SAY_LINE *

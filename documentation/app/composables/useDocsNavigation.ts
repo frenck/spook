@@ -19,6 +19,9 @@ interface SectionConfig {
   // The page a section opens on, when that is not simply its first page. The
   // sidebar shows it above the groups, as the way back to the overview.
   hub?: string;
+  // Too big for one sidebar: a row of tabs under the header switches
+  // between the groups, and the sidebar shows the group you are in.
+  tabs?: boolean;
 }
 
 export interface Section extends SectionConfig {
@@ -192,6 +195,17 @@ export function useDocsNavigation() {
     ),
   );
 
+  // The row under the header, on the pages of an area that has one.
+  const tabs = computed(() =>
+    currentSection.value?.tabs
+      ? docsTabs(
+          currentSection.value.groups,
+          pagePath.value,
+          currentSection.value.hub,
+        )
+      : [],
+  );
+
   // Previous and next stay inside the section, in sidebar order.
   // The overview is left out, the same way the sidebar leaves it out: its
   // file sits in a group, but it is not a step on the way through it.
@@ -217,6 +231,7 @@ export function useDocsNavigation() {
     navigation,
     currentSection,
     currentGroup,
+    tabs,
     surround,
   };
 }

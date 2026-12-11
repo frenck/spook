@@ -58,7 +58,7 @@ async def test_it_says_what_wants_a_look(
     result = await call(PROBLEMS, hass_admin_user)
 
     assert not result.error, result.data
-    assert result.data["counts"]["devices"] == 7  # noqa: PLR2004
+    assert result.data["counts"]["devices"] == 8  # noqa: PLR2004
     assert result.data["low_at"] == {"level": 20, "from": "spook_settings"}
     marks = [device["mark"] for device in result.data["devices"]]
     assert marks == sorted(marks, key=lambda mark: mark != "unreachable")

@@ -39,6 +39,7 @@ import {
   filterCount,
   filterLook,
   floorRepairs,
+  sharesAFloor,
   LOOK_FILTERS,
   lookCornerFoot,
   lookIcon,
@@ -102,13 +103,31 @@ watch(filter, (chosen) => {
 // says so: a chip that is pressed but cannot be pressed helps nobody. From
 // a link to a kind this page has none of, and live, when the last one of
 // the kind goes. Focus on its chip moves to All. When the last problem of
-// all goes, the chips go with it, and so does that focus.
+// all goes, the chips go with it: see below.
+//
+// One from the address says so, once: the link asked for something this
+// page does not show. One that runs out while you watch does not: you saw
+// it go. A chip pressed, or a kind that is here, puts it away.
+const fellBack = ref(false);
+let toldFellBack = false;
 watch(
   () => [filter.value, filterCount(props.problems.counts, filter.value)],
-  ([chosen, count]) => {
+  ([chosen, count], before) => {
+    // A kind that is here, by a chip or by the address: all is no longer
+    // what shows.
+    if (chosen !== "all" && count !== 0) {
+      fellBack.value = false;
+    }
     if (chosen === "all" || count !== 0) {
       return;
     }
+
+    const fromTheAddress = before === undefined || before[0] !== chosen;
+    if (fromTheAddress && !toldFellBack) {
+      fellBack.value = true;
+      toldFellBack = true;
+    }
+
     const focused = document.activeElement;
     const chip =
       focused instanceof HTMLElement &&
@@ -269,11 +288,41 @@ const layout = computed(() =>
   ),
 );
 
+// On a floor, whether its count shares a repair with another floor: only
+// then do the floors not add up to the home, and the page says so.
+const apart = computed(
+  () =>
+    props.floor !== undefined &&
+    sharesAFloor(props.problems, props.overview, props.floor.id),
+);
+
 // Nothing wants a look: four zeros say nothing the side does not.
 const nothing = computed(
   () =>
     props.problems.counts.devices === 0 && props.problems.counts.repairs === 0,
 );
+
+// When the last problem of all goes, the chips go with it. Focus on one of
+// them moves to the Problems lens in the bar: pressed, and where this page
+// still is. Not to the page itself: a keyboard would start all over.
+watch(nothing, (now) => {
+  const focused = document.activeElement;
+  if (
+    !now ||
+    !(focused instanceof HTMLElement) ||
+    focused.dataset.xrayLookFilterChip === undefined
+  ) {
+    return;
+  }
+
+  void nextTick(() =>
+    document
+      .querySelector<HTMLElement>(
+        '[data-xray-lens="problems"][aria-current="page"]',
+      )
+      ?.focus(),
+  );
+});
 </script>
 
 <template>
@@ -301,10 +350,19 @@ const nothing = computed(
           v-model="filter"
           :problems="problems"
           class="xray-float"
+          @click="fellBack = false"
         />
       </div>
       <p
-        v-if="floor && !nothing"
+        v-if="fellBack && !nothing"
+        role="status"
+        class="text-sm text-muted"
+        data-xray-look-filter-fell-back
+      >
+        {{ t("xray.look.filter.fell_back") }}
+      </p>
+      <p
+        v-if="apart && !nothing"
         class="text-sm text-muted"
         data-xray-look-apart
       >
@@ -378,7 +436,18 @@ const nothing = computed(
               class="xray-float pointer-events-auto max-w-full"
               @pointerdown.stop
               @wheel.stop
+              @click="fellBack = false"
             />
+            <p
+              v-if="fellBack && !nothing"
+              role="status"
+              class="xray-float pointer-events-auto max-w-full px-3.5 py-1.5 text-sm"
+              data-xray-look-filter-fell-back
+              @pointerdown.stop
+              @wheel.stop
+            >
+              {{ t("xray.look.filter.fell_back") }}
+            </p>
           </div>
         </template>
 
@@ -476,6 +545,7 @@ const nothing = computed(
       :filter="filter"
       :from-repair="fromRepair"
       :floor="floor !== undefined"
+      :apart="apart"
     >
       <template #legend>
         <XrayProblemsLegend class="md:hidden" :filtered="filter !== 'all'" />

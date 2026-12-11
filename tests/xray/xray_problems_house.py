@@ -4,13 +4,16 @@ Shared by the tests of the backend and, through
 `tests/xray/xray_problems_cases.json`, by the panel's: both read this very home,
 so Rooms and Problems cannot count it apart.
 
-The ground floor has the kitchen and the hall, the first floor the attic:
+The ground floor has the kitchen, the hall and the porch, the first floor
+the attic:
 
 - Kitchen: a lamp; a sensor whose battery is low; a plug that is switched
   off while the router's twin of it is not reachable; a Zigbee stick that is
   not reachable, with a bulb behind it.
 - Hall: a TV that is not reachable while its twin says its battery is low,
   both at once; a door sensor that is not reachable.
+- Porch, marked outside: a doorbell that is not reachable. Outside is a
+  room all the same: it counts like any other.
 - Attic: a switched off heater; a thermostat whose twin says low on its own.
 - No room yet: a remote whose battery is low, and a weather service that
   is down. A service is drawn nowhere, so it is never one not reachable.
@@ -30,6 +33,8 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 
+from custom_components.spook.base.settings import async_get_settings
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -37,13 +42,14 @@ if TYPE_CHECKING:
 EXPECTED: Final[dict[str, dict[str, int]]] = {
     "kitchen": {"total": 5, "unreachable": 2, "low": 1},
     "hall": {"total": 2, "unreachable": 2, "low": 0},
+    "porch": {"total": 1, "unreachable": 1, "low": 0},
     "attic": {"total": 2, "unreachable": 0, "low": 1},
     "null": {"total": 1, "unreachable": 0, "low": 1},
 }
 
 #: What Rooms counts on each floor, by floor ID: the sum of its rooms.
 EXPECTED_FLOORS: Final[dict[str, dict[str, int]]] = {
-    "ground": {"total": 7, "unreachable": 4, "low": 1},
+    "ground": {"total": 8, "unreachable": 5, "low": 1},
     "first": {"total": 2, "unreachable": 0, "low": 1},
 }
 
@@ -75,7 +81,9 @@ class ProblemsHouse:
         areas = ar.async_get(hass)
         areas.async_create("Kitchen", floor_id=ground)
         areas.async_create("Hall", floor_id=ground)
+        porch = areas.async_create("Porch", floor_id=ground).id
         areas.async_create("Attic", floor_id=first)
+        async_get_settings(hass).async_set_outside("area", porch, outside=True)
 
         self._device("Lamp", "zha", area="kitchen")
         self._entity("Lamp", "light", "lamp", STATE_ON)
@@ -100,6 +108,9 @@ class ProblemsHouse:
         self._battery("TV remote", "tv_remote_battery", "8")
         self._device("Door", "zha", area="hall")
         self._entity("Door", "binary_sensor", "door", STATE_UNAVAILABLE)
+
+        self._device("Doorbell", "zha", area="porch")
+        self._entity("Doorbell", "binary_sensor", "doorbell", STATE_UNAVAILABLE)
 
         self._device("Heater", "zha", area="attic")
         self._entity("Heater", "climate", "heater", "heat")

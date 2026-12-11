@@ -4,12 +4,19 @@ import type { ContentNavigationItem } from "@nuxt/content";
 /**
  * The sidebar: the pages of the area you are in.
  *
- * A small area, like Get started, simply lists its pages. The docs are too
- * big for that, so there the groups fold: the one you are in is open, the
- * rest is one select away, and a long group gets a filter.
+ * A small area, like About, simply lists its pages. The docs are too big
+ * for that: there the tabs under the header switch between the groups, and
+ * the sidebar shows the group you are in. On the overview of the docs, and
+ * in the menu on a phone (`allGroups`), it is the whole map instead: the
+ * groups fold, the one you are in is open, the rest is one select away. A
+ * long group gets a filter, either way.
  */
+const props = defineProps<{
+  allGroups?: boolean;
+}>();
+
 const { t } = useI18n();
-const { currentSection, currentGroup } = useDocsNavigation();
+const { currentSection, currentGroup, tabs } = useDocsNavigation();
 const { pagePath, localTo } = useSiteLanguage();
 
 // From here on, a group is long enough to want a filter above it.
@@ -29,6 +36,13 @@ const groups = computed(() =>
       (page) => page.canonical !== hub.value,
     ),
   })),
+);
+
+// The group you are in, on its own: its tab says where you are.
+const tabbed = computed(() =>
+  props.allGroups || !tabs.value.some((tab) => tab.active)
+    ? undefined
+    : groups.value.find((group) => group.path === currentGroup.value?.path),
 );
 
 const folds = computed(
@@ -100,7 +114,35 @@ watch(pagePath, showCurrent);
       ]"
     />
 
-    <template v-if="folds">
+    <template v-if="tabbed">
+      <!-- The group's name, as the accordion shows it: it tells the
+           overview of the docs above from a group's own overview page. -->
+      <p class="py-2 font-display text-sm font-bold text-highlighted">
+        {{ tabbed.title }}
+      </p>
+
+      <UInput
+        v-if="tabbed.children.length >= FILTER_FROM"
+        v-model="filters[tabbed.path]"
+        icon="i-mdi-magnify"
+        size="sm"
+        :placeholder="t('nav.findIn', { group: tabbed.title.toLowerCase() })"
+        :aria-label="t('nav.findIn', { group: tabbed.title.toLowerCase() })"
+        class="mb-2 w-full"
+      />
+
+      <UContentNavigation
+        highlight
+        variant="pill"
+        :navigation="pages(tabbed)"
+      />
+
+      <p v-if="!pages(tabbed).length" class="py-2 text-sm text-muted">
+        {{ t("nav.nothingFound") }}
+      </p>
+    </template>
+
+    <template v-else-if="folds">
       <section v-for="group in groups" :key="group.path">
         <button
           type="button"

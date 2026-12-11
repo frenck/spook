@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util.hass_dict import HassKey
 
 from ....base.settings import SIGNAL_RULES_CHANGED
-from ....base.websocket import AbstractSpookWebSocketCommand
+from ....base.websocket import AbstractSpookWebSocketCommand, async_end_with_spook
 from ....const import DOMAIN
 from ....repairs import SIGNAL_RULE_STATUS_CHANGED
 from ..rules import async_describe_rules, async_set_up_rules, rule_of_issue
@@ -25,36 +25,11 @@ if TYPE_CHECKING:
 
     from ....repairs import SpookRepairManager
 
-# What ends every subscription of a loaded Spook, by its config entry. One
-# set per entry, handed to the entry once, so a subscription that ends on its
-# own takes itself out again. Handed to the entry one by one, every panel
-# that was ever opened would hold on to its connection until Spook unloads.
+# What ends every subscription of a loaded Spook, by its config entry. See
+# `async_end_with_spook`.
 DATA_RULE_SUBSCRIPTIONS: HassKey[dict[str, set[CALLBACK_TYPE]]] = HassKey(
     "spook_rule_subscriptions"
 )
-
-
-@callback
-def _async_end_with_spook(
-    hass: HomeAssistant, entry: ConfigEntry, end: CALLBACK_TYPE
-) -> CALLBACK_TYPE:
-    """Call `end` once Spook unloads. Returns what calls that off."""
-    subscriptions = hass.data.setdefault(DATA_RULE_SUBSCRIPTIONS, {})
-
-    if entry.entry_id not in subscriptions:
-        subscriptions[entry.entry_id] = set()
-
-        @callback
-        def _async_spook_went() -> None:
-            """End every subscription of the Spook that went."""
-            for end_one in list(subscriptions.pop(entry.entry_id, ())):
-                end_one()
-
-        entry.async_on_unload(_async_spook_went)
-
-    ending = subscriptions[entry.entry_id]
-    ending.add(end)
-    return lambda: ending.discard(end)
 
 
 @callback
@@ -107,7 +82,9 @@ class _RulesSubscription:  # pylint: disable=too-many-instance-attributes
                 self._async_issue_changed,
                 event_filter=_async_is_spook_issue,
             ),
-            _async_end_with_spook(self._hass, entry, self._async_spook_went),
+            async_end_with_spook(
+                self._hass, DATA_RULE_SUBSCRIPTIONS, entry, self._async_spook_went
+            ),
         ]
         self._connection.subscriptions[self._msg_id] = self.async_stop
         self._connection.send_result(self._msg_id)
