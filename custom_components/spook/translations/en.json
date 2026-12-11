@@ -9946,6 +9946,7 @@
             "weak": "A weak signal.",
             "none": "Hardly any signal.",
             "failed": "The message did not get there.",
+            "unsure": "Too weak, or a message that did not get there.",
             "unknown": "I have no reading of how strong."
           },
           "probably": "The likely way: worked out from who hears whom.",

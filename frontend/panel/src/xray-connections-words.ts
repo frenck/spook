@@ -279,12 +279,13 @@ export const lineSentences = (
 ): { title: string; facts: string[] } => {
   // None is a reading at the floor, or a message that was tried and did
   // not get through: then there is no signal to speak of, weak or not. A
-  // bridge's word is no strength, so none that is not reached is a try,
-  // also on a line folded on a floor that cannot say whose.
-  const failed =
-    line.strength === "none" &&
-    line.status === "unreachable" &&
-    line.unreachableBy !== "bridge";
+  // bridge's word is no strength, so none that is not reached is a try.
+  // Folded on a floor, several devices make one line, and it cannot say
+  // whose: a try, or a reading at the floor beside a bridge's word. Then
+  // neither is said.
+  const notReached = line.strength === "none" && line.status === "unreachable";
+  const failed = notReached && line.unreachableBy === "tried";
+  const unsure = notReached && line.unreachableBy === undefined;
 
   // Over what, then how strong, each a sentence of its own: a word like
   // Weak is a label elsewhere, and reads wrong in the middle of one. A
@@ -301,7 +302,11 @@ export const lineSentences = (
               }),
           t(
             `xray.connections.line.strength.${
-              failed ? "failed" : (line.strength ?? "unknown")
+              failed
+                ? "failed"
+                : unsure
+                  ? "unsure"
+                  : (line.strength ?? "unknown")
             }`,
           ),
         ];
@@ -310,7 +315,7 @@ export const lineSentences = (
   }
   if (line.throughHub) {
     facts.push(
-      isWeak(line.strength) && !failed
+      isWeak(line.strength) && !failed && !unsure
         ? t("xray.connections.line.hub_weak")
         : t("xray.connections.line.hub"),
     );

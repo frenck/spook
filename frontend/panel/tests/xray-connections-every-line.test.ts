@@ -1326,12 +1326,17 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
       expect(facts, key).toMatch(
         new RegExp(`xray\\.connections\\.line\\.${word}[ >]`, "u"),
       );
-      // A bridge's word is no strength. A try, or a folded line of tries,
-      // did not get there: no weak signal to speak of.
+      // A bridge's word is no strength. A try did not get there: no weak
+      // signal to speak of. A folded line cannot say whose: a try, or a
+      // reading at the floor beside a bridge's word, so it claims neither.
       if (word === "unreachable") {
         expect(facts, key).not.toMatch(/line\.strength\.(none|failed)[ >]/u);
       } else {
-        expect(facts, key).toMatch(/line\.strength\.failed[ >]/u);
+        expect(facts, key).toMatch(
+          word === "tried"
+            ? /line\.strength\.failed[ >]/u
+            : /line\.strength\.unsure[ >]/u,
+        );
         expect(facts, key).not.toMatch(/line\.hub_weak[ >]/u);
       }
       await hit.trigger("keydown", { key: "Enter" });
