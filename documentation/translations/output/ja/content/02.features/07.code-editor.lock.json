@@ -98,10 +98,16 @@
     },
     {
       "id": "format-and-problems",
-      "hash": "c4c7a134502de8ab",
-      "source": "c68609fe1addf08d",
+      "hash": "92865af57549f781",
+      "source": "10c437fc88e25622",
       "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "helper": "ヘルパー",
+        "script": "スクリプト",
         "template": "テンプレート",
+        "trigger": "トリガー",
         "list": "リスト"
       },
       "model": "claude-opus-5-5",

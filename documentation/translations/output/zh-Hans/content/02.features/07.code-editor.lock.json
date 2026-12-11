@@ -98,10 +98,16 @@
     },
     {
       "id": "format-and-problems",
-      "hash": "961d3ecad75f8c03",
-      "source": "c68609fe1addf08d",
+      "hash": "dd76667c1d9ba65b",
+      "source": "10c437fc88e25622",
       "glossary": {
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "script": "脚本",
         "template": "模板",
+        "trigger": "触发条件",
         "list": "列表"
       },
       "model": "claude-opus-5-5",

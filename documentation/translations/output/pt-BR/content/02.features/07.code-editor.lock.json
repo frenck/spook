@@ -97,10 +97,16 @@
     },
     {
       "id": "format-and-problems",
-      "hash": "5f86eabaee1f8ac3",
-      "source": "c68609fe1addf08d",
+      "hash": "b7db690ab003549b",
+      "source": "10c437fc88e25622",
       "glossary": {
-        "template": "template"
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-11"

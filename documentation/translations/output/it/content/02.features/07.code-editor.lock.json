@@ -100,10 +100,16 @@
     },
     {
       "id": "format-and-problems",
-      "hash": "d788648fcea5c439",
-      "source": "c68609fe1addf08d",
+      "hash": "e9cb745dc94ece25",
+      "source": "10c437fc88e25622",
       "glossary": {
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "helper": "aiutante",
+        "script": "script",
         "template": "modello",
+        "trigger": "attivazione",
         "list": "lista"
       },
       "model": "claude-opus-5-5",
