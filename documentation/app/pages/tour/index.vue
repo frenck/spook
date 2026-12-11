@@ -18,9 +18,12 @@ const { data: tours } = await useAsyncData(`tours-${language.value}`, () =>
 
 const counts = await useSpookCounts();
 
+// "The tour" names the page in the navigation and the breadcrumbs. Search
+// results do better with what people look for, like the `seo.title` of a
+// documentation page.
 useSeoMeta({
-  title: t("tour.title"),
-  ogTitle: t("tour.title"),
+  title: t("tour.seoTitle"),
+  ogTitle: t("tour.seoTitle"),
   description: t("tour.description"),
   ogDescription: t("tour.description"),
 });

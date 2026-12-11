@@ -415,6 +415,7 @@
   },
   "tour": {
     "title": "La visite",
+    "seoTitle": "Découvrez ce que fait Spook dans Home Assistant, en captures d'écran",
     "description": "Voyez ce que Spook fait dans votre Home Assistant avant de l'installer : les problèmes qu'il trouve, les automatisations qu'il rend possibles, et tout le reste de la boîte à outils.",
     "headline": "La visite 🕯️",
     "titleStart": "Voyez-le avant",

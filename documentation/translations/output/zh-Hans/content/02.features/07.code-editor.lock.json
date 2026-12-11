@@ -5,15 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8fe1ecb717953850",
-      "source": "fbc8b73b7c37c74a",
+      "hash": "940f4cc73181207c",
+      "source": "11f48a5068f26e2c",
       "glossary": {
         "condition": "条件",
         "icon": "图标",
         "template": "模板",
         "trigger": "触发条件"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {

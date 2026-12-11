@@ -415,7 +415,8 @@
   },
   "tour": {
     "title": "De rondleiding",
-    "description": "Zie wat Spook doet in je Home Assistant voordat je hem installeert: de problemen die hij vindt, de automatiseringen die hij mogelijk maakt, en al het andere in de gereedschapskist.",
+    "seoTitle": "Zie wat Spook doet in Home Assistant, in screenshots",
+    "description": "Zie wat Spook doet in je Home Assistant voordat je hem installeert: de problemen die hij vindt, de automatiseringen die hij mogelijk maakt, en de rest van de gereedschapskist.",
     "headline": "De rondleiding 🕯️",
     "titleStart": "Zie het",
     "titleEnd": "voordat je installeert.",

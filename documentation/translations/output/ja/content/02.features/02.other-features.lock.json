@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5b71cc6a524ce83b",
-      "source": "47c261aee7d7af3a",
+      "hash": "fae4b3bb954c44ee",
+      "source": "5335fd62f169e023",
       "glossary": {
         "action": "アクション",
+        "automation": "オートメーション",
         "condition": "条件",
         "integration": "統合",
         "trigger": "トリガー"

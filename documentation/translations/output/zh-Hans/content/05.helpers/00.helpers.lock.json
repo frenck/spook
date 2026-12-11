@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "33272ce7c9112d4a",
-      "source": "9178f55f4d6e8482",
+      "hash": "023aa014c01d5f18",
+      "source": "98e956c8d7ddf051",
       "glossary": {
         "attribute": "属性",
         "entity": "实体",
@@ -14,7 +14,7 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "intro",

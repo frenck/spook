@@ -414,7 +414,8 @@
   },
   "tour": {
     "title": "The tour",
-    "description": "See what Spook does in your Home Assistant before you install it: the problems it finds, the automations it makes possible, and everything else in the toolbox.",
+    "seoTitle": "See what Spook does in Home Assistant, in screenshots",
+    "description": "See what Spook does in your Home Assistant before you install it: the problems it finds, the automations it makes possible, and the rest of the toolbox.",
     "headline": "The tour 🕯️",
     "titleStart": "See it before",
     "titleEnd": "you install it.",

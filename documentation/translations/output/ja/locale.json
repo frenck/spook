@@ -415,7 +415,8 @@
   },
   "tour": {
     "title": "ツアー",
-    "description": "インストールする前に、Spookが自分のHome Assistantで何をするのかを見てください：見つける問題、可能になるオートメーション、そして道具箱のその他すべて。",
+    "seoTitle": "SpookがHome Assistantで何をするか、スクリーンショットで見る",
+    "description": "インストールする前に、Spookが自分のHome Assistantで何をするのかを見てください：見つける問題、可能になるオートメーション、そして道具箱の残り。",
     "headline": "ツアー 🕯️",
     "titleStart": "インストールする前に",
     "titleEnd": "見てみる。",

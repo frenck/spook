@@ -5,10 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1bb5a2c5a8ad310e",
-      "source": "47c261aee7d7af3a",
+      "hash": "a843e0cf594ba0bf",
+      "source": "5335fd62f169e023",
       "glossary": {
         "action": "acción",
+        "automation": "automatización",
         "condition": "condición",
         "integration": "integración",
         "trigger": "disparador"
