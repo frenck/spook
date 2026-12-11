@@ -413,8 +413,10 @@ function valuesOnLine(
   index: number,
   walk?: Walk,
 ): YamlValues | undefined {
+  // A value that goes on on the lines below is more than what this line
+  // shows: `icon: mdi:fan` with `  is the one` under it is one text.
   const line = lines[index];
-  if (!line) {
+  if (!line || line.goesOn) {
     return undefined;
   }
 

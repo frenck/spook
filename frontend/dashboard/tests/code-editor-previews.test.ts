@@ -94,6 +94,35 @@ describe("findPreviews for icons", () => {
   });
 });
 
+describe("findPreviews for a value over several lines", () => {
+  it("previews nothing of a plain value that goes on below", () => {
+    expect(previews("description: mdi:fan\n  is the icon to use")).toEqual([]);
+    expect(previews("icons:\n  - mdi:fan\n    and more")).toEqual([]);
+    expect(previews("color: red\n  and more")).toEqual([]);
+    expect(previews("data:\n  color_name: tomato\n    and more")).toEqual([]);
+  });
+
+  it("previews nothing of a quoted value that goes on below", () => {
+    expect(previews("icon: 'mdi:fan\n  more'")).toEqual([]);
+    expect(previews('color: "#fff\n  "')).toEqual([]);
+  });
+
+  it("previews nothing of a flow list that goes on below", () => {
+    expect(previews("icons: [mdi:fan,\n  mdi:home]")).toEqual([]);
+    expect(previews("rgb_color: [1, 2,\n  3]")).toEqual([]);
+    expect(previews("rgb_color: [1, 2, 3\n  ]")).toEqual([]);
+    // Closed on its line by the look of it, but the `]` is in a string.
+    expect(previews('icons: [mdi:fan, "x]\n  y"]')).toEqual([]);
+  });
+
+  it("previews a value with the next key or a blank line after it", () => {
+    expect(previews("icon: mdi:fan\n\nname: x\n  # a comment")).toEqual([
+      "mdi:fan@6",
+    ]);
+    expect(previews("- icon: mdi:fan\n  name: x")).toEqual(["mdi:fan@8"]);
+  });
+});
+
 describe("findPreviews for colours", () => {
   it("previews a quoted hex colour under a key that takes a colour", () => {
     const text = ["color: '#ff9800'", 'icon_color: "#FFF"', "type: tile"].join(
