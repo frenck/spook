@@ -50,7 +50,6 @@ const groups = [
     icon: "i-mdi-wrench-outline",
     pages: [
       { key: "findings", path: "/repairs/findings" },
-      { key: "things", path: "/repairs/things" },
       { key: "checks", path: "/repairs/checks" },
     ],
   },

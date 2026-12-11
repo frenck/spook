@@ -669,7 +669,7 @@ describe("The search field of X-ray", () => {
 
     expect(wrapper.find("[data-xray-search-field]").exists()).toBe(true);
 
-    await router.push("/things");
+    await router.push("/repairs/findings?view=room");
     await flushPromises();
     expect(wrapper.find("[data-xray-search-field]").exists()).toBe(false);
   });

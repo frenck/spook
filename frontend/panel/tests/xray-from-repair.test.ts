@@ -137,6 +137,9 @@ describe("the view of Findings it came from", () => {
     expect(withFromView("/xray/place/automation.hall?repair=k", "urgent")).toBe(
       "/xray/place/automation.hall?repair=k&repair_view=urgent",
     );
+    expect(withFromView("/xray/place/automation.hall?repair=k", "room")).toBe(
+      "/xray/place/automation.hall?repair=k&repair_view=room",
+    );
     expect(withFromView(undefined, "urgent")).toBeUndefined();
   });
 
@@ -154,6 +157,10 @@ describe("the view of Findings it came from", () => {
   it("leads back to it, and to By thing without anything in the address", () => {
     expect(backQuery("spook.one", { repair_view: "urgent" })).toEqual({
       view: "urgent",
+      repair: "spook.one",
+    });
+    expect(backQuery("spook.one", { repair_view: "room" })).toEqual({
+      view: "room",
       repair: "spook.one",
     });
     expect(backQuery("spook.one", {})).toEqual({ repair: "spook.one" });
