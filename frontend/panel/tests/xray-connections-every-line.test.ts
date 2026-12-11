@@ -1656,6 +1656,59 @@ describe("a line with no signal to speak of", () => {
     expect(unsaid).toContain("xray.connections.line.folded_floor");
   });
 
+  it("never calls a bulb heard one way a weak reading: its bridge only says one way", async () => {
+    // A Hue Bridge says a bulb talks to it one way only, and nothing of how
+    // strong: weak for that, drawn and counted so, never a reading.
+    const heard = answer.devices.filter(
+      (device) =>
+        device.says?.status === "one_way" &&
+        isWeak(device.strength ?? undefined),
+    );
+    expect(heard.length).toBeGreaterThan(0);
+    const lines = answer.lines.filter(
+      (line) =>
+        line.status === "one_way" &&
+        heard.some(
+          (device) => line.from.kind === "device" && line.from.id === device.id,
+        ),
+    );
+    expect(lines.length).toBeGreaterThan(0);
+
+    const wrapper = await open();
+    for (const line of lines) {
+      const facts = await factsOf(wrapper, line.key);
+
+      expect(facts, line.key).toMatch(/line\.one_way[ >]/u);
+      expect(facts, line.key).not.toMatch(/line\.strength\./u);
+      expect(facts, line.key).not.toMatch(/line\.hub_weak/u);
+      // Still weak to the eye.
+      const stroke = strokes(wrapper).find(
+        (each) => each.attributes("data-xray-line") === line.key,
+      )!;
+      expect(strengthOf(stroke)).toBe("weak");
+    }
+  });
+
+  it("keeps a weak reading a reading, whatever its bridge says besides", () => {
+    const echo = (key: string) => key;
+    const measured = lineSentences(
+      {
+        protocol: "zigbee",
+        strength: "weak",
+        probably: false,
+        throughHub: true,
+        status: "reached",
+        unreachableBy: undefined,
+        statusLast: false,
+      },
+      { from: "Shutter", to: "TaHoma" },
+      echo,
+    ).facts;
+
+    expect(measured).toContain("xray.connections.line.strength.weak");
+    expect(measured).toContain("xray.connections.line.hub_weak");
+  });
+
   it("words a weak line to a hub for every network that says it", () => {
     // A box like Overkiz measures its devices' signal: nothing the device
     // reports itself. The sentence holds for either.

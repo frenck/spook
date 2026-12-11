@@ -302,6 +302,10 @@ export const lineSentences = (
   const folded =
     names.folded !== undefined ||
     (line.status === "unreachable" && line.unreachableBy === undefined);
+  // Heard one way only is a bridge's word, a Hue Bridge's, never a reading:
+  // it counts as weak for it, and says nothing of how strong. Its own
+  // sentence says what it is.
+  const weakByWord = line.status === "one_way" && isWeak(line.strength);
 
   // Over what, then how strong, each a sentence of its own: a word like
   // Weak is a label elsewhere, and reads wrong in the middle of one. A
@@ -316,15 +320,19 @@ export const lineSentences = (
             : t("xray.connections.line.over", {
                 network: protocolName(line.protocol, t),
               }),
-          t(
-            `xray.connections.line.strength.${
-              failed
-                ? "failed"
-                : unsure
-                  ? "unsure"
-                  : (line.strength ?? "unknown")
-            }`,
-          ),
+          ...(weakByWord
+            ? []
+            : [
+                t(
+                  `xray.connections.line.strength.${
+                    failed
+                      ? "failed"
+                      : unsure
+                        ? "unsure"
+                        : (line.strength ?? "unknown")
+                  }`,
+                ),
+              ]),
         ];
   if (line.probably) {
     facts.push(t("xray.connections.line.probably"));
@@ -333,7 +341,7 @@ export const lineSentences = (
     // A folded line is as weak as the weakest of its devices: no one
     // device's own link.
     facts.push(
-      isWeak(line.strength) && !failed && !unsure
+      isWeak(line.strength) && !failed && !unsure && !weakByWord
         ? t(
             folded
               ? "xray.connections.line.hub_weak_folded"

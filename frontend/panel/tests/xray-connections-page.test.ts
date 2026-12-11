@@ -2508,3 +2508,35 @@ describe("a line picked among others under the same spot", () => {
     expect(card()).not.toContain("xray.connections.line.here");
   });
 });
+
+describe("a room full of devices on one network", () => {
+  /** A coordinator and twelve sensors that each reach it on their own. */
+  const crowdedKitchen = () => {
+    const fake = kitchen();
+    const sensors = Array.from(
+      { length: 12 },
+      (_, index) => `sensor_${String(index + 1).padStart(2, "0")}`,
+    );
+    fake.state.xray.devices = [
+      device("coordinator", { name: "Coordinator", kind: "hub" }),
+      ...sensors.map((id) => device(id, { name: id })),
+    ];
+    fake.state.xray.areas[0]!.devices = ["coordinator", ...sensors];
+    fake.state.xrayLinks.links = sensors.map((id) =>
+      link(id, "coordinator", { to_home: true }),
+    );
+    return fake;
+  };
+
+  it("draws a line of its own for each of them", async () => {
+    // Laid out at every width, the lines go around the icons in their way:
+    // see `xray-connections-lines.test.ts`, which draws this home too.
+    const { hass } = crowdedKitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(wrapper.findAll("[data-xray-line-hit]")).toHaveLength(12);
+  });
+});
