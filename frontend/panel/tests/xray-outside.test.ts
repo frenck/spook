@@ -535,13 +535,14 @@ describe("what is marked outside, in the house of Rooms", () => {
     }
   });
 
-  it("on a phone, draws what is outside as wide as the rooms of the house", () => {
+  it("on a phone, packs what is outside like the rooms of the house", () => {
     const home = readHome(
       overviewOf(
         ["up", "down"],
         [
           { id: "bedroom", floor: "up" },
           { id: "kitchen", floor: "down" },
+          { id: "store", floor: "down", devices: 0 },
           { id: "shed", floor: "down", outside: "area", devices: 0 },
           { id: "garage", floor: "down", outside: "area" },
         ],
@@ -549,9 +550,14 @@ describe("what is marked outside, in the house of Rooms", () => {
     );
     const layout = look(home, 390);
 
-    const house = tileOf(layout, "kitchen").width;
-    expect(tileOf(layout, "shed").width).toBe(house);
-    expect(tileOf(layout, "garage").width).toBe(house);
+    // Each as wide as its twin in the house: an empty one as narrow.
+    expect(tileOf(layout, "shed").width).toBe(tileOf(layout, "store").width);
+    expect(tileOf(layout, "shed").width).toBeLessThan(
+      tileOf(layout, "kitchen").width,
+    );
+    expect(tileOf(layout, "garage").width).toBe(
+      tileOf(layout, "kitchen").width,
+    );
   });
 
   it("on the page of a tall floor, stands them beside its storey", () => {

@@ -357,14 +357,11 @@ export const layoutLook = (
     ) {
       return undefined;
     }
+    // Packed like the rooms of the house, on a phone too: an area is as
+    // wide outside as it would be inside.
     const outsideRows = beside
       ? []
-      : outsideParts.map((part) =>
-          // On a phone as wide as the house, like its rooms: never ragged.
-          compact
-            ? part.areas.map((area) => [{ area, x: 0, width: houseInner }])
-            : rows(part.areas, houseInner, wantsALook),
-        );
+      : outsideParts.map((part) => rows(part.areas, houseInner, wantsALook));
     const looseRows = rows(loose, houseInner, wantsALook);
 
     // No wider than its widest row: a small home is a small house.
