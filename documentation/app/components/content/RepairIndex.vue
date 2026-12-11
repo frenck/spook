@@ -4,25 +4,46 @@
  *
  * Home Assistant shows a repair by its name, not by the integration it
  * belongs to, so this is where to look one up. The list is read from the
- * integration pages: a repair documented there is in here, and nowhere else
+ * pages themselves: a repair documented there is in here, and nowhere else
  * to keep up to date.
+ *
+ * Most repairs live on an integration page, a few on another page, like the
+ * one about AI agents. Only the heading the integration links a repair to
+ * is listed, the way the home page counts them: a page that explains a
+ * check another page owns, or its own Repairs tab, adds nothing here.
  */
 interface Page {
   path: string;
   title: string;
-  meta?: { repairs?: { id: string; title: string; summary: string }[] };
+  stem: string;
+  meta?: {
+    repairs?: { id: string; title: string; summary: string; check?: boolean }[];
+  };
 }
 
-const { data: pages } = await useAsyncData(
-  "repair-index",
-  () =>
-    queryCollection("docs")
-      .where("stem", "LIKE", "%.enhanced-integrations/%")
-      .where("stem", "NOT LIKE", "%/.navigation")
-      .order("title", "ASC")
-      .select("path", "title", "meta")
-      .all() as Promise<Page[]>,
-);
+const { data: checked } = await useAsyncData("repair-index", async () => {
+  const pages = (await queryCollection("docs")
+    .where("stem", "NOT LIKE", "%/.navigation")
+    .order("title", "ASC")
+    .select("path", "title", "stem", "meta")
+    .all()) as Page[];
+
+  return pages.flatMap(({ path, title, stem, meta }) => {
+    const repairs = (meta?.repairs ?? []).filter((repair) => repair.check);
+    if (!repairs.length) {
+      return [];
+    }
+
+    // Only integrations have a brand image.
+    const icon =
+      stem.includes(".enhanced-integrations/") &&
+      path !== "/enhanced-integrations"
+        ? `https://brands.home-assistant.io/${path.slice(1).replaceAll("-", "_")}/icon.png`
+        : undefined;
+
+    return [{ path, title, icon, repairs }];
+  });
+});
 
 const { t } = useI18n();
 const { localTo } = useSiteLanguage();
@@ -34,11 +55,10 @@ const words = computed(() =>
 );
 
 const groups = computed(() =>
-  (pages.value ?? [])
+  (checked.value ?? [])
     .map((page) => ({
       ...page,
-      icon: `https://brands.home-assistant.io/${page.path.slice(1).replaceAll("-", "_")}/icon.png`,
-      repairs: (page.meta?.repairs ?? []).filter((repair) => {
+      repairs: page.repairs.filter((repair) => {
         const text =
           `${page.title} ${repair.title} ${repair.summary}`.toLowerCase();
         return words.value.every((word) => text.includes(word));
@@ -48,10 +68,7 @@ const groups = computed(() =>
 );
 
 const total = computed(() =>
-  (pages.value ?? []).reduce(
-    (count, page) => count + (page.meta?.repairs?.length ?? 0),
-    0,
-  ),
+  (checked.value ?? []).reduce((count, page) => count + page.repairs.length, 0),
 );
 
 const shown = computed(() =>
@@ -87,7 +104,18 @@ const shown = computed(() =>
 
     <section v-for="group in groups" :key="group.path" class="mt-8">
       <h2 class="mb-3 flex items-center gap-3">
-        <img :src="group.icon" alt="" class="size-7 object-contain" />
+        <img
+          v-if="group.icon"
+          :src="group.icon"
+          alt=""
+          class="size-7 object-contain"
+        />
+        <span
+          v-else
+          class="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20 ring-inset"
+        >
+          <UIcon name="i-mdi-ghost-outline" class="size-4" />
+        </span>
         <ULink
           :to="localTo(group.path)"
           class="font-display text-xl font-bold text-highlighted hover:text-primary"
