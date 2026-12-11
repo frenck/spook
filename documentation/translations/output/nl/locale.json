@@ -433,6 +433,33 @@
       "alt": "De dialoog van de kalibratiehelper, ingevuld om de temperatuur in de woonkamer met -1.5 graad te corrigeren.",
       "all": "Maak kennis met de helpers"
     },
+    "looks": {
+      "headline": "Uiterlijk 🎨",
+      "title": "Mooi helpt.",
+      "description": "Thema's, iconen en kaarten voor je dashboards. Ze komen met mij mee: niets te kopiëren, geen YAML.",
+      "themesTitle": "{count} thema's. Kies er een, klaar.",
+      "themesText": "Licht en donker, hoog contrast, kleurenblind, voor de feestdagen en gewoon voor de lol. Installeer mij, en ze staan in de themakiezer van je profiel.",
+      "themesAlt": "Een dashboard van Home Assistant in het Spook-thema, met tegels voor de lampen in de woonkamer, de keuken en boven.",
+      "themesAll": "Bekijk alle thema's",
+      "iconsTitle": "{count} iconen, gemaakt om naast de iconen te staan die je kent.",
+      "iconsText": "Een warmtepomp die uit staat. Een rolluik dat half dicht is. Een vaatwasser met de deur open. Ze zien eruit als de iconen die je al gebruikt, en ze staan in dezelfde iconenkiezer.",
+      "iconsFind": "Zoek een icoon",
+      "cardsTitle": "Kaarten voor wat je aandacht nodig heeft.",
+      "cardsText": "Welke batterijen bijna leeg zijn, welke apparaten offline zijn, welke integraties niet opstartten, en wat er stuk is. Kaarten en badges voor je eigen dashboard, of een heel dashboard vol, zonder iets in te stellen.",
+      "cardsAlt": "Het Spook-dashboard: een rij badges, de geluk-kaart op 88 procent, reparaties, een integratie die niet opstartte, een onbereikbaar apparaat, drie bijna lege batterijen en een gepauzeerde automatisering.",
+      "cardsAll": "Bekijk de kaarten en badges"
+    },
+    "agents": {
+      "headline": "AI-agents 🤖",
+      "title": "Hé, wat is er mis met mijn huis?",
+      "description": "Gebruik je een AI-agent met Home Assistant? Ik geef hem wat ik weet. Hij kan mij vragen wat er stuk is, waar een lamp gebruikt wordt, en waarom een automatisering niet liep.",
+      "admins": "Alleen voor beheerders, en nooit via een spraakassistent.",
+      "wink": "Eng krachtig. Nog steeds je homie.",
+      "more": "Zo werkt het met AI-agents",
+      "question": "Wat is er mis met mijn huis?",
+      "answer": "Spook 👻 vond twee dingen. De integratie Garden hub startte niet op, en blijft het opnieuw proberen. En drie batterijen zijn bijna leeg: de sensoren van de veranda, de buitentemperatuur en de schuur.",
+      "sketch": "Een schets van een gesprek, geen screenshot."
+    },
     "steps": {
       "headline": "Zo werkt het spoken 🕯️",
       "title": "Drie stappen tot gespookt.",

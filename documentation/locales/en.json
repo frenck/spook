@@ -432,6 +432,33 @@
       "alt": "The calibration helper dialog, filled in to correct the living room temperature by -1.5 degrees.",
       "all": "Meet the helpers"
     },
+    "looks": {
+      "headline": "Looks 🎨",
+      "title": "Pretty helps.",
+      "description": "Themes, icons and cards for your dashboards. They come with me: nothing to copy, no YAML.",
+      "themesTitle": "{count} themes. Pick one, done.",
+      "themesText": "Light and dark, high contrast, colour blind, seasonal and plain fun. Install me, and they are in the theme picker of your profile.",
+      "themesAlt": "A Home Assistant dashboard in the Spook theme, with tiles for the lamps in the living room, the kitchen and upstairs.",
+      "themesAll": "See all themes",
+      "iconsTitle": "{count} icons, made to sit next to the ones you know.",
+      "iconsText": "A heat pump that is off. A shutter halfway down. A dishwasher with its door open. They look like the icons you already use, and they are in the same icon picker.",
+      "iconsFind": "Find an icon",
+      "cardsTitle": "Cards for what needs you.",
+      "cardsText": "Which batteries run low, which devices are offline, which integrations failed, and what broke. Cards and badges for your own dashboard, or a whole dashboard of them, with nothing to set up.",
+      "cardsAlt": "The Spook dashboard: a row of badges, the happiness card at 88 percent, repairs, a failed integration, an unavailable device, three low batteries and a held automation.",
+      "cardsAll": "See the cards and badges"
+    },
+    "agents": {
+      "headline": "AI agents 🤖",
+      "title": "Hey, what's wrong with my home?",
+      "description": "Using an AI agent with Home Assistant? I hand it what I know. It can ask me what is broken, where a light is used, and why an automation did not run.",
+      "admins": "For administrators only, and never through a voice assistant.",
+      "wink": "Scary powerful. Still your homie.",
+      "more": "How it works with AI agents",
+      "question": "What's wrong with my home?",
+      "answer": "Spook 👻 found two things. The Garden hub integration did not set up, and keeps retrying. And three batteries are low: the porch, outside temperature and shed sensors.",
+      "sketch": "A sketch of a conversation, not a screenshot."
+    },
     "steps": {
       "headline": "How the haunting works 🕯️",
       "title": "Three steps to spooked.",

@@ -433,6 +433,33 @@
       "alt": "Der Dialog des Helfers Kalibrierung, ausgefüllt, um die Temperatur im Wohnzimmer um -1.5 Grad zu korrigieren.",
       "all": "Lerne die Helfer kennen"
     },
+    "looks": {
+      "headline": "Aussehen 🎨",
+      "title": "Schön hilft.",
+      "description": "Themes, Symbole und Karten für deine Dashboards. Sie kommen mit mir: nichts zu kopieren, kein YAML.",
+      "themesTitle": "{count} Themes. Eins auswählen, fertig.",
+      "themesText": "Hell und dunkel, hoher Kontrast, für Farbenblinde, für die Feiertage und einfach zum Spaß. Installiere mich, und sie sind in der Theme-Auswahl deines Profils.",
+      "themesAlt": "Ein Dashboard von Home Assistant im Spook-Theme, mit Kacheln für die Lampen im Wohnzimmer, in der Küche und oben.",
+      "themesAll": "Alle Themes ansehen",
+      "iconsTitle": "{count} Symbole, gemacht für einen Platz neben denen, die du kennst.",
+      "iconsText": "Eine Wärmepumpe, die aus ist. Ein Rollladen, halb unten. Ein Geschirrspüler mit offener Tür. Sie sehen aus wie die Symbole, die du schon benutzt, und sind in derselben Symbolauswahl.",
+      "iconsFind": "Symbol finden",
+      "cardsTitle": "Karten für das, was dich braucht.",
+      "cardsText": "Welche Batterien schwach sind, welche Geräte offline sind, welche Integrationen nicht gestartet sind, und was kaputt ist. Karten und Badges für dein eigenes Dashboard, oder ein ganzes Dashboard davon, ohne etwas einzurichten.",
+      "cardsAlt": "Das Spook-Dashboard: eine Reihe Badges, die Zufriedenheitskarte bei 88 Prozent, Reparaturen, eine Integration, die nicht gestartet ist, ein nicht verfügbares Gerät, drei schwache Batterien und eine pausierte Automation.",
+      "cardsAll": "Die Karten und Badges ansehen"
+    },
+    "agents": {
+      "headline": "KI-Agenten 🤖",
+      "title": "Hey, was ist los mit meinem Zuhause?",
+      "description": "Du nutzt einen KI-Agenten mit Home Assistant? Ich gebe ihm, was ich weiß. Er kann mich fragen, was kaputt ist, wo eine Lampe benutzt wird und warum eine Automation nicht gelaufen ist.",
+      "admins": "Nur für Administratoren, und nie über einen Sprachassistenten.",
+      "wink": "Unheimlich mächtig. Immer noch dein Kumpel.",
+      "more": "So funktioniert es mit KI-Agenten",
+      "question": "Was ist los mit meinem Zuhause?",
+      "answer": "Spook 👻 hat zwei Dinge gefunden. Die Integration Garden hub ist nicht gestartet und versucht es immer wieder. Und drei Batterien sind schwach: die Sensoren an der Veranda, für die Außentemperatur und im Schuppen.",
+      "sketch": "Eine Skizze eines Gesprächs, kein Screenshot."
+    },
     "steps": {
       "headline": "So funktioniert der Spuk 🕯️",
       "title": "Drei Schritte zum Spuk.",

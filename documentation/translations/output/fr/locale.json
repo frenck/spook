@@ -433,6 +433,33 @@
       "alt": "La boîte de dialogue de l'entrée Calibration, remplie pour corriger la température du salon de -1.5 degré.",
       "all": "Découvrir les entrées"
     },
+    "looks": {
+      "headline": "Apparence 🎨",
+      "title": "Le beau, ça aide.",
+      "description": "Des thèmes, des icônes et des cartes pour vos tableaux de bord. Ils viennent avec moi : rien à copier, pas de YAML.",
+      "themesTitle": "{count} thèmes. Choisissez-en un, c'est fait.",
+      "themesText": "Clairs et sombres, à contraste élevé, pour daltoniens, de saison et juste pour le plaisir. Installez-moi, et ils sont dans le sélecteur de thème de votre profil.",
+      "themesAlt": "Un tableau de bord de Home Assistant avec le thème Spook, avec des tuiles pour les lampes du salon, de la cuisine et de l'étage.",
+      "themesAll": "Voir tous les thèmes",
+      "iconsTitle": "{count} icônes, faites pour se placer à côté de celles que vous connaissez.",
+      "iconsText": "Une pompe à chaleur éteinte. Un volet à mi-hauteur. Un lave-vaisselle porte ouverte. Elles ressemblent aux icônes que vous utilisez déjà, et elles sont dans le même sélecteur d'icônes.",
+      "iconsFind": "Trouver une icône",
+      "cardsTitle": "Des cartes pour ce qui a besoin de vous.",
+      "cardsText": "Quelles piles faiblissent, quels appareils sont hors ligne, quelles intégrations ont échoué, et ce qui est cassé. Des cartes et des badges pour votre propre tableau de bord, ou un tableau de bord entier, sans rien à configurer.",
+      "cardsAlt": "Le tableau de bord Spook : une rangée de badges, la carte du bonheur à 88 pour cent, des corrections, une intégration en échec, un appareil indisponible, trois piles faibles et une automatisation en pause.",
+      "cardsAll": "Voir les cartes et les badges"
+    },
+    "agents": {
+      "headline": "Agents IA 🤖",
+      "title": "Dites, qu'est-ce qui ne va pas dans ma maison ?",
+      "description": "Vous utilisez un agent IA avec Home Assistant ? Je lui donne ce que je sais. Il peut me demander ce qui est cassé, où une lampe est utilisée, et pourquoi une automatisation ne s'est pas lancée.",
+      "admins": "Pour les administrateurs uniquement, et jamais par un assistant vocal.",
+      "wink": "Terriblement puissant. Toujours votre pote.",
+      "more": "Comment ça marche avec les agents IA",
+      "question": "Qu'est-ce qui ne va pas dans ma maison ?",
+      "answer": "Spook 👻 a trouvé deux choses. L'intégration Garden hub ne s'est pas configurée, et réessaie sans cesse. Et trois piles sont faibles : les capteurs du porche, de la température extérieure et de l'abri de jardin.",
+      "sketch": "Une esquisse de conversation, pas une capture d'écran."
+    },
     "steps": {
       "headline": "Comment la hantise fonctionne 🕯️",
       "title": "Trois étapes pour être hanté.",
