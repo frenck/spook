@@ -94,7 +94,7 @@ const columns = computed<FooterColumn[]>(() =>
     label: t(`footer.columns.${column.key}`),
     children: column.children.map(({ key, label, ...link }) => ({
       ...link,
-      label: key ? t(`footer.columns.${key}`) : label,
+      label: label ?? t(`footer.columns.${key}`),
       to: localTo(link.to),
     })),
   })),
@@ -115,7 +115,7 @@ const columns = computed<FooterColumn[]>(() =>
             root: 'xl:grid-cols-4',
             center:
               'grid grid-flow-row grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5 xl:col-span-3',
-            linkLabel: 'whitespace-normal',
+            linkLabel: 'whitespace-normal wrap-anywhere',
           }"
         >
           <template #left>
