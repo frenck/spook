@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "b0cdaff1efd5021b",
-      "source": "38b66e2d4023d961",
+      "hash": "c62f1ede7645ecf9",
+      "source": "b4e56c414273e836",
       "glossary": {
         "automation": "automazione",
         "dashboard": "plancia",
@@ -22,7 +22,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-11"
     }
   ]
 }
