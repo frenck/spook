@@ -304,6 +304,34 @@ describe("what is marked outside, in the house of Rooms", () => {
     expect(living.y).toBe(kitchen.y);
   });
 
+  it("never squeezes the house to one room wide, long names and all", () => {
+    // Long names make rooms wider than their narrowest: two of them side by
+    // side need more than two rooms at their narrowest.
+    const home = readHome(
+      overviewOf(
+        ["down"],
+        [
+          { id: "the-big-living-room-at-the-front", floor: "down", devices: 1 },
+          {
+            id: "the-kitchen-with-the-long-counter",
+            floor: "down",
+            devices: 1,
+          },
+          { id: "garden", floor: null, outside: "area", devices: 1 },
+        ],
+      ),
+    );
+    const sameRow = (layout: Layout) =>
+      tileOf(layout, "the-big-living-room-at-the-front").y ===
+      tileOf(layout, "the-kitchen-with-the-long-counter").y;
+
+    for (let frame = 700; frame <= 1800; frame += 10) {
+      if (sameRow(look(home, frame, false))) {
+        expect(sameRow(look(home, frame)), `frame ${frame}`).toBe(true);
+      }
+    }
+  });
+
   it("reads down on a phone: the house, Outside, Not on a floor, No room yet", () => {
     const home = readHome(terraceHome());
     const layout = look(home, 390);

@@ -253,14 +253,10 @@ export const layoutLook = (
     FINE_WIDTH,
     ...outsideParts.flatMap((part) => part.areas).map(narrowest),
   );
-  // The house beside it keeps the room of two of its rooms, side by side:
-  // never a tower of one room wide to make the column fit.
-  const twoRooms =
-    2 *
-      (storeyAreas.some((storey) => storey.areas.some(wantsALook))
-        ? LOOK_NARROWEST
-        : FINE_WIDTH) +
-    GAP;
+  // Rooms side by side somewhere in a storey: the house beside the column
+  // keeps that, never a tower of one room wide to make the column fit.
+  const sideBySide = (placed: readonly Placed[][]) =>
+    placed.some((row) => row.length > 1);
 
   /** Rows of rooms from here down. Returns how tall they are. */
   const place = (
@@ -296,21 +292,27 @@ export const layoutLook = (
 
   /**
    * The home with what is outside beside the house, or under it. Beside it
-   * only when the column is no taller than the wall, and the house keeps
-   * the width of two of its rooms: undefined when it does not.
+   * only when the column is no taller than the wall, and every storey that
+   * has rooms side by side keeps them so: undefined when it does not.
    */
   const draw = (beside: boolean): Layout | undefined => {
     const houseInner = beside
       ? mostInner - columnWidth - COLUMN_GAP
       : mostInner;
-    if (beside && houseInner < twoRooms) {
-      return undefined;
-    }
-
     const storeys = storeyAreas.map(({ floor, areas }) => ({
       floor,
       rows: rows(areas, houseInner, wantsALook),
     }));
+    if (
+      beside &&
+      storeyAreas.some(
+        ({ areas }, index) =>
+          sideBySide(rows(areas, mostInner, wantsALook)) &&
+          !sideBySide(storeys[index]!.rows),
+      )
+    ) {
+      return undefined;
+    }
     const outsideRows = beside
       ? []
       : outsideParts.map((part) =>
