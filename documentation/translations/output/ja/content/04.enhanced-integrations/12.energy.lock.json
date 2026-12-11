@@ -21,8 +21,8 @@
     },
     {
       "id": "intro",
-      "hash": "a08c69cdf28d6952",
-      "source": "e2090cac79f73910",
+      "hash": "1e9f220b1c5b4a5b",
+      "source": "4e2b7be9b76951dd",
       "glossary": {
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
@@ -36,11 +36,10 @@
         "entity ID": "エンティティ ID",
         "repair": "修復",
         "script": "スクリプト",
-        "tools": "ツール",
-        "list": "リスト"
+        "tools": "ツール"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",
@@ -160,8 +159,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "51039d8da57c945c",
-      "source": "1a77ae5d9bbb5d53",
+      "hash": "d8463aeb96e6b546",
+      "source": "40a12531207a20a7",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "これらをエネルギー設定から取り除く",
         "Let me do it myself": "自分でやる",
@@ -182,8 +181,8 @@
         "unknown referenced entities": "参照先が不明なエンティティ",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "unknown-solar-forecasts",

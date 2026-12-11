@@ -233,3 +233,45 @@ describe("the count", () => {
     expect(element.hidden).toBe(true);
   });
 });
+
+describe("a badge that lost Spook's word", () => {
+  it("no longer wakes for a battery going silent", async () => {
+    // Like the card: a timer for a moment from before would fire again and
+    // again once that moment passed.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const start = Date.parse("2026-11-29T12:00:00+00:00");
+    vi.useFakeTimers({
+      now: start,
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+    const { hass, answer } = batteriesHass({
+      states: [
+        entity(
+          "sensor.door",
+          "unavailable",
+          { device_class: "battery" },
+          new Date(start - 1000).toISOString(),
+        ),
+      ],
+    });
+    const element = document.createElement(TAG) as BadgeElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(vi.getTimerCount()).toBe(1);
+
+    answer({ fail: { code: "unknown_error", message: "" } });
+    for (const [type, callback] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (type === "ready") {
+        callback();
+      }
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

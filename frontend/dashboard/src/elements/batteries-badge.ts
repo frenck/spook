@@ -23,9 +23,13 @@ import {
   type BatteryRow,
   type HomeBatteries,
 } from "./batteries/batteries";
+import {
+  watchSpookBatteries,
+  type CountedBatteries,
+  type WatchStatus,
+} from "./batteries/counted";
 import { batteryLevel, checkThreshold } from "./batteries/format";
 import { watchSpookLowBatteryLevel } from "./batteries/level";
-import { watchSpookLabel, type LabelStatus } from "./batteries/label";
 import { badgeStyles } from "./common/badge";
 import { fireTapAction, setShown } from "./common/cards";
 import { ListDialog, pressByKey, type ListContent } from "./common/list-dialog";
@@ -57,15 +61,15 @@ class SpookBatteriesBadge extends LitElement {
 
   @state() private _config?: BatteriesBadgeConfig;
 
-  @state() private _labelId: string | null = null;
+  @state() private _counted: CountedBatteries = new Set();
 
-  @state() private _labelStatus: LabelStatus = "waiting";
+  @state() private _countedStatus: WatchStatus = "waiting";
 
   @state() private _lowBatteryLevel = DEFAULT_THRESHOLD;
 
   @state() private _homeBatteries?: HomeBatteries;
 
-  @state() private _levelStatus: LabelStatus = "waiting";
+  @state() private _levelStatus: WatchStatus = "waiting";
 
   @state() private _tick = 0;
 
@@ -268,9 +272,9 @@ class SpookBatteriesBadge extends LitElement {
       return;
     }
 
-    this._stopWatching = watchSpookLabel(this.hass, (labelId, status) => {
-      this._labelId = labelId;
-      this._labelStatus = status;
+    this._stopWatching = watchSpookBatteries(this.hass, (counted, status) => {
+      this._counted = counted;
+      this._countedStatus = status;
     });
     this._stopWatchingLevel = watchSpookLowBatteryLevel(
       this.hass,
@@ -282,12 +286,19 @@ class SpookBatteriesBadge extends LitElement {
     );
   }
 
+  private _known(): boolean {
+    return this._countedStatus === "known" && this._levelStatus === "known";
+  }
+
   /** Wakes itself when the next battery goes silent, like the card. */
   private _scheduleSilence(): void {
     // Read first: with nothing else asking for the rows, like a card that
     // stays anyway, or a preview, the reader would answer from before.
     this._rows();
-    const at = this._reader.nextWake(Date.now());
+
+    // Nothing is read while Spook's word is awaited, so what the reader
+    // says then is from before: a moment that may have passed already.
+    const at = this._known() ? this._reader.nextWake(Date.now()) : undefined;
     if (at === this._silenceAt) {
       return;
     }
@@ -313,18 +324,16 @@ class SpookBatteriesBadge extends LitElement {
   }
 
   /**
-   * None before Spook said which label is its own, and where a battery is
+   * None before Spook said which batteries count, and where a battery is
    * low, like the card.
    */
   private _rows(): BatteryRow[] {
-    const known =
-      this._labelStatus === "known" && this._levelStatus === "known";
-    if (!this.hass || !known) {
+    if (!this.hass || !this._known()) {
       return [];
     }
 
     return this._reader.rows(this.hass, {
-      labelId: this._labelId,
+      counted: this._counted,
       threshold: this._config?.threshold ?? this._lowBatteryLevel,
       homeBatteries: this._homeBatteries,
       now: Date.now(),

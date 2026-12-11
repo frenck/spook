@@ -98,6 +98,12 @@ REPAIRS_PAGE: Final = "/config/repairs"
 #: Where the level a battery is low at comes from: Spook's setting.
 LOW_AT_FROM: Final = "spook_settings"
 
+#: Spook speaking about Spook, never about the home: its welcome, and the
+#: restart it asks for to finish setting up. By translation key, Spook's own
+#: only. Not in here: a person's own repair from `repairs.create`, which can
+#: be about anything in the home, and every finding.
+NOTES_ABOUT_SPOOK: Final = frozenset({"welcome", "restart_required"})
+
 # An entity ID or a device ID, as a whole word. Only one the registries
 # know places anything: `_found_ids` checks every one. A full stop after it
 # ends a sentence; one with more after it makes a longer ID.
@@ -472,7 +478,10 @@ async def _async_place(
 
 
 def _open_repairs(hass: HomeAssistant) -> list[ir.IssueEntry]:
-    """Return the repairs the dashboard shows, ignored ones skipped."""
+    """Return the repairs the dashboard shows, ignored ones skipped.
+
+    Spook's notes about itself are skipped too: they want no look in the home.
+    """
     issue_registry = ir.async_get(hass)
     return sorted(
         (
@@ -481,6 +490,9 @@ def _open_repairs(hass: HomeAssistant) -> list[ir.IssueEntry]:
             if issue.active
             and issue.dismissed_version is None
             and not async_is_issue_hidden(issue_registry, issue)
+            and not (
+                issue.domain == DOMAIN and issue.translation_key in NOTES_ABOUT_SPOOK
+            )
         ),
         key=lambda issue: (issue.domain, issue.issue_id),
     )

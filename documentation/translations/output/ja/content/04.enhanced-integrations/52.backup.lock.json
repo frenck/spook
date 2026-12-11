@@ -17,8 +17,8 @@
     },
     {
       "id": "intro",
-      "hash": "beb0078d3e983603",
-      "source": "7a7d9629645c8869",
+      "hash": "729af383bcb2bb16",
+      "source": "d1c2b6963176088e",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
@@ -27,8 +27,8 @@
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

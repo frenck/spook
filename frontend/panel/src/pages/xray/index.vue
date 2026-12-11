@@ -14,8 +14,8 @@
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
-import { computed, useTemplateRef, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, useTemplateRef } from "vue";
+import { useRoute } from "vue-router";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
 import XrayEnergy from "../../components/xray/XrayEnergy.vue";
 import XrayProblems from "../../components/xray/XrayProblems.vue";
@@ -27,14 +27,13 @@ import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery, useXrayLens } from "../../composables/xray-lens";
+import { useListMark } from "../../composables/xray-list-mark";
 import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { readHome } from "../../xray";
-import { isListMark } from "../../xray-list";
 
 const t = useStrings();
 const route = useRoute();
-const router = useRouter();
 const hass = useHass();
 const { overview, problem, retrying, retry } = useXrayOverview();
 const { view, remember } = useXrayView();
@@ -47,27 +46,7 @@ const home = computed(() =>
   overview.value ? readHome(overview.value) : undefined,
 );
 
-// The list shows only what a count of the side led to, by `mark` in the
-// address: for this visit, never as the remembered view. A mark the list
-// does not know, or one nothing has any more, reads as none and leaves the
-// address, so a reload or a shared link does not carry it along.
-const mark = computed(() => {
-  const asked = route.query.mark;
-  return isListMark(asked) && (home.value?.off ?? 0) > 0 ? asked : undefined;
-});
-watch(
-  [() => route.query.mark, home],
-  () => {
-    if (route.query.mark === undefined || !home.value || mark.value) {
-      return;
-    }
-    const query = Object.fromEntries(
-      Object.entries(route.query).filter(([key]) => key !== "mark"),
-    );
-    void router.replace({ query });
-  },
-  { immediate: true },
-);
+const mark = useListMark(home);
 
 // Without a single area, there is no picture to draw yet. The Energy, Who
 // uses it and Problems lenses still have something to say about the whole

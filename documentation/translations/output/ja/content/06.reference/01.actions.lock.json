@@ -102,15 +102,15 @@
     },
     {
       "id": "areas-set-aliases-for-an-area",
-      "hash": "3224ccdd8731b98b",
-      "source": "7e9d888288400c68",
+      "hash": "0086ed1fca9d8c77",
+      "source": "e337300689fe1ab6",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "areas-add-a-device-to-an-area",
@@ -279,28 +279,29 @@
     },
     {
       "id": "blueprint-import-blueprint",
-      "hash": "9c1bed4c65e00f34",
-      "source": "10965e29fe0627be",
+      "hash": "5c8fee73f0d697b0",
+      "source": "5aaf31385221b456",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "script": "スクリプト",
+        "template": "テンプレート",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "calendar-find-events",
-      "hash": "2e1cc7e6ffad4d04",
-      "source": "3c51f7f9ea9e8da7",
+      "hash": "50b11d193dd8cc89",
+      "source": "2b79e620ff84655b",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "calendar-delete-event",
@@ -396,25 +397,25 @@
     },
     {
       "id": "climate-increase-temperature",
-      "hash": "cfa97b85b3b2160b",
-      "source": "3f2c0f5b770cc4f7",
+      "hash": "69451e581baa854d",
+      "source": "f34f3038961c2df4",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-decrease-temperature",
-      "hash": "b8bc6e2b7f8c987d",
-      "source": "206847c25376a58a",
+      "hash": "fd80e15db912b65f",
+      "source": "2138a785090d9847",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-increase-humidity",
@@ -462,25 +463,25 @@
     },
     {
       "id": "climate-next-hvac-mode",
-      "hash": "1d7caf5a43dd540e",
-      "source": "356a7895525c2e18",
+      "hash": "6bbae2145ad2789b",
+      "source": "07eb2a94b46b12fc",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-previous-hvac-mode",
-      "hash": "1616d7c81e3b2b35",
-      "source": "b3d9477ce6a40d12",
+      "hash": "bb1e2468f174780e",
+      "source": "d46dd6611f5ab13d",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-next-fan-mode",
@@ -562,27 +563,27 @@
     },
     {
       "id": "climate-turn-on-for",
-      "hash": "2c21c6d4e444d2f7",
-      "source": "394bd9d86e61c84a",
+      "hash": "2214ab90d1ec2976",
+      "source": "01cb405109a6b918",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "climate-turn-off-for",
-      "hash": "58c503a7b86fb042",
-      "source": "a7e47cc85b9847dc",
+      "hash": "8eb0cb4a32026a62",
+      "source": "c46e066bbdeecf40",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "counter-create",
@@ -765,39 +766,38 @@
     },
     {
       "id": "derivative-set-time-window",
-      "hash": "a13af5faae546af5",
-      "source": "dc9043ce7d261c30",
+      "hash": "8e4a07b5ec30195d",
+      "source": "3388d2629a9fe864",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "device-disable",
-      "hash": "110ddee0db7c4dda",
-      "source": "2d65b54df3adf0cc",
+      "hash": "3df74a2b350141dc",
+      "source": "56c04b39226a5fc6",
       "glossary": {
         "action": "アクション",
         "device": "デバイス",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "device-enable",
-      "hash": "d494cccc4562198c",
-      "source": "08a9a3c6d00c5e94",
+      "hash": "cd69c4d3ac66868a",
+      "source": "badd38fcf80e88aa",
       "glossary": {
         "action": "アクション",
         "device": "デバイス",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "device-update",
@@ -855,63 +855,66 @@
     },
     {
       "id": "entity-disable",
-      "hash": "6b1cbdbfa6256500",
-      "source": "7bf83fbd3c54489f",
+      "hash": "5bd4ab051e13e4ef",
+      "source": "9bb96cba78bc28d6",
       "glossary": {
         "action": "アクション",
         "entity": "エンティティ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-enable",
-      "hash": "7a2c14a14af74067",
-      "source": "e1587c9cf927d93f",
+      "hash": "3383be7528db7e6e",
+      "source": "0150751dd2826152",
       "glossary": {
         "action": "アクション",
         "entity": "エンティティ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-hide",
-      "hash": "01c30b55b20a5852",
-      "source": "2515fc8b87300941",
+      "hash": "aeb5c8bcbd571bc2",
+      "source": "87609df74b0a60a1",
       "glossary": {
         "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
         "entity": "エンティティ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-unhide",
-      "hash": "021bbab3f716835d",
-      "source": "1ba4109a1161e3b0",
+      "hash": "79722b92238f3502",
+      "source": "98255324d69283b1",
       "glossary": {
         "action": "アクション",
+        "dashboard": "ダッシュボード",
         "entity": "エンティティ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-rename",
-      "hash": "a44da16d5236882d",
-      "source": "eb36dfbc05e48074",
+      "hash": "a3124fac4b2c80a0",
+      "source": "e810175eb2dd8886",
       "glossary": {
         "action": "アクション",
         "entity": "エンティティ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "entity-set-icon",
@@ -1002,15 +1005,17 @@
     },
     {
       "id": "entity-update-id",
-      "hash": "ac51d9b9c3a4f204",
-      "source": "87b75dd839af5a4f",
+      "hash": "94c457a7c029fa31",
+      "source": "dd3bb40e0445a456",
       "glossary": {
         "action": "アクション",
+        "automation": "オートメーション",
         "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "list-all-orphaned-database-entities",
@@ -1081,27 +1086,27 @@
     },
     {
       "id": "fan-turn-on-for",
-      "hash": "b6af4c271b93cd73",
-      "source": "0e764423d96cd0c0",
+      "hash": "5c74c135c31cf8e5",
+      "source": "c2f331e0ee16af3e",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "fan-turn-off-for",
-      "hash": "a9e8678f2fc3a7bf",
-      "source": "645ccad4302f2acc",
+      "hash": "c68618308d305f67",
+      "source": "88d570df790906c5",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "file-list-files",
@@ -1128,15 +1133,14 @@
     },
     {
       "id": "filter-set-options",
-      "hash": "84189cda4be8c33a",
-      "source": "7b26006fb9ad7e1c",
+      "hash": "977e3a9da02ffbdb",
+      "source": "9b4cd3c0659f366c",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "frontend-update-panel",
@@ -1215,15 +1219,15 @@
     },
     {
       "id": "floors-set-aliases-for-a-floor",
-      "hash": "11646e1a62e0a4d3",
-      "source": "a817438fb5d18a0c",
+      "hash": "97666c4477306307",
+      "source": "4e0cd272e7a3917b",
       "glossary": {
         "action": "アクション",
         "floor": "フロア",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "floors-add-an-area-to-a-floor",
@@ -1253,84 +1257,84 @@
     },
     {
       "id": "generic-hygrostat-set-tolerances",
-      "hash": "60ae428385e1a5e8",
-      "source": "98de5b03d908d285",
+      "hash": "5290a2b77fb688a6",
+      "source": "0543e10fbb90cd09",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "generic-thermostat-set-preset-temperature",
-      "hash": "d8b6397ecc8e7ed0",
-      "source": "1770a881fb08799f",
+      "hash": "6287684e2444ad66",
+      "source": "e2b9bc13f6a5af06",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "group-add-members",
-      "hash": "467780d0d55af113",
-      "source": "f71df2953fa7d168",
+      "hash": "716f4ab3c0311ebe",
+      "source": "f0824ee81e467c37",
       "glossary": {
         "action": "アクション",
+        "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "group-remove-members",
-      "hash": "f5fb10befca23f1a",
-      "source": "4575af4189040dad",
+      "hash": "c83737a38fa14205",
+      "source": "3538cf936edb23b5",
       "glossary": {
         "action": "アクション",
+        "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "group-set-members",
-      "hash": "9634c9114d3a5cb6",
-      "source": "03023f3aab11b3d6",
+      "hash": "76191133128dda44",
+      "source": "c51bdac59389f959",
       "glossary": {
         "action": "アクション",
+        "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "history-stats-set-period",
-      "hash": "1d8978115c8c694b",
-      "source": "993c2929d4f474a5",
+      "hash": "720ce8dd511bece2",
+      "source": "dc1a090d05db95ef",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "restart",
-      "hash": "6b3d4e8fe4f8faf6",
-      "source": "d3d56d244deb0ce0",
+      "hash": "b3a310f60324af3b",
+      "source": "56902000faf43577",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "home-assistant-turn-on-for",
@@ -1458,27 +1462,27 @@
     },
     {
       "id": "humidifier-turn-on-for",
-      "hash": "2904785a38c86130",
-      "source": "3c3c851cc1115566",
+      "hash": "06525ea4f7eef9ac",
+      "source": "8db5586fca961993",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "humidifier-turn-off-for",
-      "hash": "9e2e89d3c0945ed6",
-      "source": "92f1b86992136b27",
+      "hash": "9a82967ea6a99fc9",
+      "source": "e27ec42381463bad",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "input-boolean-create",
@@ -1521,8 +1525,8 @@
     },
     {
       "id": "input-boolean-turn-on-for",
-      "hash": "de36d9a9e7511485",
-      "source": "558fb6489cf60f16",
+      "hash": "42bc500af3a96189",
+      "source": "8005b7205821e218",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
@@ -1530,12 +1534,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "input-boolean-turn-off-for",
-      "hash": "e208ae5dbd9860b3",
-      "source": "09f3042314858170",
+      "hash": "85dcb40da007f959",
+      "source": "b4fb8e1764fefa4a",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
@@ -1543,7 +1547,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "input-button-create",
@@ -1630,15 +1634,15 @@
     },
     {
       "id": "input-number-delete",
-      "hash": "9d9ee38a41a8bc92",
-      "source": "566263b8c8a90a6e",
+      "hash": "9a09e74f1ceaf2af",
+      "source": "0ee055a2753f6f82",
       "glossary": {
         "action": "アクション",
         "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-number-update",
@@ -1653,25 +1657,25 @@
     },
     {
       "id": "input-number-decrease-value",
-      "hash": "de748dc08fffc74f",
-      "source": "134e7331ee4c4454",
+      "hash": "f81b5eb7c3c6e7d8",
+      "source": "49c3da7c30c7174c",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-number-increase-value",
-      "hash": "efdb29a8a0228bb1",
-      "source": "cdc3bef29610730e",
+      "hash": "1cbbe3fdfaf52066",
+      "source": "c0344daa53ac009d",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-number-set-maximum-value",
@@ -1782,42 +1786,45 @@
     },
     {
       "id": "input-select-reverse-options",
-      "hash": "19746a43b2424f15",
-      "source": "9b946636eb745c08",
+      "hash": "54200bb9445bf8fe",
+      "source": "d0c565812e02a769",
       "glossary": {
         "action": "アクション",
         "entity": "エンティティ",
+        "restart": "再起動",
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-select-shuffle-options",
-      "hash": "5bb739f3c2c7999c",
-      "source": "eb9c7dcdee515ca6",
+      "hash": "7b9d912fdf42347a",
+      "source": "8a8f9c44ee464f9c",
       "glossary": {
         "action": "アクション",
         "entity": "エンティティ",
+        "restart": "再起動",
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-select-sort-options",
-      "hash": "a52efa403c52abab",
-      "source": "e3d8bbe3f7fd690b",
+      "hash": "62bde24a92dd996a",
+      "source": "1c296827b78217bd",
       "glossary": {
         "action": "アクション",
         "entity": "エンティティ",
+        "restart": "再起動",
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "input-text-create",
@@ -1870,57 +1877,53 @@
     },
     {
       "id": "integration-disable",
-      "hash": "73e2e70eb8e23006",
-      "source": "8c477108ebd6470a",
+      "hash": "7360795ff56726fc",
+      "source": "8859f07da208ae2a",
       "glossary": {
         "action": "アクション",
-        "dashboard": "ダッシュボード",
         "integration": "統合",
-        "integration entry": "統合エントリ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-enable",
-      "hash": "586bfc22f75b9631",
-      "source": "00df5770bca6d9a9",
+      "hash": "2774e582f4240433",
+      "source": "100dafae9be1ce67",
       "glossary": {
         "action": "アクション",
         "integration": "統合",
+        "integration entry": "統合エントリ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-disable-polling-for-updates",
-      "hash": "2d14c957369fa5cc",
-      "source": "8fe544cee98d435e",
+      "hash": "f6bc158cd1890f98",
+      "source": "773f65ebc267a698",
       "glossary": {
         "action": "アクション",
-        "dashboard": "ダッシュボード",
         "integration": "統合",
         "integration entry": "統合エントリ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-enable-polling-for-updates",
-      "hash": "a42991a69087f3b7",
-      "source": "89af14a7d955067a",
+      "hash": "f09ddb7ff60c3575",
+      "source": "d52f6741f107da2c",
       "glossary": {
         "action": "アクション",
-        "dashboard": "ダッシュボード",
         "integration": "統合",
-        "integration entry": "統合エントリ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "integration-list",
@@ -1939,8 +1942,8 @@
     },
     {
       "id": "integration-update",
-      "hash": "8352de842989a355",
-      "source": "91b17d27e095fbe3",
+      "hash": "f62fcf094cb54199",
+      "source": "5326bcf6996fbba7",
       "glossary": {
         "action": "アクション",
         "integration": "統合",
@@ -1948,7 +1951,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "labels-create-a-label",
@@ -2199,27 +2202,27 @@
     },
     {
       "id": "light-turn-on-for",
-      "hash": "9b2dba8329e08347",
-      "source": "77bb11112efa52fb",
+      "hash": "b55e5f0c1b151bcd",
+      "source": "a51e8257da806098",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "light-turn-off-for",
-      "hash": "50ffe7891b1a2733",
-      "source": "7c502311c84173ca",
+      "hash": "b09284233199f63f",
+      "source": "fff4beab3f9760a0",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "light-fade",
@@ -2404,27 +2407,27 @@
     },
     {
       "id": "media-player-turn-on-for",
-      "hash": "a27f43146873c232",
-      "source": "9d6830987f3ad331",
+      "hash": "b5ed4982c080ad2e",
+      "source": "0e20e20e04c20ee3",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "media-player-turn-off-for",
-      "hash": "0c28fe1f5a76aa0d",
-      "source": "8c19ab1e55c88de1",
+      "hash": "1955624b3222eea0",
+      "source": "12c60dc72baa808f",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "media-source-list-media",
@@ -2646,53 +2649,56 @@
     },
     {
       "id": "remote-turn-on-for",
-      "hash": "457a6fd8af801264",
-      "source": "e45d2804c246c42a",
+      "hash": "d7da383d4844b659",
+      "source": "95be78f905c4900f",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "remote-turn-off-for",
-      "hash": "40ff31b37aa8893e",
-      "source": "13e149c7129e3f79",
+      "hash": "d2f3f14bd87d4c32",
+      "source": "b590250015bfcfdb",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "repairs-create-issue",
-      "hash": "0c439fd42d69abd4",
-      "source": "744c786a00750dc1",
+      "hash": "d04ce704207b418f",
+      "source": "7d7749fd65a1d555",
       "glossary": {
         "action": "アクション",
+        "dashboard": "ダッシュボード",
         "issue": "問題",
         "repair": "修復",
+        "repairs dashboard": "修復ページ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "repairs-ignore-all-issues",
-      "hash": "e6a07a4ccd75904e",
-      "source": "c5e262e8084c1510",
+      "hash": "fbecd82dcb070de1",
+      "source": "4c7d25623c929def",
       "glossary": {
         "action": "アクション",
+        "integration": "統合",
         "issue": "問題",
         "repair": "修復",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "repairs-list-issues",
@@ -2740,16 +2746,17 @@
     },
     {
       "id": "repairs-unignore-all-issues",
-      "hash": "0621b091269a36b8",
-      "source": "4afe7012cfcdf14e",
+      "hash": "32815c0a1ee6adc2",
+      "source": "c3abeca3a02e8c62",
       "glossary": {
         "action": "アクション",
+        "integration": "統合",
         "issue": "問題",
         "repair": "修復",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "scene-snapshot",
@@ -2826,8 +2833,8 @@
     },
     {
       "id": "script-run-in",
-      "hash": "5cb6516fb35d849f",
-      "source": "db34f6c0ea315560",
+      "hash": "0e68990bb1cb2ba0",
+      "source": "1279e3c8bd1fadac",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
@@ -2835,12 +2842,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "script-run-at",
-      "hash": "138505b9b28ca4f5",
-      "source": "c876913a0b5a823c",
+      "hash": "0cbed4375682f016",
+      "source": "4d1ecc4460c1e188",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
@@ -2848,7 +2855,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "script-cancel-scheduled-run",
@@ -2926,27 +2933,27 @@
     },
     {
       "id": "siren-turn-on-for",
-      "hash": "1debbb16bc4684ff",
-      "source": "48dded5486870640",
+      "hash": "6ea56e2af0cb3fd3",
+      "source": "c6b5b5f2a1752ff0",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "siren-turn-off-for",
-      "hash": "98e3eb8730eafe29",
-      "source": "ecc9c4d51d34a7cb",
+      "hash": "d11625e8cf802c9a",
+      "source": "cbdfaae47f9ae070",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "wait-for-a-condition",
@@ -2963,8 +2970,8 @@
     },
     {
       "id": "boo",
-      "hash": "0d826cded6867911",
-      "source": "f92ff152411b1478",
+      "hash": "e4390a457f315929",
+      "source": "2c16230c8cc44b70",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -2972,57 +2979,54 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "random-fail",
-      "hash": "c035e180610521ac",
-      "source": "14fbea313c1bb34a",
+      "hash": "49172a67fa2a0bc0",
+      "source": "44ba1adb6a3b91c4",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
-        "script": "スクリプト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "statistics-set-sampling",
-      "hash": "51a5016e1b03c51d",
-      "source": "6d027a539e029f38",
+      "hash": "842176e82d456a6b",
+      "source": "5301d184281e0004",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "switch-turn-on-for",
-      "hash": "61095119d6db33b4",
-      "source": "1e085159091cc5aa",
+      "hash": "0630039b3b0d67de",
+      "source": "4f5b142201a2f60a",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "switch-turn-off-for",
-      "hash": "5f4479b2e1bbe2bc",
-      "source": "51a5b2b5769de353",
+      "hash": "20ce810954736268",
+      "source": "7ac1eb141a854ffc",
       "glossary": {
         "action": "アクション",
         "restart": "再起動",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-11"
     },
     {
       "id": "system-log-list-errors-and-warnings",
@@ -3074,16 +3078,15 @@
     },
     {
       "id": "threshold-set-limits",
-      "hash": "63496b2efaa998c0",
-      "source": "3e33986b63093327",
+      "hash": "cdc81fbf671896aa",
+      "source": "26ce4c8935d49046",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "timer-create",
@@ -3124,15 +3127,14 @@
     },
     {
       "id": "timer-set-duration",
-      "hash": "bfb22b20335d2f0f",
-      "source": "955c1da4b85959ff",
+      "hash": "c08a66104a55816a",
+      "source": "1c8e1521a93e606d",
       "glossary": {
         "action": "アクション",
-        "entity": "エンティティ",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "timer-set-remaining-time",
@@ -3147,16 +3149,15 @@
     },
     {
       "id": "times-of-the-day-set-times",
-      "hash": "5c73489aac9c270d",
-      "source": "cb687cd624cb35d4",
+      "hash": "e011f9414921a850",
+      "source": "e9213dbebd66af57",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "to-do-list-add-items",
@@ -3234,16 +3235,15 @@
     },
     {
       "id": "trend-set-sampling",
-      "hash": "983a9923a29ab1ab",
-      "source": "0453edf64fb3eff0",
+      "hash": "571a4a79e361def6",
+      "source": "31441155ce133ab8",
       "glossary": {
         "action": "アクション",
-        "automation": "オートメーション",
         "helper": "ヘルパー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "update-install-all-updates",
@@ -3272,27 +3272,27 @@
     },
     {
       "id": "user-disable",
-      "hash": "0f333de52809f5ed",
-      "source": "314b1eedb14f3eea",
+      "hash": "20d767607a05db56",
+      "source": "7f2c5a15c7a545ac",
       "glossary": {
         "action": "アクション",
         "user": "ユーザー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "user-enable",
-      "hash": "f9614ac6385cdd41",
-      "source": "2fb8ac151a26c5f9",
+      "hash": "78eb3854bdec0c89",
+      "source": "ec64813cf20df0b2",
       "glossary": {
         "action": "アクション",
         "user": "ユーザー",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "user-list",
@@ -3309,16 +3309,17 @@
     },
     {
       "id": "user-list-sessions",
-      "hash": "9bb2e11cee0447ad",
-      "source": "c88b6a261c5e2813",
+      "hash": "7d554e3fe1eca1f4",
+      "source": "ca7207b8c026e756",
       "glossary": {
         "action": "アクション",
+        "script": "スクリプト",
         "user": "ユーザー",
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-11"
     },
     {
       "id": "user-sign-out-a-session",
@@ -3507,15 +3508,15 @@
     },
     {
       "id": "zone-delete",
-      "hash": "79b50a548f668875",
-      "source": "fee36a14c667a010",
+      "hash": "20b0de1582513998",
+      "source": "4d05f7ecee24e40c",
       "glossary": {
         "action": "アクション",
         "zone": "ゾーン",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-11"
     },
     {
       "id": "z-wave-rebuild-device-routes",

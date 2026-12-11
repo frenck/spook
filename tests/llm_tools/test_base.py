@@ -985,7 +985,7 @@ async def test_explain_ghost_says_why_a_fix_has_nothing_to_offer(
 
     assert result.data["fix_options"] == []
     assert result.data["fix_unavailable"].startswith(
-        "These resources are listed in your YAML configuration"
+        "These resources live in your YAML configuration"
     )
     assert "`/local/card.js`" in result.data["fix_unavailable"]
 

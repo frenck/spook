@@ -1,15 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { HomeAssistant } from "@spook/shared/hass";
 import definition from "../src/elements/batteries-card";
-import { RETRY_AFTER } from "../src/elements/batteries/label";
+import { RETRY_AFTER } from "../src/elements/batteries/counted";
 import { register } from "../src/registration";
-import {
-  LABEL,
-  batteriesHass,
-  entity,
-  level,
-  withStates,
-} from "./batteries-hass";
+import { batteriesHass, entity, level, withStates } from "./batteries-hass";
 import { settle } from "./repairs-hass";
 
 const TAG = "spook-batteries-card";
@@ -229,28 +223,28 @@ describe("with low batteries", () => {
   });
 });
 
-describe("Spook's label", () => {
+describe("the batteries that count", () => {
+  // The shed is skipped in Spook's panel, or carries Spook's label: Spook
+  // leaves it out of what it sends.
   const home = {
     states: [level("sensor.door", "5"), level("sensor.shed", "5")],
-    entities: [
-      { entity_id: "sensor.door" },
-      { entity_id: "sensor.shed", labels: [LABEL] },
-    ],
+    batteries: ["sensor.door"],
   };
 
-  it("asks Spook which label is its own, and leaves out what carries it", async () => {
+  it("asks Spook which batteries count, and shows only those", async () => {
     const { hass } = batteriesHass(home);
     const element = await show(hass);
 
-    expect(hass.callWS).toHaveBeenCalledWith({
-      type: "spook/exclusions/label",
-    });
+    expect(hass.connection.subscribeMessage).toHaveBeenCalledWith(
+      expect.any(Function),
+      { type: "spook/batteries/subscribe" },
+      { resubscribe: false },
+    );
     expect(names(element)).toEqual(["sensor.door"]);
   });
 
   it("shows nothing before Spook answered, so no row flashes up", async () => {
-    const { hass } = batteriesHass(home);
-    hass.callWS = vi.fn(() => new Promise(() => {})) as HomeAssistant["callWS"];
+    const { hass } = batteriesHass({ ...home, batteries: "later" });
     const element = await show(hass);
 
     expect(element.hidden).toBe(true);
@@ -261,7 +255,7 @@ describe("Spook's label", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { hass, answer } = batteriesHass({
       ...home,
-      label: { fail: { code: "not_loaded", message: "" } },
+      batteries: { fail: { code: "not_loaded", message: "" } },
     });
     const element = document.createElement(TAG) as CardElement;
     element.setConfig({ type: `custom:${TAG}` });
@@ -271,36 +265,102 @@ describe("Spook's label", () => {
     await element.updateComplete;
     expect(element.hidden).toBe(true);
 
-    answer(LABEL);
+    answer(["sensor.door"]);
     await vi.advanceTimersByTimeAsync(RETRY_AFTER);
     await element.updateComplete;
 
     expect(names(element)).toEqual(["sensor.door"]);
   });
 
-  it("shows every battery when Spook cannot tell at all", async () => {
-    // A battery too many beats an empty one hidden.
+  it("shows nothing when Spook cannot tell at all", async () => {
+    // Without Spook's word, a battery could be one somebody skipped.
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { hass } = batteriesHass({
       ...home,
-      label: { fail: { code: "unauthorized", message: "" } },
+      batteries: { fail: { code: "unauthorized", message: "" } },
     });
     const element = await show(hass);
 
-    expect(names(element).sort()).toEqual(["sensor.door", "sensor.shed"]);
+    expect(element.hidden).toBe(true);
+    expect(names(element)).toEqual([]);
   });
 
-  it("asks again when a label comes or goes", async () => {
-    const { hass, answer, labelChanged } = batteriesHass(home);
+  it("shows nothing when Spook can no longer tell after a reconnect", async () => {
+    // What Spook told before the connection dropped may be skipped by now.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { hass, answer } = batteriesHass(home);
     const element = await show(hass);
     expect(names(element)).toEqual(["sensor.door"]);
 
-    // Somebody removed Spook's label: nothing is left out any more.
-    answer(null);
-    labelChanged();
+    answer({ fail: { code: "unknown_error", message: "" } });
+    for (const [type, callback] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (type === "ready") {
+        callback();
+      }
+    }
     await settle(element);
 
+    expect(element.hidden).toBe(true);
+    expect(names(element)).toEqual([]);
+  });
+
+  it("follows a battery being skipped, and taken off the list again", async () => {
+    const { hass, setBatteries } = batteriesHass({
+      ...home,
+      batteries: ["sensor.door", "sensor.shed"],
+    });
+    const element = await show(hass);
     expect(names(element).sort()).toEqual(["sensor.door", "sensor.shed"]);
+
+    setBatteries(["sensor.door"]);
+    await settle(element);
+    expect(names(element)).toEqual(["sensor.door"]);
+
+    setBatteries(["sensor.door", "sensor.shed"]);
+    await settle(element);
+    expect(names(element).sort()).toEqual(["sensor.door", "sensor.shed"]);
+  });
+
+  it("shows a battery Spook told of before its state came", async () => {
+    const { hass } = batteriesHass({
+      states: [level("sensor.door", "5")],
+      batteries: ["sensor.door", "sensor.new"],
+    });
+    const element = await show(hass);
+    expect(names(element)).toEqual(["sensor.door"]);
+
+    element.hass = withStates(hass, level("sensor.new", "3"));
+    await settle(element);
+
+    expect(names(element)).toEqual(["sensor.new", "sensor.door"]);
+  });
+
+  it("follows again once Spook is back from a reload, and keeps the rows meanwhile", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { hass, batteriesUnloaded, setBatteries, followsBatteries } =
+      batteriesHass(home);
+    const element = document.createElement(TAG) as CardElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(names(element)).toEqual(["sensor.door"]);
+
+    batteriesUnloaded();
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(followsBatteries()).toBe(false);
+    expect(names(element)).toEqual(["sensor.door"]);
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    expect(followsBatteries()).toBe(true);
+    setBatteries([]);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+
+    expect(names(element)).toEqual([]);
   });
 });
 
@@ -478,14 +538,17 @@ describe("a battery going silent", () => {
   });
 });
 
-describe("a card that stays anyway", () => {
-  it("still wakes when a battery goes silent", async () => {
+describe("a card that lost Spook's word", () => {
+  it("no longer wakes for a battery going silent", async () => {
+    // The moment it waited for is from before, and stays where it is: a
+    // timer for it would fire again and again once it passed.
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const start = Date.parse("2026-11-29T12:00:00+00:00");
     vi.useFakeTimers({
       now: start,
       toFake: ["Date", "setTimeout", "clearTimeout"],
     });
-    const { hass } = batteriesHass({
+    const { hass, answer } = batteriesHass({
       states: [
         entity(
           "sensor.door",
@@ -495,12 +558,48 @@ describe("a card that stays anyway", () => {
         ),
       ],
     });
+    const element = document.createElement(TAG) as CardElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(vi.getTimerCount()).toBe(1);
+
+    answer({ fail: { code: "unknown_error", message: "" } });
+    for (const [type, callback] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (type === "ready") {
+        callback();
+      }
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("a card that stays anyway", () => {
+  it("still wakes when a battery goes silent", async () => {
+    const start = Date.parse("2026-11-29T12:00:00+00:00");
+    vi.useFakeTimers({
+      now: start,
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
     // Spook answers only after the ghost's chunk is in, so the answer is
     // the last update the card gets.
-    let answer: (value: unknown) => void = () => {};
-    hass.callWS = vi.fn(
-      () => new Promise((resolve) => (answer = resolve)),
-    ) as HomeAssistant["callWS"];
+    const { hass, setBatteries } = batteriesHass({
+      states: [
+        entity(
+          "sensor.door",
+          "unavailable",
+          { device_class: "battery" },
+          new Date(start - 1000).toISOString(),
+        ),
+      ],
+      batteries: "later",
+    });
     const element = document.createElement(TAG) as CardElement;
     element.setConfig({ type: `custom:${TAG}`, show_empty: true });
     element.hass = hass;
@@ -510,7 +609,7 @@ describe("a card that stays anyway", () => {
       await element.updateComplete;
     }
 
-    answer({ label_id: null });
+    setBatteries(["sensor.door"]);
     await vi.advanceTimersByTimeAsync(0);
     await element.updateComplete;
     expect(names(element)).toEqual([]);

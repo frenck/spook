@@ -10,7 +10,15 @@ import { useStrings } from "../../composables/strings";
 import type { Home, Noted } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
 
-const props = defineProps<{ home: Home }>();
+const props = defineProps<{
+  home: Home;
+  /**
+   * On a floor's page: the home is only this floor. Its switched off open
+   * in this floor's list. Problems has no page for one floor, so what is
+   * not reachable or low is only said, not a way to the whole home's.
+   */
+  floorId?: string;
+}>();
 const t = useStrings();
 const hass = useHass();
 
@@ -79,10 +87,12 @@ const worthALook = computed((): Row[] => {
       tone: "bad",
       title: t("xray.side.unreachable", { count: home.unreachable.length }),
       text: sentence(home.unreachable.map(where)),
-      to: { path: "/xray", query: { lens: "problems", filter: "unreachable" } },
-      label: t("xray.side.unreachable_link", {
-        count: home.unreachable.length,
-      }),
+      to: props.floorId
+        ? undefined
+        : { path: "/xray", query: { lens: "problems", filter: "unreachable" } },
+      label: props.floorId
+        ? undefined
+        : t("xray.side.unreachable_link", { count: home.unreachable.length }),
     });
   }
   if (home.low.length > 0) {
@@ -92,8 +102,12 @@ const worthALook = computed((): Row[] => {
       tone: "warn",
       title: t("xray.side.low", { count: home.low.length }),
       text: sentence(home.low.map(level)),
-      to: { path: "/xray", query: { lens: "problems", filter: "low" } },
-      label: t("xray.side.low_link", { count: home.low.length }),
+      to: props.floorId
+        ? undefined
+        : { path: "/xray", query: { lens: "problems", filter: "low" } },
+      label: props.floorId
+        ? undefined
+        : t("xray.side.low_link", { count: home.low.length }),
     });
   }
   if (home.noRoom.length > 0) {
@@ -115,7 +129,12 @@ const worthALook = computed((): Row[] => {
       text: t("xray.side.off_text", { count: home.off }),
       // Problems has no switched off: that is no problem. The list shows
       // only them, in their rooms, for this visit.
-      to: { path: "/xray", query: { view: "list", mark: "off" } },
+      to: {
+        path: props.floorId
+          ? `/xray/floor/${encodeURIComponent(props.floorId)}`
+          : "/xray",
+        query: { view: "list", mark: "off" },
+      },
       label: t("xray.side.off_link", { count: home.off }),
     });
   }
@@ -131,7 +150,9 @@ const BUBBLES = {
 
 <template>
   <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-side>
+    <!-- The greeting is the whole home's: a floor's page names its floor. -->
     <div
+      v-if="!floorId"
       class="flex items-center gap-3.5 rounded-xl border border-default bg-muted p-4"
     >
       <SpookGhost :light="!hass.themes.darkMode" mood="waving" :size="58" />

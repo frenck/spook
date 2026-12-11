@@ -1,13 +1,15 @@
 /**
  * The batteries that need attention, for the batteries card and badge.
  *
- * Which entities are a battery, what is low and what charges is decided
- * the way Home Assistant's own Maintenance view decides it (frontend
+ * Which entities are a battery Spook decides, and sends: a `sensor` or a
+ * `binary_sensor` with device class `battery`, not hidden, not of a phone,
+ * and not left out by Spook's list or label. See `counted.ts`.
+ *
+ * What is low and what charges is decided the way Home Assistant's own
+ * Maintenance view decides it (frontend
  * `src/panels/maintenance/strategies/maintenance-view-strategy.ts` and
  * `findBatteryChargingEntity` in `src/data/entity/entity_registry.ts`):
  *
- * - A battery is a `sensor` or a `binary_sensor` with device class
- *   `battery`. A hidden one is not, like in that view.
  * - A sensor is low at or under the threshold. A binary sensor is low when
  *   it is on.
  * - A device that charges right now is left alone: it has an entity with
@@ -17,11 +19,6 @@
  *
  * - The threshold is the user's. 20 percent by default, like that view.
  * - One row per device, however many battery entities it has.
- * - What carries Spook's label is left out: the entity, its device, the
- *   device that device is part of, or its area. The same cascade as
- *   Spook's repairs, see `custom_components/spook/issues/exclusions.py`.
- * - Phones and tablets are left out: the batteries of the companion app,
- *   `mobile_app`. Somebody carries those around and charges them.
  * - Home batteries are never low: the ones of the energy dashboard, which
  *   store solar or grid energy and run down on purpose. Spook says which
  *   those are, see `level.ts`. One that went silent still shows.
@@ -31,6 +28,7 @@
  */
 import type { HassEntity, HomeAssistant } from "@spook/shared/hass";
 import { deviceAreaId, deviceName } from "../common/devices";
+import type { CountedBatteries } from "./counted";
 
 /** Low at or under this percentage, unless the card says otherwise. */
 export const DEFAULT_THRESHOLD = 20;
@@ -44,8 +42,6 @@ export const DEFAULT_THRESHOLD = 20;
  * a Zigbee one in ZHA.
  */
 export const SILENT_AFTER = 24 * 60 * 60 * 1000;
-
-const MOBILE_APP = "mobile_app";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -70,8 +66,8 @@ export interface BatteryRow {
 
 /** What the batteries are read with, next to `hass`. */
 export interface BatteryOptions {
-  /** The ID of Spook's label, or null while there is none. */
-  labelId: string | null;
+  /** The batteries that count, as Spook says. */
+  counted: CountedBatteries;
   /** Low at or under this percentage. */
   threshold: number;
   /** Never low, whatever the threshold. None while Spook did not say. */
@@ -82,11 +78,6 @@ export interface BatteryOptions {
 
 const domainOf = (entityId: string): string =>
   entityId.slice(0, entityId.indexOf("."));
-
-/** Whether it is a battery, the way Home Assistant's Maintenance view says. */
-export const isBattery = (stateObj: HassEntity): boolean =>
-  stateObj.attributes.device_class === "battery" &&
-  ["sensor", "binary_sensor"].includes(domainOf(stateObj.entity_id));
 
 /** Whether it says if a battery charges, like Home Assistant reads it. */
 export const isCharging = (stateObj: HassEntity): boolean =>
@@ -104,44 +95,6 @@ const effectiveArea = (
   const entry = hass.entities[entityId];
   const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
   return entry?.area_id ?? deviceAreaId(hass, device);
-};
-
-/**
- * Whether Spook's label keeps it out: on the entity, its device, the device
- * that one is part of, or its area. One without a registry entry cannot
- * carry a label, so it never is.
- */
-export const isExcluded = (
-  hass: HomeAssistant,
-  entityId: string,
-  labelId: string | null,
-): boolean => {
-  const entry = hass.entities[entityId];
-  if (!labelId || !entry) {
-    return false;
-  }
-
-  const carries = (labels: string[] | undefined) =>
-    labels?.includes(labelId) ?? false;
-
-  if (carries(entry.labels)) {
-    return true;
-  }
-
-  const device = entry.device_id ? hass.devices[entry.device_id] : undefined;
-  if (carries(device?.labels)) {
-    return true;
-  }
-
-  const parent = device?.parent_device_id
-    ? hass.devices[device.parent_device_id]
-    : undefined;
-  if (carries(parent?.labels)) {
-    return true;
-  }
-
-  const areaId = effectiveArea(hass, entityId);
-  return Boolean(areaId && carries(hass.areas[areaId]?.labels));
 };
 
 /**
@@ -186,13 +139,13 @@ const areaOf = (hass: HomeAssistant, entityId: string): string | undefined => {
   return areaId ? hass.areas[areaId]?.name : undefined;
 };
 
-/** The battery entities and the charging ones, by device or by entity. */
-const byDevice = (hass: HomeAssistant) => {
+/** The batteries that count and the charging ones, by device or by entity. */
+const byDevice = (hass: HomeAssistant, counted: CountedBatteries) => {
   const batteries = new Map<string, HassEntity[]>();
   const charging = new Set<string>();
 
   for (const stateObj of Object.values(hass.states)) {
-    const battery = isBattery(stateObj);
+    const battery = counted.has(stateObj.entity_id);
     if (!battery && !isCharging(stateObj)) {
       continue;
     }
@@ -207,10 +160,6 @@ const byDevice = (hass: HomeAssistant) => {
       continue;
     }
 
-    if (entry?.hidden || entry?.platform === MOBILE_APP) {
-      continue;
-    }
-
     batteries.set(key, [...(batteries.get(key) ?? []), stateObj]);
   }
 
@@ -219,8 +168,8 @@ const byDevice = (hass: HomeAssistant) => {
 
 /**
  * The row of one device, from its battery entities, or none when its
- * battery is fine. Every entity that is excluded is left out first. A home
- * battery is never low, so only going silent gives it a row.
+ * battery is fine. A home battery is never low, so only going silent gives
+ * it a row.
  */
 const rowOf = (
   hass: HomeAssistant,
@@ -287,7 +236,7 @@ export const batteryRows = (
   hass: HomeAssistant,
   options: BatteryOptions,
 ): BatteryRow[] => {
-  const { batteries, charging } = byDevice(hass);
+  const { batteries, charging } = byDevice(hass, options.counted);
   const rows: BatteryRow[] = [];
 
   for (const [key, entities] of batteries) {
@@ -295,15 +244,8 @@ export const batteryRows = (
       continue;
     }
 
-    const kept = entities.filter(
-      (stateObj) => !isExcluded(hass, stateObj.entity_id, options.labelId),
-    );
-    if (!kept.length) {
-      continue;
-    }
-
     const homeBattery = Boolean(options.homeBatteries?.has(key));
-    const row = rowOf(hass, key, kept, options, homeBattery);
+    const row = rowOf(hass, key, entities, options, homeBattery);
     if (row) {
       rows.push(row);
     }
@@ -357,11 +299,15 @@ export class BatteryReader {
 
   private _options?: string;
 
+  // A new set when they changed, the same one when not: see `counted.ts`.
+  private _counted?: CountedBatteries;
+
   // A new set when they changed, the same one when not: see `level.ts`.
   private _homeBatteries?: HomeBatteries;
 
-  // The battery and charging entities of the last read. A change to one of
-  // these, or a new one, is what makes the rows change.
+  // The batteries that count and the charging entities of the last read. A
+  // change to one of these, or a new charging one, is what makes the rows
+  // change. A new battery comes with a new set of the ones that count.
   private _watched = new Set<string>();
 
   private _rows: BatteryRow[] = [];
@@ -378,16 +324,17 @@ export class BatteryReader {
 
   /**
    * The rows, worked out again only when a battery, a charging entity, a
-   * registry, the label, the threshold, the home batteries or the time of
-   * silence changed.
+   * registry, the batteries that count, the threshold, the home batteries
+   * or the time of silence changed.
    */
   public rows(hass: HomeAssistant, options: BatteryOptions): BatteryRow[] {
     const registries = [hass.entities, hass.devices, hass.areas];
-    const optionsKey = `${options.labelId}|${options.threshold}|${this._silenceKey(hass, options.now)}`;
+    const optionsKey = `${options.threshold}|${this._silenceKey(hass, options.now)}`;
 
     if (
       this._states !== undefined &&
       optionsKey === this._options &&
+      options.counted === this._counted &&
       options.homeBatteries === this._homeBatteries &&
       registries.every(
         (registry, index) => registry === this._registries![index],
@@ -401,13 +348,17 @@ export class BatteryReader {
     this._states = hass.states;
     this._registries = registries;
     this._options = optionsKey;
+    this._counted = options.counted;
     this._homeBatteries = options.homeBatteries;
     this._rows = batteryRows(hass, options);
-    this._watched = new Set(
-      Object.values(hass.states)
-        .filter((stateObj) => isBattery(stateObj) || isCharging(stateObj))
+    // The ones that count also when their state is not here yet: Spook can
+    // tell of a new battery before the frontend has its state.
+    this._watched = new Set([
+      ...options.counted,
+      ...Object.values(hass.states)
+        .filter(isCharging)
         .map((stateObj) => stateObj.entity_id),
-    );
+    ]);
     this.nextSilence = this._nextSilence(hass, options.now);
     this.reads++;
     return this._rows;
@@ -437,11 +388,7 @@ export class BatteryReader {
       if (!(entityId in before)) {
         arrived = true;
       }
-      if (
-        this._watched.has(entityId) ||
-        isBattery(stateObj) ||
-        isCharging(stateObj)
-      ) {
+      if (this._watched.has(entityId) || isCharging(stateObj)) {
         return true;
       }
     }
@@ -450,7 +397,9 @@ export class BatteryReader {
     // A battery, if one of those is gone.
     return (
       (arrived || count !== Object.keys(before).length) &&
-      [...this._watched].some((entityId) => !(entityId in after))
+      [...this._watched].some(
+        (entityId) => entityId in before && !(entityId in after),
+      )
     );
   }
 
@@ -472,10 +421,10 @@ export class BatteryReader {
   private _nextSilence(hass: HomeAssistant, now: number): number | undefined {
     let next: number | undefined;
 
-    for (const entityId of this._watched) {
+    for (const entityId of this._counted ?? []) {
       const stateObj = hass.states[entityId];
       if (
-        !isBattery(stateObj) ||
+        !stateObj ||
         stateObj.state !== "unavailable" ||
         stateObj.attributes.restored === true
       ) {

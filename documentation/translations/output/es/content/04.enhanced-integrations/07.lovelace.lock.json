@@ -88,8 +88,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "7c4e8a570d0e9be5",
-      "source": "4629937194af975e",
+      "hash": "439a9042c4b79438",
+      "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "Añadir acción",
         "Configuration": "Configuración",
@@ -127,8 +127,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-dashboard",

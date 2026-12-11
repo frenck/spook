@@ -42,16 +42,16 @@ more:
     - title: 设置
       description: 对话代理或 MCP 服务器，一步一步来。
       icon: i-mdi-robot-outline
-      to: /assistants#using-them
+      to: /ai-agents#using-them
     - title: 工具
       description: Spook 交给你的智能体的每个工具，以及它的作用。
       icon: i-mdi-toolbox-outline
-      to: /assistants#the-tools
+      to: /ai-agents#the-tools
     - title: 还有一个代理技能
-      description: Spook 的每个动作、触发条件、条件和修复，供从外部工作的智能体使用。
+      description: Spook 的每个动作、触发条件、条件、辅助元素和修复，供从外部工作的智能体使用。
       icon: i-mdi-school-outline
-      to: /assistants#an-agent-skill-too
+      to: /ai-agents#an-agent-skill-too
     - title: 未选择 Spook 的工具
       description: 这条修复是什么意思，以及怎么解决。
       icon: i-mdi-wrench-outline
-      to: /assistants#spooks-tools-not-selected
+      to: /ai-agents#spooks-tools-not-selected

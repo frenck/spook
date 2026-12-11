@@ -21,8 +21,8 @@
     },
     {
       "id": "intro",
-      "hash": "b93f26d167e0fe19",
-      "source": "e2090cac79f73910",
+      "hash": "681975f1a0d6406b",
+      "source": "4e2b7be9b76951dd",
       "glossary": {
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
@@ -36,12 +36,10 @@
         "entity ID": "ID de entidad",
         "repair": "reparación",
         "script": "script",
-        "tools": "herramientas",
-        "list": "lista",
-        "number": "número"
+        "tools": "herramientas"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",
@@ -160,8 +158,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "a3cd5ccf138bdef1",
-      "source": "1a77ae5d9bbb5d53",
+      "hash": "0e8afac9738feece",
+      "source": "40a12531207a20a7",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Sacarlas de la configuración de energía",
         "Let me do it myself": "Lo hago yo mismo",
@@ -179,11 +177,10 @@
         "state": "estado",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
-        "list": "lista",
-        "recorder": "registrador"
+        "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "unknown-solar-forecasts",

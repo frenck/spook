@@ -89,8 +89,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "36a5c5384f377205",
-      "source": "4629937194af975e",
+      "hash": "1bc5854254573624",
+      "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "添加动作",
         "Configuration": "配置",
@@ -129,8 +129,8 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-dashboard",

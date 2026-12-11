@@ -30,6 +30,24 @@ export function withCanonical(html: string, href: string): string {
   return html.replace("<head>", `<head><link rel="canonical" href="${href}">`);
 }
 
+/**
+ * A redirect page that takes the anchor along. The refresh of a redirect page
+ * drops it, so `/assistants#spooks-tools-not-selected`, the link in a repair,
+ * would land on the top of the page. A script sends the browser on instead,
+ * anchor and all. The refresh is only for a browser without scripts: next to
+ * the script, it races it, and wins often enough to lose the anchor.
+ */
+export function keepingTheAnchor(html: string, to: string): string {
+  if (to.includes("#")) {
+    return html;
+  }
+
+  const script = `<script>location.replace(${JSON.stringify(to)}+location.hash)</script>`;
+  return html
+    .replace(/<meta http-equiv="refresh"[^>]*>/, "<noscript>$&</noscript>")
+    .replace("<head>", `<head>${script}`);
+}
+
 /** Every file below a directory, by its path in it. */
 function filesIn(directory: string): string[] {
   return readdirSync(directory, { recursive: true, withFileTypes: true })
@@ -48,8 +66,8 @@ function filesIn(directory: string): string[] {
  * - No `200.html`. Nuxt writes it as a fallback for hosts that use one;
  *   Pages uses `404.html`. Served as an ordinary page, it would be the app
  *   shell, without a title, at an address nobody links to.
- * - The old addresses (`/features`) are a page that sends you on. Search
- *   engines get a canonical link to where.
+ * - The old addresses (`/features`) are a page that sends you on, with
+ *   the anchor of the link. Search engines get a canonical link to where.
  */
 export default defineNuxtModule({
   meta: { name: "static-site" },
@@ -105,9 +123,10 @@ export default defineNuxtModule({
             continue;
           }
 
+          const html = readFileSync(page, "utf-8");
           writeFileSync(
             page,
-            withCanonical(readFileSync(page, "utf-8"), new URL(to, site).href),
+            withCanonical(keepingTheAnchor(html, to), new URL(to, site).href),
           );
         }
       });

@@ -1812,28 +1812,28 @@
       "description": "{alert} (`{entity_id}`) sends notifications through actions I couldn't find.\n\n{notifiers}\n\nThe alert still fires, but these notifications never arrive.\n\nIn the alert's `notifiers:` list, pick the replacement notification actions or take the old ones out.\n\nSpook 👻 Your homie."
     },
     "automation_limited_template_functions": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that Home Assistant renders in its limited environment, and that use the following, which is not allowed there:\n\n{limited_functions}\n\n\n\nA few templates are rendered when the automation is set up, or when a condition is made, in an environment without anything that looks up your home, like `states`, `is_state` or `now`: the `trigger_variables`, the `event_type`, `event_data` and `context` of an event trigger, the `at` of a time trigger, the `topic` of an MQTT trigger, and a templated `enabled` of a trigger or of a condition that is not a step of its own. Using one of those there fails every time:\n\n- In `trigger_variables`, none of the triggers are set up, so the automation never runs.\n- In a trigger, that trigger is not set up, and never fires.\n- In the `enabled` of a condition in the actions, the step it is in fails every time.\n- In a trigger of a `wait_for_trigger`, that trigger is not set up, and the wait ends right away when none is.\n\nTo fix this, [edit the automation]({edit}). A trigger is set up before anything runs, so for the `trigger_variables` and the triggers themselves, use a fixed value, or trigger on what changes instead. For the `enabled` of a condition, put a template condition next to it instead. For a trigger of a `wait_for_trigger`, work the value out in a `variables` step before it.\n\nSpook 👻 Your homie.",
-      "title": "Functions limited templates cannot use in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses template functions in a place where templates cannot use them.\n\n{limited_functions}\n\nA few templates are worked out where nothing in your home can be looked up: the `trigger_variables`, parts of a trigger like the `at` of a time trigger, a templated `enabled`, and the triggers of a `wait_for_trigger`. There, these fail every time. In `trigger_variables`, the automation never runs. In a trigger, that trigger never fires.\n\n[Edit the automation]({edit}). For the `trigger_variables` and the triggers, use a fixed value, or trigger on what changes instead. For the `enabled` of a condition, put a template condition next to it. For a `wait_for_trigger`, work the value out in a `variables` step before it.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses template functions where they cannot work"
     },
     "automation_never_true_templates": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has the following templates, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n- A template in the `to`, `from`, `not_to` or `not_from` of a state trigger, or the `state` of a state condition. Home Assistant never renders those: it compares the text itself with the state, and no state is ever that text. A templated `to`, `from` or `state` never matches, and a templated `not_to` or `not_from` leaves nothing out. Use a template trigger or condition instead. A state condition also takes the entity ID of an input helper, like `input_select.mode`, and compares with its state.\n\nNothing tells you: the condition never passes, the wait only ends on its timeout, and the trigger never fires, or for a templated `not_to` or `not_from`, fires on every change. To fix this, [edit the automation]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
-      "title": "Templates that can never pass in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) has templates that can never pass, whatever happens in your home.\n\n{templates}\n\nThe way they are written, they never come out as `true`. A condition with one never passes, a trigger never fires, and a wait only ends on its timeout. In a `not_to` or `not_from`, they skip nothing.\n\nUsually it is quotes around the template, missing curly braces, or `on` where a condition needs `true`. Learn more lists every cause.\n\n[Edit the automation]({edit}) and make each template give `true` when it should pass. A state trigger or state condition never renders a template in its `to`, `from`, `not_to`, `not_from` or `state`: use a template trigger or condition there instead.\n\nSpook 👻 Your homie.",
+      "title": "{automation} has templates that can never pass"
     },
     "automation_split_device_event_triggers": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has event triggers that wait for an event from a device Home Assistant split into one device per integration:\n\n{split_device_event_triggers}\n\n\n\nSince Home Assistant 2026.8, a device that belonged to more than one integration is one device per integration, each with an ID of its own. The old ID is no device anymore. Integrations fire their events with the ID of the new device, so these triggers never fire, and nothing tells you. To fix this, [edit the automation]({edit}) and, in the event data of each of these triggers, replace the old `device_id` with the ID of the device that sends the event, listed above. Do the same for any `wait_for_trigger` in the actions.\n\nSpook 👻 Your homie.",
-      "title": "Event triggers on split devices in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) has event triggers that wait for a device Home Assistant split into one device per integration.\n\n{split_device_event_triggers}\n\nSince Home Assistant 2026.8, each part has an ID of its own, and the events come with the new ID. These triggers never fire.\n\n[Edit the automation]({edit}) and, in the event data of each trigger, replace the old `device_id` with the new one listed above. Do the same for any `wait_for_trigger` in the actions.\n\nSpook 👻 Your homie.",
+      "title": "{automation} waits for events from devices that were split"
     },
     "automation_split_device_references": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation uses devices Home Assistant split into one device per integration:\n\n{split_devices}\n\n\n\nSince Home Assistant 2026.8, a device that belonged to more than one integration is one device per integration, each with an ID of its own. The old ID is no device anymore. For now, Home Assistant still passes it on to the devices that replaced it, so this keeps working. That stops in Home Assistant 2027.8, and from then on, what uses these old IDs does nothing. To fix this, [edit the automation]({edit}) and pick the device again: the editor offers the device that replaced the old one.\n\nSpook 👻 Your homie.",
-      "title": "Split devices used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) uses devices Home Assistant split into one device per integration.\n\n{split_devices}\n\nSince Home Assistant 2026.8, a device that belonged to more than one integration is one device per integration, each with an ID of its own. For now the old ID still reaches the new devices, so this keeps working until Home Assistant 2027.8.\n\n[Edit the automation]({edit}) and pick the device again: the editor offers the one that took its place.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses devices that were split"
     },
     "automation_state_compared_with_number": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that compare the state of an entity, as it is, with a number, or with `true` or `false`:\n\n{states_compared}\n\n\n\nA state is always text, even when it looks like a number, so it is never equal to a number, nor to `true` or `false`. The check is always false, or always true with `!=` or `not in`, and nothing tells you. So the trigger, condition or step it is in never does what it reads like. To fix this, [edit the automation]({edit}) and compare with text, like `states('sensor.people_home') == '2'` or `is_state('switch.kitchen', 'on')`, or turn the state into a number first: `states('sensor.people_home') | int(0) == 2`.\n\nSpook 👻 Your homie.",
-      "title": "States compared with numbers in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) has templates that compare a state with a number, or with `true` or `false`.\n\n{states_compared}\n\nA state is always text, even when it looks like a number. So the check always comes out the same, and the trigger, condition or step it is in never does what it reads like.\n\n[Edit the automation]({edit}) and compare with text, like `is_state('switch.kitchen', 'on')`, or turn the state into a number first: `states('sensor.people_home') | int(0) == 2`.\n\nSpook 👻 Your homie.",
+      "title": "{automation} compares states with numbers"
     },
     "automation_state_used_as_number": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that use the state of an entity as a number, as it is:\n\n{states_as_numbers}\n\n\n\nA state is always text, even when it looks like a number, and text cannot be compared with a number, or worked out with one. Jinja stops on it every time it gets there, so the trigger, condition or step it is in fails every time. To fix this, [edit the automation]({edit}) and turn the state into a number first, with a default for when it is not one, like `unknown`: `states('sensor.temperature') | float(0) > 20`, or `| int(0)` for whole numbers.\n\nSpook 👻 Your homie.",
-      "title": "States used as numbers in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) has templates that do math with a state as it is.\n\n{states_as_numbers}\n\nA state is always text, even when it looks like a number. The template stops on it, so the trigger, condition or step it is in fails every time.\n\n[Edit the automation]({edit}) and turn the state into a number first, with a default for when it is not one: `states('sensor.temperature') | float(0) > 20`, or `| int(0)` for whole numbers.\n\nSpook 👻 Your homie.",
+      "title": "{automation} uses states as numbers"
     },
     "automation_unknown_attribute_references": {
       "description": "[{automation}]({edit}) (`{entity_id}`) reads attributes I couldn't find.\n\n{attributes}\n\nA check for one of these attributes can miss a change. A template reading it gets no value.\n\n[Edit the automation]({edit}) and use an attribute the entity provides.\n\nSpook 👻 Your homie.",
@@ -1880,12 +1880,12 @@
       "title": "{automation} checks for states I haven't seen"
     },
     "automation_unknown_template_functions": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that call the following, which Home Assistant does not have:\n\n{functions}\n\n\n\nJinja stops on a call like that every time it gets there, so the trigger, condition or step it is in fails every time. Usually it is a typo, like `state()` where `states()` was meant, or a function from another template language or from an integration that is no longer installed. To fix this, [edit the automation]({edit}) and use a function Home Assistant has, or install the integration that adds it.\n\nSpook 👻 Your homie.",
-      "title": "Unknown template functions used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) has templates that call functions Home Assistant does not have.\n\n{functions}\n\nA template stops when it gets to one of these, so the trigger, condition or step it is in fails every time.\n\nUsually it is a typo, like `state()` where `states()` was meant, or a function of an integration that is no longer installed.\n\n[Edit the automation]({edit}) and use a function Home Assistant has, or install the integration that adds it again.\n\nSpook 👻 Your homie.",
+      "title": "{automation} calls template functions Home Assistant does not have"
     },
     "automation_unknown_template_variables": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation has templates that read the following names, which nothing gives a value:\n\n{variables}\n\n\n\nHome Assistant renders a name like that as nothing and carries on, so a lookup with it finds nothing and a comparison with it always comes out the same, every time the automation runs. Read one step deeper, like `sensor.temperature`, and it stops with an error. Usually it is text without quotes, like `off` where `'off'` was meant, or a variable the automation never sets. To fix this, [edit the automation]({edit}) and put quotes around the text, or give the variable a value under `variables`.\n\nSpook 👻 Your homie.",
-      "title": "Unknown template variables used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) has templates that read names nothing gives a value.\n\n{variables}\n\nSuch a name comes out empty, so a comparison with it ends the same way every time. Read one level deeper, like `sensor.temperature`, and the template stops.\n\nUsually it is text without quotes, like `off` where `'off'` was meant, or a variable the automation never sets.\n\n[Edit the automation]({edit}) and put quotes around the text, or give the variable a value under `variables`.\n\nSpook 👻 Your homie.",
+      "title": "{automation} reads template variables that never get a value"
     },
     "automation_unknown_trigger_id_references": {
       "description": "[{automation}]({edit}) (`{entity_id}`) checks for IDs I couldn't find on any of its triggers.\n\n{trigger_ids}\n\nNone of its triggers has these IDs, so a condition waiting for one cannot match it.\n\n[Edit the automation]({edit}) and use the ID of an existing trigger, or give the intended trigger the matching ID.\n\nSpook 👻 Your homie.",
@@ -1900,8 +1900,8 @@
       "title": "{automation} names user accounts that are gone"
     },
     "automation_wrong_domain_targets": {
-      "description": "Spook has found a ghost in your automations 👻\n\nWhile floating around, Spook crossed path with the following automation:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nThis automation hands entities to actions that only act on another kind of entity:\n\n{targets}\n\n\n\nAn action like `input_number.set_value` only acts on `input_number` entities. Handed a `number` entity, it does nothing at all. Home Assistant only logs that the entity is missing or not currently available, and the automation carries on as if it worked. To fix this, [edit the automation]({edit}) and use the action of the entity's own kind, like `number.set_value` for a `number` entity, or hand the action the entity it was meant for.\n\nSpook 👻 Your homie.",
-      "title": "Wrong kind of entity used in: {automation}"
+      "description": "[{automation}]({edit}) (`{entity_id}`) hands entities to actions that only work on another kind of entity.\n\n{targets}\n\nAn action like `input_number.set_value` only works on `input_number` entities. Handed a `number` entity, it does nothing, and the automation carries on as if it worked.\n\n[Edit the automation]({edit}) and use the action of the entity's own kind, like `number.set_value` for a `number` entity, or pick the entity the action was meant for.\n\nSpook 👻 Your homie.",
+      "title": "{automation} hands actions the wrong kind of entity"
     },
     "empty_areas": {
       "title": "Empty area: {area}",
@@ -1968,12 +1968,12 @@
       }
     },
     "energy_unknown_solar_forecasts": {
-      "title": "Unknown solar forecasts used in the energy dashboard",
+      "title": "Your energy dashboard uses solar forecasts that are gone",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unknown solar forecasts used in the energy dashboard",
-            "description": "Spook has found a ghost in your energy dashboard 👻\n\nYour solar production takes its forecast from the following integration entries, which no longer exist:\n\n{config_entries}\n\nThis happens when a solar forecast integration, like Forecast.Solar, was removed. Home Assistant leaves its ID behind in the energy configuration, and the energy dashboard quietly shows no forecast for it. The energy configuration only lists the forecasts that still exist, so there is nothing for you to untick there.\n\nAdded the integration again? It got a new integration entry, with a new ID. Pick it in [Settings > Dashboards > Energy](/config/energy) under your solar panels.\n\nSpook can take the ones that are gone out of the energy configuration for you. Your solar panels and their history stay.\n\nSpook 👻 Your homie.",
+            "title": "Your energy dashboard uses solar forecasts that are gone",
+            "description": "Your solar panels take their forecast from integrations that are gone.\n\n{config_entries}\n\nThe energy dashboard shows no forecast for them. The energy settings only list forecasts that exist, so there is nothing to untick there.\n\nAdded the integration again? Pick it in [Energy settings](/config/energy) under your solar panels. Or I take the old ones out for you. Your solar panels and their history stay.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Take them out of the energy configuration",
               "manage": "Let me do it myself",
@@ -1982,9 +1982,9 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about these solar forecasts from now on.",
-          "manage": "You can pick another solar forecast in the [energy configuration](/config/energy). The ones that are gone are not listed there, so Spook is the one who can take them out.",
-          "nothing_to_remove": "None of these is still in the energy configuration without an integration entry, so nothing has been taken out. Somebody may already have changed the energy configuration."
+          "issue_ignored": "I'll keep quiet about these solar forecasts from now on.",
+          "manage": "You can pick another solar forecast in the [energy settings](/config/energy). The ones that are gone are not listed there, so only I can take them out.",
+          "nothing_to_remove": "None of these is still in the energy settings without its integration, so nothing has been taken out. The integration may be back, or somebody already changed the settings."
         }
       }
     },
@@ -2021,24 +2021,24 @@
       "title": "{bridge} names entities that are gone"
     },
     "lovelace_missing_resources": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nThe following dashboard resources point at files that do not exist:\n\n{resources}\n\n\n\nThis usually happens when a custom card or its files were removed but the resource stayed behind. To fix this error, open the [Resources page](/config/lovelace/resources) and remove or correct these resources. It has no tab of its own: on the Dashboards page it is behind the three dots, top right.\n\nSpook 👻 Your homie.",
-      "title": "Dashboard resources point at missing files"
+      "description": "These dashboard resources point at files I couldn't find.\n\n{resources}\n\nA card that needs one of them does not load. Usually the custom card was removed, and its resource stayed behind.\n\nOpen the [Resources page](/config/lovelace/resources) and correct or remove these resources. It is behind the three dots, top right, on the Dashboards page.\n\nSpook 👻 Your homie.",
+      "title": "Dashboard resources point at files that are gone"
     },
     "lovelace_missing_resources_yaml": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nThe following dashboard resources point at files that do not exist:\n\n{resources}\n\n\n\nThis usually happens when a custom card or its files were removed but the resource stayed behind.\n\nThese resources are listed in your YAML configuration, so the Resources page cannot change them. Edit the `resources:` section of your Lovelace configuration and remove or correct these entries.\n\nSpook 👻 Your homie.",
-      "title": "Dashboard resources point at missing files"
+      "description": "These dashboard resources point at files I couldn't find.\n\n{resources}\n\nA card that needs one of them does not load. Usually the custom card was removed, and its resource stayed behind.\n\nThese resources live in your YAML configuration. In the `resources:` section of your dashboard configuration, correct or remove them.\n\nSpook 👻 Your homie.",
+      "title": "Dashboard resources point at files that are gone"
     },
     "lovelace_public_www_files": {
-      "title": "Files anyone can download: {folder}",
-      "description": "Spook has found a ghost in your `www` folder 👻\n\nHome Assistant serves everything in the `www` folder at `/local/`, without asking anyone to log in. The folder `{folder}` holds {count} file(s) that are not dashboard code, and that Spook found no link to:\n\n{files}\n\n\n\nSpook looked in your dashboards and themes, in entity pictures and other state attributes, in automations and scripts, and in the settings of your integrations and helpers. Something outside of those may still use these files.\n\nThis usually happens because an integration stores files here to show them on a dashboard, like camera snapshots or previews of 3D prints. Anybody who can reach your Home Assistant, and knows or guesses the name of a file, can download it.\n\nTo fix this, find out which integration writes to this folder, and whether it can store its files elsewhere. Are the files in use somewhere Spook did not look, or fine to be public? Ignore this repair and Spook will leave this folder alone.\n\nSpook 👻 Your homie."
+      "title": "Anyone can download the files in {folder}",
+      "description": "The folder `{folder}` holds files that are not dashboard code, and I found no link to them. Files: {count}\n\n{files}\n\nHome Assistant serves the `www` folder at `/local/` without a login. Anyone who can reach your Home Assistant, and knows or guesses a file name, can download it. Usually an integration stores files here for a dashboard, like camera snapshots.\n\nFind out which integration writes here, and whether it can store its files elsewhere. In use somewhere I did not look, or fine to be public? Ignore this repair, and I leave this folder alone. Learn more says where I looked.\n\nSpook 👻 Your homie."
     },
     "lovelace_duplicate_resources": {
-      "title": "Dashboard resource listed more than once: {resource}",
+      "title": "{resource} is a dashboard resource more than once",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Dashboard resource listed more than once: {resource}",
-            "description": "Spook has found a ghost in your dashboards 👻\n\nThis dashboard resource is listed {count} times:\n\n{resources}\n\nThis usually happens when a custom card was updated by adding a resource for the new version instead of editing the one already there. The browser loads both, the card tries to register itself twice, and the second attempt fails, which looks like a broken card rather than a duplicated resource.\n\nSpook can clear the extra copies and keep the most recently added one.\n\nSpook 👻 Your homie.",
+            "title": "{resource} is a dashboard resource more than once",
+            "description": "This dashboard resource is listed more than once. Times listed: {count}\n\n{resources}\n\nThe browser loads every copy. The card registers itself on the first, and the next fails, which looks like a broken card. Usually a resource for a new version was added next to the old one.\n\nI can clear the extra copies and keep the one added last.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Clear the extra copies, keep the most recent",
               "ignore": "Leave them, stop telling me",
@@ -2047,9 +2047,9 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about this resource from now on.",
+          "issue_ignored": "I'll keep quiet about this resource from now on.",
           "manage": "You can manage your dashboard resources yourself on the [Resources page](/config/lovelace/resources).",
-          "yaml": "These resources are listed in your YAML configuration, so Spook cannot change them for you. Edit the `resources:` section of your Lovelace configuration and remove the copies of `{resource}` you no longer need."
+          "yaml": "These resources live in your YAML configuration, so I can't change them for you. In the `resources:` section of your dashboard configuration, remove the copies of `{resource}` you no longer need."
         }
       }
     },
@@ -2062,24 +2062,24 @@
       "title": "{dashboard} uses areas that are gone"
     },
     "lovelace_unknown_device_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nWhat targets a device Home Assistant does not know reaches nothing of it: an action does nothing to it, a card shows nothing of it. This often happens when a device was removed, or replaced by a new one. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing devices, or pick the device again.\n\nSpook 👻 Your homie.",
-      "title": "Unknown devices used in dashboard: {dashboard}"
+      "description": "The dashboard [{dashboard}]({edit}) uses devices I couldn't find in your home.\n\n{devices}\n\nAn action on these does nothing, and a card shows nothing of them.\n\n[Edit the dashboard]({edit}) and pick the device that took their place, or take them out.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} uses devices that are gone"
     },
     "lovelace_unknown_entity_references": {
       "description": "[{dashboard}]({edit}) still uses entity names I couldn't find in your home.\n\n{entities}\n\nCards cannot show a current value or control anything using these names.\n\n[Edit the dashboard]({edit}) and pick the current entities, or remove the old ones from the cards that use them.\n\nSpook 👻 Your homie.",
       "title": "{dashboard} uses things that are gone"
     },
     "lovelace_unknown_floor_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nWhat targets a floor Home Assistant does not know reaches nothing on it: an action does nothing there, a card shows nothing of it. This often happens when a floor was renamed or removed. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing floors, or pick a floor that exists.\n\nSpook 👻 Your homie.",
-      "title": "Unknown floors used in dashboard: {dashboard}"
+      "description": "The dashboard [{dashboard}]({edit}) uses floors I couldn't find in your home.\n\n{floors}\n\nAn action on these does nothing, and a card shows nothing of them.\n\n[Edit the dashboard]({edit}) and pick the floors you meant, or take them out.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} uses floors that are gone"
     },
     "lovelace_unknown_icons": {
       "description": "[{dashboard}]({edit}) uses icons I couldn't find.\n\n{icons}\n\nThese icons show up as empty spots. I checked the Material Design Icons included with Home Assistant (version {version}).\n\n[Edit the dashboard]({edit}) and pick replacement icons. For the sidebar icon, open the dashboard settings.\n\nSpook 👻 Your homie.",
       "title": "{dashboard} uses icons I couldn't find"
     },
     "lovelace_unknown_label_references": {
-      "description": "Spook has found a ghost in your dashboards 👻\n\nWhile floating around, Spook crossed path with the following dashboard:\n\n{dashboard}\n\nThis dashboard targets the following labels, which are unknown to Home Assistant:\n\n{labels}\n\n\n\nWhat targets a label Home Assistant does not know reaches nothing with it: an action does nothing there, a card shows nothing of it. This often happens when a label was renamed or removed. To fix this error, [edit the dashboard]({edit}) and remove the use of these non-existing labels, or pick a label that exists.\n\nSpook 👻 Your homie.",
-      "title": "Unknown labels used in dashboard: {dashboard}"
+      "description": "The dashboard [{dashboard}]({edit}) uses labels I couldn't find in your home.\n\n{labels}\n\nAn action on these does nothing, and a card shows nothing of them.\n\n[Edit the dashboard]({edit}) and pick the labels you meant, or take them out.\n\nSpook 👻 Your homie.",
+      "title": "{dashboard} uses labels that are gone"
     },
     "lovelace_unknown_service_references": {
       "description": "[{dashboard}]({edit}) calls actions I couldn't find in Home Assistant.\n\n{services}\n\nA button that calls one of these actions does nothing when you select it.\n\n[Edit the dashboard]({edit}) and pick the replacement actions, or restore the integration that provided them.\n\nSpook 👻 Your homie.",
@@ -2128,12 +2128,12 @@
       "title": "{group} sends notifications through actions that are gone"
     },
     "orphaned_statistics": {
-      "title": "Orphaned long-term statistics found",
+      "title": "Long-term statistics without an entity",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Orphaned long-term statistics found",
-            "description": "Spook has found a ghost in your recorder 👻\n\nHome Assistant is keeping long-term statistics for the following, but there is no matching entity for them anymore:\n\n{statistics}\n\nThis usually happens when a sensor was removed while its statistics were kept. Clearing them throws that history away for good, so Spook looks again before it does, and leaves alone anything that has come back in the meantime.\n\nSpook 👻 Your homie.",
+            "title": "Long-term statistics without an entity",
+            "description": "Home Assistant keeps long-term statistics for these, and no entity goes with them anymore.\n\n{statistics}\n\nUsually a sensor was removed and its history stayed. They take room in your database, and show up as choices in graphs and the energy dashboard.\n\nI can clear them. That throws the history away for good, so I look again first, and leave alone anything that came back in the meantime.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Clear these statistics",
               "manage": "Let me do it myself",
@@ -2142,11 +2142,11 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about these statistics from now on.",
+          "issue_ignored": "I'll keep quiet about these statistics from now on.",
           "manage": "You can clear these yourself on the [Statistics page](/config/tools/statistics).",
           "nothing_to_clear": "Nothing on that list still needs clearing, so nothing has been thrown away. Either the statistics have an entity behind them again, or they are already gone.",
-          "clearing_took_too_long": "Spook asked for the statistics to be cleared and the recorder has not said it is done. The work is queued and will most likely land, so this repair stays up until Spook has looked again.",
-          "recorder_did_not_answer": "The recorder did not answer Spook in time, so Spook could not look again and nothing has been thrown away. Try again in a while."
+          "clearing_took_too_long": "I asked the recorder to clear the statistics and it has not said it is done. The work is queued and will most likely land, so this repair stays up until I have looked again.",
+          "recorder_did_not_answer": "The recorder didn't answer in time for me to check again. Nothing has been thrown away. Try again in a while."
         }
       }
     },
@@ -2200,24 +2200,24 @@
       "title": "{scene} uses things that are gone"
     },
     "script_limited_template_functions": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that Home Assistant renders in its limited environment, and that use the following, which is not allowed there:\n\n{limited_functions}\n\n\n\nA few templates are rendered when a condition is made, or when a `wait_for_trigger` sets up its triggers, in an environment without anything that looks up your home, like `states`, `is_state` or `now`: a templated `enabled` of a condition, and, in a trigger of a `wait_for_trigger`, the `event_type`, `event_data` and `context` of an event trigger, the `at` of a time trigger, the `topic` of an MQTT trigger, and a templated `enabled`. Using one of those there fails every time:\n\n- In the `enabled` of a condition, the step it is in fails every time.\n- In a trigger of a `wait_for_trigger`, that trigger is not set up, and the wait ends right away when none is.\n\nTo fix this, [edit the script]({edit}). For the `enabled` of a condition, put a template condition next to it instead. For a trigger of a `wait_for_trigger`, work the value out in a `variables` step before it.\n\nSpook 👻 Your homie.",
-      "title": "Functions limited templates cannot use in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses template functions in a place where templates cannot use them.\n\n{limited_functions}\n\nA templated `enabled` of a condition, and the triggers of a `wait_for_trigger`, are worked out before anything in your home can be looked up. There, these fail every time: the condition's step fails, or the trigger is never set up.\n\n[Edit the script]({edit}). For the `enabled` of a condition, put a template condition next to it instead. For a `wait_for_trigger`, work the value out in a `variables` step before it.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses template functions where they cannot work"
     },
     "script_never_true_templates": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has the following templates, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger in a `wait_for_trigger` fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n- A template in the `to`, `from`, `not_to` or `not_from` of a state trigger, or the `state` of a state condition. Home Assistant never renders those: it compares the text itself with the state, and no state is ever that text. A templated `to`, `from` or `state` never matches, and a templated `not_to` or `not_from` leaves nothing out. Use a template trigger or condition instead. A state condition also takes the entity ID of an input helper, like `input_select.mode`, and compares with its state.\n\nNothing tells you: the condition never passes, and the wait only ends on its timeout, or for a templated `not_to` or `not_from`, ends on any change. To fix this, [edit the script]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
-      "title": "Templates that can never pass in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) has templates that can never pass, whatever happens in your home.\n\n{templates}\n\nThe way they are written, they never come out as `true`. A condition with one never passes, and a wait only ends on its timeout. In a `not_to` or `not_from`, a wait ends on any change.\n\nUsually it is quotes around the template, missing curly braces, or `on` where a condition needs `true`. Learn more lists every cause.\n\n[Edit the script]({edit}) and make each template give `true` when it should pass. A state trigger or state condition never renders a template in its `to`, `from`, `not_to`, `not_from` or `state`: use a template trigger or condition there instead.\n\nSpook 👻 Your homie.",
+      "title": "{script} has templates that can never pass"
     },
     "script_split_device_references": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script uses devices Home Assistant split into one device per integration:\n\n{split_devices}\n\n\n\nSince Home Assistant 2026.8, a device that belonged to more than one integration is one device per integration, each with an ID of its own. The old ID is no device anymore. For now, Home Assistant still passes it on to the devices that replaced it, so this keeps working. That stops in Home Assistant 2027.8, and from then on, what uses these old IDs does nothing. To fix this, [edit the script]({edit}) and pick the device again: the editor offers the device that replaced the old one.\n\nSpook 👻 Your homie.",
-      "title": "Split devices used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) uses devices Home Assistant split into one device per integration.\n\n{split_devices}\n\nSince Home Assistant 2026.8, a device that belonged to more than one integration is one device per integration, each with an ID of its own. For now the old ID still reaches the new devices, so this keeps working until Home Assistant 2027.8.\n\n[Edit the script]({edit}) and pick the device again: the editor offers the one that took its place.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses devices that were split"
     },
     "script_state_compared_with_number": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that compare the state of an entity, as it is, with a number, or with `true` or `false`:\n\n{states_compared}\n\n\n\nA state is always text, even when it looks like a number, so it is never equal to a number, nor to `true` or `false`. The check is always false, or always true with `!=` or `not in`, and nothing tells you. So the step it is in never does what it reads like. To fix this, [edit the script]({edit}) and compare with text, like `states('sensor.people_home') == '2'` or `is_state('switch.kitchen', 'on')`, or turn the state into a number first: `states('sensor.people_home') | int(0) == 2`.\n\nSpook 👻 Your homie.",
-      "title": "States compared with numbers in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) has templates that compare a state with a number, or with `true` or `false`.\n\n{states_compared}\n\nA state is always text, even when it looks like a number. So the check always comes out the same, and the step it is in never does what it reads like.\n\n[Edit the script]({edit}) and compare with text, like `is_state('switch.kitchen', 'on')`, or turn the state into a number first: `states('sensor.people_home') | int(0) == 2`.\n\nSpook 👻 Your homie.",
+      "title": "{script} compares states with numbers"
     },
     "script_state_used_as_number": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that use the state of an entity as a number, as it is:\n\n{states_as_numbers}\n\n\n\nA state is always text, even when it looks like a number, and text cannot be compared with a number, or worked out with one. Jinja stops on it every time it gets there, so the step it is in fails every time. To fix this, [edit the script]({edit}) and turn the state into a number first, with a default for when it is not one, like `unknown`: `states('sensor.temperature') | float(0) > 20`, or `| int(0)` for whole numbers.\n\nSpook 👻 Your homie.",
-      "title": "States used as numbers in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) has templates that do math with a state as it is.\n\n{states_as_numbers}\n\nA state is always text, even when it looks like a number. The template stops on it, so the step it is in fails every time.\n\n[Edit the script]({edit}) and turn the state into a number first, with a default for when it is not one: `states('sensor.temperature') | float(0) > 20`, or `| int(0)` for whole numbers.\n\nSpook 👻 Your homie.",
+      "title": "{script} uses states as numbers"
     },
     "script_unknown_attribute_references": {
       "description": "[{script}]({edit}) (`{entity_id}`) reads attributes I couldn't find.\n\n{attributes}\n\nA check for one of these attributes can miss a change. A template reading it gets no value.\n\n[Edit the script]({edit}) and use an attribute the entity provides.\n\nSpook 👻 Your homie.",
@@ -2264,8 +2264,8 @@
       "title": "{script} checks for states I haven't seen"
     },
     "script_unknown_template_functions": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script has templates that call the following, which Home Assistant does not have:\n\n{functions}\n\n\n\nJinja stops on a call like that every time it gets there, so the step it is in fails every time. Usually it is a typo, like `state()` where `states()` was meant, or a function from another template language or from an integration that is no longer installed. To fix this, [edit the script]({edit}) and use a function Home Assistant has, or install the integration that adds it.\n\nSpook 👻 Your homie.",
-      "title": "Unknown template functions used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) has templates that call functions Home Assistant does not have.\n\n{functions}\n\nA template stops when it gets to one of these, so the step it is in fails every time.\n\nUsually it is a typo, like `state()` where `states()` was meant, or a function of an integration that is no longer installed.\n\n[Edit the script]({edit}) and use a function Home Assistant has, or install the integration that adds it again.\n\nSpook 👻 Your homie.",
+      "title": "{script} calls template functions Home Assistant does not have"
     },
     "script_unknown_trigger_references": {
       "description": "[{script}]({edit}) (`{entity_id}`) uses triggers I couldn't find.\n\n{triggers}\n\nHome Assistant cannot load this script while a trigger type is missing.\n\n[Edit the script]({edit}) and choose another trigger, or restore the integration that provided it.\n\nSpook 👻 Your homie.",
@@ -2276,20 +2276,20 @@
       "title": "{script} names user accounts that are gone"
     },
     "script_wrong_domain_targets": {
-      "description": "Spook has found a ghost in your scripts 👻\n\nWhile floating around, Spook crossed path with the following script:\n\n[{script}]({edit}) (`{entity_id}`)\n\nThis script hands entities to actions that only act on another kind of entity:\n\n{targets}\n\n\n\nAn action like `input_number.set_value` only acts on `input_number` entities. Handed a `number` entity, it does nothing at all. Home Assistant only logs that the entity is missing or not currently available, and the script carries on as if it worked. To fix this, [edit the script]({edit}) and use the action of the entity's own kind, like `number.set_value` for a `number` entity, or hand the action the entity it was meant for.\n\nSpook 👻 Your homie.",
-      "title": "Wrong kind of entity used in: {script}"
+      "description": "[{script}]({edit}) (`{entity_id}`) hands entities to actions that only work on another kind of entity.\n\n{targets}\n\nAn action like `input_number.set_value` only works on `input_number` entities. Handed a `number` entity, it does nothing, and the script carries on as if it worked.\n\n[Edit the script]({edit}) and use the action of the entity's own kind, like `number.set_value` for a `number` entity, or pick the entity the action was meant for.\n\nSpook 👻 Your homie.",
+      "title": "{script} hands actions the wrong kind of entity"
     },
     "spook_tools_not_selected": {
-      "title": "Spook's tools not selected: {name}",
-      "description": "Spook has found a ghost in your assistants 👻\n\nIn {name}, these have the **Home Assistant** API selected, but not the **Spook** API:\n\n{assistants}\n\nSpook's tools for assistants used to come along with Home Assistant's administrator API, the **Home Assistant** API. They are an API of their own now, **Spook**, next to **Assist** and **Home Assistant**, and an assistant only gets them once **Spook** is selected.\n\nTo hand them Spook's tools again, [open {name}]({edit}) and select the **Spook** API in the settings of each, next to **Home Assistant**.\n\nNot interested in Spook's tools there? Ignore this issue.\n\nSpook 👻 Your homie."
+      "title": "{name} has assistants without Spook's tools",
+      "description": "In {name}, these have the **Home Assistant** API selected, and not the **Spook** API.\n\n{assistants}\n\nMy tools used to come along with the **Home Assistant** API. They are an API of their own now, **Spook**, and an assistant only gets them once that is selected.\n\n[Open {name}]({edit}) and select the **Spook** API in the settings of each, next to **Home Assistant**. Not interested in my tools there? Ignore this repair.\n\nSpook 👻 Your homie."
     },
     "spook_unusable_icon_files": {
-      "title": "Icon file Spook cannot use: {file}",
+      "title": "I can't use the icon file {file}",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Icon file Spook cannot use: {file}",
-            "description": "Spook has found a ghost in your icons 👻\n\nEvery SVG file in the `{folder}` folder of your configuration is an icon, used as `{icon}`. Spook cannot use this one as it is:\n\n`{folder}/{file}`: {reason}.\n\nUntil it can, `{icon}` shows up as an empty spot, wherever it is used.\n\nSpook can clean it up for you, in his panel: shapes and strokes into filled paths, transforms applied, colors dropped, scaled to the grid. You see what he makes of it before anything is saved. Or change the file yourself. Not meant to be an icon? Move it out of the folder.\n\nSpook 👻 Your homie.",
+            "title": "I can't use the icon file {file}",
+            "description": "Every SVG file in the `{folder}` folder of your configuration is an icon, `{icon}` for this one. I can't use it as it is.\n\n`{folder}/{file}`: {reason}.\n\nUntil I can, `{icon}` shows up as an empty spot, wherever it is used.\n\nI can clean it up in my panel: shapes and strokes into filled paths, transforms applied, colors dropped, scaled to the grid. You see the result before anything is saved. Or change the file yourself. Not meant to be an icon? Move it out of the folder.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "clean_up": "Clean it up in Spook's panel",
               "manage": "Let me change the file myself",
@@ -2298,28 +2298,28 @@
           }
         },
         "abort": {
-          "clean_up": "[Open the clean up of {file}]({url}) in Spook's panel. You see what Spook makes of it first. Saving puts the cleaned icon in its place, and keeps your file next to it as `{file}.original`.",
-          "manage": "Change or replace the file in the `spook/icons` folder of your configuration. Spook notices within a minute, and this repair goes away by itself.",
-          "issue_ignored": "Spook will keep quiet about this file from now on.",
-          "changed": "This file changed since Spook looked. Spook looks again on its own and updates this repair."
+          "clean_up": "[Open the clean up of {file}]({url}) in my panel. You see what I make of it first. Saving puts the cleaned icon in its place, and keeps your file next to it as `{file}.original`.",
+          "manage": "Change or replace the file in the `spook/icons` folder of your configuration. I notice within a minute, and this repair goes away by itself.",
+          "issue_ignored": "I'll keep quiet about this file from now on.",
+          "changed": "This file changed since I looked. I look again on my own and update this repair."
         }
       }
     },
     "template_never_true_templates": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nThis template helper has the following templates in its actions, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger in a `wait_for_trigger` fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n- A template in the `to`, `from`, `not_to` or `not_from` of a state trigger, or the `state` of a state condition. Home Assistant never renders those: it compares the text itself with the state, and no state is ever that text. A templated `to`, `from` or `state` never matches, and a templated `not_to` or `not_from` leaves nothing out. Use a template trigger or condition instead. A state condition also takes the entity ID of an input helper, like `input_select.mode`, and compares with its state.\n\nNothing tells you: the condition never passes, so the action stops right there, and the wait only ends on its timeout, or for a templated `not_to` or `not_from`, ends on any change. To fix this, [edit the template helper]({edit}) and make the template render `true` when it should pass.\n\nSpook 👻 Your homie.",
-      "title": "Templates that can never pass in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) has templates in its actions that can never pass, whatever happens in your home.\n\n{templates}\n\nThe way they are written, they never come out as `true`. A condition with one stops the action right there, and a wait only ends on its timeout. In a `not_to` or `not_from`, a wait ends on any change.\n\nUsually it is quotes around the template, missing curly braces, or `on` where a condition needs `true`. Learn more lists every cause.\n\n[Edit the template helper]({edit}) and make each template give `true` when it should pass. A state trigger or state condition never renders a template in its `to`, `from`, `not_to`, `not_from` or `state`: use a template trigger or condition there instead.\n\nSpook 👻 Your homie.",
+      "title": "{helper} has templates that can never pass"
     },
     "template_never_true_templates_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nThis template entity has the following templates in its triggers, conditions or actions, which can never pass, whatever happens in your home:\n\n{templates}\n\n\n\nA template condition passes only when it renders `true`, and a `wait_template` too, unless it changes into something that reads as true later. A template trigger fires when its template turns into something that reads as true, like `true`, `on`, `yes` or `1`. These templates always render something else, because of how they are written. The usual causes:\n\n- Quotes around the template. A `>-` block takes them as text, so they end up in the result.\n- No template delimiters at all, so the text is taken as it is.\n- YAML pasted into the template field.\n- A YAML `#` comment inside the Jinja, which Jinja prints as text.\n- A condition that renders `on` instead of `true`.\n- A template in the `to`, `from`, `not_to` or `not_from` of a state trigger, or the `state` of a state condition. Home Assistant never renders those: it compares the text itself with the state, and no state is ever that text. A templated `to`, `from` or `state` never matches, and a templated `not_to` or `not_from` leaves nothing out. Use a template trigger or condition instead. A state condition also takes the entity ID of an input helper, like `input_select.mode`, and compares with its state.\n\nNothing tells you: the trigger never fires and the condition never passes, so the entity never updates, an action stops right there, and the wait only ends on its timeout. A templated `not_to` or `not_from` fires, or ends a wait, on every change instead.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, make the template render `true` when it should pass, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Templates that can never pass in template entity: {name}"
+      "description": "{name} (`{entity_id}`) has templates in its triggers, conditions or actions that can never pass, whatever happens in your home.\n\n{templates}\n\nThe way they are written, they never come out as `true`. A trigger with one never fires, so the entity never updates. A condition never passes, and a wait only ends on its timeout. In a `not_to` or `not_from`, they fire on every change.\n\nUsually it is quotes around the template, missing curly braces, or `on` where a condition needs `true`. Learn more lists every cause.\n\nThis template entity lives in your YAML configuration. In its `template:` section, make each template give `true` when it should pass, then reload your template entities. A state trigger or state condition never renders a template in its `to`, `from`, `not_to`, `not_from` or `state`: use a template trigger or condition there instead.\n\nSpook 👻 Your homie.",
+      "title": "{name} has templates that can never pass"
     },
     "template_unknown_area_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following areas, which are unknown to Home Assistant:\n\n{areas}\n\n\n\nA template looking up an area that is not there gets nothing, and an action targeting one skips it. Neither tells you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing areas.\n\nSpook 👻 Your homie.",
-      "title": "Unknown areas used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) uses areas I couldn't find in your home.\n\n{areas}\n\nA template looking one up gets nothing, and an action targeting one skips it.\n\n[Edit the template helper]({edit}) and pick the areas you meant, or take the old ones out.\n\nSpook 👻 Your homie.",
+      "title": "{helper} uses areas that are gone"
     },
     "template_unknown_area_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIt references the following areas, which are unknown to Home Assistant:\n\n{areas}\n\n\n\nA template looking up an area that is not there gets nothing, and an action targeting one skips it. Neither tells you so.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, remove the use of these non-existing areas, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown areas used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) uses areas I couldn't find in your home.\n\n{areas}\n\nA template looking one up gets nothing, and an action targeting one skips it.\n\nThis template entity lives in your YAML configuration. In its `template:` section, pick the areas you meant or take the old ones out, then reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "{name} uses areas that are gone"
     },
     "template_unknown_attribute_references": {
       "description": "[{helper}]({edit}) (`{entity_id}`) reads attributes I couldn't find.\n\n{attributes}\n\nThe template gets no value when it reads one of these attributes.\n\n[Edit the template helper]({edit}) and use attributes the entities provide.\n\nSpook 👻 Your homie.",
@@ -2330,12 +2330,12 @@
       "title": "{name} reads attributes I couldn't find"
     },
     "template_unknown_device_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nThis often happens when a device was removed. A template looking up a device that is not there gets nothing, and an action targeting one skips it. A helper linked to one loses that link. None of these tell you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing devices.\n\nSpook 👻 Your homie.",
-      "title": "Unknown devices used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) uses devices I couldn't find in your home.\n\n{devices}\n\nA template looking one up gets nothing, an action targeting one skips it, and a helper linked to one loses that link.\n\nMost of the time a device was replaced. [Edit the template helper]({edit}) and pick the new one, or take the old ones out.\n\nSpook 👻 Your homie.",
+      "title": "{helper} uses devices that are gone"
     },
     "template_unknown_device_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIt references the following devices, which are unknown to Home Assistant:\n\n{devices}\n\n\n\nThis often happens when a device was removed. A template looking up a device that is not there gets nothing, and an action targeting one skips it. Neither tells you so.\n\nA device trigger, condition or action naming a device that is not there is worse. It keeps working for now, but Home Assistant checks those when it loads your template entities. For a device action, the next reload or restart leaves this template entity out. For a device trigger or condition, the next reload of your template entities fails as a whole, and after a restart none of them load.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, remove the use of these non-existing devices, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown devices used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) uses devices I couldn't find in your home.\n\n{devices}\n\nA template looking one up gets nothing, and an action targeting one skips it. A device trigger, condition or action is checked when your template entities load: after the next reload or restart, this entity, or for a trigger or condition all your template entities, may not load.\n\nThis template entity lives in your YAML configuration. In its `template:` section, pick the device that took its place or take the old ones out, then reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "{name} uses devices that are gone"
     },
     "template_unknown_entity_references": {
       "description": "[{helper}]({edit}) (`{entity_id}`) still uses entity names I couldn't find in your home.\n\n{entities}\n\nThe template cannot read a current value from these entities.\n\nEdit the template helper and use the current entity IDs, or remove the old ones.\n\nSpook 👻 Your homie.",
@@ -2346,20 +2346,20 @@
       "title": "{name} uses things that are gone"
     },
     "template_unknown_floor_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nA template looking up a floor that is not there gets nothing, and an action targeting one skips it. Neither tells you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing floors.\n\nSpook 👻 Your homie.",
-      "title": "Unknown floors used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) uses floors I couldn't find in your home.\n\n{floors}\n\nA template looking one up gets nothing, and an action targeting one skips it.\n\n[Edit the template helper]({edit}) and pick the floors you meant, or take the old ones out.\n\nSpook 👻 Your homie.",
+      "title": "{helper} uses floors that are gone"
     },
     "template_unknown_floor_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIt references the following floors, which are unknown to Home Assistant:\n\n{floors}\n\n\n\nA template looking up a floor that is not there gets nothing, and an action targeting one skips it. Neither tells you so.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, remove the use of these non-existing floors, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown floors used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) uses floors I couldn't find in your home.\n\n{floors}\n\nA template looking one up gets nothing, and an action targeting one skips it.\n\nThis template entity lives in your YAML configuration. In its `template:` section, pick the floors you meant or take the old ones out, then reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "{name} uses floors that are gone"
     },
     "template_unknown_label_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nIt references the following labels, which are unknown to Home Assistant:\n\n{labels}\n\n\n\nA template looking up a label that is not there gets nothing, and an action targeting one skips it. Neither tells you so. To fix this, [edit the template helper]({edit}) and remove the use of these non-existing labels.\n\nSpook 👻 Your homie.",
-      "title": "Unknown labels used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) uses labels I couldn't find in your home.\n\n{labels}\n\nA template looking one up gets nothing, and an action targeting one skips it.\n\n[Edit the template helper]({edit}) and pick the labels you meant, or take the old ones out.\n\nSpook 👻 Your homie.",
+      "title": "{helper} uses labels that are gone"
     },
     "template_unknown_label_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nIt references the following labels, which are unknown to Home Assistant:\n\n{labels}\n\n\n\nA template looking up a label that is not there gets nothing, and an action targeting one skips it. Neither tells you so.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, remove the use of these non-existing labels, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown labels used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) uses labels I couldn't find in your home.\n\n{labels}\n\nA template looking one up gets nothing, and an action targeting one skips it.\n\nThis template entity lives in your YAML configuration. In its `template:` section, pick the labels you meant or take the old ones out, then reload your template entities.\n\nSpook 👻 Your homie.",
+      "title": "{name} uses labels that are gone"
     },
     "template_unknown_service_references": {
       "description": "[{helper}]({edit}) (`{entity_id}`) calls actions I couldn't find in Home Assistant.\n\n{services}\n\nThe template cannot run these actions.\n\nEdit the template helper and choose replacement actions, or restore the integration that provided them.\n\nSpook 👻 Your homie.",
@@ -2370,12 +2370,12 @@
       "title": "{name} calls actions that are gone"
     },
     "template_unknown_state_references": {
-      "description": "Spook has found a ghost in your template helpers 👻\n\nWhile floating around, Spook crossed path with the following template helper:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nThis template helper waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA template holding an entity to a state it is never in is never true, and a condition in one of its actions checking for one never passes. Neither tells you so. States are case-sensitive: `On` is not `on`. To fix this, [edit the template helper]({edit}) and use a state the entity can be in.\n\nSpook 👻 Your homie.",
-      "title": "Unknown states used in template helper: {helper}"
+      "description": "[{helper}]({edit}) (`{entity_id}`) checks for states I haven't seen.\n\n{states}\n\nA template holding an entity to one of these is never true, and a condition in its actions looking for one never passes.\n\n[Edit the template helper]({edit}) and check the spelling against the entity's actual state. `On` and `on` are different.\n\nSpook 👻 Your homie.",
+      "title": "{helper} checks for states I haven't seen"
     },
     "template_unknown_state_references_yaml": {
-      "description": "Spook has found a ghost in your template entities 👻\n\nWhile floating around, Spook crossed path with the following template entity:\n\n{name} (`{entity_id}`)\n\nThis template entity waits for, or checks, the following states, which their entities are never in. Not as something that kind of entity can be, not among the options the entity offers, and not anywhere in what the recorder remembers of them:\n\n{states}\n\n\n\nA template holding an entity to a state it is never in is never true, a trigger waiting for one never fires, and a condition checking for one never passes. None of them tells you so. States are case-sensitive: `On` is not `on`.\n\nThis template entity is set up in your YAML configuration. To fix this, edit it in the `template:` section of your configuration, use a state the entity can be in, and reload your template entities.\n\nSpook 👻 Your homie.",
-      "title": "Unknown states used in template entity: {name}"
+      "description": "{name} (`{entity_id}`) checks for states I haven't seen.\n\n{states}\n\nA template holding an entity to one of these is never true, a trigger waiting for one never fires, and a condition looking for one never passes.\n\nThis template entity lives in your YAML configuration. In its `template:` section, check the spelling against the entity's actual state, then reload your template entities. `On` and `on` are different.\n\nSpook 👻 Your homie.",
+      "title": "{name} checks for states I haven't seen"
     },
     "unknown_area_sensors_temperature": {
       "title": "{area} has a missing temperature sensor",
@@ -2474,16 +2474,16 @@
       "title": "Your settings use icons that won't appear"
     },
     "unknown_integration_entities": {
-      "title": "Entities of an unknown integration: {domain}",
-      "description": "Spook has found a ghost in your entities 👻\n\nHome Assistant cannot find the integration `{domain}`, and still has the following entities of it:\n\n{entities}\n\nNothing provides these entities anymore, and Home Assistant keeps them until you remove them. One of these is the cause:\n\n- It was removed from `custom_components`.\n- Home Assistant blocks its version.\n- Its manifest cannot be read.\n\nFor the last two, Home Assistant logs an error at every start.\n\nStill using it? Install it again, or a version Home Assistant does not block, and restart Home Assistant. Done with it? Remove each of these entities on the [Entities page](/config/entities): select it, open its settings, and select **Delete**.\n\nSpook 👻 Your homie."
+      "title": "Entities left behind by {domain}",
+      "description": "Home Assistant cannot find the integration `{domain}`, and still has these entities of it.\n\n{entities}\n\nNothing updates them anymore. Usually the integration was removed from `custom_components`, its version is blocked, or its manifest cannot be read. For the last two, Home Assistant logs an error at every start.\n\nStill using it? Install it again, or a version that is not blocked, and restart Home Assistant. Done with it? Delete each entity on the [Entities page](/config/entities): select it, open its settings, and select **Delete**.\n\nSpook 👻 Your homie."
     },
     "unknown_integration_option_references": {
-      "title": "Unknown entities in integration options: {title}",
-      "description": "Spook has found a ghost in your integrations 👻\n\nThe options of {title} ({integration}) name the following entities, which are gone:\n\n{entities}\n\nNothing tells an integration when an entity in its options is deleted or renamed. So it keeps working with one that is not there anymore, and says nothing about it.\n\nTo fix this, open the [{integration} integration](/config/integrations/integration/{domain}), select **Configure** on {title}, and pick the entities it should use now. Spook does not change the options of another integration.\n\nSpook only reports an entity here when Home Assistant deleted it, or Spook saw it being renamed. One that is just missing may be on its way still, or not be an entity at all.\n\nSpook 👻 Your homie."
+      "title": "{title} uses entities that are gone in its options",
+      "description": "The options of {title} ({integration}) use entities that are gone.\n\n{entities}\n\nAn integration does not hear about a deleted or renamed entity in its options. It keeps working with one that is not there.\n\nOpen the [{integration} integration](/config/integrations/integration/{domain}), select **Configure** on {title}, and pick the entities it should use now. I don't change another integration's options.\n\nSpook 👻 Your homie."
     },
     "unknown_yaml_helper_sources": {
-      "title": "Unknown source entities used in YAML helper: {helper}",
-      "description": "Spook has found a ghost in your helpers 👻\n\nThe helper {helper} (`{domain}`, `{entity_id}`) is set up in YAML, and runs on the following source entities, which are unknown to Home Assistant:\n\n{sources}\n\nWithout its sources this helper cannot work. A source that is just not there yet, like a sensor of an integration that is still starting up, looks exactly the same. If that is it, this repair goes away by itself once the source shows up.\n\nTo fix this, change the helper in your YAML configuration: point it at an entity that exists, or remove the helper. Then restart Home Assistant, or reload the helper if it can be reloaded.\n\nSpook 👻 Your homie."
+      "title": "{helper} uses source entities I couldn't find",
+      "description": "The helper {helper} (`{domain}`, `{entity_id}`) uses source entities I couldn't find.\n\n{sources}\n\nWithout its sources this helper does not work. A source of an integration that is still starting up looks the same: then this repair goes away by itself.\n\nIn your YAML configuration, point the helper at the entity that took its place, or remove the helper. Then restart Home Assistant, or reload the helper if it can be reloaded.\n\nSpook 👻 Your homie."
     },
     "unused_blueprints": {
       "title": "Unused blueprint: {blueprint}",
@@ -2506,12 +2506,12 @@
       }
     },
     "unused_custom_integrations": {
-      "title": "Unused custom integration: {integration}",
+      "title": "{integration} is installed, and nothing uses it",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unused custom integration: {integration}",
-            "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nYou installed it from the Marketplace. No longer need it? Select **Remove it through the Marketplace**. Spook checks once more that nothing uses it, and then has the Marketplace uninstall it, the same as the uninstall on [its page in the Marketplace](/marketplace/repository/{repository_id}).\n\nStill planning to use it? Keep it, and Spook will leave this integration alone.\n\nSpook 👻 Your homie.",
+            "title": "{integration} is installed, and nothing uses it",
+            "description": "The custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not in your YAML configuration, and no other integration needs it.\n\nYou installed it from the Marketplace. No longer need it? Select **Remove it through the Marketplace**. I check once more that nothing uses it, then have the Marketplace uninstall it, the same as on [its page in the Marketplace](/marketplace/repository/{repository_id}).\n\nStill planning to use it? Keep it, and I leave it alone.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Remove it through the Marketplace",
               "ignore": "Keep it, stop telling me",
@@ -2520,11 +2520,11 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about {integration} from now on.",
+          "issue_ignored": "I'll keep quiet about {integration} from now on.",
           "manage": "You can uninstall {integration} yourself on [its page in the Marketplace](/marketplace/repository/{repository_id}).",
-          "changed": "{integration} is in use again since Spook looked, or the Marketplace no longer lists it as installed. So it has been left alone. Spook looks again on its own and updates this repair.",
-          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. Spook looks again on its own and takes this repair away.",
-          "marketplace": "Spook could not have the Marketplace uninstall {integration}. The Marketplace is not loaded, is busy with it, or did not uninstall it. Uninstall it on [its page in the Marketplace](/marketplace/repository/{repository_id}) instead.",
+          "changed": "{integration} is in use again since I looked, or the Marketplace no longer lists it as installed. So it has been left alone. I look again on my own and update this repair.",
+          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. I look again on my own and take this repair away.",
+          "marketplace": "I couldn't have the Marketplace uninstall {integration}. The Marketplace is not loaded, is busy with it, or did not uninstall it. Uninstall it on [its page in the Marketplace](/marketplace/repository/{repository_id}) instead.",
           "ignored_entry": "{integration} still has an ignored entry on the [Integrations page](/config/integrations/dashboard), and the Marketplace keeps an integration that has an entry of any kind. Delete that ignored entry first, then try again."
         },
         "create_entry": {
@@ -2533,12 +2533,12 @@
       }
     },
     "unused_custom_integrations_by_hand": {
-      "title": "Unused custom integration: {integration}",
+      "title": "{integration} is installed, and nothing uses it",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Unused custom integration: {integration}",
-            "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nIt lives in the folder `{folder}` of your configuration. No longer need it? Select **Remove this folder**. Spook checks once more that nothing uses it, and then removes the folder. A restart of Home Assistant finishes the job.\n\nStill planning to use it? Keep it, and Spook will leave this integration alone.\n\nSpook 👻 Your homie.",
+            "title": "{integration} is installed, and nothing uses it",
+            "description": "The custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not in your YAML configuration, and no other integration needs it.\n\nIt lives in the folder `{folder}` of your configuration. No longer need it? Select **Remove this folder**. I check once more that nothing uses it, then remove the folder. A restart of Home Assistant finishes the job.\n\nStill planning to use it? Keep it, and I leave it alone.\n\nSpook 👻 Your homie.",
             "menu_options": {
               "remove": "Remove this folder",
               "ignore": "Keep it, stop telling me",
@@ -2547,16 +2547,16 @@
           }
         },
         "abort": {
-          "issue_ignored": "Spook will keep quiet about {integration} from now on.",
+          "issue_ignored": "I'll keep quiet about {integration} from now on.",
           "manage": "You can remove the folder `{folder}` of your configuration yourself. Restart Home Assistant afterwards.",
-          "changed": "{integration} is in use again since Spook looked, or it is installed from the Marketplace now. So it has been left alone. Spook looks again on its own and updates this repair.",
-          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. Spook looks again on its own and takes this repair away.",
-          "marketplace": "Spook could not read what the Marketplace installed, and the Marketplace may own the folder `{folder}`. So Spook leaves it alone. Look for {integration} on the [Marketplace page](/marketplace), or remove the folder yourself.",
-          "not_removable": "Spook does not remove `{folder}`: it is not a folder right in `custom_components` of your configuration, or it belongs to Spook. Remove it yourself, if it has to go.",
-          "failed": "Spook could not remove the folder `{folder}`. The log says why. Remove it yourself, and restart Home Assistant."
+          "changed": "{integration} is in use again since I looked, or it is installed from the Marketplace now. So it has been left alone. I look again on my own and update this repair.",
+          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. I look again on my own and take this repair away.",
+          "marketplace": "I couldn't read what the Marketplace installed, and the Marketplace may own the folder `{folder}`. So I leave it alone. Look for {integration} on the [Marketplace page](/marketplace), or remove the folder yourself.",
+          "not_removable": "I don't remove `{folder}`: it is not a folder right in `custom_components` of your configuration, or it belongs to Spook. Remove it yourself, if it has to go.",
+          "failed": "I couldn't remove the folder `{folder}`. The log says why. Remove it yourself, and restart Home Assistant."
         },
         "create_entry": {
-          "removed": "Spook removed the folder `{folder}`. Restart Home Assistant to finish: until then, Home Assistant still lists {integration} as installed.\n\nSpook 👻 Your homie."
+          "removed": "I removed the folder `{folder}`. Restart Home Assistant to finish: until then, it still lists {integration} as installed.\n\nSpook 👻 Your homie."
         }
       }
     },
@@ -9724,6 +9724,17 @@
       "no_floors": {
         "title": "No floors yet",
         "text": "Floors stack your areas. Add them in Home Assistant, under Areas, and the roof gets storeys."
+      },
+      "floor": {
+        "open": "{floor}: its rooms and their devices",
+        "missing": {
+          "title": "There is no such floor",
+          "text": "I looked through every storey, and this floor is not there. It may have been removed."
+        },
+        "empty": {
+          "title": "No rooms on this floor yet",
+          "text": "I draw a floor as its rooms, with a square for every device. Give an area this floor in Home Assistant, and I draw it here."
+        }
       },
       "side": {
         "greeting": "Boo! This is your home.",

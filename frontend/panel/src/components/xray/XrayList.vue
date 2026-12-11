@@ -36,6 +36,8 @@ const props = defineProps<{
   overview: XrayOverview;
   /** Only the devices with this mark, in their rooms: what a count led to. */
   mark?: ListMark;
+  /** On a floor's page: the home is only this floor, so no intro of it. */
+  floor?: boolean;
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -291,7 +293,10 @@ const summary = computed(() =>
     -->
     <div class="mb-4 flex flex-col gap-3 sm:mb-5 sm:gap-4">
       <slot name="views" />
-      <div class="flex max-w-230 items-center gap-4 max-sm:hidden">
+      <div
+        v-if="!floor"
+        class="flex max-w-230 items-center gap-4 max-sm:hidden"
+      >
         <SpookGhost
           :light="!hass.themes.darkMode"
           mood="waving"
