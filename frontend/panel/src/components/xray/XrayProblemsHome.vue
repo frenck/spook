@@ -38,8 +38,10 @@ import {
   cameFromFirst,
   filterLook,
   floorRepairs,
+  lookCornerFoot,
   lookIcon,
   lookTileHeight,
+  onlyOtherProblems,
   readLook,
   shownBy,
   type LookFilter,
@@ -142,6 +144,8 @@ const noRoom = computed(() => rooms.value.get(null));
 const noRoomFine = computed(
   () => !noRoom.value?.items.length && !noRoom.value?.hidden,
 );
+// Only what the filter left out: faded like a room, and it says so.
+const noRoomOther = computed(() => onlyOtherProblems(noRoom.value));
 
 /** The mark of a device in no room yet, when the filter shows it. */
 const noRoomMark = (id: string) => {
@@ -163,11 +167,15 @@ const sizes = computed<Sizes>(() => ({
   tile: (area: DrawnArea, width: number) =>
     Math.max(
       ...filtered.value.map((rooms) =>
-        lookTileHeight(area, width, rooms.get(area.id)),
+        lookTileHeight(area, width, rooms.get(area.id), t),
       ),
     ),
+  // The same for No room yet: its foot as tall as the longest it says.
   corner: (count: number) =>
-    cornerHeight(count) + (everything.value.get(null)?.items.length ? 20 : 0),
+    cornerHeight(count) +
+    Math.max(
+      ...filtered.value.map((rooms) => lookCornerFoot(rooms.get(null), t)),
+    ),
 }));
 
 // As wide as the pane, so it reads down, never across. Until the pane is
@@ -195,6 +203,9 @@ const noRoomLabel = computed(() =>
     ...(noRoom.value?.items ?? []).map(
       (item) => `${item.name}: ${item.reason}.`,
     ),
+    ...(noRoom.value?.hidden
+      ? [`${t("xray.look.tile.other", { count: noRoom.value.hidden })}.`]
+      : []),
   ].join(" "),
 );
 
@@ -282,7 +293,7 @@ const nothing = computed(
         :layout="layout"
         :heard-of="() => []"
         :corner-label="noRoomLabel"
-        :corner-fine="noRoomFine"
+        :corner-fine="noRoomFine || noRoomOther"
         :rail-note="railNote"
         :readable="readable"
       >
@@ -356,7 +367,7 @@ const nothing = computed(
         <!-- Giving a room is Rooms' task: here it says what wants a look. -->
         <template #corner-foot>
           <span
-            v-if="noRoom?.items.length || noRoomFine"
+            v-if="noRoom?.items.length || noRoomFine || noRoomOther"
             class="mt-auto pt-2 text-xs leading-[15px]"
             :class="
               noRoom?.items.length
@@ -369,7 +380,9 @@ const nothing = computed(
             {{
               noRoom?.items.length
                 ? t("xray.look.corner", { count: noRoom.items.length })
-                : t("xray.look.tile.all_fine")
+                : noRoomOther
+                  ? t("xray.look.tile.other", { count: noRoom?.hidden ?? 0 })
+                  : t("xray.look.tile.all_fine")
             }}
           </span>
         </template>
@@ -408,7 +421,10 @@ const nothing = computed(
             {{ t("xray.look.more_right", { count: picture?.rightCount ?? 0 }) }}
           </UButton>
           <!-- On a phone the side under the picture shows it: the house keeps the room. -->
-          <XrayProblemsLegend class="min-w-0 max-md:hidden" />
+          <XrayProblemsLegend
+            class="min-w-0 max-md:hidden"
+            :filtered="filter !== 'all'"
+          />
         </div>
       </XrayPictureFrame>
     </div>
@@ -422,7 +438,7 @@ const nothing = computed(
       :floor="floor !== undefined"
     >
       <template #legend>
-        <XrayProblemsLegend class="md:hidden" />
+        <XrayProblemsLegend class="md:hidden" :filtered="filter !== 'all'" />
       </template>
     </XrayProblemsSide>
   </div>

@@ -9935,7 +9935,8 @@
           "more": "More: {count}",
           "fine": "Fine: {count}",
           "all_fine": "All fine",
-          "repairs": "Repairs listed here: {count}."
+          "repairs": "Repairs listed here: {count}.",
+          "other": "Other problems: {count}"
         },
         "legend": {
           "label": "What the lines mean",
@@ -9944,7 +9945,8 @@
           "spook_repair": "Spook's repair",
           "repair": "A repair",
           "fine": "Faded: all fine",
-          "fine_device": "Faded: fine"
+          "fine_device": "Faded: fine",
+          "not_this_kind": "Faded: nothing of this kind"
         },
         "side": {
           "title": "What wants a look",

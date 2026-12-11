@@ -34,8 +34,11 @@ import {
 } from "../src/xray-look-layout";
 import {
   filterLook,
+  lookCornerFoot,
   lookTileHeight,
+  onlyOtherProblems,
   readLook,
+  shownDevices,
   TILE_ITEMS,
   type LookRoom,
 } from "../src/xray-problems";
@@ -224,6 +227,29 @@ describe("the filter", () => {
     expect(kitchen.hidden).toBe(0);
     expect(hallway.hidden).toBeGreaterThan(0);
   });
+
+  it("says a room has only other problems when it left out all of them", () => {
+    const unreachable = filterLook(rooms, "unreachable");
+    const low = filterLook(rooms, "low");
+    // Hall plug is not reachable: the filter shows it.
+    expect(onlyOtherProblems(unreachable.get("hallway"))).toBe(false);
+    // Fine, so nothing to leave out: that stays all fine.
+    expect(onlyOtherProblems(low.get("kitchen"))).toBe(false);
+    expect(onlyOtherProblems(undefined)).toBe(false);
+
+    // A room with only a low battery, under Not reachable: left out, all of it.
+    const onlyLow = new Map([["hallway", low.get("hallway")!]]);
+    const emptied = filterLook(onlyLow, "unreachable").get("hallway")!;
+    expect(emptied.items).toEqual([]);
+    expect(onlyOtherProblems(emptied)).toBe(true);
+  });
+
+  it("counts only the devices the filter shows", () => {
+    expect(shownDevices(rooms.get("hallway"))).toBe(2);
+    expect(shownDevices(filterLook(rooms, "low").get("hallway"))).toBe(1);
+    expect(shownDevices(filterLook(rooms, "repairs").get("hallway"))).toBe(0);
+    expect(shownDevices(undefined)).toBe(0);
+  });
 });
 
 describe("how tall a tile is", () => {
@@ -257,19 +283,44 @@ describe("how tall a tile is", () => {
   });
 
   it("grows a line for each thing that wants a look, up to the most it shows", () => {
-    const one = lookTileHeight(area("Hall"), 260, room(1));
-    const two = lookTileHeight(area("Hall"), 260, room(2));
-    const most = lookTileHeight(area("Hall"), 260, room(TILE_ITEMS));
-    const more = lookTileHeight(area("Hall"), 260, room(TILE_ITEMS + 4));
+    const one = lookTileHeight(area("Hall"), 260, room(1), t);
+    const two = lookTileHeight(area("Hall"), 260, room(2), t);
+    const most = lookTileHeight(area("Hall"), 260, room(TILE_ITEMS), t);
+    const more = lookTileHeight(area("Hall"), 260, room(TILE_ITEMS + 4), t);
     expect(two).toBeGreaterThan(one);
     expect(most).toBeGreaterThan(two);
     // Past the most it shows, only "More" comes along.
     expect(more - most).toBeLessThan(two - one);
   });
 
+  it("has room for its other problems in words, wrapped when narrow", () => {
+    const other: LookRoom = { ...room(0), hidden: 3 };
+    const long = (key: string) => `${key} ${"word ".repeat(12)}`;
+    expect(lookTileHeight(area("Hall"), 260, other, t)).toBe(
+      lookTileHeight(area("Hall"), 260, room(0), t),
+    );
+    expect(lookTileHeight(area("Hall"), 160, other, long)).toBeGreaterThan(
+      lookTileHeight(area("Hall"), 160, room(0), long),
+    );
+  });
+
+  it("gives No room yet room for its foot, wrapped in its narrow column", () => {
+    const long = (key: string) => `${key} ${"word ".repeat(12)}`;
+    const other: LookRoom = { ...room(0), hidden: 2 };
+    // Nothing to say: no foot.
+    expect(lookCornerFoot(room(0), t)).toBe(0);
+    expect(lookCornerFoot(undefined, t)).toBe(0);
+    // One line in a short language, as before.
+    expect(lookCornerFoot(room(1), () => "Wants a look: 1")).toBe(20);
+    expect(lookCornerFoot(other, () => "Other problems: 2")).toBe(20);
+    // A long translation wraps, and the foot grows along.
+    expect(lookCornerFoot(room(1), long)).toBeGreaterThan(20);
+    expect(lookCornerFoot(other, long)).toBeGreaterThan(20);
+  });
+
   it("grows when a long name wraps, never cuts it", () => {
-    expect(lookTileHeight(area("Hall"), 260, room(1, 80))).toBeGreaterThan(
-      lookTileHeight(area("Hall"), 260, room(1, 10)),
+    expect(lookTileHeight(area("Hall"), 260, room(1, 80), t)).toBeGreaterThan(
+      lookTileHeight(area("Hall"), 260, room(1, 10), t),
     );
   });
 });

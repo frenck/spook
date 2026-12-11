@@ -16,7 +16,13 @@ import type {
 } from "@spook/shared/websocket/xray-problems";
 import type { Translate } from "./composables/strings";
 import { GHOST_ICON, type Icon } from "./spook-icons";
-import { columnsIn, PITCH, type DrawnArea } from "./xray";
+import {
+  columnsIn,
+  COLUMN_WIDTH,
+  CORNER_INSET,
+  PITCH,
+  type DrawnArea,
+} from "./xray";
 import { textLines } from "./text-lines";
 import { sinceLine } from "./xray-focus-words";
 
@@ -74,6 +80,19 @@ export const filterLook = (
           ];
         }),
       );
+
+/**
+ * Whether the filter left out all that wants a look here: the room is
+ * faded, and says it has other problems, never that it is all fine.
+ */
+export const onlyOtherProblems = (
+  room: LookRoom | undefined,
+): room is LookRoom =>
+  room !== undefined && room.items.length === 0 && room.hidden > 0;
+
+/** The devices among the lines the filter shows. */
+export const shownDevices = (room: LookRoom | undefined): number =>
+  room?.items.filter((item) => item.kind !== "repair").length ?? 0;
 
 /**
  * The repair a page was opened from first in each room it sits in, so it
@@ -257,6 +276,26 @@ export const floorRepairs = (problems: XrayProblems): Map<string, string[]> => {
   return floors;
 };
 
+/**
+ * How much No room yet grows for its foot: what wants a look there, or its
+ * other problems under a filter. Its column is narrow, so a long
+ * translation wraps over more lines. Nothing to say, nothing to grow.
+ */
+export const lookCornerFoot = (
+  room: LookRoom | undefined,
+  t: Translate,
+): number => {
+  let words: string;
+  if (room && room.items.length > 0) {
+    words = t("xray.look.corner", { count: room.items.length });
+  } else if (onlyOtherProblems(room)) {
+    words = t("xray.look.tile.other", { count: room.hidden });
+  } else {
+    return 0;
+  }
+  return 20 + (textLines(words, 12, COLUMN_WIDTH - CORNER_INSET) - 1) * 15;
+};
+
 // ---------------------------------------------------------------------------
 // How tall a tile is, so nothing on it gets cut.
 // ---------------------------------------------------------------------------
@@ -290,6 +329,7 @@ export const lookTileHeight = (
   area: DrawnArea,
   width: number,
   room: LookRoom | undefined,
+  t: Translate,
 ): number => {
   const nameLines = textLines(area.name, 13.5, width - INSET - 22 - 60);
   let height = 11 + nameLines * 20 + 10 + 2;
@@ -306,6 +346,10 @@ export const lookTileHeight = (
   const fine = room?.fine ?? area.devices.length;
   if (items.length > 0 && fine > 0) {
     height += 10 + Math.ceil(fine / columnsIn(width - 70)) * PITCH;
+  } else if (onlyOtherProblems(room)) {
+    // Its other problems, in words that may wrap in a narrow room.
+    const words = t("xray.look.tile.other", { count: room.hidden });
+    height += 10 + textLines(words, 12, width - INSET) * 15;
   } else {
     height += 10 + 15;
   }
