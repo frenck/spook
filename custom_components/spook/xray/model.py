@@ -445,14 +445,22 @@ def _twin_leaders(
     """Return, per device that is a twin, the twin that stands for the thing.
 
     The one with an area of its own leads, then the one with the most enabled
-    main entities, then the lowest ID. The same answer every time, whatever
-    order the registry has them in.
+    main entities, then the integration, the ID only last. The same answer
+    every time, whatever order the registry has them in. And the same in
+    another home with the same devices: an ID is made at random when the
+    device is, so a tie it breaks lands differently there. Never the name:
+    renaming a device must not change which twin leads.
     """
 
-    def rank(device_id: str) -> tuple[bool, int, str]:
+    def rank(device_id: str) -> tuple[bool, int, str, str]:
         device = devices[device_id]
         has_own_area = device.area_id is not None and not device.area_inherited
-        return (not has_own_area, -main_entities.get(device_id, 0), device_id)
+        return (
+            not has_own_area,
+            -main_entities.get(device_id, 0),
+            device.integration or "",
+            device_id,
+        )
 
     leaders: dict[str, str] = {}
     for device in devices.values():
