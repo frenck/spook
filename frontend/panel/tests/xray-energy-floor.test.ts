@@ -622,3 +622,37 @@ describe("the focus on the page of one floor", () => {
     },
   );
 });
+
+describe("a twin on Energy", () => {
+  it("draws what uses the most with the icon of the twin that says what it is", () => {
+    // The washer says nothing of what it is; its twin is a power sensor.
+    const twinned = (): XrayOverview => {
+      const plain = overview();
+      return {
+        ...plain,
+        devices: [
+          ...plain.devices,
+          {
+            ...device("meter"),
+            twin_of: "washer",
+            domain: "sensor",
+            device_class: "power",
+          },
+        ],
+      };
+    };
+    const reading = readEnergyHome(
+      readHome(twinned()),
+      twinned(),
+      ENERGY,
+      "now",
+      STATES,
+    );
+
+    expect(reading.most[0]).toMatchObject({
+      id: "washer",
+      name: "Washer",
+      icon: "i-mdi-meter-electric-outline",
+    });
+  });
+});

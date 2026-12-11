@@ -462,3 +462,34 @@ describe("its addresses", () => {
     expect(tracePath("automation", undefined)).toBeUndefined();
   });
 });
+
+describe("a twin it reaches", () => {
+  it("is drawn as what its twin says it is, counted once", () => {
+    // The lock says nothing of what it is; its twin is a lock. The row is
+    // the lock's, with the twin's word for what it is.
+    const home = overview();
+    const twinned: XrayOverview = {
+      ...home,
+      devices: home.devices.map((each) =>
+        each.id === "lock_twin"
+          ? { ...each, domain: "binary_sensor", device_class: "lock" }
+          : each,
+      ),
+    };
+
+    const reading = readPlace(reach(), twinned, entityName);
+
+    const hall = reading.rooms.get("hall")!;
+    expect(hall.of).toBe(
+      readPlace(reach(), home, entityName).rooms.get("hall")!.of,
+    );
+    expect(
+      hall.devices.find((row) => row.device.id === "lock")!.device,
+    ).toMatchObject({
+      name: "Lock",
+      twin_of: null,
+      domain: "binary_sensor",
+      device_class: "lock",
+    });
+  });
+});

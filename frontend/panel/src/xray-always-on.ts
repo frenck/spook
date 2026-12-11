@@ -16,7 +16,7 @@ import type {
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { Icon } from "./spook-icons";
-import type { DrawnArea, Home } from "./xray";
+import { type DrawnArea, drawnAs, type Home, readThings } from "./xray";
 import { deviceIconOf } from "./xray-area-icons";
 import {
   areasOf,
@@ -148,7 +148,10 @@ export const readAlwaysOnHome = (
     });
   }
 
-  const names = new Map(overview.devices.map((device) => [device.id, device]));
+  const things = readThings(overview);
+  const names = new Map(
+    overview.devices.map((device) => [device.id, drawnAs(device, things)]),
+  );
   const areaNames = new Map(areasOf(home).map((area) => [area.id, area.name]));
   const read = (device: XrayAlwaysOnDevice): AlwaysOnDevice => ({
     id: device.device,

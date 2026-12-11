@@ -16,7 +16,7 @@ import type {
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { Icon } from "./spook-icons";
-import type { DrawnArea, Home } from "./xray";
+import { type DrawnArea, drawnAs, type Home, readThings } from "./xray";
 import { deviceIconOf } from "./xray-area-icons";
 import { devicesNow, powerNow, sourcesOn, valueOf } from "./xray-energy";
 
@@ -394,7 +394,10 @@ export const readEnergyHome = (
     ),
   );
 
-  const names = new Map(overview.devices.map((device) => [device.id, device]));
+  const things = readThings(overview);
+  const names = new Map(
+    overview.devices.map((device) => [device.id, drawnAs(device, things)]),
+  );
   const areaOfDevice = new Map<string, string>();
   for (const area of areasOf(home)) {
     for (const device of area.devices) {
