@@ -1885,10 +1885,12 @@ describe("a line's card on the big home, on its way to a mouse", () => {
     )!;
     return [one!, other] as const;
   };
+  // Into the picture around it: a leave to nothing is out of the page.
   const mouse = (x: number, y: number) => ({
     pointerType: "mouse",
     clientX: x,
     clientY: y,
+    relatedTarget: document.body,
   });
   const moveTo = async (wrapper: VueWrapper, x: number, y: number) => {
     document.body.dispatchEvent(

@@ -249,6 +249,12 @@ export const useConnectionLines = <Line extends LineLook>(
 
   /** Leaving a line with its card shown: held, while on the way to it. */
   const headForTheCard = (event: PointerEvent): boolean => {
+    // Left the line straight out of the page, or the panel's frame: the
+    // page's own leave came first, and no move follows to end the way.
+    if (event.relatedTarget === null) {
+      return false;
+    }
+
     const box = cardBox();
     const from = { x: event.clientX, y: event.clientY };
     // The leave point is a corner of its own triangle: this only asks

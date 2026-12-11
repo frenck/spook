@@ -764,6 +764,21 @@ describe("a mouse on its way to a line's card", () => {
     expect(listeners()).toEqual([]);
   });
 
+  it("does not hold a card for a line left straight out of the page", async () => {
+    const { lines, listeners, mouse } = mountHeading();
+    lines.point(mouse(200, 100), ["one"]);
+    await nextTick();
+
+    // The page's own leave comes first, then the line's: to nothing here.
+    lines.point(
+      { ...mouse(200, 101), relatedTarget: null } as PointerEvent,
+      undefined,
+    );
+
+    expect(lines.carded.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
   it("ends when the page goes", async () => {
     const { wrapper, listeners, leaveOne } = mountHeading();
     await leaveOne();
