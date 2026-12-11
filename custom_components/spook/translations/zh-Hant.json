@@ -9243,8 +9243,6 @@
                     "label": "圖是什麼意思",
                     "passes_on": "幫別人轉發",
                     "passes_on_text": "中樞、路由器、代理或 USB 棒",
-                    "backbone": "主幹",
-                    "backbone_text": "用所屬網路的顏色",
                     "weak": "弱鏈路",
                     "sleeps": "休眠"
                 },
@@ -9272,14 +9270,11 @@
                     "cannot_see": "我看不到的東西",
                     "not_read": "我讀不到 {network}",
                     "hub": "{hub} 自己管著一個網路",
-                    "hub_text": "Home Assistant 只聽得見中樞，聽不見它後面的裝置是怎麼連上來的。畫出來沒有連線的裝置：{count}。",
                     "no_routes": "{network} 只說信號多好，不說走哪條路",
                     "no_routes_text": "它只說每條最後的消息收得多好，不說走的是哪條路。它的裝置上標著信號強弱，但沒有連線。",
                     "reach_only": "{network} 只說能不能連上它們，不說走哪條路",
-                    "reach_only_text": "它逐個裝置地說能不能連上。不說信號多好，也不說經過誰：這些只標在裝置上，沒有連線。裝置：{count}。",
                     "bluetooth": "Bluetooth 在這裡沒有連線",
                     "bluetooth_text": "裝置上標著 Home Assistant 所用的那個代理聽得有多清楚。每個聽得見它的代理都在裝置自己的頁面上。",
-                    "io_homecontrol": "io-homecontrol 在這裡沒有連線",
                     "io_homecontrol_text": "盒子會說它和每個裝置之間的信號怎麼樣。但不說走的是哪條路。",
                     "listen_only": "只收不發的 RTS 裝置：{count}",
                     "listen_only_text": "盒子發消息給它們，聽不到回音。RTS 就是這樣。",
@@ -9367,7 +9362,6 @@
                     "downstairs": "樓下",
                     "crossing": "回家路徑經過此樓層的裝置：{count} 臺。",
                     "through": "經由 {device}：{count} 臺。",
-                    "goes_on": "從此樓層出發的回家路徑會繼續通到那裡。",
                     "not_on_floor": "不屬於任何樓層",
                     "node_home": "{network} 接入 Home Assistant 的位置。它在 Home Assistant 裡沒有對應裝置，所以我沒法給它分配房間。",
                     "node": "在 {network} 上。它在 Home Assistant 裡沒有對應裝置，所以我沒法給它分配房間。",
@@ -9710,10 +9704,6 @@
                 },
                 "legend": {
                     "label": "「誰用了它」視角顯示的內容",
-                    "lots": "被很多地方使用",
-                    "lots_text": "{count} 個或更多",
-                    "used": "被某些東西使用",
-                    "nowhere": "哪裡都沒找到",
                     "nowhere_text": "據我所讀"
                 },
                 "side": {

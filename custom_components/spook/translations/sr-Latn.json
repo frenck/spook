@@ -8895,7 +8895,6 @@
                     "bluetooth": "Bluetooth ovde nema linija",
                     "devices": "Uređaji: {count}",
                     "lead": "Uređaji: {devices}. Mreže koje čitam: {networks}.",
-                    "hub_text": "Home Assistant čuje samo čvorište, ali ne i kako uređaji iza njega stižu do njega. Uređaji nacrtani bez linije: {count}.",
                     "title": "Kako vaš dom komunicira",
                     "hub": "{hub} održava sopstvenu mrežu",
                     "not_read": "Nisam mogao da učitam {network}",
@@ -8910,8 +8909,6 @@
                     "pick": "Izaberite mrežu",
                     "weak": "Slabe: {count}",
                     "cannot_see": "Šta ne mogu da vidim",
-                    "io_homecontrol": "io-homecontrol ovde nema linija",
-                    "reach_only_text": "Navodi za svaki uređaj da li dopire do njega. Ne i koliko dobro, niti preko koga: to nose njegovi uređaji, bez prikaza linije. Uređaji: {count}.",
                     "reach_only": "{network} navodi da li dopire do njih, a ne kojom putanjom",
                     "listen_only": "RTS uređaji koji samo slušaju: {count}",
                     "io_homecontrol_text": "Baza navodi kakav je signal između nje i svakog uređaja. Ne i kojom putanjom ide.",
@@ -8919,8 +8916,6 @@
                 },
                 "legend": {
                     "passes_on_text": "čvorište, ruter, proksi ili stik",
-                    "backbone": "Okosnica mreže",
-                    "backbone_text": "u boji svoje mreže",
                     "passes_on": "Prosleđuje drugima",
                     "sleeps": "Spava",
                     "weak": "Slaba veza",
@@ -9054,7 +9049,6 @@
                     "no_trunks": "Mreže na ovom spratu navode koliko se dobro svaki uređaj čuje, a ne kojom putanjom idu njegove poruke. Zato ne mogu da utvrdim ko se na koga oslanja.",
                     "through": "Preko uređaja {device}: {count}.",
                     "upstairs": "gore",
-                    "goes_on": "Putevi do doma sa ovog sprata nastavljaju se tamo.",
                     "node_home": "Mesto gde mreža {network} dopire do Home Assistant-a. Nema svoj uređaj u Home Assistant-u, pa ne mogu da joj dodelim prostoriju.",
                     "say_unknown": "Ko se na koga oslanja na ovom spratu, ne mogu da utvrdim. Ne navodi svaka mreža ovde kojom putanjom idu njene poruke."
                 },
@@ -9291,10 +9285,6 @@
                 },
                 "legend": {
                     "nowhere_text": "prema onome što mogu da pročitam",
-                    "lots_text": "{count} ili više",
-                    "nowhere": "Nigde nije pronađeno",
-                    "lots": "Mnogo se koristi",
-                    "used": "Nešto ga koristi",
                     "label": "Šta prikazuje pregled „Ko to koristi“"
                 },
                 "list": {
