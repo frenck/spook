@@ -360,7 +360,10 @@ export const useConnectionLines = <Line extends LineLook>(
   /** Where the card floats on a phone, from the top of its frame: unset at its foot. */
   const cardTop = ref<number>();
   watch(pickedNow, async (now) => {
+    // The card takes the legend's place: picked, the legend closes, so its
+    // button says so and the next tap opens it again.
     if (now) {
+      legendOpen.value = false;
       return;
     }
     cardTop.value = undefined;

@@ -664,6 +664,24 @@ describe("the legend of the big home, on a phone", () => {
     expect(legend.attributes("aria-hidden")).toBeUndefined();
     expect(hit.attributes("aria-pressed")).toBe("false");
   });
+
+  it("closes when a line is picked, and opens again in one tap", async () => {
+    const wrapper = await open();
+    const button = wrapper.find("[data-xray-legend-open]");
+    await button.trigger("click");
+    expect(button.attributes("aria-expanded")).toBe("true");
+
+    // The card takes the legend's place: the button says it is closed.
+    const hit = hits(wrapper)[0]!;
+    await hit.trigger("keydown", { key: "Enter" });
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+    expect(button.attributes("aria-expanded")).toBe("false");
+
+    await button.trigger("click");
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(hit.attributes("aria-pressed")).toBe("false");
+  });
 });
 
 describe("a picked line of the big home, said and let go", () => {
@@ -1274,6 +1292,39 @@ describe("a line to a hub that does not reach its device, on a floor", () => {
         expect(facts, key).toMatch(/line\.strength\.failed[ >]/u);
         expect(facts, key).not.toMatch(/line\.hub_weak[ >]/u);
       }
+      await hit.trigger("keydown", { key: "Enter" });
+    }
+  });
+
+  it("names the bridge that says it, not the floor its hub is folded into", async () => {
+    // A Hue bulb here, its bridge downstairs: the far end is a floor.
+    const folded = floorCase.answer!.lines.filter(
+      (line) =>
+        line.status !== null &&
+        line.from.kind === "device" &&
+        line.to.kind === "below",
+    );
+    expect(folded.length).toBeGreaterThan(0);
+
+    const fake = bigHome();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/floor_0?view=picture&lens=connections",
+    );
+    for (const line of folded) {
+      const by = floorCase.answer!.devices.find(
+        (each) => line.from.kind === "device" && each.id === line.from.id,
+      )!.says!.by;
+      const hit = wrapper
+        .findAll("[data-xray-hits] [data-xray-line-hit]")
+        .find((each) => each.attributes("data-xray-line-hit") === line.key)!;
+      await hit.trigger("keydown", { key: "Enter" });
+      const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+      expect(facts, line.key).toContain(`"hub":"${by}"`);
+      expect(facts, line.key).not.toContain(
+        "xray.connections.floor.downstairs",
+      );
       await hit.trigger("keydown", { key: "Enter" });
     }
   });

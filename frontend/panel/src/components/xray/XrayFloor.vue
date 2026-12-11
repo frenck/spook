@@ -269,6 +269,22 @@ const endName = (end: FloorEnd): string => {
   return looseNames.value;
 };
 
+/**
+ * Who speaks for a line to a hub on another floor: folded into that floor,
+ * the hub has no name here. The device here says who told it.
+ */
+const foldedHub = (line: FloorLine): string | undefined => {
+  if (
+    !line.throughHub ||
+    line.from.kind !== "device" ||
+    line.to.kind === "device" ||
+    line.to.kind === "node"
+  ) {
+    return undefined;
+  }
+  return floor.value?.connections.devices.get(line.from.id)?.says?.by;
+};
+
 /** A count on a line, for whoever cannot see the line it is on. */
 const leanText = (line: FloorLine) =>
   t("xray.connections.floor.lean_link", {
@@ -569,7 +585,15 @@ const lines = useConnectionLines<FloorLine>({
   },
   endsOf,
   sentences: (line) =>
-    lineSentences(line, { from: endName(line.from), to: endName(line.to) }, t),
+    lineSentences(
+      line,
+      {
+        from: endName(line.from),
+        to: endName(line.to),
+        hub: foldedHub(line),
+      },
+      t,
+    ),
   pictureElement: () => box.value,
   overTop: () => bar.value,
   panBy: (dx, dy) => panBy(dx, dy),

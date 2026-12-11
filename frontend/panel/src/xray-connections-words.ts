@@ -274,7 +274,7 @@ export const lineSentences = (
     | "unreachableBy"
     | "statusLast"
   >,
-  names: { from: string; to: string },
+  names: { from: string; to: string; hub?: string },
   t: Translate,
 ): { title: string; facts: string[] } => {
   // None is a reading at the floor, or a message that was tried and did
@@ -315,7 +315,10 @@ export const lineSentences = (
         : t("xray.connections.line.hub"),
     );
   }
-  const said = { hub: names.to, device: names.from };
+  // Who says it: the hub at the end, or the one named when that end is a
+  // floor elsewhere, which says nothing.
+  const hub = names.hub ?? names.to;
+  const said = { hub, device: names.from };
   if (line.status === "unreachable") {
     // The bridge's own word, or a message that was tried: only the device
     // says which. One not known here, like one folded into a floor
@@ -337,7 +340,7 @@ export const lineSentences = (
   }
   // Not of now: the last word heard, and since when nobody knows.
   if (line.statusLast) {
-    facts.push(t("xray.focus.route.reach_last", { by: names.to }));
+    facts.push(t("xray.focus.route.reach_last", { by: hub }));
   }
   return {
     title: t("xray.connections.line.title", names),
