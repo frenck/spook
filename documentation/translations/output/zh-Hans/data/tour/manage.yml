@@ -15,7 +15,7 @@ menu:
 hero:
   headline: 工具箱的其余部分 🧰
   title: 输入 👻。全部都能看到。
-  description: Spook 添加了 {actions} 个动作、七个辅助元素，以及为家里每样东西准备的传感器。不用背清单。添加动作或辅助元素时搜索那个幽灵，就能看到 Spook 带来的全部东西。而且在每种语言里都管用。
+  description: Spook 有 {actions} 个动作、七个辅助元素，以及为家里每样东西准备的传感器。不用背清单。添加动作或辅助元素时搜索那个幽灵，就能看到 Spook 带来的全部东西。而且在每种语言里都管用。
   screenshot: actions-ghost-search
   alt: Home Assistant 的“添加动作”对话框，搜索了幽灵表情符号，列出了 Spook 的动作，比如“打盹”、“提高温度”和“增加位置”。
 
@@ -52,7 +52,7 @@ sections:
         description: 门从什么时候起关着的。和“上次变化”不同，重启不会让它从头算起。
         icon: i-mdi-timer-sand
       - title: Attribute as sensor（属性作为传感器）
-        description: 把恒温器的设定温度从属性里拿出来，变成带长期统计的传感器。
+        description: 看看恒温器的目标温度随时间如何变化。Spook 把这个额外的信息（属性）变成一个保留历史的传感器。
         icon: i-mdi-format-list-bulleted-type
       - title: Recurring task（定期任务）
         description: 每 90 天换一次滤网。是否到期、下次到期时间，还有一个做完时按的按钮。
@@ -70,7 +70,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: 辅助元素
-      description: 反转、校准、只读副本、状态持续时间、属性作为传感器和定期任务，逐一讲解。
+      description: 反转、校准、只读副本、状态持续时间、属性作为传感器、计数和定期任务，逐一讲解。
       icon: i-mdi-tools
       to: /helpers
     - title: 集成
