@@ -279,6 +279,21 @@ describe("the Problems page of one floor", () => {
     expect(chip.text()).toContain('{"count":1}');
   });
 
+  it("fades a room the filter left nothing on, and says it has other problems", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, `${DOWN}&filter=repairs`);
+    await flushPromises();
+
+    const kitchen = wrapper.find("[data-xray-look-room=kitchen]");
+    expect(kitchen.attributes("data-fine")).toBeDefined();
+    expect(kitchen.text()).not.toContain("xray.look.tile.all_fine");
+    expect(kitchen.find("[data-xray-look-other]").text()).toContain(
+      'xray.look.tile.other {"count":1}',
+    );
+    const legend = wrapper.find("[data-xray-look-legend]");
+    expect(legend.text()).toContain("xray.look.legend.not_this_kind");
+  });
+
   it("opens on the repair it came from", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

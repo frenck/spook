@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
  * An area through the Problems lens: what wants a look in it, a line each,
- * and at its foot what is fine. A room where nothing does is faded. A
- * link: selecting it steps inside, through the same lens.
+ * and at its foot what is fine. A room where nothing does is faded. Under
+ * a filter it says what the filter shows: a room with only other problems
+ * is faded too, and says so. A link: selecting it steps inside, through
+ * the same lens.
  */
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -10,7 +12,12 @@ import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import type { PlacedTile } from "../../xray";
-import { TILE_ITEMS, type LookRoom } from "../../xray-problems";
+import {
+  onlyOtherProblems,
+  shownDevices,
+  TILE_ITEMS,
+  type LookRoom,
+} from "../../xray-problems";
 import XrayProblemsLine from "./XrayProblemsLine.vue";
 import XrayIcon from "./XrayIcon.vue";
 
@@ -39,10 +46,17 @@ const allFine = computed(
     props.room !== undefined && items.value.length === 0 && !props.room.hidden,
 );
 const total = computed(() => props.room?.total ?? area.value.devices.length);
+// The filter left out all there is here: faded, but never "All fine".
+const other = computed(() => onlyOtherProblems(props.room));
+// The counts follow the filter: what the lines show, not what it left out.
+const devices = computed(() => shownDevices(props.room));
+const repairs = computed(() => items.value.length - devices.value);
+const hidden = computed(() => props.room?.hidden ?? 0);
 
 // What a screen reader hears: the room, its counts in words, and every
 // line, not only those shown. "1 of 5" on the tile counts devices; the
-// repairs are lines of their own, so they get their own count here.
+// repairs are lines of their own, so they get their own count here. What
+// the filter left out is said too, so no room sounds fine that is not.
 const label = computed(() =>
   [
     props.floor === undefined
@@ -51,16 +65,16 @@ const label = computed(() =>
           area: area.value.name,
           floor: props.floor,
         }),
-    ...(props.room && props.room.devices > 0
+    ...(devices.value > 0
       ? [
           t("xray.look.room.summary", {
-            count: props.room.devices,
+            count: devices.value,
             total: total.value,
           }),
         ]
       : []),
-    ...(props.room && props.room.repairs > 0
-      ? [t("xray.look.tile.repairs", { count: props.room.repairs })]
+    ...(repairs.value > 0
+      ? [t("xray.look.tile.repairs", { count: repairs.value })]
       : []),
     ...(allFine.value
       ? [t("xray.look.tile.all_fine")]
@@ -70,6 +84,9 @@ const label = computed(() =>
             ? `${item.name}: ${item.reason}. ${t("xray.from_repair.this_one")}.`
             : `${item.name}: ${item.reason}.`,
         )),
+    ...(hidden.value > 0
+      ? [`${t("xray.look.tile.other", { count: hidden.value })}.`]
+      : []),
   ].join(" "),
 );
 </script>
@@ -82,7 +99,7 @@ const label = computed(() =>
     }"
     class="xray-tile absolute flex flex-col"
     :data-outside="tile.outside || undefined"
-    :data-fine="allFine || undefined"
+    :data-fine="allFine || other || undefined"
     :data-beyond="beyond ? '' : undefined"
     :style="{
       left: `${tile.x}px`,
@@ -104,11 +121,8 @@ const label = computed(() =>
         class="mt-0.25 size-4.5 shrink-0 text-(--xray-muted)"
       />
       <span class="min-w-0 wrap-anywhere">{{ area.name }}</span>
-      <span
-        v-if="room && room.devices > 0"
-        class="xray-count ms-auto shrink-0 ps-1"
-      >
-        {{ t("xray.look.tile.of", { count: room.devices, total }) }}
+      <span v-if="devices > 0" class="xray-count ms-auto shrink-0 ps-1">
+        {{ t("xray.look.tile.of", { count: devices, total }) }}
       </span>
       <span v-else class="xray-count ms-auto shrink-0 ps-1">{{ total }}</span>
     </span>
@@ -145,10 +159,13 @@ const label = computed(() =>
           t("xray.look.tile.fine", { count: fine })
         }}</span>
       </template>
-      <!-- Left out by the filter, or not known yet: then it says nothing. -->
       <template v-else-if="allFine">
         {{ t("xray.look.tile.all_fine") }}
       </template>
+      <span v-else-if="other" data-xray-look-other>
+        {{ t("xray.look.tile.other", { count: hidden }) }}
+      </span>
+      <!-- Not known yet: then it says nothing. -->
     </span>
   </RouterLink>
 </template>

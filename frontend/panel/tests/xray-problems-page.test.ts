@@ -292,7 +292,7 @@ describe("the whole home through Problems", () => {
     expect(tile(wrapper, "kitchen").attributes("style")).toBe(before);
   });
 
-  it("marks No room yet only with what the filter shows, and never calls it fine then", async () => {
+  it("marks No room yet only with what the filter shows, and says its other problems then", async () => {
     const { hass } = home(PHONE_DOWN);
     const { wrapper } = await mountPanel(
       hass,
@@ -305,11 +305,18 @@ describe("the whole home through Problems", () => {
 
     expect(corner().findAll(".xray-square")).toHaveLength(1);
     expect(corner().findAll(".xray-square[data-mark]")).toHaveLength(0);
-    expect(corner().attributes("data-fine")).toBeUndefined();
+    // Faded like a room with nothing of this kind, but never all fine.
+    expect(corner().attributes("data-fine")).toBeDefined();
     expect(corner().text()).not.toContain("xray.look.tile.all_fine");
+    expect(corner().find("[data-xray-look-corner]").text()).toContain(
+      'xray.look.tile.other {"count":1}',
+    );
+    expect(corner().attributes("aria-label")).toContain(
+      'xray.look.tile.other {"count":1}',
+    );
   });
 
-  it("never fades a room whose problems the filter only left out", async () => {
+  it("fades a room whose problems the filter only left out, and says it has other problems", async () => {
     const { hass } = home(PHONE_DOWN);
     const { wrapper } = await mountPanel(
       hass,
@@ -320,8 +327,67 @@ describe("the whole home through Problems", () => {
       .find("[data-xray-look-filter-chip=unreachable]")
       .trigger("click");
 
-    expect(tile(wrapper, "hallway").attributes("data-fine")).toBeUndefined();
-    expect(tile(wrapper, "kitchen").attributes("data-fine")).toBeDefined();
+    const hallway = tile(wrapper, "hallway");
+    expect(hallway.attributes("data-fine")).toBeDefined();
+    expect(hallway.text()).not.toContain("xray.look.tile.all_fine");
+    expect(hallway.find("[data-xray-look-other]").text()).toContain(
+      'xray.look.tile.other {"count":1}',
+    );
+    // No device of this kind: the head says only how many there are.
+    expect(hallway.text()).not.toContain("xray.look.tile.of");
+    expect(hallway.attributes("aria-label")).not.toContain(
+      "xray.look.room.summary",
+    );
+    expect(hallway.attributes("aria-label")).toContain(
+      'xray.look.tile.other {"count":1}',
+    );
+    // A room with nothing at all stays all fine.
+    const kitchen = tile(wrapper, "kitchen");
+    expect(kitchen.attributes("data-fine")).toBeDefined();
+    expect(kitchen.text()).toContain("xray.look.tile.all_fine");
+    expect(kitchen.find("[data-xray-look-other]").exists()).toBe(false);
+  });
+
+  it("counts what the filter shows in the head, and says the rest in words", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+
+    await wrapper.find("[data-xray-look-filter-chip=low]").trigger("click");
+
+    const hallway = tile(wrapper, "hallway");
+    expect(hallway.attributes("data-fine")).toBeUndefined();
+    expect(hallway.text()).toContain('xray.look.tile.of {"count":1,"total":3}');
+    const label = hallway.attributes("aria-label")!;
+    expect(label).toContain('xray.look.room.summary {"count":1,"total":3}');
+    expect(label).not.toContain("xray.look.tile.repairs");
+    expect(label).toContain('xray.look.tile.other {"count":2}');
+  });
+
+  it("says faded is nothing of this kind in the legend while a filter is on", async () => {
+    const { hass } = home(WANTS_A_LOOK);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=problems",
+    );
+    const legends = () =>
+      wrapper.findAll("[data-xray-look-legend]").map((legend) => legend.text());
+    expect(
+      legends().every((text) => text.includes("xray.look.legend.fine")),
+    ).toBe(true);
+
+    await wrapper.find("[data-xray-look-filter-chip=low]").trigger("click");
+
+    expect(
+      legends().every((text) =>
+        text.includes("xray.look.legend.not_this_kind"),
+      ),
+    ).toBe(true);
+    expect(
+      legends().some((text) => text.includes("xray.look.legend.fine")),
+    ).toBe(false);
   });
 
   it("calls a room it has no answer for yet nothing, not all fine", async () => {

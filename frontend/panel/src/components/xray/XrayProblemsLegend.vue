@@ -3,11 +3,16 @@
  * What the lines of the Problems lens mean: why a device wants a look, a
  * repair of Spook's and one of another integration, each by its icon and
  * a word. In a room, what is faded is fine; on the whole home, a faded room.
+ * Under a filter a faded room may have other problems, so it says less.
  */
 import { useStrings } from "../../composables/strings";
 import { lookIcon, type LookKind } from "../../xray-problems";
 
-defineProps<{ room?: boolean }>();
+defineProps<{
+  room?: boolean;
+  /** A filter is on: faded is what it does not show. */
+  filtered?: boolean;
+}>();
 const t = useStrings();
 
 const ITEMS: { kind: LookKind; spook: boolean; key: string }[] = [
@@ -39,7 +44,15 @@ const ITEMS: { kind: LookKind; spook: boolean; key: string }[] = [
         class="xray-look-swatch inline-block h-3.5 w-5 rounded-[4px] border"
         aria-hidden="true"
       />
-      {{ t(room ? "xray.look.legend.fine_device" : "xray.look.legend.fine") }}
+      {{
+        t(
+          room
+            ? "xray.look.legend.fine_device"
+            : filtered
+              ? "xray.look.legend.not_this_kind"
+              : "xray.look.legend.fine",
+        )
+      }}
     </li>
   </ul>
 </template>
