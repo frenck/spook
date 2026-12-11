@@ -476,9 +476,9 @@ class SpookTimerAdjustFeature extends LitElement {
       }
     }
     /* Drawn like Home Assistant's own control buttons, from the same
-       variables a card hands its features. */
-    /* Narrow enough for three on a phone, wide enough for "+5m". A button
-       is a size container, so its text does not count towards its width. */
+       variables a card hands its features. The minimum width is narrow
+       enough for three on a phone, wide enough for "+5m". A button is a
+       size container, so its text does not count towards its width. */
     button {
       flex: 1 1 0;
       min-width: 36px;
