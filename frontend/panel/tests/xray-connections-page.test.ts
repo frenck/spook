@@ -5,6 +5,7 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RETRY_AFTER } from "../src/composables/rules";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import { hitsAt, pointsOf } from "./xray-hits-at";
 import {
   expectKeysFromTheFrame,
   expectPanEndsOverTheFrame,
@@ -249,7 +250,7 @@ describe("the Connections lens on the whole home", () => {
     const plug = () =>
       wrapper.find("[data-xray-icon=plug]").attributes("style");
     const line = () =>
-      wrapper.find("[data-xray-backbone] path.xray-backbone").attributes("d");
+      wrapper.find("[data-xray-lines] path.xray-backbone").attributes("d");
     const [before, lineBefore] = [plug(), line()];
 
     // The plug moves to the hallway: a tick of the areas asks again, as a
@@ -265,7 +266,7 @@ describe("the Connections lens on the whole home", () => {
     expect(line()).not.toBe(lineBefore);
   });
 
-  it("draws an icon per device and the backbone over the house", async () => {
+  it("draws an icon per device and every line over the house", async () => {
     const { hass } = kitchen();
     const { wrapper } = await mountPanel(
       hass,
@@ -276,9 +277,18 @@ describe("the Connections lens on the whole home", () => {
     expect(wrapper.find("[data-xray-icon][data-passes-on]").exists()).toBe(
       true,
     );
+    // The plug's hop of the backbone, with its halo, and the sensor's own.
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone"),
+      wrapper.findAll("[data-xray-lines] path.xray-backbone"),
+    ).toHaveLength(2);
+    expect(
+      wrapper.findAll("[data-xray-lines] path.xray-backbone-halo"),
     ).toHaveLength(1);
+    expect(
+      wrapper
+        .find("[data-xray-stroke][data-from=sensor] path.xray-backbone")
+        .attributes("data-strength"),
+    ).toBe("weak");
     expect(wrapper.find("[data-xray-connections-side]").exists()).toBe(true);
     expect(wrapper.find("[data-xray-network=zigbee]").exists()).toBe(true);
   });
@@ -313,9 +323,10 @@ describe("the Connections lens on the whole home", () => {
     expect(nodes.text()).toContain("Kitchen border router");
     expect(nodes.text()).toContain("connections.nodes.title>");
     expect(nodes.text()).toContain("connections.nodes.home");
+    // The plug to the border router, and the sensor to the plug.
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone"),
-    ).toHaveLength(1);
+      wrapper.findAll("[data-xray-lines] path.xray-backbone"),
+    ).toHaveLength(2);
   });
 
   it("shows one network on its own, and all again", async () => {
@@ -507,6 +518,160 @@ describe("the Connections lens on the whole home", () => {
     expect(
       wrapper.find("[data-xray-only=zwave]").attributes("aria-pressed"),
     ).toBe("false");
+  });
+
+  it("counts a reading at the floor and a message that did not get there alike, on the side and in the picture", async () => {
+    // Weak by either `none`: a Zigbee child heard at an LQI near 0, and a
+    // Z-Wave lock whose last message was tried and did not get through.
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("controller", "lock");
+    fake.state.xray.devices.push(
+      device("controller", {
+        name: "Z-Wave stick",
+        kind: "hub",
+        integration: "zwave_js",
+      }),
+      device("lock", {
+        name: "Back door",
+        integration: "zwave_js",
+        hub: "controller",
+      }),
+    );
+    fake.state.xrayLinks.links[1] = link("sensor", "plug", {
+      strength: "none",
+      value: 3,
+      known_from: "child",
+    });
+    fake.state.xrayLinks.links.push(
+      link("lock", "controller", {
+        protocol: "zwave",
+        source: "zwave_js",
+        entry_id: "zwave-entry",
+        uses: false,
+        known_from: "tried",
+        strength: "none",
+        value: null,
+        unit: null,
+        heard_by: null,
+        route_for: "lock",
+        to_home: true,
+      }),
+    );
+    fake.state.xrayLinks.sources.push({
+      protocol: "zwave",
+      integration: "zwave_js",
+      entry_id: "zwave-entry",
+      title: "Z-Wave JS",
+      problem: null,
+      listen_only: [],
+    });
+
+    // The side counts each network's weak devices; picked, its weak links
+    // are listed and drawn forward. All three the same.
+    const { wrapper: side } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const countOf = (network: string) =>
+      Number(
+        /side\.weak.*?"count":(\d+)/u.exec(
+          side.find(`[data-xray-network=${network}]`).text(),
+        )?.[1],
+      );
+    const counts = { zigbee: countOf("zigbee"), zwave: countOf("zwave") };
+    side.unmount();
+
+    for (const network of ["zigbee", "zwave"] as const) {
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray?view=picture&lens=connections&network=${network}&weak=1`,
+      );
+      const counted = counts[network];
+      const rows = wrapper.findAll("[data-xray-weak-row]");
+      const drawn = wrapper
+        .findAll("[data-xray-lines] [data-xray-stroke][data-xray-line]")
+        .filter(
+          (stroke) =>
+            stroke.attributes("data-way") === network &&
+            stroke.attributes("data-stepped-back") === undefined &&
+            stroke.attributes("data-weak-rest") === undefined,
+        );
+
+      expect(counted, network).toBe(1);
+      expect(rows, network).toHaveLength(counted);
+      expect(drawn, network).toHaveLength(counted);
+      wrapper.unmount();
+    }
+  });
+
+  it("says a bridge's word from before Home Assistant lost it as that, not as now", async () => {
+    // A Hue Bridge says it reaches two bulbs: one now, one the last it
+    // said before its stream dropped, since nobody knows when.
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("bridge", "bulb_now", "bulb_before");
+    fake.state.xray.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_now", { name: "Lamp", integration: "hue", hub: "bridge" }),
+      device("bulb_before", {
+        name: "Spot",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    const word = (bulb: string, at: string | null) => ({
+      device: bulb,
+      node: `mac-${bulb}`,
+      protocol: "zigbee",
+      source: "hue",
+      entry_id: "hue-entry",
+      strength: null,
+      value: null,
+      unit: null,
+      rssi: null,
+      measured: { at, exact: at !== null },
+      status: "reached" as const,
+    });
+    fake.state.xrayLinks.signals.push(
+      word("bulb_now", "2026-12-05T10:00:00Z"),
+      word("bulb_before", null),
+    );
+    fake.state.xrayLinks.sources.push({
+      protocol: "zigbee",
+      integration: "hue",
+      entry_id: "hue-entry",
+      title: "Hue Bridge",
+      problem: null,
+      listen_only: [],
+    });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const factsOf = async (bulb: string) => {
+      const hit = wrapper
+        .findAll("[data-xray-hits] [data-xray-line-hit]")
+        .find(
+          (each) =>
+            each.attributes("data-xray-line-hit") ===
+            JSON.stringify(["zigbee", "through_hub", bulb, "bridge"]),
+        )!;
+      await hit.trigger("keydown", { key: "Enter" });
+      const facts = wrapper.find("[data-xray-line-card-facts]").text();
+      await hit.trigger("keydown", { key: "Enter" });
+      return facts;
+    };
+
+    // Their lines to the bridge say what it says: no note of it.
+    expect(
+      wrapper.find("[data-xray-unseen='reach_only:hue-entry']").exists(),
+    ).toBe(false);
+
+    const before = await factsOf("bulb_before");
+    expect(before).toContain("xray.connections.line.reached");
+    expect(before).toContain("xray.focus.route.reach_last");
+    const now = await factsOf("bulb_now");
+    expect(now).toContain("xray.connections.line.reached");
+    expect(now).not.toContain("xray.focus.route.reach_last");
   });
 
   it("says None weak in words, with nothing to press", async () => {
@@ -954,6 +1119,8 @@ describe("the Connections lens on the whole home", () => {
       "/xray?view=picture&lens=connections",
     );
 
+    // Its hub is no device here, so no line to it says what the bridge
+    // says: the note does. Never one that it says how well.
     expect(
       wrapper.find("[data-xray-unseen='reach_only:hue-entry']").exists(),
     ).toBe(true);
@@ -962,12 +1129,25 @@ describe("the Connections lens on the whole home", () => {
     );
   });
 
-  it("gives io-homecontrol its row and note, and says RTS only listens", async () => {
+  it("gives io-homecontrol its row and its lines, and says RTS only listens", async () => {
     const fake = kitchen();
-    fake.state.xray.areas[0]!.devices.push("blinds", "shutter");
+    fake.state.xray.areas[0]!.devices.push("tahoma", "blinds", "shutter");
     fake.state.xray.devices.push(
-      device("blinds", { name: "Blinds", integration: "overkiz" }),
-      device("shutter", { name: "Shutter", integration: "overkiz" }),
+      device("tahoma", {
+        name: "TaHoma Switch",
+        kind: "hub",
+        integration: "overkiz",
+      }),
+      device("blinds", {
+        name: "Blinds",
+        integration: "overkiz",
+        hub: "tahoma",
+      }),
+      device("shutter", {
+        name: "Shutter",
+        integration: "overkiz",
+        hub: "tahoma",
+      }),
     );
     fake.state.xrayLinks.signals.push({
       device: "blinds",
@@ -998,9 +1178,15 @@ describe("the Connections lens on the whole home", () => {
     expect(
       wrapper.find("[data-xray-network='io_homecontrol']").text(),
     ).toContain("xray.connections.protocols.io_homecontrol");
-    const note = wrapper.find("[data-xray-unseen='no_routes:io_homecontrol']");
-    expect(note.text()).toContain("xray.connections.side.io_homecontrol");
-    expect(note.text()).toContain("xray.connections.side.io_homecontrol_text");
+    // Its line to the box says it: no note that it has none.
+    expect(
+      wrapper
+        .find("[data-xray-lines] [data-xray-line][data-from='blinds']")
+        .exists(),
+    ).toBe(true);
+    expect(
+      wrapper.find("[data-xray-unseen='no_routes:io_homecontrol']").exists(),
+    ).toBe(false);
     const listening = wrapper.find("[data-xray-unseen='listen_only']");
     expect(listening.text()).toContain("xray.connections.side.listen_only");
     expect(listening.text()).toContain(
@@ -1811,7 +1997,7 @@ describe("the whole home of Connections, readable", () => {
     );
     // Both lines to the box are drawn: the longest way of the house.
     const lines = wrapper.findAll(
-      "[data-xray-backbone] g[data-way=thread] path.xray-backbone",
+      "[data-xray-lines] [data-xray-stroke][data-way=thread] path.xray-backbone",
     );
     expect(lines.length).toBeGreaterThanOrEqual(2);
   });
@@ -1827,7 +2013,7 @@ describe("the whole home of Connections, readable", () => {
       "Border router 8",
     );
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone").length,
+      wrapper.findAll("[data-xray-lines] path.xray-backbone").length,
     ).toBeGreaterThan(8);
   });
 
@@ -1839,7 +2025,7 @@ describe("the whole home of Connections, readable", () => {
     );
 
     expect(
-      wrapper.findAll("[data-xray-backbone] path.xray-backbone").length,
+      wrapper.findAll("[data-xray-lines] path.xray-backbone").length,
     ).toBeGreaterThan(1);
   });
 
@@ -1885,18 +2071,19 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections",
     );
     const back = () =>
-      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
-    const all = wrapper.findAll("[data-xray-backbone] g").length;
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke][data-stepped-back]")
+        .length;
+    const all = wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length;
     const bedroom = wrapper
       .findAll("[data-xray-area]")
       .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
     expect(back()).toBe(0);
 
     await bedroom.trigger("pointerenter");
-    // The bed plug's way to its border router stays, drawn last, on top:
-    // every other line steps back. The bed sensor passes nothing on.
-    expect(back()).toBe(all - 1);
-    const groups = wrapper.findAll("[data-xray-backbone] g");
+    // The bed plug's way to its border router and the bed sensor's own way
+    // to the plug stay, drawn last, on top: every other line steps back.
+    expect(back()).toBe(all - 2);
+    const groups = wrapper.findAll("[data-xray-lines] [data-xray-stroke]");
     const last = groups[groups.length - 1]!;
     expect(last.attributes("data-stepped-back")).toBeUndefined();
     expect(last.attributes("data-way")).toBe("thread");
@@ -1905,7 +2092,7 @@ describe("the whole home of Connections, readable", () => {
     expect(back()).toBe(0);
 
     await bedroom.trigger("focusin");
-    expect(back()).toBe(all - 1);
+    expect(back()).toBe(all - 2);
     await bedroom.trigger("focusout");
     expect(back()).toBe(0);
 
@@ -1914,10 +2101,10 @@ describe("the whole home of Connections, readable", () => {
     await bedroom.trigger("focusin");
     await bedroom.trigger("pointerenter");
     await bedroom.trigger("pointerleave");
-    expect(back()).toBe(all - 1);
+    expect(back()).toBe(all - 2);
     await bedroom.trigger("pointerenter");
     await bedroom.trigger("focusout");
-    expect(back()).toBe(all - 1);
+    expect(back()).toBe(all - 2);
     await bedroom.trigger("pointerleave");
     expect(back()).toBe(0);
   });
@@ -1929,24 +2116,28 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections",
     );
     const back = () =>
-      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke][data-stepped-back]")
+        .length;
     const bedroom = () =>
       wrapper
         .findAll("[data-xray-area]")
         .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
     await bedroom().trigger("focusin");
-    const all = wrapper.findAll("[data-xray-backbone] g").length;
-    expect(back()).toBe(all - 1);
+    const all = wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length;
+    expect(back()).toBe(all - 2);
 
     // The bed plug moves to the office: the bedroom keeps the focus, but
-    // its line is no longer the bedroom's.
+    // its line is no longer the bedroom's. The bed sensor's own way to it
+    // still is.
     const areas = fake.state.xray.areas;
     areas.find((area) => area.id === "bedroom")!.devices = ["bed_sensor"];
     areas.find((area) => area.id === "office")!.devices.push("bed_plug");
     fake.tickXray();
     await flushPromises();
 
-    expect(back()).toBe(wrapper.findAll("[data-xray-backbone] g").length);
+    expect(back()).toBe(
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length - 1,
+    );
   });
 
   it("steps nothing back once the room followed is gone", async () => {
@@ -1956,7 +2147,8 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections",
     );
     const back = () =>
-      wrapper.findAll("[data-xray-backbone] g[data-stepped-back]").length;
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke][data-stepped-back]")
+        .length;
     const bedroom = wrapper
       .findAll("[data-xray-area]")
       .find((tile) => tile.attributes("href")?.includes("bedroom"))!;
@@ -1977,7 +2169,9 @@ describe("the whole home of Connections, readable", () => {
     fake.tickXray();
     await flushPromises();
 
-    expect(wrapper.findAll("[data-xray-backbone] g").length).toBeGreaterThan(0);
+    expect(
+      wrapper.findAll("[data-xray-lines] [data-xray-stroke]").length,
+    ).toBeGreaterThan(0);
     expect(back()).toBe(0);
   });
 
@@ -1990,7 +2184,7 @@ describe("the whole home of Connections, readable", () => {
       "/xray?view=picture&lens=connections&network=zigbee&weak=1",
     );
 
-    const groups = wrapper.findAll("[data-xray-backbone] g");
+    const groups = wrapper.findAll("[data-xray-lines] [data-xray-stroke]");
     const weak = groups.filter(
       (group) =>
         group.find(".xray-backbone").attributes("data-strength") === "weak",
@@ -2003,15 +2197,15 @@ describe("the whole home of Connections, readable", () => {
     for (const group of groups) {
       if (weak.includes(group)) {
         expect(group.attributes("data-weak-rest")).toBeUndefined();
-        expect(group.attributes("opacity")).toBeUndefined();
+        expect(group.attributes("data-stepped-back")).toBeUndefined();
       } else if (others.includes(group)) {
         // Another network steps back, as it does for the Zigbee chip.
         expect(group.attributes("data-weak-rest")).toBeUndefined();
-        expect(group.attributes("opacity")).toBe("0.16");
+        expect(group.attributes("data-stepped-back")).toBe("true");
       } else {
         // The rest of Zigbee: grey, never faint, so it keeps its contrast.
         expect(group.attributes("data-weak-rest")).toBe("true");
-        expect(group.attributes("opacity")).toBeUndefined();
+        expect(group.attributes("data-stepped-back")).toBeUndefined();
       }
     }
     // On top of the rest.
@@ -2030,14 +2224,14 @@ describe("the whole home of Connections, readable", () => {
     );
     const weak = () =>
       wrapper
-        .findAll("[data-xray-backbone] g")
+        .findAll("[data-xray-lines] [data-xray-stroke]")
         .find(
           (group) =>
             group.find(".xray-backbone").attributes("data-strength") === "weak",
         )!;
     const others = () =>
       wrapper
-        .findAll("[data-xray-backbone] g")
+        .findAll("[data-xray-lines] [data-xray-stroke]")
         .filter((group) => group.attributes("data-way") !== "zigbee");
     // The bedroom has no end of the weak link.
     const bedroom = wrapper
@@ -2046,16 +2240,16 @@ describe("the whole home of Connections, readable", () => {
 
     await bedroom.trigger("pointerenter");
     expect(weak().attributes("data-stepped-back")).toBeUndefined();
-    expect(weak().attributes("opacity")).toBeUndefined();
+    expect(weak().attributes("data-stepped-back")).toBeUndefined();
     await bedroom.trigger("pointerleave");
 
     await bedroom.trigger("focusin");
     expect(weak().attributes("data-stepped-back")).toBeUndefined();
-    expect(weak().attributes("opacity")).toBeUndefined();
+    expect(weak().attributes("data-stepped-back")).toBeUndefined();
     // Other networks still step back, also the bedroom's own.
     expect(others().length).toBeGreaterThan(0);
     for (const group of others()) {
-      expect(group.attributes("opacity")).toBe("0.16");
+      expect(group.attributes("data-stepped-back")).toBe("true");
     }
   });
 
@@ -2069,12 +2263,835 @@ describe("the whole home of Connections, readable", () => {
     await wrapper.find("[data-xray-only=thread]").trigger("click");
     await flushPromises();
 
-    const groups = wrapper.findAll("[data-xray-backbone] g");
+    const groups = wrapper.findAll("[data-xray-lines] [data-xray-stroke]");
     expect(groups.length).toBeGreaterThan(0);
     for (const group of groups) {
       expect(group.attributes("data-stepped-back")).toBe(
         group.attributes("data-way") === "thread" ? undefined : "true",
       );
     }
+  });
+});
+
+describe("the focus on a line of the whole home", () => {
+  it("goes to the line in its place when the line with the focus is gone", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const last = wrapper.findAll("[data-xray-line-hit]").slice(-1)[0]!;
+    const key = last.attributes("data-xray-line-hit")!;
+    (last.element as SVGElement).focus();
+    expect(document.activeElement).toBe(last.element);
+
+    // The sensor's link goes: its line with it.
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (each) => each.from !== "sensor",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    const hits = wrapper.findAll("[data-xray-line-hit]");
+    expect(
+      hits.map((hit) => hit.attributes("data-xray-line-hit")),
+    ).not.toContain(key);
+    expect(document.activeElement).toBe(hits[hits.length - 1]!.element);
+    expect(hits[hits.length - 1]!.attributes("tabindex")).toBe("0");
+  });
+
+  it("leaves a focus elsewhere where it is when a line goes", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const picture = wrapper.find(".xray-canvas");
+    (picture.element as HTMLElement).focus();
+
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (each) => each.from !== "sensor",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-xray-line-hit]").length).toBe(1);
+    expect(document.activeElement).toBe(picture.element);
+  });
+});
+
+describe("a picked line of the whole home, out of view", () => {
+  it("leaves the weak links on the first Escape in the list, a pick kept or not", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections&network=zigbee&weak=1",
+    );
+    const hit = wrapper.findAll("[data-xray-line-hit]")[0]!;
+    await hit.trigger("keydown", { key: "Enter" });
+    expect(hit.attributes("aria-pressed")).toBe("true");
+
+    // The list has no card of the line: Escape there is for what it shows.
+    await router.push({
+      query: { ...router.currentRoute.value.query, view: "list" },
+    });
+    await flushPromises();
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({
+      view: "list",
+      lens: "connections",
+    });
+  });
+});
+
+describe("a device's icon on the whole home", () => {
+  it("opens its room when selected, as the tile under it does", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const icon = wrapper.find("[data-xray-icon=plug]");
+    const tile = wrapper.find("[data-xray-area]");
+
+    // A link to the same room as its tile: a middle click and the menu of
+    // a link act on it as on the tile, never only a replayed select.
+    expect(icon.element.tagName).toBe("A");
+    expect(icon.attributes("href")).toBe(tile.attributes("href"));
+    // The tile is the one the keyboard reaches, and a screen reader hears.
+    expect(icon.attributes("tabindex")).toBe("-1");
+    expect(icon.attributes("aria-hidden")).toBe("true");
+
+    await icon.trigger("click", { detail: 1, button: 0 });
+    // Never a pick of a line on the way.
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .map((each) => each.attributes("aria-pressed")),
+    ).not.toContain("true");
+
+    // The room's page loads on its first visit: on a busy runner that takes
+    // longer than the default second.
+    await vi.waitFor(
+      () => expect(router.currentRoute.value.path).toBe("/xray/area/kitchen"),
+      { timeout: 10_000 },
+    );
+  }, 20_000);
+
+  it("still pulls its lines forward when pointed at", async () => {
+    const { hass } = kitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    await wrapper
+      .find("[data-xray-icon=sensor]")
+      .trigger("pointerenter", { pointerType: "mouse" });
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+  });
+});
+
+describe("a hub the picture does not draw", () => {
+  /** A lock in the kitchen behind a cloud account: a service, no device to draw. */
+  const lockedKitchen = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("account", {
+        name: "Lock account",
+        kind: "service",
+        integration: "nuki",
+      }),
+      device("lock", {
+        name: "Back door",
+        integration: "nuki",
+        hub: "account",
+        domain: "lock",
+      }),
+    );
+    fake.state.xray.areas[0]!.devices.push("lock");
+    return fake;
+  };
+
+  it("keeps the note of the hub beside the picture: its devices have no line", async () => {
+    const { hass } = lockedKitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    const note = wrapper.find("[data-xray-unseen='hub:account']");
+    expect(note.exists()).toBe(true);
+    expect(note.text()).toContain(
+      'xray.connections.side.hub_text_unlined {"count":1}',
+    );
+  });
+});
+
+describe("a hub the picture does not draw, with a device that only listens", () => {
+  /** The lock's account keeps an RTS blind too: it only listens. */
+  const listeningKitchen = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("account", {
+        name: "Lock account",
+        kind: "service",
+        integration: "nuki",
+      }),
+      device("lock", {
+        name: "Back door",
+        integration: "nuki",
+        hub: "account",
+        domain: "lock",
+      }),
+      device("blind", {
+        name: "Awning",
+        integration: "nuki",
+        hub: "account",
+        domain: "cover",
+      }),
+    );
+    fake.state.xray.areas[0]!.devices.push("lock", "blind");
+    fake.state.xrayLinks.sources.push({
+      protocol: "io_homecontrol",
+      integration: "nuki",
+      entry_id: "nuki-entry",
+      title: "Lock account",
+      problem: null,
+      listen_only: ["blind"],
+    });
+    return fake;
+  };
+
+  it("counts only the devices without a line, never the one that only listens", async () => {
+    const { hass } = listeningKitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    // The listen-only note says the blind; the hub's says the lock.
+    expect(wrapper.text()).toContain("xray.connections.side.listen_only");
+    expect(wrapper.find("[data-xray-unseen='hub:account']").text()).toContain(
+      'xray.connections.side.hub_text_unlined {"count":1}',
+    );
+  });
+});
+
+/** A tap on the picture finds what is drawn at this point of it, as it is drawn now. */
+const tapFinds = (wrapper: { element: Element }, point: [number, number]) => {
+  Object.defineProperty(document, "elementsFromPoint", {
+    configurable: true,
+    value: () => hitsAt(wrapper.element, point),
+  });
+};
+
+describe("a line picked among others under the same spot", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("says the next select lets go on the last of them, on the card and aloud", async () => {
+    const { hass } = kitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const under = wrapper
+      .findAll("[data-xray-line-hit]")
+      .slice(0, 2)
+      .map((hit) => hit.element);
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => under,
+    });
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    const said = () => wrapper.find("[data-xray-line-said]").text();
+
+    // The first of two: the next select goes on to the other.
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+    expect(card()).not.toContain("xray.connections.line.here_last");
+
+    // The last: the next select lets go, and the card says so.
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here_last {"index":2');
+    expect(said()).toContain("xray.connections.line.here_last");
+  });
+
+  it("drops where it is among them once a live change takes one, and stays picked", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const hitOf = (device: string) =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) =>
+          JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
+        )!;
+    const sensorLine = hitOf("sensor");
+    const key = sensorLine.attributes("data-xray-line-hit");
+    // Tapped at the plug, where its line starts and the sensor's ends: the
+    // sensor's weak line on top, the plug's under it.
+    tapFinds(wrapper, pointsOf(hitOf("coordinator").attributes("d")!)[0]!);
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // A tick that changes nothing keeps it.
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(card()).toContain("xray.connections.line.here");
+
+    // The plug's link goes: one line left there, nothing to select next.
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (each) => each.from !== "plug",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    const picked = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((hit) => hit.attributes("data-xray-line-hit") === key)!;
+    expect(picked.attributes("aria-pressed")).toBe("true");
+    expect(card()).not.toContain("xray.connections.line.here");
+  });
+});
+
+describe("a line picked among others that a live reading restacks", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("drops the hint once the order under the spot changes, and stays picked", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const hitOf = (device: string) =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) =>
+          JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
+        )!;
+    // Tapped at the plug, where both lines meet: the sensor's weak line is
+    // drawn over the plug's, its hit on top.
+    tapFinds(wrapper, pointsOf(hitOf("coordinator").attributes("d")!)[0]!);
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here_last {"index":2');
+    const key = hitOf("coordinator").attributes("data-xray-line-hit");
+
+    // A tick that changes nothing keeps it.
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(card()).toContain("xray.connections.line.here_last");
+
+    // The plug's link goes weak, the sensor's strong: the plug's hit is on
+    // top now, and the next select would find it first, not let go.
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.map((each) =>
+      each.from === "plug"
+        ? { ...each, strength: "weak" }
+        : each.from === "sensor"
+          ? { ...each, strength: "strong", known_from: "route_table" }
+          : each,
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    await vi.waitFor(() =>
+      expect(
+        hitOf("coordinator").element.compareDocumentPosition(
+          hitOf("sensor").element,
+        ) & Node.DOCUMENT_POSITION_PRECEDING,
+      ).toBeTruthy(),
+    );
+
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) => hit.attributes("data-xray-line-hit") === key)!
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(card()).not.toContain("xray.connections.line.here");
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+});
+
+describe("a line picked on a trunk it shares", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  /** A bridge in the kitchen, two bulbs behind it in the hallway, a study. */
+  const bulbsDownTheHall = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("bridge", { name: "Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_1", { name: "Bulb 1", integration: "hue", hub: "bridge" }),
+      device("bulb_2", { name: "Bulb 2", integration: "hue", hub: "bridge" }),
+    );
+    fake.state.xray.areas[0]!.devices.push("bridge");
+    fake.state.xray.areas.push(
+      {
+        id: "hallway",
+        name: "Hallway",
+        floor: null,
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: ["bulb_1", "bulb_2"],
+      },
+      {
+        id: "study",
+        name: "Study",
+        floor: null,
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: [],
+      },
+    );
+    return fake;
+  };
+
+  it("drops where it is among them once one moves off it, and stays picked", async () => {
+    const fake = bulbsDownTheHall();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const trunk = wrapper.find("[data-xray-trunk-hit]");
+    expect(trunk.exists()).toBe(true);
+    // Tapped where the trunk of the hallway reaches the bridge: both bulbs
+    // on it.
+    const trunkPoints = pointsOf(trunk.attributes("d")!);
+    tapFinds(wrapper, trunkPoints[trunkPoints.length - 1]!);
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+    const key = wrapper
+      .find("[data-xray-line-hit][aria-pressed=true]")
+      .attributes("data-xray-line-hit");
+
+    // The second bulb goes to the study and keeps its bridge: its line is
+    // still there, but no longer on the trunk under the tap.
+    const areas = fake.state.xray.areas;
+    areas.find((area) => area.id === "hallway")!.devices = ["bulb_1"];
+    areas.find((area) => area.id === "study")!.devices = ["bulb_2"];
+    fake.tickXray({ changed: ["areas"], areas: ["hallway", "study"] });
+    await flushPromises();
+    await vi.waitFor(() =>
+      expect(
+        wrapper
+          .findAll("[data-xray-line-hit]")
+          .some((hit) =>
+            hit.attributes("data-xray-line-hit")!.includes("bulb_2"),
+          ),
+      ).toBe(true),
+    );
+    await vi.waitFor(() =>
+      expect(
+        wrapper.find("[data-xray-trunk-hit]").attributes("data-xray-trunk-hit"),
+      ).toBe(trunk.attributes("data-xray-trunk-hit")),
+    );
+
+    const picked = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((hit) => hit.attributes("data-xray-line-hit") === key)!;
+    expect(picked.attributes("aria-pressed")).toBe("true");
+    expect(card()).not.toContain("xray.connections.line.here");
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+});
+
+describe("a line picked among others, the picture moved under it", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  /**
+   * The kitchen, with a tap on the screen that finds what is drawn there:
+   * through where the picture is on the screen, how far the page scrolled,
+   * and as wide as the window lets the picture be. Zoomed first, the tap
+   * comes while the picture glides, still where it was on the screen, or
+   * once the glide ended.
+   */
+  const pickedAtThePlug = async ({
+    zoomedFirst = false,
+    glideEnded = false,
+  } = {}) => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const hitOf = (device: string) =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) =>
+          JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
+        )!;
+    const world = () =>
+      wrapper.find("[data-xray-world]").element as HTMLElement;
+    const placed = () => {
+      const [, x, y, scale] = /translate\((\S+)px, (\S+)px\) scale\((\S+)\)/
+        .exec(world().style.transform)!
+        .map(Number);
+      return { x: x!, y: y!, scale: scale! };
+    };
+    const page: {
+      scrolled: number;
+      wide: number;
+      onScreen?: ReturnType<typeof placed>;
+    } = { scrolled: 0, wide: Infinity };
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: (x: number, y: number) => {
+        if (x > page.wide) {
+          return [];
+        }
+        const { x: left, y: top, scale } = page.onScreen ?? placed();
+        return hitsAt(wrapper.element, [
+          (x - left) / scale,
+          (y + page.scrolled - top) / scale,
+        ]);
+      },
+    });
+    if (zoomedFirst) {
+      page.onScreen = placed();
+      await wrapper.find(".xray-canvas").trigger("keydown", { key: "+" });
+      await flushPromises();
+      expect(placed().scale).toBeGreaterThan(page.onScreen.scale);
+    }
+    if (glideEnded) {
+      page.onScreen = undefined;
+      wrapper.find("[data-xray-world]").element.dispatchEvent(
+        Object.assign(new Event("transitionend", { bubbles: true }), {
+          propertyName: "transform",
+        }),
+      );
+      await flushPromises();
+    }
+
+    // At the plug, where its line starts and the sensor's ends.
+    const [px, py] = pointsOf(hitOf("coordinator").attributes("d")!)[0]!;
+    const { x: left, y: top, scale } = page.onScreen ?? placed();
+    const at = { clientX: left + px * scale, clientY: top + py * scale };
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1, ...at });
+    await flushPromises();
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+    const key = wrapper
+      .find("[data-xray-line-hit][aria-pressed=true]")
+      .attributes("data-xray-line-hit");
+    const stillPicked = () =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) => hit.attributes("data-xray-line-hit") === key)!
+        .attributes("aria-pressed") === "true";
+    return { fake, wrapper, placed, page, at, card, key, stillPicked };
+  };
+
+  it("drops the hint once a pan leaves nothing there, and stays picked", async () => {
+    const { wrapper, placed, card, stillPicked } = await pickedAtThePlug();
+    const { x: left } = placed();
+
+    // A nudge along the line: both are still there.
+    await wrapper.find(".xray-canvas").trigger("wheel", { deltaX: 2 });
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(placed().x).toBe(left - 2);
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // A pan down the picture: nothing of them there any more.
+    await wrapper.find(".xray-canvas").trigger("wheel", { deltaY: 200 });
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    expect(stillPicked()).toBe(true);
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+
+  it("drops the hint once the page scrolls the lines away, and stays picked", async () => {
+    const { wrapper, page, card, stillPicked } = await pickedAtThePlug();
+    // Whatever scrolls around the picture: the page, as a stacked floor
+    // page does on a tablet.
+    const scroll = (by: number) => {
+      page.scrolled = by;
+      wrapper.element.dispatchEvent(new Event("scroll"));
+    };
+
+    // A scroll of a pixel or two: both are still there.
+    scroll(2);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(0)));
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // Scrolled on: nothing of them under the spot any more. No count, so
+    // nothing to listen to a scroll for.
+    const removed = vi.spyOn(window, "removeEventListener");
+    scroll(200);
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    await flushPromises();
+    expect(removed.mock.calls.map(([type]) => type)).toContain("scroll");
+    removed.mockRestore();
+    expect(stillPicked()).toBe(true);
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+  it("drops the hint once a glide it was picked during ends elsewhere, and stays picked", async () => {
+    const { wrapper, page, card, stillPicked } = await pickedAtThePlug({
+      zoomedFirst: true,
+    });
+    // Counted against the picture on its way: right, for then.
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // The glide ends: the picture is where the zoom put it, and the spot
+    // of the tap meets nothing of them.
+    page.onScreen = undefined;
+    wrapper.find("[data-xray-world]").element.dispatchEvent(
+      Object.assign(new Event("transitionend", { bubbles: true }), {
+        propertyName: "transform",
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    expect(stillPicked()).toBe(true);
+  });
+
+  it("drops the hint right away once a live change takes a line off the spot, long after a glide", async () => {
+    // Zoomed, the glide over: the picture still says it glided last.
+    const { fake, wrapper, placed, card, key, stillPicked } =
+      await pickedAtThePlug({ zoomedFirst: true, glideEnded: true });
+    const where = placed();
+
+    // The plug drops off the coordinator: the picture is drawn again, where
+    // it was, and only the sensor's line is under the spot.
+    expect(key).toContain("sensor");
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (link) => link.from !== "plug",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+
+    // No wait for a glide that ended long ago: well before one could.
+    await vi.waitFor(
+      () => expect(card()).not.toContain("xray.connections.line.here"),
+      { timeout: 150, interval: 5 },
+    );
+    expect(placed()).toEqual(where);
+    expect(stillPicked()).toBe(true);
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+
+  it("drops the hint once a narrower window clips the spot, and stays picked", async () => {
+    const { page, at, card, stillPicked } = await pickedAtThePlug();
+    const nextFrame = () =>
+      new Promise((resolve) => requestAnimationFrame(() => resolve(0)));
+
+    // Narrower, the spot still in the picture: both are still there.
+    page.wide = at.clientX + 50;
+    window.dispatchEvent(new Event("resize"));
+    await nextFrame();
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // Narrower than the spot: the picture and where it is did not change,
+    // but nothing of them is under it any more.
+    page.wide = at.clientX - 50;
+    window.dispatchEvent(new Event("resize"));
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    expect(stillPicked()).toBe(true);
+  });
+});
+
+describe("a line picked where another runs beside it", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("drops the hint once a live change moves the other away, and stays picked", async () => {
+    // Two bulbs beside their bridge, their lines along the same stretch.
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("bridge", { name: "Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_1", { name: "Bulb 1", integration: "hue", hub: "bridge" }),
+      device("bulb_2", { name: "Bulb 2", integration: "hue", hub: "bridge" }),
+    );
+    fake.state.xray.areas[0]!.devices.push("bridge", "bulb_1", "bulb_2");
+    fake.state.xray.areas.push({
+      id: "hallway",
+      name: "Hallway",
+      floor: null,
+      icon: null,
+      outside: false,
+      outside_from: null,
+      devices: [],
+    });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const hitOf = (device: string) =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) =>
+          JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
+        )!;
+    const dOf = (device: string) => hitOf(device).attributes("d")!;
+
+    // Somewhere along the second's line, well off both ends, where the
+    // first runs too.
+    const second = pointsOf(dOf("bulb_2"));
+    const shared = second.find(
+      (point, index) =>
+        index > 10 &&
+        index < second.length - 10 &&
+        hitsAt(wrapper.element, point).length === 2,
+    )!;
+    expect(shared).toBeDefined();
+    tapFinds(wrapper, shared);
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+    const key = wrapper
+      .find("[data-xray-line-hit][aria-pressed=true]")
+      .attributes("data-xray-line-hit");
+
+    // A tick that changes nothing keeps it.
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // The second bulb goes to the hallway: every key, the order of the
+    // lines and every trunk there stay, but nothing runs there now.
+    const before = dOf("bulb_2");
+    fake.state.xray.areas[0]!.devices = [
+      "coordinator",
+      "plug",
+      "sensor",
+      "bridge",
+      "bulb_1",
+    ];
+    fake.state.xray.areas[1]!.devices = ["bulb_2"];
+    fake.tickXray({ changed: ["areas"], areas: ["kitchen", "hallway"] });
+    await flushPromises();
+    await vi.waitFor(() => expect(dOf("bulb_2")).not.toBe(before));
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) => hit.attributes("data-xray-line-hit") === key)!
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(card()).not.toContain("xray.connections.line.here");
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+});
+
+describe("a room full of devices on one network", () => {
+  /** A coordinator and twelve sensors that each reach it on their own. */
+  const crowdedKitchen = () => {
+    const fake = kitchen();
+    const sensors = Array.from(
+      { length: 12 },
+      (_, index) => `sensor_${String(index + 1).padStart(2, "0")}`,
+    );
+    fake.state.xray.devices = [
+      device("coordinator", { name: "Coordinator", kind: "hub" }),
+      ...sensors.map((id) => device(id, { name: id })),
+    ];
+    fake.state.xray.areas[0]!.devices = ["coordinator", ...sensors];
+    fake.state.xrayLinks.links = sensors.map((id) =>
+      link(id, "coordinator", { to_home: true }),
+    );
+    return fake;
+  };
+
+  it("draws a line of its own for each of them", async () => {
+    // Laid out at every width, the lines go around the icons in their way:
+    // see `xray-connections-lines.test.ts`, which draws this home too.
+    const { hass } = crowdedKitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(wrapper.findAll("[data-xray-line-hit]")).toHaveLength(12);
+  });
+});
+
+describe("bulbs in no room yet, behind a hub in a room", () => {
+  /** Three bulbs side by side in No room yet, their bridge in the kitchen. */
+  const bulbsWithoutRoom = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("bridge", { name: "Bridge", kind: "hub", integration: "hue" }),
+      ...["bulb_1", "bulb_2", "bulb_3"].map((id, index) =>
+        device(id, {
+          name: `Bulb ${index + 1}`,
+          integration: "hue",
+          hub: "bridge",
+        }),
+      ),
+    );
+    fake.state.xray.areas[0]!.devices.push("bridge");
+    fake.state.xray.no_room = ["bulb_1", "bulb_2", "bulb_3"];
+    return fake;
+  };
+
+  it("draws each bulb's line to its bridge", async () => {
+    // Laid out at every width, the middle one's line goes past its
+    // neighbours: see `xray-connections-lines.test.ts`, which draws this
+    // home too.
+    const { hass } = bulbsWithoutRoom();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    for (const bulb of ["bulb_1", "bulb_2", "bulb_3"]) {
+      // A link to No room yet, as the corner under it.
+      expect(
+        wrapper.find(`[data-xray-icon=${bulb}]`).attributes("href"),
+      ).toMatch(/^\/xray\/no-room/);
+    }
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .filter((hit) =>
+          hit.attributes("data-xray-line-hit")!.includes("bulb_"),
+        ),
+    ).toHaveLength(3);
   });
 });

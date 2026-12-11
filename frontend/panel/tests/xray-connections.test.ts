@@ -7,16 +7,22 @@ import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
-import { layoutHome, readHome } from "../src/xray";
+import { layoutHome, readHome, type DrawnArea } from "../src/xray";
 import {
   nodeOn,
-  type Backbone,
+  type ConnectedDevice,
+  type Connections,
+  type HomeLine,
   type ConnectionNode,
   type Protocol,
 } from "../src/xray-connections";
+import { TUBE, widthOf } from "../src/xray-connections-drawing";
 import {
   connectionSizes,
+  ICON,
   curve,
+  exitOffsets,
+  laneOffsets,
   placeConnections,
   runsOf,
 } from "../src/xray-connections-layout";
@@ -26,6 +32,7 @@ import {
   weakSentence,
   withNames,
 } from "../src/xray-connections-words";
+import { layoutLook } from "../src/xray-look-layout";
 import { recordedConnections } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
 
@@ -184,7 +191,7 @@ describe("drawing the whole home", () => {
     );
   });
 
-  it("draws a line of the backbone from icon to icon", () => {
+  it("draws every line from icon to icon", () => {
     const { overview, home: drawn } = home();
     const connections = recordedConnections(drawn, overview, answer());
     const layout = layoutHome(
@@ -197,8 +204,10 @@ describe("drawing the whole home", () => {
       picture.icons.find((icon) => icon.device.id === id)!;
 
     expect(picture.icons).toHaveLength(6);
-    expect(picture.lines).toHaveLength(1);
-    expect(picture.lines[0]!.d).toBe(
+    expect(picture.lines).toHaveLength(connections.lines.length);
+    const backbone = picture.lines.find((placed) => placed.line.backbone)!;
+    expect(backbone.line.from).toBe("plug");
+    expect(backbone.d).toBe(
       curve(
         [at("plug").x, at("plug").y],
         [at("coordinator").x, at("coordinator").y],
@@ -463,7 +472,7 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(placed!.y).toBeGreaterThan(box.y);
     expect(placed!.y).toBeLessThan(box.y + box.height);
 
-    const line = picture.lines.find((each) => each.backbone.node)!;
+    const line = picture.lines.find((each) => each.line.node)!;
     expect(line.d).toBe(curve([router.x, router.y], [placed!.x, placed!.y]));
   });
 
@@ -560,14 +569,20 @@ describe("a node with one network chosen", () => {
     name: "Box",
     home: false,
   };
-  const line = (protocol: Protocol, from: string): Backbone => ({
+  const line = (protocol: Protocol, from: string): HomeLine => ({
     key: `${protocol}:${from}`,
     protocol,
     from,
     to: undefined,
     node: box.key,
     strength: null,
+    strengthByWord: false,
     probably: false,
+    throughHub: false,
+    status: undefined,
+    unreachableBy: undefined,
+    statusLast: false,
+    backbone: true,
   });
 
   it("stays when a line on that network ends at it", () => {
@@ -586,5 +601,278 @@ describe("a node with one network chosen", () => {
 
   it("stays on its own network without a line", () => {
     expect(nodeOn(box, [], "wifi")).toBe(true);
+  });
+});
+
+describe("a room of devices behind a hub upstairs", () => {
+  /**
+   * A bridge alone upstairs, and a living room of ten bulbs behind it
+   * downstairs: wide enough that the bulbs on its left are nearer one wall
+   * and the bulbs on its right nearer the other.
+   */
+  const bulbs = Array.from({ length: 10 }, (_, index) => `bulb_${index}`);
+  const overview = xrayOverview({
+    floors: [
+      {
+        id: "up",
+        name: "Upstairs",
+        level: 1,
+        icon: null,
+        outside: false,
+        areas: ["attic"],
+      },
+      {
+        id: "down",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        outside: false,
+        areas: ["living"],
+      },
+    ],
+    areas: [
+      {
+        id: "attic",
+        name: "Attic",
+        floor: "up",
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: ["bridge"],
+      },
+      {
+        id: "living",
+        name: "Living room",
+        floor: "down",
+        icon: null,
+        outside: false,
+        outside_from: null,
+        devices: bulbs,
+      },
+    ],
+    devices: [
+      device("bridge", { kind: "hub", integration: "hue" }),
+      ...bulbs.map((id) => device(id, { integration: "hue", hub: "bridge" })),
+    ],
+  });
+  const drawn = readHome(overview);
+
+  const connected = (id: string, way: ConnectedDevice["way"]) =>
+    ({
+      id,
+      name: id,
+      kind: way === "hub" ? "device" : "hub",
+      domain: "light",
+      device_class: null,
+      way,
+      hub: way === "hub" ? "bridge" : undefined,
+      passesOn: false,
+      strength: undefined,
+    }) as ConnectedDevice;
+  const connections = {
+    devices: new Map([
+      ["bridge", connected("bridge", "unread")],
+      ...bulbs.map((id) => [id, connected(id, "hub")] as const),
+    ]),
+    lines: bulbs.map((id): HomeLine => ({
+      key: `hub:${id}`,
+      protocol: "hub",
+      from: id,
+      to: "bridge",
+      strength: null,
+      strengthByWord: false,
+      probably: false,
+      throughHub: true,
+      status: undefined,
+      unreachableBy: undefined,
+      statusLast: false,
+      backbone: false,
+    })),
+    nodes: [],
+    protocols: [],
+    hidden: [],
+    reachOnly: [],
+    listenOnly: [],
+    weak: [],
+    oldest: undefined,
+    nothing: true,
+  } as unknown as Connections;
+
+  /** The last point of a path. */
+  const lastPoint = (d: string) =>
+    (d.match(/-?\d+(\.\d+)?/g) ?? []).slice(-2).join(",");
+  /** The first point of a path. */
+  const firstPoint = (d: string) =>
+    (d.match(/-?\d+(\.\d+)?/g) ?? []).slice(0, 2).join(",");
+
+  it.each([390, 768, 1100, 1440])(
+    "joins every bulb to the one trunk where it starts, %s wide",
+    (width) => {
+      const layout = layoutLook(
+        drawn,
+        connectionSizes(connections, drawn.noRoom),
+        width,
+        (area: DrawnArea) => area.devices.length > 0,
+      );
+      const picture = placeConnections(layout, connections, drawn.noRoom, {
+        under: true,
+      });
+
+      // Every bulb, once: none dropped on the way.
+      const keys = bulbs.map((id) => `hub:${id}`).sort();
+      expect(picture.lines.map((placed) => placed.line.key).sort()).toEqual(
+        keys,
+      );
+      expect(picture.lines.every((placed) => placed.trunk)).toBe(true);
+      expect(picture.trunks).toHaveLength(1);
+      expect([...picture.trunks[0]!.lines].sort()).toEqual(keys);
+      const start = firstPoint(picture.trunks[0]!.d);
+      const ends = new Set(picture.lines.map((line) => lastPoint(line.d)));
+      expect([...ends]).toEqual([start]);
+    },
+  );
+
+  it.each([390, 768, 1100, 1440])(
+    "joins the bulbs of No room yet to the trunk where they come down, %s wide",
+    (width) => {
+      const moved = structuredClone(overview);
+      moved.no_room = [...bulbs];
+      moved.areas.find((area) => area.id === "living")!.devices = [];
+      const home = readHome(moved);
+      const layout = layoutLook(
+        home,
+        connectionSizes(connections, home.noRoom),
+        width,
+        (area: DrawnArea) => area.devices.length > 0,
+      );
+      const picture = placeConnections(layout, connections, home.noRoom, {
+        under: true,
+      });
+
+      expect(picture.corner).toBeDefined();
+      expect(picture.lines).toHaveLength(bulbs.length);
+      const start = firstPoint(picture.trunks[0]!.d);
+      for (const placed of picture.lines) {
+        const numbers = placed.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+        const [beforeX, , lastX] = numbers.slice(-4);
+        // Down into the gap, never back right under the corner: no part
+        // of it is drawn twice, as its own and as the trunk.
+        expect(lastX, placed.line.key).toBe(beforeX);
+        expect(lastPoint(placed.d)).toBe(start);
+      }
+    },
+  );
+});
+
+describe("the lanes in a gap and along a wall", () => {
+  const drawnWide = (lane: string) =>
+    lane.startsWith("hub:") ? TUBE : widthOf("strong");
+
+  it.each([
+    // The big home: every network, and four of them with lines to a hub.
+    [
+      "zigbee",
+      "hub:zigbee",
+      "zwave",
+      "hub:zwave",
+      "thread",
+      "bluetooth",
+      "hub:io_homecontrol",
+      "wifi",
+      "wired",
+      "hub:hub",
+    ],
+    // A Hue Bridge and an Overkiz box, nothing else: two tubes side by side.
+    ["hub:io_homecontrol", "hub:hub"],
+    ["zigbee", "hub:zigbee"],
+  ])("lays no line on its neighbour: %j", (...lanes) => {
+    const offsets = laneOffsets(lanes);
+    for (let index = 1; index < lanes.length; index++) {
+      const apart =
+        offsets.get(lanes[index]!)! - offsets.get(lanes[index - 1]!)!;
+
+      expect(apart, lanes[index]).toBeGreaterThan(
+        (drawnWide(lanes[index - 1]!) + drawnWide(lanes[index]!)) / 2,
+      );
+    }
+  });
+});
+
+describe("the lanes out of an icon", () => {
+  const every = [
+    "zigbee",
+    "zwave",
+    "thread",
+    "bluetooth",
+    "io_homecontrol",
+    "wifi",
+    "wired",
+    "hub",
+  ].flatMap((protocol) => [protocol, `hub:${protocol}`]);
+
+  it.each([2, 7, 10, 12, every.length])(
+    "starts even the outer tube on its own icon: %d lanes",
+    (count) => {
+      const offsets = [...exitOffsets(every.slice(0, count)).values()];
+
+      expect(Math.max(...offsets.map(Math.abs)) + TUBE / 2).toBeLessThanOrEqual(
+        ICON / 2,
+      );
+    },
+  );
+});
+
+describe("No room yet under the areas on no floor", () => {
+  it("keeps the gap a row keeps, for the lines that run in it", () => {
+    const area = (id: string, floor: string | null, devices: string[]) => ({
+      id,
+      name: id,
+      floor,
+      icon: null,
+      outside: false,
+      outside_from: null,
+      devices,
+    });
+    const overview = xrayOverview({
+      floors: [
+        {
+          id: "down",
+          name: "Ground floor",
+          level: 0,
+          icon: null,
+          outside: false,
+          areas: ["kitchen"],
+        },
+      ],
+      areas: [
+        area("kitchen", "down", ["lamp"]),
+        area("shed", null, ["mower"]),
+        area("garden", null, ["pump"]),
+      ],
+      devices: [
+        device("lamp"),
+        device("mower"),
+        device("pump"),
+        device("stick"),
+      ],
+    });
+    overview.no_room = ["stick"];
+    const drawn = readHome(overview);
+    const rowGap = 40;
+
+    const layout = layoutLook(
+      drawn,
+      { tile: () => 100, corner: () => 80, rowGap, gutter: 0 },
+      390,
+      () => true,
+    );
+    const loose = layout.tiles.filter((tile) =>
+      ["shed", "garden"].includes(tile.area.id),
+    );
+    const bottom = Math.max(...loose.map((tile) => tile.y + tile.height));
+
+    // On a phone it does not fit beside them: under them, a row's gap on.
+    expect(layout.corner!.x).toBe(Math.min(...loose.map((tile) => tile.x)));
+    expect(layout.corner!.y).toBeGreaterThanOrEqual(bottom + rowGap);
   });
 });

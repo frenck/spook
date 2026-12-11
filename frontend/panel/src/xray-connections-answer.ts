@@ -56,21 +56,6 @@ export const passesOnRouter = (device: {
   passes_on_over: readonly string[];
 }): boolean => device.passes_on_over.some((each) => ROUTER_WAYS.has(each));
 
-/**
- * The lines the picture draws: the whole home its backbone, a floor or room
- * every hop that touches it. Not yet the lines to a hub, nor on the whole
- * home a device's own hop: the backend says them, the picture comes next.
- */
-const drawnLines = (
-  answer: XrayConnections,
-  scope: "home" | "floor",
-): XrayConnections => ({
-  ...answer,
-  lines: answer.lines.filter((line) =>
-    scope === "home" ? line.backbone : line.known_from !== "through_hub",
-  ),
-});
-
 const reader = (
   answer: XrayConnections,
   home: Home,
@@ -124,8 +109,8 @@ const connectionsOf = (read: Reader, here: Set<string>): Connections => {
   const { answer } = read;
   return {
     devices: new Map([...read.devices].filter(([id]) => here.has(id))),
-    // Only the whole home draws a backbone: a floor or room has its lines.
-    backbones: [],
+    // Only the whole home's lines: a floor or room has lines of its own.
+    lines: [],
     nodes: [],
     protocols: answer.networks.map((network) => ({
       protocol: network.protocol as Protocol,
@@ -173,11 +158,10 @@ const connectionsOf = (read: Reader, here: Set<string>): Connections => {
 
 /** The whole home through the Connections lens. */
 export const connectionsFromAnswer = (
-  everyLine: XrayConnections,
+  answer: XrayConnections,
   home: Home,
   overview: XrayOverview,
 ): Connections => {
-  const answer = drawnLines(everyLine, "home");
   const read = reader(answer, home, overview);
   const ends = new Set(
     answer.lines.flatMap((line) =>
@@ -187,22 +171,36 @@ export const connectionsFromAnswer = (
   return {
     ...connectionsOf(read, new Set(read.devices.keys())),
     nodes: read.nodes.filter((node) => ends.has(node.key)),
-    // A line of the whole home starts at a device that passes others on.
-    backbones: answer.lines.map((line) => ({
+    // Every line of the whole home starts at a device.
+    lines: answer.lines.map((line) => ({
       key: line.key,
-      protocol: line.protocol as Protocol,
+      protocol: line.protocol as Protocol | "hub",
       from: (line.from as { id: string }).id,
       to: line.to.kind === "device" ? line.to.id : undefined,
       ...(line.to.kind === "node" && { node: line.to.key }),
       strength: line.strength,
+      strengthByWord: line.strength_by_word,
       probably: line.probably,
+      throughHub: line.known_from === "through_hub",
+      status: line.status ?? undefined,
+      unreachableBy: line.unreachable_by ?? undefined,
+      statusLast: line.status_last,
+      backbone: line.backbone,
     })),
   };
 };
 
-/** Whether a network here tells which way its messages go. */
+/**
+ * Whether a network here tells which way its messages go. A line to a hub
+ * does not: Home Assistant only registers the hub, the hops are unknown.
+ */
 const trunks = (lines: XrayConnectionsLine[]): boolean =>
-  lines.some((line) => line.protocol !== "bluetooth" && line.behind.length > 0);
+  lines.some(
+    (line) =>
+      line.protocol !== "bluetooth" &&
+      line.known_from !== "through_hub" &&
+      line.behind.length > 0,
+  );
 
 const lineOf = <Away>(
   read: Reader,
@@ -221,24 +219,28 @@ const lineOf = <Away>(
   };
   return {
     key: line.key,
-    protocol: line.protocol as Protocol,
+    protocol: line.protocol as Protocol | "hub",
     from: end(line.from),
     to: end(line.to),
     strength: line.strength,
+    strengthByWord: line.strength_by_word,
     measured: line.measured,
     probably: line.probably,
     behind: line.behind,
+    throughHub: line.known_from === "through_hub",
+    status: line.status ?? undefined,
+    unreachableBy: line.unreachable_by ?? undefined,
+    statusLast: line.status_last,
   };
 };
 
 /** One floor through the Connections lens; undefined for one not drawn. */
 export const floorFromAnswer = (
-  everyLine: XrayConnections,
+  answer: XrayConnections,
   home: Home,
   overview: XrayOverview,
   floorId: string,
 ): FloorConnections | undefined => {
-  const answer = drawnLines(everyLine, "floor");
   const floor = home.floors.find((each) => each.id === floorId);
   if (floor === undefined) {
     return undefined;
@@ -294,13 +296,12 @@ export const floorFromAnswer = (
 
 /** One room through the Connections lens; undefined for one not drawn. */
 export const roomFromAnswer = (
-  everyLine: XrayConnections,
+  answer: XrayConnections,
   home: Home,
   overview: XrayOverview,
   areaId: string,
   noRoomName: string,
 ): RoomConnections | undefined => {
-  const answer = drawnLines(everyLine, "floor");
   const placed: { area: DrawnArea; floor: DrawnFloor | undefined }[] = [
     ...home.floors.flatMap((floor) =>
       floor.areas.map((area) => ({ area, floor })),
@@ -411,8 +412,12 @@ export const roomFromAnswer = (
     });
   }
 
-  // A way in or out, in words: only a network that tells routes.
-  const routed = roomLines.filter((line) => line.protocol !== "bluetooth");
+  // A way in or out, in words: only a network that tells routes. A line to
+  // a hub is no route: the hops in between are not known, and its card
+  // says so.
+  const routed = roomLines.filter(
+    (line) => line.protocol !== "bluetooth" && !line.throughHub,
+  );
   const outside = (end: RoomLine["from"]) => isAway(end) || end.kind === "node";
   const byCount = (one: RoomLine, other: RoomLine) =>
     other.behind.length - one.behind.length;
@@ -464,8 +469,14 @@ export const onOrBehind = (
 ): number | undefined => {
   const behind = new Set<string>();
   let starts = false;
-  for (const line of drawnLines(answer, "home").lines) {
-    if (line.from.kind !== "device" || !ids.has(line.from.id)) {
+  // Only the backbone: a device's own hop, or one to its hub, carries
+  // only itself and the devices that hang on it, never what a router does.
+  for (const line of answer.lines) {
+    if (
+      !line.backbone ||
+      line.from.kind !== "device" ||
+      !ids.has(line.from.id)
+    ) {
       continue;
     }
     starts = true;

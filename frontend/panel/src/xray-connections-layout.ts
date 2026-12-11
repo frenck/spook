@@ -23,17 +23,28 @@ import {
 import {
   PROTOCOLS,
   WAYS,
-  type Backbone,
   type ConnectionNode,
   type Connections,
   type ConnectedDevice,
+  type HomeLine,
   type Way,
 } from "./xray-connections";
+import {
+  REACH,
+  TUBE,
+  widthOf as lineWidthOf,
+  type DrawnLine,
+  type DrawnTrunk,
+} from "./xray-connections-drawing";
 
 /** The side of a device's icon. */
 export const ICON = 22;
 /** An icon and the gap after it. */
 const ICON_PITCH = 26;
+/** What a line keeps from an icon it goes past: half the gap in a run. */
+const ICON_CLEAR = (ICON_PITCH - ICON) / 2;
+/** How far from its middle a line leaves an icon at most, see `exitOffsets`. */
+const EXIT_REACH = (ICON - TUBE) / 2;
 /** Before the first icon of a run: the mark of its network. */
 const RUN_LEAD = 20;
 /** Between two runs on a row. */
@@ -50,6 +61,8 @@ const FIRST_ROW = 50;
 const BOTTOM = 22;
 /** What No room yet says under its icons. */
 const CORNER_FOOT = 18;
+/** Under what No room yet says, to its edge: its padding, see `xray.css`. */
+const CORNER_PAD = 12;
 
 /**
  * The box of nodes without a device: wider than a column, and wider still
@@ -138,10 +151,22 @@ export interface PlacedMark {
   y: number;
 }
 
-/** A hop of the backbone, drawn. */
-export interface PlacedBackbone {
-  backbone: Backbone;
-  d: string;
+/**
+ * A line, drawn. A line to a hub in another room is two parts: its own,
+ * from the device to the edge of its room, and the trunk it shares there
+ * with every device of that room behind the same hub.
+ */
+export type PlacedLine = DrawnLine<HomeLine>;
+
+/**
+ * The part of the lines to one hub that leave one room together: from the
+ * edge of the room to the hub. It says nothing of its own: what one device
+ * on it says is that device's, on that device's own part.
+ */
+export interface PlacedTrunk extends DrawnTrunk {
+  protocol: HomeLine["protocol"];
+  /** The hub it goes to. */
+  hub: string;
 }
 
 /** A node without a device, placed: the middle of its icon, and its row. */
@@ -159,7 +184,8 @@ export interface ConnectionsPicture {
   height: number;
   icons: PlacedIcon[];
   marks: PlacedMark[];
-  lines: PlacedBackbone[];
+  lines: PlacedLine[];
+  trunks: PlacedTrunk[];
   /** The nodes without a device a line ends at, in a box of their own. */
   nodes: { box: Box; icons: PlacedNode[] } | undefined;
   /** No room yet: beyond the box of nodes, when there is one. */
@@ -247,7 +273,96 @@ export const connectionSizes = (
   // The corner says how to give them a room under its icons.
   corner: () =>
     heightFor(placeRuns(noRoom, connections, COLUMN_WIDTH).rows) + CORNER_FOOT,
+  rowGap: rowGapFor(connections.lines),
+  gutter: gutterFor(connections.lines),
 });
+
+/** Between two lanes in a gap, at least: two lines of many networks. */
+const LANE_STEP = 2.6;
+/** Between the lines of two lanes side by side, at least. */
+const LANE_CLEAR = 0.36;
+/** What a gap keeps clear of the rooms on both sides of it. */
+const GAP_CLEAR = 3;
+
+/** As wide as the lines of a lane are drawn at most: a tube, or a strong line. */
+const laneWidth = (lane: string): number =>
+  lane.startsWith("hub:") ? TUBE : lineWidthOf("strong");
+
+/**
+ * Lanes spread out as far as `LANE` apart, closer when there are many: as
+ * far apart as each other, whatever is drawn in them.
+ */
+const evenLane = (lanes: number): number =>
+  lanes > 1
+    ? Math.min(
+        LANE,
+        Math.max(LANES_SPREAD, (lanes - 1) * LANE_STEP) / (lanes - 1),
+      )
+    : 0;
+
+/**
+ * Where each lane goes, from the middle of them all: `evenLane` apart, but
+ * never closer than both neighbours are drawn wide. A tube is wider than a
+ * line, and two side by side would lie on each other.
+ */
+export const laneOffsets = (lanes: readonly string[]): Map<string, number> => {
+  const even = evenLane(lanes.length);
+  const at = [0];
+  for (let index = 1; index < lanes.length; index++) {
+    const apart =
+      (laneWidth(lanes[index - 1]!) + laneWidth(lanes[index]!)) / 2 +
+      LANE_CLEAR;
+    at.push(at[index - 1]! + Math.max(even, apart));
+  }
+  const middle = at[at.length - 1]! / 2;
+  return new Map(lanes.map((lane, index) => [lane, at[index]! - middle]));
+};
+
+/**
+ * Where each lane leaves an icon, from its middle: `evenLane` apart, but
+ * never wider than the icon. A tube at the outer lane still starts on its
+ * own icon, not beside it or on the one next to it.
+ */
+export const exitOffsets = (lanes: readonly string[]): Map<string, number> => {
+  const step =
+    lanes.length > 1
+      ? Math.min(evenLane(lanes.length), (ICON - TUBE) / (lanes.length - 1))
+      : 0;
+
+  return new Map(
+    lanes.map((lane, index) => [lane, (index - (lanes.length - 1) / 2) * step]),
+  );
+};
+
+/** How far apart the outermost lanes are. */
+const lanesWidth = (lanes: readonly string[]): number => {
+  const offsets = [...laneOffsets(lanes).values()];
+  return offsets.length > 0 ? Math.max(...offsets) - Math.min(...offsets) : 0;
+};
+
+/**
+ * The gap under a row of rooms: as wide as the house's, unless the lanes
+ * of these lines need more. Every network a lane, and its lines to a hub
+ * one more beside it.
+ */
+export const rowGapFor = (lines: readonly HomeLine[]): number =>
+  Math.max(GAP, lanesWidth(lanesOf(lines)) + 2 * GAP_CLEAR);
+
+/** How far apart the outer lanes of these lines are, at most. */
+const spreadOf = (lanes: readonly string[]): number =>
+  Math.max(LANES_SPREAD, lanesWidth(lanes));
+
+/** Between the widest a line is drawn and a word, at least. */
+const WORD_CLEAR = 2;
+
+/**
+ * Along a wall, beside the rooms: every lane, and on both sides of them
+ * room for the widest a line is drawn, picked on its halo. The words over
+ * the rooms on one side, a floor's name beside the house on the other:
+ * neither is touched, see `layoutLook`.
+ */
+export const gutterFor = (lines: readonly HomeLine[]): number =>
+  spreadOf(lanesOf(lines)) + 2 * (REACH + WORD_CLEAR);
 
 /**
  * Control points of a line from a to b. Side by side: a soft bow. One
@@ -284,6 +399,137 @@ export const curve = (a: [number, number], b: [number, number]): string => {
   );
 };
 
+/** From the middle of an icon to just off it, along a line. */
+const OFF_ICON = 17;
+
+type Point = [number, number];
+
+/** Just off the icon at `a`, heading for `toward`. */
+const endAt = (a: Point, toward: Point): PlacedLine["end"] => {
+  const dx = toward[0] - a[0];
+  const dy = toward[1] - a[1];
+  const length = Math.hypot(dx, dy) || 1;
+  return {
+    x: a[0] + (dx / length) * OFF_ICON,
+    y: a[1] + (dy / length) * OFF_ICON,
+    angle: (Math.atan2(dy, dx) * 180) / Math.PI,
+  };
+};
+
+/** How many straight stretches a direct line is followed by. */
+const CURVE_STEPS = 64;
+
+/**
+ * A line straight from a to b, and its device end: on the curve as drawn,
+ * which bends away from where it starts out heading.
+ */
+const direct = (a: Point, b: Point) => {
+  const [c1, c2] = swoop(a, b);
+  const drawn: Point[] = [];
+  for (let step = 0; step <= CURVE_STEPS; step++) {
+    const t = step / CURVE_STEPS;
+    const u = 1 - t;
+    drawn.push([
+      u * u * u * a[0] +
+        3 * u * u * t * c1[0] +
+        3 * u * t * t * c2[0] +
+        t * t * t * b[0],
+      u * u * u * a[1] +
+        3 * u * u * t * c1[1] +
+        3 * u * t * t * c2[1] +
+        t * t * t * b[1],
+    ]);
+  }
+  return { d: curve(a, b), end: endAlong(drawn) };
+};
+
+/**
+ * The device end of a path through points: where the drawn path, its
+ * corners rounded as `around` rounds them, first gets as far from the
+ * icon as `OFF_ICON`, heading the way the path heads there. A first turn
+ * nearer than that, like a step aside to a lane or out of a detour, is
+ * followed, never cut: the mark sits on the line, the arrow along it.
+ */
+const endOf = (points: readonly Point[]): PlacedLine["end"] =>
+  endAlong(flattened(points));
+
+/**
+ * Where a path drawn as these straight stretches first gets `OFF_ICON`
+ * from its start, heading the way it heads there.
+ */
+const endAlong = (drawn: readonly Point[]): PlacedLine["end"] => {
+  const start = drawn[0]!;
+  for (let index = 1; index < drawn.length; index++) {
+    const from = drawn[index - 1]!;
+    const to = drawn[index]!;
+    const along = offIconOn(start, from, to);
+    if (along === undefined) {
+      continue;
+    }
+
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    return {
+      x: from[0] + dx * along,
+      y: from[1] + dy * along,
+      angle: (Math.atan2(dy, dx) * 180) / Math.PI,
+    };
+  }
+  return endAt(start, drawn[drawn.length - 1]!);
+};
+
+/**
+ * Where on the stretch from `from` to `to`, as a part of it, a point first
+ * is `OFF_ICON` from `start`. Undefined when it stays nearer, or the
+ * stretch starts farther already.
+ */
+const offIconOn = (
+  start: Point,
+  from: Point,
+  to: Point,
+): number | undefined => {
+  const fx = from[0] - start[0];
+  const fy = from[1] - start[1];
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const near = fx * fx + fy * fy - OFF_ICON * OFF_ICON;
+  if (near > 0) {
+    return undefined;
+  }
+
+  // Where |from + t * (to - from) - start| is OFF_ICON: the larger root,
+  // since the stretch starts inside.
+  const a = dx * dx + dy * dy;
+  if (a === 0) {
+    return undefined;
+  }
+  const b = 2 * (fx * dx + fy * dy);
+  const t = (-b + Math.sqrt(b * b - 4 * a * near)) / (2 * a);
+  return t <= 1 ? t : undefined;
+};
+
+/** How many straight stretches a rounded corner is followed by. */
+const CORNER_STEPS = 8;
+
+/** The path `around` draws through points, as straight stretches. */
+const flattened = (points: readonly Point[]): Point[] => {
+  const kept = keptOf(points);
+  const drawn: Point[] = [kept[0]!];
+  for (const turn of turnsOf(kept)) {
+    drawn.push(turn.in);
+    for (let step = 1; step <= CORNER_STEPS; step++) {
+      const t = step / CORNER_STEPS;
+      const u = 1 - t;
+      drawn.push([
+        u * u * turn.in[0] + 2 * u * t * turn.at[0] + t * t * turn.out[0],
+        u * u * turn.in[1] + 2 * u * t * turn.at[1] + t * t * turn.out[1],
+      ]);
+    }
+  }
+  drawn.push(kept[kept.length - 1]!);
+  return drawn;
+};
+
 /** A box of text on the picture: what no line may run through. */
 export interface Words {
   x: number;
@@ -305,11 +551,6 @@ const LANE = 3;
 const LANES_SPREAD = 9;
 /** How round a line turns a corner on its way around. */
 const TURN = 6;
-/**
- * Along a wall, a line keeps to the middle between the wall and the rooms,
- * clear of a floor's name over its rooms and of the words outside.
- */
-const WALL_LANE = 8;
 
 const inside = (x: number, y: number, words: Words): boolean =>
   x > words.x &&
@@ -348,26 +589,39 @@ const through = (
   return false;
 };
 
-/** A path through these points, its corners rounded. */
-const around = (points: readonly [number, number][]): string => {
-  const kept = points.filter(
+/** Points of a path, each one that repeats the one before it left out. */
+const keptOf = (points: readonly Point[]): Point[] =>
+  points.filter(
     (point, index) =>
       index === 0 ||
       point[0] !== points[index - 1]![0] ||
       point[1] !== points[index - 1]![1],
   );
-  let d = `M${round(kept[0]![0])} ${round(kept[0]![1])}`;
+
+/** Each corner of a path, rounded: in at `in`, around `at`, out at `out`. */
+const turnsOf = (kept: readonly Point[]) => {
+  const turns: { in: Point; at: Point; out: Point }[] = [];
   for (let index = 1; index < kept.length - 1; index++) {
     const [x, y] = kept[index]!;
     const [px, py] = kept[index - 1]!;
     const [nx, ny] = kept[index + 1]!;
     const into = Math.min(TURN, Math.hypot(x - px, y - py) / 2);
     const out = Math.min(TURN, Math.hypot(nx - x, ny - y) / 2);
-    const inX = x - Math.sign(x - px) * into;
-    const inY = y - Math.sign(y - py) * into;
-    const outX = x + Math.sign(nx - x) * out;
-    const outY = y + Math.sign(ny - y) * out;
-    d += `L${round(inX)} ${round(inY)}Q${round(x)} ${round(y)} ${round(outX)} ${round(outY)}`;
+    turns.push({
+      in: [x - Math.sign(x - px) * into, y - Math.sign(y - py) * into],
+      at: [x, y],
+      out: [x + Math.sign(nx - x) * out, y + Math.sign(ny - y) * out],
+    });
+  }
+  return turns;
+};
+
+/** A path through these points, its corners rounded. */
+const around = (points: readonly [number, number][]): string => {
+  const kept = keptOf(points);
+  let d = `M${round(kept[0]![0])} ${round(kept[0]![1])}`;
+  for (const turn of turnsOf(kept)) {
+    d += `L${round(turn.in[0])} ${round(turn.in[1])}Q${round(turn.at[0])} ${round(turn.at[1])} ${round(turn.out[0])} ${round(turn.out[1])}`;
   }
   const last = kept[kept.length - 1]!;
   return `${d}L${round(last[0])} ${round(last[1])}`;
@@ -389,7 +643,16 @@ export const placeConnections = (
   const icons: PlacedIcon[] = [];
   const marks: PlacedMark[] = [];
   const { nodes, corner } = options.under
-    ? placeNodesUnder(layout, connections.nodes)
+    ? placeNodesUnder(
+        layout,
+        connections.nodes,
+        // The lowest lane of the gap under the last row, picked, and clear
+        // of a word: as `wallLane` keeps one beside a wall.
+        rowGapFor(connections.lines) / 2 +
+          spreadOf(lanesOf(connections.lines)) / 2 +
+          REACH +
+          WORD_CLEAR,
+      )
     : placeNodes(layout, connections.nodes);
 
   const boxes = layout.tiles.map((tile) => ({
@@ -403,10 +666,14 @@ export const placeConnections = (
     boxes.push({ key: "", ...corner, devices: noRoom });
   }
 
+  // The room of each device, or No room yet: a line to a hub elsewhere
+  // leaves it in a trunk.
+  const roomOf = new Map<string, string>();
   for (const box of boxes) {
     const placed = placeRuns(box.devices, connections, box.width);
     for (const icon of placed.icons) {
       icons.push({ ...icon, x: box.x + icon.x, y: box.y + icon.y });
+      roomOf.set(icon.device.id, box.key || ":no_room");
     }
     for (const mark of placed.marks) {
       marks.push({
@@ -419,38 +686,79 @@ export const placeConnections = (
   }
 
   const at = new Map(
-    icons.map((icon) => [icon.device.id, [icon.x, icon.y] as [number, number]]),
+    icons.map((icon) => [icon.device.id, [icon.x, icon.y] as Point]),
   );
   const nodeAt = new Map(
     (nodes?.icons ?? []).map((icon) => [
       icon.node.key,
-      [icon.x, icon.y] as [number, number],
+      [icon.x, icon.y] as Point,
     ]),
   );
-  const lines: PlacedBackbone[] = [];
+  // What a line of its own may not run through: every icon but its ends'.
+  const iconBoxes = icons.map((icon) => ({
+    id: icon.device.id,
+    box: {
+      x: icon.x - ICON / 2,
+      y: icon.y - ICON / 2,
+      width: ICON,
+      height: ICON,
+    },
+  }));
+  const othersOf = (line: HomeLine): Words[] =>
+    iconBoxes
+      .filter(({ id }) => id !== line.from && id !== line.to)
+      .map(({ box }) => box);
+
+  const lines: PlacedLine[] = [];
+  const trunks = new Map<string, PlacedTrunk>();
   const route = options.under
     ? routing(
         layout,
         boxes,
         corner,
         nodes,
-        PROTOCOLS.filter((protocol) =>
-          connections.backbones.some(
-            (backbone) => backbone.protocol === protocol,
-          ),
-        ),
+        lanesOf(connections.lines),
+        rowGapFor(connections.lines),
+        [...at.values()],
       )
     : undefined;
-  for (const backbone of connections.backbones) {
-    const from = at.get(backbone.from);
-    const toNode = backbone.to === undefined;
-    const to = toNode ? nodeAt.get(backbone.node ?? "") : at.get(backbone.to!);
-    if (from && to) {
-      lines.push({
-        backbone,
-        d: route ? route(from, to, toNode, backbone.protocol) : curve(from, to),
-      });
+  for (const line of connections.lines) {
+    const from = at.get(line.from);
+    const toNode = line.to === undefined;
+    const to = toNode ? nodeAt.get(line.node ?? "") : at.get(line.to!);
+    if (!from || !to) {
+      continue;
     }
+
+    // A line to a hub in another room joins the trunk of its room to that
+    // hub at the edge of the room: one trunk per room and hub, not a line
+    // per device all the way.
+    const room = roomOf.get(line.from);
+    if (route && line.throughHub && !toNode && room !== roomOf.get(line.to!)) {
+      const lane = laneKey(line);
+      const key = `${room}>${line.to}>${line.protocol}`;
+      const port = route.port(from, to, lane);
+      const own = route.toPort(from, port, lane);
+      lines.push({ line, d: own.d, end: own.end, trunk: key });
+      const trunk = trunks.get(key);
+      if (trunk) {
+        trunk.lines.push(line.key);
+      } else {
+        trunks.set(key, {
+          key,
+          protocol: line.protocol,
+          hub: line.to!,
+          lines: [line.key],
+          d: route.trunk(port, to, lane),
+        });
+      }
+      continue;
+    }
+
+    const placed = route
+      ? route.line(from, to, toNode, laneKey(line), othersOf(line))
+      : direct(from, to);
+    lines.push({ line, ...placed });
   }
 
   return {
@@ -465,9 +773,25 @@ export const placeConnections = (
     icons,
     marks,
     lines,
+    trunks: [...trunks.values()],
     nodes,
     corner,
   };
+};
+
+/**
+ * The lane a line keeps in a gap and along a wall: its network's. A line to
+ * a hub keeps a lane of its own, beside its network's: its look is its own.
+ */
+const laneKey = (line: HomeLine): string =>
+  line.throughHub ? `hub:${line.protocol}` : line.protocol;
+
+/** The lanes of these lines, in the order of the networks. */
+const lanesOf = (lines: readonly HomeLine[]): string[] => {
+  const used = new Set(lines.map(laneKey));
+  return [...PROTOCOLS, "hub"]
+    .flatMap((protocol) => [protocol, `hub:${protocol}`])
+    .filter((lane) => used.has(lane));
 };
 
 /**
@@ -489,14 +813,24 @@ const routing = (
   corner: Box | undefined,
   nodes: ConnectionsPicture["nodes"],
   ways: readonly string[],
+  rowGap: number,
+  icons: readonly Point[] = [],
 ) => {
   const words = lineWords(layout, corner, nodes);
 
-  // Spread out as far as a lane may go, closer when there are many.
-  const spacing =
-    ways.length > 1 ? Math.min(LANE, LANES_SPREAD / (ways.length - 1)) : 0;
-  const laneOf = (protocol: string) =>
-    (ways.indexOf(protocol) - (ways.length - 1) / 2) * spacing;
+  // Each lane its own, see `laneOffsets`. A gap made wider for them has
+  // room for every lane.
+  const spread = spreadOf(ways);
+  const offsets = laneOffsets(ways);
+  // Along a wall the lanes spread as wide, in the gutter `layoutLook`
+  // keeps: the innermost one, picked, still clear of the words over the
+  // rooms.
+  const wallLane = REACH + WORD_CLEAR + spread / 2;
+  const laneOf = (lane: string) => offsets.get(lane) ?? 0;
+  // Out of an icon, closer than in a gap: further out, a line would leave
+  // beside its icon, or on the way out of the icon next to it.
+  const exits = exitOffsets(ways);
+  const exitOf = (lane: string) => exits.get(lane) ?? 0;
 
   // Outside everything, the words too: a floor's name may reach further
   // than its rooms.
@@ -541,7 +875,7 @@ const routing = (
         .filter((box) => box.y < ownBottom && box.y + box.height > own.y)
         .map((box) => box.y + box.height),
     );
-    return bottom + GAP / 2;
+    return bottom + rowGap / 2;
   };
 
   /**
@@ -549,53 +883,222 @@ const routing = (
    * icon under it in the same column may be of another network, with a
    * line of its own down. Out of No room yet it goes sideways first, into
    * the gap left of it: what it says is at its foot.
+   *
+   * It starts under the icon, in its lane, not in the icon's middle: two
+   * lines of one device would share the way out to their lanes, and in a
+   * wide gap that is longer than the icon hides.
    */
   const leg = (
     point: [number, number],
     gap: number,
     lane: number,
+    exit: number,
   ): [number, number][] => {
+    // Under its own row, between it and the next: what a leg goes along
+    // when another icon is in its way, each network a little apart. A
+    // row's icons keep clear of it, and under the last row is the tile's
+    // own margin.
+    const beside = (exit * (ROW_PITCH - ICON)) / ICON;
+    const under = point[1] + ROW_PITCH / 2 + beside;
+    const others = icons.filter(([x, y]) => x !== point[0] || y !== point[1]);
+
     if (corner && within(point, corner)) {
-      const side = corner.x - GAP / 2 + lane;
-      return [point, [side, point[1]], [side, gap]];
+      // Into the gap left of it, as wide as a row's: beside a room
+      // `layoutLook` keeps it so, and left of everything the gutter is.
+      const side = corner.x - rowGap / 2 + lane;
+      // Past an icon on its row, it goes between its row and the next
+      // instead: under it, or over it on the last row, where what No room
+      // yet says is under it.
+      const inTheWay = others.some(
+        ([x, y]) =>
+          Math.abs(y - point[1]) < ICON / 2 && x > side && x < point[0],
+      );
+      const rowAt = (y: number) =>
+        others.some(
+          (other) => within(other, corner) && Math.abs(other[1] - y) < 1,
+        );
+      const between = rowAt(point[1] + ROW_PITCH)
+        ? under
+        : rowAt(point[1] - ROW_PITCH)
+          ? point[1] - ROW_PITCH / 2 + beside
+          : undefined;
+      if (!inTheWay) {
+        return [point, [side, point[1]], [side, gap]];
+      }
+      if (between !== undefined) {
+        return [point, [point[0], between], [side, between], [side, gap]];
+      }
+      // One row only, words over it and under it: out the other side, when
+      // nothing is in the way there.
+      const otherSide = corner.x + corner.width + rowGap / 2 - lane;
+      const rightFree = !others.some(
+        ([x, y]) =>
+          Math.abs(y - point[1]) < ICON / 2 && x > point[0] && x < otherSide,
+      );
+      if (rightFree) {
+        return [point, [otherSide, point[1]], [otherSide, gap]];
+      }
+      // Icons on both sides: under the row, just over what No room yet
+      // says, as far from it as a picked line reaches.
+      const channel = footTop(corner) - REACH;
+      return [point, [point[0], channel], [side, channel], [side, gap]];
     }
-    const down = point[0] + lane;
-    return [point, [down, point[1]], [down, gap]];
+
+    const down = point[0] + exit;
+    // The icons a way down at `x` would run through, from under its row.
+    const below = others.filter(
+      ([, y]) => y - ICON / 2 < gap && y + ICON / 2 > under,
+    );
+    const clear = (x: number) =>
+      below.every(([ix]) => Math.abs(ix - x) >= ICON / 2 + ICON_CLEAR);
+    if (clear(down)) {
+      return [
+        [down, point[1]],
+        [down, gap],
+      ];
+    }
+
+    // Another icon below it: along under its row to the nearest way down
+    // past every icon, in its own room: beside one, where the next leaves
+    // room.
+    const own = sized.find((box) => within(point, box));
+    const aside = below
+      // Each network a little apart, as out of its icon: as far beside it
+      // as the outermost exit, and its own exit on top.
+      .flatMap(([ix]) => [
+        ix - ICON / 2 - ICON_CLEAR - EXIT_REACH + exit,
+        ix + ICON / 2 + ICON_CLEAR + EXIT_REACH + exit,
+      ])
+      .filter(
+        (x) =>
+          clear(x) &&
+          (own === undefined ||
+            (x > own.x + ICON_CLEAR && x < own.x + own.width - ICON_CLEAR)),
+      )
+      .sort((one, other) => Math.abs(one - down) - Math.abs(other - down))[0];
+    if (aside === undefined) {
+      return [
+        [down, point[1]],
+        [down, gap],
+      ];
+    }
+    return [
+      [down, point[1]],
+      [down, under],
+      [aside, under],
+      [aside, gap],
+    ];
   };
 
-  return (
-    from: [number, number],
-    to: [number, number],
-    toNode: boolean,
-    protocol: string,
-  ): string => {
-    if (!through(from, to, words)) {
-      return curve(from, to);
-    }
-
-    const lane = laneOf(protocol);
-    const wallLeft = left - WALL_LANE + lane;
-    const wallRight = right + WALL_LANE - lane;
-    const wall =
-      toNode ||
+  /** The wall nearest both ends, in this lane. */
+  const wallFor = (from: Point, to: Point, toNode: boolean, lane: number) => {
+    const wallLeft = left - wallLane + lane;
+    const wallRight = right + wallLane - lane;
+    return toNode ||
       Math.abs(from[0] - wallLeft) + Math.abs(to[0] - wallLeft) <=
         Math.abs(from[0] - wallRight) + Math.abs(to[0] - wallRight)
-        ? wallLeft
-        : wallRight;
-    const out = gapUnder(from) + lane;
-    const away = leg(from, out, lane);
+      ? wallLeft
+      : wallRight;
+  };
 
+  /** From the gap under a row, along the wall if it must, into `to`. */
+  const onward = (
+    start: Point,
+    to: Point,
+    toNode: boolean,
+    lane: number,
+    exit: number,
+    wall: number,
+  ): Point[] => {
     if (toNode) {
-      return around([...away, [wall, out], [wall, to[1]], to]);
+      return [[wall, start[1]], [wall, to[1]], to];
     }
     const into = gapUnder(to) + lane;
-    const back = leg(to, into, lane).reverse();
-    if (Math.abs(out - into) < 1) {
-      return around([...away, ...back]);
+    const back = leg(to, into, lane, exit).reverse();
+    if (Math.abs(start[1] - into) < 1) {
+      return back;
     }
-    return around([...away, [wall, out], [wall, into], ...back]);
+    return [[wall, start[1]], [wall, into], ...back];
+  };
+
+  return {
+    /**
+     * A line of its own, from `from` to `to`. Straight there unless that
+     * runs through words, or through the icon of another device: one in
+     * between hides the middle of the line, and looks like a hop on it.
+     */
+    line: (
+      from: Point,
+      to: Point,
+      toNode: boolean,
+      key: string,
+      others: readonly Words[] = [],
+    ) => {
+      if (!through(from, to, [...words, ...others])) {
+        return direct(from, to);
+      }
+
+      const lane = laneOf(key);
+      const exit = exitOf(key);
+      const wall = wallFor(from, to, toNode, lane);
+      const away = leg(from, gapUnder(from) + lane, lane, exit);
+      const points = [
+        ...away,
+        ...onward(away[away.length - 1]!, to, toNode, lane, exit, wall),
+      ];
+      return { d: around(points), end: endOf(points) };
+    },
+
+    /**
+     * Where the trunk of a room to a hub starts: in the gap under its row,
+     * at the side of the room it leaves by. Toward the hub when that is in
+     * the same row, toward its wall otherwise.
+     */
+    port: (from: Point, to: Point, key: string): Point => {
+      const lane = laneOf(key);
+      const own = sized.find((box) => within(from, box));
+      const gap = gapUnder(from) + lane;
+      if (!own) {
+        return [from[0] + lane, gap];
+      }
+      // Out of No room yet every line leaves left, see `leg`: the trunk
+      // starts where they come down, not back under the corner.
+      if (own === corner) {
+        return [corner.x - rowGap / 2 + lane, gap];
+      }
+
+      // From the middle of the room, not the device: every device of the
+      // room joins one trunk, so they all leave by the same side.
+      const middle: Point = [own.x + own.width / 2, from[1]];
+      const sameRow = Math.abs(gap - (gapUnder(to) + lane)) < 1;
+      const toward = sameRow ? to[0] : wallFor(middle, to, false, lane);
+      const leftSide = own.x + GAP / 2 + lane;
+      const rightSide = own.x + own.width - GAP / 2 + lane;
+      return [toward < own.x + own.width / 2 ? leftSide : rightSide, gap];
+    },
+
+    /** A device's own part of a line to a hub: down out of its room, to the port. */
+    toPort: (from: Point, port: Point, key: string) => {
+      const lane = laneOf(key);
+      const points: Point[] = [...leg(from, port[1], lane, exitOf(key)), port];
+      return { d: around(points), end: endOf(points) };
+    },
+
+    /** The trunk, from the port to the hub. */
+    trunk: (port: Point, to: Point, key: string): string => {
+      const lane = laneOf(key);
+      const wall = wallFor(port, to, false, lane);
+      return around([
+        port,
+        ...onward(port, to, false, lane, exitOf(key), wall),
+      ]);
+    },
   };
 };
+
+/** Where what No room yet says at its foot starts. */
+const footTop = (corner: Box): number =>
+  corner.y + corner.height - CORNER_PAD - CORNER_FOOT;
 
 /**
  * The words on the picture no line may run through: the name and count of
@@ -634,10 +1137,12 @@ export const lineWords = (
   ...(corner
     ? [
         { ...corner, height: TILE_HEAD },
+        // From where a line under its last row may run, see `leg`.
         {
           ...corner,
-          y: corner.y + corner.height - CORNER_FOOT - BOTTOM,
-          height: CORNER_FOOT + BOTTOM,
+          y: footTop(corner) - REACH + WORD_CLEAR,
+          height:
+            corner.y + corner.height - (footTop(corner) - REACH + WORD_CLEAR),
         },
       ]
     : []),
@@ -661,6 +1166,7 @@ export const lineWords = (
 const placeNodesUnder = (
   layout: Layout,
   nodes: ConnectionNode[],
+  lanesUnder: number,
 ): Pick<ConnectionsPicture, "nodes" | "corner"> => {
   if (nodes.length === 0) {
     return { nodes: undefined, corner: layout.corner };
@@ -686,8 +1192,9 @@ const placeNodesUnder = (
   );
   const box = {
     x: left,
-    // Under what is drawn, above the air under it.
-    y: layout.height - AIR_UNDER + NODES_GAP,
+    // Under what is drawn, above the air under it: the lanes of the gap
+    // over it, picked, clear of its title.
+    y: layout.height - AIR_UNDER + Math.max(NODES_GAP, lanesUnder),
     width,
     height: NODES_HEAD + rows.reduce((sum, row) => sum + row, 0) + NODES_FOOT,
   };

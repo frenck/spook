@@ -57,6 +57,11 @@ const EMPTY_HEIGHT = 72;
 /** The name of a floor over its rooms, on a narrow screen. */
 const RAIL_ABOVE = 40;
 /**
+ * Beside the house, the name of a floor: right aligned in this much from
+ * the left edge, see `railAt` in XrayPicture.vue.
+ */
+const RAIL_WIDTH = 104;
+/**
  * The words over what is outside, under the house: the title, and under it
  * a sentence as long as it gets in any language, the five lines it takes in
  * the column beside the house of Rooms. Room for all of it at any width, so
@@ -148,11 +153,19 @@ export const layoutLook = (
   sayOf: SayOf = () => undefined,
 ): Layout => {
   const compact = frame < COMPACT_WIDTH;
-  const x0 = compact ? EAVES : HOUSE_X;
+  const rowGap = sizes.rowGap ?? GAP;
+  // What a lens draws beside the rooms keeps clear of a floor's name
+  // beside the house, and on a phone of the edge of the picture: the
+  // house moves over, and the picture ends further right.
+  const gutter = sizes.gutter ?? 0;
+  const x0 = compact
+    ? Math.max(EAVES, gutter - WALL_PADDING)
+    : Math.max(HOUSE_X, RAIL_WIDTH + gutter - WALL_PADDING);
+  const beyond = Math.max(0, gutter - WALL_PADDING - EAVES);
   // The house as wide as the frame, less the rail and the eaves.
   const most = Math.max(
     FINE_WIDTH + 2 * WALL_PADDING,
-    frame - x0 - EAVES - 2 * 24,
+    frame - x0 - EAVES - beyond - 2 * 24,
   );
   const mostInner = most - 2 * WALL_PADDING;
 
@@ -208,13 +221,21 @@ export const layoutLook = (
           say: sayOf(each.area),
         });
       }
-      y += height + GAP;
+      y += height + rowGap;
     }
-    return y - GAP - top;
+    return y - rowGap - top;
   };
 
   const eaves = APEX + RISE;
   let y = eaves + STOREY_GAP;
+  // A wider gap under the rows, under the last row of a floor too. On a
+  // phone the name of the next floor is right under it: what runs in the
+  // gutter along the walls keeps clear of it there too.
+  const storeyGap = Math.max(
+    STOREY_GAP,
+    rowGap + 2,
+    compact ? (rowGap + gutter) / 2 : 0,
+  );
   storeys.forEach(({ floor, rows: placed }, index) => {
     const head = compact && floor ? RAIL_ABOVE : 0;
     let height = EMPTY_HEIGHT;
@@ -242,9 +263,12 @@ export const layoutLook = (
           : { floor, y: y + height / 2 },
       );
     }
-    y += height + STOREY_GAP;
+    y += height + storeyGap;
     if (index < storeys.length - 1) {
-      lines.push({ d: `M${x0} ${y - 7}H${x0 + width}`, kind: "storey" });
+      lines.push({
+        d: `M${x0} ${y - storeyGap / 2}H${x0 + width}`,
+        kind: "storey",
+      });
     }
   });
   const ground = y;
@@ -284,12 +308,14 @@ export const layoutLook = (
 
     if (home.noRoom.length > 0) {
       const last = outsideRows[outsideRows.length - 1];
-      const lastEnd = last ? rowWidth(last) + GAP : 0;
+      // Beside them, a row's gap on: the lines out of it run in there.
+      const lastEnd = last ? rowWidth(last) + Math.max(GAP, rowGap) : 0;
       const besideLast = last !== undefined && lastEnd + COLUMN_WIDTH <= inner;
       const cornerTop = besideLast
         ? top + height - (tiles[tiles.length - 1]?.height ?? 0)
         : outside.length > 0
-          ? bottom + GAP
+          ? // Under them, as a row under a row: lines run in the gap.
+            bottom + rowGap
           : top;
       corner = {
         x: x0 + WALL_PADDING + (besideLast ? lastEnd : 0),
@@ -303,7 +329,7 @@ export const layoutLook = (
 
   return {
     shape: "house",
-    width: x0 + width + EAVES,
+    width: x0 + width + EAVES + beyond,
     height: bottom + AIR_UNDER,
     tiles,
     rails,

@@ -273,15 +273,30 @@ const shots: Shot[] = [
   },
   {
     // The whole ground floor through Connections. It is wider than any
-    // window at the size X-ray opens it: zoomed out twice, it all shows.
+    // window at the size X-ray opens it: zoomed out to show it whole, until
+    // no More to the left or right is left.
     name: "panel-xray-connections-floor",
     path: "/xray/floor/ground_floor?lens=connections",
     ready: (panel) => panel.locator("[data-xray-frame-zoom]"),
     viewport: { width: 1600, height: 1000 },
     act: async (panel) => {
       const zoomOut = panel.locator("[data-xray-frame-zoom] button").nth(1);
-      await zoomOut.click();
-      await zoomOut.click();
+      const more = panel.locator(
+        "[data-xray-floor-more-left], [data-xray-floor-more-right]",
+      );
+      for (let click = 0; click < 6 && (await more.count()) > 0; click++) {
+        await zoomOut.click();
+        // The zoom glides: More is counted once it settled.
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      }
+    },
+    // Whole: nothing more on either side.
+    says: async (panel) => {
+      await expect(
+        panel.locator(
+          "[data-xray-floor-more-left], [data-xray-floor-more-right]",
+        ),
+      ).toHaveCount(0);
     },
   },
   {

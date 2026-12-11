@@ -1072,3 +1072,273 @@ describe("the frame of a floor", () => {
     expect(box.classList).toContain("min-h-90");
   });
 });
+
+describe("devices on no floor behind a hub on this one", () => {
+  /** A Hue Bridge in the hallway, and a bulb behind it in a garden on no floor. */
+  const garden = () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb", {
+        name: "Garden bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("bridge");
+    overview.areas.push({
+      id: "garden",
+      name: "Garden",
+      floor: null,
+      icon: null,
+      outside: true,
+      outside_from: null,
+      devices: ["bulb"],
+    });
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      signals: [
+        {
+          device: "bulb",
+          node: "mac-bulb",
+          protocol: "zigbee",
+          source: "hue",
+          entry_id: "hue-entry",
+          strength: null,
+          value: null,
+          unit: null,
+          rssi: null,
+          measured: { at: "2026-12-05T10:00:00Z", exact: true },
+          status: "reached",
+        },
+      ],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+          listen_only: [],
+        },
+      ],
+    };
+    return fake;
+  };
+
+  it("points at the whole home for what the hub says of them, never at their floor", async () => {
+    const { hass } = garden();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const hit = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((each) =>
+        each.attributes("data-xray-line-hit")!.includes("loose"),
+      )!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+    expect(facts).toContain("xray.connections.line.folded_reached");
+    // What a screen reader hears says the same.
+    expect(hit.attributes("aria-label")).toContain(
+      "xray.connections.line.folded_reached",
+    );
+    expect(facts).toContain("xray.connections.line.folded_home");
+    expect(facts).not.toContain("xray.connections.line.folded_floor");
+  });
+
+  it("says lines here connect with them, never which way they go", async () => {
+    const { hass } = garden();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const loose = wrapper.find("[data-xray-floor-loose]").text();
+    expect(loose).toContain("xray.connections.floor.lines_there");
+    expect(loose).not.toContain("xray.connections.floor.goes_on");
+  });
+});
+
+describe("two bulbs upstairs behind a hub on this floor", () => {
+  /** Hue says one is heard one way only, the other has trouble: no reading. */
+  const upstairs = () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_one_way", {
+        name: "Landing bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+      device("bulb_issue", {
+        name: "Bedside bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("bridge");
+    overview.areas
+      .find((area) => area.id === "bedroom")!
+      .devices.push("bulb_one_way", "bulb_issue");
+    const said = (
+      device: string,
+      status: "one_way" | "issue",
+      strength: "weak" | null,
+    ) => ({
+      device,
+      node: `mac-${device}`,
+      protocol: "zigbee",
+      source: "hue",
+      entry_id: "hue-entry",
+      strength,
+      value: null,
+      unit: null,
+      rssi: null,
+      measured: { at: "2026-12-05T10:00:00Z", exact: true },
+      status,
+    });
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      // As `hue.py` says them: one way is weak by its word, trouble is
+      // no strength at all.
+      signals: [
+        said("bulb_one_way", "one_way", "weak"),
+        said("bulb_issue", "issue", null),
+      ],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+          listen_only: [],
+        },
+      ],
+    };
+    return fake;
+  };
+
+  it("never calls their bridge's word a weak reading, whatever word wins", async () => {
+    const { hass } = upstairs();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const hit = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((each) =>
+        each.attributes("data-xray-line-hit")!.includes("through_hub"),
+      )!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+    // Folded, the trouble of one wins the word, the weak of the other the
+    // strength: that weak is still the bridge's word, never a reading.
+    expect(facts).toContain("xray.connections.line.folded_issue");
+    expect(facts).not.toContain("xray.connections.line.strength.weak");
+    expect(facts).not.toContain("xray.connections.line.hub_weak_folded");
+    expect(hit.attributes("aria-label")).not.toContain(
+      "xray.connections.line.strength.weak",
+    );
+  });
+});
+
+describe("a bulb upstairs its bridge only has a last word of", () => {
+  /** Home Assistant lost the Hue Bridge: its word on a bulb is from before. */
+  const lostBridge = () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_before", {
+        name: "Landing bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+      device("bulb_now", {
+        name: "Bedside bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("bridge");
+    overview.areas
+      .find((area) => area.id === "bedroom")!
+      .devices.push("bulb_before", "bulb_now");
+    const said = (
+      device: string,
+      status: "reached" | "issue",
+      at: string | null,
+    ) => ({
+      device,
+      node: `mac-${device}`,
+      protocol: "zigbee",
+      source: "hue",
+      entry_id: "hue-entry",
+      strength: null,
+      value: null,
+      unit: null,
+      rssi: null,
+      measured: { at, exact: at !== null },
+      status,
+    });
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      // The trouble is the last word of before, reached is said now.
+      signals: [
+        said("bulb_before", "issue", null),
+        said("bulb_now", "reached", "2026-12-05T10:00:00Z"),
+      ],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+          listen_only: [],
+        },
+      ],
+    };
+    return fake;
+  };
+
+  it("says the word that wins is the last it said, folded as on the whole home", async () => {
+    const { hass } = lostBridge();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const hit = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((each) =>
+        each.attributes("data-xray-line-hit")!.includes("through_hub"),
+      )!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+    expect(facts).toContain("xray.connections.line.folded_issue");
+    expect(facts).toContain("xray.focus.route.reach_last");
+    expect(hit.attributes("aria-label")).toContain(
+      "xray.focus.route.reach_last",
+    );
+  });
+});

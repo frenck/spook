@@ -28,9 +28,14 @@ import type {
   FloorNode,
 } from "./xray-connections-floor";
 import { carriesOthers } from "./xray-connections-floor";
+import type {
+  DrawnLine,
+  DrawnTrunk,
+  LineEnd,
+} from "./xray-connections-drawing";
 
 /** A device's place: its icon, with its name under it. */
-const SLOT_WIDTH = 112;
+const SLOT_WIDTH = 120;
 const SLOT_HEIGHT = 112;
 /** The widest a name gets: what is left of its slot is a gap for lines. */
 export const NAME_WIDTH = 96;
@@ -104,9 +109,8 @@ export interface PlacedDevice {
   lane: boolean;
 }
 
-export interface PlacedLine {
-  line: FloorLine;
-  d: string;
+/** A line, drawn in the look of every line of Connections. */
+export interface PlacedLine extends DrawnLine<FloorLine> {
   /** Whether it shows how many lean on it. */
   counted: boolean;
   /** Where its count goes: in a gap, clear of every name. */
@@ -125,6 +129,8 @@ export interface FloorPicture {
   rooms: PlacedRoom[];
   devices: PlacedDevice[];
   lines: PlacedLine[];
+  /** A floor bundles nothing: the backend says two lines to a hub as one. */
+  trunks: DrawnTrunk[];
   /** Home Assistant, beside where its network reaches it. */
   home: { x: number; y: number; to: string[] } | undefined;
   /** The ways from Home Assistant to where its networks reach it in its room. */
@@ -145,6 +151,26 @@ const byName = (one: ConnectedDevice, other: ConnectedDevice) =>
 const headWidth = (name: string) => 16 + 24 + name.length * 8.4 + 44;
 
 const round = (value: number) => value.toFixed(1);
+
+/** Past the edge of an icon, where what a network says of a line goes. */
+const OFF_EDGE = 6;
+
+/**
+ * The start of a line, its `from` end: just past it, along its first
+ * stretch. A line leaves a device here at the edge of its icon.
+ */
+const endOf = (points: readonly Point[]): LineEnd => {
+  const [start, next] = [points[0]!, points[1] ?? points[0]!];
+  const dx = next[0] - start[0];
+  const dy = next[1] - start[1];
+  const length = Math.hypot(dx, dy) || 1;
+  const along = Math.min(OFF_EDGE, length / 2);
+  return {
+    x: start[0] + (dx / length) * along,
+    y: start[1] + (dy / length) * along,
+    angle: (Math.atan2(dy, dx) * 180) / Math.PI,
+  };
+};
 
 /**
  * A path through the points, with its corners rounded. Points on one line
@@ -456,6 +482,7 @@ export const layoutFloor = (
   // only the tracks under its own.
   let crossing = 0;
   let leaving = 0;
+  let toBand = 0;
   // Which side a device's way to another room leaves it by: a hop into
   // that device comes in by the other.
   const exitSide = new Map<string, number>();
@@ -480,6 +507,9 @@ export const layoutFloor = (
       ) {
         leaving += 1;
       }
+      if ((there.kind === "loose" && floor.loose) || there.kind === "node") {
+        toBand += 1;
+      }
     }
   }
   let crossTrack = 0;
@@ -493,9 +523,16 @@ export const layoutFloor = (
       trackPad + TRACK_PAD + Math.max(0, crossing + leaving - 1) * TRACK,
     );
 
+  // A way to the band under the floors below goes round the end of their
+  // strip, in a gutter right of it: through the strip it would run through
+  // its words. Down that gutter, and back along under the strip.
+  const gutter =
+    floor.below && toBand > 0 ? 2 * TRACK_PAD + (toBand - 1) * TRACK : 0;
+
   // Under the rooms: the floors below, then what has no floor, then each
   // node without a device.
-  const bandTop = belowTop + (floor.below ? belowHeight + GAP : 0);
+  const bandTop =
+    belowTop + (floor.below ? belowHeight + Math.max(GAP, gutter) : 0);
   let bandX = 0;
   let loose: Box | undefined;
   if (floor.loose) {
@@ -518,7 +555,8 @@ export const layoutFloor = (
   });
   const hasBand = loose !== undefined || nodes.length > 0;
 
-  const width = Math.max(roomsWidth, bandX - GAP);
+  const stripWidth = Math.max(roomsWidth, bandX - GAP);
+  const width = stripWidth + gutter;
   const height = hasBand
     ? bandTop + bandHeight
     : floor.below
@@ -646,6 +684,18 @@ export const layoutFloor = (
     ];
   };
 
+  let aroundTrack = 0;
+  /** A way down to the band: round the end of the strip below, if any. */
+  const toBandOf = (id: string, to: Point): Point[] => {
+    if (!floor.below) {
+      return outOf(id, false, to);
+    }
+    const lane = aroundTrack++;
+    const x = stripWidth + TRACK_PAD + lane * TRACK;
+    const y = belowTop + belowHeight + TRACK_PAD + lane * TRACK;
+    return [...outOf(id, false, [x, y]), [to[0], y], to];
+  };
+
   /** How many lines between two devices are drawn already. */
   const pairsDrawn = new Map<string, number>();
   const pathOf = (line: FloorLine): Point[] | undefined => {
@@ -687,10 +737,10 @@ export const layoutFloor = (
         Math.max(here.x, loose.x + 36),
         loose.x + loose.width - 36,
       );
-      out = outOf(hereId, false, [spot, bandTop]);
+      out = toBandOf(hereId, [spot, bandTop]);
     } else if (there.kind === "node") {
       const node = nodes.find((placed) => placed.node.key === there.key);
-      out = node ? outOf(hereId, false, [node.at[0], node.y]) : undefined;
+      out = node ? toBandOf(hereId, [node.at[0], node.y]) : undefined;
     }
     // From the far end towards Home Assistant: turned around when the
     // device here is the nearer end.
@@ -838,6 +888,7 @@ export const layoutFloor = (
     lines.push({
       line,
       d: roundedPath(points),
+      end: endOf(points),
       counted,
       middle: counted ? countAt(points, farSpot(line, points)) : points[0]!,
     });
@@ -863,11 +914,14 @@ export const layoutFloor = (
     rooms,
     devices,
     lines,
+    trunks: [],
     home,
     homeLines,
-    above: floor.above ? { x: 0, y: 0, width, height: aboveHeight } : undefined,
+    above: floor.above
+      ? { x: 0, y: 0, width: stripWidth, height: aboveHeight }
+      : undefined,
     below: floor.below
-      ? { x: 0, y: belowTop, width, height: belowHeight }
+      ? { x: 0, y: belowTop, width: stripWidth, height: belowHeight }
       : undefined,
     loose,
     nodes,

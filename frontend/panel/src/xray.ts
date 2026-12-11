@@ -554,6 +554,16 @@ export const pack = (areas: DrawnArea[], width: number): PackedLine[] => {
 export interface Sizes {
   tile: (area: DrawnArea, width: number, say: string | undefined) => number;
   corner: (count: number) => number;
+  /**
+   * From one row of rooms to the next, and to a floor under it, when a
+   * lens draws more in the gap than `GAP` holds, like Connections' lines.
+   */
+  rowGap?: number;
+  /**
+   * What a lens draws along the walls, beside the rooms: kept free of a
+   * floor's name beside the house, and of the edge of the picture.
+   */
+  gutter?: number;
 }
 
 /** Areas packed into a box this wide, from here. Returns their height. */

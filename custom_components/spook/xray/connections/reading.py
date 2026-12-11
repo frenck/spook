@@ -299,6 +299,8 @@ def merged_line(
     return {
         **where,
         "strength": strength,
+        # A hop is rated by what its network measures.
+        "strength_by_word": False,
         "measured": (
             older(known["measured"], link["measured"]) if known else link["measured"]
         ),
@@ -312,6 +314,8 @@ def merged_line(
             else link["known_from"]
         ),
         "status": None,
+        "unreachable_by": None,
+        "status_last": False,
         "backbone": (known is not None and known["backbone"]) or backbone,
     }
 
@@ -811,6 +815,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
 
         strength: str | None = None
         strength_source: str | None = None
+        strength_by_word = False
         measured: dict[str, Any] | None = None
         # A try that did not get there is none, whatever its hops say.
         if tried:
@@ -822,6 +827,9 @@ def read(  # noqa: C901, PLR0912, PLR0915
             strength = weakest_reading["strength"]
             if strength is not None:
                 strength_source = weakest_reading["source"]
+                # A bridge's word on the device, like a Hue Bridge's one
+                # way, rates it without measuring anything: no reading.
+                strength_by_word = weakest_reading.get("status") is not None
             measured = oldest_of(readings)
 
         way = protocol or UNREAD
@@ -850,6 +858,7 @@ def read(  # noqa: C901, PLR0912, PLR0915
             "strength": strength,
             "strength_source": strength_source,
             "measured": measured,
+            "strength_by_word": strength_by_word,
             "tried": bool(tried),
             "sleeps": radio in sleepers,
             "says": says_of(alone),
@@ -1148,6 +1157,7 @@ def _hub_lines(
             "to": hub_id,
             "node": None,
             "strength": strength,
+            "strength_by_word": strength is not None and device["strength_by_word"],
             "measured": (
                 device["measured"]
                 if device["measured"] is not None
@@ -1158,6 +1168,22 @@ def _hub_lines(
             "behind": [device_id],
             "known_from": KNOWN_THROUGH_HUB,
             "status": status,
+            # Who says it is not reached: a message tried that did not get
+            # there, or the bridge's own word on the device.
+            "unreachable_by": (
+                "tried"
+                if device["tried"]
+                else "bridge"
+                if status == STATUS_UNREACHABLE
+                else None
+            ),
+            # The bridge's last word, from before Home Assistant lost it:
+            # never a message tried on the device's own radio.
+            "status_last": (
+                not device["tried"]
+                and device["says"] is not None
+                and device["says"]["last"]
+            ),
             "backbone": False,
         }
 

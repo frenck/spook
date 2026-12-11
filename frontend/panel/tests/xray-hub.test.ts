@@ -647,6 +647,35 @@ describe("the picture's geometry", () => {
     expect(blocksBelow(floors, rest, cut)).toEqual([2]);
   });
 
+  // Every lens rests its picture by this rule, see `XrayPicture`. On a
+  // phone whose bars reach low, the first room may miss the cut by a few
+  // pixels: then the box keeps its room, the roof and the room in view,
+  // never a cut under nothing. Each lens's first block, as it draws one.
+  it.each([
+    ["Rooms", { top: 128, bottom: 290 }],
+    ["What uses it", { top: 128, bottom: 300, rise: 9 }],
+    ["Energy", { top: 128, bottom: 284 }],
+    ["Problems", { top: 128, bottom: 296, rise: 9 }],
+    ["Connections", { top: 128, bottom: 273 }],
+  ])(
+    "keeps the room of %s when its first room misses the cut",
+    (_lens, first) => {
+      // The bars end 374 down a box 649 tall: the first room ends a few
+      // pixels short of fitting with its room under it.
+      const rest = { scale: 1, y: 374 };
+      const room = 374 + first.bottom + 2;
+      const blocks = [
+        first,
+        { top: first.bottom + 37, bottom: first.bottom + 182 },
+      ];
+
+      const cut = restingHeight(4200, blocks, rest, room, 10);
+
+      expect(cut).toBe(room);
+      expect(blocksBelow(blocks, rest, cut)).toEqual([1]);
+    },
+  );
+
   it("draws what names the hub itself from the hub, over the Behind card", () => {
     const hub = { left: 40, right: 112, top: 24, height: 72 };
     const behind = { left: 160, right: 480, top: 24, height: 400 };

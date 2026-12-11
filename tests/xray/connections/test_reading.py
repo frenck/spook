@@ -16,7 +16,10 @@ from custom_components.spook.xray.connections.reading import (
     locale_key,
     read,
 )
-from custom_components.spook.xray.connections.scopes import read_floor
+from custom_components.spook.xray.connections.scopes import (
+    _merged_hub_line,  # pylint: disable=protected-access
+    read_floor,
+)
 
 from . import xray_connections_cases as cases_helper
 from .xray_big_home import big_home
@@ -247,6 +250,66 @@ def test_marks_only_one_way_as_weak() -> None:
     assert [(way["device"], way["status"], way["to"]) for way in reading.weak] == [
         ("lamp_3", "one_way", "Hue Bridge")
     ]
+
+
+def test_a_folded_weak_is_a_bridge_word_only_when_every_weak_one_is() -> None:
+    """Test a measured weak link folded with a Hue one way stays a reading."""
+
+    def line(strength: str | None, *, by_word: bool, status: str | None) -> dict:
+        return {
+            "strength": strength,
+            "strength_by_word": by_word,
+            "measured": {"at": None, "exact": False},
+            "status": status,
+            "unreachable_by": None,
+            "status_last": False,
+            "behind": {},
+        }
+
+    one_way = line("weak", by_word=True, status="one_way")
+    trouble = line(None, by_word=False, status="issue")
+    measured = line("weak", by_word=False, status=None)
+
+    # The weak of the one way, the word of the trouble: still by word.
+    folded = _merged_hub_line(one_way, trouble)
+    assert (folded["strength"], folded["status"]) == ("weak", "issue")
+    assert folded["strength_by_word"]
+    assert _merged_hub_line(trouble, one_way)["strength_by_word"]
+
+    # A measured weak among them: a reading, whichever comes first.
+    assert not _merged_hub_line(one_way, measured)["strength_by_word"]
+    assert not _merged_hub_line(measured, one_way)["strength_by_word"]
+
+
+def test_a_folded_word_is_a_last_word_only_when_every_one_saying_it_is() -> None:
+    """Test a folded line says the bridge's last word only of what it said then."""
+
+    def line(status: str | None, *, last: bool) -> dict:
+        return {
+            "strength": None,
+            "strength_by_word": False,
+            "measured": {"at": None, "exact": False},
+            "status": status,
+            "unreachable_by": None,
+            "status_last": last,
+            "behind": {},
+        }
+
+    before = line("issue", last=True)
+    now = line("reached", last=False)
+    trouble_now = line("issue", last=False)
+
+    # The trouble wins, and only the last word says it.
+    folded = _merged_hub_line(now, before)
+    assert (folded["status"], folded["status_last"]) == ("issue", True)
+    assert _merged_hub_line(before, now)["status_last"]
+
+    # Said now too: now.
+    assert not _merged_hub_line(before, trouble_now)["status_last"]
+    assert not _merged_hub_line(trouble_now, before)["status_last"]
+
+    # The last word of a status that does not win says nothing.
+    assert not _merged_hub_line(line("reached", last=True), trouble_now)["status_last"]
 
 
 def test_a_box_says_low_and_very_low_weak_and_never_unreachable() -> None:
@@ -1396,9 +1459,10 @@ def test_a_device_passes_on_over_the_same_networks_in_every_scope() -> None:
 _ZWAVE = {"protocol": "zwave", "source": "zwave_js", "entry_id": "zwave-entry"}
 
 # Of the big home: a line for every device but six, and its answer of the
-# whole home in bytes, measured at 134 KB.
+# whole home in bytes, measured at 152 KB: who says a line's word, and
+# whether it is a bridge's word or its last, on every line.
 _BIG_HOME_LINES = 203
-_BIG_HOME_MOST_BYTES = 150_000
+_BIG_HOME_MOST_BYTES = 170_000
 
 
 def _lines_of(found: dict[str, Any], device: str) -> list[dict[str, Any]]:
@@ -1553,6 +1617,99 @@ def test_a_try_that_did_not_arrive_is_a_line_that_does_not_reach() -> None:
     assert line["status"] == "unreachable"
     assert line["strength"] == "none"
     assert line["measured"] == TWO_HOURS_AGO
+
+
+def test_a_folded_not_reached_says_whose_only_when_all_say_it_alike() -> None:
+    """Test a folded line says who does not reach only when all say it so."""
+
+    def line(status: str | None, by: str | None, *, last: bool = False) -> dict:
+        return {
+            "strength": "none" if status == "unreachable" else None,
+            "strength_by_word": False,
+            "measured": {"at": None, "exact": False},
+            "status": status,
+            "unreachable_by": by,
+            "status_last": last,
+            "behind": {},
+        }
+
+    bridge = line("unreachable", "bridge", last=True)
+    tried = line("unreachable", "tried")
+    reached = line("reached", None)
+
+    # Alike: the bridge's word, its last too.
+    folded = _merged_hub_line(bridge, line("unreachable", "bridge", last=True))
+    assert (folded["unreachable_by"], folded["status_last"]) == ("bridge", True)
+    assert _merged_hub_line(tried, reached)["unreachable_by"] == "tried"
+    assert _merged_hub_line(reached, bridge)["unreachable_by"] == "bridge"
+
+    # Mixed: nobody can tell whose, and so no last word of the bridge.
+    for one, other in ((bridge, tried), (tried, bridge)):
+        mixed = _merged_hub_line(one, other)
+        assert mixed["status"] == "unreachable"
+        assert mixed["unreachable_by"] is None
+        assert mixed["status_last"] is False
+
+    # Not unreachable: nobody to name.
+    assert _merged_hub_line(reached, line("issue", None))["unreachable_by"] is None
+
+
+@pytest.mark.parametrize(
+    ("at", "last"), [(None, True), ("2026-12-05T10:00:00Z", False)]
+)
+def test_a_hue_bulb_line_says_when_its_word_is_the_last(
+    at: str | None, *, last: bool
+) -> None:
+    """Test a word of before Home Assistant lost the bridge says so on the line."""
+    links = _hue_home("issue")
+    links["signals"][0]["measured"] = {"at": at, "exact": at is not None}
+
+    (line,) = _lines_of(answer(read(_home(), links)), "bulb")
+
+    assert line["status"] == "issue"
+    assert line["status_last"] is last
+
+
+@pytest.mark.parametrize("earlier", ["reached", "unreachable"])
+def test_a_try_that_did_not_arrive_is_never_a_last_word(earlier: str) -> None:
+    """Test a failed try is said now, and by the try, whatever its bridge said.
+
+    Also an earlier word of the bridge that it does not reach the device:
+    the try says so now, never the bridge.
+    """
+    overview = _home(
+        _device("stick", kind="hub", integration="zwave_js"),
+        _device("radiator", integration="zwave_js", hub="stick"),
+    )
+    links = _links(
+        [
+            _signal(
+                "radiator",
+                protocol="zwave",
+                status=earlier,
+                measured={"at": None, "exact": False},
+            )
+        ]
+    )
+    links["links"].append(
+        _link("radiator", "stick")
+        | _ZWAVE
+        | {
+            "uses": False,
+            "known_from": "tried",
+            "strength": "none",
+            "route_for": "radiator",
+            "to_home": True,
+        }
+    )
+    reading = read(overview, links)
+    assert reading.devices["radiator"]["says"]["last"] is True
+
+    (line,) = _lines_of(answer(reading), "radiator")
+
+    assert line["status"] == "unreachable"
+    assert line["unreachable_by"] == "tried"
+    assert line["status_last"] is False
 
 
 def test_a_zwave_end_device_draws_its_own_first_hop() -> None:
@@ -1746,8 +1903,14 @@ def test_a_floor_draws_a_line_to_a_hub_upstairs() -> None:
 
     (line,) = _lines_of(found, "lock")
     assert line["to"] == {"kind": "above"}
-    # Where the ways of a floor cross is the hops', never a hub's.
-    assert found["above"] is None
+    # The line needs a place upstairs to end at, but where the ways of a
+    # floor cross is the hops', never a hub's: no device counts as one.
+    assert found["above"] == {
+        "places": ["up"],
+        "no_room": False,
+        "devices": 0,
+        "through": [],
+    }
 
 
 def test_a_floor_draws_two_devices_behind_one_hub_upstairs_as_one_line() -> None:
@@ -1772,7 +1935,12 @@ def test_a_floor_draws_two_devices_behind_one_hub_upstairs_as_one_line() -> None
     assert line["from"] == {"kind": "below"}
     assert sorted(line["behind"]) == ["back_lock", "lock"]
     assert found["busiest"] != line["key"]
-    assert found["below"] is None
+    assert found["below"] == {
+        "places": ["down"],
+        "no_room": False,
+        "devices": 0,
+        "through": [],
+    }
 
 
 @pytest.mark.parametrize("order", ["reached first", "issue first"])

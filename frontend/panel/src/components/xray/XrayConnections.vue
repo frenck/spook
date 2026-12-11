@@ -2,8 +2,11 @@
 /**
  * The Connections lens on the whole home: how each device reaches Home
  * Assistant. The same house as Rooms, an icon per device in a run per
- * network, and the backbone of each network over it: the ways in of the
- * devices that pass others on. Not every link: that would be a knot.
+ * network, and every line over it: each device's own way in, or the line
+ * to its hub. All at full strength: the order they are drawn in ranks
+ * them, see `xray-connections-drawing.ts`. Pointing at a line, giving it
+ * the focus or picking it pulls it forward, and a card under the picture
+ * says it in words, in the place of the legend.
  *
  * Opens readable, from the top: no text under 12 pixels at rest. The
  * house reads down, like Problems', and what does not fit is a pan away:
@@ -26,8 +29,10 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useKeptFocus } from "../../composables/kept-focus";
+import { keptQuery } from "../../composables/xray-lens";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
+import { useConnectionLines } from "../../composables/xray-connection-lines";
 import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayConnections } from "../../composables/xray-connections";
 import type { XrayView } from "../../composables/xray-view";
@@ -42,19 +47,26 @@ import {
   isWeak,
   nodeOn,
   type ConnectionNode,
+  type HomeLine,
   type Protocol,
 } from "../../xray-connections";
 import { connectionsFromAnswer } from "../../xray-connections-answer";
+import { farEnd, homeEnds } from "../../xray-connections-drawing";
 import { WAY_ICONS } from "../../xray-connections-icons";
 import {
   connectionSizes,
   placeConnections,
-  type PlacedBackbone,
 } from "../../xray-connections-layout";
-import { oldestWords, protocolName } from "../../xray-connections-words";
+import {
+  lineSentences,
+  oldestWords,
+  protocolName,
+} from "../../xray-connections-words";
 import { layoutLook } from "../../xray-look-layout";
 import SpookGhost from "../SpookGhost.vue";
 import XrayBar from "./XrayBar.vue";
+import XrayConnectionLines from "./XrayConnectionLines.vue";
+import XrayConnectionsKey from "./XrayConnectionsKey.vue";
 import XrayConnectionsList from "./XrayConnectionsList.vue";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
 import XrayConnectionsTile from "./XrayConnectionsTile.vue";
@@ -213,9 +225,19 @@ useKeptFocus(chips, () =>
   chips.value?.querySelector<HTMLElement>("[data-xray-only-all]"),
 );
 
-// Escape leaves the weak links, like Back to all networks.
+// Escape lets go of a picked line first, then closes the legend of a
+// phone, then leaves the weak links, like Back to all networks. Only the
+// picture shows a line or the legend: in the list, a pick kept for the way
+// back is nothing to let go of.
 const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === "Escape" && weakOnly.value && !event.defaultPrevented) {
+  if (event.key !== "Escape" || event.defaultPrevented) {
+    return;
+  }
+  if (props.view === "picture" && lines.escape()) {
+    event.preventDefault();
+    return;
+  }
+  if (weakOnly.value) {
     pick(undefined);
   }
 };
@@ -244,34 +266,100 @@ const followed = computed(() => {
   const area = roomNow(pointed.value) ?? roomNow(focused.value);
   return area ? new Set(area.devices.map((device) => device.id)) : undefined;
 });
-const steppedBack = (line: PlacedBackbone) =>
-  faded(line.backbone.protocol) ||
+
+/** Where each device is in the order of the picture: the keyboard's walk. */
+const iconPlace = computed(
+  () =>
+    new Map(picture.value?.icons.map((icon, index) => [icon.device.id, index])),
+);
+
+/**
+ * Pointing at a line, giving it the focus or picking it: the lines, as
+ * every view of Connections has them.
+ */
+const lines = useConnectionLines<HomeLine>({
+  picture: () => picture.value,
+  placeOf: (line) => iconPlace.value.get(line.from),
+  endsOf: homeEnds,
+  sentences: (line) => {
+    const devices = connections.value?.devices ?? new Map();
+    const device = devices.get(line.from);
+    return lineSentences(
+      line,
+      {
+        from: device?.name ?? line.from,
+        to: farEnd(line, devices, connections.value?.nodes ?? []),
+      },
+      t,
+    );
+  },
+  pictureElement: () => drawn.value?.$el as HTMLElement | undefined,
+  overTop: () =>
+    (drawn.value?.$el as HTMLElement | undefined)?.querySelector(
+      "[data-xray-over]",
+    ),
+  panBy: (dx, dy) => drawn.value?.panBy(dx, dy),
+  view: () =>
+    drawn.value
+      ? { transform: drawn.value.transform, gliding: drawn.value.gliding }
+      : undefined,
+  t,
+});
+const forward = lines.forward;
+
+/**
+ * Where a device's icon leads: the room it is in, as its tile does, or No
+ * room yet. The icon takes the pointer, so pointing at it pulls its lines
+ * forward: as a link of its own to the same place, a select, a middle
+ * click or the menu of the link still act on the room, as on the tile
+ * under it. The tile stays the one to reach by keyboard.
+ */
+const roomOfDevice = computed(() => {
+  const rooms = new Map<string, string>();
+  for (const tile of layout.value?.tiles ?? []) {
+    for (const device of tile.area.devices) {
+      rooms.set(device.id, `/xray/area/${encodeURIComponent(tile.area.id)}`);
+    }
+  }
+  for (const device of props.home.noRoom) {
+    rooms.set(device.id, "/xray/no-room");
+  }
+  return rooms;
+});
+const iconLink = (device: string) => {
+  const path = roomOfDevice.value.get(device);
+  return path === undefined
+    ? {}
+    : {
+        to: { path, query: keptQuery(route.query) },
+        tabindex: -1,
+        draggable: "false",
+      };
+};
+
+const lineStepsBack = (line: HomeLine) =>
+  (line.protocol === "hub" ? only.value !== undefined : faded(line.protocol)) ||
+  (forward.value !== undefined && !forward.value.has(line.key)) ||
   // The weak links of the network picked: only those step forward, and
   // a room followed takes none of them away.
-  (weakOnly.value && !isWeak(line.backbone.strength)) ||
+  (weakOnly.value && !isWeak(line.strength)) ||
   (!weakOnly.value &&
+    forward.value === undefined &&
     followed.value !== undefined &&
-    !followed.value.has(line.backbone.from) &&
-    !(line.backbone.to !== undefined && followed.value.has(line.backbone.to)));
+    !followed.value.has(line.from) &&
+    !(line.to !== undefined && followed.value.has(line.to)));
 // With the weak links of a network: the rest of that network goes grey,
 // still in view. Other networks step back as they do for its chip.
-const weakRest = (line: PlacedBackbone) =>
+const weakRest = (members: HomeLine[]) =>
   weakOnly.value &&
-  line.backbone.protocol === only.value &&
-  !isWeak(line.backbone.strength);
-// Drawn last, so on top: what is followed, or the network picked.
-const lines = computed(() =>
-  picture.value
-    ? [
-        ...picture.value.lines.filter((line) => steppedBack(line)),
-        ...picture.value.lines.filter((line) => !steppedBack(line)),
-      ]
-    : [],
-);
+  members.every(
+    (line) => line.protocol === only.value && !isWeak(line.strength),
+  );
+
 // A node stays where a line of the chosen network ends at it.
 const nodeFaded = (node: ConnectionNode) =>
   only.value !== undefined &&
-  !nodeOn(node, connections.value?.backbones ?? [], only.value)
+  !nodeOn(node, connections.value?.lines ?? [], only.value)
     ? true
     : undefined;
 
@@ -281,12 +369,14 @@ const oldest = computed(() =>
     : undefined,
 );
 
-const WIDTH = { strong: 2.24, medium: 1.28, weak: 1.76, none: 1.76 };
-const widthOf = (strength: string | null) =>
-  WIDTH[(strength ?? "medium") as keyof typeof WIDTH] ?? 1.28;
-const DASH: Partial<Record<string, string>> = { weak: "0.1 6", none: "7 6" };
-const dashOf = (strength: string | null, probably: boolean) =>
-  DASH[strength ?? ""] ?? (probably ? "6 5" : undefined);
+/** Whether a line runs over a network I only know the hub of. */
+const hasOther = computed(() =>
+  (connections.value?.lines ?? []).some((line) => line.protocol === "hub"),
+);
+/** The network the legend's samples are in: the one picked, or the first. */
+const legendWay = computed(
+  () => only.value ?? networks.value[0]?.protocol ?? "zigbee",
+);
 </script>
 
 <template>
@@ -312,7 +402,11 @@ const dashOf = (strength: string | null, probably: boolean) =>
   </div>
 
   <div
-    v-else-if="connections.nothing && connections.protocols.length === 0"
+    v-else-if="
+      connections.nothing &&
+      connections.protocols.length === 0 &&
+      connections.lines.length === 0
+    "
     class="flex min-h-0 flex-1 flex-col overflow-y-auto"
     data-xray-connections-empty
   >
@@ -374,6 +468,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
         :heard-of="() => []"
         :readable="readable"
         :more="picture.nodes ? [picture.nodes.box] : undefined"
+        @click="lines.onPictureClick"
       >
         <template #top>
           <!-- One column, so the rows under the bar move down when it wraps on a phone. -->
@@ -445,6 +540,14 @@ const dashOf = (strength: string | null, probably: boolean) =>
                 {{ oldest }}
               </p>
             </div>
+
+            <!-- What the lines are, said once, above the house: never on a room. -->
+            <p
+              class="xray-over-words px-1 text-[12.5px] leading-snug text-(--xray-muted)"
+              data-xray-connections-intro
+            >
+              {{ t("xray.connections.intro") }}
+            </p>
           </div>
         </template>
 
@@ -465,37 +568,15 @@ const dashOf = (strength: string | null, probably: boolean) =>
         </template>
 
         <template #world>
-          <svg
-            class="pointer-events-none absolute inset-0 overflow-visible"
+          <XrayConnectionLines
+            :picture="picture"
             :width="picture.width"
             :height="picture.height"
-            aria-hidden="true"
-            data-xray-backbone
-          >
-            <g
-              v-for="line in lines"
-              :key="line.backbone.key"
-              :data-way="line.backbone.protocol"
-              :opacity="steppedBack(line) && !weakRest(line) ? 0.16 : undefined"
-              :data-stepped-back="steppedBack(line) || undefined"
-              :data-weak-rest="weakRest(line) || undefined"
-            >
-              <path
-                class="xray-backbone-halo"
-                :d="line.d"
-                :stroke-width="widthOf(line.backbone.strength) + 3.5"
-              />
-              <path
-                class="xray-backbone"
-                :d="line.d"
-                :data-strength="line.backbone.strength ?? 'unknown'"
-                :stroke-width="widthOf(line.backbone.strength)"
-                :stroke-dasharray="
-                  dashOf(line.backbone.strength, line.backbone.probably)
-                "
-              />
-            </g>
-          </svg>
+            :lines="lines"
+            :steps-back="lineStepsBack"
+            :weak-rest="weakRest"
+            :from-of="(line) => line.from"
+          />
 
           <span
             v-for="mark in picture.marks"
@@ -512,9 +593,11 @@ const dashOf = (strength: string | null, probably: boolean) =>
             <UIcon :name="WAY_ICONS[mark.way]" class="block size-3.5" />
           </span>
 
-          <span
+          <component
+            :is="roomOfDevice.has(icon.device.id) ? 'RouterLink' : 'span'"
             v-for="icon in picture.icons"
             :key="icon.device.id"
+            v-bind="iconLink(icon.device.id)"
             class="xray-icon"
             :style="{
               left: `${icon.x}px`,
@@ -527,11 +610,14 @@ const dashOf = (strength: string | null, probably: boolean) =>
             :data-sleeps="
               (icon.device.sleeps && !isWeak(icon.device.strength)) || undefined
             "
+            :data-end="lines.forwardEnds.value.has(icon.device.id) || undefined"
             aria-hidden="true"
             :data-xray-icon="icon.device.id"
+            @pointerenter="lines.pointAtDevice($event, icon.device.id)"
+            @pointerleave="lines.pointAtDevice($event, undefined)"
           >
             <UIcon :name="deviceIcon(icon.device)" class="size-3.25" />
-          </span>
+          </component>
 
           <!-- What a network knows and Home Assistant has no device for. -->
           <section
@@ -608,7 +694,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
       <!-- Under the picture, never on it: at the cut, nothing on a room. -->
       <XrayPictureFrame
         ref="frame"
-        class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
+        class="relative flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
         data-xray-connections-frame
         :picture="drawn"
         :handlers="drawn?.handlers"
@@ -637,66 +723,11 @@ const dashOf = (strength: string | null, probably: boolean) =>
           >
             {{ t("xray.look.more_right", { count: drawn?.rightCount ?? 0 }) }}
           </UButton>
-          <ul
-            class="xray-float flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-xs font-medium text-(--xray-muted) sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px]"
-            :aria-label="t('xray.connections.legend.label')"
-            @pointerdown.stop
-            @wheel.stop
-          >
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-passes-on
-                style="--xray-way: var(--xray-muted)"
-                aria-hidden="true"
-              />
-              <span>
-                <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.connections.legend.passes_on") }}
-                </b>
-                <span class="ms-1 max-sm:hidden">
-                  {{ t("xray.connections.legend.passes_on_text") }}
-                </span>
-              </span>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="inline-block w-7.5 border-t-[2.8px] border-(--xray-border-2)"
-                aria-hidden="true"
-              />
-              <span>
-                <b class="font-semibold text-(--xray-text)">
-                  {{ t("xray.connections.legend.backbone") }}
-                </b>
-                <span class="ms-1 max-sm:hidden">
-                  {{ t("xray.connections.legend.backbone_text") }}
-                </span>
-              </span>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-weak
-                aria-hidden="true"
-              />
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.legend.weak") }}
-              </b>
-            </li>
-            <li class="flex items-center gap-2">
-              <span
-                class="xray-icon"
-                data-sample
-                data-sleeps
-                aria-hidden="true"
-              />
-              <b class="font-semibold text-(--xray-text)">
-                {{ t("xray.connections.legend.sleeps") }}
-              </b>
-            </li>
-          </ul>
+          <XrayConnectionsKey
+            :lines="lines"
+            :way="legendWay"
+            :has-other="hasOther"
+          />
         </div>
       </XrayPictureFrame>
     </div>

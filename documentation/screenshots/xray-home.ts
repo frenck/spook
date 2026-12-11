@@ -248,7 +248,6 @@ export async function setUpXray(language: string): Promise<void> {
     "unknown_area_sensors_temperature",
   ]);
   await ignoreOthers(connection);
-  await leaveOutWhatIsNotThisHome(connection);
   const devices = await devicesOfTheShots(connection);
   await connection.call("spook/xray/always_on_meant", {
     device_id: await deviceNamed(connection, "Fridge plug"),
@@ -638,33 +637,6 @@ export async function checkTheLog(accessToken: string): Promise<void> {
           .join("; "),
     );
   }
-}
-
-/**
- * Leave Spook's device for Home Assistant Cloud out of the pictures. This
- * home is not signed in to Home Assistant Cloud, so the switches of that
- * device are unavailable, and X-ray counts it as a device it cannot reach.
- * That is a false alarm of X-ray itself, to be fixed on its own; the device
- * is disabled here so it stays out of the pictures until then.
- */
-async function leaveOutWhatIsNotThisHome(
-  connection: Connection,
-): Promise<void> {
-  const devices: { id: string; identifiers: [string, string][] }[] =
-    await connection.call("config/device_registry/list");
-  const cloud = devices.find((device) =>
-    device.identifiers.some(
-      ([domain, id]) => domain === "spook" && id === "cloud",
-    ),
-  );
-  if (!cloud) {
-    throw new Error("Spook's device for Home Assistant Cloud is not there");
-  }
-
-  await connection.call("config/device_registry/update", {
-    device_id: cloud.id,
-    disabled_by: "user",
-  });
 }
 
 export function readXrayState(): XrayState {

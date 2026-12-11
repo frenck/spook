@@ -5,8 +5,8 @@
  * Then the routes of each Zigbee2MQTT, and the button that asks for them
  * (beside the list, the list shows them after its rows).
  * Then what part of the home has to say, like a room's ways in and out.
- * Then what I cannot see: a hub that keeps its own network, a network I
- * could not read, one that tells how well, not which way.
+ * Then what I cannot see: a network I could not read, one that tells how
+ * well, not which way.
  *
  * Beside the whole home, a network's weak ones are a button: it picks that
  * network, and the side lists its weak links, each a link to its device.
@@ -49,6 +49,8 @@ const props = defineProps<{
   picksWeak?: boolean;
   /** The network whose weak links the side lists, picked with that button. */
   weakOf?: Protocol;
+  /** Beside a floor or room: the lines drawn there, not the whole home's. */
+  lines?: readonly { protocol: string; from: { kind: string } }[];
 }>();
 const emit = defineEmits<{ weak: [network: Protocol]; all: [] }>();
 const t = useStrings();
@@ -150,21 +152,58 @@ const unseen = computed((): Unseen[] => {
       });
     }
   }
+  // The whole home's lines start at a device by its ID; a floor's at an
+  // end, a device's or a floor's elsewhere.
+  const drawnFrom = new Set(
+    (props.lines ?? props.connections.lines).flatMap((line) => {
+      if (typeof line.from === "string") {
+        return [line.from];
+      }
+      const id = (line.from as { id?: string }).id;
+      return line.from.kind === "device" && id !== undefined ? [id] : [];
+    }),
+  );
+  // A hub that keeps its own network, a bridge that only says whether it
+  // reaches a device: beside the picture their lines to the hub say so
+  // themselves. The list draws no line: there it is said here. So is a
+  // device that has no line in the picture, like one whose hub is no
+  // device here, a service like a cloud account. One that only listens,
+  // like an RTS blind, has a note of its own, so it counts here as little
+  // as it does for the hub.
+  const listening = new Set(props.connections.listenOnly);
   for (const hub of props.connections.hidden) {
+    const unlined = [...props.connections.devices.values()].filter(
+      (device) =>
+        device.way === "hub" &&
+        device.hub === hub.id &&
+        !drawnFrom.has(device.id) &&
+        !listening.has(device.id),
+    ).length;
+    if (!props.inList && unlined === 0) {
+      continue;
+    }
     said.push({
       key: `hub:${hub.id}`,
       icon: WAY_ICONS.hub,
       title: t("xray.connections.side.hub", { hub: hub.name }),
-      text: t("xray.connections.side.hub_text", { count: hub.devices }),
+      text: props.inList
+        ? t("xray.connections.side.hub_text_list", { count: hub.devices })
+        : t("xray.connections.side.hub_text_unlined", { count: unlined }),
     });
   }
   for (const bridge of props.connections.reachOnly) {
+    const unsaid = props.inList
+      ? bridge.devices
+      : bridge.devices.filter((device) => !drawnFrom.has(device));
+    if (unsaid.length === 0) {
+      continue;
+    }
     said.push({
       key: `reach_only:${bridge.entry_id}`,
       icon: WAY_ICONS.hub,
       title: t("xray.connections.side.reach_only", { network: bridge.title }),
-      text: t("xray.connections.side.reach_only_text", {
-        count: bridge.devices.length,
+      text: t("xray.connections.side.reach_only_text_list", {
+        count: unsaid.length,
       }),
     });
   }
@@ -181,32 +220,43 @@ const unseen = computed((): Unseen[] => {
   }
   for (const summary of props.connections.protocols) {
     // Only a network that gave numbers gives how well without routes: one
-    // that could not be read gave nothing, and says so above, and a bridge
-    // that only says whether it reaches a device says so in its own note.
-    // The ghost may have said it for all of them already.
+    // that could not be read gave nothing, and says so above. The ghost may
+    // have said it for all of them already. Beside the picture, a network
+    // whose lines are drawn says it with those lines, like io-homecontrol's
+    // to its box. The list draws none: there it is said, and never that
+    // there is no line.
     if (
       props.words?.waysUnsaid ||
       summary.devices === 0 ||
       summary.routes ||
-      !summary.heard
+      !summary.heard ||
+      (!props.inList &&
+        (props.lines ?? props.connections.lines).some(
+          (line) => line.protocol === summary.protocol,
+        ))
     ) {
       continue;
     }
     const network = protocolName(summary.protocol, t);
-    // Bluetooth and io-homecontrol have no mesh at all: their own note.
+    // Bluetooth and io-homecontrol have no mesh at all: their own words.
+    // Only beside a picture without its lines does Bluetooth's title say
+    // it has none.
     const own =
       summary.protocol === "bluetooth" || summary.protocol === "io_homecontrol";
+    const ask = summary.protocol === "zigbee" && mayAskRoutes.value;
+    const list = props.inList ? "_list" : "";
     said.push({
       key: `no_routes:${summary.protocol}`,
       icon: WAY_ICONS[summary.protocol],
-      title: own
-        ? t(`xray.connections.side.${summary.protocol}`)
-        : t("xray.connections.side.no_routes", { network }),
+      title:
+        summary.protocol === "bluetooth" && !props.inList
+          ? t("xray.connections.side.bluetooth")
+          : t("xray.connections.side.no_routes", { network }),
       text: own
         ? t(`xray.connections.side.${summary.protocol}_text`)
-        : summary.protocol === "zigbee" && mayAskRoutes.value
-          ? t("xray.connections.side.no_routes_text_ask")
-          : t("xray.connections.side.no_routes_text"),
+        : ask
+          ? t(`xray.connections.side.no_routes_text_ask${list}`)
+          : t(`xray.connections.side.no_routes_text${list}`),
     });
   }
   const unread = [...props.connections.devices.values()].filter(

@@ -494,6 +494,7 @@ describe("the whole picture on request", () => {
 });
 
 describe("focus in the picture", () => {
+  const SVG = "http://www.w3.org/2000/svg";
   /**
    * Something in the picture, where it is on the screen, in a world drawn
    * at `drawn`: where the picture is on the screen right now, which is not
@@ -504,7 +505,8 @@ describe("focus in the picture", () => {
     rect: { left: number; top: number; width: number; height: number },
     drawn: { x: number; y: number; scale: number },
     keyboard = true,
-  ) => {
+    svg = false,
+  ): HTMLElement | SVGElement => {
     const world = document.createElement("div");
     world.dataset.xrayWorld = "";
     box.append(world);
@@ -515,8 +517,17 @@ describe("focus in the picture", () => {
         width: 2000 * drawn.scale,
         height: 1000 * drawn.scale,
       }) as DOMRect;
-    const element = document.createElement("button");
-    world.append(element);
+    // A line of a picture is a path in its drawing, not an HTML element.
+    let element: HTMLElement | SVGElement;
+    if (svg) {
+      const drawing = document.createElementNS(SVG, "svg");
+      element = document.createElementNS(SVG, "path");
+      drawing.append(element);
+      world.append(drawing);
+    } else {
+      element = document.createElement("button");
+      world.append(element);
+    }
     element.getBoundingClientRect = () =>
       ({
         ...rect,
@@ -531,7 +542,7 @@ describe("focus in the picture", () => {
   };
   const focusOn = (
     handlers: { focusin: (event: FocusEvent) => void },
-    element: HTMLElement,
+    element: HTMLElement | SVGElement,
   ) => {
     const event = new FocusEvent("focusin", { bubbles: true });
     Object.defineProperty(event, "target", { value: element });
@@ -566,6 +577,29 @@ describe("focus in the picture", () => {
     // Its end comes in over the edge, with the fit's margin.
     expect(view.value.x).toBe(before.x);
     expect(view.value.y).toBe(before.y - (640 - (548 - FIT_MARGIN)));
+    stop();
+  });
+
+  it("pans a line the keyboard went to out from under the cut of a picture", async () => {
+    // A picture cut at 400 in its box of 548: a line at 420 is hidden.
+    const { box, handlers, view, stop } = await panZoom({
+      shown: (size) => ({ ...size, height: 400 }),
+    });
+    const before = { ...view.value };
+    const line = inBox(
+      box,
+      { left: 100, top: 420, width: 80, height: 20 },
+      before,
+      true,
+      true,
+    );
+    expect(line).toBeInstanceOf(SVGElement);
+    line.dataset.xrayRevealSpot = "";
+
+    focusOn(handlers, line);
+
+    // Its end comes in over the cut, with the fit's margin.
+    expect(view.value.y).toBe(before.y - (440 - (400 - FIT_MARGIN)));
     stop();
   });
 

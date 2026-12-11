@@ -103,11 +103,14 @@ def _line_row(line: dict[str, Any]) -> dict[str, Any]:
         "from": end(line["from"]),
         "to": end(line["to"]),
         "strength": line["strength"],
+        "strength_by_word": line["strength_by_word"],
         "measured": line["measured"],
         "probably": line["probably"],
         "behind": line["behind"],
         "known_from": line["known_from"],
         "status": line["status"],
+        "unreachable_by": line["unreachable_by"],
+        "status_last": line["status_last"],
         "backbone": line["backbone"],
     }
 

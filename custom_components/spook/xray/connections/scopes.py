@@ -224,10 +224,13 @@ def read_lines(  # noqa: C901, PLR0912
 _HUB_LINE_FIELDS = (
     "protocol",
     "strength",
+    "strength_by_word",
     "measured",
     "probably",
     "known_from",
     "status",
+    "unreachable_by",
+    "status_last",
     "backbone",
 )
 
@@ -259,12 +262,37 @@ def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, A
     On a floor every device upstairs is `above`: two devices there behind
     the same hub here are one line. Its devices are both's, it is as weak
     as the weaker and as old as the older, and unreachable when either is.
+    The weaker is only a bridge's word when every one that rates it so is:
+    a measured weak link among them is a reading. The worse word is only a
+    last word, from before Home Assistant lost the bridge, when every one
+    that says it so is: one said now is now. Not reached is the bridge's
+    word, or a message tried, only when every one not reached says so the
+    same way: mixed, nobody here can tell whose it is.
     """
+    strength = weaker(known["strength"], line["strength"])
+    status = _worse_status(known["status"], line["status"])
+    said_by = {
+        each["unreachable_by"] for each in (known, line) if each["status"] == status
+    }
     return {
         **known,
-        "strength": weaker(known["strength"], line["strength"]),
+        "strength": strength,
+        "strength_by_word": all(
+            each["strength_by_word"]
+            for each in (known, line)
+            if each["strength"] == strength
+        ),
         "measured": older(known["measured"], line["measured"]),
-        "status": _worse_status(known["status"], line["status"]),
+        "status": status,
+        "unreachable_by": (
+            said_by.pop()
+            if status == STATUS_UNREACHABLE and len(said_by) == 1
+            else None
+        ),
+        "status_last": status is not None
+        and all(
+            each["status_last"] for each in (known, line) if each["status"] == status
+        ),
         "behind": {**known["behind"], **line["behind"]},
     }
 
@@ -539,8 +567,13 @@ def read_floor(  # noqa: C901, PLR0915
 
     def crossing_of(place: str) -> dict[str, Any] | None:
         crossing = [device for device in entry_of if elsewhere(device) == place]
+        # A line to a hub leads there too, a Hue Bridge downstairs for the
+        # lamps upstairs: the place is drawn for it to end at, and it counts
+        # as no way in, its hops are not known.
         there = set(crossing) | {
-            device for device in found.reached if elsewhere(device) == place
+            device
+            for device in (*found.reached, *found.reached_through_hub)
+            if elsewhere(device) == place
         }
         if not there:
             return None

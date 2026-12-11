@@ -8,8 +8,10 @@ import type { XrayMeasured } from "@spook/shared/websocket/xray-focus";
 import type { Translate } from "./composables/strings";
 import type { DrawnArea } from "./xray";
 import {
+  isWeak,
   WAYS,
   type Connections,
+  type HomeLine,
   type Protocol,
   type WeakWay,
 } from "./xray-connections";
@@ -249,4 +251,155 @@ export const tileSentence = (
     said.push(t("xray.connections.tile.weak", { count: weak }));
   }
   return said.join(" ");
+};
+
+/**
+ * A line in words, for the card under the picture and a screen reader: who
+ * to whom, over what, how strong, and what its network says of it.
+ *
+ * The words on a line to a hub follow what the backend means by them:
+ * only the hub's own word on all of the way, or `unreachable` for a
+ * message that was tried and did not arrive, never a guess. A weak one is
+ * weak by the device's own reading: of the hops before the hub, I know
+ * nothing.
+ */
+export const lineSentences = (
+  line: Pick<
+    HomeLine,
+    | "protocol"
+    | "strength"
+    | "strengthByWord"
+    | "probably"
+    | "throughHub"
+    | "status"
+    | "unreachableBy"
+    | "statusLast"
+  >,
+  names: {
+    from: string;
+    to: string;
+    hub?: string;
+    /**
+     * Several devices folded into one line on a floor: where each one's own
+     * line shows. Their own floor, or the whole home for devices on no
+     * floor, which have no floor of their own to show it.
+     */
+    folded?: "floor" | "home";
+  },
+  t: Translate,
+): { title: string; facts: string[] } => {
+  // None is a reading at the floor, or a message that was tried and did
+  // not get through: then there is no signal to speak of, weak or not. A
+  // bridge's word is no strength, so none that is not reached is a try.
+  // Folded on a floor, several devices make one line, and it cannot say
+  // whose: a try, or a reading at the floor beside a bridge's word. Then
+  // neither is said.
+  const notReached = line.strength === "none" && line.status === "unreachable";
+  const failed = notReached && line.unreachableBy === "tried";
+  const unsure = notReached && line.unreachableBy === undefined;
+  // Folded into a floor elsewhere, several devices make one line, each with
+  // what its hub says of it: never said of a floor as if it were one. A
+  // line not reached that cannot say whose is such a line too.
+  // Not reached, and nobody can say whose word it is: several devices
+  // folded into the line say it differently.
+  const unsaid =
+    line.status === "unreachable" && line.unreachableBy === undefined;
+  const folded = names.folded !== undefined || unsaid;
+  // Heard one way only is a bridge's word, a Hue Bridge's, never a reading:
+  // it counts as weak for it, and says nothing of how strong. Its own
+  // sentence says what it is. Who rates it says so, not the status: folded,
+  // the worst status may be another device's.
+  const weakByWord = line.strengthByWord && isWeak(line.strength);
+
+  // Over what, then how strong, each a sentence of its own: a word like
+  // Weak is a label elsewhere, and reads wrong in the middle of one. A
+  // cable has no strength, and a line to a hub nothing rates has none
+  // either: that is no reading.
+  const facts =
+    line.protocol === "wired"
+      ? [t("xray.connections.line.by_cable")]
+      : [
+          line.protocol === "hub"
+            ? t("xray.connections.line.over_other")
+            : t("xray.connections.line.over", {
+                network: protocolName(line.protocol, t),
+              }),
+          ...(weakByWord
+            ? []
+            : [
+                t(
+                  `xray.connections.line.strength.${
+                    failed
+                      ? "failed"
+                      : unsure
+                        ? "unsure"
+                        : (line.strength ?? "unknown")
+                  }`,
+                ),
+              ]),
+        ];
+  if (line.probably) {
+    facts.push(t("xray.connections.line.probably"));
+  }
+  if (line.throughHub) {
+    // A folded line is as weak as the weakest of its devices: no one
+    // device's own link.
+    facts.push(
+      isWeak(line.strength) && !failed && !unsure && !weakByWord
+        ? t(
+            folded
+              ? "xray.connections.line.hub_weak_folded"
+              : "xray.connections.line.hub_weak",
+          )
+        : t("xray.connections.line.hub"),
+    );
+  }
+  // Who says it: the hub at the end, or the one named when that end is a
+  // floor elsewhere, which says nothing.
+  const hub = names.hub ?? names.to;
+  const said = { hub, device: names.from };
+  if (line.status !== undefined && folded) {
+    // Only a hub says it reaches a device, has trouble, or hears it one
+    // way. Not reached is a hub's word or a message that was tried: folded,
+    // the backend says which when every device not reached says it the
+    // same way, and nobody is credited when they differ. The worst word of
+    // its devices wins the fold, so a word other than reached is about at
+    // least one of them, never all, and reached is that no one has a
+    // worse one.
+    facts.push(
+      unsaid
+        ? t("xray.connections.line.folded_unsaid")
+        : line.status === "unreachable" && line.unreachableBy === "tried"
+          ? t("xray.connections.line.folded_tried")
+          : t(`xray.connections.line.folded_${line.status}`, { hub }),
+    );
+    // Where each device's own word shows, when that is known.
+    if (names.folded !== undefined) {
+      facts.push(t(`xray.connections.line.folded_${names.folded}`));
+    }
+  } else if (line.status === "unreachable") {
+    // The bridge's own word, or a message that was tried.
+    facts.push(
+      t(
+        `xray.connections.line.${
+          line.unreachableBy === "bridge" ? "unreachable" : "tried"
+        }`,
+        said,
+      ),
+    );
+  } else if (line.status !== undefined) {
+    facts.push(t(`xray.connections.line.${line.status}`, said));
+  }
+  // Not of now: the last word heard, and since when nobody knows. Never
+  // after saying nobody here can tell who says it.
+  if (line.statusLast && !unsaid) {
+    facts.push(t("xray.focus.route.reach_last", { by: hub }));
+  }
+  return {
+    title: t("xray.connections.line.title", {
+      from: names.from,
+      to: names.to,
+    }),
+    facts,
+  };
 };
