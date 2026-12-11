@@ -490,8 +490,18 @@ ota:
         '"substitutions":\n  access_pin: "19"\nmqtt:\n  password: ${access_pin}\n',
         '  substitutions:\n    access_pin: "19"\n  mqtt:\n    broker: hub\n',
         "substitutions: {}\nmqtt:\n  password: ${access_pin}\naccess_pin: 19\n",
+        "packages:\n  door:\n    substitutions:\n      access_pin: '19'\n",
+        "packages:\n  - substitutions:\n      access_pin: '19'\n",
+        "packages:\n  door: !include\n    file: door.yaml\n    vars:\n      access_pin: 19\n",
     ],
-    ids=["quoted-section", "indented-root", "used-by-a-secret"],
+    ids=[
+        "quoted-section",
+        "indented-root",
+        "used-by-a-secret",
+        "package",
+        "package-in-a-list",
+        "package-vars",
+    ],
 )
 def test_a_pin_under_substitutions_is_found(yaml: str) -> None:
     """Under substitutions, however written, or put in a secret: kept back."""

@@ -60,11 +60,13 @@ _KEY_LINE: Final = re.compile(
     r"(?P<lead>\s*(?:-\s+)*)(?P<key>[\w.-]+):(?:\s+(?P<value>[^#]*?))?\s*(?:#.*)?"
 )
 
-# A key that starts a section, quoted or not: to know when a line is under
-# `substitutions`.
+# A key, quoted or not, maybe as an item of a list: to know when a line is
+# under `substitutions`, or the `vars` of a package, which are the same.
 _SECTION_LINE: Final = re.compile(
-    r"""(?P<indent>[ \t]*)(?P<quote>["']?)(?P<key>[\w.-]+)(?P=quote)[ \t]*:.*"""
+    r"""(?P<indent>[ \t]*(?:-[ \t]+)*)(?P<quote>["']?)(?P<key>[\w.-]+)(?P=quote)"""
+    r"""[ \t]*:.*"""
 )
+_SUBSTITUTION_SECTIONS: Final = frozenset({"substitutions", "vars"})
 
 # A value that refers to secrets.yaml says nothing secret: kept as written.
 _SECRET_REFERENCE: Final = re.compile(r"!secret\s+\S+")
@@ -183,20 +185,20 @@ def _hidden_substitutions(lines: list[str]) -> set[str]:
 def _substitution_lines(lines: list[str]) -> set[int]:
     """Return which lines are under `substitutions`, by their index.
 
-    A section is a key at the indent of the first key, the way YAML reads
-    it, quoted or not.
+    At any depth, like in a package, and the `vars` of an included package
+    too: everything below the key, until a key at its column or before.
     """
     under: set[int] = set()
-    root: int | None = None
-    in_substitutions = False
+    # The column of the `substitutions` key while in it.
+    section: int | None = None
     for index, line in enumerate(lines):
         if (found := _SECTION_LINE.fullmatch(line)) is not None:
-            indent = len(found["indent"])
-            if root is None:
-                root = indent
-            if indent <= root:
-                in_substitutions = found["key"] == "substitutions"
-        if in_substitutions:
+            column = len(found["indent"])
+            if section is not None and column <= section:
+                section = None
+            if section is None and found["key"] in _SUBSTITUTION_SECTIONS:
+                section = column
+        if section is not None:
             under.add(index)
     return under
 
