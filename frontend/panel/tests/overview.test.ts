@@ -837,6 +837,21 @@ describe("what would cheer Spook up most", () => {
     expect(noticed.find("[data-gain]").exists()).toBe(false);
   });
 
+  it("shows the one of a few that never counts alone, without a time", async () => {
+    const wrapper = await mounted(
+      happiness({
+        low_batteries: check({ weight: 1, waiting: 1, counts_at: null }),
+      }),
+    );
+
+    const row = wrapper.find('[data-noticed] [data-check="low_batteries"]');
+    expect(row.find("[data-waiting]").text()).toContain(
+      "happiness.waiting.alone_badge",
+    );
+    expect(row.text()).toContain("happiness.waiting.found");
+    expect(row.text()).not.toContain("happiness.waiting.counts_from");
+  });
+
   it("has no noticed card when there is nothing to notice", async () => {
     const wrapper = await mounted(happiness({ integration_missing: check() }));
 

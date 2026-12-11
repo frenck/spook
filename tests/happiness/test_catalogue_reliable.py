@@ -378,6 +378,28 @@ async def test_retrying_shows_with_the_card_and_says_when_it_counts(
     assert not readings[RETRYING].waiting
 
 
+async def test_retrying_stays_shown_while_it_tries_again(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, flaky: _Flaky
+) -> None:
+    """Test a read during the next attempt keeps the entry that keeps retrying.
+
+    It is setting up then, not retrying, and keeps its first sighting. The
+    card keeps its row too.
+    """
+    lasts = flaky.lasts = Lasts(hass)
+    _follow_entries(hass, lasts)
+    await _flaky_entry(hass)
+    counts_at = dt_util.utcnow() + timedelta(days=1)
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    flaky.read_while_setting_up.clear()
+
+    await _pass_hours(hass, freezer, 1)
+
+    assert flaky.read_while_setting_up
+    for readings in flaky.read_while_setting_up:
+        assert readings[RETRYING].waiting == (counts_at,)
+
+
 async def test_retrying_counts_after_the_hours_somebody_set(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, flaky: _Flaky
 ) -> None:

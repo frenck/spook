@@ -249,6 +249,8 @@ describe("waitingChecks", () => {
         counts_at: "2026-12-12T07:00:00Z",
       }),
       mesh_devices_offline: check({ waiting: 0, counts_at: null }),
+      // The one of a few that never counts alone: last.
+      integration_setup_failed: check({ waiting: 1, counts_at: null }),
       // From a Spook that does not send it.
       integration_missing: check(),
     });
@@ -256,6 +258,7 @@ describe("waitingChecks", () => {
     expect(waitingChecks(home).map(({ key }) => key)).toEqual([
       "integration_retrying",
       "low_batteries",
+      "integration_setup_failed",
     ]);
   });
 });

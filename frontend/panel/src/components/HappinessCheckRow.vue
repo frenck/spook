@@ -41,7 +41,8 @@ const props = defineProps<{
   issues?: readonly RepairsIssue[];
   /**
    * What it found that does not count yet: how many, and from when they
-   * do, in place of its description and state.
+   * do, in place of its description and state. Without a time, the one
+   * thing of a few that never counts on its own.
    */
   waiting?: boolean;
 }>();
@@ -111,6 +112,9 @@ const description = computed(() => {
   return failingString("description") || t(`${strings.value}.description`);
 });
 
+// Waiting without a time: the one low battery of three never counts alone.
+const alone = computed(() => props.waiting && !props.check.counts_at);
+
 const look = computed(() => {
   if (props.waiting) {
     return { icon: "i-mdi-timer-sand", color: "text-dimmed" };
@@ -178,10 +182,10 @@ const stateText = computed(() => {
     <span
       v-else-if="waiting"
       class="shrink-0 rounded-md bg-elevated px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted"
-      :title="t('happiness.waiting.title')"
+      :title="t(`happiness.waiting.${alone ? 'alone_title' : 'title'}`)"
       data-waiting
     >
-      {{ t("happiness.waiting.badge") }}
+      {{ t(`happiness.waiting.${alone ? "alone_badge" : "badge"}`) }}
     </span>
     <span
       v-else-if="!finding"

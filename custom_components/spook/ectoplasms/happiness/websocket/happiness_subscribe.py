@@ -85,9 +85,12 @@ def _check(result: CheckResult) -> dict[str, Any]:
         # the model, so the frontend never redoes its arithmetic.
         "gain": result.gain,
         # Findings that are there, and do not count yet: shown right away,
-        # with when the first of them will.
+        # with when the first of them will. None when it never does on its
+        # own.
         "waiting": len(result.waiting),
-        "counts_at": result.waiting[0].isoformat() if result.waiting else None,
+        "counts_at": counts_at.isoformat()
+        if result.waiting and (counts_at := result.waiting[0])
+        else None,
     }
 
 

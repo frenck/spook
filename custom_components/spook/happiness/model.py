@@ -79,9 +79,9 @@ class CheckResult:
     # one under another check's cap moves nothing until that one passes.
     gain: int | None = None
 
-    # When each finding that does not count yet will, earliest first. Shown,
-    # never summed.
-    waiting: tuple[datetime, ...] = ()
+    # When each finding that does not count yet will, earliest first, None
+    # for one that never does on its own. Shown, never summed.
+    waiting: tuple[datetime | None, ...] = ()
 
     @property
     def key(self) -> str:

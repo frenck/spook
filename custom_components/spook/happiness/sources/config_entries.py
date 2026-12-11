@@ -131,6 +131,8 @@ def _async_waiting(
     finding at all, and the panel and a dashboard tell the same.
 
     Read after `_async_counts`, so every one in a failing state was seen.
+    One passing through, like a retry in progress, keeps its first sighting
+    and stays, as it does on the card.
     """
     if check.lasts is None:
         return ()
@@ -141,7 +143,7 @@ def _async_waiting(
 
     waiting = []
     for entry in entries:
-        if entry.state not in check.failing:
+        if entry.state not in check.failing and entry.state not in _PASSING_THROUGH:
             continue
 
         first_seen = lasts.async_first_seen(check.key, entry.entry_id)

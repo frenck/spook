@@ -114,7 +114,10 @@ export interface HappinessCheck {
    * a Spook that does not send it.
    */
   waiting?: number;
-  /** When the first of those starts to count, ISO 8601. Null without any. */
+  /**
+   * When the first of those starts to count, ISO 8601. Null without any,
+   * and for the one thing of fewer than five that never counts on its own.
+   */
   counts_at?: string | null;
 }
 

@@ -269,14 +269,32 @@ async def test_offline_says_when_it_counts(
     """Test a device that is offline says when it counts, until it does."""
     zigbee = _Zigbee(hass)
     zigbee.add("00:0d:6f:00:00:00:00:01").available = False
-    zigbee.add("00:0d:6f:00:00:00:00:02")
+    zigbee.add("00:0d:6f:00:00:00:00:02").available = False
+    zigbee.add("00:0d:6f:00:00:00:00:03")
     lasts = Lasts(hass)
     counts_at = dt_util.utcnow() + A_DAY
 
-    assert _read(hass, lasts).waiting == (counts_at,)
+    assert _read(hass, lasts).waiting == (counts_at, counts_at)
 
     freezer.tick(A_DAY)
     assert not _read(hass, lasts).waiting
+
+
+async def test_one_offline_of_a_few_never_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the one device offline of fewer than five is shown, without a time."""
+    zigbee = _Zigbee(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    zigbee.add("00:0d:6f:00:00:00:00:02")
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts).waiting == (None,)
+
+    freezer.tick(A_DAY)
+    reading = _read(hass, lasts)
+    assert reading == PASSED
+    assert reading.waiting == (None,)
 
 
 async def test_offline_counts_after_the_hours_somebody_set(

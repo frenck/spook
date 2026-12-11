@@ -268,6 +268,28 @@ async def test_low_shows_when_it_counts_before_it_does(
     assert not reading.waiting
 
 
+async def test_one_low_of_a_few_never_says_when_it_counts(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
+) -> None:
+    """Test the one low battery of fewer than five is shown, without a time.
+
+    Alone it never counts, so it never gets a time, and it stays shown
+    once its hours are up. A second one makes both count.
+    """
+    _batteries_at(hass, entry, "5", "80", "100")
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts).waiting == (None,)
+
+    freezer.tick(A_DAY)
+    reading = _read(hass, lasts)
+    assert reading == PASSED
+    assert reading.waiting == (None,)
+
+    _batteries_at(hass, entry, "5", "3", "100")
+    assert _read(hass, lasts).waiting == (dt_util.utcnow() + A_DAY,)
+
+
 async def test_low_is_the_level_somebody_set(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry
 ) -> None:

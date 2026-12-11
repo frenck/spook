@@ -45,9 +45,11 @@ class Reading:
 
     # When each finding that is still in its lasts starts to count, earliest
     # first. Shown right away, so a battery at 3 percent is not a secret for
-    # a day. It never moves the number: the state and credit already leave
-    # these findings out. So two readings that count the same are the same.
-    waiting: tuple[datetime, ...] = field(default=(), compare=False)
+    # a day. None for one that never counts on its own, like the one low
+    # battery of a home with three. It never moves the number: the state and
+    # credit already leave these findings out. So two readings that count
+    # the same are the same.
+    waiting: tuple[datetime | None, ...] = field(default=(), compare=False)
 
     def __post_init__(self) -> None:
         """Refuse a reading the model cannot make sense of."""
@@ -140,3 +142,18 @@ def share_reading(healthy: int, total: int) -> Reading:
         return Reading(CheckState.PASSED)
 
     return Reading(CheckState.FAILED, credit=Fraction(healthy, total))
+
+
+def share_waiting(
+    total: int, found: list[datetime], now: datetime
+) -> tuple[datetime | None, ...]:
+    """Return when each finding of a share that does not count yet will.
+
+    `found` says when each unhealthy thing counts, or counted. The one
+    unhealthy thing of fewer than five never counts, so it never gets a
+    time, and it stays shown once its hours are up.
+    """
+    if total < SHARE_SMALLEST_DENOMINATOR and len(found) == 1:
+        return (None,)
+
+    return tuple(sorted(counts_at for counts_at in found if counts_at > now))

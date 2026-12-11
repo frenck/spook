@@ -223,14 +223,18 @@ export const noticedChecks = (happiness: SpookHappiness): KeyedCheck[] =>
 /**
  * Scored checks with findings that do not count yet, the first to count
  * first. They are not secrets until their hours are up: a battery at 3
- * percent is shown the moment it is low.
+ * percent is shown the moment it is low. One without a time never counts
+ * on its own, so it goes last.
  */
 export const waitingChecks = (happiness: SpookHappiness): KeyedCheck[] =>
   Object.entries(happiness.checks)
     .filter(([, check]) => !check.noticed && (check.waiting ?? 0) > 0)
-    .sort(([, one], [, other]) =>
-      (one.counts_at ?? "").localeCompare(other.counts_at ?? ""),
-    )
+    .sort(([, one], [, other]) => {
+      if (!one.counts_at || !other.counts_at) {
+        return Number(!one.counts_at) - Number(!other.counts_at);
+      }
+      return one.counts_at.localeCompare(other.counts_at);
+    })
     .map(([key, check]) => ({ key, check }));
 
 /**

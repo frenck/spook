@@ -7985,7 +7985,9 @@
         "badge": "Not counted yet",
         "title": "I give it time before it costs my happiness. How much is under Counts after, on the Settings page.",
         "found": "Found: {count}",
-        "counts_from": "Counts from {when}"
+        "counts_from": "Counts from {when}",
+        "alone_badge": "Not counted",
+        "alone_title": "One of fewer than five does not cost my happiness on its own. Two do."
       },
       "ways": {
         "issues": "Show the issues",
