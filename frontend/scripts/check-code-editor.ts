@@ -1633,9 +1633,10 @@ const CHECKS: Check[] = [
 
       const columns = view.state.facet(marks.kit.activeGutters);
       const classes = columns.map((config: any) => config.class).join(", ");
+      // Right after the lint column: the mark reaches into the one before.
       expect(
         columns[columns.length - 1]?.class === "cm-gutter-spook-x" &&
-          classes.includes("cm-gutter-lint"),
+          columns[columns.length - 2]?.class === "cm-gutter-lint",
         `the columns are ${classes}`,
       );
       const ours = columns[columns.length - 1];
@@ -1696,7 +1697,7 @@ const CHECKS: Check[] = [
     },
   },
   {
-    what: "The lint column is 1.4em wide with markers of 1em, and the YAML editor always has it unless read-only",
+    what: "The lint column is 1.4em wide with markers of 1em, the last column of the editor, and the YAML editor always has it unless read-only",
     why: "Spook draws the mark of a live condition over the lint column's space, where a lint marker goes: 0.2em from its right edge, 1em wide. The column is there in every editable YAML editor, also without markers: the gutter keeps its width.",
     async check() {
       const lint = (await loadOnce()).lintSource;
@@ -1712,6 +1713,19 @@ const CHECKS: Check[] = [
       );
 
       const editor = await frontendFile(EDITOR);
+      // The columns in the order the editor makes them: the lint last, so
+      // right before Spook's, which comes after all of the editor's own.
+      const create =
+        /private _createCodeMirror\(\) \{([\s\S]*?)\n {2}\}\n/.exec(
+          editor,
+        )?.[1] ?? "";
+      const made = [
+        ...create.matchAll(/\.(lineNumbers|foldGutter|lintGutter|gutter)\(/g),
+      ].map((match) => match[1]);
+      expect(
+        made.join() === "lineNumbers,foldGutter,lintGutter",
+        `the editor makes its columns as ${made.join(", ") || "nothing"}`,
+      );
       expect(
         /yamlLintCompartment\.of\(\s*this\.lint && !this\.readOnly \? \[this\._loadedCodeMirror\.lintGutter\(\)\] : \[\]/.test(
           editor,

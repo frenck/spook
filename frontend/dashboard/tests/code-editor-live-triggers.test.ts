@@ -152,6 +152,27 @@ describe("listPlaces", () => {
     ]);
   });
 
+  it("places nothing past a quote in a flow collection that goes on to the next line", () => {
+    // YAML closes the quote on the next line; Spook reads it as open to
+    // the end, over the actions too.
+    const text = [
+      "triggers:",
+      "  - trigger: event",
+      '    event_data: {value: "first',
+      '      second"}',
+      "actions: []",
+    ].join("\n");
+    expect(listPlaces(text, ["triggers"])).toBeUndefined();
+
+    // The same, on one line: fine.
+    expect(
+      placed(
+        'triggers:\n  - trigger: event\n    event_data: {value: "first second"}\nactions: []',
+        ["triggers"],
+      ),
+    ).toEqual(['  - trigger: event\n    event_data: {value: "first second"}']);
+  });
+
   it("places nothing it is not certain of", () => {
     // None, twice, or both keys.
     expect(listPlaces("alias: x", ["triggers"])).toBeUndefined();
@@ -312,6 +333,61 @@ describe("liveItems", () => {
     expect(liveItems(AUTOMATION, fine)).toHaveLength(4);
   });
 
+  it("never subscribes to a trigger that changes what the house does", () => {
+    const configs = [
+      { trigger: "conversation", command: "turn on the kitchen light" },
+      { triggers: [{ platform: "conversation", command: "hello" }] },
+      { trigger: "samsungtv.turn_on", entity_id: "media_player.tv" },
+      { trigger: "webostv.turn_on", entity_id: "media_player.tv" },
+      { trigger: "lg_netcast.turn_on", entity_id: "media_player.tv" },
+      { trigger: "device", domain: "philips_js", type: "turn_on" },
+      { trigger: "device", domain: "samsungtv", type: "samsungtv.turn_on" },
+      { trigger: "device", domain: "zha", type: "remote_button_short_press" },
+      { trigger: "mqtt", topic: "a" },
+    ];
+    const text = `triggers:\n${configs.map(() => "  - trigger: x\n").join("")}`;
+    expect(
+      liveItems(text, { triggers: configs }).map(
+        ({ config }) => (config as any).domain ?? (config as any).trigger,
+      ),
+    ).toEqual(["zha", "mqtt"]);
+  });
+
+  it("subscribes to nothing of a list with an item whose text an alias makes huge", () => {
+    // One long string, repeated by an alias: few values, much text.
+    const long = "x".repeat(20_000);
+    const huge = {
+      trigger: "event",
+      event_data: Array.from({ length: 10 }, () => long),
+    };
+    const draft = { ...DRAFT, triggers: [DRAFT.triggers[0], huge] };
+    expect(liveItems(AUTOMATION, draft).map(({ kind }) => kind)).toEqual([
+      "condition",
+      "condition",
+    ]);
+
+    // The same with a long key.
+    const longKey = { [long]: 1 };
+    const keyed = {
+      ...DRAFT,
+      triggers: [
+        DRAFT.triggers[0],
+        {
+          ...huge,
+          event_data: Array.from({ length: 10 }, () => longKey),
+        },
+      ],
+    };
+    expect(liveItems(AUTOMATION, keyed)).toHaveLength(2);
+
+    // Once: fine.
+    const fine = {
+      ...DRAFT,
+      triggers: [DRAFT.triggers[0], { ...huge, event_data: [long] }],
+    };
+    expect(liveItems(AUTOMATION, fine)).toHaveLength(4);
+  });
+
   it("subscribes to the first ones only", () => {
     const count = MAX_LIVE + 5;
     const text = `triggers:\n${"  - trigger: homeassistant\n".repeat(count)}`;
@@ -418,6 +494,7 @@ describe("installLiveTriggers", () => {
   let hass: any;
   let strings: () => Promise<(key: string) => string>;
   let onReady: (() => void)[];
+  let onDisconnected: (() => void)[];
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -429,6 +506,7 @@ describe("installLiveTriggers", () => {
     validated = [];
     strings = async () => (key: string) => key.split(".").pop()!;
     onReady = [];
+    onDisconnected = [];
     hass = {
       user: { is_admin: true },
       callWS: async (message: any) => {
@@ -439,10 +517,18 @@ describe("installLiveTriggers", () => {
         addEventListener: (type: string, callback: () => void) => {
           if (type === "ready") {
             onReady.push(callback);
+          } else if (type === "disconnected") {
+            onDisconnected.push(callback);
           }
         },
-        removeEventListener: (_type: string, callback: () => void) => {
-          onReady = onReady.filter((listener) => listener !== callback);
+        removeEventListener: (type: string, callback: () => void) => {
+          if (type === "ready") {
+            onReady = onReady.filter((listener) => listener !== callback);
+          } else if (type === "disconnected") {
+            onDisconnected = onDisconnected.filter(
+              (listener) => listener !== callback,
+            );
+          }
         },
         subscribeMessage: async (send: any, message: any) => {
           if (message.trigger?.trigger === "refused") {
@@ -563,6 +649,98 @@ describe("installLiveTriggers", () => {
       { type: "subscribe_trigger", trigger: { trigger: "time_pattern" } },
     ]);
     expect(onReady).toEqual([]);
+  });
+
+  it("keeps the typing delay when the connection comes back while an edit waits", async () => {
+    const { callWS } = hass;
+    let lost = true;
+    hass.callWS = async (message: any) => {
+      if (lost) {
+        throw { type: "result", success: false, error: { code: 3 } };
+      }
+      return callWS(message);
+    };
+    const { type } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onReady).toHaveLength(1);
+    lost = false;
+
+    // An edit, and the connection back while typing goes on.
+    const draft = {
+      ...DRAFT,
+      triggers: [
+        DRAFT.triggers[0],
+        { trigger: "time_pattern", minutes: "/10" },
+      ],
+    };
+    type(AUTOMATION.replace('"/5"', '"/10"'), draft);
+    await vi.advanceTimersByTimeAsync(500);
+    onReady[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(validated).toHaveLength(2);
+    expect(
+      live().filter(({ type: kind }) => kind === "subscribe_trigger"),
+    ).toHaveLength(2);
+  });
+
+  it("sends nothing it no longer wants once the connection is back", async () => {
+    hass.connection.connected = false;
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toEqual([]);
+    expect(subscriptions).toEqual([]);
+
+    // The editor goes before the connection is back: nothing waits for it.
+    plugin.destroy();
+    expect(onReady).toEqual([]);
+    hass.connection.connected = true;
+    for (const ready of [...onReady]) {
+      ready();
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toEqual([]);
+    expect(subscriptions).toEqual([]);
+    expect(onReady).toEqual([]);
+  });
+
+  it("sends once the connection is back what it still wants", async () => {
+    hass.connection.connected = false;
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(subscriptions).toEqual([]);
+
+    hass.connection.connected = true;
+    for (const ready of [...onReady]) {
+      ready();
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toHaveLength(4);
+  });
+
+  it("takes a condition's mark away while the connection is down, until core answers again", async () => {
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    const state = subscriptions.find(
+      ({ message }) => message.type === "subscribe_condition",
+    )!;
+    state.send({ result: true });
+    expect(lastMarks()).toHaveLength(1);
+
+    expect(onDisconnected).toHaveLength(1);
+    onDisconnected[0]();
+    expect(lastMarks()).toEqual([]);
+
+    // Subscribed anew by the connection: core answers again.
+    state.send({ result: false });
+    expect(lastMarks()).toEqual([
+      `fail(fails)@${AUTOMATION.indexOf("  - condition: state")}`,
+    ]);
+
+    plugin.destroy();
+    expect(onDisconnected).toEqual([]);
   });
 
   it("stops waiting for the connection when the editor goes", async () => {
@@ -898,11 +1076,23 @@ describe("installLiveTriggers", () => {
   });
 
   it("stops a subscription that is confirmed after it is no longer wanted", async () => {
+    // Core confirms only when the test says so.
+    const { subscribeMessage } = hass.connection;
+    let confirm!: () => void;
+    const confirmed = new Promise<void>((resolve) => (confirm = resolve));
+    hass.connection.subscribeMessage = async (...args: any[]) => {
+      const stop = await subscribeMessage(...args);
+      await confirmed;
+      return stop;
+    };
     const { switchedOn, refresh } = install();
-    switchedOn.on = false;
-    refresh();
     await vi.advanceTimersByTimeAsync(0);
     expect(subscriptions.length).toBeGreaterThan(0);
+
+    switchedOn.on = false;
+    refresh();
+    confirm();
+    await vi.advanceTimersByTimeAsync(0);
     expect(live()).toEqual([]);
   });
 

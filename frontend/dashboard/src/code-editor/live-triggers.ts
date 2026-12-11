@@ -6,13 +6,16 @@
  *
  * What Home Assistant's own automation editor does for its rows, and no
  * more. Each trigger row validates its trigger (`validate_config`), and
- * subscribes to it (`subscribe_trigger`) only when valid: every type, a
- * webhook or a sentence too (`ha-automation-trigger-row.ts`). Each condition
- * row subscribes to its condition (`subscribe_condition`), but for
- * `condition: trigger`, which only an automation that runs can answer
+ * subscribes to it (`subscribe_trigger`) only when valid, whatever its type
+ * (`ha-automation-trigger-row.ts`). Each condition row subscribes to its
+ * condition (`subscribe_condition`), but for `condition: trigger`, which
+ * only an automation that runs can answer
  * (`ha-automation-condition-row.ts`). A condition written as a template
  * alone is a template condition to it (`ha-automation-condition.ts`). Spook
- * sends the same commands, for the same triggers and conditions.
+ * sends the same commands, for the same conditions. And for the same
+ * triggers, but for the few where attaching a draft changes what the saved
+ * automation or the house does, even inside a merged list: a webhook, a
+ * sentence, the turning on of a TV. See `changesTheHouse`.
  *
  * Read from the draft as Home Assistant parsed it, never from Spook's own
  * reading of the text: the `config` of the automation editor, which it sets
@@ -63,6 +66,9 @@ export const MAX_LIVE = 20;
 // of YAML can hold millions of values (or itself, without end). Such a
 // list is not sure, and gets nothing.
 const MAX_VALUES = 2000;
+// And the characters of its keys and strings, written out: one long string
+// an alias repeats is as much.
+const MAX_TEXT = 100_000;
 
 // What Spook says of a condition when Home Assistant's strings do not
 // come: a mark with no name is no mark for a screen reader.
@@ -229,12 +235,20 @@ export function listPlaces(
   }
 
   // The items start on one column, the first one says which.
+  const rows = text.split("\n");
   const starts: number[] = [];
   let column = -1;
   let end = lines.length;
   for (let number = holders[0] + 1; number < lines.length; number++) {
     const line = lines[number];
     if (!line) {
+      // Read as the rest of a value, but written at the very start of its
+      // line: no value goes on there. A quote or a flow collection Spook
+      // reads as open, where YAML closed it: where the list ends, Spook
+      // cannot say.
+      if (/^[^\s#]/.test(rows[number] ?? "")) {
+        return undefined;
+      }
       continue;
     }
 
@@ -263,7 +277,6 @@ export function listPlaces(
     return undefined;
   }
 
-  const rows = text.split("\n");
   const lineStarts: number[] = [];
   let offset = 0;
   for (const row of rows) {
@@ -341,7 +354,7 @@ export function liveItems(text: string, draft: unknown): LiveItem[] {
         sure = false;
         break;
       }
-      if (attached.some(isWebhook)) {
+      if (attached.some(changesTheHouse)) {
         continue;
       }
 
@@ -367,35 +380,73 @@ function attachedTriggers(item: Record<string, unknown>): unknown[] {
   return Array.isArray(item.triggers) ? item.triggers : [item.triggers];
 }
 
+// The triggers that do more than listen when they attach, in core:
+// - `webhook`: the webhook is registered once, with the methods and the
+//   `local_only` of the first trigger that attaches; every next one only
+//   joins it (`webhook/trigger.py`). A draft that attaches first, like
+//   while the saved automation is off or reloads, would decide how the
+//   saved automation's webhook answers.
+// - `conversation`: a sentence trigger is matched before any intent
+//   (`conversation/default_agent.py`). A draft one would take a sentence
+//   like "turn on the kitchen light" away from Assist, and do nothing.
+// - The turning on of a TV: attaching one is what gives the TV its "turn
+//   on" (`PluggableAction`), which then runs the draft, and nothing else.
+//   Their device triggers are only that one.
+const HOUSE_CHANGING_PLATFORMS = new Set([
+  "webhook",
+  "conversation",
+  "lg_netcast.turn_on",
+  "samsungtv.turn_on",
+  "webostv.turn_on",
+]);
+const HOUSE_CHANGING_DEVICE_DOMAINS = new Set([
+  "lg_netcast",
+  "philips_js",
+  "samsungtv",
+  "webostv",
+]);
+
 /**
- * A webhook trigger is never subscribed to, unlike in Home Assistant's
- * editor. Core registers a webhook once, with the methods and the
- * `local_only` of the first trigger that attaches, and every next one only
- * joins it (`webhook/trigger.py`). A draft that attaches first, like while
- * the saved automation is off or reloads, would decide how the saved
- * automation's webhook answers.
+ * Whether attaching a trigger changes what the saved automation or the
+ * house does: never subscribed to, unlike in Home Assistant's editor. A
+ * miss is fine, a change is not.
  */
-function isWebhook(trigger: unknown): boolean {
-  return (
-    isObject(trigger) &&
-    (trigger.trigger === "webhook" || trigger.platform === "webhook")
-  );
+function changesTheHouse(trigger: unknown): boolean {
+  if (!isObject(trigger)) {
+    return false;
+  }
+
+  const platform = trigger.trigger ?? trigger.platform;
+  if (platform === "device") {
+    return HOUSE_CHANGING_DEVICE_DOMAINS.has(trigger.domain as string);
+  }
+  return HOUSE_CHANGING_PLATFORMS.has(platform as string);
 }
 
 /**
- * A config as JSON. Undefined when it holds more than `MAX_VALUES` values
- * written out, itself included: counted before JSON writes it out.
+ * A config as JSON. Undefined when, written out, it holds more than
+ * `MAX_VALUES` values (itself included) or more than `MAX_TEXT` characters
+ * of keys and strings: counted before JSON writes it out.
  */
 function asJson(config: unknown): string | undefined {
   let values = 1;
+  let characters = 0;
   const pending: unknown[] = [config];
   while (pending.length) {
     const value = pending.pop();
+    if (typeof value === "string") {
+      characters += value.length;
+    }
+    if (characters > MAX_TEXT) {
+      return undefined;
+    }
     if (typeof value !== "object" || value === null) {
       continue;
     }
-    for (const inner of Object.values(value)) {
-      if (++values > MAX_VALUES) {
+
+    for (const [key, inner] of Object.entries(value)) {
+      characters += key.length;
+      if (++values > MAX_VALUES || characters > MAX_TEXT) {
         return undefined;
       }
       pending.push(inner);
@@ -702,11 +753,37 @@ export function installLiveTriggers(
     }
   };
 
+  // Resolved once the connection is up, or the editor is gone. A command
+  // sent while it is down waits in the connection, and goes out on its
+  // own once it is back: by then, Spook may no longer want it.
+  const waitingForConnection = new Set<() => void>();
+  const connected = (hass: HomeAssistant) => {
+    const { connection } = hass;
+    if (connection.connected !== false) {
+      return Promise.resolve();
+    }
+
+    return new Promise<void>((resolve) => {
+      const done = () => {
+        connection.removeEventListener("ready", done);
+        waitingForConnection.delete(done);
+        resolve();
+      };
+      waitingForConnection.add(done);
+      connection.addEventListener("ready", done);
+    });
+  };
+
   const subscribe = async (
     hass: HomeAssistant,
     live: Live,
     config: unknown,
   ) => {
+    await connected(hass);
+    if (live.stopped) {
+      return;
+    }
+
     if (live.kind === "trigger") {
       // Like Home Assistant's trigger row: only a valid trigger.
       const validated = await hass.callWS<{ triggers?: { valid?: boolean } }>({
@@ -714,6 +791,11 @@ export function installLiveTriggers(
         triggers: config,
       });
       if (validated?.triggers?.valid !== true || live.stopped) {
+        return;
+      }
+
+      await connected(hass);
+      if (live.stopped) {
         return;
       }
     }
@@ -741,10 +823,11 @@ export function installLiveTriggers(
     }
 
     const { connection } = hass;
+    // Without an edit waiting for typing to stop: right away. With one,
+    // that one subscribes, once typing stops.
     const ready = () => {
       stopWaiting?.();
-      if (!destroyed) {
-        clearTimeout(timer);
+      if (!destroyed && timer === undefined) {
         timer = setTimeout(sync, 0);
       }
     };
@@ -753,6 +836,29 @@ export function installLiveTriggers(
       stopWaiting = undefined;
     };
     connection.addEventListener("ready", ready);
+  };
+
+  // While the connection is down, core says nothing: what a condition said
+  // before may no longer be so. Its mark comes back with the next answer,
+  // once the connection subscribed anew.
+  let watched: HomeAssistant["connection"] | undefined;
+  const forget = () => {
+    let changed = false;
+    for (const live of lives.values()) {
+      changed ||= live.passes !== undefined;
+      live.passes = undefined;
+    }
+    if (changed) {
+      draw();
+    }
+  };
+  const watch = (connection: HomeAssistant["connection"] | undefined) => {
+    if (connection === watched) {
+      return;
+    }
+    watched?.removeEventListener("disconnected", forget);
+    watched = connection;
+    watched?.addEventListener("disconnected", forget);
   };
 
   const stopAll = () => {
@@ -771,6 +877,7 @@ export function installLiveTriggers(
     seen = sources();
     const hass = options.hass();
     const draft = allowed(hass) ? automationDraft(editor) : undefined;
+    watch(draft ? hass?.connection : undefined);
     const items = (
       draft ? liveItems(view.state.doc.toString(), draft) : []
     ).filter((item) => item.kind === "trigger" || room());
@@ -875,6 +982,10 @@ export function installLiveTriggers(
             destroyed = true;
             clearTimeout(timer);
             stopWaiting?.();
+            watch(undefined);
+            for (const done of waitingForConnection) {
+              done();
+            }
             stopAll();
           },
         };
