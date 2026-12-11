@@ -76,6 +76,7 @@ const reader = (
       kind: row?.kind ?? "device",
       domain: row?.domain ?? null,
       device_class: row?.device_class ?? null,
+      icon: row?.icon ?? null,
       way: device.way as Way,
       radio: device.radio ?? undefined,
       hub: device.hub ?? undefined,

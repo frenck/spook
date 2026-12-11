@@ -16,7 +16,7 @@ import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useKeptPlace, useXrayNoRoom } from "../../composables/xray-no-room";
 import { navigateInHomeAssistant, useHass } from "../../hass";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import {
   devicePath,
   groupByIntegration,
@@ -252,7 +252,7 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
                     class="grid size-9 shrink-0 place-items-center rounded-[10px] border border-(--xray-border) bg-(--xray-panel-2) text-(--xray-muted)"
                     :class="{ 'border-dashed': row.off }"
                   >
-                    <UIcon :name="deviceIcon(row)" class="size-4.5" />
+                    <UIcon :name="deviceIconOf(row)" class="size-4.5" />
                   </span>
 
                   <span :id="`no-room-${row.id}`" class="min-w-0 flex-1">

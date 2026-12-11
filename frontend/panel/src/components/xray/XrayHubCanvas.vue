@@ -35,7 +35,7 @@ import {
 import { useStrings } from "../../composables/strings";
 import { useHass } from "../../hass";
 import type { Icon } from "../../spook-icons";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import {
   type Block,
   blocksBelow,
@@ -507,7 +507,7 @@ watch(
                 data-xray-hub-tile
               >
                 <UIcon
-                  :name="deviceIcon(device)"
+                  :name="deviceIconOf(device)"
                   class="size-4"
                   aria-hidden="true"
                 />

@@ -8,7 +8,7 @@ import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import type { EnergyDevice, EnergyRoomReading } from "../../xray-energy-room";
 import {
   deviceLabel,
@@ -99,9 +99,10 @@ const groups = computed(() => {
             >
               <UIcon
                 :name="
-                  deviceIcon({
+                  deviceIconOf({
                     kind: device.tile.kind,
                     domain: device.tile.device.domain,
+                    icon: device.tile.device.icon,
                   })
                 "
                 class="size-4"

@@ -12,6 +12,9 @@ import motorizedValve from "virtual:spook-icon/motorized-valve";
 import presenceSensor from "virtual:spook-icon/presence-sensor";
 import radioGateway from "virtual:spook-icon/radio-gateway";
 import vibrationSensor from "virtual:spook-icon/vibration-sensor";
+import { defineComponent, h, markRaw, type Component } from "vue";
+import HomeAssistantIcon from "./components/HomeAssistantIcon.vue";
+import { isIcon } from "./sidebar";
 import { spookIcon, type Icon } from "./spook-icons";
 import type { GroupKey } from "./xray-area";
 
@@ -121,3 +124,70 @@ export const deviceIcon = (device: {
 
 export const entityIcon = (domain: string): string =>
   DOMAIN_ICONS[domain] ?? FALLBACK;
+
+/**
+ * The icon somebody gave a device or an entity in Home Assistant, drawn the
+ * way Home Assistant draws it, with X-ray's own pick for one it cannot draw,
+ * like one of a set that is not loaded.
+ *
+ * A component, not the name: Nuxt UI hands a name to Iconify, which asks
+ * the Iconify API for what it does not have. And a component goes where
+ * X-ray's own icon goes already, in every list and picture. One per icon
+ * and pick, so a page that draws again keeps the same one.
+ */
+const givenIcons = new Map<Icon, Map<string, Component>>();
+
+const givenIcon = (icon: string, fallback: Icon): Component => {
+  let byIcon = givenIcons.get(fallback);
+  if (!byIcon) {
+    byIcon = new Map();
+    givenIcons.set(fallback, byIcon);
+  }
+
+  let drawn = byIcon.get(icon);
+  if (!drawn) {
+    drawn = markRaw(
+      defineComponent({
+        name: "XrayGivenIcon",
+        // Its attributes go on by hand, with the icon. Vue would merge them
+        // in a second time; one merge is enough.
+        inheritAttrs: false,
+        setup:
+          (_, { attrs }) =>
+          () =>
+            h(HomeAssistantIcon, { ...attrs, icon, fallback }),
+      }),
+    );
+    byIcon.set(icon, drawn);
+  }
+  return drawn;
+};
+
+/**
+ * The icon of a device: the one somebody gave its main entities, or what
+ * it is. A hub stays a hub: that is what X-ray shows of it.
+ */
+export const deviceIconOf = (device: {
+  kind: string;
+  domain: string | null;
+  device_class?: string | null;
+  icon: string | null;
+}): Icon => {
+  const own = deviceIcon(device);
+  if (device.kind === "hub" || !device.icon || !isIcon(device.icon)) {
+    return own;
+  }
+  return givenIcon(device.icon, own);
+};
+
+/** The icon of an entity: the one somebody gave it, or its domain's. */
+export const entityIconOf = (entity: {
+  domain: string;
+  icon: string | null;
+}): Icon => {
+  const own = entityIcon(entity.domain);
+  if (!entity.icon || !isIcon(entity.icon)) {
+    return own;
+  }
+  return givenIcon(entity.icon, own);
+};

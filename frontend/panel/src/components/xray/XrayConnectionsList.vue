@@ -15,7 +15,7 @@ import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { useXrayZigbee2MqttRoutes } from "../../composables/xray-zigbee2mqtt-routes";
 import { useHass } from "../../hass";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import type { Connections } from "../../xray-connections";
 import { WAY_ICONS } from "../../xray-connections-icons";
 import { weakDetail, weakSentence } from "../../xray-connections-words";
@@ -42,7 +42,7 @@ const rows = computed(() =>
     const device = props.connections.devices.get(way.device.id);
     return {
       way,
-      icon: device ? deviceIcon(device) : "i-mdi-devices",
+      icon: device ? deviceIconOf(device) : "i-mdi-devices",
       sentence: weakSentence(way, t),
       detail: weakDetail(way, language.value, now.value, t),
       word: strengthWord(way.strength, t, way.kind === "tried"),
@@ -58,7 +58,7 @@ const passing = computed(() =>
   [...props.connections.devices.values()]
     .filter((device) => device.routerRelay)
     .sort((first, second) => first.name.localeCompare(second.name))
-    .map((device) => ({ device, icon: deviceIcon(device) })),
+    .map((device) => ({ device, icon: deviceIconOf(device) })),
 );
 </script>
 

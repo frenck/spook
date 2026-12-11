@@ -69,6 +69,7 @@ const row = (overrides: Partial<NoRoomRow> = {}): NoRoomRow => ({
   id: "row",
   name: "Row",
   domain: null,
+  icon: null,
   kind: "device",
   integration: null,
   manufacturer: null,

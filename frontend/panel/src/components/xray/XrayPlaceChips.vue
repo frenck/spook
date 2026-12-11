@@ -11,7 +11,7 @@
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import { focusPath } from "../../xray-focus";
 import type { PlaceDevice } from "../../xray-place";
 import { ROLE_ICONS } from "../../xray-place-words";
@@ -62,7 +62,7 @@ const labelOf = (row: PlaceDevice) =>
       :aria-label="labelOf(row)"
       draggable="false"
     >
-      <UIcon :name="deviceIcon(row.device)" class="size-4" />
+      <UIcon :name="deviceIconOf(row.device)" class="size-4" />
       <span
         v-if="row.roles.length > 0"
         class="xray-place-marks"

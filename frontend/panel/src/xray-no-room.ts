@@ -36,6 +36,8 @@ export interface NoRoomRow {
   name: string;
   /** What it is, by its main entities, like `light`. */
   domain: string | null;
+  /** The icon somebody gave it in Home Assistant, null for none. */
+  icon: string | null;
   /** A hub has devices that connect through it. */
   kind: XrayKind;
   /** The name of its integration, the way Home Assistant shows it. */
@@ -102,6 +104,7 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
         id: device.id,
         name: device.name,
         domain: device.domain,
+        icon: device.icon,
         kind: thing.kind,
         integration: device.integration_name,
         manufacturer: device.manufacturer,

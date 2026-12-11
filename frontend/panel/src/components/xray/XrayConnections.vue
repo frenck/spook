@@ -38,7 +38,7 @@ import { useXrayConnections } from "../../composables/xray-connections";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { type DrawnArea, type Home } from "../../xray";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import {
   MESH_NETWORK_ICON,
   THREAD_BORDER_ROUTER_ICON,
@@ -617,7 +617,7 @@ const legendWay = computed(
             @pointermove="lines.trackOnLine($event)"
             @pointerleave="lines.pointAtDevice($event, undefined)"
           >
-            <UIcon :name="deviceIcon(icon.device)" class="size-3.25" />
+            <UIcon :name="deviceIconOf(icon.device)" class="size-3.25" />
           </component>
 
           <!-- What a network knows and Home Assistant has no device for. -->

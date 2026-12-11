@@ -23,7 +23,7 @@ import { useXrayFocus } from "../../composables/xray-focus";
 import { FROM_REPAIR, useFromRepair } from "../../composables/xray-from-repair";
 import { useXrayProblemsWhile } from "../../composables/xray-problems";
 import { useXrayZigbee2MqttRoutes } from "../../composables/xray-zigbee2mqtt-routes";
-import { entityIcon } from "../../xray-area-icons";
+import { entityIconOf } from "../../xray-area-icons";
 import {
   focusPath,
   oneThing,
@@ -282,7 +282,7 @@ const entities = computed(() => {
   }
   return device.entities.map((entity) => ({
     id: entity.entity_id,
-    icon: entityIcon(entity.domain),
+    icon: entityIconOf(entity),
     area: undefined as string | undefined,
     ...chip(entity.entity_id, entity.name),
   }));
@@ -295,7 +295,7 @@ const elsewhere = computed(() => {
   }
   return device.entities_elsewhere.map((entity) => ({
     id: entity.entity_id,
-    icon: entityIcon(entity.domain),
+    icon: entityIconOf(entity),
     area: names.value!.area(entity.area),
     ...chip(entity.entity_id, entity.name),
   }));
@@ -309,7 +309,7 @@ const lone = computed(() => {
   }
   return {
     id: entity.entity_id,
-    icon: entityIcon(entity.domain),
+    icon: entityIconOf(entity),
     ...chip(entity.entity_id, entity.name),
   };
 });
