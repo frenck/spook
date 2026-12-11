@@ -1,0 +1,60 @@
+// The screenshot on the share card of a page about something to look at,
+// like a theme or a card on a dashboard: there the picture sells it better
+// than the title. By the English path of the page, so every language gets
+// the same one. A name from the screenshot tool; the card takes the dark
+// one, so it has to have one: `tests/share-screenshot.test.ts` checks, and
+// that every path is still a page.
+export const SHARE_SCREENSHOTS: Record<string, string> = {
+  // The themes. The overviews show the ghost's own.
+  "/theme-guide": "theme-spook-dashboard",
+  "/themes": "theme-spook-dashboard",
+  "/high-contrast-themes": "theme-spook-high-contrast-dashboard",
+  "/colour-blind-themes": "theme-spook-colour-blind-red-green-dashboard",
+  "/dimmed-themes": "theme-spook-dimmed-dashboard",
+  "/midnight-themes": "theme-spook-midnight-dashboard",
+  "/spook-theme": "theme-spook-dashboard",
+  "/solarized-theme": "theme-solarized-dashboard",
+  "/gruvbox-theme": "theme-gruvbox-dashboard",
+  "/nord-theme": "theme-nord-dashboard",
+  "/tokyo-night-theme": "theme-tokyo-night-dashboard",
+  "/shades-of-purple-theme": "theme-shades-of-purple-dashboard",
+  "/kanagawa-theme": "theme-kanagawa-dashboard",
+  "/everforest-theme": "theme-everforest-dashboard",
+  "/ayu-theme": "theme-ayu-dashboard",
+  "/night-owl-theme": "theme-night-owl-dashboard",
+  "/synthwave-theme": "theme-synthwave-dashboard",
+  "/cyberpunk-theme": "theme-cyberpunk-dashboard",
+  "/phosphor-theme": "theme-phosphor-dashboard",
+  "/blueprint-theme": "theme-blueprint-dashboard",
+  "/paper-theme": "theme-paper-dashboard",
+  "/soft-theme": "theme-soft-dashboard",
+  "/halloween-theme": "theme-halloween-dashboard",
+  "/christmas-theme": "theme-christmas-dashboard",
+  "/new-years-eve-theme": "theme-new-years-eve-dashboard",
+  "/easter-theme": "theme-easter-dashboard",
+  "/kings-day-theme": "theme-kings-day-dashboard",
+  "/dracula-theme": "theme-dracula-dashboard",
+  "/rose-pine-theme": "theme-rose-pine-dashboard",
+  "/one-dark-theme": "theme-one-dark-dashboard",
+  "/lunar-new-year-theme": "theme-lunar-new-year-dashboard",
+  "/diwali-theme": "theme-diwali-dashboard",
+  "/ramadan-and-eid-theme": "theme-ramadan-and-eid-dashboard",
+  "/hanukkah-theme": "theme-hanukkah-dashboard",
+  "/valentines-day-theme": "theme-valentines-day-dashboard",
+  "/pride-theme": "theme-pride-dashboard",
+  "/wedding-theme": "theme-wedding-dashboard",
+  "/birthday-theme": "theme-birthday-dashboard",
+
+  // The dashboards: the cards and features that have a screenshot of
+  // themselves.
+  "/dashboards": "spook-dashboard",
+  "/spook-dashboard": "spook-dashboard",
+  "/documentation/icons": "icons-dashboard",
+  "/happiness-card": "happiness-card",
+  "/badges-card": "badges-card",
+  "/camera-wall": "camera-wall",
+  "/count-badge": "count-badge",
+  "/template-badge": "template-badge",
+  "/timer-adjust": "timer-adjust-feature",
+  "/time-set": "time-set-feature",
+};
