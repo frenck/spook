@@ -783,6 +783,17 @@ describe("a mouse on its way to a line's card", () => {
     expect(listeners()).toEqual([]);
   });
 
+  it("leaves Escape to the page, which lets go of the card and nothing else", async () => {
+    const { lines, leaveOne } = mountHeading();
+    await leaveOne();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+    expect(lines.carded.value?.line.key).toBe("one");
+    expect(lines.escape()).toBe(true);
+    expect(lines.carded.value).toBeUndefined();
+  });
+
   it("ends when the card's place goes, as List takes the picture's", async () => {
     const { lines, listeners, leaveOne } = mountHeading();
     await leaveOne();

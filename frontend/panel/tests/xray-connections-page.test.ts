@@ -2394,6 +2394,37 @@ describe("a device's icon on the whole home", () => {
     expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
   });
 
+  it("lets go of a held card on Escape, and only of that, on the weak links", async () => {
+    const { hass } = kitchen();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections&network=zigbee&weak=1",
+    );
+    const icon = wrapper.find("[data-xray-icon=sensor]");
+    const mouse = (x: number, y: number) => ({
+      pointerType: "mouse",
+      clientX: x,
+      clientY: y,
+      relatedTarget: document.body,
+    });
+    await icon.trigger("pointerenter", mouse(20, 100));
+    vi.spyOn(
+      wrapper.find("[data-xray-line-card]").element,
+      "getBoundingClientRect",
+    ).mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 400, width: 400, height: 80 }),
+    );
+    await icon.trigger("pointerleave", mouse(20, 102));
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(true);
+
+    // One Escape, one thing: the card goes, the weak links stay.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(router.currentRoute.value.query.weak).toBe("1");
+  });
+
   it.each([
     ["/xray?view=picture&lens=connections", "[data-xray-icon=sensor]"],
     [
