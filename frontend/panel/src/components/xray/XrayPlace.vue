@@ -179,8 +179,11 @@ const layout = computed(() =>
     : undefined,
 );
 
-/** The smallest text in the house, so it reads at 12 on the screen at rest. */
-const SMALLEST_TEXT = 13;
+/**
+ * The smallest text in the house is 12 pixels, the floors' rails, like on
+ * every whole home: at rest, never smaller.
+ */
+const SMALLEST_TEXT = 12;
 // The picture gets the height of its pane, less the frame under it: what
 // it leans on, the legend, the zoom and More below. See `useReadablePane`.
 const pane = useTemplateRef<HTMLElement>("pane");

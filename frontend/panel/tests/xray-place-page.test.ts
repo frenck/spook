@@ -1,4 +1,6 @@
 /** One automation or script under the What uses it lens: what it reaches. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayReach } from "@spook/shared/websocket/xray-reach";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
@@ -991,5 +993,41 @@ describe("one automation or script opened from a repair", () => {
     expect(
       list.wrapper.find('[data-xray-place-entity="light.gone"]').exists(),
     ).toBe(true);
+  });
+});
+
+describe("the picture of one automation or script, at rest", () => {
+  /** The smallest font size the house is drawn with: the floors' rails. */
+  const smallestInTheHouse = () => {
+    const css = readFileSync(
+      join(import.meta.dirname, "../src/assets/xray.css"),
+      "utf8",
+    ).replace(/\/\*[\s\S]*?\*\//gu, "");
+    return Math.min(
+      ...[
+        ...css.matchAll(/\.xray-rail[^{}]*\{[^{}]*?font-size:\s*([\d.]+)px/gu),
+      ].map(([, size]) => Number(size)),
+    );
+  };
+
+  it.each([
+    ["a desktop", 1100, 900],
+    ["a phone", 390, 844],
+  ])("draws no text under 12 pixels on %s", async (_, width, height) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+      width,
+    );
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+      height,
+    );
+    const { hass } = home();
+    const { wrapper } = await mountPanel(hass, PICTURE);
+    await flushPromises();
+
+    const world = (wrapper.find("[data-xray-world]").element as HTMLElement)
+      .style.transform;
+    const scale = Number(world.match(/scale\(([\d.]+)\)/u)![1]);
+    expect(smallestInTheHouse()).toBe(12);
+    expect(smallestInTheHouse() * scale).toBeGreaterThanOrEqual(12);
   });
 });
