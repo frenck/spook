@@ -9963,6 +9963,7 @@
           "folded_home": "The whole home shows each device's own line.",
           "tried": "Not reached: a message to {device} did not arrive.",
           "here": "Line {index} of {count} here. Select again for the next.",
+          "here_last": "Line {index} of {count} here. Select again to let go.",
           "let_go": "Let go"
         },
         "tile": {

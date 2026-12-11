@@ -176,38 +176,51 @@ describe("the backbone on the whole home, laid out to read down", () => {
   );
 
   it.each(homes.flatMap(([key]) => WIDTHS.map((width) => [key, width])))(
-    "case %s at %i wide runs no straight line through the icon of another device",
+    "case %s at %i wide runs no line or trunk through the icon of another device",
     (key, width) => {
       const { picture } = drawn(key as string, width as number);
 
       // An icon over the middle of a line hides it there, and looks like a
-      // hop on the way. Its own ends it may run out of.
-      const through = picture.lines
-        .filter((line) => !line.d.includes("Q") && line.trunk === undefined)
-        .flatMap((placed) => {
-          const others = picture.icons
-            .filter(
-              (icon) =>
-                icon.device.id !== placed.line.from &&
-                icon.device.id !== placed.line.to,
-            )
-            .map((icon) => ({
-              id: icon.device.id,
-              box: {
+      // hop on the way: straight, around, down out of its room past the row
+      // under it, or along a trunk. Its own ends it may run out of, and a
+      // trunk those of every line on it.
+      const through = (d: string, ends: Set<string>, what: string) =>
+        picture.icons
+          .filter((icon) => !ends.has(icon.device.id))
+          .filter((icon) =>
+            pointsOf(d).some((point) =>
+              inside(point, {
                 x: icon.x - ICON / 2,
                 y: icon.y - ICON / 2,
                 width: ICON,
                 height: ICON,
-              },
-            }));
-          return others
-            .filter(({ box }) =>
-              pointsOf(placed.d).some((point) => inside(point, box)),
-            )
-            .map(({ id }) => `${placed.line.key} through ${id}`);
-        });
-      expect(through).toEqual([]);
+              }),
+            ),
+          )
+          .map((icon) => `${what} through ${icon.device.id}`);
+      const byKey = new Map(
+        picture.lines.map((placed) => [placed.line.key, placed.line]),
+      );
+      const endsOf = (key: string) => {
+        const line = byKey.get(key)!;
+        return line.to === undefined ? [line.from] : [line.from, line.to];
+      };
+
+      expect([
+        ...picture.lines.flatMap((placed) =>
+          through(placed.d, new Set(endsOf(placed.line.key)), placed.line.key),
+        ),
+        ...picture.trunks.flatMap((trunk) =>
+          through(
+            trunk.d,
+            new Set([trunk.hub, ...trunk.lines.flatMap(endsOf)]),
+            trunk.key,
+          ),
+        ),
+      ]).toEqual([]);
     },
+    // Every point of every path past every icon: the biggest home takes a while.
+    30_000,
   );
 
   it("never squeezes the box of nodes under its narrowest", () => {

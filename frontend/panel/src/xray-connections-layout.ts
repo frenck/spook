@@ -41,6 +41,10 @@ import {
 export const ICON = 22;
 /** An icon and the gap after it. */
 const ICON_PITCH = 26;
+/** What a line keeps from an icon it goes past: half the gap in a run. */
+const ICON_CLEAR = (ICON_PITCH - ICON) / 2;
+/** How far from its middle a line leaves an icon at most, see `exitOffsets`. */
+const EXIT_REACH = (ICON - TUBE) / 2;
 /** Before the first icon of a run: the mark of its network. */
 const RUN_LEAD = 20;
 /** Between two runs on a row. */
@@ -606,6 +610,7 @@ export const placeConnections = (
         nodes,
         lanesOf(connections.lines),
         rowGapFor(connections.lines),
+        [...at.values()],
       )
     : undefined;
   for (const line of connections.lines) {
@@ -700,6 +705,7 @@ const routing = (
   nodes: ConnectionsPicture["nodes"],
   ways: readonly string[],
   rowGap: number,
+  icons: readonly Point[] = [],
 ) => {
   const words = lineWords(layout, corner, nodes);
 
@@ -779,16 +785,95 @@ const routing = (
     lane: number,
     exit: number,
   ): [number, number][] => {
+    // Under its own row, between it and the next: what a leg goes along
+    // when another icon is in its way, each network a little apart. A
+    // row's icons keep clear of it, and under the last row is the tile's
+    // own margin.
+    const beside = (exit * (ROW_PITCH - ICON)) / ICON;
+    const under = point[1] + ROW_PITCH / 2 + beside;
+    const others = icons.filter(([x, y]) => x !== point[0] || y !== point[1]);
+
     if (corner && within(point, corner)) {
       // Into the gap left of it, as wide as a row's: beside a room
       // `layoutLook` keeps it so, and left of everything the gutter is.
       const side = corner.x - rowGap / 2 + lane;
-      return [point, [side, point[1]], [side, gap]];
+      // Past an icon on its row, it goes between its row and the next
+      // instead: under it, or over it on the last row, where what No room
+      // yet says is under it.
+      const inTheWay = others.some(
+        ([x, y]) =>
+          Math.abs(y - point[1]) < ICON / 2 && x > side && x < point[0],
+      );
+      const rowAt = (y: number) =>
+        others.some(
+          (other) => within(other, corner) && Math.abs(other[1] - y) < 1,
+        );
+      const between = rowAt(point[1] + ROW_PITCH)
+        ? under
+        : rowAt(point[1] - ROW_PITCH)
+          ? point[1] - ROW_PITCH / 2 + beside
+          : undefined;
+      if (!inTheWay) {
+        return [point, [side, point[1]], [side, gap]];
+      }
+      if (between !== undefined) {
+        return [point, [point[0], between], [side, between], [side, gap]];
+      }
+      // One row only, words over it and under it: out the other side, when
+      // nothing is in the way there.
+      const otherSide = corner.x + corner.width + rowGap / 2 - lane;
+      const rightFree = !others.some(
+        ([x, y]) =>
+          Math.abs(y - point[1]) < ICON / 2 && x > point[0] && x < otherSide,
+      );
+      return rightFree
+        ? [point, [otherSide, point[1]], [otherSide, gap]]
+        : [point, [side, point[1]], [side, gap]];
     }
+
     const down = point[0] + exit;
+    // The icons a way down at `x` would run through, from under its row.
+    const below = others.filter(
+      ([, y]) => y - ICON / 2 < gap && y + ICON / 2 > under,
+    );
+    const clear = (x: number) =>
+      below.every(([ix]) => Math.abs(ix - x) >= ICON / 2 + ICON_CLEAR);
+    if (clear(down)) {
+      return [
+        [down, point[1]],
+        [down, gap],
+      ];
+    }
+
+    // Another icon below it: along under its row to the nearest way down
+    // past every icon, in its own room: beside one, where the next leaves
+    // room.
+    const own = sized.find((box) => within(point, box));
+    const aside = below
+      // Each network a little apart, as out of its icon: as far beside it
+      // as the outermost exit, and its own exit on top.
+      .flatMap(([ix]) => [
+        ix - ICON / 2 - ICON_CLEAR - EXIT_REACH + exit,
+        ix + ICON / 2 + ICON_CLEAR + EXIT_REACH + exit,
+      ])
+      .filter(
+        (x) =>
+          clear(x) &&
+          (own === undefined ||
+            (x > own.x + ICON_CLEAR && x < own.x + own.width - ICON_CLEAR)),
+      )
+      .sort((one, other) => Math.abs(one - down) - Math.abs(other - down))[0];
+    if (aside === undefined) {
+      return [
+        [down, point[1]],
+        [down, gap],
+      ];
+    }
     return [
       [down, point[1]],
-      [down, gap],
+      [down, under],
+      [aside, under],
+      [aside, gap],
     ];
   };
 

@@ -2435,6 +2435,36 @@ describe("a line picked among others under the same spot", () => {
     Reflect.deleteProperty(document, "elementsFromPoint");
   });
 
+  it("says the next select lets go on the last of them, on the card and aloud", async () => {
+    const { hass } = kitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+    const under = wrapper
+      .findAll("[data-xray-line-hit]")
+      .slice(0, 2)
+      .map((hit) => hit.element);
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => under,
+    });
+    const card = () => wrapper.find("[data-xray-line-card]").text();
+    const said = () => wrapper.find("[data-xray-line-said]").text();
+
+    // The first of two: the next select goes on to the other.
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+    expect(card()).not.toContain("xray.connections.line.here_last");
+
+    // The last: the next select lets go, and the card says so.
+    await wrapper.find(".xray-canvas").trigger("click", { detail: 1 });
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here_last {"index":2');
+    expect(said()).toContain("xray.connections.line.here_last");
+  });
+
   it("drops where it is among them once a live change takes one, and stays picked", async () => {
     const fake = kitchen();
     const { wrapper } = await mountPanel(

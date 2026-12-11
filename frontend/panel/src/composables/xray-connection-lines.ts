@@ -514,7 +514,8 @@ export const useConnectionLines = <Line extends LineLook>(
   /**
    * Where a picked line is among the lines under the same spot, if more.
    * Only while they all are still there: a live change that took one makes
-   * the count, and the next select it promises, untrue.
+   * the count, and the next select it promises, untrue. On the last one,
+   * the next select lets go: see `nextPick`.
    */
   const hereOf = (pick: {
     index: number;
@@ -522,10 +523,15 @@ export const useConnectionLines = <Line extends LineLook>(
     under?: readonly string[];
   }) =>
     pick.count > 1 && (pick.under ?? []).every((key) => lineKeys.value.has(key))
-      ? t("xray.connections.line.here", {
-          index: pick.index + 1,
-          count: pick.count,
-        })
+      ? t(
+          pick.index + 1 === pick.count
+            ? "xray.connections.line.here_last"
+            : "xray.connections.line.here",
+          {
+            index: pick.index + 1,
+            count: pick.count,
+          },
+        )
       : undefined;
 
   /** The one line in front: never a bundle. */
