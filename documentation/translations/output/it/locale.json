@@ -240,12 +240,23 @@
     }
   },
   "icons": {
+    "headline": "{count} icone che Home Assistant non ha mai avuto.",
+    "intro": "Una pompa di calore spenta. Una tapparella abbassata a metà. Scrivi il nome, fatto.",
+    "try": "Prova:",
+    "examples": {
+      "heatPump": "heat pump",
+      "shutter": "shutter",
+      "robotVacuum": "robot vacuum",
+      "garageDoor": "garage door",
+      "binDay": "bin day"
+    },
     "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Search Spook and Material Design Icons",
+    "placeholder": "Cosa stai cercando? Per ora in inglese: heat pump, shutter, bin",
     "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
     "showMore": "Show more icons",
     "groupsLabel": "Show a group",
+    "more": "Altro ({count})",
     "all": "All",
     "groups": {
       "lights": "Lights",
@@ -280,11 +291,16 @@
     "none": "Ancora nessuna icona per \"{query}\".",
     "ask": "Chiedila",
     "popular": "Popolari",
+    "dark": "Scuro",
+    "tile": "Riquadro",
     "twins": "Le sue gemelle",
     "hint": "Select an icon to see it large, with its name to copy.",
     "copy": "Copy",
     "copied": "Copied",
     "copyName": "Copy {name}",
+    "previewLarge": "Così com'è",
+    "previewTile": "Su un riquadro",
+    "previewDark": "In modalità scura",
     "keywords": "Found by",
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"

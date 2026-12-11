@@ -49,6 +49,15 @@ const HAS_ARTICLES =
       );
     });
 
+// How many icons the `spook:` set has, for the headline of the icon browser.
+// Counted from the list the browser loads, so the number grows with the set
+// and is in the page before that list is.
+const ICON_COUNT = (
+  JSON.parse(
+    readFileSync(new URL("./public/data/icons.json", import.meta.url), "utf-8"),
+  ) as { icons: unknown[] }
+).icons.length;
+
 // The site's own words (menus, buttons, notices). English is written by
 // hand; the others are translated from it by the pipeline, and may not be
 // there yet. English goes in first for every language, so a word without a
@@ -66,6 +75,12 @@ function wordsFor(code: string): string[] {
 }
 
 export default defineNuxtConfig({
+  runtimeConfig: {
+    public: {
+      iconCount: ICON_COUNT,
+    },
+  },
+
   modules: [
     "@nuxt/image",
     // Nuxt UI brings this one along too, but it has to be here by name, before

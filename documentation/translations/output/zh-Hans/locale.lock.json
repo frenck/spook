@@ -798,6 +798,56 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "icons.headline": {
+      "hash": "b2b82757b1c7646d",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.intro": {
+      "hash": "90386fe8f83312fb",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.try": {
+      "hash": "96acdfd0fbe960e7",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.examples.heatPump": {
+      "hash": "989ba33840fe24fd",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.examples.shutter": {
+      "hash": "8766ea111559fe30",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.examples.robotVacuum": {
+      "hash": "fddc8a3f9b042091",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.examples.garageDoor": {
+      "hash": "9a10da0a506316f6",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.examples.binDay": {
+      "hash": "758533e50b6ebca3",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.placeholder": {
+      "hash": "de43b2071fc8ac05",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.more": {
+      "hash": "3b248ee71570c58c",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "icons.none": {
       "hash": "d3fdcf79b7de1260",
       "model": "manual",
@@ -813,8 +863,33 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "icons.dark": {
+      "hash": "de1cf16c458dae7a",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.tile": {
+      "hash": "a2bd45786ea54d19",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "icons.twins": {
       "hash": "452a1c67686dab81",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.previewLarge": {
+      "hash": "249c1236449ad7b5",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.previewTile": {
+      "hash": "5baea2e1c97f5d55",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.previewDark": {
+      "hash": "07a438fde26b540c",
       "model": "manual",
       "date": "2026-12-11"
     },
