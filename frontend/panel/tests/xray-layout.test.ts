@@ -546,6 +546,31 @@ describe("where everything goes", () => {
 
 const SPRINKLER = "Sprinkler is not reachable.";
 
+describe("the name of a tile", () => {
+  const named = (name: string) => {
+    const [bedroom] = readHome(home({ up: { bedroom: 3 } })).floors[0]!.areas;
+    return { ...bedroom!, name };
+  };
+
+  it("takes the lines a long name wraps over, at a phone's width", () => {
+    const short = tileHeight(named("Hall"), 160, undefined);
+    const long = tileHeight(
+      named("Bedroom of the twins under the roof"),
+      160,
+      undefined,
+    );
+
+    expect(long - short).toBeGreaterThanOrEqual(20);
+    expect((long - short) % 20).toBe(0);
+  });
+
+  it("keeps a name that fits on its one line", () => {
+    expect(tileHeight(named("Hall"), 160, undefined)).toBe(
+      tileHeight(named("Bedroom"), 160, undefined),
+    );
+  });
+});
+
 describe("what a tile says, as drawn", () => {
   // Bedroom upstairs, the kitchen and the hall under it.
   const twoFloors = () =>

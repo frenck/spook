@@ -7,7 +7,13 @@
  * The same areas, in the same order, on the same storeys as Rooms: only
  * their heights change. Plain arithmetic, like `usesSizes`.
  */
-import { COLUMN_WIDTH, saidKey, type DrawnArea, type Sizes } from "./xray";
+import {
+  COLUMN_WIDTH,
+  nameHeight,
+  saidKey,
+  type DrawnArea,
+  type Sizes,
+} from "./xray";
 import type { PlaceReading } from "./xray-place";
 
 /** An icon of a thing. */
@@ -38,6 +44,9 @@ export const PLACE_CHIP_GAP_Y = 12;
 
 /** What a tile takes off its width: padding and the border. */
 const TILE_INSET = 2 * 12 + 2 * 1;
+// The share right of a name, like "12 of 14": its `ps-1` and a wide one at
+// 13 px, so a name never runs under it.
+const SHARE_WIDTH = 4 + 8 * 8;
 /** The same for No room yet, with its thicker dashed border. */
 const CORNER_INSET = 2 * 12 + 2 * 1.5;
 
@@ -78,8 +87,10 @@ export const placeSizes = (
 ): Sizes => ({
   tile: (area: DrawnArea, width: number, say: string | undefined) => {
     const touched = reading.rooms.get(area.id)?.devices.length ?? 0;
-    // Padding and the name.
-    let height = 11 + 20;
+    // Padding and the name, with its share beside it: room for a wide one.
+    let height =
+      11 +
+      nameHeight(area, width, reading.rooms.has(area.id) ? SHARE_WIDTH : 0);
     if (touched > 0) {
       // The room for the marks above the first row, and the icons.
       height += 14 + placeChipsHeight(touched, width);

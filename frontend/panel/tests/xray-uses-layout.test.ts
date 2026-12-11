@@ -26,6 +26,19 @@ const area = (count: number): DrawnArea => ({
 });
 
 describe("usesSizes", () => {
+  it("takes the lines a long name wraps over, never an ellipsis", () => {
+    const sizes = usesSizes(new Map());
+    const short = sizes.tile(area(3), 160, undefined);
+    const long = sizes.tile(
+      { ...area(3), name: "Bedroom of the twins under the roof" },
+      160,
+      undefined,
+    );
+
+    expect(long - short).toBeGreaterThanOrEqual(20);
+    expect((long - short) % 20).toBe(0);
+  });
+
   it("fits as many icons in a row as its width holds", () => {
     // 226 wide: 200 inside, 28 an icon with its gap, the last needs none.
     expect(chipsIn(226)).toBe(7);

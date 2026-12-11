@@ -63,14 +63,16 @@ const label = computed(() =>
     :data-xray-place-room="area.id"
   >
     <span
-      class="flex h-5 min-w-0 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
+      class="flex min-h-5 min-w-0 items-start gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
       <XrayIcon
         :name="areaIcon(area.icon)"
-        class="size-4.5 shrink-0 text-(--xray-muted)"
+        class="mt-px size-4.5 shrink-0 text-(--xray-muted)"
       />
-      <span class="truncate">{{ area.name }}</span>
+      <span class="min-w-0 break-words" data-xray-tile-name>{{
+        area.name
+      }}</span>
       <span
         v-if="room"
         class="ms-auto shrink-0 ps-1 text-[13px] text-(--xray-muted)"

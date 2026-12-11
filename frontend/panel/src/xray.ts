@@ -19,6 +19,7 @@ import type {
   XrayDevice,
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
+import { textLines } from "./text-lines";
 
 /** How a square is drawn. Never by colour alone: each has its own shape. */
 export type Mark = "device" | "hub" | "unreachable" | "low" | "off";
@@ -545,6 +546,26 @@ const TILE_INSET = 2 * 12 + 2 * 1;
 /** The same for No room yet, with its thicker dashed border. */
 export const CORNER_INSET = 2 * 12 + 2 * 1.5;
 
+/** One line of the name of a tile: its `leading-5`. */
+const NAME_LINE = 20;
+
+/**
+ * How tall the name of a tile is drawn at this width. A long one wraps
+ * over more lines, never cut with an ellipsis: at a phone's width there is
+ * no wider tile to give it. Beside it are the icon, and what the lens puts
+ * right of the name, `right` pixels wide.
+ */
+export const nameHeight = (
+  area: DrawnArea,
+  width: number,
+  right: number,
+): number =>
+  NAME_LINE * textLines(area.name, 13.5, width - TILE_INSET - 18 - 7 - right);
+
+/** The device count right of a name: its `ps-1` and its digits. */
+export const countWidth = (count: number): number =>
+  4 + 8 * String(count).length;
+
 /**
  * How many squares fit next to each other in a box this wide. The last
  * square needs no gap after it.
@@ -567,7 +588,14 @@ export const tileHeight = (
     Math.ceil(Math.max(area.devices.length, 1) / columnsIn(width)),
   );
   // Padding, the name, the squares, padding, and the border.
-  let height = 11 + 20 + 10 + rows * PITCH - 5 + 10 + 2;
+  let height =
+    11 +
+    nameHeight(area, width, countWidth(area.devices.length)) +
+    10 +
+    rows * PITCH -
+    5 +
+    10 +
+    2;
   if (say) {
     // Until it is drawn, a guess from its length. Characters are not equally
     // wide in every language, so the measured height wins.
