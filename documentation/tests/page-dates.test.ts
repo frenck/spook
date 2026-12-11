@@ -49,6 +49,20 @@ test("files that move up one place in the same commit keep their own dates", () 
   });
 });
 
+test("a file moved to a path another file used before keeps its own date", () => {
+  const output = [
+    "",
+    "2026-12-11T10:00:00+01:00\n\nR100\tguides/new.md\tstart/one.md\n",
+    "2026-11-20T10:00:00+01:00\n\nD\tstart/one.md\n",
+    "2026-11-15T10:00:00+01:00\n\nM\tstart/one.md\n",
+    "2026-11-10T10:00:00+01:00\n\nM\tguides/new.md\n",
+  ].join("\0");
+
+  assert.deepEqual(parseGitLog(output), {
+    "start/one.md": "2026-11-10T10:00:00+01:00",
+  });
+});
+
 test("a move with edits in it is a change", () => {
   const output = [
     "",

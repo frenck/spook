@@ -20,9 +20,20 @@ import { fileURLToPath } from "node:url";
 export function parseGitLog(output: string): Record<string, string> {
   const dates: Record<string, string> = {};
 
-  // An old path, and the path it goes by today.
-  const movedTo = new Map<string, string>();
-  const current = (path: string): string => movedTo.get(path) ?? path;
+  // An old path, and the path it goes by today. Null when the history on
+  // that path belongs to a file that is no longer there.
+  const movedTo = new Map<string, string | null>();
+
+  // Paths where a file of today began, by being added or moved there.
+  // Anything older on such a path was another file.
+  const begun = new Set<string>();
+
+  const current = (path: string): string | null => {
+    if (movedTo.has(path)) {
+      return movedTo.get(path)!;
+    }
+    return begun.has(path) ? null : path;
+  };
 
   for (const commit of output.split("\0").slice(1)) {
     const [date, ...lines] = commit.split("\n");
@@ -30,7 +41,8 @@ export function parseGitLog(output: string): Record<string, string> {
     // The moves of one commit happen at once. Read every path in it against
     // the names from before this commit, or `a > b` next to `b > c` would
     // send both histories to the same file.
-    const moves: [string, string][] = [];
+    const moves: [string, string | null][] = [];
+    const starts: string[] = [];
 
     for (const line of lines) {
       const [status, ...paths] = line.split("\t");
@@ -38,7 +50,11 @@ export function parseGitLog(output: string): Record<string, string> {
         continue;
       }
 
-      const file = current(paths.at(-1)!);
+      const path = paths.at(-1)!;
+      const file = current(path);
+      if (status.startsWith("A") || status.startsWith("R")) {
+        starts.push(path);
+      }
       if (status.startsWith("R")) {
         moves.push([paths[0]!, file]);
         if (status === "R100") {
@@ -46,11 +62,14 @@ export function parseGitLog(output: string): Record<string, string> {
         }
       }
 
-      if (!(file in dates)) {
+      if (file !== null && !(file in dates)) {
         dates[file] = date!.trim();
       }
     }
 
+    for (const path of starts) {
+      begun.add(path);
+    }
     for (const [from, to] of moves) {
       movedTo.set(from, to);
     }
