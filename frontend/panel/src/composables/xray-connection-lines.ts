@@ -27,7 +27,6 @@ import {
   cardPlacement,
   EMPHASIS,
   dashOf,
-  hitOrder,
   linesOf,
   nextPick,
   TUBE,
@@ -35,7 +34,6 @@ import {
   widthOf,
   type LineLook,
   type LinePicture,
-  type Stroke,
 } from "../xray-connections-drawing";
 import type { Translate } from "./strings";
 
@@ -94,16 +92,14 @@ export const useConnectionLines = <Line extends LineLook>(
   const focusedLine = ref<string>();
   /**
    * The line picked, and where it is among the lines under the spot it was
-   * picked at: `under`, topmost first, the trunks there with the lines each
-   * carried then, by key, and the hits there as they stacked then.
+   * picked at: `under`, topmost first, and `at`, that spot.
    */
   const picked = ref<{
     key: string;
     index: number;
     count: number;
     under?: readonly string[];
-    trunks?: Readonly<Record<string, readonly string[]>>;
-    stack?: readonly string[];
+    at?: { root: Document | ShadowRoot; x: number; y: number };
   }>();
   /** Whether the legend is open on a phone; anywhere wider it always is. */
   const legendOpen = ref(false);
@@ -310,36 +306,14 @@ export const useConnectionLines = <Line extends LineLook>(
    * there. After the last it lets go. Anywhere else, it lets go. A drag is
    * a pan, and never ends in a select: the picture sees to that.
    */
-  /** Each hit of a line or a trunk, by its own key. */
-  const hitKey = (stroke: Stroke<Line>) =>
-    stroke.kind === "line"
-      ? `line:${stroke.placed.line.key}`
-      : `trunk:${stroke.trunk.key}`;
-  /** These hits as they stack now, the lowest first. */
-  const stackOf = (hits: readonly string[]): string[] => {
-    const at = new Map(
-      hitOrder(options.picture() ?? { lines: [], trunks: [] }).map(
-        (stroke, index) => [hitKey(stroke), index],
-      ),
-    );
-    return [...hits].sort(
-      (one, other) => (at.get(one) ?? -1) - (at.get(other) ?? -1),
-    );
-  };
   const linesUnder = (
-    event: MouseEvent,
-  ): {
-    keys: string[];
-    trunks: Record<string, string[]>;
-    stack: string[];
-  } => {
-    const root = (event.currentTarget as Element).getRootNode() as
-      Document | ShadowRoot;
+    root: Document | ShadowRoot,
+    x: number,
+    y: number,
+  ): string[] => {
     const keys: string[] = [];
-    const trunks: Record<string, string[]> = {};
-    const hits: string[] = [];
     // Not every browser finds what is under a point: then nothing is.
-    const under = root.elementsFromPoint?.(event.clientX, event.clientY) ?? [];
+    const under = root.elementsFromPoint?.(x, y) ?? [];
     for (const element of under) {
       const data = (element as SVGElement).dataset ?? {};
       const hit = data.xrayLineHit ?? data.xrayTrunkHit;
@@ -350,18 +324,41 @@ export const useConnectionLines = <Line extends LineLook>(
         ? (options.picture()?.trunks.find((trunk) => trunk.key === hit)
             ?.lines ?? [])
         : [hit];
-      if (data.xrayTrunkHit) {
-        trunks[hit] = [...members];
-      }
-      hits.push(data.xrayTrunkHit ? `trunk:${hit}` : `line:${hit}`);
       for (const key of members) {
         if (!keys.includes(key)) {
           keys.push(key);
         }
       }
     }
-    return { keys, trunks, stack: stackOf(hits) };
+    return keys;
   };
+  // A live change redraws the picture: what is under the spot of a pick
+  // may not be what was, by more ways than a key that went, like a line
+  // that moved away or a hit lifted over another. Look again, the way a
+  // tap does: the count, and the next select it promises, stay only while
+  // the same lines are there in the same order. The line stays picked.
+  watch(
+    () => options.picture(),
+    async () => {
+      const pick = picked.value;
+      if (!pick?.at || pick.count < 2) {
+        return;
+      }
+
+      await nextTick();
+      if (picked.value !== pick) {
+        return;
+      }
+      const under = linesUnder(pick.at.root, pick.at.x, pick.at.y);
+      const before = pick.under ?? [];
+      if (
+        under.length !== before.length ||
+        under.some((key, index) => key !== before[index])
+      ) {
+        picked.value = { key: pick.key, index: 0, count: 1 };
+      }
+    },
+  );
   const onPictureClick = async (event: MouseEvent) => {
     // A link or a button on the picture does its own thing.
     if ((event.target as Element | null)?.closest?.("a, button")) {
@@ -381,13 +378,19 @@ export const useConnectionLines = <Line extends LineLook>(
           ? undefined
           : { key: sentTo, index: 0, count: 1 };
     } else {
-      const { keys: under, trunks, stack } = linesUnder(event);
+      const at = {
+        root: (event.currentTarget as Element).getRootNode() as
+          Document | ShadowRoot,
+        x: event.clientX,
+        y: event.clientY,
+      };
+      const under = linesUnder(at.root, at.x, at.y);
       if (under.length === 0) {
         picked.value = undefined;
         return;
       }
       const next = nextPick(under, pickedNow.value?.key);
-      picked.value = next && { ...next, under, trunks, stack };
+      picked.value = next && { ...next, under, at };
     }
     if (!picked.value) {
       return;
@@ -546,45 +549,10 @@ export const useConnectionLines = <Line extends LineLook>(
 
   /**
    * Where a picked line is among the lines under the same spot, if more.
-   * Only while that spot is still what it was: a live change that took a
-   * line, or moved one off a trunk there, like a device to another room
-   * that keeps its hub, makes the count, and the next select it promises,
-   * untrue. On the last one, the next select lets go: see `nextPick`.
+   * On the last one, the next select lets go: see `nextPick`.
    */
-  const stillUnder = (pick: {
-    under?: readonly string[];
-    trunks?: Readonly<Record<string, readonly string[]>>;
-    stack?: readonly string[];
-  }): boolean => {
-    if (!(pick.under ?? []).every((key) => lineKeys.value.has(key))) {
-      return false;
-    }
-
-    const drawn = options.picture()?.trunks ?? [];
-    const sameTrunks = Object.entries(pick.trunks ?? {}).every(
-      ([key, lines]) => {
-        const now = drawn.find((trunk) => trunk.key === key)?.lines ?? [];
-        return (
-          now.length === lines.length &&
-          lines.every((line) => now.includes(line))
-        );
-      },
-    );
-    // A line that went weak lifts its hit: the next select would find
-    // another first than the count says.
-    const stack = pick.stack ?? [];
-    return (
-      sameTrunks && stackOf(stack).every((hit, index) => hit === stack[index])
-    );
-  };
-  const hereOf = (pick: {
-    index: number;
-    count: number;
-    under?: readonly string[];
-    trunks?: Readonly<Record<string, readonly string[]>>;
-    stack?: readonly string[];
-  }) =>
-    pick.count > 1 && stillUnder(pick)
+  const hereOf = (pick: { index: number; count: number }) =>
+    pick.count > 1
       ? t(
           pick.index + 1 === pick.count
             ? "xray.connections.line.here_last"

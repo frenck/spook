@@ -16,68 +16,12 @@ import {
 } from "../src/xray-connections-layout";
 import { layoutLook } from "../src/xray-look-layout";
 import { loadCases } from "./connections-cases";
+import { pointsOf } from "./xray-hits-at";
 
 const CASES = loadCases();
 
 /** Panes from a small phone to a wide desktop beside the side. */
 const WIDTHS = [320, 382, 390, 600, 844, 1000, 1280, 2000];
-
-/** Every 2 pixels along a path of M, L, Q and C, the way the lens draws them. */
-const pointsOf = (d: string): [number, number][] => {
-  const points: [number, number][] = [];
-  let at: [number, number] = [0, 0];
-  for (const [, command, rest] of d.matchAll(/([MLQC])([^MLQC]*)/g)) {
-    const numbers = rest!
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-    const ends: [number, number][] = [];
-    for (let index = 0; index < numbers.length; index += 2) {
-      ends.push([numbers[index]!, numbers[index + 1]!]);
-    }
-    if (command === "M") {
-      at = ends[0]!;
-      points.push(at);
-      continue;
-    }
-
-    const controls = [at, ...ends];
-    const length = controls
-      .slice(1)
-      .reduce(
-        (sum, point, index) =>
-          sum +
-          Math.hypot(
-            point[0] - controls[index]![0],
-            point[1] - controls[index]![1],
-          ),
-        0,
-      );
-    const steps = Math.max(1, Math.ceil(length / 2));
-    for (let step = 1; step <= steps; step++) {
-      points.push(bezier(controls, step / steps));
-    }
-    at = ends[ends.length - 1]!;
-  }
-  return points;
-};
-
-/** A point on a Bézier curve of any order, by de Casteljau. */
-const bezier = (
-  controls: readonly [number, number][],
-  t: number,
-): [number, number] => {
-  let row = [...controls];
-  while (row.length > 1) {
-    row = row
-      .slice(1)
-      .map((point, index) => [
-        row[index]![0] + (point[0] - row[index]![0]) * t,
-        row[index]![1] + (point[1] - row[index]![1]) * t,
-      ]);
-  }
-  return row[0]!;
-};
 
 /** How far a point is from the stretch between two others. */
 const toStretch = (
