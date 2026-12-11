@@ -1292,6 +1292,7 @@ const place = (placed: {
       <XrayConnectionsSide
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
         :connections="floor.connections"
+        :lines="floor.lines"
         :words="words"
       >
         <XrayRoomWays v-if="room" :room="room" />

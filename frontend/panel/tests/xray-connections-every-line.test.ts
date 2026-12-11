@@ -972,6 +972,48 @@ describe("what I cannot see, on the big home", () => {
   });
 });
 
+describe("a network that only says how well, on a floor or in a room", () => {
+  // Bluetooth downstairs, io-homecontrol on the big home's floor: their
+  // lines are drawn there, so the side never says there are none.
+  const drawnThere = Object.values(CASES.cases).flatMap((each) => {
+    if (each.scope.kind === "home" || each.answer === null) {
+      return [];
+    }
+    const drawn = new Set(each.answer.lines.map((line) => line.protocol));
+    return each.answer.networks
+      .filter(
+        (network) =>
+          network.devices > 0 &&
+          !network.routes &&
+          network.heard &&
+          drawn.has(network.protocol),
+      )
+      .map((network) => ({ each, protocol: network.protocol }));
+  });
+
+  it("says it with the lines drawn, as the whole home does", async () => {
+    expect(new Set(drawnThere.map(({ protocol }) => protocol))).toEqual(
+      new Set(["bluetooth", "io_homecontrol"]),
+    );
+    for (const { each, protocol } of drawnThere) {
+      const fake = homeAssistant();
+      fake.state.xray = structuredClone(CASES.overviews[each.overview]!);
+      fake.state.xrayLinks = structuredClone(CASES.links[each.links]!);
+      const page = each.scope.kind === "floor" ? "floor" : "area";
+      const { wrapper } = await mountPanel(
+        fake.hass,
+        `/xray/${page}/${each.scope.id}?view=picture&lens=connections`,
+      );
+
+      expect(
+        wrapper.find(`[data-xray-unseen='no_routes:${protocol}']`).exists(),
+        `${each.scope.id} ${protocol}`,
+      ).toBe(false);
+      wrapper.unmount();
+    }
+  });
+});
+
 describe("a line of the big home, the same on a floor and in a room", () => {
   const FLOOR = "/xray/floor/floor_0";
   const ROOMS = ["/xray/area/room_0_0", "/xray/area/room_0_1"];

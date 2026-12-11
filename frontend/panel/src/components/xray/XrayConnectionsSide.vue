@@ -49,6 +49,8 @@ const props = defineProps<{
   picksWeak?: boolean;
   /** The network whose weak links the side lists, picked with that button. */
   weakOf?: Protocol;
+  /** Beside a floor or room: the lines drawn there, not the whole home's. */
+  lines?: readonly { protocol: string }[];
 }>();
 const emit = defineEmits<{ weak: [network: Protocol]; all: [] }>();
 const t = useStrings();
@@ -197,7 +199,7 @@ const unseen = computed((): Unseen[] => {
       summary.routes ||
       !summary.heard ||
       (!props.inList &&
-        props.connections.lines.some(
+        (props.lines ?? props.connections.lines).some(
           (line) => line.protocol === summary.protocol,
         ))
     ) {
