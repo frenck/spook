@@ -119,6 +119,18 @@ describe("one icon of Spook's own set", () => {
     expect(deviceIcon({ kind: "device", domain: null })).toBe("i-mdi-devices");
   });
 
+  it("never takes a name every object has for an icon", () => {
+    // A device class is any text an integration gives.
+    for (const name of ["constructor", "__proto__", "toString"]) {
+      expect(
+        deviceIcon({ kind: "device", domain: "sensor", device_class: name }),
+      ).toEqual(deviceIcon({ kind: "device", domain: "sensor" }));
+      expect(deviceIcon({ kind: "device", domain: name })).toBe(
+        "i-mdi-devices",
+      );
+    }
+  });
+
   it("pictures a sensor by what it senses", () => {
     expect(
       deviceIcon({

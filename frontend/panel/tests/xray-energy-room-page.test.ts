@@ -1,10 +1,14 @@
 /** One room of X-ray through the Energy lens, on its own page. */
 import type { HassEntity } from "@spook/shared/hass";
-import type { XrayArea } from "@spook/shared/websocket/xray-area";
+import type {
+  XrayArea,
+  XrayAreaDevice,
+} from "@spook/shared/websocket/xray-area";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { icons } from "@iconify-json/mdi";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
@@ -155,15 +159,20 @@ const NAMES: Record<string, string> = {
   lamp: "Hallway lamp",
 };
 
-const answerOf = (areaId: string): XrayArea => {
+/** What a device of the answer is, by its ID, over the plain one. */
+type Typed = Record<string, Partial<XrayAreaDevice>>;
+
+const answerOf = (areaId: string, typed: Typed = {}): XrayArea => {
   const [, name, devices] = AREAS.find(([id]) => id === areaId)!;
   return areaAnswer({
     area: { id: areaId, name, floor: null, icon: null },
-    devices: devices.map((id) => areaDevice(id, { name: NAMES[id] })),
+    devices: devices.map((id) =>
+      areaDevice(id, { name: NAMES[id], ...typed[id] }),
+    ),
   });
 };
 
-const home = (energy: XrayEnergy = ENERGY) => {
+const home = (energy: XrayEnergy = ENERGY, typed: Typed = {}) => {
   const fake = homeAssistant();
   fake.state.xray = xrayOverview({
     floors: [],
@@ -187,7 +196,7 @@ const home = (energy: XrayEnergy = ENERGY) => {
   const faked = fake.callWS.getMockImplementation()!;
   fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
     message.type === "spook/xray/area"
-      ? structuredClone(answerOf(String(message.area_id)))
+      ? structuredClone(answerOf(String(message.area_id), typed))
       : faked(message)) as typeof faked);
   return fake;
 };
@@ -488,5 +497,49 @@ describe("a room through the Energy lens", () => {
       said("side.say_nothing_now"),
     );
     expect(deviceOn(wrapper, "lamp").attributes("data-role")).toBe("nothing");
+  });
+});
+
+describe("a device that says what it senses, through the Energy lens", () => {
+  // The oven measures power: drawn as a meter, the way Rooms draws it.
+  const TYPED: Typed = {
+    oven: { domain: "sensor", device_class: "power" },
+  };
+  const meter = /d="([^"]+)"/.exec(
+    icons.icons["meter-electric-outline"]!.body,
+  )![1];
+
+  const drawn = async (path: string) => {
+    const { hass } = home(ENERGY, TYPED);
+    const { wrapper } = await mountPanel(hass, path);
+    await vi.dynamicImportSettled();
+    await flushPromises();
+    return wrapper;
+  };
+
+  it("draws it by what it senses on the picture", async () => {
+    const wrapper = await drawn("/xray/area/kitchen?lens=energy");
+
+    expect(deviceOn(wrapper, "oven").find("svg path").attributes("d")).toBe(
+      meter,
+    );
+  });
+
+  it("draws it by what it senses in the rows", async () => {
+    const wrapper = await drawn("/xray/area/kitchen?lens=energy");
+
+    const row = wrapper
+      .findAll("[data-xray-energy-room-rows] a")
+      .find((link) => link.attributes("href")?.includes("oven"))!;
+    expect(row.find("svg path").attributes("d")).toBe(meter);
+  });
+
+  it("draws it by what it senses beside the picture", async () => {
+    const wrapper = await drawn("/xray/area/kitchen?lens=energy");
+
+    const measured = wrapper
+      .findAll("[data-xray-energy-room-side] [data-xray-energy-measured]")
+      .find((row) => row.text().includes("Oven"))!;
+    expect(measured.find("svg path").attributes("d")).toBe(meter);
   });
 });
