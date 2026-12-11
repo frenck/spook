@@ -107,12 +107,17 @@ watch(filter, (chosen) => {
 //
 // One from the address says so, once: the link asked for something this
 // page does not show. One that runs out while you watch does not: you saw
-// it go. A chip pressed puts it away.
+// it go. A chip pressed, or a kind that is here, puts it away.
 const fellBack = ref(false);
 let toldFellBack = false;
 watch(
   () => [filter.value, filterCount(props.problems.counts, filter.value)],
   ([chosen, count], before) => {
+    // A kind that is here, by a chip or by the address: all is no longer
+    // what shows.
+    if (chosen !== "all" && count !== 0) {
+      fellBack.value = false;
+    }
     if (chosen === "all" || count !== 0) {
       return;
     }

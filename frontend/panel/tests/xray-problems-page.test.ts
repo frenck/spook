@@ -820,6 +820,28 @@ describe("a page opened from a repair", () => {
     },
   );
 
+  it("puts the line away when the address moves on to a kind that is here", async () => {
+    const { hass } = home(PHONE_DOWN);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture&filter=repairs",
+    );
+    await flushPromises();
+    const note = () => wrapper.find("[data-xray-look-filter-fell-back]");
+    expect(note().exists()).toBe(true);
+
+    // Back, forward or another link: the chip follows the address, and the
+    // line that says I show all must not stay behind.
+    await router.push("/xray?lens=problems&view=picture&filter=low");
+    await flushPromises();
+    expect(
+      wrapper
+        .find("[data-xray-look-filter-chip=low]")
+        .attributes("aria-pressed"),
+    ).toBe("true");
+    expect(note().exists()).toBe(false);
+  });
+
   it("says nothing of a filter from a link that has its kind here", async () => {
     const { hass } = home(PHONE_DOWN);
     const { wrapper } = await mountPanel(
