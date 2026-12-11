@@ -13,6 +13,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from ....dashboards.tools import fingerprint
+from ....house.outside import OUTSIDE_FROM_FLOOR, Outside, async_outside
 from ....llm_tools.base import MAX_LIMIT, AbstractSpookTool, ToolGroup, error
 from ....search.place_names import (
     BY_ALIAS,
@@ -32,9 +33,9 @@ _MAX_AREAS: Final = MAX_LIMIT
 
 _NOT_WHAT_WAS_SHOWN: Final = (
     "The house is not what the preview with this confirm token showed: a "
-    "floor or area was added, renamed or moved since, or the token is of "
-    "another plan. Nothing was changed. Call again without confirm, show the "
-    "person that preview, and confirm with its token."
+    "floor or area was added, renamed, moved or marked outside since, or "
+    "the token is of another plan. Nothing was changed. Call again without "
+    "confirm, show the person that preview, and confirm with its token."
 )
 
 
@@ -204,13 +205,39 @@ def _moves(area: _Area) -> bool:
     return area.existing.floor_id != area.floor.existing.floor_id
 
 
-def _kept_floor(floor: _Floor, existing: fr.FloorEntry) -> JsonObjectType:
+def _planned_floor_id(area: _Area) -> str | None:
+    """Return the ID of the floor the plan puts an area on, when it is there.
+
+    None for no floor, and for a floor still to be made: nobody marked that
+    one outside yet.
+    """
+    if area.floor is None or area.floor.existing is None:
+        return None
+    return area.floor.existing.floor_id
+
+
+def _new_area_outside(outside: Outside, floor_id: str | None) -> JsonObjectType:
+    """Return `outside` and `outside_from` of an area still to be made.
+
+    Nobody marked it itself yet: only its floor can make it outside.
+    """
+    by_floor = outside.floor_is_outside(floor_id)
+    return {
+        "outside": by_floor,
+        "outside_from": OUTSIDE_FROM_FLOOR if by_floor else None,
+    }
+
+
+def _kept_floor(
+    floor: _Floor, existing: fr.FloorEntry, outside: Outside
+) -> JsonObjectType:
     """Return a floor of the plan that is in the house already."""
     row: JsonObjectType = {
         "floor_id": existing.floor_id,
         "name": existing.name,
         "level": existing.level,
         "matched_by": floor.matched_by,
+        "outside": outside.floor_is_outside(existing.floor_id),
     }
     if floor.matched_by == BY_ALIAS:
         row["plan_name"] = floor.name
@@ -223,7 +250,12 @@ def _kept_floor(floor: _Floor, existing: fr.FloorEntry) -> JsonObjectType:
 def _changes(
     hass: HomeAssistant, floors: list[_Floor], loose: list[_Area]
 ) -> JsonObjectType:
-    """Return what the plan creates, moves and keeps, and what it leaves out."""
+    """Return what the plan creates, moves and keeps, and what it leaves out.
+
+    Each area says if it is outside as it will be: one that moves, after
+    the move. A floor still to be made is not outside.
+    """
+    outside = async_outside(hass)
     create_floors: list[JsonObjectType] = []
     create_areas: list[JsonObjectType] = []
     move: list[JsonObjectType] = []
@@ -232,13 +264,21 @@ def _changes(
 
     for floor in floors:
         if floor.existing is None:
-            create_floors.append({"name": floor.name, "level": floor.level})
+            create_floors.append(
+                {"name": floor.name, "level": floor.level, "outside": False}
+            )
         else:
-            keep_floors.append(_kept_floor(floor, floor.existing))
+            keep_floors.append(_kept_floor(floor, floor.existing, outside))
 
     for area in _all_areas(floors, loose):
         if area.existing is None:
-            create_areas.append({"name": area.name, "floor": _planned_floor(area)})
+            create_areas.append(
+                {
+                    "name": area.name,
+                    "floor": _planned_floor(area),
+                    **_new_area_outside(outside, _planned_floor_id(area)),
+                }
+            )
             continue
 
         row: JsonObjectType = {
@@ -249,6 +289,7 @@ def _changes(
         }
         if area.matched_by == BY_ALIAS:
             row["plan_name"] = area.name
+        row.update(outside.area_fields(area.existing.id, area.existing.floor_id))
 
         if _moves(area):
             move.append(
@@ -257,6 +298,7 @@ def _changes(
                     "area": area.existing.name,
                     "from_floor": row["floor"],
                     "to_floor": _planned_floor(area),
+                    **outside.area_fields(area.existing.id, _planned_floor_id(area)),
                 }
             )
         else:
@@ -274,6 +316,7 @@ def _not_in_plan(
     hass: HomeAssistant, floors: list[_Floor], loose: list[_Area]
 ) -> JsonObjectType:
     """Return the floors and areas of the house the plan does not name."""
+    outside = async_outside(hass)
     in_plan_floors = {
         floor.existing.floor_id for floor in floors if floor.existing is not None
     }
@@ -284,7 +327,12 @@ def _not_in_plan(
     }
     return {
         "floors": [
-            {"floor_id": floor.floor_id, "name": floor.name, "level": floor.level}
+            {
+                "floor_id": floor.floor_id,
+                "name": floor.name,
+                "level": floor.level,
+                "outside": outside.floor_is_outside(floor.floor_id),
+            }
             for floor in fr.async_get(hass).async_list_floors()
             if floor.floor_id not in in_plan_floors
         ],
@@ -293,6 +341,7 @@ def _not_in_plan(
                 "area_id": area.id,
                 "name": area.name,
                 "floor": _floor_name(hass, area.floor_id),
+                **outside.area_fields(area.id, area.floor_id),
             }
             for area in ar.async_get(hass).async_list_areas()
             if area.id not in in_plan_areas
@@ -305,8 +354,10 @@ def _apply(
 ) -> JsonObjectType:
     """Make the floors and areas that are missing, and move areas to their floor.
 
-    Returns what was made and moved, with the IDs Home Assistant gave them.
+    Returns what was made and moved, with the IDs Home Assistant gave them,
+    and if each is outside now.
     """
+    outside = async_outside(hass)
     floor_registry = fr.async_get(hass)
     area_registry = ar.async_get(hass)
     created_floors: list[JsonObjectType] = []
@@ -322,6 +373,7 @@ def _apply(
                     "floor_id": floor.existing.floor_id,
                     "name": floor.existing.name,
                     "level": floor.existing.level,
+                    "outside": outside.floor_is_outside(floor.existing.floor_id),
                 }
             )
 
@@ -339,6 +391,7 @@ def _apply(
                     "area_id": made_area.id,
                     "name": made_area.name,
                     "floor": _floor_name(hass, floor_id),
+                    **outside.area_fields(made_area.id, floor_id),
                 }
             )
             continue
@@ -350,6 +403,7 @@ def _apply(
                     "area": area.existing.name,
                     "from_floor": _floor_name(hass, area.existing.floor_id),
                     "to_floor": _floor_name(hass, floor_id),
+                    **outside.area_fields(area.existing.id, floor_id),
                 }
             )
             area_registry.async_update(area.existing.id, floor_id=floor_id)
@@ -399,7 +453,15 @@ class SpookTool(AbstractSpookTool):
         "and confirm set to that token. It refuses when the house changed "
         "since, and a plan that names a floor or area twice, or an area "
         "under two floors. A plan the house already matches changes nothing, "
-        "and says so."
+        "and says so. "
+        "Floors and areas that are there say if they are outside: a floor "
+        "has outside, an area has outside and outside_from, floor when it is "
+        "outside because its floor is, area when it was marked itself. A "
+        "moved area says them as they will be after the move: one outside "
+        "only by its floor is no longer outside once it leaves that floor, "
+        "and one moved onto an outside floor is outside. Tell the person "
+        "when the plan changes that. This tool never marks or unmarks "
+        "outside: that is spook__set_outside."
     )
     prompt_hint = (
         "To set up the floors and areas of a house, make the plan with the "
