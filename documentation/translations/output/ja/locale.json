@@ -47,7 +47,8 @@
     "viewMarkdown": "Markdownで表示",
     "moreCopy": "このページのその他のコピー方法",
     "inShort": "In short",
-    "entryIndex": "Everything on this page"
+    "entryIndex": "Everything on this page",
+    "updated": "更新日"
   },
   "search": {
     "placeholder": "Spookを検索：アクション、修復、質問",
