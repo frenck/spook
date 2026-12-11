@@ -4,6 +4,8 @@
  * rows when it does not, and never further right than the frame. Each area
  * drawn once, read in the order the eye reads it.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type {
@@ -788,4 +790,67 @@ describe("what is marked outside, in the other lenses", () => {
       }
     },
   );
+});
+
+/**
+ * The selectors of X-ray's stylesheets that dash the border of a tile,
+ * read as written: jsdom draws no CSS, but it can tell which a tile matches.
+ */
+const dashingSelectors = (() => {
+  const source = (name: string) =>
+    readFileSync(join(import.meta.dirname, "../src/assets", name), "utf8");
+  const css = ["xray.css", "xray-energy.css"]
+    .map(source)
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\//gu, "");
+  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/gu)]
+    .filter(([, , body]) => /border(-style)?:[^;]*\bdashed\b/u.test(body!))
+    .flatMap(([, selectors]) => selectors!.split(","))
+    .map((selector) => selector.trim())
+    .filter((selector) => selector.includes(".xray-tile"));
+})();
+
+/** Which areas are drawn dashed, by the stylesheets and the tile's own marks. */
+const dashed = (wrapper: Mounted) =>
+  byArea(wrapper, (tile) =>
+    dashingSelectors.some((selector) => tile.matches(selector)),
+  );
+
+describe("dashed, in each lens", () => {
+  it("is found in the stylesheets at all", () => {
+    expect(dashingSelectors).toContain(".xray-tile[data-nothing]");
+  });
+
+  it.each([
+    ["Energy, now", "/xray?view=picture&lens=energy"],
+    ["Always on", "/xray?view=picture&lens=energy&energy=always_on"],
+  ])(
+    "says only that nothing measures in %s, outside or on no floor alike",
+    async (_, address) => {
+      const { wrapper } = await lensAt(terraceHome(), address, 1100, measuring);
+
+      expect(dashed(wrapper)).toMatchObject({
+        kitchen: false,
+        terrace: false,
+        shed: false,
+        garden: true,
+        living: true,
+      });
+    },
+  );
+
+  it.each([
+    ["Rooms", "/xray?view=picture"],
+    ["Problems", "/xray?view=picture&lens=problems"],
+    ["What uses it", "/xray?view=picture&lens=who_uses"],
+  ])("still says outside in %s", async (_, address) => {
+    const { wrapper } = await lensAt(terraceHome(), address, 1100, measuring);
+
+    expect(dashed(wrapper)).toMatchObject({
+      kitchen: false,
+      terrace: true,
+      garden: true,
+      shed: true,
+    });
+  });
 });

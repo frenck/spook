@@ -218,7 +218,13 @@
     background-color 120ms;
 }
 
-.xray-tile[data-outside] {
+/*
+ * Outside, or on no floor: dashed. Not in Energy and Always on, where dashed
+ * says one thing only, that nothing measures there (`xray-energy.css`). The
+ * `:where` keeps this rule as weak as `.xray-tile[data-outside]`, so a hover
+ * still wins over it.
+ */
+.xray-tile[data-outside]:not(:where(.xray-energy-tile)) {
   background: color-mix(in oklab, var(--xray-panel) 55%, transparent);
   border-style: dashed;
   border-color: var(--xray-border-2);

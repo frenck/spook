@@ -52,7 +52,7 @@ const words = computed(() =>
       path: `/xray/area/${encodeURIComponent(area.id)}`,
       query: keptQuery(route.query),
     }"
-    class="xray-tile absolute flex flex-col"
+    class="xray-tile xray-energy-tile absolute flex flex-col"
     :data-outside="tile.outside || undefined"
     :data-nothing="room.room.nothing || undefined"
     :style="{
