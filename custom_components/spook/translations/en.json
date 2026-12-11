@@ -6923,7 +6923,6 @@
         "tools": "Tools",
         "export": "Export",
         "timeline": "Timeline",
-        "things": "Things",
         "xray": "X-ray",
         "icons": "Icons",
         "sessions": "Signed in",
@@ -6957,7 +6956,6 @@
       }
     },
     "repairs": {
-      "all_clear": "All clear",
       "summary": {
         "findings": "Findings: {count}",
         "things": "Things: {count}"
@@ -6967,6 +6965,7 @@
       "view": {
         "label": "How to show the findings",
         "thing": "By thing",
+        "room": "By room",
         "urgent": "Most urgent"
       },
       "across_home": "Across the home",
@@ -7948,6 +7947,8 @@
         },
         "capped": "Everything added up, it is {total}. I hold it at {number} until this one passes: {check}.",
         "looking": "Give me a few minutes after a start. Fifteen at most. Then you get a number.",
+        "first_round": "Checks that had their first look: {done} of {total}",
+        "almost": "Every check had its look. Once your home is quiet for a minute, you get the number.",
         "no_score": {
           "title": "Nothing I can score yet",
           "text": "None of my checks counts in your home right now. The lenses below say why."

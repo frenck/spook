@@ -2847,6 +2847,62 @@ async def test_reach_says_what_it_names_that_is_gone(hass: HomeAssistant) -> Non
     assert gone_calls == {"script.gone_script"}
 
 
+async def test_reach_says_the_icon_somebody_gave_an_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Test each entity it names carries the icon of its registry entry.
+
+    Only the one a person set: never the one of its integration. Blank is
+    none, and an entity without a registry entry, or one that is gone, has
+    none.
+    """
+    registry = er.async_get(hass)
+    fan = registry.async_get_or_create(
+        "fan", "demo", "fan", suggested_object_id="ceiling", original_icon="mdi:fan"
+    )
+    registry.async_update_entity(fan.entity_id, icon="mdi:ceiling-fan")
+    plain = registry.async_get_or_create(
+        "switch",
+        "demo",
+        "plain",
+        suggested_object_id="plain",
+        original_icon="mdi:power",
+    )
+    blank = registry.async_get_or_create(
+        "light", "demo", "blank", suggested_object_id="blank"
+    )
+    registry.async_update_entity(blank.entity_id, icon="  ")
+    hass.states.async_set("input_boolean.yaml_only", "on")
+    hass.states.async_set("sensor.gone_trigger", "1")
+
+    reach = await _reach_of(
+        hass,
+        [
+            {
+                "action": "homeassistant.turn_on",
+                "target": {
+                    "entity_id": [
+                        fan.entity_id,
+                        plain.entity_id,
+                        blank.entity_id,
+                        "input_boolean.yaml_only",
+                        "light.gone",
+                    ]
+                },
+            }
+        ],
+    )
+
+    assert {row["entity_id"]: row["icon"] for row in reach["entities"]} == {
+        fan.entity_id: "mdi:ceiling-fan",
+        plain.entity_id: None,
+        blank.entity_id: None,
+        "input_boolean.yaml_only": None,
+        "light.gone": None,
+        "sensor.gone_trigger": None,
+    }
+
+
 async def test_reach_with_nothing_gone_has_an_empty_list(hass: HomeAssistant) -> None:
     """Test `gone_named` is always there, empty when nothing is gone."""
     hass.states.async_set("sensor.gone_trigger", "1")

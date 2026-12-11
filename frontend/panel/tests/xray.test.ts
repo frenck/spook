@@ -136,7 +136,10 @@ describe("X-ray in Spook's panel", () => {
   it("stays on the tabs with the keyboard, into X-ray and out again", async () => {
     const { hass, state } = homeAssistant();
     state.xray = twoFloors();
-    const { wrapper, router } = await mountPanel(hass, "/things");
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/repairs/findings?view=room",
+    );
     const tab = (name: string) =>
       wrapper
         .findAll<HTMLElement>("[role=tab]")

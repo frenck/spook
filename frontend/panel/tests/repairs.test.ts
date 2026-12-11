@@ -803,11 +803,15 @@ describe("the findings by thing", () => {
 
     const { wrapper } = await mountPanel(hass, "/repairs");
 
-    const header = wrapper.find("[data-findings] header");
+    const header = wrapper.find("[data-findings-head]");
     expect(header.text()).toContain(
       '<component.spook.config_panel.repairs.summary.findings {"count":4}> · <component.spook.config_panel.repairs.summary.things {"count":2}>',
     );
     expect(wrapper.find("[data-needs-you-soon]").exists()).toBe(false);
+    // Untidy, nothing urgent: uneasy, not spooked.
+    expect(
+      wrapper.find("[data-findings-ghost] svg").attributes("data-mood"),
+    ).toBe("uneasy");
     expect(wrapper.find("[data-group-severity]").exists()).toBe(false);
     expect(wrapper.find("[data-line-urgent]").exists()).toBe(false);
   });
@@ -858,6 +862,9 @@ describe("the findings by thing", () => {
     expect(wrapper.find("[data-needs-you-soon]").text()).toContain(
       '<component.spook.config_panel.repairs.needs_you_soon {"count":1}>',
     );
+    expect(
+      wrapper.find("[data-findings-ghost] svg").attributes("data-mood"),
+    ).toBe("spooked");
   });
 
   it("opens and marks the finding it came back to from X-ray", async () => {
@@ -1313,6 +1320,33 @@ describe("the findings by thing", () => {
 
     expect(wrapper.findAll("[data-group]")).toHaveLength(3);
     expect(wrapper.find("[data-issue]").exists()).toBe(false);
+  });
+
+  it("offers By room between By thing and Most urgent, in the address", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(hass, "/repairs/findings");
+
+    const tabs = wrapper.findAll("[data-view] button");
+    expect(
+      tabs.map((tab) => tab.text().match(/repairs\.view\.(\w+)/)?.[1]),
+    ).toEqual(["thing", "room", "urgent"]);
+
+    await tabs[1]!.trigger("mousedown", { button: 0 });
+    await tabs[1]!.trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query.view).toBe("room");
+    expect(wrapper.find("[data-findings-by-room]").exists()).toBe(true);
+    expect(wrapper.find("[data-group]").exists()).toBe(false);
+
+    router.back();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query.view).toBeUndefined(),
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-findings-by-room]").exists()).toBe(false);
+    expect(wrapper.findAll("[data-group]")).toHaveLength(3);
   });
 
   it("groups the ignored ones the same way, folded away, with Undo", async () => {

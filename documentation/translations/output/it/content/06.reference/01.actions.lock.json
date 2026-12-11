@@ -1798,8 +1798,8 @@
     },
     {
       "id": "input-select-select-random-option",
-      "hash": "65ab3462e5bb9657",
-      "source": "bd1e214df14037b0",
+      "hash": "87c7f7e84e59a3f1",
+      "source": "0cf9223cd3d2b253",
       "glossary": {
         "action": "azione",
         "entity": "entità",
@@ -1807,7 +1807,7 @@
         "list": "lista",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "human",
       "date": "2026-12-11"
     },
     {

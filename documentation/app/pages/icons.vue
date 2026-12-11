@@ -15,17 +15,17 @@ useSeoMeta({ title: () => t("nav.icons") });
 </script>
 
 <template>
-  <UContainer class="py-8">
-    <div class="flex items-center justify-between gap-4">
-      <h1 class="text-4xl font-bold text-highlighted">{{ t("nav.icons") }}</h1>
-      <UButton
-        :to="localTo('/documentation/icons')"
-        variant="ghost"
-        icon="i-mdi-book-open-outline"
-      >
-        {{ t("nav.docs") }}
-      </UButton>
-    </div>
-    <IconBrowser />
+  <UContainer class="pb-16">
+    <IconBrowser>
+      <template #links>
+        <UButton
+          :to="localTo('/documentation/icons')"
+          variant="ghost"
+          icon="i-mdi-book-open-outline"
+        >
+          {{ t("nav.docs") }}
+        </UButton>
+      </template>
+    </IconBrowser>
   </UContainer>
 </template>

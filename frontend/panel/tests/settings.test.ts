@@ -69,7 +69,12 @@ describe("the Settings page", () => {
     ["/timeline?days=7", "/home/timeline?days=7", "home"],
     ["/repairs?rule=one", "/repairs/findings?rule=one", "repairs"],
     ["/rules?rule=one", "/repairs/checks?rule=one", "repairs"],
-    ["/things", "/repairs/things", "repairs"],
+    ["/things", "/repairs/findings?view=room", "repairs"],
+    [
+      "/repairs/things?rule=one",
+      "/repairs/findings?rule=one&view=room",
+      "repairs",
+    ],
     ["/icons?clean=one.svg", "/tools/icons?clean=one.svg", "tools"],
     ["/sessions", "/tools/sessions", "tools"],
     ["/sidebar?from=link", "/settings?from=link&section=sidebar", "settings"],

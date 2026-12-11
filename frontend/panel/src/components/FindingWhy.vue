@@ -15,7 +15,10 @@ import { useHass } from "../hass";
 import { findingName } from "../things";
 
 const props = defineProps<{
-  /** The checks of the happiness by thing that filed the issue. */
+  /**
+   * The checks of the happiness by thing whose findings to show: the ones
+   * that filed an issue, or one check on a thing, by room.
+   */
   checks: readonly HappinessThingCheck[];
 }>();
 

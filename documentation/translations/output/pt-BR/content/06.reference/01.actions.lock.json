@@ -1619,13 +1619,13 @@
     },
     {
       "id": "input-select-select-random-option",
-      "hash": "8e0b28632db55d56",
-      "source": "bd1e214df14037b0",
+      "hash": "0adc4fc816b3292d",
+      "source": "0cf9223cd3d2b253",
       "glossary": {
         "action": "ação",
         "entity": "entidade"
       },
-      "model": "manual",
+      "model": "human",
       "date": "2026-12-11"
     },
     {
