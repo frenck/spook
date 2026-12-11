@@ -24,8 +24,9 @@
  * name of an entity or an area, quietly after its ID: see `inlay-hints.ts`.
  * And a small preview before an icon or a colour: see `previews.ts`.
  * And in the YAML mode of the automation editor, a flash on the lines of
- * a trigger that fires, and a check or a cross after a condition: see
- * `live-triggers.ts`. That one in a read-only editor too.
+ * a trigger that fires, and a check or a cross in the gutter on the
+ * first line of a condition: see `live-triggers.ts`. That one in a
+ * read-only editor too.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is

@@ -1,7 +1,8 @@
 /**
  * Live triggers and conditions in the YAML mode of the automation editor:
  * the lines of a trigger flash when it fires, and a condition gets a check
- * or a cross after its first line, for whether it passes right now.
+ * or a cross in the gutter, on its first line, for whether it passes right
+ * now.
  *
  * What Home Assistant's own automation editor does for its rows, and no
  * more. Each trigger row validates its trigger (`validate_config`), and
@@ -34,9 +35,10 @@
  */
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import {
-  type DecorationKit,
   type DecorationTheme,
+  type GutterKit,
   installDecorationLayer,
+  installGutterColumn,
 } from "./decorations";
 import { readLines } from "./yaml-place";
 
@@ -61,6 +63,7 @@ const CONDITION_KEYS = ["conditions", "condition"] as const;
 // fires again while it still fades gets the other one, and starts over.
 const FLASH_CLASSES = ["spook-live-trigger-a", "spook-live-trigger-b"];
 const CONDITION_CLASS = "spook-live-condition";
+const GUTTER_CLASS = "cm-gutter-spook-live";
 
 // The icons of Home Assistant's own live test (`mdiCheckCircle` and
 // `mdiCloseCircle`, in `ha-automation-row-live-test.ts`).
@@ -94,10 +97,20 @@ const THEME: DecorationTheme = {
       backgroundColor: PRIMARY,
     },
   },
+};
+
+// The column as wide as a mark, like the one of the lint next to it.
+const GUTTER_THEME: DecorationTheme = {
+  [`.${GUTTER_CLASS} .cm-gutterElement`]: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // The room around a mark is the mark's own: without conditions, the
+  // column is no width at all.
   [`.${CONDITION_CLASS}`]: {
     display: "inline-flex",
-    marginLeft: "6px",
-    verticalAlign: "-0.15em",
+    padding: "0 0.2em",
     userSelect: "none",
   },
   [`.${CONDITION_CLASS} svg`]: {
@@ -339,63 +352,63 @@ interface Live {
 // `decorations.ts`.
 const markClasses = new WeakMap<
   object,
-  new (passes: boolean, label: string) => object
+  new (passes: boolean | undefined, label: string) => object
 >();
 
-/** The check or the cross after the first line of a condition. */
+/**
+ * The check or the cross in the gutter, on the first line of a condition.
+ * Without `passes`, an empty one as wide: the spacer of the column.
+ */
 export function conditionMark(
-  kit: DecorationKit,
-  passes: boolean,
+  kit: Pick<GutterKit, "GutterMarker">,
+  passes: boolean | undefined,
   label: string,
 ): object {
-  let Mark = markClasses.get(kit.WidgetType);
+  let Mark = markClasses.get(kit.GutterMarker);
   if (!Mark) {
-    Mark = class extends (kit.WidgetType as new () => object) {
-      passes: boolean;
+    Mark = class extends (kit.GutterMarker as new () => object) {
+      passes: boolean | undefined;
       label: string;
 
-      constructor(passes: boolean, label: string) {
+      constructor(passes: boolean | undefined, label: string) {
         super();
         this.passes = passes;
         this.label = label;
       }
 
-      eq(other: { passes: boolean; label: string }): boolean {
+      eq(other: { passes?: boolean; label: string }): boolean {
         return other.passes === this.passes && other.label === this.label;
       }
 
       toDOM(): HTMLElement {
         const element = document.createElement("span");
         element.className = CONDITION_CLASS;
+        const svg = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "svg",
+        );
+        svg.setAttribute("viewBox", "0 0 24 24");
+        element.append(svg);
+        if (this.passes === undefined) {
+          return element;
+        }
+
         element.dataset.state = this.passes ? "pass" : "fail";
         element.setAttribute("role", "img");
         if (this.label) {
           element.setAttribute("aria-label", this.label);
           element.title = this.label;
         }
-
-        const svg = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "svg",
-        );
-        svg.setAttribute("viewBox", "0 0 24 24");
         const path = document.createElementNS(
           "http://www.w3.org/2000/svg",
           "path",
         );
         path.setAttribute("d", this.passes ? PASS_PATH : FAIL_PATH);
         svg.append(path);
-        element.append(svg);
         return element;
       }
-
-      // Nothing to click: the editor handles every event as it would on
-      // the text around it.
-      ignoreEvent(): boolean {
-        return false;
-      }
     };
-    markClasses.set(kit.WidgetType, Mark);
+    markClasses.set(kit.GutterMarker, Mark);
   }
   return new Mark(passes, label);
 }
@@ -441,11 +454,22 @@ export function installLiveTriggers(
   }
   const { Decoration, StateEffect, ViewPlugin } = layer.kit;
 
+  // The marks of the conditions, in a column of the gutter of Spook's own.
+  // Without one, no condition is subscribed to.
+  const column = installGutterColumn(
+    view,
+    codemirror,
+    GUTTER_CLASS,
+    (kit) => conditionMark(kit, undefined, ""),
+    GUTTER_THEME,
+  );
+
   const lives = new Map<string, Live>();
   let localize: LocalizeFunc | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let destroyed = false;
   let drawn = false;
+  let marked = false;
   // What the subscriptions were last made with: a change in any of them
   // can mean none at all.
   let seen: unknown[] = [];
@@ -470,6 +494,8 @@ export function installLiveTriggers(
 
     const doc = view.state.doc;
     const decorations: any[] = [];
+    const marks: any[] = [];
+    let conditions = false;
     for (const live of lives.values()) {
       const { from, to } = live.place;
       if (from > to || to > doc.length) {
@@ -487,25 +513,31 @@ export function installLiveTriggers(
         }
       }
 
-      if (live.passes !== undefined) {
+      conditions ||= live.kind === "condition";
+      if (column && live.passes !== undefined) {
         const label = localize?.(
           options.stringKey(live.passes ? "live.passes" : "live.fails"),
         );
-        decorations.push(
-          Decoration.widget({
-            widget: conditionMark(layer.kit, live.passes, label ?? ""),
-            side: 1,
-          }).range(doc.lineAt(from).to),
+        marks.push(
+          (conditionMark(column.kit, live.passes, label ?? "") as any).range(
+            doc.lineAt(from).from,
+          ),
         );
       }
     }
 
     // Nothing drawn, and nothing to draw: the editor is left alone.
-    if (!drawn && !decorations.length) {
-      return;
+    if (drawn || decorations.length) {
+      drawn = decorations.length > 0;
+      layer.set(decorations);
     }
-    drawn = decorations.length > 0;
-    layer.set(decorations);
+
+    // The column keeps the width of a mark while there are conditions, so
+    // the text stays put when a mark comes or goes.
+    if (column && (marked || conditions)) {
+      marked = conditions;
+      column.set(marks, conditions);
+    }
   };
 
   const fired = (live: Live) => {
@@ -576,14 +608,18 @@ export function installLiveTriggers(
     lives.clear();
   };
 
-  const sync = () => {
-    timer = undefined;
+  /**
+   * Makes the subscriptions what the draft holds now. Without `subscribe`,
+   * only what is gone or changed stops, and the rest moves to its new
+   * place: what is new waits until typing stops.
+   */
+  const reconcile = (subscribeNew: boolean) => {
     seen = sources();
     const hass = options.hass();
     const draft = allowed(hass) ? automationDraft(editor) : undefined;
-    const items = draft
-      ? liveItems(view.state.doc.toString(), draft)
-      : ([] as LiveItem[]);
+    const items = (
+      draft ? liveItems(view.state.doc.toString(), draft) : []
+    ).filter((item) => column || item.kind === "trigger");
 
     // What is still there keeps its subscription, at its new place.
     const keys = keysOf(items);
@@ -598,6 +634,9 @@ export function installLiveTriggers(
       const kept = lives.get(key);
       if (kept) {
         kept.place = item.place;
+        continue;
+      }
+      if (!subscribeNew) {
         continue;
       }
 
@@ -621,6 +660,11 @@ export function installLiveTriggers(
       );
     }
     draw();
+  };
+
+  const sync = () => {
+    timer = undefined;
+    reconcile(true);
   };
 
   const schedule = () => {
@@ -654,6 +698,18 @@ export function installLiveTriggers(
               };
             }
             schedule();
+
+            // Right away, not once typing stops: a draft that no longer
+            // parses stops everything, and a trigger or a condition that
+            // changed or went stops flashing or showing its mark on lines
+            // that may no longer be its own. Once this update is done:
+            // Home Assistant parses the text in it, and nothing is sent to
+            // the view from inside it.
+            queueMicrotask(() => {
+              if (!destroyed) {
+                reconcile(false);
+              }
+            });
           },
           destroy() {
             destroyed = true;

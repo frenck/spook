@@ -12,9 +12,13 @@ import {
    Assistant's CodeMirror and its connection, as loose as the real ones are
    to Spook. */
 
-// The layer draws into `drawn`: what decorations.ts would hand CodeMirror.
-// A line as `line:<class>@<where>`, a mark as `pass@<where>` or `fail@...`.
+// The layer draws into `drawn`: what decorations.ts would hand CodeMirror,
+// a line as `line:<class>@<where>`. The column of the gutter into `marked`:
+// a mark as `pass(<label>)@<where>` or `fail(...)`, and whether it keeps
+// its width.
 const drawn: string[][] = [];
+const marked: { marks: string[]; reserve: boolean }[] = [];
+const gutter = { missing: false };
 let plugin: any;
 let createPlugin: () => unknown;
 vi.mock("../src/code-editor/decorations", () => ({
@@ -23,10 +27,6 @@ vi.mock("../src/code-editor/decorations", () => ({
       Decoration: {
         line: ({ class: className }: any) => ({
           range: (at: number) => `line:${className}@${at}`,
-        }),
-        widget: ({ widget }: any) => ({
-          range: (at: number) =>
-            `${widget.passes ? "pass" : "fail"}${widget.label ? `(${widget.label})` : ""}@${at}`,
         }),
       },
       StateEffect: { appendConfig: { of: (extension: unknown) => extension } },
@@ -41,6 +41,20 @@ vi.mock("../src/code-editor/decorations", () => ({
     },
     set: (decorations: string[]) => drawn.push([...decorations].sort()),
   }),
+  installGutterColumn: () =>
+    gutter.missing
+      ? undefined
+      : {
+          kit: {
+            GutterMarker: class {
+              range(this: any, at: number) {
+                return `${this.passes ? "pass" : "fail"}${this.label ? `(${this.label})` : ""}@${at}`;
+              }
+            },
+          },
+          set: (marks: string[], reserve: boolean) =>
+            marked.push({ marks: [...marks].sort(), reserve }),
+        },
 }));
 
 const AUTOMATION = [
@@ -74,6 +88,8 @@ const DRAFT = {
 
 /** What the layer drew last. */
 const last = () => drawn[drawn.length - 1];
+/** The marks in the gutter last. */
+const lastMarks = () => marked[marked.length - 1]?.marks;
 
 /** The places of a list, as the text they hold. */
 const placed = (text: string, keys: string[]) =>
@@ -244,7 +260,7 @@ describe("automationDraft", () => {
 
 describe("conditionMark", () => {
   it("draws Home Assistant's check or cross, with its label", () => {
-    const kit = { WidgetType: class {} } as any;
+    const kit = { GutterMarker: class {} } as any;
     const pass = (conditionMark(kit, true, "Passes right now") as any).toDOM();
     expect(pass.dataset.state).toBe("pass");
     expect(pass.getAttribute("aria-label")).toBe("Passes right now");
@@ -258,6 +274,12 @@ describe("conditionMark", () => {
     const same = conditionMark(kit, true, "Passes right now") as any;
     expect(same.eq(conditionMark(kit, true, "Passes right now"))).toBe(true);
     expect(same.eq(conditionMark(kit, false, "Passes right now"))).toBe(false);
+
+    // The spacer: as wide, with nothing in it.
+    const spacer = (conditionMark(kit, undefined, "") as any).toDOM();
+    expect(spacer.querySelector("svg")).not.toBeNull();
+    expect(spacer.querySelector("path")).toBeNull();
+    expect(spacer.dataset.state).toBeUndefined();
   });
 });
 
@@ -295,6 +317,8 @@ describe("installLiveTriggers", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     drawn.length = 0;
+    marked.length = 0;
+    gutter.missing = false;
     subscriptions = [];
     validated = [];
     hass = {
@@ -422,33 +446,50 @@ describe("installLiveTriggers", () => {
     expect(last()).toEqual([]);
   });
 
-  it("marks a condition after its first line, live, and nothing on an error", async () => {
+  it("marks a condition in the gutter on its first line, live, and nothing on an error", async () => {
     install();
     await vi.advanceTimersByTimeAsync(0);
     const [sun, template] = subscriptions.filter(
       ({ message }) => message.type === "subscribe_condition",
     );
-    const sunEnd = AUTOMATION.indexOf("  - condition: state") + 20;
-    const templateEnd = AUTOMATION.indexOf("actions:") - 1;
+    const sunLine = AUTOMATION.indexOf("  - condition: state");
+    const templateLine = AUTOMATION.indexOf('  - "{{');
+
+    // The column keeps its width before the first answer.
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked).toContainEqual({ marks: [], reserve: true });
+    expect(marked.every(({ marks }) => !marks.length)).toBe(true);
 
     sun.send({ result: true });
     template.send({ result: false, template_errors: ["x"] });
-    expect(last()).toEqual([
-      `fail(fails)@${templateEnd}`,
-      `pass(passes)@${sunEnd}`,
+    expect(lastMarks()).toEqual([
+      `fail(fails)@${templateLine}`,
+      `pass(passes)@${sunLine}`,
     ]);
 
     sun.send({ result: false });
     template.send({ error: "Error rendering template" });
-    expect(last()).toEqual([`fail(fails)@${sunEnd}`]);
+    expect(lastMarks()).toEqual([`fail(fails)@${sunLine}`]);
 
     // An error wins, like in Home Assistant's live test.
     sun.send({ result: true, error: "Error rendering template" });
-    expect(last()).toEqual([]);
+    expect(lastMarks()).toEqual([]);
 
     // A condition switched off answers neither true nor false.
     sun.send({ result: null });
-    expect(last()).toEqual([]);
+    expect(lastMarks()).toEqual([]);
+    expect(marked.every(({ reserve }) => reserve)).toBe(true);
+    expect(drawn).toEqual([]);
+  });
+
+  it("subscribes to no condition without a column for its marks", async () => {
+    gutter.missing = true;
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live().map(({ type }) => type)).toEqual([
+      "subscribe_trigger",
+      "subscribe_trigger",
+    ]);
   });
 
   it("resubscribes a moment after the text changes, keeping what did not change", async () => {
@@ -503,16 +544,71 @@ describe("installLiveTriggers", () => {
     ]);
   });
 
+  it("stops at once when the text stops parsing, however fast the typing", async () => {
+    const { type } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    const time = subscriptions.find(
+      ({ message }) => (message.trigger as any)?.trigger === "time_pattern",
+    )!;
+    subscriptions[0].send({ result: true });
+    time.send({ variables: { trigger: {} } });
+    expect(lastMarks()).toHaveLength(1);
+    expect(last()).toHaveLength(2);
+
+    // Keys typed less than the delay apart: none of them waits for it.
+    type(`${AUTOMATION}\n  b`);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toEqual([]);
+    expect(lastMarks()).toEqual([]);
+    expect(last()).toEqual([]);
+
+    type(`${AUTOMATION}\n  ba`);
+    await vi.advanceTimersByTimeAsync(300);
+    type(`${AUTOMATION}\n  bad: [`);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(live()).toEqual([]);
+
+    // Back to what parses: subscribed anew once typing stops.
+    type(AUTOMATION, DRAFT);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(live()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(live()).toHaveLength(4);
+  });
+
+  it("stops a trigger that changed at once, and subscribes to the new one once typing stops", async () => {
+    const { type } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    const time = subscriptions.find(
+      ({ message }) => (message.trigger as any)?.trigger === "time_pattern",
+    )!;
+
+    type(AUTOMATION.replace('"/5"', '"/10"'), {
+      ...DRAFT,
+      triggers: [
+        DRAFT.triggers[0],
+        { trigger: "time_pattern", minutes: "/10" },
+      ],
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(time.stopped).toBe(true);
+    expect(live()).toHaveLength(3);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(live()).toHaveLength(4);
+  });
+
   it("stops everything while the text does not parse", async () => {
     const { type } = install();
     await vi.advanceTimersByTimeAsync(0);
     subscriptions[0].send({ result: true });
-    expect(last()).toHaveLength(1);
+    expect(lastMarks()).toHaveLength(1);
 
     type(`${AUTOMATION}\n  bad: [`);
     await vi.advanceTimersByTimeAsync(1000);
     expect(live()).toEqual([]);
-    expect(last()).toEqual([]);
+    // The column lets go of its width once no condition is live.
+    expect(marked[marked.length - 1]).toEqual({ marks: [], reserve: false });
 
     type(AUTOMATION, DRAFT);
     await vi.advanceTimersByTimeAsync(1000);

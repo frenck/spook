@@ -937,6 +937,17 @@ const CHECKS: Check[] = [
     },
   },
   {
+    what: "`lintGutter` is exported, from `@codemirror/lint`",
+    why: "Home Assistant exports no `gutter()` and no `GutterMarker`: Spook finds both through the column of the lint, for the marks of live conditions. See `findGutterKit` in `decorations.ts`.",
+    async check() {
+      const names = reExports(
+        await frontendFile(RESOURCES),
+        "@codemirror/lint",
+      );
+      expect(names.includes("lintGutter"), "lintGutter is not exported");
+    },
+  },
+  {
     what: "`lintKeymap` is exported, from `@codemirror/lint`",
     why: "`openLintPanel` is not exported: the Problems button takes it from that keymap.",
     async check() {
@@ -1480,6 +1491,106 @@ const CHECKS: Check[] = [
 
       layer.clear();
       expect(drawn() === "", `after clear: ${drawn()}`);
+    },
+  },
+  {
+    what: "Spook finds `GutterMarker`, `RangeSet` and the facet of the gutter's columns through `lintGutter()`",
+    why: "The column of the lint is made by `gutter()`: a value of `activeGutters` with every default `gutter()` fills in, which holds a `GutterMarker` for a diagnostic. Spook's own column for the marks of live conditions is made of those. Without them, no condition is live: see `decorations.ts`.",
+    async check() {
+      const { EditorState, RangeSet } = await pkg("@codemirror/state");
+      const { EditorView, GutterMarker, gutter, highlightActiveLine } =
+        await pkg("@codemirror/view");
+      const { lintGutter, setDiagnostics } = await pkg("@codemirror/lint");
+      const { findGutterKit } = await spookDecorations();
+
+      const kit = findGutterKit(fakeView(EditorView, EditorState), {
+        setDiagnostics,
+        highlightActiveLine,
+        lintGutter,
+      });
+      expect(kit, "Spook finds no gutter kit");
+
+      // What `gutter()` makes, to hold Spook's findings against.
+      const made = gutter({}).flat(Infinity);
+      const provider = made.find((item: any) => item?.facet && item?.value);
+      const found: string[] = [];
+      if (kit.GutterMarker !== GutterMarker) {
+        found.push("GutterMarker is another class");
+      }
+      if (kit.RangeSet !== RangeSet) {
+        found.push("RangeSet is another class");
+      }
+      if (kit.activeGutters !== provider?.facet) {
+        found.push("the facet is not the one gutter() provides");
+      }
+      const keys = (value: object) => Object.keys(value).sort().join();
+      if (keys(kit.defaults) !== keys(provider?.value ?? {})) {
+        found.push(
+          `the lint column has ${keys(kit.defaults)}, gutter() fills in ${keys(provider?.value ?? {})}`,
+        );
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "Spook's column in the gutter holds its markers, moves them with an edit, comes after Home Assistant's, and keeps the width of its spacer only while asked",
+    why: "The check or cross of a live condition sits in a column of Spook's own, on the first line of the condition. Its width stays while conditions are live, so the text does not move when a mark comes or goes.",
+    async check() {
+      const { EditorState } = await pkg("@codemirror/state");
+      const { EditorView, highlightActiveLine, lineNumbers } =
+        await pkg("@codemirror/view");
+      const { foldGutter } = await pkg("@codemirror/language");
+      const { lintGutter, setDiagnostics } = await pkg("@codemirror/lint");
+      const { installGutterColumn } = await spookDecorations();
+
+      const view = fakeView(EditorView, EditorState, "a\nb\nc");
+      view.dispatch({
+        effects: EditorView.scrollIntoView(0).constructor.appendConfig.of([
+          lineNumbers(),
+          foldGutter(),
+          lintGutter(),
+        ]),
+      });
+      const wide = { name: "wide" };
+      const column = installGutterColumn(
+        view,
+        { setDiagnostics, highlightActiveLine, lintGutter },
+        "cm-gutter-spook-x",
+        (kit: any) => {
+          Object.setPrototypeOf(wide, kit.GutterMarker.prototype);
+          return wide;
+        },
+      );
+      expect(column, "no column");
+
+      const columns = view.state.facet(column.kit.activeGutters);
+      const classes = columns.map((config: any) => config.class).join(", ");
+      expect(
+        columns[columns.length - 1]?.class === "cm-gutter-spook-x" &&
+          classes.includes("cm-gutter-lint"),
+        `the columns are ${classes}`,
+      );
+      const ours = columns[columns.length - 1];
+
+      const Marker = class extends column.kit.GutterMarker {};
+      column.set([new Marker().range(2)], true);
+      view.dispatch({ changes: { from: 0, insert: "z\n" } });
+      const at: number[] = [];
+      ours.markers(view).between(0, view.state.doc.length, (from: number) => {
+        at.push(from);
+      });
+      expect(at.join() === "4", `the marker is at ${at.join() || "nowhere"}`);
+
+      expect(
+        ours.initialSpacer(view) === wide &&
+          ours.updateSpacer(null, { state: view.state }) === wide,
+        "the spacer is not the wide one while asked",
+      );
+      column.set([], false);
+      expect(
+        ours.updateSpacer(null, { state: view.state }) !== wide,
+        "the spacer stays wide when no longer asked",
+      );
     },
   },
   {
