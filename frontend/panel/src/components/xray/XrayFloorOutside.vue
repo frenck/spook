@@ -2,53 +2,27 @@
 /**
  * The switch of whether a floor is outside, like a garden or a yard, for
  * an administrator: the floor's own facts, as `XrayRoomOutside` is a
- * room's. Every area on it is outside then too.
+ * room's. Every area on it is outside then too. The mark is the floor
+ * page's: see `floor-outside.ts`.
  *
  * Beside the picture of a floor, and on a floor with no areas yet: a yard
  * is often empty, and is still outside.
  */
-import { computed, onScopeDispose, ref, watch } from "vue";
+import { computed } from "vue";
 import { useHass } from "../../hass";
-import { markPlaceOnceLoaded } from "../../composables/places";
+import { useFloorOutside } from "../../composables/floor-outside";
 import { useStrings } from "../../composables/strings";
-import type { DrawnFloor } from "../../xray";
 
-const props = defineProps<{ floor: DrawnFloor }>();
 const t = useStrings();
 const hass = useHass();
 const toast = useToast();
+const { outside, saving, markOutside: mark } = useFloorOutside();
 
 const isAdmin = computed(() => hass.value.user?.is_admin === true);
 
-// What Spook answered, until the overview says it: Spook ticks a moment
-// later.
-const saved = ref<boolean>();
-const saving = ref(false);
-watch(
-  () => props.floor.outside,
-  () => (saved.value = undefined),
-);
-const outside = computed(() => saved.value ?? props.floor.outside);
-
-// The page went: a mark asked too early is not asked again.
-let gone = false;
-onScopeDispose(() => (gone = true));
-
 const markOutside = async (wanted: boolean) => {
-  const floorId = props.floor.id;
-  saving.value = true;
   try {
-    const answer = await markPlaceOnceLoaded(
-      hass,
-      "floor",
-      floorId,
-      wanted,
-      () => gone,
-    );
-    if (answer) {
-      saved.value =
-        answer.floors.find((floor) => floor.id === floorId)?.outside ?? wanted;
-    }
+    await mark(wanted);
   } catch (error) {
     toast.add({
       color: "error",
@@ -56,8 +30,6 @@ const markOutside = async (wanted: boolean) => {
       title: t("settings_page.refused"),
       description: (error as { message?: string } | undefined)?.message,
     });
-  } finally {
-    saving.value = false;
   }
 };
 </script>

@@ -233,7 +233,7 @@ const BUBBLES = {
       </ul>
     </section>
 
-    <XrayFloorOutside v-if="floor" :floor="floor" />
+    <XrayFloorOutside v-if="floor" />
 
     <p
       v-if="home.counts.services > 0"
