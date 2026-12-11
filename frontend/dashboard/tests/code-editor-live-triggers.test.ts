@@ -342,6 +342,11 @@ describe("liveItems", () => {
       { trigger: "lg_netcast.turn_on", entity_id: "media_player.tv" },
       { trigger: "device", domain: "philips_js", type: "turn_on" },
       { trigger: "device", domain: "samsungtv", type: "samsungtv.turn_on" },
+      {
+        trigger: "device",
+        options: { domain: "webostv", type: "webostv.turn_on" },
+      },
+      { triggers: [{ trigger: "device", options: { domain: "lg_netcast" } }] },
       { trigger: "device", domain: "zha", type: "remote_button_short_press" },
       { trigger: "mqtt", topic: "a" },
     ];

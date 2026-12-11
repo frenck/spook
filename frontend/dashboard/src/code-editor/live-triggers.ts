@@ -418,7 +418,12 @@ function changesTheHouse(trigger: unknown): boolean {
 
   const platform = trigger.trigger ?? trigger.platform;
   if (platform === "device") {
-    return HOUSE_CHANGING_DEVICE_DOMAINS.has(trigger.domain as string);
+    // Its fields directly, or under `options` as core's validator also
+    // takes them.
+    const options = isObject(trigger.options) ? trigger.options : {};
+    return HOUSE_CHANGING_DEVICE_DOMAINS.has(
+      (trigger.domain ?? options.domain) as string,
+    );
   }
   return HOUSE_CHANGING_PLATFORMS.has(platform as string);
 }
