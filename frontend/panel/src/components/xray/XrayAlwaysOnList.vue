@@ -188,7 +188,7 @@ const labelledBy = computed(() => {
             :class="{ 'mt-6': rows.length > 0 }"
           >
             {{ t("xray.energy.always_on.cannot_tell_title") }}
-            <small class="text-[12px] font-semibold tracking-normal">
+            <small class="text-xs font-normal text-muted">
               {{ cannotTell.length }}
             </small>
           </h2>
