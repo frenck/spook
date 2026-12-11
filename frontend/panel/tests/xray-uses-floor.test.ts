@@ -390,7 +390,9 @@ describe("the focus on the page of one floor", () => {
   };
 
   it.each([
-    ["its last area leaves", "empty", "[data-xray-floor-empty] h2"],
+    // A floor without areas keeps its page: the floor's name beside it
+    // holds the focus.
+    ["its last area leaves", "empty", "[data-xray-uses-title]"],
     ["it is removed", "gone", "[data-xray-missing] h2"],
   ] as const)(
     "moves to the title of what is left when %s while its list has it",
@@ -413,4 +415,18 @@ describe("the focus on the page of one floor", () => {
       expect(document.activeElement).toBe(wrapper.find(title).element);
     },
   );
+
+  it("keeps what uses a floor once it has no areas: a place can use the floor itself", async () => {
+    const fake = house();
+    fake.state.xray = changed("empty");
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-floor-empty]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-uses-title]").text()).toBe("Ground floor");
+    expect(wrapper.find("[data-xray-uses-floor-places]").exists()).toBe(true);
+  });
 });
