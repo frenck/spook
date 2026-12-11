@@ -322,6 +322,16 @@ describe("Spook's happiness on the overview", () => {
     expect(ring.find("svg").attributes("aria-hidden")).toBe("true");
   });
 
+  it("paints nothing of the ring at a score of 0", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = { ...LIVED_IN, number: 0 };
+    const { wrapper } = await mountPanel(hass);
+
+    const arc = wrapper.find("[data-score-arc]");
+    expect(arc.attributes("stroke-dasharray")).toBe("0 100");
+    expect(arc.attributes("stroke-linecap")).toBe("butt");
+  });
+
   it("draws only the ring's track without a number", async () => {
     const { hass } = homeAssistant();
     const { wrapper } = await mountPanel(hass);

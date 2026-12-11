@@ -15,6 +15,7 @@ const props = defineProps<{
 }>();
 
 // The arc is drawn on a circle with a length of 100: the score is the dash.
+// At 0 its ends are cut square: round ones would still paint a dot.
 const arc = computed(() => Math.min(Math.max(props.score ?? 0, 0), 100));
 </script>
 
@@ -39,7 +40,7 @@ const arc = computed(() => Math.min(Math.max(props.score ?? 0, 0), 100));
         fill="none"
         pathLength="100"
         :stroke-dasharray="`${arc} 100`"
-        stroke-linecap="round"
+        :stroke-linecap="arc > 0 ? 'round' : 'butt'"
         data-score-arc
       />
     </svg>
