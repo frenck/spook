@@ -291,6 +291,7 @@ SPELLINGS = {
     "dc": "DC",
     "de": "DE",
     "dhcp": "DHCP",
+    "din": "DIN",
     "dj": "DJ",
     "dk": "DK",
     "dns": "DNS",

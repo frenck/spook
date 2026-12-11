@@ -803,11 +803,15 @@ describe("the findings by thing", () => {
 
     const { wrapper } = await mountPanel(hass, "/repairs");
 
-    const header = wrapper.find("[data-findings] header");
+    const header = wrapper.find("[data-findings-head]");
     expect(header.text()).toContain(
       '<component.spook.config_panel.repairs.summary.findings {"count":4}> · <component.spook.config_panel.repairs.summary.things {"count":2}>',
     );
     expect(wrapper.find("[data-needs-you-soon]").exists()).toBe(false);
+    // Untidy, nothing urgent: uneasy, not spooked.
+    expect(
+      wrapper.find("[data-findings-ghost] svg").attributes("data-mood"),
+    ).toBe("uneasy");
     expect(wrapper.find("[data-group-severity]").exists()).toBe(false);
     expect(wrapper.find("[data-line-urgent]").exists()).toBe(false);
   });
@@ -858,6 +862,9 @@ describe("the findings by thing", () => {
     expect(wrapper.find("[data-needs-you-soon]").text()).toContain(
       '<component.spook.config_panel.repairs.needs_you_soon {"count":1}>',
     );
+    expect(
+      wrapper.find("[data-findings-ghost] svg").attributes("data-mood"),
+    ).toBe("spooked");
   });
 
   it("opens and marks the finding it came back to from X-ray", async () => {

@@ -8,7 +8,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import EmptyState from "../components/EmptyState.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
-import PanelCard from "../components/PanelCard.vue";
+import QuietSection from "../components/QuietSection.vue";
 import RuleRow from "../components/RuleRow.vue";
 import { useSpookRules } from "../composables/rules";
 import { useStrings } from "../composables/strings";
@@ -207,17 +207,16 @@ const change = async (switches: Record<string, boolean>) => {
         :text="t('rules_page.empty.text')"
       />
 
-      <PanelCard
+      <QuietSection
         v-for="group in groups"
         :key="group.domain"
         :title="group.name"
-        :icon="iconOf(group.domain)"
         :data-group="group.domain"
       >
         <!-- One rule only: the group's count and switches would be about
              rules that do not show. The row has its own. -->
         <template v-if="!onlyRule" #aside>
-          <div class="flex items-center gap-2.5">
+          <div class="ms-auto flex items-center gap-2.5 self-center">
             <span class="text-xs whitespace-nowrap text-muted" data-count>
               {{
                 t("rules_page.group_count", {
@@ -257,17 +256,19 @@ const change = async (switches: Record<string, boolean>) => {
           </div>
         </template>
 
-        <RuleRow
-          v-for="rule in group.shown"
-          :key="rule.rule_id"
-          :rule="rule"
-          :icon="iconOf(group.domain)"
-          :busy="busy.has(rule.rule_id)"
-          :asked="asked.has(rule.rule_id)"
-          @switch="(enabled) => change({ [rule.rule_id]: enabled })"
-          @inspect="lookAgain([rule.rule_id])"
-        />
-      </PanelCard>
+        <div class="border-y border-default">
+          <RuleRow
+            v-for="rule in group.shown"
+            :key="rule.rule_id"
+            :rule="rule"
+            :icon="iconOf(group.domain)"
+            :busy="busy.has(rule.rule_id)"
+            :asked="asked.has(rule.rule_id)"
+            @switch="(enabled) => change({ [rule.rule_id]: enabled })"
+            @inspect="lookAgain([rule.rule_id])"
+          />
+        </div>
+      </QuietSection>
     </template>
   </div>
 </template>

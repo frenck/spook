@@ -240,12 +240,23 @@
     }
   },
   "icons": {
+    "headline": "{count} Symbole, die Home Assistant nie hatte.",
+    "intro": "Eine Wärmepumpe, die aus ist. Ein Rollladen, halb unten. Namen eintippen, fertig.",
+    "try": "Probier:",
+    "examples": {
+      "heatPump": "Wärmepumpe",
+      "shutter": "Rollladen",
+      "robotVacuum": "Saugroboter",
+      "garageDoor": "Garagentor",
+      "binDay": "Mülltonne"
+    },
     "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Search Spook and Material Design Icons",
+    "placeholder": "Wonach suchst du? Eine Wärmepumpe, einen Rollladen, eine Mülltonne",
     "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
     "showMore": "Show more icons",
     "groupsLabel": "Show a group",
+    "more": "Mehr ({count})",
     "all": "All",
     "groups": {
       "lights": "Lights",
@@ -280,11 +291,16 @@
     "none": "Noch kein Symbol für „{query}“.",
     "ask": "Frag danach",
     "popular": "Beliebt",
+    "dark": "Dunkel",
+    "tile": "Kachel",
     "twins": "Seine Zwillinge",
     "hint": "Select an icon to see it large, with its name to copy.",
     "copy": "Copy",
     "copied": "Copied",
     "copyName": "Copy {name}",
+    "previewLarge": "So wie es ist",
+    "previewTile": "Auf einer Kachel",
+    "previewDark": "Im dunklen Modus",
     "keywords": "Found by",
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"

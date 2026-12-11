@@ -294,6 +294,22 @@ describe("the Problems page of one floor", () => {
     expect(legend.text()).toContain("xray.look.legend.not_this_kind");
   });
 
+  it("shows All for a filter this floor has nothing of, and says so in the address", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(hass, `${DOWN}&filter=low`);
+    await flushPromises();
+
+    const chip = (filter: string) =>
+      wrapper.find(`[data-xray-look-filter-chip=${filter}]`);
+    expect(chip("all").attributes("aria-pressed")).toBe("true");
+    expect(chip("low").attributes("disabled")).toBeDefined();
+    expect(chip("low").attributes("aria-pressed")).toBe("false");
+    expect(router.currentRoute.value.query).toEqual({
+      view: "picture",
+      lens: "problems",
+    });
+  });
+
   it("opens on the repair it came from", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

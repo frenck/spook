@@ -239,12 +239,23 @@
     }
   },
   "icons": {
+    "headline": "{count} icons Home Assistant never had.",
+    "intro": "A heat pump that is off. A shutter halfway down. Type the name, done.",
+    "try": "Try:",
+    "examples": {
+      "heatPump": "heat pump",
+      "shutter": "shutter",
+      "robotVacuum": "robot vacuum",
+      "garageDoor": "garage door",
+      "binDay": "bin day"
+    },
     "label": "Icon results",
     "searchLabel": "Find an icon",
-    "placeholder": "Search Spook and Material Design Icons",
+    "placeholder": "What are you looking for? A heat pump, a shutter, a bin",
     "browseHint": "Browse icons provided by Spook. Search to include Material Design Icons (MDI).",
     "showMore": "Show more icons",
     "groupsLabel": "Show a group",
+    "more": "More ({count})",
     "all": "All",
     "groups": {
       "lights": "Lights",
@@ -279,11 +290,16 @@
     "none": "No icon for \"{query}\" yet.",
     "ask": "Ask for it",
     "popular": "Popular",
+    "dark": "Dark",
+    "tile": "Tile",
     "twins": "Its twins",
     "hint": "Select an icon to see it large, with its name to copy.",
     "copy": "Copy",
     "copied": "Copied",
     "copyName": "Copy {name}",
+    "previewLarge": "As it is",
+    "previewTile": "On a tile",
+    "previewDark": "In dark mode",
     "keywords": "Found by",
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"

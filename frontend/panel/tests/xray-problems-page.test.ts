@@ -776,6 +776,63 @@ describe("a page opened from a repair", () => {
     ).toEqual(["unreachable", "low", "repair"]);
   });
 
+  it("shows All for a filter with nothing of its kind here, and says so in the address", async () => {
+    const { hass } = home(PHONE_DOWN);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray?lens=problems&view=picture&filter=repairs",
+    );
+    await flushPromises();
+
+    const chip = (filter: string) =>
+      wrapper.find(`[data-xray-look-filter-chip=${filter}]`);
+    expect(chip("all").attributes("aria-pressed")).toBe("true");
+    // Never a chip that is pressed and cannot be pressed.
+    expect(chip("repairs").attributes("disabled")).toBeDefined();
+    expect(chip("repairs").attributes("aria-pressed")).toBe("false");
+    expect(router.currentRoute.value.query).toEqual({
+      lens: "problems",
+      view: "picture",
+    });
+  });
+
+  it("shows All once the last of its kind goes, and keeps the focus on the chips", async () => {
+    const fake = home(WANTS_A_LOOK);
+    const { wrapper, router } = await mountPanel(
+      fake.hass,
+      "/xray?lens=problems&view=picture&filter=unreachable",
+    );
+    await flushPromises();
+    const chip = (filter: string) =>
+      wrapper.find(`[data-xray-look-filter-chip=${filter}]`);
+    expect(chip("unreachable").attributes("aria-pressed")).toBe("true");
+    (chip("unreachable").element as HTMLElement).focus();
+
+    // The Hall plug is back: nothing is left that is not reachable.
+    const devices = { lock: WANTS_A_LOOK.devices.lock! };
+    fake.state.xrayProblems = problemsAnswer({
+      ...WANTS_A_LOOK,
+      counts: { ...WANTS_A_LOOK.counts, devices: 1, unreachable: 0 },
+      places: WANTS_A_LOOK.places.map((place) =>
+        place.area === "hallway"
+          ? { ...place, devices: ["lock"], fine: 2 }
+          : place,
+      ),
+      devices,
+    });
+    fake.tickXray({ changed: ["problems"], areas: [] });
+    await flushPromises();
+
+    expect(chip("all").attributes("aria-pressed")).toBe("true");
+    expect(chip("unreachable").attributes("disabled")).toBeDefined();
+    expect(chip("unreachable").attributes("aria-pressed")).toBe("false");
+    expect(router.currentRoute.value.query).toEqual({
+      lens: "problems",
+      view: "picture",
+    });
+    expect(document.activeElement).toBe(chip("all").element);
+  });
+
   it("says what is gone by its kind, and only shows: no fix, no ignore", async () => {
     const { hass } = home(WITH_GONE);
     const { wrapper } = await mountPanel(
