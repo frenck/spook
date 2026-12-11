@@ -1166,3 +1166,93 @@ describe("devices on no floor behind a hub on this one", () => {
     expect(loose).not.toContain("xray.connections.floor.goes_on");
   });
 });
+
+describe("two bulbs upstairs behind a hub on this floor", () => {
+  /** Hue says one is heard one way only, the other has trouble: no reading. */
+  const upstairs = () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(
+      device("bridge", { name: "Hue Bridge", kind: "hub", integration: "hue" }),
+      device("bulb_one_way", {
+        name: "Landing bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+      device("bulb_issue", {
+        name: "Bedside bulb",
+        integration: "hue",
+        hub: "bridge",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("bridge");
+    overview.areas
+      .find((area) => area.id === "bedroom")!
+      .devices.push("bulb_one_way", "bulb_issue");
+    const said = (
+      device: string,
+      status: "one_way" | "issue",
+      strength: "weak" | null,
+    ) => ({
+      device,
+      node: `mac-${device}`,
+      protocol: "zigbee",
+      source: "hue",
+      entry_id: "hue-entry",
+      strength,
+      value: null,
+      unit: null,
+      rssi: null,
+      measured: { at: "2026-12-05T10:00:00Z", exact: true },
+      status,
+    });
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      // As `hue.py` says them: one way is weak by its word, trouble is
+      // no strength at all.
+      signals: [
+        said("bulb_one_way", "one_way", "weak"),
+        said("bulb_issue", "issue", null),
+      ],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "zigbee",
+          integration: "hue",
+          entry_id: "hue-entry",
+          title: "Hue Bridge",
+          problem: null,
+          listen_only: [],
+        },
+      ],
+    };
+    return fake;
+  };
+
+  it("never calls their bridge's word a weak reading, whatever word wins", async () => {
+    const { hass } = upstairs();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const hit = wrapper
+      .findAll("[data-xray-line-hit]")
+      .find((each) =>
+        each.attributes("data-xray-line-hit")!.includes("through_hub"),
+      )!;
+    await hit.trigger("keydown", { key: "Enter" });
+    const facts = wrapper.find("[data-xray-line-card-facts]").text();
+
+    // Folded, the trouble of one wins the word, the weak of the other the
+    // strength: that weak is still the bridge's word, never a reading.
+    expect(facts).toContain("xray.connections.line.folded_issue");
+    expect(facts).not.toContain("xray.connections.line.strength.weak");
+    expect(facts).not.toContain("xray.connections.line.hub_weak_folded");
+    expect(hit.attributes("aria-label")).not.toContain(
+      "xray.connections.line.strength.weak",
+    );
+  });
+});

@@ -1608,6 +1608,7 @@ describe("a line with no signal to speak of", () => {
     const line = {
       protocol: "zigbee" as const,
       strength: "strong" as const,
+      strengthByWord: false,
       probably: false,
       throughHub: true,
       unreachableBy: undefined,
@@ -1728,6 +1729,7 @@ describe("a line with no signal to speak of", () => {
       {
         protocol: "zigbee",
         strength: "weak",
+        strengthByWord: false,
         probably: false,
         throughHub: true,
         status: "reached",
@@ -1740,6 +1742,25 @@ describe("a line with no signal to speak of", () => {
 
     expect(measured).toContain("xray.connections.line.strength.weak");
     expect(measured).toContain("xray.connections.line.hub_weak");
+
+    // Measured weak, folded with a bulb its bridge hears one way: still a
+    // reading, the worst status says nothing of who rates it.
+    const folded = lineSentences(
+      {
+        protocol: "zigbee",
+        strength: "weak",
+        strengthByWord: false,
+        probably: false,
+        throughHub: true,
+        status: "one_way",
+        unreachableBy: undefined,
+        statusLast: false,
+      },
+      { from: "upstairs", to: "Hue Bridge", folded: "floor" },
+      echo,
+    ).facts;
+    expect(folded).toContain("xray.connections.line.strength.weak");
+    expect(folded).toContain("xray.connections.line.hub_weak_folded");
   });
 
   it("words a weak line to a hub for every network that says it", () => {

@@ -127,6 +127,8 @@ export interface HomeLine {
    * all of the way: its box, or a weak reading on the device.
    */
   strength: XrayLinkStrength;
+  /** Its strength is a bridge's word on the device, not a reading. */
+  strengthByWord: boolean;
   /** Worked out from who hears whom: the likely way, not a sure one. */
   probably: boolean;
   /** To its hub: the hops in between are not known. */

@@ -224,6 +224,7 @@ def read_lines(  # noqa: C901, PLR0912
 _HUB_LINE_FIELDS = (
     "protocol",
     "strength",
+    "strength_by_word",
     "measured",
     "probably",
     "known_from",
@@ -259,10 +260,18 @@ def _merged_hub_line(known: dict[str, Any], line: dict[str, Any]) -> dict[str, A
     On a floor every device upstairs is `above`: two devices there behind
     the same hub here are one line. Its devices are both's, it is as weak
     as the weaker and as old as the older, and unreachable when either is.
+    The weaker is only a bridge's word when every one that rates it so is:
+    a measured weak link among them is a reading.
     """
+    strength = weaker(known["strength"], line["strength"])
     return {
         **known,
-        "strength": weaker(known["strength"], line["strength"]),
+        "strength": strength,
+        "strength_by_word": all(
+            each["strength_by_word"]
+            for each in (known, line)
+            if each["strength"] == strength
+        ),
         "measured": older(known["measured"], line["measured"]),
         "status": _worse_status(known["status"], line["status"]),
         "behind": {**known["behind"], **line["behind"]},

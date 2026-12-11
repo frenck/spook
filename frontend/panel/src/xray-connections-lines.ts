@@ -37,6 +37,12 @@ export interface Line<Away> {
   to: End<Away>;
   /** The weakest reading of every route over it. */
   strength: XrayLinkStrength;
+  /**
+   * Its strength is a bridge's word on a device, like a Hue Bridge's one
+   * way, which measures nothing. Folded, only when every device that
+   * rates it so says it by word.
+   */
+  strengthByWord: boolean;
   /** As old as its oldest reading: nobody knows when, when one does not say. */
   measured: XrayMeasured;
   /** Worked out from who hears whom: the likely way, not a sure one. */

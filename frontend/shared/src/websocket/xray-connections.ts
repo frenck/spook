@@ -82,6 +82,11 @@ export interface XrayConnectionsLine {
   from: XrayConnectionsEnd;
   to: XrayConnectionsEnd;
   strength: XrayLinkStrength;
+  /**
+   * Its strength is a bridge's word on a device, like a Hue Bridge's one
+   * way, which measures nothing: no reading. Always false on a hop.
+   */
+  strength_by_word: boolean;
   measured: XrayMeasured;
   probably: boolean;
   /** The drawn devices that lean on it. */

@@ -16,7 +16,10 @@ from custom_components.spook.xray.connections.reading import (
     locale_key,
     read,
 )
-from custom_components.spook.xray.connections.scopes import read_floor
+from custom_components.spook.xray.connections.scopes import (
+    _merged_hub_line,  # pylint: disable=protected-access
+    read_floor,
+)
 
 from . import xray_connections_cases as cases_helper
 from .xray_big_home import big_home
@@ -247,6 +250,33 @@ def test_marks_only_one_way_as_weak() -> None:
     assert [(way["device"], way["status"], way["to"]) for way in reading.weak] == [
         ("lamp_3", "one_way", "Hue Bridge")
     ]
+
+
+def test_a_folded_weak_is_a_bridge_word_only_when_every_weak_one_is() -> None:
+    """Test a measured weak link folded with a Hue one way stays a reading."""
+
+    def line(strength: str | None, *, by_word: bool, status: str | None) -> dict:
+        return {
+            "strength": strength,
+            "strength_by_word": by_word,
+            "measured": {"at": None, "exact": False},
+            "status": status,
+            "behind": {},
+        }
+
+    one_way = line("weak", by_word=True, status="one_way")
+    trouble = line(None, by_word=False, status="issue")
+    measured = line("weak", by_word=False, status=None)
+
+    # The weak of the one way, the word of the trouble: still by word.
+    folded = _merged_hub_line(one_way, trouble)
+    assert (folded["strength"], folded["status"]) == ("weak", "issue")
+    assert folded["strength_by_word"]
+    assert _merged_hub_line(trouble, one_way)["strength_by_word"]
+
+    # A measured weak among them: a reading, whichever comes first.
+    assert not _merged_hub_line(one_way, measured)["strength_by_word"]
+    assert not _merged_hub_line(measured, one_way)["strength_by_word"]
 
 
 def test_a_box_says_low_and_very_low_weak_and_never_unreachable() -> None:

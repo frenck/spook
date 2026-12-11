@@ -268,6 +268,7 @@ export const lineSentences = (
     HomeLine,
     | "protocol"
     | "strength"
+    | "strengthByWord"
     | "probably"
     | "throughHub"
     | "status"
@@ -304,8 +305,9 @@ export const lineSentences = (
     (line.status === "unreachable" && line.unreachableBy === undefined);
   // Heard one way only is a bridge's word, a Hue Bridge's, never a reading:
   // it counts as weak for it, and says nothing of how strong. Its own
-  // sentence says what it is.
-  const weakByWord = line.status === "one_way" && isWeak(line.strength);
+  // sentence says what it is. Who rates it says so, not the status: folded,
+  // the worst status may be another device's.
+  const weakByWord = line.strengthByWord && isWeak(line.strength);
 
   // Over what, then how strong, each a sentence of its own: a word like
   // Weak is a label elsewhere, and reads wrong in the middle of one. A
