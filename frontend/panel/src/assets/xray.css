@@ -1048,6 +1048,12 @@
   color: var(--ui-text-highlighted);
 }
 
+/* The count next to a heading stays quiet. */
+.xray-look-head > span {
+  font-weight: 400;
+  color: var(--ui-text-muted);
+}
+
 .xray-look-row {
   display: flex;
   align-items: flex-start;

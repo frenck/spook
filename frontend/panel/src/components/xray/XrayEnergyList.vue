@@ -180,7 +180,7 @@ const nothing = computed(() =>
             class="mt-6 mb-2 flex items-baseline justify-between text-[13px] font-semibold text-highlighted"
           >
             {{ t("xray.energy.tile.nothing") }}
-            <small class="text-[12px] font-semibold tracking-normal">
+            <small class="text-xs font-normal text-muted">
               {{ reading.nothing.length }}
             </small>
           </h2>
