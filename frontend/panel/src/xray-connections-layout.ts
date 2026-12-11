@@ -14,6 +14,9 @@ import {
   AIR_UNDER,
   COLUMN_WIDTH,
   GAP,
+  NAME_LINE as TILE_NAME_LINE,
+  countWidth,
+  nameHeight,
   type Box,
   type DrawnArea,
   type DrawnDevice,
@@ -57,6 +60,14 @@ const INSET_X = 14;
 const INSET_WIDTH = 26;
 /** The middle of the first row, from the top of a tile: under its name. */
 const FIRST_ROW = 50;
+/**
+ * The middle of the first row of a tile: under the last line of its name.
+ * A long name wraps the way Rooms wraps it, never cut with an ellipsis.
+ */
+const firstRowOf = (area: DrawnArea, width: number): number =>
+  FIRST_ROW +
+  nameHeight(area, width, countWidth(area.devices.length)) -
+  TILE_NAME_LINE;
 /** Under the last row, to the bottom of a tile. */
 const BOTTOM = 22;
 /** What No room yet says under its icons. */
@@ -214,14 +225,16 @@ export const runsOf = (
 };
 
 /**
- * Where the runs of a tile go, from its top left, in a box this wide. A
- * run that does not fit on what is left of a row starts a new row, and one
- * longer than a whole row goes on over the next.
+ * Where the runs of a tile go, from its top left, in a box this wide, the
+ * first row this far down. A run that does not fit on what is left of a
+ * row starts a new row, and one longer than a whole row goes on over the
+ * next.
  */
 const placeRuns = (
   devices: DrawnDevice[],
   connections: Connections,
   width: number,
+  firstRow = FIRST_ROW,
 ): { icons: PlacedIcon[]; marks: PlacedMark[]; rows: number } => {
   const icons: PlacedIcon[] = [];
   const marks: PlacedMark[] = [];
@@ -241,7 +254,7 @@ const placeRuns = (
         x = INSET_X;
         row += 1;
       }
-      const y = FIRST_ROW + row * ROW_PITCH;
+      const y = firstRow + row * ROW_PITCH;
       marks.push({ key: `${run.way}:${start}`, way: run.way, x: x + 6, y });
       part.forEach((device, index) => {
         icons.push({
@@ -256,9 +269,9 @@ const placeRuns = (
   return { icons, marks, rows: icons.length === 0 ? 1 : row + 1 };
 };
 
-/** How tall a tile is with its runs. */
-const heightFor = (rows: number): number =>
-  FIRST_ROW + (rows - 1) * ROW_PITCH + ICON / 2 + BOTTOM;
+/** How tall a tile is with its runs, under a first row this far down. */
+const heightFor = (rows: number, firstRow = FIRST_ROW): number =>
+  firstRow + (rows - 1) * ROW_PITCH + ICON / 2 + BOTTOM;
 
 /**
  * The sizes the house is laid out with, for these connections: its tiles,
@@ -269,7 +282,10 @@ export const connectionSizes = (
   noRoom: DrawnDevice[],
 ): Sizes => ({
   tile: (area: DrawnArea, width: number) =>
-    heightFor(placeRuns(area.devices, connections, width).rows),
+    heightFor(
+      placeRuns(area.devices, connections, width).rows,
+      firstRowOf(area, width),
+    ),
   // The corner says how to give them a room under its icons.
   corner: () =>
     heightFor(placeRuns(noRoom, connections, COLUMN_WIDTH).rows) + CORNER_FOOT,
@@ -671,16 +687,18 @@ export const placeConnections = (
     y: tile.y,
     width: tile.width,
     devices: tile.area.devices,
+    firstRow: firstRowOf(tile.area, tile.width),
   }));
   if (corner) {
-    boxes.push({ key: "", ...corner, devices: noRoom });
+    // Its name is the same few words in every home: it keeps its one line.
+    boxes.push({ key: "", ...corner, devices: noRoom, firstRow: FIRST_ROW });
   }
 
   // The room of each device, or No room yet: a line to a hub elsewhere
   // leaves it in a trunk.
   const roomOf = new Map<string, string>();
   for (const box of boxes) {
-    const placed = placeRuns(box.devices, connections, box.width);
+    const placed = placeRuns(box.devices, connections, box.width, box.firstRow);
     for (const icon of placed.icons) {
       icons.push({ ...icon, x: box.x + icon.x, y: box.y + icon.y });
       roomOf.set(icon.device.id, box.key || ":no_room");
@@ -1290,12 +1308,16 @@ export const lineWords = (
   corner: Box | undefined,
   nodes: ConnectionsPicture["nodes"],
 ): Words[] => [
-  // An empty room says so under its name: all of it is words.
+  // An empty room says so under its name: all of it is words. A name that
+  // wraps takes its lines more.
   ...layout.tiles.map((tile) => ({
     x: tile.x,
     y: tile.y,
     width: tile.width,
-    height: tile.area.devices.length > 0 ? TILE_HEAD : tile.height,
+    height:
+      tile.area.devices.length > 0
+        ? TILE_HEAD + firstRowOf(tile.area, tile.width) - FIRST_ROW
+        : tile.height,
   })),
   ...layout.rails
     .filter((rail) => rail.above)

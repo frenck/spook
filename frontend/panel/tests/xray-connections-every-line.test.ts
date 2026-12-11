@@ -16,7 +16,7 @@ import {
   flushPromises,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { readHome, type DrawnArea } from "../src/xray";
 import { isWeak } from "../src/xray-connections";
 import { connectionsFromAnswer } from "../src/xray-connections-answer";
@@ -1268,6 +1268,82 @@ describe("a line of the big home, the same on a floor and in a room", () => {
       }
     }
   }, 20_000);
+});
+
+describe("long room names on the big home", () => {
+  const NAMES: Record<string, string> = {
+    room_0_0:
+      "Living room with the big sofa, the piano and the door to the garden",
+    room_0_1: "Wohnzimmerbewegungsmelderschranktreppenhausgartentür",
+  };
+
+  /** The big home with two rooms renamed long. */
+  const renamed = () => {
+    const fake = bigHome();
+    const recorded = structuredClone(fake.state.xray);
+    for (const area of fake.state.xray.areas) {
+      area.name = NAMES[area.id] ?? area.name;
+    }
+    // The backend answers by id: asked with the names it was recorded with.
+    const callWS = fake.hass.callWS as unknown as Mock<
+      (message: Record<string, unknown>) => Promise<unknown>
+    >;
+    const answers = callWS.getMockImplementation()!;
+    callWS.mockImplementation(async (message) => {
+      if (message.type !== "spook/xray/connections") {
+        return answers(message);
+      }
+      const shown = fake.state.xray;
+      fake.state.xray = recorded;
+      try {
+        return await answers(message);
+      } finally {
+        fake.state.xray = shown;
+      }
+    });
+    return fake;
+  };
+
+  it("wraps them on their tiles, never cut, and still draws every line once", async () => {
+    const { wrapper } = await mountPanel(
+      renamed().hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    for (const [id, name] of Object.entries(NAMES)) {
+      const tile = wrapper
+        .findAll("[data-xray-area]")
+        .find((each) =>
+          new RegExp(`/xray/area/${id}(\\?|$)`, "u").test(
+            each.attributes("href") ?? "",
+          ),
+        )!;
+      expect(tile.find(".truncate").exists()).toBe(false);
+      const shown = tile.find("[data-xray-tile-name]");
+      expect(shown.text()).toBe(name);
+      expect(shown.classes()).toContain("break-words");
+    }
+    expect(
+      ownStrokes(wrapper)
+        .map((stroke) => stroke.attributes("data-xray-line"))
+        .sort(),
+    ).toEqual(answer.lines.map((line) => line.key).sort());
+  });
+
+  it("wraps them on a floor, never cut", async () => {
+    const { wrapper } = await mountPanel(
+      renamed().hass,
+      "/xray/floor/floor_0?view=picture&lens=connections",
+    );
+
+    for (const [id, name] of Object.entries(NAMES)) {
+      const room = wrapper.find(`[data-xray-floor-room=${id}]`);
+      expect(room.find(".truncate").exists()).toBe(false);
+      const shown = room.find("[data-xray-floor-room-name]");
+      expect(shown.text()).toBe(name);
+      expect(shown.classes()).toContain("break-words");
+    }
+  });
 });
 
 describe("a home with only a hub I cannot read", () => {

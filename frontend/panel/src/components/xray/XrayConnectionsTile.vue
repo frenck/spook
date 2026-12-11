@@ -48,17 +48,24 @@ const label = computed(() =>
     draggable="false"
     data-xray-area
   >
-    <!-- Over the lines that cross it: a name is never struck through. -->
+    <!--
+      Over the lines that cross it: a name is never struck through. A long
+      one wraps, never cut: the layout makes the tile taller for its lines.
+    -->
     <span
-      class="xray-tile-name relative z-1 flex h-5 min-w-0 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
+      class="xray-tile-name relative z-1 flex min-h-5 min-w-0 items-start gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
       <XrayIcon
         :name="areaIcon(area.icon)"
-        class="size-4.5 shrink-0 text-(--xray-muted)"
+        class="mt-px size-4.5 shrink-0 text-(--xray-muted)"
       />
-      <span class="truncate">{{ area.name }}</span>
-      <span class="xray-count ms-auto ps-1">{{ area.devices.length }}</span>
+      <span class="min-w-0 break-words" data-xray-tile-name>{{
+        area.name
+      }}</span>
+      <span class="xray-count ms-auto shrink-0 ps-1">{{
+        area.devices.length
+      }}</span>
     </span>
     <span
       v-if="area.devices.length === 0"

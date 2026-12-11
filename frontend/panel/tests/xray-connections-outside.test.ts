@@ -9,7 +9,14 @@
 import { createHash } from "node:crypto";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
-import { readHome, type Box, type Home, type Layout } from "../src/xray";
+import {
+  countWidth,
+  nameHeight,
+  readHome,
+  type Box,
+  type Home,
+  type Layout,
+} from "../src/xray";
 import type {
   ConnectedDevice,
   ConnectionNode,
@@ -56,6 +63,8 @@ const device = (id: string): XrayDevice => ({
 
 interface Room {
   id: string;
+  /** Its id when not given. */
+  name?: string;
   floor: string | null;
   outside: boolean;
   devices: string[];
@@ -80,7 +89,7 @@ const homeOf = (
       })),
       areas: rooms.map((room) => ({
         id: room.id,
-        name: room.id,
+        name: room.name ?? room.id,
         floor: room.floor,
         icon: null,
         outside: room.outside,
@@ -419,18 +428,29 @@ const NETWORKS: Way[] = ["zigbee", "zwave", "thread", "wifi", "hub"];
  * line to another on its network, a Zigbee coordinator, a bridge with
  * devices behind it, and a Thread border router without a device.
  */
-const madeUpHome = (next: () => number) => {
-  const between = (low: number, high: number) =>
-    low + Math.floor(next() * (high - low + 1));
+const madeUpHome = (next: () => number, nextName: () => number) => {
+  const between = (low: number, high: number, from = next) =>
+    low + Math.floor(from() * (high - low + 1));
   const floors = Array.from({ length: between(0, 5) }, (_, index) => ({
     id: `f${index}`,
     outside: next() < 0.15,
   }));
   const rooms: Room[] = [];
+  // Now and then a name that wraps on its tile: words, or one long word.
+  // Of a random of its own, so the homes are the same homes as before.
+  const nameOf = (id: string) => {
+    const kind = nextName();
+    if (kind < 0.15) {
+      const words = between(4, 12, nextName);
+      return `${id} ${Array.from({ length: words }, () => "room").join(" ")}`;
+    }
+    return kind < 0.3 ? `${id}${"x".repeat(between(25, 60, nextName))}` : id;
+  };
   const add = (floor: string | null, outside: boolean) => {
     const id = `r${rooms.length}${"x".repeat(between(1, 10))}`;
     rooms.push({
       id,
+      name: nameOf(id),
       floor,
       outside,
       devices: Array.from(
@@ -551,12 +571,14 @@ const stretchesOf = (d: string) => {
 describe("Outside on the Connections lens, over many homes", () => {
   it("ends every line at its icons, keeps lines to Outside clear, the house's as they are", () => {
     const next = random(9127);
+    const nextName = random(4271);
     let besideSeen = 0;
     let underSeen = 0;
     let acrossSeen = 0;
+    let wrappedSeen = 0;
 
     for (let homeIndex = 0; homeIndex < 250; homeIndex++) {
-      const { home, connections } = madeUpHome(next);
+      const { home, connections } = madeUpHome(next, nextName);
       const areaOf = new Map<string, string>();
       for (const area of [
         ...home.floors.flatMap((floor) => floor.areas),
@@ -601,6 +623,36 @@ describe("Outside on the Connections lens, over many homes", () => {
           ...lineWords(layout, picture.corner, picture.nodes),
           ...outsideWords(layout),
         ];
+        // The name of every room, as many lines as it wraps to: no line
+        // runs through it, its own room's or another's.
+        const names = layout.tiles.map((tile) => {
+          const height = nameHeight(
+            tile.area,
+            tile.width,
+            countWidth(tile.area.devices.length),
+          );
+          if (height > 20) {
+            wrappedSeen++;
+          }
+          return {
+            name: tile.area.id,
+            box: {
+              x: tile.x + 12,
+              y: tile.y + 11,
+              width: tile.width - 24,
+              height,
+            },
+          };
+        });
+        for (const placed of [...picture.lines, ...picture.trunks]) {
+          const d = placed.d;
+          const through = names.find(({ box }) =>
+            pointsOf(d).some((point) => within(point, box)),
+          );
+          if (through) {
+            wrong.push(`${d} through the name of ${through.name}`);
+          }
+        }
         const beside = layout.outside?.beside === true;
         const middle = beside ? gapMiddle(layout) : Infinity;
         if (beside) {
@@ -762,10 +814,13 @@ describe("Outside on the Connections lens, over many homes", () => {
       }
     }
 
-    // The sweep has to reach Outside both ways, and lines to it.
-    expect(besideSeen).toBeGreaterThan(150);
+    // The sweep has to reach Outside both ways, and lines to it. A name
+    // that wraps makes its tile taller, so Outside stands beside the house
+    // a little less often than it did.
+    expect(besideSeen).toBeGreaterThan(120);
     expect(underSeen).toBeGreaterThan(1000);
     expect(acrossSeen).toBeGreaterThan(10_000);
+    expect(wrappedSeen).toBeGreaterThan(1000);
   }, 120_000);
 });
 

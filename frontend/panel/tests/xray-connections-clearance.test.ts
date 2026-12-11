@@ -12,8 +12,13 @@
 import type { XrayConnections } from "@spook/shared/websocket/xray-connections";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import { describe, expect, it } from "vitest";
-import { readHome, type DrawnArea } from "../src/xray";
-import { connectionsFromAnswer } from "../src/xray-connections-answer";
+import { characterWidth, textLines } from "../src/text-lines";
+import { countWidth, nameHeight, readHome, type DrawnArea } from "../src/xray";
+import {
+  connectionsFromAnswer,
+  floorFromAnswer,
+  roomFromAnswer,
+} from "../src/xray-connections-answer";
 import {
   EMPHASIS,
   EMPHASIS_HALO,
@@ -36,7 +41,12 @@ import {
 } from "../src/xray-connections-layout";
 import { layoutLook } from "../src/xray-look-layout";
 import type { RoomConnections } from "../src/xray-connections-room";
-import { loadCases, recordedFloor, recordedRoom } from "./connections-cases";
+import {
+  loadCases,
+  recordedAnswer,
+  recordedFloor,
+  recordedRoom,
+} from "./connections-cases";
 
 const CASES = loadCases();
 const [, big] = Object.entries(CASES.cases)
@@ -49,6 +59,22 @@ const answer = big.answer as XrayConnections;
 const overview = CASES.overviews[big.overview]!;
 const links = CASES.links[big.links] as XrayLinks;
 const home = readHome(overview);
+
+/**
+ * Rooms of the big home with names too long for one line: with spaces,
+ * one long word, and Japanese. They wrap, on a tile and on a floor.
+ */
+const LONG_NAMES: Record<string, string> = {
+  room_0_0:
+    "Living room with the big sofa, the piano and the door to the garden",
+  room_0_1: "Wohnzimmerbewegungsmelderschranktreppenhausgartentür",
+  room_0_2: "東京の大きな玄関と階段と台所と居間と書斎",
+  room_1_0: "THE BIG HALLWAY WITH THE STAIRS, THE COATS AND THE MAIL",
+};
+const renamed = structuredClone(overview);
+for (const area of renamed.areas) {
+  area.name = LONG_NAMES[area.id] ?? area.name;
+}
 
 interface Box {
   x: number;
@@ -191,14 +217,19 @@ const wordsOfHome = (
   layout: ReturnType<typeof layoutLook>,
   picture: ReturnType<typeof placeConnections>,
 ): { name: string; box: Box }[] => [
-  // A room's name and count: the tile's padding, a row 20 high.
+  // A room's name and count: the tile's padding, a row 20 high for each
+  // line its name wraps to.
   ...layout.tiles.map((tile) => ({
     name: `the name of ${tile.area.name}`,
     box: {
       x: tile.x + 12,
       y: tile.y + 11,
       width: tile.width - 24,
-      height: 20,
+      height: nameHeight(
+        tile.area,
+        tile.width,
+        countWidth(tile.area.devices.length),
+      ),
     },
   })),
   // A floor's name and its count of devices: beside the house, right
@@ -302,6 +333,28 @@ describe("the lines of the whole home, clear of every word", () => {
     ).toEqual([]);
   });
 
+  // Names that wrap: their tiles taller, their icons and lines under them.
+  it.each([
+    ["390", 390],
+    ["1100", 844],
+    ["a wide pane", 1184],
+  ])("with long room names, at %s", (_name, width) => {
+    const { layout, picture } = drawHome(readHome(renamed), renamed, width);
+    const wrapped = layout.tiles.filter(
+      (tile) =>
+        nameHeight(
+          tile.area,
+          tile.width,
+          countWidth(tile.area.devices.length),
+        ) > 20,
+    );
+
+    expect(wrapped.length).toBeGreaterThan(0);
+    expect(
+      touching(wordsOfHome(layout, picture), picture.lines, picture.trunks),
+    ).toEqual([]);
+  });
+
   // The big home has no device in no room yet: here a room of it, with a
   // device on most networks, has none. Its lines leave the corner sideways,
   // each in its network's lane, and every lane is wide. Left of everything,
@@ -395,14 +448,31 @@ const wordsOfFloor = (
     ];
   };
   return [
-    // A room's name, over its slots: 14 in, 11 down, a row 28 high.
+    // A room's name, over its slots: 14 in, 11 down, a row 28 high, and
+    // 20 more for each line it wraps to. At 15 pixels, beside an icon of
+    // 18, a gap of 8 on both sides, and its count or an arrow of 18.
     ...picture.rooms.map((room) => ({
       name: `the name of ${room.area.name}`,
       box: {
         x: room.x + 14,
         y: room.y + 11,
         width: room.width - 28,
-        height: 28,
+        height:
+          28 +
+          20 *
+            (textLines(
+              room.area.name,
+              15,
+              room.width -
+                28 -
+                18 -
+                2 * 8 -
+                Math.max(
+                  18,
+                  String(room.count).length * characterWidth("0", 15),
+                ),
+            ) -
+              1),
       },
     })),
     // A device's name, under its icon: at most `NAME_WIDTH` wide, two
@@ -480,6 +550,39 @@ describe("the lines of a floor and a room, clear of every word", () => {
         : recordedRoom(home, overview, links, id, "No room yet")!;
     const picture = layoutFloor(read, {});
 
+    expect(
+      touching(
+        wordsOfFloor(read, picture),
+        picture.lines,
+        [],
+        homeStrokes(picture),
+      ),
+    ).toEqual([]);
+  });
+
+  // Names that wrap: the room taller, what is in it and its lines under
+  // them. The backend answers by id: asked with the names it was recorded
+  // with.
+  it.each([
+    ["floor", "floor_0"],
+    ["room", "room_0_0"],
+  ])("with long room names, on a %s", (kind, id) => {
+    const asked = recordedAnswer(
+      overview,
+      links,
+      kind === "floor" ? { kind: "floor", id } : { kind: "area", id },
+    )!;
+    const drawn = readHome(renamed);
+    const read =
+      kind === "floor"
+        ? floorFromAnswer(asked, drawn, renamed, id)!
+        : roomFromAnswer(asked, drawn, renamed, id, "No room yet")!;
+    const picture = layoutFloor(read, {});
+    const plain = wordsOfFloor(read, picture).filter(({ name }) =>
+      Object.values(LONG_NAMES).some((long) => name === `the name of ${long}`),
+    );
+
+    expect(plain.some(({ box }) => box.height > 28)).toBe(true);
     expect(
       touching(
         wordsOfFloor(read, picture),

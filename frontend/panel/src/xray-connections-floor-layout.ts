@@ -20,6 +20,7 @@
  *
  * Plain functions of what they get, like the rest of X-ray.
  */
+import { characterWidth, textLines } from "./text-lines";
 import type { DrawnArea } from "./xray";
 import type { ConnectedDevice } from "./xray-connections";
 import type {
@@ -51,8 +52,15 @@ const GAP_OVER = -5;
  * the gap at the side of a room stays clear of its border.
  */
 const ROOM_INSET = 22;
-/** The name of a room, over its slots. */
+/** The name of a room, over its slots: on one line. */
 const ROOM_HEAD = 50;
+/** The name of a room: its size, and each line more when it wraps. */
+const ROOM_NAME_SIZE = 15;
+const ROOM_NAME_LINE = 20;
+/** Beside the name: the room's padding, the icon, and a gap on both sides. */
+const ROOM_NAME_BESIDE = 2 * 14 + 18 + 2 * 8;
+/** Right of the name, for another room on a room's picture. */
+const ROOM_NAME_ARROW = 18;
 const ROOM_GAP = 14;
 /** At most this many slots side by side in a room, besides its lane. */
 const MOST_COLUMNS = 3;
@@ -149,6 +157,26 @@ const byName = (one: ConnectedDevice, other: ConnectedDevice) =>
 
 /** About as wide as a room's name, its icon and its count take, at 15 px. */
 const headWidth = (name: string) => 16 + 24 + name.length * 8.4 + 44;
+
+/**
+ * How much taller than its one line the name of a room is, in a room this
+ * wide. The room widens for its name, but only by a guess: one that does
+ * not fit wraps, never cut with an ellipsis. Right of it is its count, or
+ * the arrow to another room.
+ */
+const nameExtra = (name: string, width: number, count: number): number =>
+  ROOM_NAME_LINE *
+  (textLines(
+    name,
+    ROOM_NAME_SIZE,
+    width -
+      ROOM_NAME_BESIDE -
+      Math.max(
+        ROOM_NAME_ARROW,
+        String(count).length * characterWidth("0", ROOM_NAME_SIZE),
+      ),
+  ) -
+    1);
 
 const round = (value: number) => value.toFixed(1);
 
@@ -350,10 +378,20 @@ export const layoutFloor = (
       columns,
       rowsAbove: Math.ceil(above.length / columns),
       rowsBelow: Math.ceil(below.length / columns),
+      nameExtra: nameExtra(
+        room.area.name,
+        columns * SLOT_WIDTH + 2 * ROOM_INSET,
+        room.devices.length,
+      ),
     };
   });
 
-  const mostAbove = Math.max(0, ...planned.map((plan) => plan.rowsAbove));
+  // Over the lane, the most any room needs: its rows above the lane, and
+  // the lines its name wraps to.
+  const overLane = Math.max(
+    0,
+    ...planned.map((plan) => plan.rowsAbove * SLOT_HEIGHT + plan.nameExtra),
+  );
   // A way up with a count gets room for it between the strip and the rooms.
   const countedUp = floor.lines.some(
     (line) =>
@@ -362,10 +400,12 @@ export const layoutFloor = (
   );
   const top = floor.above ? aboveHeight + (countedUp ? UP_GAP : GAP) : 0;
   /** The top of the lane's row: every room's lane on it. */
-  const laneTop = top + ROOM_HEAD + mostAbove * SLOT_HEIGHT;
+  const laneTop = top + ROOM_HEAD + overLane;
   const rowTop = (row: number) => laneTop + row * SLOT_HEIGHT;
 
   const rooms: PlacedRoom[] = [];
+  /** Per room: from its top to its first slot, under its name. */
+  const headOf = new Map<PlacedRoom, number>();
   const devices: PlacedDevice[] = [];
   /** Per device: its room's box, to leave it by the top or the bottom. */
   const roomBox = new Map<string, PlacedRoom>();
@@ -373,7 +413,8 @@ export const layoutFloor = (
   let x = 0;
   for (const plan of planned) {
     const width = plan.columns * SLOT_WIDTH + 2 * ROOM_INSET;
-    const roomTop = rowTop(-plan.rowsAbove) - ROOM_HEAD;
+    const head = ROOM_HEAD + plan.nameExtra;
+    const roomTop = rowTop(-plan.rowsAbove) - head;
     const placed: PlacedRoom = {
       area: plan.room.area,
       count: plan.room.devices.length,
@@ -383,6 +424,7 @@ export const layoutFloor = (
       height: rowTop(1 + plan.rowsBelow) + ROOM_INSET - roomTop,
     };
     rooms.push(placed);
+    headOf.set(placed, head);
     for (const device of plan.room.devices) {
       roomBox.set(device.id, placed);
     }
@@ -440,11 +482,12 @@ export const layoutFloor = (
   }
 
   // Where a way out leaves a room: right of its name, left of its count.
+  // A name that wraps leaves no room there: past the count, then.
   const doorOf = (room: PlacedRoom, near: number) => {
     const low =
       room.x + Math.min(headWidth(room.area.name) - 44, room.width - 60);
     const high = room.x + room.width - 44;
-    return low <= high
+    return low <= high && headOf.get(room) === ROOM_HEAD
       ? Math.min(Math.max(near, low), high)
       : room.x + room.width - 8;
   };
@@ -664,7 +707,7 @@ export const layoutFloor = (
     const gapX = placed.x + side * (SLOT_WIDTH / 2) + offset;
     if (up) {
       // Under the room's name, across to its door, and out.
-      const headY = room.y + ROOM_HEAD + GAP_OVER + offset;
+      const headY = room.y + headOf.get(room)! + GAP_OVER + offset;
       const door = doorOf(room, gapX);
       return [
         [placed.x + side * HALF_ICON, placed.y],
@@ -764,7 +807,7 @@ export const layoutFloor = (
         x > room.x - 22 &&
         x < room.x + room.width + 22 &&
         y > room.y - 10 &&
-        y < room.y + ROOM_HEAD - 4,
+        y < room.y + headOf.get(room)! - 4,
     ) &&
     !devices.some(
       (placed) =>

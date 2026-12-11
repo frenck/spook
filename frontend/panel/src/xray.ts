@@ -580,7 +580,7 @@ const TILE_INSET = 2 * 12 + 2 * 1;
 export const CORNER_INSET = 2 * 12 + 2 * 1.5;
 
 /** One line of the name of a tile: its `leading-5`. */
-const NAME_LINE = 20;
+export const NAME_LINE = 20;
 /** The icon before the name, and the `gap-1.75` between what sits in a row. */
 const NAME_ICON = 18;
 const NAME_GAP = 7;

@@ -7,7 +7,13 @@ import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
-import { layoutHome, readHome, type DrawnArea } from "../src/xray";
+import {
+  countWidth,
+  layoutHome,
+  nameHeight,
+  readHome,
+  type DrawnArea,
+} from "../src/xray";
 import {
   nodeOn,
   type ConnectedDevice,
@@ -23,6 +29,7 @@ import {
   curve,
   exitOffsets,
   laneOffsets,
+  lineWords,
   placeConnections,
   runsOf,
 } from "../src/xray-connections-layout";
@@ -35,6 +42,7 @@ import {
 import { layoutLook } from "../src/xray-look-layout";
 import { recordedConnections } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
+import { pointsOf } from "./xray-hits-at";
 
 const TWO_HOURS_AGO = { at: "2026-12-05T10:00:00Z", exact: true };
 
@@ -214,6 +222,90 @@ describe("drawing the whole home", () => {
         [at("coordinator").x, at("coordinator").y],
       ),
     );
+  });
+});
+
+describe("a long room name on the whole home", () => {
+  // A name too long for its tile on a phone, once with spaces and once as
+  // one long word: it wraps, the way Rooms wraps it.
+  it.each([
+    "Kitchen with the big table, the pantry and the door to the garden",
+    "Küchenbewegungsmelderschranktreppenhausgartentür",
+  ])("wraps %s, its icons and lines under it", (name) => {
+    const { overview, home: short } = home();
+    // The backend's answer is by id: the name is only the page's.
+    const connections = recordedConnections(short, overview, answer());
+    const renamed = structuredClone(overview);
+    renamed.areas.find((area) => area.id === "kitchen")!.name = name;
+    const long = readHome(renamed);
+    const draw = (drawn: typeof long) => {
+      const layout = layoutLook(
+        drawn,
+        connectionSizes(connections, drawn.noRoom),
+        390,
+        () => true,
+      );
+      return {
+        layout,
+        picture: placeConnections(layout, connections, drawn.noRoom, {
+          under: true,
+        }),
+      };
+    };
+    const before = draw(short);
+    const { layout, picture } = draw(long);
+    const kitchenOf = (drawn: typeof layout) =>
+      drawn.tiles.find((tile) => tile.area.id === "kitchen")!;
+    const tile = kitchenOf(layout);
+    const named = nameHeight(
+      tile.area,
+      tile.width,
+      countWidth(tile.area.devices.length),
+    );
+    expect(named).toBeGreaterThan(20);
+
+    // Taller by the lines the name takes more, as wide as it was.
+    const sizes = connectionSizes(connections, long.noRoom);
+    const shortKitchen = kitchenOf(before.layout);
+    expect(tile.width).toBe(shortKitchen.width);
+    expect(
+      sizes.tile(tile.area, tile.width, undefined) -
+        sizes.tile(shortKitchen.area, tile.width, undefined),
+    ).toBe(named - 20);
+    expect(tile.height).toBeGreaterThan(shortKitchen.height);
+
+    // The first row of icons under the last line of the name.
+    const nameBottom = tile.y + 11 + named;
+    const kitchen = new Set(tile.area.devices.map((device) => device.id));
+    const icons = picture.icons.filter((icon) => kitchen.has(icon.device.id));
+    expect(icons.length).toBeGreaterThan(0);
+    for (const icon of icons) {
+      expect(icon.y - ICON / 2).toBeGreaterThan(nameBottom);
+    }
+
+    // The words no line may run through hold all of the name, and no line
+    // runs through it.
+    const words = lineWords(layout, picture.corner, picture.nodes).find(
+      (box) => box.x === tile.x && box.y === tile.y,
+    )!;
+    expect(words.y + words.height).toBeGreaterThanOrEqual(nameBottom);
+    const nameBox = {
+      x: tile.x + 12,
+      y: tile.y + 11,
+      width: tile.width - 24,
+      height: named,
+    };
+    for (const placed of [...picture.lines, ...picture.trunks]) {
+      for (const [x, y] of pointsOf(placed.d)) {
+        expect(
+          x > nameBox.x &&
+            x < nameBox.x + nameBox.width &&
+            y > nameBox.y &&
+            y < nameBox.y + nameBox.height,
+          `${placed.d} through the name`,
+        ).toBe(false);
+      }
+    }
   });
 });
 

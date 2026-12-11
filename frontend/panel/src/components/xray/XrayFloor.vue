@@ -1131,7 +1131,10 @@ useKeptFocus(page, () => missingTitle.value ?? emptyTitle.value ?? box.value);
                 </span>
               </p>
 
-              <!-- Over the lines: the names of the rooms. -->
+              <!--
+                Over the lines: the names of the rooms. A long one wraps,
+                never cut: the layout makes the room taller for its lines.
+              -->
               <RouterLink
                 v-for="placedRoom in picture.rooms"
                 :key="`name:${placedRoom.area.id}`"
@@ -1139,7 +1142,7 @@ useKeptFocus(page, () => missingTitle.value ?? emptyTitle.value ?? box.value);
                   path: roomPath(placedRoom.area.id),
                   query: keptQuery(route.query),
                 }"
-                class="xray-floor-title absolute flex h-7 items-center gap-2 text-[15px] font-semibold text-(--xray-highlighted)"
+                class="xray-floor-title absolute flex min-h-7 items-start gap-2 py-1 text-[15px] leading-5 font-semibold text-(--xray-highlighted)"
                 :style="{
                   left: `${placedRoom.x + 14}px`,
                   top: `${placedRoom.y + 11}px`,
@@ -1154,15 +1157,20 @@ useKeptFocus(page, () => missingTitle.value ?? emptyTitle.value ?? box.value);
                       ? 'i-mdi-help-circle-outline'
                       : areaIcon(placedRoom.area.icon)
                   "
-                  class="size-4.5 shrink-0 text-(--xray-muted)"
+                  class="mt-px size-4.5 shrink-0 text-(--xray-muted)"
                 />
-                <span class="truncate">{{ placedRoom.area.name }}</span>
+                <span class="min-w-0 break-words" data-xray-floor-room-name>{{
+                  placedRoom.area.name
+                }}</span>
                 <UIcon
                   v-if="isOther(placedRoom.area.id)"
                   name="i-mdi-arrow-right"
-                  class="ms-auto size-4.5 shrink-0 text-(--xray-muted)"
+                  class="ms-auto mt-px size-4.5 shrink-0 text-(--xray-muted)"
                 />
-                <span v-else class="ms-auto font-medium text-(--xray-muted)">
+                <span
+                  v-else
+                  class="ms-auto shrink-0 font-medium text-(--xray-muted)"
+                >
                   {{ placedRoom.count }}
                 </span>
               </RouterLink>
