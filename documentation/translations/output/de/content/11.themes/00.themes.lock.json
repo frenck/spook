@@ -5,11 +5,11 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "52b09284a34e993a",
-      "source": "0e292e297a81df90",
+      "hash": "4e43b4219c73e02d",
+      "source": "ab54260f55ad75de",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
@@ -45,11 +45,11 @@
     },
     {
       "id": "spook-theme",
-      "hash": "4f2c6c0480008718",
-      "source": "9df3c444556a0a97",
+      "hash": "acc3b9e9f860ac0f",
+      "source": "98f2d3dfb50a2872",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-11"
     },
     {
       "id": "for-your-eyes-and-your-screen",

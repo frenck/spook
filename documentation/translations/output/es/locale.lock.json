@@ -1403,10 +1403,15 @@
       "model": "manual",
       "date": "2026-11-25"
     },
-    "tour.description": {
-      "hash": "9d57df4ee2106404",
+    "tour.seoTitle": {
+      "hash": "55397c8da4ab8c03",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
+    },
+    "tour.description": {
+      "hash": "6769ad86fec83799",
+      "model": "manual",
+      "date": "2026-12-11"
     },
     "tour.headline": {
       "hash": "50882aa60f367bec",
