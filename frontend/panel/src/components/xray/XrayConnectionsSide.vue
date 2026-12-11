@@ -167,13 +167,17 @@ const unseen = computed((): Unseen[] => {
   // reaches a device: beside the picture their lines to the hub say so
   // themselves. The list draws no line: there it is said here. So is a
   // device that has no line in the picture, like one whose hub is no
-  // device here, a service like a cloud account.
+  // device here, a service like a cloud account. One that only listens,
+  // like an RTS blind, has a note of its own, so it counts here as little
+  // as it does for the hub.
+  const listening = new Set(props.connections.listenOnly);
   for (const hub of props.connections.hidden) {
     const unlined = [...props.connections.devices.values()].filter(
       (device) =>
         device.way === "hub" &&
         device.hub === hub.id &&
-        !drawnFrom.has(device.id),
+        !drawnFrom.has(device.id) &&
+        !listening.has(device.id),
     ).length;
     if (!props.inList && unlined === 0) {
       continue;

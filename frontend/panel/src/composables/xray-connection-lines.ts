@@ -340,13 +340,28 @@ export const useConnectionLines = <Line extends LineLook>(
     }
     return keys;
   };
-  // A live change redraws the picture, and a pan, a zoom or a Fit moves
-  // it under the spot: what is under the spot of a pick may not be what
-  // was, by more ways than a key that went, like a line that moved away or
-  // a hit lifted over another. Look again, the way a tap does, once the
-  // picture is where it goes: the count, and the next select it promises,
-  // stay only while the same lines are there in the same order. The line
-  // stays picked.
+  // A live change redraws the picture, a pan, a zoom or a Fit moves it,
+  // and a scroll of the page moves it under the spot: what is under the
+  // spot of a pick may not be what was, by more ways than a key that went,
+  // like a line that moved away or a hit lifted over another. Look again,
+  // the way a tap does, once the picture is where it goes: the count, and
+  // the next select it promises, stay only while the same lines are there
+  // in the same order. The line stays picked.
+  const lookAgain = () => {
+    const pick = picked.value;
+    if (!pick?.at || pick.count < 2) {
+      return;
+    }
+
+    const under = linesUnder(pick.at.root, pick.at.x, pick.at.y);
+    const before = pick.under ?? [];
+    if (
+      under.length !== before.length ||
+      under.some((key, index) => key !== before[index])
+    ) {
+      picked.value = { key: pick.key, index: 0, count: 1 };
+    }
+  };
   watch(
     [() => options.picture(), () => options.view()?.transform],
     async () => {
@@ -359,19 +374,45 @@ export const useConnectionLines = <Line extends LineLook>(
       if (options.view()?.gliding) {
         await glided();
       }
-      if (picked.value !== pick) {
-        return;
-      }
-      const under = linesUnder(pick.at.root, pick.at.x, pick.at.y);
-      const before = pick.under ?? [];
-      if (
-        under.length !== before.length ||
-        under.some((key, index) => key !== before[index])
-      ) {
-        picked.value = { key: pick.key, index: 0, count: 1 };
+      if (picked.value === pick) {
+        lookAgain();
       }
     },
   );
+  // A scroll of anything around the picture, like the stacked floor page
+  // on a tablet: once a frame, and only while a count shows.
+  let frame: number | undefined;
+  const onScroll = () => {
+    if (frame !== undefined) {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      lookAgain();
+    });
+  };
+  const stopScroll = () => {
+    window.removeEventListener("scroll", onScroll, { capture: true });
+    if (frame !== undefined) {
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+  };
+  watch(
+    () => picked.value?.at !== undefined && picked.value.count > 1,
+    (counting) => {
+      if (counting) {
+        window.addEventListener("scroll", onScroll, {
+          capture: true,
+          passive: true,
+        });
+      } else {
+        stopScroll();
+      }
+    },
+  );
+  onScopeDispose(stopScroll);
+
   /**
    * Until a glide of the picture ends: its transition, or longer than it
    * takes (see `.xray-world.gliding`), for a browser that says nothing.

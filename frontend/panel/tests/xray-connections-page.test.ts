@@ -2431,6 +2431,56 @@ describe("a hub the picture does not draw", () => {
   });
 });
 
+describe("a hub the picture does not draw, with a device that only listens", () => {
+  /** The lock's account keeps an RTS blind too: it only listens. */
+  const listeningKitchen = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("account", {
+        name: "Lock account",
+        kind: "service",
+        integration: "nuki",
+      }),
+      device("lock", {
+        name: "Back door",
+        integration: "nuki",
+        hub: "account",
+        domain: "lock",
+      }),
+      device("blind", {
+        name: "Awning",
+        integration: "nuki",
+        hub: "account",
+        domain: "cover",
+      }),
+    );
+    fake.state.xray.areas[0]!.devices.push("lock", "blind");
+    fake.state.xrayLinks.sources.push({
+      protocol: "io_homecontrol",
+      integration: "nuki",
+      entry_id: "nuki-entry",
+      title: "Lock account",
+      problem: null,
+      listen_only: ["blind"],
+    });
+    return fake;
+  };
+
+  it("counts only the devices without a line, never the one that only listens", async () => {
+    const { hass } = listeningKitchen();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    // The listen-only note says the blind; the hub's says the lock.
+    expect(wrapper.text()).toContain("xray.connections.side.listen_only");
+    expect(wrapper.find("[data-xray-unseen='hub:account']").text()).toContain(
+      'xray.connections.side.hub_text_unlined {"count":1}',
+    );
+  });
+});
+
 /** A tap on the picture finds what is drawn at this point of it, as it is drawn now. */
 const tapFinds = (wrapper: { element: Element }, point: [number, number]) => {
   Object.defineProperty(document, "elementsFromPoint", {
@@ -2676,7 +2726,11 @@ describe("a line picked among others, the picture moved under it", () => {
     Reflect.deleteProperty(document, "elementsFromPoint");
   });
 
-  it("drops the hint once a pan leaves nothing there, and stays picked", async () => {
+  /**
+   * The kitchen, with a tap on the screen that finds what is drawn there:
+   * through where the picture is now, and how far the page scrolled.
+   */
+  const pickedAtThePlug = async () => {
     const fake = kitchen();
     const { wrapper } = await mountPanel(
       fake.hass,
@@ -2688,7 +2742,6 @@ describe("a line picked among others, the picture moved under it", () => {
         .find((hit) =>
           JSON.parse(hit.attributes("data-xray-line-hit")!).includes(device),
         )!;
-    // What a tap on the screen finds: through where the picture is now.
     const world = () =>
       wrapper.find("[data-xray-world]").element as HTMLElement;
     const placed = () => {
@@ -2697,11 +2750,15 @@ describe("a line picked among others, the picture moved under it", () => {
         .map(Number);
       return { x: x!, y: y!, scale: scale! };
     };
+    const page = { scrolled: 0 };
     Object.defineProperty(document, "elementsFromPoint", {
       configurable: true,
       value: (x: number, y: number) => {
         const { x: left, y: top, scale } = placed();
-        return hitsAt(wrapper.element, [(x - left) / scale, (y - top) / scale]);
+        return hitsAt(wrapper.element, [
+          (x - left) / scale,
+          (y + page.scrolled - top) / scale,
+        ]);
       },
     });
 
@@ -2719,6 +2776,17 @@ describe("a line picked among others, the picture moved under it", () => {
     const key = wrapper
       .find("[data-xray-line-hit][aria-pressed=true]")
       .attributes("data-xray-line-hit");
+    const stillPicked = () =>
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .find((hit) => hit.attributes("data-xray-line-hit") === key)!
+        .attributes("aria-pressed") === "true";
+    return { wrapper, placed, page, card, stillPicked };
+  };
+
+  it("drops the hint once a pan leaves nothing there, and stays picked", async () => {
+    const { wrapper, placed, card, stillPicked } = await pickedAtThePlug();
+    const { x: left } = placed();
 
     // A nudge along the line: both are still there.
     await wrapper.find(".xray-canvas").trigger("wheel", { deltaX: 2 });
@@ -2732,12 +2800,38 @@ describe("a line picked among others, the picture moved under it", () => {
     await vi.waitFor(() =>
       expect(card()).not.toContain("xray.connections.line.here"),
     );
-    expect(
-      wrapper
-        .findAll("[data-xray-line-hit]")
-        .find((hit) => hit.attributes("data-xray-line-hit") === key)!
-        .attributes("aria-pressed"),
-    ).toBe("true");
+    expect(stillPicked()).toBe(true);
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
+  });
+
+  it("drops the hint once the page scrolls the lines away, and stays picked", async () => {
+    const { wrapper, page, card, stillPicked } = await pickedAtThePlug();
+    // Whatever scrolls around the picture: the page, as a stacked floor
+    // page does on a tablet.
+    const scroll = (by: number) => {
+      page.scrolled = by;
+      wrapper.element.dispatchEvent(new Event("scroll"));
+    };
+
+    // A scroll of a pixel or two: both are still there.
+    scroll(2);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(0)));
+    await flushPromises();
+    expect(card()).toContain('xray.connections.line.here {"index":1');
+
+    // Scrolled on: nothing of them under the spot any more. No count, so
+    // nothing to listen to a scroll for.
+    const removed = vi.spyOn(window, "removeEventListener");
+    scroll(200);
+    await vi.waitFor(() =>
+      expect(card()).not.toContain("xray.connections.line.here"),
+    );
+    await flushPromises();
+    expect(removed.mock.calls.map(([type]) => type)).toContain("scroll");
+    removed.mockRestore();
+    expect(stillPicked()).toBe(true);
     expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
       "xray.connections.line.here",
     );
