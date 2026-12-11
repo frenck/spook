@@ -102,32 +102,130 @@ h3 {
 }
 
 /*
- * The card on Overview that says how things are. Dark is the haunt with the
- * ghost's glow, like the website. Light is the same glow on white, a
- * whisper of cyan, so the panel does not turn into a dark island in a light
- * Home Assistant.
+ * The card on Overview that says how things are: the ghost's room. Light is
+ * a real cyan field, with ink on it, so the ghost reads as the hero there
+ * too. Dark is the haunt with the ghost's glow, like the website.
+ *
+ * On the cyan, the greys of the page turn to a deep teal: grey on cyan
+ * looks dirty: 9 to 1 and more on every part of the field.
  */
 .hero {
-  border-color: var(--ui-border);
+  --ui-text-highlighted: var(--color-ink-950);
+  --ui-text-muted: var(--color-spook-950);
+  --hero-ring: var(--color-spook-800);
+  --hero-ring-track: color-mix(
+    in oklab,
+    var(--color-spook-950) 14%,
+    transparent
+  );
+
+  color: var(--color-ink-950);
   background:
     radial-gradient(
-      50% 90% at 18% 0%,
-      color-mix(in oklab, var(--color-spook-300) 28%, transparent),
-      transparent 70%
+      60% 120% at 12% 10%,
+      rgb(255 255 255 / 0.55),
+      transparent 60%
     ),
-    linear-gradient(160deg, var(--color-spook-50) 0%, #fff 70%);
+    linear-gradient(
+      135deg,
+      var(--color-spook-200) 0%,
+      var(--color-spook-300) 55%,
+      var(--color-spook-400) 100%
+    );
+}
+
+.hero-mood {
+  color: var(--color-spook-950);
 }
 
 .dark .hero {
+  --ui-text-highlighted: var(--color-ink-50);
+  --ui-text-muted: color-mix(
+    in oklab,
+    var(--color-ink-300),
+    var(--color-ink-400)
+  );
+  --hero-ring: var(--color-spook-400);
+  --hero-ring-track: rgb(255 255 255 / 0.09);
+
+  color: var(--color-ink-50);
+  border: 1px solid var(--ui-border);
   background:
     radial-gradient(
-      50% 90% at 18% 0%,
-      color-mix(in oklab, var(--color-spook-400) 14%, transparent),
-      transparent 70%
+      55% 120% at 14% 20%,
+      color-mix(in oklab, var(--color-spook-400) 18%, transparent),
+      transparent 65%
     ),
     var(--gradient-haunt);
 }
 
+.dark .hero-mood {
+  color: var(--color-spook-400);
+}
+
 .dark .ghost-glow {
   filter: drop-shadow(0 0 14px rgb(36 254 253 / 0.45));
+}
+
+/* The ring around the ghost, see components/ScoreRing.vue. */
+.score-ring-track,
+.score-ring-arc {
+  stroke-width: 5;
+}
+
+.score-ring-track {
+  stroke: var(--hero-ring-track, var(--ui-border));
+}
+
+.score-ring-arc {
+  stroke: var(--hero-ring, var(--ui-primary));
+}
+
+.dark .score-ring-arc {
+  filter: drop-shadow(0 0 3px rgb(36 254 253 / 0.5));
+}
+
+/*
+ * The ghost moves with his number, once: a hop when it goes up, a dip when
+ * it goes down. The ring follows to where it is now. Both only for those
+ * who did not ask for less motion: for them, the face and ring just change.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .score-ring-arc {
+    transition: stroke-dasharray 0.8s ease-in-out;
+  }
+
+  .ghost-hop {
+    animation: ghost-react-hop 0.7s ease-out;
+  }
+
+  .ghost-dip {
+    animation: ghost-react-dip 0.9s ease-in-out;
+  }
+}
+
+@keyframes ghost-react-hop {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  35% {
+    translate: 0 -14px;
+  }
+
+  65% {
+    translate: 0 2px;
+  }
+}
+
+@keyframes ghost-react-dip {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  40% {
+    translate: 0 8px;
+  }
 }

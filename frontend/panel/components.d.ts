@@ -46,6 +46,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RuleRow: typeof import('./src/components/RuleRow.vue')['default']
+    ScoreRing: typeof import('./src/components/ScoreRing.vue')['default']
     SessionRow: typeof import('./src/components/SessionRow.vue')['default']
     SettingIconRow: typeof import('./src/components/SettingIconRow.vue')['default']
     SettingNumberRow: typeof import('./src/components/SettingNumberRow.vue')['default']
