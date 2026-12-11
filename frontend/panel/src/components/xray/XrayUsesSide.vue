@@ -96,7 +96,12 @@ const query = computed(() => ({
 <template>
   <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-uses-side>
     <header v-if="scope">
-      <h2 class="font-display text-2xl font-bold text-highlighted">
+      <!-- Takes the focus when what had it on the page goes. -->
+      <h2
+        class="font-display text-2xl font-bold text-highlighted"
+        tabindex="-1"
+        data-xray-uses-title
+      >
         {{ scope.name }}
       </h2>
       <p class="mt-1 text-sm text-muted" data-xray-uses-lead>

@@ -11,6 +11,9 @@
  * It hears only the component that calls it draw again, not a child that
  * draws on its own: what it keeps the focus of belongs in that
  * component's own template.
+ *
+ * Only a focus that is lost moves: one a child component kept itself, on
+ * something inside `within`, is left where it is.
  */
 import { onBeforeUpdate, onUpdated, type Ref } from "vue";
 
@@ -36,6 +39,12 @@ export const useKeptFocus = (
     const gone = held;
     held = null;
     if (gone === null || gone.isConnected) {
+      return;
+    }
+
+    // A part inside draws first, and may have kept the focus itself: then
+    // it is where that part put it, and stays there.
+    if (within.value?.contains(document.activeElement)) {
       return;
     }
 
