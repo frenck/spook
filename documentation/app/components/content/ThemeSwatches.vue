@@ -84,6 +84,22 @@ const group = useTemplateRef<HTMLElement>("group");
 // Once focus is out of the row, it is the picked one again.
 const tabStop = ref(picked.value);
 
+// A page that changes the list can take the picked theme out of it, or
+// fill a list that was empty. Then the start, or the first, is picked
+// again: otherwise no swatch is picked and Tab has nowhere to stop.
+watch(shown, (themes) => {
+  const has = (shot: string | undefined) =>
+    themes.some((theme) => theme.shot === shot);
+
+  if (!has(picked.value)) {
+    picked.value = has(props.start) ? props.start : themes[0]?.shot;
+  }
+
+  if (!has(tabStop.value)) {
+    tabStop.value = picked.value;
+  }
+});
+
 function leave(event: FocusEvent): void {
   if (!group.value?.contains(event.relatedTarget as Node | null)) {
     tabStop.value = picked.value;
