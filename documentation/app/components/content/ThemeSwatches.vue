@@ -79,6 +79,27 @@ function preload(theme: ThemeFacets): void {
 // not on every arrow: each pick downloads a whole screenshot.
 const group = useTemplateRef<HTMLElement>("group");
 
+// The one swatch Tab stops at. It follows the arrows, so Tab leaves the
+// row from where somebody is, instead of jumping back to the picked one.
+// Once focus is out of the row, it is the picked one again.
+const tabStop = ref(picked.value);
+
+function leave(event: FocusEvent): void {
+  if (!group.value?.contains(event.relatedTarget as Node | null)) {
+    tabStop.value = picked.value;
+  }
+}
+
+function pick(theme: ThemeFacets): void {
+  picked.value = theme.shot;
+  tabStop.value = theme.shot;
+}
+
+function focused(theme: ThemeFacets): void {
+  tabStop.value = theme.shot;
+  preload(theme);
+}
+
 function move(event: KeyboardEvent, index: number): void {
   const last = shown.value.length - 1;
   const targets: Record<string, number> = {
@@ -129,15 +150,17 @@ function move(event: KeyboardEvent, index: number): void {
       </div>
     </div>
 
+    <!-- One line each, cut short when a name is long: a caption that wraps
+         for one theme and not for the next moves the swatches under it. -->
     <figcaption
-      class="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
+      class="mt-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
     >
-      <span class="text-lg font-semibold text-highlighted">
+      <span class="min-w-0 truncate text-lg font-semibold text-highlighted">
         {{ current.theme }}
       </span>
       <ULink
         :to="localTo(current.page)"
-        class="text-sm font-medium text-primary hover:underline"
+        class="min-w-0 truncate text-sm font-medium text-primary hover:underline sm:shrink-0"
       >
         {{ t("themeSwatches.more", { theme: current.theme }) }}
       </ULink>
@@ -150,6 +173,7 @@ function move(event: KeyboardEvent, index: number): void {
       role="radiogroup"
       :aria-label="t('themeSwatches.label')"
       class="mt-4 flex flex-wrap gap-1.5"
+      @focusout="leave"
     >
       <button
         v-for="(theme, index) in shown"
@@ -159,13 +183,13 @@ function move(event: KeyboardEvent, index: number): void {
         :aria-checked="theme.shot === current.shot"
         :aria-label="theme.theme"
         :title="theme.theme"
-        :tabindex="theme.shot === current.shot ? 0 : -1"
+        :tabindex="theme.shot === tabStop ? 0 : -1"
         :style="swatchColours(theme)"
         class="swatch rounded-full p-1 ring-2 ring-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:transition aria-checked:ring-primary"
-        @click="picked = theme.shot"
+        @click="pick(theme)"
         @keydown="move($event, index)"
         @pointerenter="preload(theme)"
-        @focus="preload(theme)"
+        @focus="focused(theme)"
       >
         <!-- Split on the diagonal: the primary of the theme over the
              background of its page. -->
