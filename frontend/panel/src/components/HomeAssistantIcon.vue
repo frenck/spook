@@ -52,8 +52,13 @@ onBeforeUnmount(() => clearTimeout(waiting));
 
 watch(
   () => [props.icon, props.drawn, again.value] as const,
-  async ([icon, drawn]) => {
+  async ([icon, drawn], previous) => {
     clearTimeout(waiting);
+    // Another icon asked for gets its own try again, and so does this one
+    // asked for anew: a try that was waiting is gone with the change.
+    if (icon !== previous?.[0]) {
+      triedAgain = undefined;
+    }
     drawing.value = drawn;
     if (drawn) {
       loading.value = false;

@@ -365,6 +365,35 @@ describe("the icon", () => {
     }
   });
 
+  it("tries again an icon asked for anew while its try was waiting", async () => {
+    vi.useFakeTimers();
+    // It fails, is cleared before its try comes, and is picked again: it
+    // gets its own try once more.
+    const getIcon = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue({ path: "F3" });
+    (window as { customIcons?: Record<string, unknown> }).customIcons!.flaky = {
+      getIcon,
+    };
+    try {
+      const wrapper = await draw("flaky:lamp");
+      await wrapper.setProps({ icon: undefined });
+      await flushPromises();
+      await wrapper.setProps({ icon: "flaky:lamp" });
+      await flushPromises();
+      expect(getIcon).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      await flushPromises();
+
+      expect(wrapper.find("path").attributes("d")).toBe("F3");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not ask again for an icon its set does not have", async () => {
     vi.useFakeTimers();
     const getIcon = vi.fn().mockResolvedValue(undefined);
