@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { HomeAssistant } from "@spook/shared/hass";
-import { findStatesHints, knownDomains } from "../src/code-editor/states-hints";
+import {
+  findStatesHints,
+  knownDomains,
+  yamlQuoteAt,
+  yamlQuoteReader,
+} from "../src/code-editor/states-hints";
 
 const LIGHT = new Set(["light", "sensor"]);
 
@@ -224,5 +229,37 @@ describe("the states hint of the code editor", () => {
     } as unknown as HomeAssistant;
 
     expect([...knownDomains(hass)].sort()).toEqual(["light", "notify"]);
+  });
+});
+
+describe("yamlQuoteReader", () => {
+  // Quotes over lines, a block scalar, a flow list and a quote in plain
+  // text: everything `yamlQuoteAt` reads past.
+  const text = [
+    "a: 'one",
+    "  two' {{ x }}",
+    "b: |",
+    "  'not a quote",
+    'c: "{{ y }}"',
+    "d: [x, 'z']",
+    "e: Bob's {{ z }}",
+    'f: "end',
+  ].join("\n");
+
+  it("says what `yamlQuoteAt` says, at every place in order", () => {
+    const read = yamlQuoteReader(text);
+    for (let position = 0; position <= text.length; position++) {
+      expect(read(position), `at ${position}`).toBe(
+        yamlQuoteAt(text, position),
+      );
+    }
+  });
+
+  it("reads from the top again for a place before the last", () => {
+    const read = yamlQuoteReader(text);
+    const inside = text.indexOf("{{ y }}");
+    expect(read(text.length)).toBe(yamlQuoteAt(text, text.length));
+    expect(read(inside)).toBe('"');
+    expect(read(3)).toBeUndefined();
   });
 });

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   ancestorKeys,
+  mappingAt,
+  newYamlCache,
   parentMapping,
   placeAt,
   readLines,
   tokenAt,
+  type YamlCache,
+  type YamlLine,
 } from "../src/code-editor/yaml-place";
 
 // The cursor is where the `‸` is.
@@ -394,5 +398,147 @@ describe("readLines", () => {
       undefined,
       "c",
     ]);
+  });
+});
+
+describe("mappingAt with a cache", () => {
+  const texts = {
+    // Nested mappings, list items with the same keys, a key written twice,
+    // and a second document.
+    mixed: [
+      "alias: Evening",
+      "variables:",
+      "  first: 1",
+      "  nested:",
+      "    inner: a",
+      "    other: b",
+      "  last: 2",
+      "actions:",
+      "  - action: light.turn_on",
+      "    target:",
+      "      entity_id: light.a",
+      "    data:",
+      "      brightness: 10",
+      "  - action: light.turn_off",
+      "    target:",
+      "      entity_id: light.b",
+      "  -",
+      "    action: light.toggle",
+      "    target: {}",
+      "twice:",
+      "  same: 1",
+      "  between: 2",
+      "  same: 3",
+      "---",
+      "entities:",
+      "  light.a:",
+      "    state: on",
+      "  light.b:",
+      "    state: off",
+    ],
+    // A list in a list on the column of the keys: the walk down takes it,
+    // the walk up gives up on it.
+    "nested list between": [
+      "alias: Example",
+      "items:",
+      "- - c: 1",
+      "entity_id: light.kitchen",
+    ],
+    "nested list before": [
+      "- - c: 1",
+      "alias: Example",
+      "entity_id: light.kitchen",
+    ],
+    "nested list after": [
+      "alias: Example",
+      "entity_id: light.kitchen",
+      "- - c: 1",
+    ],
+    "nested list deeper": [
+      "variables:",
+      "  alias: Example",
+      "  items:",
+      "  - - - c: 1",
+      "  -   - d: 2",
+      "  entity_id: light.kitchen",
+      "last: 1",
+    ],
+  };
+
+  // Each key line, with the lines of its document.
+  const keyLines = (text: string) => {
+    const found: {
+      index: number;
+      line: YamlLine;
+      lines: (YamlLine | undefined)[];
+    }[] = [];
+    let lines: (YamlLine | undefined)[] = [];
+    for (let index = 0; index < text.split("\n").length; index++) {
+      if (!lines[index]) {
+        lines = readLines(text, index);
+      }
+      const line = lines[index];
+      if (line?.key !== undefined) {
+        found.push({ index, line, lines });
+      }
+    }
+    return found;
+  };
+
+  it.each(Object.entries(texts))(
+    "reads what it reads without one, for every key, in any order: %s",
+    (_, text) => {
+      const all = keyLines(text.join("\n"));
+      expect(all.length).toBeGreaterThan(2);
+      for (const order of [all, [...all].reverse()]) {
+        const caches = new Map<object, YamlCache>();
+        for (const { index, line, lines } of order) {
+          if (!caches.has(lines)) {
+            caches.set(lines, newYamlCache());
+          }
+          const cached = mappingAt(
+            lines,
+            index,
+            line.column,
+            line.dash,
+            caches.get(lines),
+          );
+          expect(cached, `line ${index}`).toEqual(
+            mappingAt(lines, index, line.column, line.dash),
+          );
+        }
+      }
+    },
+  );
+
+  it("shares nothing read from a line without a key", () => {
+    // The walk up from the key gives up on the stray scalar; the read from
+    // the scalar does not, and must not hand its mapping to the key.
+    const lines = readLines("light.stray\nentity_id: light.kitchen");
+    const cache = newYamlCache();
+
+    mappingAt(lines, 0, lines[0]!.column, lines[0]!.dash, cache);
+    expect(mappingAt(lines, 1, 0, -1, cache)).toEqual(
+      mappingAt(lines, 1, 0, -1),
+    );
+  });
+
+  it("holds one mapping for all keys of a long mapping", () => {
+    const long = [
+      "variables:",
+      ...Array.from({ length: 2000 }, (_, n) => `  v_${n}: ${n}`),
+    ].join("\n");
+    const lines = readLines(long);
+    const cache = newYamlCache();
+
+    const mappings = new Set(
+      lines
+        .slice(1)
+        .map((line, at) =>
+          mappingAt(lines, at + 1, line!.column, line!.dash, cache),
+        ),
+    );
+    expect(mappings.size).toBe(1);
+    expect([...mappings][0]?.entries.size).toBe(2000);
   });
 });

@@ -1,0 +1,278 @@
+/**
+ * Spook's own marks on the lines of Home Assistant's code editor: a class
+ * on a line, a class on a piece of text, and a bit of text of Spook's own
+ * after it, like the name of an entity after its ID.
+ *
+ * CodeMirror draws those as decorations, and Home Assistant exports none of
+ * what makes one: no `Decoration`, no `WidgetType`, no `StateField`. A
+ * second copy from Spook's bundle is no way out: the editor's
+ * `@codemirror/state` refuses it. So Spook finds the editor's own, through
+ * `setDiagnostics`, which Home Assistant does export. Sent to a blank state
+ * of the editor's own `EditorState`, a diagnostic without length comes out
+ * as CodeMirror draws it: a `Decoration.widget` around a `DiagnosticWidget`,
+ * held in the lint extension's `StateField`. The classes those are made of
+ * are the ones Spook needs. The editor itself is not touched for it.
+ *
+ * No imports, on purpose: the canary (`scripts/check-code-editor.ts`) runs
+ * this file against the CodeMirror Home Assistant pins.
+ */
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- CodeMirror is Home
+   Assistant's copy, and its types are not ours to import. */
+
+/** The classes of the editor's own CodeMirror that decorations take. */
+export interface DecorationKit {
+  /** `@codemirror/view`: `Decoration.line`, `.mark`, `.widget`, `.set`. */
+  Decoration: any;
+  /** `@codemirror/view`: the base class of a widget. */
+  WidgetType: any;
+  /** `@codemirror/state`: a value kept in the state, moved along by edits. */
+  StateField: any;
+  /** `@codemirror/state`: `StateEffect.define`, `.appendConfig`. */
+  StateEffect: any;
+  /** `@codemirror/view`: `EditorView.decorations`, `.theme`. */
+  EditorView: any;
+  /**
+   * `@codemirror/view`, for decorations of only the lines on screen.
+   * Undefined when the editor does not hand it over.
+   */
+  ViewPlugin: any;
+}
+
+/** A theme for the editor: selectors to their styles, like `EditorView.theme` takes. */
+export type DecorationTheme = Record<string, Record<string, string>>;
+
+/** What Spook draws on one editor. */
+export interface DecorationLayer {
+  readonly kit: DecorationKit;
+  /**
+   * Draws these, in place of what the layer drew before. Ranges of the
+   * kit's `Decoration`, in any order. From then on they move along with
+   * every edit, until the next `set`. Never from inside an update of the
+   * editor: CodeMirror refuses a dispatch there.
+   */
+  set(decorations: readonly any[]): void;
+  /** Takes everything this layer drew off the editor. */
+  clear(): void;
+}
+
+// The kit is the same for every editor on the page: one per copy of
+// CodeMirror, found once.
+const kits = new WeakMap<object, DecorationKit | null>();
+
+/**
+ * The classes decorations are made of, from the editor's own CodeMirror.
+ * Undefined when any one is not where Spook expects it: then Spook draws
+ * nothing, and the editor stays Home Assistant's own.
+ */
+export function findDecorationKit(
+  view: any,
+  codemirror: any,
+): DecorationKit | undefined {
+  const EditorState = view?.state?.constructor;
+  if (typeof EditorState?.create !== "function") {
+    return undefined;
+  }
+
+  if (!kits.has(EditorState)) {
+    let kit: DecorationKit | undefined;
+    try {
+      kit = probeKit(view, codemirror, EditorState);
+    } catch {
+      kit = undefined;
+    }
+    kits.set(EditorState, kit ?? null);
+  }
+  return kits.get(EditorState) ?? undefined;
+}
+
+function probeKit(
+  view: any,
+  codemirror: any,
+  EditorState: any,
+): DecorationKit | undefined {
+  // Neither is exported by Home Assistant, both are public CodeMirror: the
+  // view's class, and the class of the effect `scrollIntoView` makes.
+  const EditorView = view.constructor;
+  const StateEffect = EditorView?.scrollIntoView?.(0)?.constructor;
+  if (
+    typeof EditorView?.decorations?.from !== "function" ||
+    typeof EditorView?.theme !== "function" ||
+    typeof StateEffect?.define !== "function" ||
+    typeof StateEffect?.appendConfig?.of !== "function" ||
+    typeof codemirror?.setDiagnostics !== "function"
+  ) {
+    return undefined;
+  }
+
+  // A diagnostic of no length, on a blank state: the lint extension comes
+  // along with it, and draws it as a widget. Its field is the first part of
+  // that extension, the way `enrich.ts` finds it too.
+  const blank = EditorState.create({ doc: "x" });
+  const spec = codemirror.setDiagnostics(blank, [
+    { from: 0, to: 0, severity: "info", message: "" },
+  ]);
+  const lintField = spec?.effects?.find((effect: any) =>
+    effect.is(StateEffect.appendConfig),
+  )?.value?.[0];
+  if (!lintField) {
+    return undefined;
+  }
+
+  const held = blank.update(spec).state.field(lintField, false)?.diagnostics;
+  const drawn = held?.iter?.().value;
+
+  const Decoration = rootClassWith(drawn?.constructor, (candidate) =>
+    ["line", "mark", "widget", "set"].every((name) =>
+      Object.prototype.hasOwnProperty.call(candidate, name),
+    ),
+  );
+  const WidgetType = rootClassWith(
+    drawn?.spec?.widget?.constructor,
+    (candidate) =>
+      Object.getPrototypeOf(candidate) === Function.prototype &&
+      ["eq", "compare", "ignoreEvent"].every((name) =>
+        Object.prototype.hasOwnProperty.call(candidate.prototype, name),
+      ),
+  );
+  const StateField = lintField.constructor;
+  if (!Decoration || !WidgetType || typeof StateField?.define !== "function") {
+    return undefined;
+  }
+
+  // Exported by Home Assistant, as a function that hands out its plugin.
+  const ViewPlugin = codemirror.highlightActiveLine?.()?.constructor;
+
+  return {
+    Decoration,
+    WidgetType,
+    StateField,
+    StateEffect,
+    EditorView,
+    ViewPlugin:
+      typeof ViewPlugin?.define === "function" &&
+      typeof ViewPlugin?.fromClass === "function"
+        ? ViewPlugin
+        : undefined,
+  };
+}
+
+/**
+ * The class up the chain of `start`, itself included, that `fits`. A
+ * decoration is a `PointDecoration`, a subclass of `Decoration` that
+ * CodeMirror keeps to itself, and a widget a subclass of `WidgetType`: the
+ * public class is somewhere above, found by what it has.
+ */
+function rootClassWith(
+  start: any,
+  fits: (candidate: any) => boolean,
+): any | undefined {
+  for (
+    let candidate = start;
+    typeof candidate === "function" && candidate !== Function.prototype;
+    candidate = Object.getPrototypeOf(candidate)
+  ) {
+    if (fits(candidate)) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A layer of decorations of Spook's on an editor, with the styles they
+ * need. Undefined when the editor's CodeMirror is not what Spook expects.
+ *
+ * What it draws lives in a state field: CodeMirror moves it along with
+ * every edit itself, and Home Assistant's reconfigures of the editor leave
+ * an appended field alone.
+ */
+export function installDecorationLayer(
+  view: any,
+  codemirror: any,
+  theme?: DecorationTheme,
+): DecorationLayer | undefined {
+  const kit = findDecorationKit(view, codemirror);
+  if (!kit) {
+    return undefined;
+  }
+
+  const { Decoration, EditorView, StateEffect, StateField } = kit;
+
+  // Sent along with changes, the new set moves with them too.
+  const replace = StateEffect.define({
+    map: (decorations: any, changes: any) => decorations.map(changes),
+  });
+  const field = StateField.define({
+    create: () => Decoration.none,
+    update(decorations: any, transaction: any) {
+      let next = decorations.map(transaction.changes);
+      for (const effect of transaction.effects) {
+        if (effect.is(replace)) {
+          next = effect.value;
+        }
+      }
+      return next;
+    },
+    provide: (self: any) => EditorView.decorations.from(self),
+  });
+
+  view.dispatch({
+    effects: StateEffect.appendConfig.of(
+      theme ? [field, EditorView.theme(theme)] : field,
+    ),
+  });
+
+  const send = (decorations: any) =>
+    view.dispatch({ effects: replace.of(decorations) });
+
+  return {
+    kit,
+    set: (decorations) => send(Decoration.set(decorations, true)),
+    clear: () => send(Decoration.none),
+  };
+}
+
+// One class of inlay per copy of CodeMirror, so CodeMirror can tell two of
+// them apart from other widgets, and redraws only what changed.
+const inlayClasses = new WeakMap<
+  object,
+  new (text: string, className: string) => object
+>();
+
+/**
+ * A widget that shows a bit of text in the line, like an inlay hint: the
+ * name of an entity after its ID. Place it with `Decoration.widget`.
+ */
+export function inlay(
+  kit: DecorationKit,
+  text: string,
+  className: string,
+): object {
+  let Inlay = inlayClasses.get(kit.WidgetType);
+  if (!Inlay) {
+    Inlay = class extends (kit.WidgetType as new () => object) {
+      text: string;
+      className: string;
+
+      constructor(text: string, className: string) {
+        super();
+        this.text = text;
+        this.className = className;
+      }
+
+      eq(other: { text: string; className: string }): boolean {
+        return other.text === this.text && other.className === this.className;
+      }
+
+      toDOM(): HTMLElement {
+        const element = document.createElement("span");
+        element.className = this.className;
+        element.textContent = this.text;
+        return element;
+      }
+    };
+    inlayClasses.set(kit.WidgetType, Inlay);
+  }
+  return new Inlay(text, className);
+}

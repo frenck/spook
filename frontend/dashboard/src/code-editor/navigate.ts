@@ -47,12 +47,15 @@ import {
   ownDefinition,
   ownYamlVariable,
   RAW_BLOCK,
-  yamlQuoteAt,
+  yamlQuoteReader,
 } from "./states-hints";
 import {
+  lineNumber,
   mappingAt,
+  newYamlCache,
   parentMapping,
   readLines,
+  type YamlCache,
   type YamlLine,
   type YamlMapping,
 } from "./yaml-place";
@@ -157,37 +160,66 @@ export function templateNamedAt(
   side: number,
   yaml: boolean,
 ): Named | null | undefined {
+  for (const block of templateBlocks(text, yaml)) {
+    if (position < block.from || position > block.to) {
+      continue;
+    }
+    return block.names.find((named) => covers(named, position, side)) ?? null;
+  }
+
+  return undefined;
+}
+
+/** Everything the templates in a text name, in the order it is written. */
+export function templateNames(text: string, yaml: boolean): Named[] {
+  return [...templateBlocks(text, yaml)].flatMap((block) => block.names);
+}
+
+/**
+ * Every `{{ ... }}`, `{% ... %}` and `{# ... #}` of a text, with what it
+ * names: a string, like the one of `states('light.kitchen')`, and
+ * `states.light.kitchen`. A block in a comment of YAML names nothing.
+ */
+function* templateBlocks(
+  text: string,
+  yaml: boolean,
+): Generator<{ from: number; to: number; names: Named[] }> {
   // Comments and the text of `{% raw %}` are blanked, keeping every
   // position: what they hold names nothing.
   const code = text.replace(RAW_BLOCK, (raw) => " ".repeat(raw.length));
+  // A template that makes its own `states` means something else by it.
+  const ownStates =
+    OWN_STATES.test(text) || (yaml && OWN_STATES_YAML.test(text));
+  // The blocks come in the order they are written: the text is read from
+  // the top once for all of them.
+  const yamlQuoteAt = yaml ? yamlQuoteReader(text) : undefined;
 
   for (const block of code.matchAll(JINJA_BLOCK)) {
     const from = block.index ?? 0;
     const to = from + block[0].length;
-    if (position < from || position > to) {
-      continue;
-    }
-
-    const yamlQuote = yaml ? yamlQuoteAt(text, from) : undefined;
+    const yamlQuote = yamlQuoteAt?.(from);
     if (yaml && inYamlComment(text, from, yamlQuote)) {
-      return null;
+      yield { from, to, names: [] };
+      continue;
     }
 
     const characters = jinjaCharacters(block[0], from, yamlQuote);
     const tokens = characters ? tokenize(characters) : [];
+    const names: Named[] = [];
     for (const [at, token] of tokens.entries()) {
-      // A string, like the one of `states('light.kitchen')`: what is
-      // between its quotes.
+      // A string: what is between its quotes.
       if (token.kind === "string" && token.closing) {
-        const inside = { from: token.opening.to, to: token.closing.from };
-        if (covers(inside, position, side)) {
-          return { value: token.value, ...inside };
-        }
+        names.push({
+          value: token.value,
+          from: token.opening.to,
+          to: token.closing.from,
+        });
         continue;
       }
 
       // `states.light.kitchen`, not `trigger.states.light.kitchen`.
       if (
+        !ownStates &&
         isName(token, "states") &&
         !isSymbol(tokens[at - 1], ".") &&
         isSymbol(tokens[at + 1], ".") &&
@@ -195,23 +227,15 @@ export function templateNamedAt(
         isSymbol(tokens[at + 3], ".") &&
         isName(tokens[at + 4])
       ) {
-        const range = { from: token.from, to: tokens[at + 4].to };
-        if (!covers(range, position, side)) {
-          continue;
-        }
-        if (OWN_STATES.test(text) || (yaml && OWN_STATES_YAML.test(text))) {
-          return null;
-        }
-        return {
+        names.push({
           value: `${tokens[at + 2].value}.${tokens[at + 4].value}`,
-          ...range,
-        };
+          from: token.from,
+          to: tokens[at + 4].to,
+        });
       }
     }
-    return null;
+    yield { from, to, names };
   }
-
-  return undefined;
 }
 
 /**
@@ -282,27 +306,39 @@ function scalarItem(written: string, offset: number): Named | undefined {
     : { value: trimmed, from, to: from + trimmed.length };
 }
 
+/**
+ * What a walk over every line of a text has worked out already: the
+ * mappings and list holders, and whether the `entity_id` of a mapping is
+ * what an action acts on. The items of a long list share all of those.
+ */
+interface Walk {
+  yaml: YamlCache;
+  actsOn: WeakMap<YamlMapping, boolean>;
+}
+
 /** The key that holds a value on a line, and the mapping that key is in. */
 function holderOf(
   lines: (YamlLine | undefined)[],
   index: number,
   line: YamlLine,
+  cache?: YamlCache,
 ): { key: string; mapping: YamlMapping } | undefined {
   if (line.key !== undefined) {
-    const mapping = mappingAt(lines, index, line.column, line.dash);
+    const mapping = mappingAt(lines, index, line.column, line.dash, cache);
     return mapping && { key: line.key, mapping };
   }
 
   // A list item: the key that holds the list.
-  const holder = mappingAt(lines, index, line.column, line.dash)?.parent;
+  const holder = mappingAt(lines, index, line.column, line.dash, cache)?.parent;
   if (holder?.key === undefined) {
     return undefined;
   }
   const mapping = mappingAt(
     lines,
-    lines.indexOf(holder),
+    cache ? lineNumber(lines, holder, cache) : lines.indexOf(holder),
     holder.column,
     holder.dash,
+    cache,
   );
   return mapping && { key: holder.key, mapping };
 }
@@ -349,11 +385,99 @@ function runsScriptItself(step: YamlMapping): boolean {
   });
 }
 
+/** The values written on one line of YAML, and the key that holds them. */
+interface YamlValues {
+  key: string;
+  mapping: YamlMapping;
+  lines: (YamlLine | undefined)[];
+  items: Named[];
+  walk?: Walk;
+}
+
 /**
- * What a YAML value names at a place: an entity ID, or the script of an
- * action. Not a key, nothing in a comment, a block of text or a string over
- * several lines: the lines leave those out.
+ * The values on a line, plain or in a flow list. Not a key, nothing in a
+ * comment, a block of text or a string over several lines: the lines leave
+ * those out. Not a template either: that is read as one, in
+ * `templateBlocks`.
  */
+function valuesOnLine(
+  text: string,
+  lines: (YamlLine | undefined)[],
+  index: number,
+  walk?: Walk,
+): YamlValues | undefined {
+  const line = lines[index];
+  if (!line) {
+    return undefined;
+  }
+
+  const written = text.slice(line.valueFrom, line.valueTo);
+  if (/\{[{%#]/.test(written)) {
+    return undefined;
+  }
+
+  const items = written.startsWith("[")
+    ? flowItems(written, line.valueFrom)
+    : [scalarItem(written, line.valueFrom)];
+  // A key without a value, like the entity of a scene that holds a
+  // mapping: nothing to name, and no mapping to work out for it.
+  const named = items?.filter((item) => item !== undefined);
+  if (!named?.length) {
+    return undefined;
+  }
+
+  const holder = holderOf(lines, index, line, walk?.yaml);
+  if (!holder) {
+    return undefined;
+  }
+  return { ...holder, lines, items: named, walk };
+}
+
+/** What one value names: an entity ID, or the script of an action. */
+function yamlTarget(
+  values: YamlValues,
+  { from, to, value }: Named,
+): NavigateTarget | undefined {
+  const { key, mapping, lines, walk } = values;
+
+  // The value of `action:` names an action, or on a card something like
+  // `toggle`: never an entity. Only the action of a step is a script.
+  if (ACTION_KEYS.includes(key)) {
+    const scriptId = /^script\.([a-z0-9_]+)$/.exec(value)?.[1];
+    return scriptId &&
+      !SCRIPT_ACTIONS.has(scriptId) &&
+      namesAction(key, mapping, lines)
+      ? { kind: "script", scriptId, from, to }
+      : undefined;
+  }
+
+  return ENTITY_ID.test(value)
+    ? {
+        kind: "entity",
+        entityId: value,
+        from,
+        to,
+        actedOn: key === "entity_id" && actsOnOnce(mapping, lines, walk),
+      }
+    : undefined;
+}
+
+/** `actsOn`, worked out once a mapping during a walk. */
+function actsOnOnce(
+  mapping: YamlMapping,
+  lines: (YamlLine | undefined)[],
+  walk: Walk | undefined,
+): boolean {
+  if (!walk) {
+    return actsOn(mapping, lines);
+  }
+  if (!walk.actsOn.has(mapping)) {
+    walk.actsOn.set(mapping, actsOn(mapping, lines));
+  }
+  return walk.actsOn.get(mapping)!;
+}
+
+/** What a YAML value names at a place: an entity ID, or the script of an action. */
 export function yamlTargetAt(
   text: string,
   position: number,
@@ -366,44 +490,48 @@ export function yamlTargetAt(
     return undefined;
   }
 
-  // A template is read as one, in `templateNamedAt`.
-  const written = text.slice(line.valueFrom, line.valueTo);
-  if (/\{[{%#]/.test(written)) {
-    return undefined;
-  }
+  const values = valuesOnLine(text, lines, index);
+  const named = values?.items.find((item) => covers(item, position, side));
+  return values && named && yamlTarget(values, named);
+}
 
-  const items = written.startsWith("[")
-    ? flowItems(written, line.valueFrom)
-    : [scalarItem(written, line.valueFrom)];
-  const named = items?.find(
-    (item) => item !== undefined && covers(item, position, side),
-  );
-  const holder = named && holderOf(lines, index, line);
-  if (!named || !holder) {
-    return undefined;
-  }
-  const { from, to, value } = named;
+/**
+ * Every value of a YAML text, with the key that holds it, in the order it
+ * is written. Each document of the text on its own, the way `yamlTargetAt`
+ * reads one.
+ */
+export function* yamlValues(
+  text: string,
+): Generator<{ key: string; named: Named; target?: NavigateTarget }> {
+  const count = text.split("\n").length;
+  let lines: (YamlLine | undefined)[] = [];
+  let documentEnd = -1;
+  let walk: Walk | undefined;
 
-  // The value of `action:` names an action, or on a card something like
-  // `toggle`: never an entity. Only the action of a step is a script.
-  if (ACTION_KEYS.includes(holder.key)) {
-    const scriptId = /^script\.([a-z0-9_]+)$/.exec(value)?.[1];
-    return scriptId &&
-      !SCRIPT_ACTIONS.has(scriptId) &&
-      namesAction(holder.key, holder.mapping, lines)
-      ? { kind: "script", scriptId, from, to }
-      : undefined;
-  }
+  for (let index = 0; index < count; index++) {
+    // What a walk works out is about the lines of one document.
+    if (index > documentEnd) {
+      lines = readLines(text, index);
+      documentEnd = documentEndOf(text, index);
+      walk = { yaml: newYamlCache(), actsOn: new WeakMap() };
+    }
 
-  return ENTITY_ID.test(value)
-    ? {
-        kind: "entity",
-        entityId: value,
-        from,
-        to,
-        actedOn: holder.key === "entity_id" && actsOn(holder.mapping, lines),
-      }
-    : undefined;
+    const values = valuesOnLine(text, lines, index, walk);
+    for (const named of values?.items ?? []) {
+      yield { key: values!.key, named, target: yamlTarget(values!, named) };
+    }
+  }
+}
+
+/** The number of the last line of the YAML document a line is in. */
+function documentEndOf(text: string, index: number): number {
+  const lines = text.split("\n");
+  for (let next = index + 1; next < lines.length; next++) {
+    if (/^(?:---|\.\.\.)(?:\s|$)/.test(lines[next])) {
+      return next - 1;
+    }
+  }
+  return lines.length - 1;
 }
 
 /**
