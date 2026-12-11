@@ -9961,7 +9961,7 @@
           "folded_issue": "{hub} has trouble reaching at least one device on this line.",
           "folded_one_way": "{hub} hears at least one device on this line one way only.",
           "folded_unreachable": "{hub} does not reach at least one device on this line.",
-          "folded_unsaid": "I cannot tell from here which device on this line this is about.",
+          "folded_unsaid": "At least one device on this line is not reached. I cannot tell from here which one, or who says so.",
           "folded_floor": "Their own floor shows each device's own line.",
           "folded_home": "The whole home shows each device's own line.",
           "tried": "Not reached: a message to {device} did not arrive.",
