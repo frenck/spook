@@ -5,6 +5,7 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   homeAssistant,
+  homeAssistantIcons,
   mountPanel,
   problemsAnswer,
   xrayOverview,
@@ -17,6 +18,9 @@ import {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+  delete (window as { customIcons?: unknown }).customIcons;
+  delete (window as { customIconsets?: unknown }).customIconsets;
 });
 enableAutoUnmount(afterEach);
 
@@ -547,6 +551,7 @@ describe("one automation or script under the What uses it lens", () => {
         device: null,
         area: null,
         known: true,
+        icon: null,
         roles: ["does"],
       },
     ];
@@ -581,6 +586,40 @@ describe("one automation or script under the What uses it lens", () => {
   });
 });
 
+describe("an entity without a device on the page", () => {
+  it("draws the icon somebody gave it, in the list and in the side", async () => {
+    homeAssistantIcons();
+    const reach = answer();
+    reach.entities = [
+      {
+        entity_id: "input_boolean.guests",
+        device: null,
+        area: null,
+        known: true,
+        icon: "spook:ghost",
+        roles: ["does"],
+      },
+    ];
+    const fake = home(reach);
+
+    for (const [view, row] of [
+      [PAGE, "[data-xray-place-outside]"],
+      [PICTURE, "[data-xray-place-side-outside]"],
+    ] as const) {
+      const { wrapper } = await mountPanel(fake.hass, view);
+      await flushPromises();
+
+      const guests = wrapper.find(
+        `${row} [data-xray-place-entity="input_boolean.guests"]`,
+      );
+      expect(guests.find("svg[data-icon-drawing] path").attributes("d")).toBe(
+        "S-ghost",
+      );
+      wrapper.unmount();
+    }
+  });
+});
+
 describe("one automation or script opened from a repair", () => {
   const KEY = "spook.automation_unknown_entity_references_automation.goodnight";
 
@@ -604,6 +643,7 @@ describe("one automation or script opened from a repair", () => {
         device: null,
         area: null,
         known: false,
+        icon: null,
         roles: ["starts"],
       },
     ];

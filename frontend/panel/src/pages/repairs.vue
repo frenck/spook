@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Findings: every open issue Spook raised. By thing, so ten findings about
- * one dashboard are one thing to put right, or the most urgent first, as a
- * plain list. Ignore one here, or take that back. Or skip what it is about
- * altogether, on Spook's own list. Fixing one happens in Home Assistant's
- * own Repairs, which this links to.
+ * one dashboard are one thing to put right, by room, with what each thing
+ * costs Spook's happiness, or the most urgent first, as a plain list.
+ * Ignore one here, or take that back. Or skip what it is about altogether,
+ * on Spook's own list. Fixing one happens in Home Assistant's own Repairs,
+ * which this links to.
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import { fetchHappinessThings } from "@spook/shared/websocket/happiness-list-things";
@@ -13,6 +14,7 @@ import { computed, onScopeDispose, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import EmptyState from "../components/EmptyState.vue";
 import FindingGroup from "../components/FindingGroup.vue";
+import FindingsByRoom from "../components/FindingsByRoom.vue";
 import IssueRow from "../components/IssueRow.vue";
 import OnlyRuleBar from "../components/OnlyRuleBar.vue";
 import PanelCard from "../components/PanelCard.vue";
@@ -63,9 +65,9 @@ const {
   letBackIn,
 } = useSpookIssues({ owners: true });
 
-// By thing without anything in the address, the most urgent first with
-// `?view=urgent`. Back and Forward change only the address: the view
-// follows it.
+// By thing without anything in the address, by room with `?view=room`, the
+// most urgent first with `?view=urgent`. Back and Forward change only the
+// address: the view follows it.
 const view = computed<FindingsView>({
   get: () => viewOf(route.query[VIEW]),
   set: (value) =>
@@ -109,13 +111,15 @@ const cameBackTo = computed(() =>
 const cameBack = (issue: RepairsIssue) => cameBackTo.value === repairKey(issue);
 
 // What each thing adds to Spook's happiness, and why a finding broke. Only
-// a hint: without it, the findings show all the same.
+// a hint by thing: without it, the findings show all the same. By room, it
+// is all there is to show.
 const { happiness, problem: happinessProblem } = useSpookHappiness();
-const { answer: thingsAnswer, refresh: refreshThings } = useAskedWithHappiness(
-  fetchHappinessThings,
-  happiness,
-  happinessProblem,
-);
+const {
+  answer: thingsAnswer,
+  loaded: thingsLoaded,
+  problem: thingsProblem,
+  refresh: refreshThings,
+} = useAskedWithHappiness(fetchHappinessThings, happiness, happinessProblem);
 const things = computed(() => thingsAnswer.value?.things ?? []);
 const byOwner = computed(() => thingsByOwner(things.value));
 const byIssue = computed(() => checksByIssue(things.value));
@@ -357,7 +361,17 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
         />
       </div>
 
+      <FindingsByRoom
+        v-if="view === 'room'"
+        :things="things"
+        :loaded="thingsLoaded"
+        :problem="thingsProblem ?? happinessProblem"
+        :happiness="happiness"
+        :rule="onlyRule"
+      />
+
       <PanelCard
+        v-else
         :title="open.length ? summary : t('repairs.all_clear')"
         icon="i-mdi-wrench-outline"
         icon-class="text-muted"
@@ -431,7 +445,7 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
       </PanelCard>
 
       <PanelCard
-        v-if="ignored.length"
+        v-if="view !== 'room' && ignored.length"
         :title="t('repairs.ignored_count', { count: ignored.length })"
         icon="i-mdi-eye-off-outline"
         icon-class="text-dimmed"

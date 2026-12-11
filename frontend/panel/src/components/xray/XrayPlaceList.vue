@@ -195,7 +195,7 @@ const roomTitle = (shown: (typeof rooms.value)[number]) =>
           :data-xray-place-entity="entity.entityId"
         >
           <span class="xray-impact-row-icon" aria-hidden="true">
-            <UIcon name="i-mdi-shape-outline" class="size-4" />
+            <UIcon :name="entity.icon" class="size-4" />
           </span>
           <span class="min-w-0 flex-1 leading-snug">
             <span

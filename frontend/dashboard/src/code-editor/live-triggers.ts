@@ -410,12 +410,34 @@ const HOUSE_CHANGING_DEVICE_DOMAINS = new Set([
  * Whether attaching a trigger changes what the saved automation or the
  * house does: never subscribed to, unlike in Home Assistant's editor. A
  * miss is fine, a change is not.
+ *
+ * A trigger can hold other triggers, like Spook's debounce, sequence and
+ * all of under their `options`, and attaching it attaches those. So every
+ * object in it counts, at any depth: one that merely looks like such a
+ * trigger, deep in event data, costs a live mark, nothing more.
  */
 function changesTheHouse(trigger: unknown): boolean {
-  if (!isObject(trigger)) {
-    return false;
-  }
+  // Only after `asJson`, which turned away anything cyclic or huge. A part
+  // an alias repeats is still looked at once.
+  const seen = new Set<unknown>();
+  const pending: unknown[] = [trigger];
+  while (pending.length) {
+    const part = pending.pop();
+    if (!part || typeof part !== "object" || seen.has(part)) {
+      continue;
+    }
+    seen.add(part);
 
+    if (isObject(part) && attachesHouseChanging(part)) {
+      return true;
+    }
+    pending.push(...Object.values(part));
+  }
+  return false;
+}
+
+/** Whether this one trigger, without what it holds, changes the house. */
+function attachesHouseChanging(trigger: Record<string, unknown>): boolean {
   const platform = trigger.trigger ?? trigger.platform;
   if (platform === "device") {
     // Its fields directly, or under `options` as core's validator also
