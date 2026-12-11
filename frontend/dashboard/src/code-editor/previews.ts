@@ -570,6 +570,10 @@ const swatchClasses = new WeakMap<
   new (color: string, from: number, to: number, button?: SwatchButton) => object
 >();
 
+// What a swatch button does now: a swatch drawn anew in place keeps its
+// element, and its focus, while what it opens can change.
+const swatchButtons = new WeakMap<HTMLElement, SwatchButton>();
+
 /** What makes a swatch a button: what it is called, and what it opens. */
 export interface SwatchButton {
   label: string;
@@ -714,8 +718,7 @@ export function swatchWidget(
 
         element.classList.add(COLOR_BUTTON_CLASS);
         element.setAttribute("role", "button");
-        element.setAttribute("aria-label", button.label);
-        element.title = button.label;
+        labelButton(element, button);
         // A stop of Tab, and Enter or Space open it, like a button. The
         // arrows in the text pass over it: the focus is the editor's then.
         element.tabIndex = 0;
@@ -725,7 +728,7 @@ export function swatchWidget(
         });
         element.addEventListener("click", (event) => {
           event.preventDefault();
-          button.open(element, false);
+          swatchButtons.get(element)?.open(element, false);
         });
         element.addEventListener("keydown", (event) => {
           if (event.key !== "Enter" && event.key !== " ") {
@@ -733,9 +736,26 @@ export function swatchWidget(
           }
           event.preventDefault();
           event.stopPropagation();
-          button.open(element, true);
+          swatchButtons.get(element)?.open(element, true);
         });
         return element;
+      }
+
+      // Another colour, or the same one moved: the element stays, so a
+      // swatch with the focus keeps it after a pick from the keyboard.
+      // Only a swatch that turns into a button, or back, is drawn anew.
+      updateDOM(element: HTMLElement): boolean {
+        if (
+          element.classList.contains(COLOR_BUTTON_CLASS) !==
+          (this.button !== undefined)
+        ) {
+          return false;
+        }
+        element.style.backgroundColor = this.color;
+        if (this.button) {
+          labelButton(element, this.button);
+        }
+        return true;
       }
 
       // A plain swatch: a select on it places the cursor, as on the text
@@ -747,6 +767,13 @@ export function swatchWidget(
     swatchClasses.set(kit.WidgetType, Swatch);
   }
   return new Swatch(color, from, to, button);
+}
+
+/** What a swatch button is called, and what it opens. */
+function labelButton(element: HTMLElement, button: SwatchButton): void {
+  element.setAttribute("aria-label", button.label);
+  element.title = button.label;
+  swatchButtons.set(element, button);
 }
 
 // In the line, never of it: not selectable, and nothing to select but a
@@ -879,7 +906,8 @@ export function installPreviews(
   // The picker that is open, and where the colour it opened on is now.
   // Edits around it while it is open move it along.
   let picking:
-    { from: number; to: number; picker?: OpenColorPicker } | undefined;
+    | { from: number; to: number; written: string; picker?: OpenColorPicker }
+    | undefined;
   let lastPicker: OpenColorPicker | undefined;
 
   const open = (element: HTMLElement, keyboard: boolean) => {
@@ -918,6 +946,7 @@ export function installPreviews(
     const spot: NonNullable<typeof picking> = {
       from: preview.from,
       to: preview.to,
+      written,
     };
     picking = spot;
     spot.picker = openColorPicker({
@@ -1038,6 +1067,14 @@ export function installPreviews(
             picking.from = update.changes.mapPos(picking.from, 1);
             picking.to = update.changes.mapPos(picking.to, -1);
           }
+          // Edited or gone: nothing left to pick for.
+          if (
+            picking &&
+            update.state.doc.sliceString(picking.from, picking.to) !==
+              picking.written
+          ) {
+            picking.picker?.close();
+          }
 
           // What is drawn moved with the edit, and can sit somewhere else
           // than the same previews would go now. Drawn anew whatever
@@ -1045,6 +1082,18 @@ export function installPreviews(
           drawn = undefined;
           clearTimeout(timer);
           timer = setTimeout(draw, REDRAW_DELAY_IN_MS);
+        }
+
+        // A line above it came or went, or the editor grew: the picker
+        // goes where its colour is now, once the editor is measured.
+        if (
+          picking &&
+          (update.docChanged ||
+            update.geometryChanged ||
+            update.viewportChanged)
+        ) {
+          const { picker } = picking;
+          view.requestMeasure({ read: () => picker?.place() });
         }
       }),
     ),

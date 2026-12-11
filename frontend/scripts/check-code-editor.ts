@@ -1747,8 +1747,8 @@ const CHECKS: Check[] = [
     },
   },
   {
-    what: "The editor's view lives in its render root, finds a widget's place by `posAtDOM` and a place on screen by `coordsAtPos`, and leaves an event on a widget that ignores it alone",
-    why: "Spook's popover goes next to the view, inside the page, so Home Assistant's pickers find its translations. A swatch that is a button says it ignores events, and opens the picker at the place of its colour, found again from the swatch.",
+    what: "The editor's view lives in its render root, finds a widget's place by `posAtDOM` and a place on screen by `coordsAtPos`, leaves an event on a widget that ignores it alone, keeps a widget's element through `updateDOM`, and measures on request",
+    why: "Spook's popover goes next to the view, inside the page, so Home Assistant's pickers find its translations. A swatch that is a button says it ignores events, and opens the picker at the place of its colour, found again from the swatch. A swatch drawn anew keeps its element, and its focus. The popover goes along with its colour once the editor measured an edit.",
     async check() {
       const editor = await frontendFile(EDITOR);
       expect(
@@ -1782,6 +1782,16 @@ const CHECKS: Check[] = [
           source,
         ),
         "an event on a widget that ignores it is no longer left alone",
+      );
+      expect(
+        /tile\.widget\.constructor == widget\.constructor && widget\.updateDOM\(tile\.dom, this\.view, tile\.widget\)/.test(
+          source,
+        ),
+        "a widget of the same class no longer updates the element of the one before with `updateDOM`",
+      );
+      expect(
+        typeof EditorView.prototype.requestMeasure === "function",
+        "no requestMeasure on EditorView",
       );
     },
   },

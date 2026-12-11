@@ -243,6 +243,23 @@ describe("the popover", () => {
     expect(second.picker.closedBy(first.opener)).toBe(false);
   });
 
+  it("goes where its colour is now when asked, and closes when it is out of sight", () => {
+    let anchor: typeof ANCHOR | null = ANCHOR;
+    const { closed, popover, picker } = open({ anchor: () => anchor });
+    anchor = { top: 140, bottom: 156, left: 40 };
+    picker.place();
+    expect(popover.style.top).toBe("162px");
+
+    anchor = null;
+    picker.place();
+    expect(closed).toHaveBeenCalledTimes(1);
+    // Closed: asked again, nothing happens.
+    anchor = { top: 300, bottom: 316, left: 40 };
+    picker.place();
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(popover.style.top).toBe("162px");
+  });
+
   it("forgets its swatch closed it once that press ended elsewhere", () => {
     vi.useFakeTimers();
     try {

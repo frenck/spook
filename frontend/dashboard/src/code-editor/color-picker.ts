@@ -65,6 +65,11 @@ export interface ColorPickerOptions {
 export interface OpenColorPicker {
   close(): void;
   /**
+   * Places it at its colour again: after an edit moved the colour. Closes
+   * it when the colour is out of sight.
+   */
+  place(): void;
+  /**
    * Whether a select on this swatch just closed it: the swatch that opened
    * it, selected again. Then the select does not open it again.
    */
@@ -177,6 +182,11 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
   }
   const handle: OpenColorPicker = {
     close: () => close(),
+    place: () => {
+      if (!done) {
+        place();
+      }
+    },
     closedBy: (element) => closedByOpener && element === options.opener,
   };
   current = handle;

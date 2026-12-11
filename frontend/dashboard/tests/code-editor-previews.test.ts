@@ -41,6 +41,7 @@ const opened: {
   closed: boolean;
   close: () => void;
   closedBy: () => boolean;
+  place: ReturnType<typeof vi.fn>;
 }[] = [];
 vi.mock("../src/code-editor/color-picker", async (importOriginal) => {
   const original =
@@ -60,6 +61,7 @@ vi.mock("../src/code-editor/color-picker", async (importOriginal) => {
           }
         },
         closedBy: () => false,
+        place: vi.fn(),
       };
       opened.push(handle);
       return handle;
@@ -597,6 +599,57 @@ describe("the widgets", () => {
     // A swatch that turned into a button is drawn anew.
     expect(swatch.eq(swatchWidget(kit, "#fff", 1, 5))).toBe(false);
   });
+
+  it("keeps the element of a swatch button for another colour, and its focus", () => {
+    const first = vi.fn();
+    const element = place(
+      swatchWidget(kit, "#fff", 1, 5, { label: "Pick a color", open: first }),
+    );
+    element.focus();
+
+    // Picked: the colour changed, and the drawing after it hands over new
+    // buttons.
+    const then = vi.fn();
+    const picked = swatchWidget(kit, "rgb(0, 128, 128)", 1, 5, {
+      label: "Kies een kleur",
+      open: then,
+    }) as any;
+    expect(picked.updateDOM(element)).toBe(true);
+    expect(element.style.backgroundColor).toBe("rgb(0, 128, 128)");
+    expect(element.getAttribute("aria-label")).toBe("Kies een kleur");
+    expect(element.title).toBe("Kies een kleur");
+    expect(document.activeElement).toBe(element);
+
+    element.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    element.click();
+    expect(first).not.toHaveBeenCalled();
+    expect(then.mock.calls).toEqual([
+      [element, true],
+      [element, false],
+    ]);
+  });
+
+  it("draws a swatch anew when it turns into a button, or back", () => {
+    const plain = place(swatchWidget(kit, "#fff", 1, 5));
+    const button = place(
+      swatchWidget(kit, "#fff", 1, 5, { label: "Pick a color", open: vi.fn() }),
+    );
+    expect(
+      (
+        swatchWidget(kit, "#000", 1, 5, {
+          label: "Pick a color",
+          open: vi.fn(),
+        }) as any
+      ).updateDOM(plain),
+    ).toBe(false);
+    expect((swatchWidget(kit, "#000", 1, 5) as any).updateDOM(button)).toBe(
+      false,
+    );
+    expect((swatchWidget(kit, "#000", 1, 5) as any).updateDOM(plain)).toBe(
+      true,
+    );
+    expect(plain.style.backgroundColor).toBe("#000");
+  });
 });
 
 describe("how a colour is written", () => {
@@ -751,6 +804,8 @@ describe("the colour picker of a swatch", () => {
       // The swatches here are found by their place.
       posAtDOM: (element: any) => element.at,
       coordsAtPos: () => ({ top: 0, bottom: 10, left: 0 }),
+      // Measured right away: there is no layout here to wait for.
+      requestMeasure: ({ read }: { read: () => void }) => read(),
     };
     const refresh = installPreviews(
       editor,
@@ -779,12 +834,22 @@ describe("the colour picker of a swatch", () => {
     };
     const type = (next: string, changes?: unknown) => {
       text = next;
-      listener?.({ docChanged: true, changes });
+      listener?.({
+        docChanged: true,
+        changes,
+        state: {
+          doc: {
+            sliceString: (from: number, to: number) => next.slice(from, to),
+          },
+        },
+      });
     };
+    const resize = () => listener?.({ geometryChanged: true });
     return {
       swatches,
       open,
       type,
+      resize,
       writes,
       editor,
       switchedOn,
@@ -955,6 +1020,36 @@ describe("the colour picker of a swatch", () => {
     expect(writes.flatMap(({ changes }) => changes ?? [])).toEqual([
       { from: at + 12, to: at + 17, insert: "teal" },
     ]);
+  });
+
+  it("goes along with its colour when a line above it came, or the editor changed size", async () => {
+    const { open, type, resize } = await install(TEXT);
+    const picker = open(TEXT.indexOf("amber"));
+
+    type(`\n${TEXT}`, { mapPos: (pos: number) => pos + 1 });
+    expect(picker.place).toHaveBeenCalledTimes(1);
+    expect(picker.closed).toBe(false);
+
+    resize();
+    expect(picker.place).toHaveBeenCalledTimes(2);
+  });
+
+  it("closes the picker when its colour was edited or is gone", async () => {
+    const { open, type } = await install(TEXT);
+    const picker = open(TEXT.indexOf("amber"));
+
+    type(TEXT.replace("amber", "white"), { mapPos: (pos: number) => pos });
+    expect(picker.closed).toBe(true);
+  });
+
+  it("keeps the picker open for an edit that leaves its colour be", async () => {
+    const { open, type } = await install(TEXT);
+    const picker = open(TEXT.indexOf("amber"));
+
+    type(TEXT.replace("type: tile", "type: tiles"), {
+      mapPos: (pos: number) => pos + 1,
+    });
+    expect(picker.closed).toBe(false);
   });
 
   it("writes nothing when closed without a pick, or picked the same", async () => {
