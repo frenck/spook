@@ -265,6 +265,7 @@ describe("how tall a tile is", () => {
     })),
     unreachable: [],
     low: [],
+    outside: false,
   });
   const room = (items: number, length = 10): LookRoom => ({
     items: Array.from({ length: items }, (_, index) => ({

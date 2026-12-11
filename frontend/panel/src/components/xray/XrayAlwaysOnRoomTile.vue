@@ -11,7 +11,7 @@ import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
 import { TILE_WIDTH, type PlacedTile } from "../../xray-area";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import type { AlwaysOnDevice } from "../../xray-always-on";
 import { roomDeviceWords } from "../../xray-always-on-words";
 import type { EnergyDevice } from "../../xray-energy-room";
@@ -59,7 +59,13 @@ const words = computed(() =>
   >
     <span class="xray-node-box" aria-hidden="true">
       <UIcon
-        :name="deviceIcon({ kind: room.kind, domain: room.device.domain })"
+        :name="
+          deviceIconOf({
+            kind: room.kind,
+            domain: room.device.domain,
+            icon: room.device.icon,
+          })
+        "
         class="size-6"
       />
     </span>

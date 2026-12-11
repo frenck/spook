@@ -18,8 +18,8 @@
  *   them, and the browser refuses those in another document: the editor
  *   would stay blank, and so would the icons Spook draws in it. For a
  *   shadow root inside the panel alone, what the browser refuses goes in
- *   as `<style>` elements with the same rules. Everywhere else, Home
- *   Assistant's page works exactly as it did.
+ *   as a twin: a stylesheet of the panel's own document, with the same
+ *   rules. Everywhere else, Home Assistant's page works exactly as it did.
  *
  * The editor reads its colours from custom properties of the page around
  * it, which the iframe does not have: `pageVariables` hands those over.
@@ -227,7 +227,14 @@ export function pageVariables(): Record<string, string> {
  * Lets the styles of Home Assistant's elements into the panel's shadow
  * roots, once a page. Only where the browser refuses them, and only in
  * the panel: the setter does what it always did, and only on a refusal
- * for a root of the panel puts the same rules in as elements.
+ * for a root of the panel sets the same list again, with a twin in the
+ * panel's document for every sheet the browser refused.
+ *
+ * Twins, not `<style>` elements: CodeMirror adds its own sheet to the
+ * list it reads back, `[its sheet, ...root.adoptedStyleSheets]`. A twin
+ * is in that list and stays. Style elements are not, and the next
+ * assignment would leave the editor without its own styles, like the room
+ * its toolbar needs above the first line.
  */
 function letStylesIn(main: HomeAssistantWindow): void {
   if (main.spookPanelDocuments) {
@@ -248,19 +255,9 @@ function letStylesIn(main: HomeAssistantWindow): void {
     return;
   }
 
-  // The style elements each root of the panel has in place of its sheets.
-  // Every assignment replaces them, the way it replaces the sheets: styles
-  // set before never linger.
-  const copies = new WeakMap<ShadowRoot, HTMLStyleElement[]>();
-
   Object.defineProperty(prototype, "adoptedStyleSheets", {
     ...property,
     set(this: ShadowRoot, sheets: CSSStyleSheet[]) {
-      for (const style of copies.get(this) ?? []) {
-        style.remove();
-      }
-      copies.delete(this);
-
       try {
         set.call(this, sheets);
       } catch (error) {
@@ -268,20 +265,51 @@ function letStylesIn(main: HomeAssistantWindow): void {
           throw error;
         }
 
-        // None of the sheets set before stays: these replace them.
-        set.call(this, []);
-        const styles = sheets.map((sheet) => {
-          const style = this.ownerDocument.createElement("style");
-          style.textContent = Array.from(sheet.cssRules)
-            .map((rule) => rule.cssText)
-            .join("\n");
-          return style;
-        });
-        this.append(...styles);
-        copies.set(this, styles);
+        const document = this.ownerDocument;
+        set.call(
+          this,
+          sheets.map((sheet) => twinIn(document, sheet)),
+        );
       }
     },
   });
+}
+
+// The twins in each document of the panel, one per sheet of Home
+// Assistant's page: every editor in a panel shares them, the way every
+// editor on Home Assistant's page shares the originals.
+const twins = new WeakMap<Document, WeakMap<CSSStyleSheet, CSSStyleSheet>>();
+
+/**
+ * The sheet as one of the document's own: the sheet itself when it is,
+ * a twin with the same rules when it is not.
+ */
+function twinIn(document: Document, sheet: CSSStyleSheet): CSSStyleSheet {
+  const Sheet = (document.defaultView as (Window & typeof globalThis) | null)
+    ?.CSSStyleSheet;
+  // Already the document's own: an `instanceof`, written so TypeScript
+  // does not take every sheet for one of the panel's.
+  if (!Sheet || Object.prototype.isPrototypeOf.call(Sheet.prototype, sheet)) {
+    return sheet;
+  }
+
+  let ofDocument = twins.get(document);
+  if (!ofDocument) {
+    ofDocument = new WeakMap();
+    twins.set(document, ofDocument);
+  }
+
+  let twin = ofDocument.get(sheet);
+  if (!twin) {
+    twin = new Sheet();
+    twin.replaceSync(
+      Array.from(sheet.cssRules)
+        .map((rule) => rule.cssText)
+        .join("\n"),
+    );
+    ofDocument.set(sheet, twin);
+  }
+  return twin;
 }
 
 /** Waits for a promise, but not forever: undefined after the timeout. */

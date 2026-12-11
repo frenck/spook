@@ -38,7 +38,7 @@ import {
   type Room,
   type RoomLayout,
 } from "../../xray-area";
-import { entityIcon, GROUP_ICONS } from "../../xray-area-icons";
+import { entityIconOf, GROUP_ICONS } from "../../xray-area-icons";
 import type { RoomNames } from "../../xray-area-words";
 import type { UsesHome } from "../../xray-uses";
 import XrayDeviceTile from "./XrayDeviceTile.vue";
@@ -385,7 +385,7 @@ const chip = (entityId: string, fallback: string, own: boolean) => {
 const chipsOf = (placed: PlacedChips, own: boolean) =>
   placed.entities.map((entity) => ({
     id: entity.entity_id,
-    icon: entityIcon(entity.domain),
+    icon: entityIconOf(entity),
     ...chip(entity.entity_id, entity.name, own),
   }));
 

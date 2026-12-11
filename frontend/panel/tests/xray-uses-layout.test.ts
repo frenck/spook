@@ -22,6 +22,7 @@ const area = (count: number): DrawnArea => ({
   })),
   unreachable: [],
   low: [],
+  outside: false,
 });
 
 describe("usesSizes", () => {

@@ -10,7 +10,7 @@
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import type { FocusStop } from "../../xray-focus";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import type { Icon } from "../../spook-icons";
 
 const props = defineProps<{
@@ -29,9 +29,10 @@ const props = defineProps<{
 const icon = computed(
   () =>
     props.icon ??
-    deviceIcon({
+    deviceIconOf({
       kind: props.stop.device.kind,
       domain: props.stop.device.domain,
+      icon: props.stop.device.icon,
     }),
 );
 </script>

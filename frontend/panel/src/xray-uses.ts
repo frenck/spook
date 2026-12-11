@@ -24,7 +24,7 @@ import type {
 } from "@spook/shared/websocket/xray-usage-counts";
 import type { Icon } from "./spook-icons";
 import type { DrawnArea, DrawnDevice, DrawnFloor, Home } from "./xray";
-import { deviceIcon } from "./xray-area-icons";
+import { deviceIconOf } from "./xray-area-icons";
 
 /**
  * How a square is drawn in this lens. Never by colour alone: used by
@@ -212,10 +212,11 @@ export const readUses = (
     // The domain and its device class from the same part: a motion sensor
     // stays one.
     const typed = parts.find((part) => part.domain !== null);
-    return deviceIcon({
+    return deviceIconOf({
       kind: parts.some((part) => part.kind === "hub") ? "hub" : "device",
       domain: typed?.domain ?? null,
       device_class: typed?.device_class ?? null,
+      icon: typed?.icon ?? null,
     });
   };
 

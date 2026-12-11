@@ -215,6 +215,15 @@ const toggle = () => {
 
       <span class="xray-row-end" aria-hidden="true">
         <span
+          v-if="(node.kind === 'floor' || node.kind === 'area') && node.outside"
+          class="xray-tag"
+          data-tone="plain"
+          data-xray-list-outside
+        >
+          <UIcon name="i-mdi-tree-outline" class="size-3" />
+          {{ t("xray.outside.title") }}
+        </span>
+        <span
           v-for="badge in badges"
           :key="badge.key"
           class="xray-tag"

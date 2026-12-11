@@ -16,7 +16,7 @@ import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { navigateInHomeAssistant, useHass } from "../../hass";
-import { deviceIcon } from "../../xray-area-icons";
+import { deviceIconOf } from "../../xray-area-icons";
 import { focusPath } from "../../xray-focus";
 import { placePath, type PlaceHub, type PlaceReading } from "../../xray-place";
 import {
@@ -116,7 +116,7 @@ const openPage = (event: MouseEvent, path: string) => {
         >
           <UIcon
             :name="
-              hub.device ? deviceIcon(hub.device) : 'i-mdi-router-wireless'
+              hub.device ? deviceIconOf(hub.device) : 'i-mdi-router-wireless'
             "
             class="size-4"
           />
@@ -161,7 +161,7 @@ const openPage = (event: MouseEvent, path: string) => {
         :data-xray-place-device="row.device.id"
       >
         <UIcon
-          :name="deviceIcon(row.device)"
+          :name="deviceIconOf(row.device)"
           class="mt-0.5 size-4 shrink-0 text-muted"
           aria-hidden="true"
         />

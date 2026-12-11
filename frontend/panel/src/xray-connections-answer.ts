@@ -76,6 +76,7 @@ const reader = (
       kind: row?.kind ?? "device",
       domain: row?.domain ?? null,
       device_class: row?.device_class ?? null,
+      icon: row?.icon ?? null,
       way: device.way as Way,
       radio: device.radio ?? undefined,
       hub: device.hub ?? undefined,
@@ -368,6 +369,7 @@ export const roomFromAnswer = (
       devices: home.noRoom,
       unreachable: [],
       low: [],
+      outside: false,
     },
     floor: undefined,
   };
@@ -434,6 +436,7 @@ export const roomFromAnswer = (
       name: area.name,
       areas: rooms.map((room) => room.area),
       devices: own.size,
+      outside: area.outside,
     },
     rooms,
     lines,

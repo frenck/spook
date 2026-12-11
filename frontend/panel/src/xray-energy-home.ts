@@ -17,7 +17,7 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { Icon } from "./spook-icons";
 import type { DrawnArea, Home } from "./xray";
-import { deviceIcon } from "./xray-area-icons";
+import { deviceIconOf } from "./xray-area-icons";
 import { devicesNow, powerNow, sourcesOn, valueOf } from "./xray-energy";
 
 /** What the lens looks at: power right now, or energy since midnight. */
@@ -411,7 +411,9 @@ export const readEnergyHome = (
       id,
       // A channel of a meter that holds more goes by its name.
       name: used.name ?? names.get(id)?.name ?? id,
-      icon: deviceIcon(names.get(id) ?? { kind: "device", domain: null }),
+      icon: deviceIconOf(
+        names.get(id) ?? { kind: "device", domain: null, icon: null },
+      ),
       area: areaOfDevice.get(id) ?? null,
       value: used.value,
       atLeast: used.atLeast,
