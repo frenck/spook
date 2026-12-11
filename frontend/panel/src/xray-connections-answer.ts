@@ -441,8 +441,12 @@ export const roomFromAnswer = (
     });
   }
 
-  // A way in or out, in words: only a network that tells routes.
-  const routed = roomLines.filter((line) => line.protocol !== "bluetooth");
+  // A way in or out, in words: only a network that tells routes. A line to
+  // a hub is no route: the hops in between are not known, and its card
+  // says so.
+  const routed = roomLines.filter(
+    (line) => line.protocol !== "bluetooth" && !line.throughHub,
+  );
   const outside = (end: RoomLine["from"]) => isAway(end) || end.kind === "node";
   const byCount = (one: RoomLine, other: RoomLine) =>
     other.behind.length - one.behind.length;

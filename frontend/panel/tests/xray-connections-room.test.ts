@@ -270,6 +270,30 @@ describe("one room's cards", () => {
     ]);
   });
 
+  it("draws a line to a hub, but says no way out over it", () => {
+    // Its card says the hops in between are not known, and whether the
+    // message got there. The way out in words reads a strength as a hop.
+    const room = read(
+      "hallway",
+      answer([
+        ...LINKS,
+        link("hallway_lamp", "coordinator", {
+          known_from: "through_hub",
+          strength: "none",
+          behind: ["hallway_lamp"],
+        }),
+      ]),
+    )!;
+
+    expect(room.lines.some((line) => line.throughHub)).toBe(true);
+    expect(room.leaves.map(ends)).toEqual([
+      [
+        { kind: "device", id: "hallway_plug" },
+        { kind: "away", id: "coordinator", place: "meter" },
+      ],
+    ]);
+  });
+
   it("reads a room on no floor, its way out to a room on one", () => {
     const room = read("garden")!;
     expect(room.roomFloor).toBeUndefined();

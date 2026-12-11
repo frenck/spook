@@ -312,6 +312,22 @@ export const laneOffsets = (lanes: readonly string[]): Map<string, number> => {
   return new Map(lanes.map((lane, index) => [lane, at[index]! - middle]));
 };
 
+/**
+ * Where each lane leaves an icon, from its middle: `evenLane` apart, but
+ * never wider than the icon. A tube at the outer lane still starts on its
+ * own icon, not beside it or on the one next to it.
+ */
+export const exitOffsets = (lanes: readonly string[]): Map<string, number> => {
+  const step =
+    lanes.length > 1
+      ? Math.min(evenLane(lanes.length), (ICON - TUBE) / (lanes.length - 1))
+      : 0;
+
+  return new Map(
+    lanes.map((lane, index) => [lane, (index - (lanes.length - 1) / 2) * step]),
+  );
+};
+
 /** How far apart the outermost lanes are. */
 const lanesWidth = (lanes: readonly string[]): number => {
   const offsets = [...laneOffsets(lanes).values()];
@@ -681,11 +697,10 @@ const routing = (
   // rooms.
   const wallLane = REACH + WORD_CLEAR + spread / 2;
   const laneOf = (lane: string) => offsets.get(lane) ?? 0;
-  // Out of an icon, each lane `evenLane` apart, not as wide as in a gap:
-  // further out, a line would leave beside its icon, or on the way out of
-  // the icon next to it.
-  const exitOf = (lane: string) =>
-    (ways.indexOf(lane) - (ways.length - 1) / 2) * evenLane(ways.length);
+  // Out of an icon, closer than in a gap: further out, a line would leave
+  // beside its icon, or on the way out of the icon next to it.
+  const exits = exitOffsets(ways);
+  const exitOf = (lane: string) => exits.get(lane) ?? 0;
 
   // Outside everything, the words too: a floor's name may reach further
   // than its rooms.

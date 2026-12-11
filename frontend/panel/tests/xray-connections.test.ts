@@ -19,7 +19,9 @@ import {
 import { TUBE, widthOf } from "../src/xray-connections-drawing";
 import {
   connectionSizes,
+  ICON,
   curve,
+  exitOffsets,
   laneOffsets,
   placeConnections,
   runsOf,
@@ -754,6 +756,30 @@ describe("the lanes in a gap and along a wall", () => {
       );
     }
   });
+});
+
+describe("the lanes out of an icon", () => {
+  const every = [
+    "zigbee",
+    "zwave",
+    "thread",
+    "bluetooth",
+    "io_homecontrol",
+    "wifi",
+    "wired",
+    "hub",
+  ].flatMap((protocol) => [protocol, `hub:${protocol}`]);
+
+  it.each([2, 7, 10, 12, every.length])(
+    "starts even the outer tube on its own icon: %d lanes",
+    (count) => {
+      const offsets = [...exitOffsets(every.slice(0, count)).values()];
+
+      expect(Math.max(...offsets.map(Math.abs)) + TUBE / 2).toBeLessThanOrEqual(
+        ICON / 2,
+      );
+    },
+  );
 });
 
 describe("No room yet under the areas on no floor", () => {
