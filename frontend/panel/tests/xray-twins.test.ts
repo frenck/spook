@@ -81,6 +81,21 @@ describe("what a twin is", () => {
     });
   });
 
+  it("reads the leader first on the page of a twin", () => {
+    // Asked for the switch twin: the thing is still the leader's light, the
+    // way its room draws it.
+    const thing = withTwins(
+      device("plug", { twin_of: "lamp", domain: "switch" }),
+      [device("lamp", { domain: "light", icon: "mdi:lamp" })],
+    );
+
+    expect(thing).toMatchObject({
+      id: "plug",
+      domain: "light",
+      icon: "mdi:lamp",
+    });
+  });
+
   it("takes the first twin by ID when several say", () => {
     const thing = withTwins(device("leader"), [
       device("twin-b", { twin_of: "leader", domain: "switch" }),

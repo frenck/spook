@@ -140,8 +140,9 @@ const drawDevice = (device: XrayDevice): DrawnDevice => ({
  *   its twin still works: then the square says what the twin is doing.
  * - The battery is the emptiest of them, and low when any of them is.
  * - What it is comes from one of them: the leader when it says, else the
- *   first twin by ID that does. Its device class and icon come along from
- *   that same one, so a motion sensor's icon never lands on a router.
+ *   first twin by ID that does, whichever of them it is asked for. Its
+ *   device class and icon come along from that same one, so a motion
+ *   sensor's icon never lands on a router.
  */
 export const withTwins = (
   device: XrayDevice,
@@ -161,12 +162,15 @@ export const withTwins = (
     state = working.some((each) => each.state === "ok") ? "ok" : "unavailable";
   }
 
-  const typed =
-    device.domain !== null
-      ? device
-      : ([...twins]
-          .sort((first, second) => first.id.localeCompare(second.id))
-          .find((each) => each.domain !== null) ?? device);
+  // The leader first, whichever of them this is about: the page of a twin
+  // says what the thing is the way its room does.
+  const leader = group.find((each) => each.twin_of === null);
+  const typed = [
+    ...(leader ? [leader] : []),
+    ...group
+      .filter((each) => each !== leader)
+      .sort((first, second) => first.id.localeCompare(second.id)),
+  ].find((each) => each.domain !== null);
 
   return {
     ...device,
@@ -174,9 +178,9 @@ export const withTwins = (
     state,
     battery: levels.length > 0 ? Math.min(...levels) : null,
     battery_low: group.some((each) => each.battery_low),
-    domain: typed.domain,
-    device_class: typed.device_class ?? null,
-    icon: typed.icon,
+    domain: typed?.domain ?? null,
+    device_class: typed?.device_class ?? null,
+    icon: typed?.icon ?? null,
   };
 };
 
