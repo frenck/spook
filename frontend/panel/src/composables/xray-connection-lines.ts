@@ -132,6 +132,11 @@ export const useConnectionLines = <Line extends LineLook>(
   };
   const holdPlace = (element: unknown) => {
     place.value = element instanceof HTMLElement ? element : null;
+    // The card's place went with the picture, List took it: no card to
+    // head for any more.
+    if (!place.value) {
+      interruptHeading();
+    }
   };
 
   // A line that went is no line to show: a live change can take it.
@@ -205,13 +210,13 @@ export const useConnectionLines = <Line extends LineLook>(
     { from: { x: number; y: number }; waiting?: string[] } | undefined;
   let restTimer: ReturnType<typeof setTimeout> | undefined;
   /**
-   * Where the pointer last was on a line. The leave is already off it:
-   * the way to the card starts here, so a leave sideways or away from the
-   * card holds nothing.
+   * Where the pointer last was on a line, or on a device that points at
+   * its lines. The leave is already off it: the way to the card starts
+   * here, so a leave sideways or away from the card holds nothing.
    */
   let lastOnLine: { x: number; y: number } | undefined;
 
-  /** The pointer moved on a line. */
+  /** The pointer moved on a line, or on a device. */
   const trackOnLine = (event: PointerEvent) => {
     lastOnLine = { x: event.clientX, y: event.clientY };
   };
@@ -231,6 +236,7 @@ export const useConnectionLines = <Line extends LineLook>(
     restTimer = undefined;
     window.removeEventListener("pointermove", onHeadingMove, { capture: true });
     window.removeEventListener("scroll", interruptHeading, { capture: true });
+    window.removeEventListener("keydown", interruptHeading, { capture: true });
     document.removeEventListener("pointerout", onPointerOut, { capture: true });
   };
   /** Where the pointer is now takes over: a line it stayed on, or nothing. */
@@ -293,6 +299,11 @@ export const useConnectionLines = <Line extends LineLook>(
       capture: true,
       passive: true,
     });
+    // Any key: the keyboard takes over from the mouse on its way.
+    window.addEventListener("keydown", interruptHeading, {
+      capture: true,
+      passive: true,
+    });
     document.addEventListener("pointerout", onPointerOut, {
       capture: true,
       passive: true,
@@ -324,7 +335,7 @@ export const useConnectionLines = <Line extends LineLook>(
   };
 
   // Whatever changes what is previewed ends the way to the card: a click
-  // or a tap, Escape, a key that focuses a line, a pointer that arrived.
+  // or a tap, any key, a pointer that arrived.
   watch(pointedLines, stopHeading, { flush: "sync" });
   // A pan or a zoom moves the picture under the pointer.
   watch(() => options.view()?.transform, interruptHeading);

@@ -1156,6 +1156,7 @@ const place = (placed: {
                 :data-way="placed.device.way"
                 :data-xray-floor-device="placed.device.id"
                 @pointerenter="lines.pointAtDevice($event, placed.device.id)"
+                @pointermove="lines.trackOnLine($event)"
                 @pointerleave="lines.pointAtDevice($event, undefined)"
               >
                 <span

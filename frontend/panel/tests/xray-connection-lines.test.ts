@@ -548,6 +548,7 @@ describe("a mouse on its way to a line's card", () => {
     lines.point(mouse(200, 101), undefined);
     expect(listeners()).toEqual([
       "document pointerout",
+      "window keydown",
       "window pointermove",
       "window scroll",
     ]);
@@ -767,6 +768,27 @@ describe("a mouse on its way to a line's card", () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(lines.pointedLines.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it("ends on any key, not only Escape: Tab between the toolbar's controls", async () => {
+    const { lines, listeners, leaveOne } = mountHeading();
+    await leaveOne();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+
+    expect(lines.carded.value).toBeUndefined();
+    expect(lines.pointedLines.value).toBeUndefined();
+    expect(listeners()).toEqual([]);
+  });
+
+  it("ends when the card's place goes, as List takes the picture's", async () => {
+    const { lines, listeners, leaveOne } = mountHeading();
+    await leaveOne();
+
+    lines.holdPlace(null);
+
     expect(lines.pointedLines.value).toBeUndefined();
     expect(listeners()).toEqual([]);
   });
