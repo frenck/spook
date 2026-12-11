@@ -1,9 +1,9 @@
 ---
 title: Spook 👻 Your homie.
-description: Spook is a scary powerful toolbox for Home Assistant 👻 Hundreds of extras: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing.
+description: "Spook is a scary powerful toolbox for Home Assistant 👻 Hundreds of extras: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing."
 seo:
   title: Spook 👻 Your homie.
-  description: Spook is a scary powerful toolbox for Home Assistant 👻 Hundreds of extras: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing.
+  description: "Spook is a scary powerful toolbox for Home Assistant 👻 Hundreds of extras: actions, helpers, themes, icons, a dashboard, and a score that tells you how your home is doing."
 ---
 
 # Spook 👻 Your homie
