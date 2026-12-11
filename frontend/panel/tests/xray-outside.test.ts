@@ -1302,3 +1302,134 @@ describe("the tag Outside, in the list of each lens", () => {
     expect(tagged(wrapper, "[data-xray-uses-row=kitchen]")).toBe(false);
   });
 });
+
+describe("a tall column of Outside, on a wide screen", () => {
+  // Four yards one under the other are taller than four storeys.
+  const home = () =>
+    readHome(
+      overviewOf(
+        ["attic", "up", "down", "cellar"],
+        [
+          { id: "loft", floor: "attic" },
+          { id: "bedroom", floor: "up" },
+          { id: "bathroom", floor: "up" },
+          { id: "kitchen", floor: "down" },
+          { id: "living", floor: "down" },
+          { id: "storage", floor: "cellar" },
+          ...Array.from({ length: 4 }, (_, index) => ({
+            id: `yard-${index}`,
+            floor: null,
+            outside: "area" as const,
+          })),
+        ],
+      ),
+    );
+  const yards = (layout: Layout) =>
+    layout.tiles.filter((tile) => tile.area.id.startsWith("yard"));
+
+  it("stands two areas wide beside the house, when that fits", () => {
+    const layout = look(home(), 1600);
+    const wall = wallOf(layout);
+
+    expect(layout.outside?.beside).toBe(true);
+    expect(new Set(yards(layout).map((tile) => tile.x)).size).toBe(2);
+    for (const yard of yards(layout)) {
+      expect(yard.x).toBeGreaterThan(wall.right);
+      expect(yard.y + yard.height).toBeLessThanOrEqual(wall.ground);
+      expect(yard.x + yard.width).toBeLessThanOrEqual(layout.width);
+    }
+    // Read across, then down: the first two side by side.
+    const [first, second] = yards(layout);
+    expect(second!.y).toBe(first!.y);
+    expect(second!.x).toBeGreaterThan(first!.x);
+    expect(layout.outside!.head.width).toBeCloseTo(
+      second!.x + second!.width - first!.x,
+    );
+  });
+
+  it("is never taller than the same home with Outside under the house", () => {
+    // The home of Problems at a desktop, names and things as they are: a
+    // repair on the dressing room outside makes its tile, and so the column,
+    // as wide as a look. Two of those beside the house squeeze the storeys
+    // into more rows than all of Outside takes under it.
+    const room = (
+      id: string,
+      floor: string,
+      devices: number,
+      outside?: "area",
+    ): Room => ({ id, floor, devices, ...(outside ? { outside } : {}) });
+    const home = readHome(
+      overviewOf(
+        ["attic", "upstairs", "downstairs", "outside", "cellar"],
+        [
+          room("Attic", "attic", 2),
+          room("Landing", "upstairs", 7),
+          room("Bedroom Flynn", "upstairs", 1),
+          room("Bathroom", "upstairs", 3),
+          room("Dressing room", "upstairs", 0, "area"),
+          room("Office", "upstairs", 15),
+          room("Bedroom master", "upstairs", 7),
+          room("Bedroom Lilly", "upstairs", 3),
+          room("Living room", "downstairs", 18),
+          room("Kitchen", "downstairs", 30),
+          room("Hall", "downstairs", 5),
+          room("Toilet", "downstairs", 3),
+          room("Boiler room", "downstairs", 10),
+          room("Pantry", "downstairs", 16),
+          room("Garage", "downstairs", 4, "area"),
+          room("Utility closet", "downstairs", 6),
+          room("Driveway", "outside", 6),
+          room("Front yard", "outside", 4),
+          room("Back yard", "outside", 37),
+          room("Lounge", "outside", 17),
+        ],
+        ["outside"],
+      ),
+    );
+    const wantsALook = (area: DrawnArea) => area.id === "Dressing room";
+    // As tall as Problems draws them: All fine, or one repair.
+    const sizes: Sizes = {
+      tile: (area) => (wantsALook(area) ? 135 : 88),
+      corner: cornerHeight,
+    };
+    const at = (frame: number, outsideUnder = false) =>
+      layoutLook(home, sizes, frame, wantsALook, () => undefined, {
+        outsideBeside: true,
+        outsideCaptions: true,
+        outsideUnder,
+      });
+
+    // A pane of 1100: two wide would be taller, so the rows win.
+    expect(at(1100).outside?.beside).toBe(false);
+    expect(at(1100).height).toBe(at(1100, true).height);
+
+    let twoWide = 0;
+    for (let frame = 700; frame <= 2400; frame += 10) {
+      const layout = at(frame);
+      const outsideXs = new Set(
+        layout.tiles.filter((tile) => tile.outside).map((tile) => tile.x),
+      );
+      if (layout.outside?.beside && outsideXs.size > 1) {
+        twoWide++;
+      }
+
+      expect(layout.height, `a frame ${frame} wide`).toBeLessThanOrEqual(
+        at(frame, true).height,
+      );
+    }
+    // Wider, two wide keeps the house and stands beside it after all.
+    expect(twoWide).toBeGreaterThan(0);
+  });
+
+  it("stays one area wide when that fits", () => {
+    const layout = look(readHome(terraceHome()), 1100);
+
+    expect(layout.outside?.beside).toBe(true);
+    const xs = layout.tiles
+      .filter((tile) =>
+        layout.outside!.parts.some((part) => part.areas.includes(tile.area.id)),
+      )
+      .map((tile) => tile.x);
+    expect(new Set(xs).size).toBe(1);
+  });
+});
