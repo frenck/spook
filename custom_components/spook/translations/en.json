@@ -2588,6 +2588,17 @@
         }
       },
       "title": "{title}"
+    },
+    "welcome": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "I am taking my first look around your home. What I find shows up here in Repairs, right below this note.\n\nAll of it was there before I came. Nothing broke today, and none of it is urgent. Take your time.\n\nOpen right now: {count}\n\nThe easiest way through them is [my panel]({panel}): one list, with what each one means, and a way to skip what you do not care about. Or pick them one by one, right here.\n\nSelect **Submit** to put this note away. After a week, it goes by itself.\n\nSpook 👻 Your homie.",
+            "title": "Spook moved in 👻"
+          }
+        }
+      },
+      "title": "Spook moved in: start here"
     }
   },
   "system_health": {

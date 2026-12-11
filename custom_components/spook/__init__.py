@@ -56,6 +56,7 @@ from .icons.local_icons import async_setup_local_icons
 from .issues.dismissals import async_remove_dismissals, async_setup_dismissals
 from .issues.exclusions import async_setup_exclusions
 from .issues.ignoring import async_catch_up_repair_snoozes, async_setup_repair_snoozes
+from .issues.welcome import async_setup_welcome
 from .llm_tools.api import async_setup_llm_api
 from .recorder_database.statistics_sources import (
     async_setup_abandoned_statistics_watching,
@@ -321,6 +322,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
         repairs.async_note_the_unload()
 
     entry.async_on_unload(_note_the_unload)
+
+    # The note on top of the first findings, before the first look files
+    # any: it counts them as they come in.
+    entry.async_on_unload(await async_setup_welcome(hass))
 
     async def _ghost_busters(started: Event | None = None) -> None:
         """Send them in, time for some ghost chasing."""
