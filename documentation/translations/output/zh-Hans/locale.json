@@ -47,7 +47,8 @@
     "viewMarkdown": "以 Markdown 查看",
     "moreCopy": "复制此页面的更多方式",
     "inShort": "In short",
-    "entryIndex": "Everything on this page"
+    "entryIndex": "Everything on this page",
+    "updated": "更新于"
   },
   "search": {
     "placeholder": "搜索 Spook：动作、修复、疑问",
