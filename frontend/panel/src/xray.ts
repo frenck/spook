@@ -139,6 +139,9 @@ const drawDevice = (device: XrayDevice): DrawnDevice => ({
  * - Switched off only when all of them are. A leader can be disabled while
  *   its twin still works: then the square says what the twin is doing.
  * - The battery is the emptiest of them, and low when any of them is.
+ * - What it is comes from one of them: the leader when it says, else the
+ *   first twin by ID that does. Its device class and icon come along from
+ *   that same one, so a motion sensor's icon never lands on a router.
  */
 export const withTwins = (
   device: XrayDevice,
@@ -158,20 +161,34 @@ export const withTwins = (
     state = working.some((each) => each.state === "ok") ? "ok" : "unavailable";
   }
 
+  const typed =
+    device.domain !== null
+      ? device
+      : ([...twins]
+          .sort((first, second) => first.id.localeCompare(second.id))
+          .find((each) => each.domain !== null) ?? device);
+
   return {
     ...device,
     kind: group.some((each) => each.kind === "hub") ? "hub" : device.kind,
     state,
     battery: levels.length > 0 ? Math.min(...levels) : null,
     battery_low: group.some((each) => each.battery_low),
+    domain: typed.domain,
+    device_class: typed.device_class ?? null,
+    icon: typed.icon,
   };
 };
 
 const byBattery = (first: DrawnDevice, second: DrawnDevice) =>
   (first.battery ?? 100) - (second.battery ?? 100);
 
-/** What the picture shows of the home in this overview. */
-export const readHome = (overview: XrayOverview): Home => {
+/**
+ * Every device of the overview as the thing it is part of, by its ID: a
+ * twin's ID gives the same thing as its leader's. Worked out once, so every
+ * place that draws a device reads a twin the same way.
+ */
+export const readThings = (overview: XrayOverview): Map<string, XrayDevice> => {
   const twinsOf = new Map<string, XrayDevice[]>();
   for (const device of overview.devices) {
     if (device.twin_of !== null) {
@@ -182,15 +199,27 @@ export const readHome = (overview: XrayOverview): Home => {
     }
   }
 
+  const byId = new Map(overview.devices.map((device) => [device.id, device]));
+  const things = new Map<string, XrayDevice>();
+  for (const device of overview.devices) {
+    const leader = byId.get(device.twin_of ?? device.id) ?? device;
+    const thing =
+      things.get(leader.id) ?? withTwins(leader, twinsOf.get(leader.id) ?? []);
+    things.set(leader.id, thing);
+    things.set(device.id, thing);
+  }
+  return things;
+};
+
+/** What the picture shows of the home in this overview. */
+export const readHome = (overview: XrayOverview): Home => {
   // A square per physical thing, its twins taken in. The counts below come
   // from the same things, so the picture and the numbers agree.
+  const all = readThings(overview);
   const things = new Map(
     overview.devices
       .filter(isDrawn)
-      .map((device) => [
-        device.id,
-        withTwins(device, twinsOf.get(device.id) ?? []),
-      ]),
+      .map((device) => [device.id, all.get(device.id)!]),
   );
 
   const drawnOf = (ids: readonly string[]): DrawnDevice[] =>

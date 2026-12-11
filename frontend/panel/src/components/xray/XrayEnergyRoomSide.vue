@@ -113,8 +113,8 @@ const linkOf = (device: EnergyDevice) => ({
 const iconOf = (device: EnergyDevice) =>
   deviceIconOf({
     kind: device.tile.kind,
-    domain: device.tile.device.domain,
-    icon: device.tile.device.icon,
+    domain: device.tile.domain,
+    icon: device.tile.icon,
   });
 
 const openEnergy = (event: MouseEvent) => {

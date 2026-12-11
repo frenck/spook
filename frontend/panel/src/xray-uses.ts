@@ -11,10 +11,7 @@
  * A plain function of what it gets, like `readHome`: the same home and the
  * same counts read the same.
  */
-import type {
-  XrayDevice,
-  XrayOverview,
-} from "@spook/shared/websocket/xray-overview";
+import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type {
   XrayNotRead,
   XrayPlaceKinds,
@@ -23,7 +20,13 @@ import type {
   XrayUsageCounts,
 } from "@spook/shared/websocket/xray-usage-counts";
 import type { Icon } from "./spook-icons";
-import type { DrawnArea, DrawnDevice, DrawnFloor, Home } from "./xray";
+import {
+  readThings,
+  type DrawnArea,
+  type DrawnDevice,
+  type DrawnFloor,
+  type Home,
+} from "./xray";
 import { deviceIconOf } from "./xray-area-icons";
 
 /**
@@ -191,34 +194,13 @@ export const readUses = (
   overview: XrayOverview,
   counts: XrayUsageCounts,
 ): UsesHome => {
-  const devices = new Map(
-    overview.devices.map((device) => [device.id, device]),
-  );
-
-  const twinsOf = new Map<string, XrayDevice[]>();
-  for (const device of overview.devices) {
-    if (device.twin_of !== null) {
-      twinsOf.set(device.twin_of, [
-        ...(twinsOf.get(device.twin_of) ?? []),
-        device,
-      ]);
-    }
-  }
-
-  // A hub when any of its twins is one, the way the picture reads it.
-  const iconOf = (id: string): Icon => {
-    const own = devices.get(id);
-    const parts = own ? [own, ...(twinsOf.get(id) ?? [])] : [];
-    // The domain and its device class from the same part: a motion sensor
-    // stays one.
-    const typed = parts.find((part) => part.domain !== null);
-    return deviceIconOf({
-      kind: parts.some((part) => part.kind === "hub") ? "hub" : "device",
-      domain: typed?.domain ?? null,
-      device_class: typed?.device_class ?? null,
-      icon: typed?.icon ?? null,
-    });
-  };
+  // The thing, the way the picture reads it: a hub when any of its twins
+  // is one, and what it is from one of them.
+  const thingOf = readThings(overview);
+  const iconOf = (id: string): Icon =>
+    deviceIconOf(
+      thingOf.get(id) ?? { kind: "device", domain: null, icon: null },
+    );
 
   const things: UsedThing[] = thingsOf(home).map(({ device, area }) => {
     const count = countOf(counts.things, device.id);
