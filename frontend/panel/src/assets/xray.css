@@ -40,15 +40,16 @@
   --xray-wired: #4d7c0f;
   --xray-other: var(--color-ink-500);
   /*
-   * At least 3 to 1 on the canvas, a tile and the halo, in both themes:
+   * At least 3 to 1 on the canvas, a tile and the halo, in both themes,
+   * also on a dot of the canvas where the glow is strongest:
    * tests/xray-connections-contrast.test.ts holds them to it.
    */
   --xray-zigbee-line: #a16207;
-  --xray-zwave-line: #3b82f6;
-  --xray-thread-line: #8b5cf6;
-  --xray-bluetooth-line: #ec4899;
-  --xray-io-homecontrol-line: #0891b2;
-  --xray-wifi-line: #059669;
+  --xray-zwave-line: #2c73e5;
+  --xray-thread-line: #8757f1;
+  --xray-bluetooth-line: #d73287;
+  --xray-io-homecontrol-line: #0081a2;
+  --xray-wifi-line: #00885c;
   --xray-wired-line: #4d7c0f;
 }
 
