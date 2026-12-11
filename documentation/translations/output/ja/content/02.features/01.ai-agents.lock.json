@@ -82,326 +82,217 @@
     },
     {
       "id": "the-tools",
-      "hash": "3663feb67b82c026",
-      "source": "0f08a0ce42894029",
+      "hash": "a7d6b4f3c12bb3de",
+      "source": "1430c333b8e0d85a",
       "glossary": {
-        "Tools": "ツール",
-        "Settings": "設定",
-        "Devices & services": "デバイスとサービス",
-        "Delete": "削除",
-        "Disable": "無効",
-        "Ignore": "無視",
-        "Discovered": "発見",
-        "action": "アクション",
         "AI agent": "AIエージェント",
         "area": "エリア",
-        "attribute": "属性",
-        "automation": "オートメーション",
-        "blueprint": "ブループリント",
-        "condition": "条件",
-        "cover": "カバー",
         "dashboard": "ダッシュボード",
-        "device": "デバイス",
-        "entity": "エンティティ",
-        "entity ID": "エンティティ ID",
         "floor": "フロア",
-        "helper": "ヘルパー",
-        "icon": "アイコン",
-        "integration": "統合",
-        "integration entry": "統合エントリ",
-        "issue": "問題",
-        "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
-        "restart": "再起動",
-        "scene": "シーン",
-        "script": "スクリプト",
-        "sidebar": "サイドバー",
-        "state": "状態",
-        "template": "テンプレート",
-        "trigger": "トリガー",
         "tools": "ツール",
-        "optional": "任意",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "notes",
-      "hash": "6336752039e10452",
-      "source": "57607dd072140c8f",
+      "hash": "addd8bf09b7f5d72",
+      "source": "a5d962cee2dd3d7f",
       "glossary": {
         "AI agent": "AIエージェント",
-        "automation": "オートメーション"
+        "automation": "オートメーション",
+        "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-11"
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "9acbd5b0ee1cdf02",
-      "source": "be43c83148ebd49e",
+      "hash": "5785d6454272e054",
+      "source": "2a7e2d1f190223fb",
       "glossary": {
-        "area": "エリア",
-        "attribute": "属性",
-        "automation": "オートメーション",
-        "condition": "条件",
-        "dashboard": "ダッシュボード",
         "device": "デバイス",
-        "entity": "エンティティ",
-        "entity ID": "エンティティ ID",
-        "floor": "フロア",
-        "helper": "ヘルパー",
-        "integration": "統合",
-        "issue": "問題",
-        "label": "ラベル",
-        "repair": "修復",
-        "scene": "シーン",
-        "script": "スクリプト",
-        "state": "状態",
-        "trigger": "トリガー",
-        "list": "リスト"
+        "tools": "ツール"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "7b4862323c6a879a",
-      "source": "a4d0c5cb65be3cc1",
+      "hash": "18aecd77b7991977",
+      "source": "1439155393e9b5df",
       "glossary": {
-        "action": "アクション",
-        "AI agent": "AIエージェント",
         "automation": "オートメーション",
-        "blueprint": "ブループリント",
-        "condition": "条件",
-        "device": "デバイス",
-        "entity": "エンティティ",
-        "entity ID": "エンティティ ID",
-        "icon": "アイコン",
-        "repair": "修復",
-        "restart": "再起動",
-        "scene": "シーン",
-        "script": "スクリプト",
-        "state": "状態",
-        "trigger": "トリガー",
-        "list": "リスト"
+        "helper": "ヘルパー",
+        "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "helpers",
-      "hash": "5b96c6958f5935a1",
-      "source": "73acc12fd381a775",
+      "hash": "fdd0cf4b0caee52d",
+      "source": "296957229fb363d4",
       "glossary": {
-        "entity": "エンティティ",
-        "entity ID": "エンティティ ID",
+        "automation": "オートメーション",
         "helper": "ヘルパー",
-        "template": "テンプレート",
-        "list": "リスト"
+        "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "dashboards",
-      "hash": "fdb7ebbae092660b",
-      "source": "1eda2c88cf36dff2",
+      "hash": "2dc5c5b1e011b48a",
+      "source": "a29bfc8eb7569dbe",
       "glossary": {
-        "Settings": "設定",
-        "AI agent": "AIエージェント",
         "dashboard": "ダッシュボード",
         "icon": "アイコン",
-        "repair": "修復",
-        "list": "リスト"
+        "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "energy",
-      "hash": "1388540bdad70418",
-      "source": "f47ca1c1fb628dd7",
+      "hash": "7fb091dab959db75",
+      "source": "c378267d9431d4ce",
       "glossary": {
         "dashboard": "ダッシュボード",
-        "device": "デバイス",
-        "user": "ユーザー",
-        "list": "リスト"
+        "device": "デバイス"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "updates-and-backups",
-      "hash": "1e3267ed0a533fc9",
-      "source": "ed300d74c052672c",
-      "glossary": {
-        "device": "デバイス",
-        "integration": "統合",
-        "restart": "再起動",
-        "list": "リスト"
-      },
+      "hash": "7cb86284107bfe63",
+      "source": "0ff803c3b6dd963a",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "apps",
-      "hash": "bc4241bd3acae261",
-      "source": "388b3ca201a220dc",
+      "hash": "a1831298f43b19c7",
+      "source": "1b2e926130503d42",
       "glossary": {
         "action": "アクション",
-        "device": "デバイス",
-        "integration": "統合",
         "logs": "ログ",
         "restart": "再起動",
-        "sidebar": "サイドバー",
-        "state": "状態",
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "the-system",
-      "hash": "a205b75b77f927c5",
-      "source": "629ac787e1bd6a0c",
-      "glossary": {
-        "restart": "再起動",
-        "list": "リスト"
-      },
+      "hash": "b92ac255fb5f42cf",
+      "source": "0e1ce81f2fd64d96",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "the-marketplace",
-      "hash": "557e4f0bd4775cd1",
-      "source": "dfb173696d8c14ab",
+      "hash": "a11219973ddbc7de",
+      "source": "df719c7e93771811",
       "glossary": {
         "custom integration": "カスタム統合",
-        "integration": "統合",
-        "template": "テンプレート",
-        "list": "リスト"
+        "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "people-users-and-zones",
-      "hash": "ea93742a48cdbb98",
-      "source": "77bd8e4aca480eaf",
+      "hash": "1596bcde9001546b",
+      "source": "55e17ffb4e0d4684",
       "glossary": {
-        "device": "デバイス",
-        "person": "人",
         "user": "ユーザー",
-        "zone": "ゾーン",
-        "list": "リスト"
+        "zone": "ゾーン"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "voice",
-      "hash": "ada7ddd9fd3e5920",
-      "source": "c223adc193119652",
-      "glossary": {
-        "cover": "カバー",
-        "device": "デバイス",
-        "entity": "エンティティ",
-        "state": "状態",
-        "list": "リスト"
-      },
+      "hash": "a5d5314af5fc07c5",
+      "source": "4d63172d7e9ce01a",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "to-do-lists",
-      "hash": "33c10dd54f639397",
-      "source": "4f76ad79f0985cce",
+      "hash": "33c18789b8ce9a34",
+      "source": "b7617d41c9c0c162",
       "glossary": {
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "script": "スクリプト",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "calendars-and-vacuums",
-      "hash": "081e33353ae5ee24",
-      "source": "bd4aabaf860ad31a",
-      "glossary": {
-        "area": "エリア"
-      },
+      "hash": "736dcf6a51f228dc",
+      "source": "0f680c590c6c4bae",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "46f0c702d270c055",
-      "source": "d16deaf73897d2b4",
+      "hash": "cc5cbde3cc17f571",
+      "source": "fdf7f2f56d26e1e2",
       "glossary": {
-        "Statistics": "統計",
-        "Settings": "設定",
-        "Tools": "ツール",
-        "dashboard": "ダッシュボード",
-        "debug logging": "デバッグログ",
         "device": "デバイス",
         "diagnostics": "診断",
-        "entity": "エンティティ",
-        "integration": "統合",
-        "logs": "ログ",
-        "state": "状態",
-        "tools": "ツール",
-        "list": "リスト"
+        "logs": "ログ"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "radios",
-      "hash": "e86b2e324c145b0e",
-      "source": "47b0bc4844d6e3ba",
+      "hash": "cbc6585fc428a5ec",
+      "source": "f1ca399350f74c08",
       "glossary": {
-        "Ping device": "Pingデバイス",
-        "Re-interview device": "再インタビューデバイス",
-        "Make preferred network": "優先ネットワークにする",
-        "action": "アクション",
-        "device": "デバイス",
-        "integration": "統合",
-        "state": "状態",
-        "list": "リスト"
+        "device": "デバイス"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "home-assistant-labs",
-      "hash": "9aa0cc8f8487bc9e",
-      "source": "62987d1405d2c7e0",
+      "hash": "dec2186cc713242a",
+      "source": "b93f6127438b4fc3",
       "glossary": {
-        "Settings": "設定",
-        "System": "システム",
-        "AI agent": "AIエージェント",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "c30290686a22bcd7",
-      "source": "b60934bea9574c2f",
+      "hash": "7089863b2d7ffa85",
+      "source": "725beda9db95c044",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
         "condition": "条件",
         "helper": "ヘルパー",
         "repair": "修復",
-        "trigger": "トリガー",
-        "tools": "ツール"
+        "trigger": "トリガー"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {

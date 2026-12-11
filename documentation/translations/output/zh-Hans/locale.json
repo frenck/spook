@@ -228,6 +228,17 @@
       "infrared": "Infrared"
     }
   },
+  "agentTools": {
+    "find": "查找工具",
+    "count": "{count} 个工具 | {count} 个工具",
+    "none": "没有匹配的工具。至少现在还没有。👻",
+    "asksFirst": "先确认",
+    "kinds": {
+      "looks": "Only looks",
+      "changes": "Can change things",
+      "removes": "Can overwrite or remove things"
+    }
+  },
   "icons": {
     "label": "Icon results",
     "searchLabel": "Find an icon",

@@ -75,297 +75,198 @@
     },
     {
       "id": "the-tools",
-      "hash": "1ba4b6422475731f",
-      "source": "0f08a0ce42894029",
+      "hash": "94e8c0ef2458a984",
+      "source": "1430c333b8e0d85a",
       "glossary": {
-        "Tools": "Ferramentas",
-        "Settings": "Configurações",
-        "Devices & services": "Dispositivos e serviços",
-        "Delete": "Excluir",
-        "Disable": "Desabilitar",
-        "Ignore": "Ignorar",
-        "Discovered": "Descoberto",
-        "action": "ação",
         "AI agent": "agente de IA",
         "area": "área",
-        "attribute": "atributo",
-        "automation": "automação",
-        "blueprint": "blueprint",
-        "condition": "condição",
-        "cover": "cobertura",
         "dashboard": "dashboard",
-        "device": "dispositivo",
-        "entity": "entidade",
-        "entity ID": "ID da entidade",
         "floor": "andar",
-        "helper": "helper",
-        "icon": "ícone",
-        "integration": "integração",
-        "integration entry": "entrada da integração",
-        "issue": "problema",
-        "label": "etiqueta",
         "repair": "reparo",
-        "repairs dashboard": "página de reparos",
-        "restart": "reiniciar",
-        "scene": "cena",
-        "script": "script",
-        "sidebar": "barra lateral",
-        "state": "estado",
-        "template": "template",
-        "trigger": "gatilho",
-        "by hand": "à mão"
+        "repairs dashboard": "página de reparos"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "notes",
-      "hash": "d90a0708fb69ad8d",
-      "source": "57607dd072140c8f",
+      "hash": "9c89dd91f602e248",
+      "source": "a5d962cee2dd3d7f",
       "glossary": {
         "AI agent": "agente de IA",
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-11"
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "841bcc10c3b6af51",
-      "source": "be43c83148ebd49e",
+      "hash": "261a79b10cf28b35",
+      "source": "2a7e2d1f190223fb",
       "glossary": {
-        "area": "área",
-        "attribute": "atributo",
-        "automation": "automação",
-        "condition": "condição",
-        "dashboard": "dashboard",
-        "device": "dispositivo",
-        "entity": "entidade",
-        "entity ID": "ID da entidade",
-        "floor": "andar",
-        "helper": "helper",
-        "integration": "integração",
-        "issue": "problema",
-        "label": "etiqueta",
-        "repair": "reparo",
-        "scene": "cena",
-        "script": "script",
-        "state": "estado",
-        "trigger": "gatilho",
-        "by hand": "à mão"
+        "device": "dispositivo"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "85040be55d266bc9",
-      "source": "a4d0c5cb65be3cc1",
+      "hash": "d2ea93ea3b0b21d4",
+      "source": "1439155393e9b5df",
       "glossary": {
-        "action": "ação",
-        "AI agent": "agente de IA",
         "automation": "automação",
-        "blueprint": "blueprint",
-        "condition": "condição",
-        "device": "dispositivo",
-        "entity": "entidade",
-        "entity ID": "ID da entidade",
-        "icon": "ícone",
-        "repair": "reparo",
-        "restart": "reiniciar",
-        "scene": "cena",
-        "script": "script",
-        "state": "estado",
-        "trigger": "gatilho",
-        "by hand": "à mão"
+        "helper": "helper",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "helpers",
-      "hash": "0f69880bbd4426d0",
-      "source": "73acc12fd381a775",
+      "hash": "6cb7966f8f042b08",
+      "source": "296957229fb363d4",
       "glossary": {
-        "entity": "entidade",
-        "entity ID": "ID da entidade",
+        "automation": "automação",
         "helper": "helper",
-        "template": "template",
-        "by hand": "à mão"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "dashboards",
-      "hash": "fbd904a04ae532f5",
-      "source": "1eda2c88cf36dff2",
+      "hash": "b3469a823e1c58ef",
+      "source": "a29bfc8eb7569dbe",
       "glossary": {
-        "Settings": "Configurações",
-        "AI agent": "agente de IA",
         "dashboard": "dashboard",
         "icon": "ícone",
-        "repair": "reparo"
+        "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "energy",
-      "hash": "845b05b44b54c326",
-      "source": "f47ca1c1fb628dd7",
+      "hash": "a0666af5b9358407",
+      "source": "c378267d9431d4ce",
       "glossary": {
         "dashboard": "dashboard",
-        "device": "dispositivo",
-        "user": "usuário"
+        "device": "dispositivo"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "updates-and-backups",
-      "hash": "1941e927fbac088e",
-      "source": "ed300d74c052672c",
-      "glossary": {
-        "device": "dispositivo",
-        "integration": "integração",
-        "restart": "reiniciar"
-      },
+      "hash": "7cb86284107bfe63",
+      "source": "0ff803c3b6dd963a",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "apps",
-      "hash": "cd4ca33add96eeb2",
-      "source": "388b3ca201a220dc",
+      "hash": "045e31f211e43a52",
+      "source": "1b2e926130503d42",
       "glossary": {
         "action": "ação",
-        "device": "dispositivo",
-        "integration": "integração",
         "logs": "logs",
-        "restart": "reiniciar",
-        "sidebar": "barra lateral",
-        "state": "estado"
-      },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
-    },
-    {
-      "id": "the-system",
-      "hash": "b0a82e8e16c45119",
-      "source": "629ac787e1bd6a0c",
-      "glossary": {
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
+    },
+    {
+      "id": "the-system",
+      "hash": "b92ac255fb5f42cf",
+      "source": "0e1ce81f2fd64d96",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "the-marketplace",
-      "hash": "a7b69d6a25ccf49e",
-      "source": "dfb173696d8c14ab",
+      "hash": "95b6f99123daf0c2",
+      "source": "df719c7e93771811",
       "glossary": {
         "custom integration": "integração personalizada",
-        "integration": "integração",
-        "template": "template"
+        "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "people-users-and-zones",
-      "hash": "9a3b992697ae70c9",
-      "source": "77bd8e4aca480eaf",
+      "hash": "0e99dd8206e43e01",
+      "source": "55e17ffb4e0d4684",
       "glossary": {
-        "device": "dispositivo",
         "user": "usuário"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
       "id": "voice",
-      "hash": "608aa31ab1937d97",
-      "source": "c223adc193119652",
-      "glossary": {
-        "cover": "cobertura",
-        "device": "dispositivo",
-        "entity": "entidade",
-        "state": "estado"
-      },
+      "hash": "a5d5314af5fc07c5",
+      "source": "4d63172d7e9ce01a",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "to-do-lists",
-      "hash": "93625ee7964c779a",
-      "source": "4f76ad79f0985cce",
-      "glossary": {},
+      "hash": "9d229e0c06f6068b",
+      "source": "b7617d41c9c0c162",
+      "glossary": {
+        "automation": "automação",
+        "helper": "helper",
+        "script": "script"
+      },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-11"
     },
     {
       "id": "calendars-and-vacuums",
-      "hash": "ef440b08fb190549",
-      "source": "bd4aabaf860ad31a",
-      "glossary": {
-        "area": "área"
-      },
+      "hash": "736dcf6a51f228dc",
+      "source": "0f680c590c6c4bae",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "96098023b9e79db1",
-      "source": "d16deaf73897d2b4",
+      "hash": "e9c5feee4fcf67aa",
+      "source": "fdf7f2f56d26e1e2",
       "glossary": {
-        "Statistics": "Estatísticas",
-        "Settings": "Configurações",
-        "Tools": "Ferramentas",
-        "dashboard": "dashboard",
-        "debug logging": "log de depuração",
         "device": "dispositivo",
         "diagnostics": "diagnósticos",
-        "entity": "entidade",
-        "integration": "integração",
-        "logs": "logs",
-        "state": "estado"
+        "logs": "logs"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-11"
     },
     {
       "id": "radios",
-      "hash": "e59bead2b0d39eaa",
-      "source": "47b0bc4844d6e3ba",
+      "hash": "47c557f59fe8b218",
+      "source": "f1ca399350f74c08",
       "glossary": {
-        "Ping device": "Fazer ping no dispositivo",
-        "Re-interview device": "Reentrevistar dispositivo",
-        "Make preferred network": "Definir como rede preferida",
-        "action": "ação",
-        "device": "dispositivo",
-        "integration": "integração",
-        "state": "estado"
+        "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "home-assistant-labs",
-      "hash": "dabc8c6a4eb7ced8",
-      "source": "62987d1405d2c7e0",
-      "glossary": {
-        "Settings": "Configurações",
-        "System": "Sistema",
-        "AI agent": "agente de IA"
-      },
+      "hash": "00a34a9772d58909",
+      "source": "b93f6127438b4fc3",
+      "glossary": {},
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "072515ac64a407f0",
-      "source": "b60934bea9574c2f",
+      "hash": "b622fdf7283b00c8",
+      "source": "725beda9db95c044",
       "glossary": {
         "action": "ação",
         "AI agent": "agente de IA",
@@ -374,7 +275,7 @@
         "repair": "reparo",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-11"
     },
     {
