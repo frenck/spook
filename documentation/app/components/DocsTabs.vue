@@ -8,7 +8,6 @@
  */
 const { t } = useI18n();
 const { tabs } = useDocsNavigation();
-const { pagePath } = useSiteLanguage();
 
 // The tab you are in can be off screen on a phone, at the end of the row.
 // Scrolled within the row only: the page itself stays where it is.
@@ -25,8 +24,22 @@ async function showActive() {
     active.offsetLeft - (list.value.clientWidth - active.offsetWidth) / 2;
 }
 
-onMounted(showActive);
-watch(pagePath, showActive);
+// Again when the row changes under it: another page, another language
+// with longer names, or a narrower screen. The tabs carry both the page
+// and the names, so watching them covers the first two.
+watch(tabs, showActive);
+
+let resizing: ResizeObserver | undefined;
+
+onMounted(() => {
+  showActive();
+  if (list.value) {
+    resizing = new ResizeObserver(() => showActive());
+    resizing.observe(list.value);
+  }
+});
+
+onBeforeUnmount(() => resizing?.disconnect());
 </script>
 
 <template>
