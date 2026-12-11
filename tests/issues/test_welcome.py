@@ -85,6 +85,32 @@ async def test_welcome_goes_after_a_week(
     await hass.async_block_till_done()
 
     assert _welcome(hass) is None
+
+    # A finding after that does not put it back.
+    _finding(hass, "unused_labels_one")
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert _welcome(hass) is None
+    stop()
+
+
+async def test_welcome_stays_away_after_got_it(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Put away, a finding after that does not put the note back."""
+    async_welcome_on_setup(hass)
+    stop = await async_setup_welcome(hass)
+
+    # What Home Assistant does once the fix flow of the note finishes.
+    ir.async_delete_issue(hass, DOMAIN, WELCOME_ISSUE_ID)
+    _finding(hass, "unused_labels_one")
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert _welcome(hass) is None
     stop()
 
 

@@ -13,6 +13,7 @@ years never see it. It stays until it is put away, ignored, or a week old.
 from __future__ import annotations
 
 from datetime import timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.core import callback
@@ -65,6 +66,34 @@ def _open_findings(registry: ir.IssueRegistry) -> int:
     )
 
 
+@callback
+def _async_put_up(hass: HomeAssistant, registry: ir.IssueRegistry) -> None:
+    """Create the note, or update its count."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        WELCOME_ISSUE_ID,
+        is_fixable=True,
+        # Kept over a restart as it is. Without it, Home Assistant keeps
+        # an empty record only, and the note is gone until Spook is up.
+        is_persistent=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=WELCOME_ISSUE_ID,
+        translation_placeholders={"count": str(_open_findings(registry))},
+    )
+
+
+@callback
+def _async_update_count(hass: HomeAssistant, registry: ir.IssueRegistry) -> None:
+    """Update the count, on a note that is still up."""
+    # Got it, or a week on, deletes the note. Creating it to update the count
+    # would put it back, for good this time: without a clock.
+    if registry.async_get_issue(DOMAIN, WELCOME_ISSUE_ID) is None:
+        return
+
+    _async_put_up(hass, registry)
+
+
 async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Put the note up, or keep the one that is up current."""
     registry = ir.async_get(hass)
@@ -84,23 +113,6 @@ async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
         ir.async_delete_issue(hass, DOMAIN, WELCOME_ISSUE_ID)
         return lambda: None
 
-    @callback
-    def _async_put_up() -> None:
-        """Create the note, or update its count."""
-        count = _open_findings(registry)
-        ir.async_create_issue(
-            hass,
-            DOMAIN,
-            WELCOME_ISSUE_ID,
-            is_fixable=True,
-            # Kept over a restart as it is. Without it, Home Assistant keeps
-            # an empty record only, and the note is gone until Spook is up.
-            is_persistent=True,
-            severity=ir.IssueSeverity.WARNING,
-            translation_key=WELCOME_ISSUE_ID,
-            translation_placeholders={"count": str(count)},
-        )
-
     # Every finding filed on the first look is an update. A moment between
     # them, so the count moves in a few steps instead of twenty.
     debouncer = Debouncer(
@@ -108,7 +120,7 @@ async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
         LOGGER,
         cooldown=2,
         immediate=False,
-        function=_async_put_up,
+        function=partial(_async_update_count, hass, registry),
     )
 
     @callback
@@ -126,7 +138,7 @@ async def async_setup_welcome(hass: HomeAssistant) -> CALLBACK_TYPE:
     def _async_take_down(_: datetime) -> None:
         ir.async_delete_issue(hass, DOMAIN, WELCOME_ISSUE_ID)
 
-    _async_put_up()
+    _async_put_up(hass, registry)
     stop_listening = hass.bus.async_listen(
         ir.EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED,
         _async_findings_changed,
