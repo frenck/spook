@@ -121,7 +121,8 @@ describe("the count of Rooms leads to the same number in Problems", () => {
   it("counts twins once and a service that is down never", async () => {
     // A twin pair whose leader is switched off and whose twin is down, and
     // a weather service that is down too: one thing not reachable, not
-    // two, and a service is never one.
+    // two, and a service is never one. The doorbell on the porch, marked
+    // outside, counts like any other.
     const devices = CASES.overview.devices;
     expect(devices.find((each) => each.id === "Plug router")!.twin_of).toBe(
       "Plug",
@@ -131,7 +132,7 @@ describe("the count of Rooms leads to the same number in Problems", () => {
       state: "unavailable",
     });
     const unreachable = readHome(CASES.overview).unreachable.length;
-    expect(unreachable).toBe(4);
+    expect(unreachable).toBe(5);
 
     const { hass, state } = homeAssistant();
     state.xray = structuredClone(CASES.overview);

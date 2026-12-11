@@ -172,8 +172,8 @@ async def test_rooms_and_problems_count_the_same(
         } == expected, area
         assert places[area]["fine"] == expected["total"] - len(marks)
 
-    assert found["counts"]["devices"] == 7  # noqa: PLR2004
-    assert found["counts"]["unreachable"] == 4  # noqa: PLR2004
+    assert found["counts"]["devices"] == 8  # noqa: PLR2004
+    assert found["counts"]["unreachable"] == 5  # noqa: PLR2004
     assert found["counts"]["low"] == 3  # noqa: PLR2004
 
 
