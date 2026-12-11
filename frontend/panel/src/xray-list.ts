@@ -77,6 +77,8 @@ export interface ListArea {
   id: string;
   name: string;
   icon: string | null;
+  /** Marked outside, itself or by its floor. */
+  outside: boolean;
   counts: ListCounts;
   /** What shows when it opens. In a long room, the devices with something to say. */
   children: (ListDevice | ListMore)[];
@@ -89,6 +91,8 @@ export interface ListFloor {
   name: string;
   icon: string | null;
   level: number | null;
+  /** Marked outside: every area on it is outside too. */
+  outside: boolean;
   areas: number;
   counts: ListCounts;
   children: ListArea[];
@@ -269,6 +273,7 @@ export const listHome = (home: Home, overview: XrayOverview): ListBranch[] => {
       id: area.id,
       name: area.name,
       icon: area.icon,
+      outside: area.outside,
       // What needs a look, from the lists the picture says it from, so a
       // tile and its row never count apart.
       counts: {
@@ -293,6 +298,7 @@ export const listHome = (home: Home, overview: XrayOverview): ListBranch[] => {
       name: floor.name,
       icon: floorRows.get(floor.id)?.icon ?? null,
       level: floorRows.get(floor.id)?.level ?? null,
+      outside: floor.outside,
       areas: areas.length,
       counts: sum(areas.map((area) => area.counts)),
       children: areas,
@@ -581,6 +587,10 @@ export const labelOf = (
   list: (names: string[]) => string,
 ): string => {
   const said = [sentenceOf(node, t, list)];
+  // The tag the eye sees, said first: where it is, then what is in it.
+  if ((node.kind === "floor" || node.kind === "area") && node.outside) {
+    said.unshift(`${t("xray.outside.title")}.`);
+  }
   if (node.kind === "floor" || node.kind === "loose") {
     said.push(...problems(node.counts, t));
   }

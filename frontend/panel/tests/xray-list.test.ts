@@ -185,6 +185,25 @@ const home = (): XrayOverview =>
     },
   });
 
+/**
+ * The ground floor marked outside, so its living room is outside by it,
+ * and the garden on no floor marked itself.
+ */
+const outsideHome = (): XrayOverview => {
+  const overview = home();
+  overview.floors = overview.floors.map((floor) =>
+    floor.id === "down" ? { ...floor, outside: true } : floor,
+  );
+  overview.areas = overview.areas.map((area) =>
+    area.id === "living"
+      ? { ...area, outside: true, outside_from: "floor" }
+      : area.id === "garden"
+        ? { ...area, outside: true, outside_from: "area" }
+        : area,
+  );
+  return overview;
+};
+
 const listOf = (overview: XrayOverview) =>
   listHome(readHome(overview), overview);
 
@@ -247,6 +266,39 @@ describe("the tree", () => {
       areas: 1,
       children: [{ key: "area:garden" }],
     });
+  });
+
+  it("says which floors and areas are outside, and keeps them where they are", () => {
+    const tree = listOf(outsideHome());
+
+    // Still a tree by floor: outside moves nothing, it only says.
+    expect(tree.map((node) => node.key)).toEqual([
+      "floor:up",
+      "floor:down",
+      "loose",
+      "no_room",
+    ]);
+    const outside = (key: string) =>
+      (find(tree, key) as ListFloor | ListArea).outside;
+    expect(outside("floor:up")).toBe(false);
+    expect(outside("area:office")).toBe(false);
+    expect(outside("floor:down")).toBe(true);
+    expect(outside("area:living")).toBe(true);
+    expect(outside("area:garden")).toBe(true);
+  });
+
+  it("says outside first in the name of an outside row, and nothing in the others", () => {
+    const tree = listOf(outsideHome());
+
+    expect(labelOf(find(tree, "area:garden")!, t, list)).toBe(
+      "Garden. xray.outside.title. xray.list.branch.empty",
+    );
+    expect(labelOf(find(tree, "floor:down")!, t, list)).toMatch(
+      /^Ground floor\. xray\.outside\.title\. /,
+    );
+    expect(labelOf(find(tree, "area:office")!, t, list)).not.toContain(
+      "xray.outside.title",
+    );
   });
 
   it("puts the areas at the top when the home has no floors", () => {
@@ -673,6 +725,23 @@ describe("on the page", () => {
     ).toBe("page");
     expect(wrapper.find("[data-xray-services]").text()).toContain(
       'xray.side.services_text {"count":1}',
+    );
+  });
+
+  it("tags an outside floor and area, and only those", async () => {
+    const ha = homeAssistant();
+    ha.state.xray = outsideHome();
+    const { wrapper } = await mountPanel(ha.hass, "/xray?view=list");
+
+    const tagged = (key: string) =>
+      item(wrapper, key).find(":scope > .xray-row [data-xray-list-outside]");
+    expect(tagged("floor:down").text()).toContain("xray.outside.title");
+    expect(tagged("area:living").exists()).toBe(true);
+    expect(tagged("floor:up").exists()).toBe(false);
+    expect(tagged("area:office").exists()).toBe(false);
+    // The tag is for the eye: the row's name says it too.
+    expect(item(wrapper, "area:living").attributes("aria-label")).toContain(
+      "xray.outside.title",
     );
   });
 

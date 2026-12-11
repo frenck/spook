@@ -368,6 +368,7 @@ export const roomFromAnswer = (
       devices: home.noRoom,
       unreachable: [],
       low: [],
+      outside: false,
     },
     floor: undefined,
   };
@@ -434,6 +435,7 @@ export const roomFromAnswer = (
       name: area.name,
       areas: rooms.map((room) => room.area),
       devices: own.size,
+      outside: area.outside,
     },
     rooms,
     lines,
