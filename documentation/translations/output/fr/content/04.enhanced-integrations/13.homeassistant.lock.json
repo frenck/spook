@@ -326,8 +326,8 @@
     },
     {
       "id": "unused-blueprints",
-      "hash": "139e167d1a2baef8",
-      "source": "0c9d0302630f7b97",
+      "hash": "a0bc60b51fd8ea85",
+      "source": "8e4a768f1d54ca00",
       "glossary": {
         "Remove this unused blueprint": "Supprimer le blueprint inutilisé",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -341,7 +341,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     },
     {
       "id": "unused-custom-integrations",

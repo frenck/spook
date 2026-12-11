@@ -293,8 +293,8 @@
     },
     {
       "id": "unused-blueprints",
-      "hash": "530875026a6f94b6",
-      "source": "0c9d0302630f7b97",
+      "hash": "7e11e50e91edf93d",
+      "source": "8e4a768f1d54ca00",
       "glossary": {
         "Remove this unused blueprint": "Verwijder deze ongebruikte blueprint",
         "Let me fix it myself": "Ik los het zelf op",
@@ -306,7 +306,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     },
     {
       "id": "unused-custom-integrations",

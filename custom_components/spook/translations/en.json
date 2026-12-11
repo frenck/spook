@@ -1402,6 +1402,9 @@
     "restart_failed": {
       "message": "Spook encountered an error while restarting Home Assistant."
     },
+    "restart_force_safe_mode": {
+      "message": "A forced restart cannot start Home Assistant in safe mode. Use one of the two, not both."
+    },
     "scene_snapshot_everything": {
       "message": "Cannot snapshot everything at once: name the entities, areas, devices, floors or labels to record."
     },

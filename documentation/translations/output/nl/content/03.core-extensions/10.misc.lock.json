@@ -36,8 +36,8 @@
     },
     {
       "id": "restart",
-      "hash": "cbe516f0608bd70d",
-      "source": "64137ebf7db283b4",
+      "hash": "af982bd3295468f5",
+      "source": "7d5fa48bb19e8612",
       "glossary": {
         "Force restart": "Forceer herstart",
         "Add action": "Actie toevoegen",
@@ -58,7 +58,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "turn-on-for",

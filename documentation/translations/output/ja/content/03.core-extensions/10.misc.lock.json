@@ -38,8 +38,8 @@
     },
     {
       "id": "restart",
-      "hash": "310bd00ebd9d6c81",
-      "source": "64137ebf7db283b4",
+      "hash": "6a2566763aeddff9",
+      "source": "7d5fa48bb19e8612",
       "glossary": {
         "Force restart": "強制再起動",
         "Add action": "アクションを追加",
@@ -75,7 +75,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "turn-on-for",

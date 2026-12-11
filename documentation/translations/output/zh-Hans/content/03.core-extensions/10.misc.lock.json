@@ -37,8 +37,8 @@
     },
     {
       "id": "restart",
-      "hash": "ddcb7a484b2e0d6d",
-      "source": "64137ebf7db283b4",
+      "hash": "7ba07b184b651a5d",
+      "source": "7d5fa48bb19e8612",
       "glossary": {
         "Force restart": "强制重启",
         "Add action": "添加动作",
@@ -74,7 +74,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-11"
     },
     {
       "id": "turn-on-for",
