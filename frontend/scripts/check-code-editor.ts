@@ -52,6 +52,9 @@ interface LoadedCodeMirror {
   // The code of `@codemirror/view`, for how it handles a select: no
   // browser here to make one.
   viewSource: string;
+  // The code of `@codemirror/lint`, for the width of its column: only a
+  // browser lays one out.
+  lintSource: string;
 }
 
 interface Check {
@@ -89,6 +92,7 @@ function coreFile(path: string): Promise<string> {
 }
 
 const EDITOR = "src/components/ha-code-editor.ts";
+const YAML_EDITOR = "src/components/ha-yaml-editor.ts";
 const RESOURCES = "src/resources/codemirror.ts";
 const STYLES = "src/resources/styles.ts";
 const COLORS = "src/resources/theme/color/color.globals.ts";
@@ -133,6 +137,27 @@ const SPOOK_PREVIEWS = new URL(
   "../dashboard/src/code-editor/previews.ts",
   import.meta.url,
 );
+// What Spook's live triggers and conditions mirror of the automation
+// editor's rows, and of the commands of core they send.
+const AUTOMATION_DATA = "src/data/automation.ts";
+const TRIGGER_ROW =
+  "src/panels/config/automation/trigger/ha-automation-trigger-row.ts";
+const CONDITION_ROW =
+  "src/panels/config/automation/condition/ha-automation-condition-row.ts";
+const CONDITION_LIST =
+  "src/panels/config/automation/condition/ha-automation-condition.ts";
+const CONDITION_LIVE_TEST =
+  "src/components/automation/ha-automation-condition-live-test.ts";
+const ROW_LIVE_TEST =
+  "src/components/automation/ha-automation-row-live-test.ts";
+const EDITOR_MIXIN =
+  "src/panels/config/automation/ha-automation-script-editor-mixin.ts";
+const CORE_WEBSOCKET = "components/websocket_api/commands.py";
+const SPOOK_LIVE_TRIGGERS = new URL(
+  "../dashboard/src/code-editor/live-triggers.ts",
+  import.meta.url,
+);
+
 const HA_ICON = "src/components/ha-icon.ts";
 const HA_SVG_ICON = "src/components/ha-svg-icon.ts";
 const ICONSETS = "src/data/iconsets.ts";
@@ -717,6 +742,10 @@ async function loadCodeMirror(): Promise<LoadedCodeMirror> {
         join(directory, "node_modules/@codemirror/view/dist/index.js"),
         "utf8",
       ),
+      lintSource: readFileSync(
+        join(directory, "node_modules/@codemirror/lint/dist/index.js"),
+        "utf8",
+      ),
     };
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -979,6 +1008,17 @@ const CHECKS: Check[] = [
         names.includes("setDiagnostics"),
         "setDiagnostics is not exported",
       );
+    },
+  },
+  {
+    what: "`lintGutter` is exported, from `@codemirror/lint`",
+    why: "Home Assistant exports no `gutter()` and no `GutterMarker`: Spook finds both through the column of the lint, for the marks of live conditions. See `findGutterKit` in `decorations.ts`.",
+    async check() {
+      const names = reExports(
+        await frontendFile(RESOURCES),
+        "@codemirror/lint",
+      );
+      expect(names.includes("lintGutter"), "lintGutter is not exported");
     },
   },
   {
@@ -1525,6 +1565,178 @@ const CHECKS: Check[] = [
 
       layer.clear();
       expect(drawn() === "", `after clear: ${drawn()}`);
+    },
+  },
+  {
+    what: "Spook finds `GutterMarker`, `RangeSet` and the facet of the gutter's columns through `lintGutter()`",
+    why: "The column of the lint is made by `gutter()`: a value of `activeGutters` with every default `gutter()` fills in, which holds a `GutterMarker` for a diagnostic. Spook's own column for the marks of live conditions is made of those. Without them, no condition is live: see `decorations.ts`.",
+    async check() {
+      const { EditorState, RangeSet } = await pkg("@codemirror/state");
+      const { EditorView, GutterMarker, gutter, highlightActiveLine } =
+        await pkg("@codemirror/view");
+      const { lintGutter, setDiagnostics } = await pkg("@codemirror/lint");
+      const { findGutterKit } = await spookDecorations();
+
+      const kit = findGutterKit(fakeView(EditorView, EditorState), {
+        setDiagnostics,
+        highlightActiveLine,
+        lintGutter,
+      });
+      expect(kit, "Spook finds no gutter kit");
+
+      // What `gutter()` makes, to hold Spook's findings against.
+      const made = gutter({}).flat(Infinity);
+      const provider = made.find((item: any) => item?.facet && item?.value);
+      const found: string[] = [];
+      if (kit.GutterMarker !== GutterMarker) {
+        found.push("GutterMarker is another class");
+      }
+      if (kit.RangeSet !== RangeSet) {
+        found.push("RangeSet is another class");
+      }
+      if (kit.activeGutters !== provider?.facet) {
+        found.push("the facet is not the one gutter() provides");
+      }
+      const keys = (value: object) => Object.keys(value).sort().join();
+      if (keys(kit.defaults) !== keys(provider?.value ?? {})) {
+        found.push(
+          `the lint column has ${keys(kit.defaults)}, gutter() fills in ${keys(provider?.value ?? {})}`,
+        );
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "Spook's marks sit in a column of no width after the lint column, move with an edit, and give way to a lint marker on their line",
+    why: "The check or cross of a live condition shows where the lint column draws its markers: the gutter keeps Home Assistant's width. On a line with a lint marker, the lint wins. Without the lint column (a read-only editor), there is no room, and no condition is live: see `installLintColumnMarks` in `decorations.ts`.",
+    async check() {
+      const { EditorState } = await pkg("@codemirror/state");
+      const { EditorView, highlightActiveLine, lineNumbers } =
+        await pkg("@codemirror/view");
+      const { foldGutter } = await pkg("@codemirror/language");
+      const { lintGutter, setDiagnostics } = await pkg("@codemirror/lint");
+      const { installLintColumnMarks } = await spookDecorations();
+      const appendConfig =
+        EditorView.scrollIntoView(0).constructor.appendConfig;
+      const found: string[] = [];
+
+      const view = fakeView(EditorView, EditorState, "a\nb\nc");
+      view.dispatch({
+        effects: appendConfig.of([lineNumbers(), foldGutter(), lintGutter()]),
+      });
+      const marks = installLintColumnMarks(
+        view,
+        { setDiagnostics, highlightActiveLine, lintGutter },
+        "cm-gutter-spook-x",
+      );
+      expect(marks, "no column");
+
+      const columns = view.state.facet(marks.kit.activeGutters);
+      const classes = columns.map((config: any) => config.class).join(", ");
+      // Right after the lint column: the mark reaches into the one before.
+      expect(
+        columns[columns.length - 1]?.class === "cm-gutter-spook-x" &&
+          columns[columns.length - 2]?.class === "cm-gutter-lint",
+        `the columns are ${classes}`,
+      );
+      const ours = columns[columns.length - 1];
+      if (ours.initialSpacer || ours.updateSpacer) {
+        found.push("the column has a spacer: it would take width");
+      }
+      if (!marks.hasRoom()) {
+        found.push("no room with the lint column there");
+      }
+
+      const shownAt = () => {
+        const at: number[] = [];
+        ours.markers(view).between(0, view.state.doc.length, (from: number) => {
+          at.push(from);
+        });
+        return at.join() || "nowhere";
+      };
+      const Marker = class extends marks.kit.GutterMarker {};
+      marks.set([new Marker().range(2), new Marker().range(4)]);
+      view.dispatch({ changes: { from: 0, insert: "z\n" } });
+      if (shownAt() !== "4,6") {
+        found.push(`after an edit, the marks are at ${shownAt()}`);
+      }
+
+      // A lint marker on the line of one: that one goes, while it is there.
+      view.dispatch(
+        setDiagnostics(view.state, [
+          { from: 4, to: 5, severity: "error", message: "x" },
+        ]),
+      );
+      if (shownAt() !== "6") {
+        found.push(
+          `with a lint marker on line 3, the marks are at ${shownAt()}`,
+        );
+      }
+      view.dispatch(setDiagnostics(view.state, []));
+      if (shownAt() !== "4,6") {
+        found.push(`with the lint marker gone, the marks are at ${shownAt()}`);
+      }
+
+      // Without the lint column: no room, nothing shows.
+      const bare = fakeView(EditorView, EditorState, "a\nb");
+      const none = installLintColumnMarks(
+        bare,
+        { setDiagnostics, highlightActiveLine, lintGutter },
+        "cm-gutter-spook-x",
+      );
+      expect(none, "no column on a view without the lint column");
+      none.set([new Marker().range(2)]);
+      const bareOurs = bare.state.facet(none.kit.activeGutters).at(-1);
+      if (none.hasRoom()) {
+        found.push("room without the lint column");
+      }
+      if (bareOurs.markers(bare).size) {
+        found.push("marks show without the lint column");
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "The lint column is 1.4em wide with markers of 1em, the last column of the editor, and the YAML editor always has it unless read-only",
+    why: "Spook draws the mark of a live condition over the lint column's space, where a lint marker goes: 0.2em from its right edge, 1em wide. The column is there in every editable YAML editor, also without markers: the gutter keeps its width.",
+    async check() {
+      const lint = (await loadOnce()).lintSource;
+      expect(
+        /"\.cm-gutter-lint": \{\s*width: "1\.4em",\s*"& \.cm-gutterElement": \{\s*padding: "\.2em"/.test(
+          lint,
+        ),
+        "the lint column is no longer 1.4em wide with a padding of .2em",
+      );
+      expect(
+        /"\.cm-lint-marker": \{\s*width: "1em",\s*height: "1em"/.test(lint),
+        "a lint marker is no longer 1em",
+      );
+
+      const editor = await frontendFile(EDITOR);
+      // The columns in the order the editor makes them: the lint last, so
+      // right before Spook's, which comes after all of the editor's own.
+      const create =
+        /private _createCodeMirror\(\) \{([\s\S]*?)\n {2}\}\n/.exec(
+          editor,
+        )?.[1] ?? "";
+      const made = [
+        ...create.matchAll(/\.(lineNumbers|foldGutter|lintGutter|gutter)\(/g),
+      ].map((match) => match[1]);
+      expect(
+        made.join() === "lineNumbers,foldGutter,lintGutter",
+        `the editor makes its columns as ${made.join(", ") || "nothing"}`,
+      );
+      expect(
+        /yamlLintCompartment\.of\(\s*this\.lint && !this\.readOnly \? \[this\._loadedCodeMirror\.lintGutter\(\)\] : \[\]/.test(
+          editor,
+        ),
+        "the editor no longer has the lint column whenever `lint` and not read-only",
+      );
+      const yamlEditor = await frontendFile(YAML_EDITOR);
+      expect(
+        /<ha-code-editor[^>]*?\s+lint\s/.test(yamlEditor),
+        "`ha-yaml-editor` no longer sets `lint` on its code editor",
+      );
     },
   },
   {
@@ -2302,6 +2514,250 @@ const CHECKS: Check[] = [
       }
 
       expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "The automation editor's trigger rows validate each trigger, then subscribe to it with `subscribe_trigger`, whatever its type",
+    why: "Spook's live triggers do what the rows do, no more: the same commands, for the same triggers. A trigger the rows skip, Spook has to skip too: subscribing to one can register what the running automation holds, like a webhook.",
+    async check() {
+      const data = await frontendFile(AUTOMATION_DATA);
+      expect(
+        /type: "subscribe_trigger",\s*trigger,\s*variables,/.test(data),
+        "subscribeTrigger no longer sends the trigger as `trigger`",
+      );
+
+      const row = await frontendFile(TRIGGER_ROW);
+      const subscribing =
+        /_doSubscribeTrigger = debounce\(async \(\) => \{([\s\S]*?)\n {2}\}, \d+\);/.exec(
+          row,
+        )?.[1];
+      expect(subscribing, "no _doSubscribeTrigger in the trigger row");
+      expect(
+        /validateConfig\([\w.]+, \{\s*triggers: trigger,\s*\}\)/.test(
+          subscribing,
+        ) &&
+          /if \(!validateResult\.triggers\.valid \|\| this\.trigger !== trigger\) \{\s*return;/.test(
+            subscribing,
+          ) &&
+          /subscribeTrigger\(\s*[\w.]+,/.test(subscribing),
+        "the row no longer validates the trigger before it subscribes",
+      );
+      expect(
+        !/\btrigger\.(?:trigger|platform)\b|\.trigger\.trigger\b/.test(
+          subscribing,
+        ),
+        "the row looks at the type of the trigger before it subscribes now",
+      );
+      expect(
+        /protected override updated\(changedProps[^)]*\): void \{\s*super\.updated\(changedProps\);\s*if \(changedProps\.has\("trigger"\)\) \{\s*this\._subscribeTrigger\(\);/.test(
+          row,
+        ),
+        "the row no longer subscribes to every trigger it shows",
+      );
+    },
+  },
+  {
+    what: "The automation editor's condition rows subscribe with `subscribe_condition`, but not to `condition: trigger`, and a template alone is a template condition",
+    why: "Spook's live conditions send what the rows send, for the conditions they show a live result for, and show only a plain true or false, an error first.",
+    async check() {
+      const data = await frontendFile(AUTOMATION_DATA);
+      expect(
+        /type: "subscribe_condition",\s*condition,\s*\}/.test(data),
+        "subscribeCondition no longer sends only the condition",
+      );
+
+      const row = await frontendFile(CONDITION_ROW);
+      expect(
+        /this\.optionsInSidebar && this\.condition\.condition !== "trigger"\s*\? html`<ha-automation-condition-live-test/.test(
+          row,
+        ),
+        "the condition row no longer skips exactly `condition: trigger`",
+      );
+
+      const list = await frontendFile(CONDITION_LIST);
+      expect(
+        /if \(typeof condition === "string"\) \{[\s\S]{0,200}?\{\s*condition: "template",\s*value_template: condition,\s*\}/.test(
+          list,
+        ),
+        "a condition written as a template alone is no template condition anymore",
+      );
+
+      const liveTest = await frontendFile(CONDITION_LIVE_TEST);
+      expect(
+        /if \(result\.error\) \{\s*this\._handleLiveTestError\(result\.error\);\s*\} else \{\s*this\._liveTestResult = \{\s*state: result\.result \? "pass" : "fail",/.test(
+          liveTest,
+        ),
+        "the live test no longer reads an error first, then `result`",
+      );
+    },
+  },
+  {
+    what: "The live test of a condition is a green check or an orange cross",
+    why: "Spook's mark after a condition is Home Assistant's own: the same icons, `mdiCheckCircle` and `mdiCloseCircle`, in the same colours.",
+    async check() {
+      const liveTest = await frontendFile(ROW_LIVE_TEST);
+      const found: string[] = [];
+      if (!/case "pass":\s*return mdiCheckCircle;/.test(liveTest)) {
+        found.push("a pass is no mdiCheckCircle");
+      }
+      if (!/case "fail":\s*return mdiCloseCircle;/.test(liveTest)) {
+        found.push("a fail is no mdiCloseCircle");
+      }
+      for (const [state, color] of [
+        ["pass", "--ha-color-green-60"],
+        ["fail", "--ha-color-orange-60"],
+      ]) {
+        const rule = new RegExp(
+          `:host\\(\\[state="${state}"\\]\\) #indicator \\{\\s*color: var\\(${color}\\);`,
+        );
+        if (!rule.test(liveTest)) {
+          found.push(`a ${state} is no longer ${color}`);
+        }
+      }
+
+      const spook = readFileSync(SPOOK_LIVE_TRIGGERS, "utf8");
+      for (const color of ["--ha-color-green-60", "--ha-color-orange-60"]) {
+        if (!spook.includes(`var(${color}`)) {
+          found.push(`Spook does not draw ${color}`);
+        }
+      }
+      const colors = await frontendFile(COLORS);
+      if (!/--rgb-primary-color: /.test(colors)) {
+        found.push("no --rgb-primary-color for the flash of a trigger");
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "The YAML mode of the automation editor sets its `config` from every text that parses, and holds `yamlErrors` for one that does not",
+    why: "Spook subscribes to the triggers and conditions as Home Assistant parsed them: the `config` of `ha-automation-editor`, around the `ha-yaml-editor` the code editor is in. Nothing while `yamlErrors` is set.",
+    async check() {
+      const automation = await frontendFile(AUTOMATION_EDITOR);
+      expect(
+        /private _yamlChanged\(ev: CustomEvent\) \{\s*ev\.stopPropagation\(\);\s*if \(!ev\.detail\.isValid\) \{\s*this\.yamlErrors = ev\.detail\.errorMsg;\s*return;\s*\}\s*this\.yamlErrors = undefined;\s*this\.config = \{\s*id: this\.config\?\.id,\s*\.\.\.normalizeAutomationConfig\(ev\.detail\.value(?: \?\? \{\})?\),/.test(
+          automation,
+        ),
+        "_yamlChanged no longer sets config and yamlErrors that way",
+      );
+      expect(
+        /<ha-yaml-editor\s+\.defaultValue=/.test(automation),
+        "the YAML editor is no longer in the automation editor's own template",
+      );
+
+      const mixin = await frontendFile(EDITOR_MIXIN);
+      expect(
+        /@state\(\) protected yamlErrors\?: string;/.test(mixin) &&
+          /@state\(\) protected config\?: TConfig;/.test(mixin),
+        "the editor no longer keeps config and yamlErrors",
+      );
+
+      // `trigger:` and `condition:` of old become the lists Spook reads,
+      // unless the new key is there too.
+      const data = await frontendFile(AUTOMATION_DATA);
+      expect(
+        /if \("trigger" in config\) \{\s*if \(!\("triggers" in config\)\) \{\s*config\.triggers = config\.trigger;/.test(
+          data,
+        ) &&
+          /if \("condition" in config\) \{\s*if \(!\("conditions" in config\)\) \{\s*config\.conditions = config\.condition;/.test(
+            data,
+          ),
+        "the old keys no longer become `triggers` and `conditions`",
+      );
+    },
+  },
+  {
+    what: "Core takes `subscribe_trigger` from administrators only, and answers `subscribe_condition` and `validate_config` the way Spook reads them",
+    why: "Spook subscribes for administrators only, like the editor, reads `result` or `error` of a condition, and `triggers.valid` of a validation.",
+    async check() {
+      const commands = await coreFile(CORE_WEBSOCKET);
+      const found: string[] = [];
+      if (
+        !/probatio\.Required\("type"\): "subscribe_trigger",\s*probatio\.Required\("trigger"\): cv\.TRIGGER_SCHEMA,[\s\S]{0,120}?\)\n@decorators\.require_admin/.test(
+          commands,
+        )
+      ) {
+        found.push("subscribe_trigger is not for administrators only");
+      }
+      if (
+        !/probatio\.Required\("type"\): "subscribe_condition",\s*probatio\.Required\("condition"\): cv\.CONDITION_SCHEMA,/.test(
+          commands,
+        )
+      ) {
+        found.push("subscribe_condition takes no `condition`");
+      }
+      if (
+        !/new_event_data = \{"result": condition\.async_check\(\)\}/.test(
+          commands,
+        ) ||
+        !/new_event_data = \{"error": str\(err\)\}/.test(commands)
+      ) {
+        found.push("subscribe_condition sends no `result` or `error`");
+      }
+      if (
+        !/probatio\.Optional\("triggers"\): cv\.match_all,/.test(commands) ||
+        !/result\[key\] = \{"valid": True,/.test(commands)
+      ) {
+        found.push("validate_config says no `triggers.valid`");
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "`ha-code-editor` destroys its view when it leaves the page",
+    why: "Spook stops every live subscription when the view goes: a plugin of its own hears `destroy`.",
+    async check() {
+      const editor = await frontendFile(EDITOR);
+      expect(
+        /public disconnectedCallback\(\) \{[\s\S]*?this\.codemirror!\.destroy\(\);/.test(
+          editor,
+        ),
+        "disconnectedCallback no longer destroys the view",
+      );
+    },
+  },
+  {
+    what: "`EditorView.theme` writes `@keyframes` and `@media` rules as they are",
+    why: "The flash of a trigger is an animation of Spook's theme, and holds still without motion: a name of a keyframes rule that got scoped would animate nothing.",
+    async check() {
+      const { EditorView } = await pkg("@codemirror/view");
+      const theme = EditorView.theme({
+        "@keyframes spook-x": {
+          from: { backgroundColor: "red" },
+          to: { backgroundColor: "transparent" },
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ".spook-a, .spook-b": { animation: "none" },
+        },
+      });
+
+      // The rules of the style module the theme holds.
+      const rules: string[] = [];
+      const seen = new Set<unknown>();
+      const walk = (value: any) => {
+        if (!value || typeof value !== "object" || seen.has(value)) {
+          return;
+        }
+        seen.add(value);
+        if (Array.isArray(value.rules)) {
+          rules.push(...value.rules);
+          return;
+        }
+        Object.values(value).forEach(walk);
+      };
+      walk(theme);
+      const css = rules.join("\n");
+      expect(
+        /^@keyframes spook-x \{from \{background-color: red;\} to \{background-color: transparent;\}\}$/m.test(
+          css,
+        ),
+        `the keyframes come out as ${css || "nothing"}`,
+      );
+      expect(
+        /^@media \(prefers-reduced-motion: reduce\) \{\S+ \.spook-a, \S+ \.spook-b \{animation: none;\}\}$/m.test(
+          css,
+        ),
+        `the media rule comes out as ${css || "nothing"}`,
+      );
     },
   },
 ];

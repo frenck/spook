@@ -8795,6 +8795,10 @@
         "required": "Required",
         "example": "Example: {example}"
       },
+      "live": {
+        "passes": "Passes right now",
+        "fails": "Does not pass right now"
+      },
       "template_hover": {
         "now": "Renders right now:",
         "blank": "Renders right now as blank text.",

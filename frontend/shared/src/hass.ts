@@ -220,6 +220,12 @@ export interface HomeAssistant {
       options?: { resubscribe?: boolean },
     ): Promise<() => Promise<void>>;
 
+    /**
+     * Whether the socket is up now. While it is not, a command waits for
+     * it, and is sent once it is back.
+     */
+    connected?: boolean;
+
     /** Calls back when the connection is (back) up, or lost. */
     addEventListener(
       eventType: "ready" | "disconnected",
