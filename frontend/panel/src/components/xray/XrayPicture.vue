@@ -129,6 +129,7 @@ const railTo = (floor: DrawnFloor) =>
 // What a screen reader hears on the name of a floor: where it leads, in
 // the words of the lens whose floor page opens.
 const FLOOR_OPEN: Partial<Record<XrayLens, string>> = {
+  rooms: "xray.floor.open",
   energy: "xray.energy.floor.open",
   who_uses: "xray.uses.floor.open",
 };

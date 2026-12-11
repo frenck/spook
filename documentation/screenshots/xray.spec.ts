@@ -165,6 +165,15 @@ const shots: Shot[] = [
     },
   },
   {
+    // Rooms on one floor: its rooms alone, a square for every device, and
+    // beside them the floor's own numbers.
+    name: "panel-xray-rooms-floor",
+    path: "/xray/floor/ground_floor",
+    ready: (panel) => panel.locator("[data-xray-rooms-frame]"),
+    // One floor needs less height than the whole home.
+    viewport: { width: 1100, height: 760 },
+  },
+  {
     // One room on Always on: the Meter cupboard, where a part is missing.
     // One room needs less height than the whole home.
     name: "panel-xray-energy-always-on-room",
