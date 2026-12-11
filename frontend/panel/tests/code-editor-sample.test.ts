@@ -102,6 +102,31 @@ describe("the sample of the code editor's preview", () => {
     expect(sample).toContain("floor_id: ground");
   });
 
+  it("writes the template with an entity the dots of Jinja reach", () => {
+    const home = (states: Record<string, unknown>) =>
+      codeEditorSample(
+        { states, areas: {}, devices: {}, floors: {} } as never,
+        [],
+        "Spook",
+      );
+
+    // `states.sensor.3d_printer` does not read: the template takes another.
+    const sample = home({
+      "sensor.3d_printer": state("sensor.3d_printer", "Printer of things"),
+      "sensor.temperature": state("sensor.temperature", "Hallway warmth"),
+    });
+    expect(sample).toContain("entity_id: sensor.3d_printer");
+    expect(sample).toContain('"{{ states.sensor.temperature.state }}"');
+    expect(sample).not.toContain("states.sensor.3d_printer");
+
+    // None the dots reach: no template at all.
+    const numbered = home({
+      "sensor.3d_printer": state("sensor.3d_printer", "Printer of things"),
+    });
+    expect(numbered).toContain("entity_id: sensor.3d_printer");
+    expect(numbered).not.toContain("{{");
+  });
+
   it("leaves out a line whose kind this home does not have", () => {
     const sample = codeEditorSample(
       { states: {}, areas: {}, devices: {}, floors: {} } as never,

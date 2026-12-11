@@ -23,6 +23,12 @@
  *
  * The editor reads its colours from custom properties of the page around
  * it, which the iframe does not have: `pageVariables` hands those over.
+ *
+ * And it asks Home Assistant for its states, registries and translations
+ * through Lit's context protocol: a `context-request` event that goes up
+ * the page to whoever provides it. In the iframe, nobody does, and
+ * Home Assistant never hears it: `bridgeContexts` passes each request on
+ * from the frame, with the editor as the one that asked.
  */
 
 /** What the panel sets on the editor. */
@@ -110,6 +116,87 @@ export function createCodeEditor(): CodeEditorElement | undefined {
   return main.document.createElement(TAG) as CodeEditorElement;
 }
 
+// What `@lit/context` puts on a `context-request` event.
+type ContextCallback = (value: unknown, unsubscribe?: () => void) => void;
+interface ContextRequest extends Event {
+  context: unknown;
+  contextTarget?: Element;
+  callback: ContextCallback;
+  subscribe?: boolean;
+}
+
+/**
+ * Passes the context requests of an editor in the panel on to Home
+ * Assistant's page, from the frame the panel is in. The editor stays the
+ * one that asked: Home Assistant's providers call it back, and keep doing
+ * so for a subscription.
+ *
+ * An editor that leaves the page ends its subscriptions itself. What this
+ * returns ends them too, and stops passing requests on: for when Home
+ * Assistant drops the frame, and its document goes with the editor still
+ * in it.
+ */
+export function bridgeContexts(editor: HTMLElement): () => void {
+  const main = homeAssistantWindow();
+  const frame = window.frameElement;
+  if (!main || !frame) {
+    return () => {};
+  }
+
+  // Each callback of the editor, once, with what ends its subscription. A
+  // provider that asks again hands back the one it has: kept as it is.
+  const ours = new WeakSet<ContextCallback>();
+  const passedOn = new WeakMap<ContextCallback, ContextCallback>();
+  const unsubscribers = new Map<ContextCallback, () => void>();
+  const passOn = (callback: ContextCallback): ContextCallback => {
+    if (ours.has(callback)) {
+      return callback;
+    }
+
+    let passed = passedOn.get(callback);
+    if (!passed) {
+      passed = (value, unsubscribe) => {
+        if (unsubscribe) {
+          unsubscribers.set(callback, unsubscribe);
+        }
+        callback(value, unsubscribe);
+      };
+      ours.add(passed);
+      passedOn.set(callback, passed);
+    }
+    return passed;
+  };
+
+  const forward = (event: Event) => {
+    const request = event as ContextRequest;
+    event.stopPropagation();
+
+    // Home Assistant's own kind of event, as one of its elements fires it.
+    const forwarded = new main.Event("context-request", {
+      bubbles: true,
+      composed: true,
+    }) as ContextRequest;
+    Object.assign(forwarded, {
+      context: request.context,
+      contextTarget:
+        request.contextTarget ?? (event.composedPath()[0] as Element),
+      callback: passOn(request.callback),
+      subscribe: request.subscribe,
+    });
+    frame.dispatchEvent(forwarded);
+  };
+
+  editor.addEventListener("context-request", forward);
+  return () => {
+    editor.removeEventListener("context-request", forward);
+    // Ending one twice does nothing: the editor may have ended it already.
+    for (const unsubscribe of unsubscribers.values()) {
+      unsubscribe();
+    }
+    unsubscribers.clear();
+  };
+}
+
 /**
  * Every custom property of Home Assistant's page as it is now, the theme
  * and light or dark included, as values to set on an element of the panel.
@@ -155,22 +242,37 @@ function letStylesIn(main: HomeAssistantWindow): void {
     return;
   }
 
+  // The style elements each root of the panel has in place of its sheets.
+  // Every assignment replaces them, the way it replaces the sheets: styles
+  // set before never linger.
+  const copies = new WeakMap<ShadowRoot, HTMLStyleElement[]>();
+
   Object.defineProperty(prototype, "adoptedStyleSheets", {
     ...property,
     set(this: ShadowRoot, sheets: CSSStyleSheet[]) {
+      for (const style of copies.get(this) ?? []) {
+        style.remove();
+      }
+      copies.delete(this);
+
       try {
         set.call(this, sheets);
       } catch (error) {
         if (!panelDocuments.has(this.ownerDocument)) {
           throw error;
         }
-        for (const sheet of sheets) {
+
+        // None of the sheets set before stays: these replace them.
+        set.call(this, []);
+        const styles = sheets.map((sheet) => {
           const style = this.ownerDocument.createElement("style");
           style.textContent = Array.from(sheet.cssRules)
             .map((rule) => rule.cssText)
             .join("\n");
-          this.append(style);
-        }
+          return style;
+        });
+        this.append(...styles);
+        copies.set(this, styles);
       }
     },
   });

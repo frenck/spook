@@ -48,6 +48,10 @@ const pick = <Item>(
   );
 };
 
+// An object ID Jinja reaches with a dot: a number after a dot is no name
+// to it, so `states.sensor.3d_printer` does not read.
+const DOTTED_NAME = /^[a-z_]\w*$/i;
+
 /** The preview's YAML, for this Home Assistant. */
 export function codeEditorSample(
   hass: SampleHass,
@@ -56,9 +60,23 @@ export function codeEditorSample(
 ): string {
   const states = Object.values(hass.states ?? {});
   const lights = states.filter((state) => state.entity_id.startsWith("light."));
+  const objectId = (state: { entity_id: string }) =>
+    state.entity_id.split(".")[1];
   const entity = pick(
     lights.length ? lights : states,
-    (state) => state.entity_id.split(".")[1],
+    objectId,
+    (state) => state.attributes?.friendly_name,
+  )?.entity_id;
+
+  // The template shows `states.` the way people write it: with dots. An
+  // entity the dots cannot reach is left out of it, rather than written
+  // another way.
+  const dotted = (one: { entity_id: string }) =>
+    DOTTED_NAME.test(objectId(one));
+  const dottedLights = lights.filter(dotted);
+  const templateEntity = pick(
+    dottedLights.length ? dottedLights : states.filter(dotted),
+    objectId,
     (state) => state.attributes?.friendly_name,
   )?.entity_id;
 
@@ -115,11 +133,11 @@ export function codeEditorSample(
   ];
 
   // Written the old way on purpose: the template checks say so.
-  if (entity) {
+  if (templateEntity) {
     lines.push(
       "  - action: persistent_notification.create",
       "    data:",
-      `      message: "{{ states.${entity}.state }}"`,
+      `      message: "{{ states.${templateEntity}.state }}"`,
     );
   }
   return `${lines.join("\n")}\n`;

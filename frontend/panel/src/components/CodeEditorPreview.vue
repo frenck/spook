@@ -12,6 +12,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { codeEditorSample, type SampleLabel } from "../code-editor-sample";
 import {
+  bridgeContexts,
   type CodeEditorElement,
   createCodeEditor,
   loadCodeEditor,
@@ -27,6 +28,7 @@ const holder = ref<HTMLElement>();
 const editor = shallowRef<CodeEditorElement>();
 let labels: SampleLabel[] = [];
 let gone = false;
+let unbridge = () => {};
 
 const sample = () =>
   codeEditorSample(
@@ -88,6 +90,9 @@ onMounted(async () => {
   // the path of the page, and take Spook's panel for a dashboard.
   created.dataset.spookCheckKind = "automation";
   variables.value = pageVariables();
+  // Before it connects: the editor asks for Home Assistant's states and
+  // registries the moment it does.
+  unbridge = bridgeContexts(created);
   holder.value.append(created);
   editor.value = created;
 });
@@ -98,9 +103,22 @@ watch(hass, (now) => {
   }
 });
 
+// Home Assistant can drop the panel's frame without the panel unmounting.
+// Its document is on its way out then, too late to take the editor out of
+// it: what the editor subscribed to on Home Assistant's page ends here, or
+// the providers would keep feeding an editor nobody sees.
+const dropped = () => {
+  gone = true;
+  unbridge();
+};
+window.addEventListener("pagehide", dropped);
+
+// Out of the page, the editor ends its subscriptions itself.
 onBeforeUnmount(() => {
+  window.removeEventListener("pagehide", dropped);
   gone = true;
   editor.value?.remove();
+  unbridge();
 });
 
 const reset = () => {

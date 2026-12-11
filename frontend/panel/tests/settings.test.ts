@@ -419,8 +419,11 @@ describe("the parts of the code editor", () => {
     ).toContain("live_triggers.note");
   });
 
-  it("has the template checks take the preview for the automation it is", async () => {
-    // The page around the panel, with its code editor already loaded.
+  // The page around the panel, with its code editor already loaded, and
+  // the frame the panel is in.
+  const withHomeAssistant = async (
+    test: (frame: HTMLElement) => Promise<void>,
+  ) => {
     const main = {
       customElements: {
         get: (tag: string) => (tag === "ha-code-editor" ? class {} : undefined),
@@ -431,28 +434,98 @@ describe("the parts of the code editor", () => {
       },
       getComputedStyle: () => Object.assign([], { getPropertyValue: () => "" }),
       ShadowRoot: class {},
+      Event,
     };
+    const frame = document.createElement("div");
     Object.defineProperty(window, "parent", {
       configurable: true,
       value: main,
     });
+    Object.defineProperty(window, "frameElement", {
+      configurable: true,
+      value: frame,
+    });
 
     try {
-      const { hass } = homeAssistant();
-      const { wrapper } = await mountPanel(hass, "/settings");
-      await flushPromises();
-
-      const editor = wrapper
-        .find("[data-code-editor-preview]")
-        .find("ha-code-editor");
-      expect(editor.exists()).toBe(true);
-      expect(editor.attributes("data-spook-check-kind")).toBe("automation");
+      await test(frame);
     } finally {
       Object.defineProperty(window, "parent", {
         configurable: true,
         value: window,
       });
+      Object.defineProperty(window, "frameElement", {
+        configurable: true,
+        value: null,
+      });
     }
+  };
+
+  const previewEditor = async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    await flushPromises();
+    const editor = wrapper
+      .find("[data-code-editor-preview]")
+      .find("ha-code-editor");
+    expect(editor.exists()).toBe(true);
+    return { wrapper, editor: editor.element as HTMLElement };
+  };
+
+  it("has the template checks take the preview for the automation it is", async () => {
+    await withHomeAssistant(async () => {
+      const { editor } = await previewEditor();
+      expect(editor.dataset.spookCheckKind).toBe("automation");
+    });
+  });
+
+  // Home Assistant's provider of states on the frame, as far as the preview
+  // reaches it: a subscription, and its end.
+  const provideStates = (frame: HTMLElement) => {
+    const subscribed = new Set<unknown>();
+    frame.addEventListener("context-request", (event) => {
+      const { callback } = event as Event & {
+        callback: (value: unknown, unsubscribe: () => void) => void;
+      };
+      subscribed.add(callback);
+      callback({}, () => subscribed.delete(callback));
+    });
+    const ask = (editor: HTMLElement) =>
+      editor.dispatchEvent(
+        Object.assign(
+          new Event("context-request", { bubbles: true, composed: true }),
+          { context: "states", callback: () => {}, subscribe: true },
+        ),
+      );
+    return { subscribed, ask };
+  };
+
+  it("lets Home Assistant hand the preview its states, until it goes", async () => {
+    await withHomeAssistant(async (frame) => {
+      const { subscribed, ask } = provideStates(frame);
+      const { wrapper, editor } = await previewEditor();
+      ask(editor);
+      expect(subscribed.size).toBe(1);
+
+      wrapper.unmount();
+      expect(editor.isConnected).toBe(false);
+      expect(subscribed.size).toBe(0);
+      ask(editor);
+      expect(subscribed.size).toBe(0);
+    });
+  });
+
+  it("ends what the preview subscribed to when Home Assistant drops the frame", async () => {
+    await withHomeAssistant(async (frame) => {
+      const { subscribed, ask } = provideStates(frame);
+      const { editor } = await previewEditor();
+      ask(editor);
+      expect(subscribed.size).toBe(1);
+
+      // Its document is on its way out: the editor stays where it is.
+      window.dispatchEvent(new Event("pagehide"));
+      expect(subscribed.size).toBe(0);
+      expect(editor.isConnected).toBe(true);
+    });
   });
 
   it("shows no preview where Home Assistant has no code editor to lend", async () => {

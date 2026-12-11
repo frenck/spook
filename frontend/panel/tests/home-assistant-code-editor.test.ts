@@ -24,9 +24,12 @@ const fakeMain = ({
   class ShadowRoot {
     sheets: unknown[] = [];
     ownerDocument = document;
-    appended: HTMLElement[] = [];
-    append(element: HTMLElement) {
-      this.appended.push(element);
+    holder = document.createElement("div");
+    get appended(): HTMLElement[] {
+      return Array.from(this.holder.children) as HTMLElement[];
+    }
+    append(...elements: HTMLElement[]) {
+      this.holder.append(...elements);
     }
   }
   Object.defineProperty(ShadowRoot.prototype, "adoptedStyleSheets", {
@@ -78,6 +81,8 @@ const fakeMain = ({
         },
       ),
     ShadowRoot,
+    // Its own kind of event, to tell from the panel's.
+    Event: class MainEvent extends Event {},
   };
   Object.defineProperty(window, "parent", {
     configurable: true,
@@ -95,6 +100,10 @@ afterEach(() => {
   Object.defineProperty(window, "parent", {
     configurable: true,
     value: window,
+  });
+  Object.defineProperty(window, "frameElement", {
+    configurable: true,
+    value: null,
   });
   vi.useRealTimers();
 });
@@ -177,6 +186,36 @@ describe("Home Assistant's code editor in the panel", () => {
       [allowed];
     expect(inPanel.sheets).toEqual([allowed]);
 
+    // Refused, then another list, then none: only the last one counts.
+    const replaced = new ShadowRoot();
+    const assign = (sheets: unknown[]) => {
+      (
+        replaced as unknown as { adoptedStyleSheets: unknown }
+      ).adoptedStyleSheets = sheets;
+    };
+    assign([allowed]);
+    assign([sheet]);
+    expect(replaced.sheets).toEqual([]);
+    expect(replaced.appended).toHaveLength(1);
+
+    const blue = {
+      foreign: true,
+      cssRules: [{ cssText: ":host { color: blue; }" }],
+    };
+    assign([blue]);
+    expect(replaced.appended.map((style) => style.textContent)).toEqual([
+      ":host { color: blue; }",
+    ]);
+
+    assign([allowed]);
+    expect(replaced.appended).toEqual([]);
+    expect(replaced.sheets).toEqual([allowed]);
+
+    assign([sheet]);
+    assign([]);
+    expect(replaced.appended).toEqual([]);
+    expect(replaced.sheets).toEqual([]);
+
     // Anywhere else on Home Assistant's page, a refusal stays a refusal.
     const elsewhere = new ShadowRoot();
     elsewhere.ownerDocument = document.implementation.createHTMLDocument();
@@ -185,5 +224,100 @@ describe("Home Assistant's code editor in the panel", () => {
         elsewhere as unknown as { adoptedStyleSheets: unknown }
       ).adoptedStyleSheets = [sheet];
     }).toThrow("NotAllowedError");
+  });
+
+  it("passes the context requests of the editor on to Home Assistant's page", async () => {
+    const { main } = fakeMain({ defined: true });
+    const { bridgeContexts } = await load();
+
+    // The frame on Home Assistant's page, where its providers hear it.
+    const frame = document.createElement("div");
+    Object.defineProperty(window, "frameElement", {
+      configurable: true,
+      value: frame,
+    });
+    type Forwarded = Event & {
+      context: unknown;
+      contextTarget: unknown;
+      subscribe: unknown;
+      callback: (value: unknown, unsubscribe?: () => void) => void;
+    };
+    const provided: Forwarded[] = [];
+    frame.addEventListener("context-request", (event) =>
+      provided.push(event as Forwarded),
+    );
+    const inPanel = vi.fn();
+    document.body.addEventListener("context-request", inPanel);
+
+    const editor = document.body.appendChild(document.createElement("div"));
+    const inside = editor
+      .attachShadow({ mode: "open" })
+      .appendChild(document.createElement("span"));
+    const request = (from: Element, fields: Record<string, unknown>) =>
+      from.dispatchEvent(
+        Object.assign(
+          new Event("context-request", { bubbles: true, composed: true }),
+          fields,
+        ),
+      );
+    const callback = vi.fn();
+
+    const unbridge = bridgeContexts(editor);
+    // Like `@lit/context` asks: the one that asks is where it comes from.
+    request(editor, { context: "states", callback, subscribe: true });
+    // One that names who asked, like a provider asking again, keeps it.
+    request(inside, { context: "config", callback, contextTarget: inside });
+    request(inside, { context: "labels", callback });
+
+    expect(
+      provided.map(({ context, contextTarget, subscribe }, index) => ({
+        main: provided[index] instanceof main.Event,
+        context,
+        contextTarget,
+        subscribe,
+      })),
+    ).toEqual([
+      { main: true, context: "states", contextTarget: editor, subscribe: true },
+      {
+        main: true,
+        context: "config",
+        contextTarget: inside,
+        subscribe: undefined,
+      },
+      {
+        main: true,
+        context: "labels",
+        contextTarget: inside,
+        subscribe: undefined,
+      },
+    ]);
+    expect(inPanel).not.toHaveBeenCalled();
+
+    // What Home Assistant hands over reaches the editor as it is.
+    const unsubscribe = vi.fn();
+    provided[0].callback({ "light.kitchen": {} }, unsubscribe);
+    expect(callback).toHaveBeenCalledWith({ "light.kitchen": {} }, unsubscribe);
+
+    // A provider asking again hands back what it has: not wrapped twice.
+    request(editor, {
+      context: "states",
+      callback: provided[0].callback,
+      contextTarget: editor,
+      subscribe: true,
+    });
+    expect(provided[3].callback).toBe(provided[0].callback);
+
+    // Done: the subscription ends, and nothing is passed on any more.
+    unbridge();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    request(editor, { context: "states", callback, subscribe: true });
+    expect(provided).toHaveLength(4);
+    document.body.removeEventListener("context-request", inPanel);
+  });
+
+  it("passes nothing on outside Home Assistant", async () => {
+    const { bridgeContexts } = await load();
+    const editor = document.createElement("div");
+    expect(() => bridgeContexts(editor)()).not.toThrow();
   });
 });
