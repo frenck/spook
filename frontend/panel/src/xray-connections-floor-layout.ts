@@ -963,6 +963,71 @@ export const wholeAtRest = <View extends { x: number; scale: number }>(
   return { ...view, x: view.x - over };
 };
 
+/** What floats in the bottom right corner of the box, and how far in. */
+export interface Corner {
+  width: number;
+  height: number;
+  margin: number;
+}
+
+/**
+ * Whether a card reaches the corner something floats in, at this view of
+ * a box this big: then the zoom covers it, and has to dock.
+ */
+export const reachesCorner = (
+  cards: readonly Box[],
+  view: { x: number; y: number; scale: number },
+  box: { width: number; height: number },
+  corner: Corner,
+): boolean => {
+  const right = box.width - corner.margin;
+  const left = right - corner.width;
+  const bottom = box.height - corner.margin;
+  const top = bottom - corner.height;
+
+  return cards.some((card) => {
+    const cardLeft = view.x + card.x * view.scale;
+    const cardRight = view.x + (card.x + card.width) * view.scale;
+    const cardTop = view.y + card.y * view.scale;
+    const cardBottom = view.y + (card.y + card.height) * view.scale;
+    return (
+      cardLeft < right &&
+      cardRight > left &&
+      cardTop < bottom &&
+      cardBottom > top
+    );
+  });
+};
+
+/**
+ * Whether the zoom docks under the picture: when a card at rest reaches
+ * the corner it floats in. Judged on the box as it is with the zoom
+ * floating. The box and the frame under it share a height docking does
+ * not change: a frame taller by a docked zoom, or by More that came up
+ * while panned, takes it from the box. So a docked zoom, with nothing in
+ * its corner anymore, is judged on the same box and stays docked.
+ *
+ * `frame.floating` is how tall the frame was with the zoom floating, at
+ * rest. Until that is measured, or where the zoom never floats, it floats.
+ */
+export const zoomDocks = <View extends { x: number; y: number; scale: number }>(
+  cards: readonly Box[],
+  fit: (box: { width: number; height: number }) => View,
+  box: { width: number; height: number },
+  frame: { height: number; floating: number },
+  corner: Corner,
+): boolean => {
+  if (frame.floating === 0 || box.width === 0) {
+    return false;
+  }
+
+  const floating = {
+    width: box.width,
+    height: box.height + frame.height - frame.floating,
+  };
+  return reachesCorner(cards, fit(floating), floating, corner);
+};
+
 /**
  * The cards not whole in view, past either edge of a box this wide: what
  * a picture says it has more of at rest. Nearest the edge first, so the

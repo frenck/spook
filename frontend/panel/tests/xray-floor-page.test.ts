@@ -1073,6 +1073,145 @@ describe("the frame of a floor", () => {
   });
 });
 
+describe("the zoom of a floor", () => {
+  const FLOOR = "/xray/floor/down?view=picture&lens=connections";
+
+  /** Measures everything again, as after something changed size. */
+  let measureAgain = () => {};
+  /** What the box and the frame measure; happy-dom lays nothing out. */
+  const sizes = { width: 400, box: 200, frame: 44 };
+  /**
+   * A desktop, measured at once: the zoom floats while it is drawn
+   * floating, 42 by 106, like a browser says from lg.
+   */
+  const desktop = (width: number, height: number) => {
+    Object.assign(sizes, { width, box: height, frame: 44 });
+    const measures: (() => void)[] = [];
+    measureAgain = () => {
+      for (const measure of measures) {
+        measure();
+      }
+    };
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly measure: () => void) {
+          measures.push(measure);
+        }
+        observe() {
+          this.measure();
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+      () => sizes.width,
+    );
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
+      () => sizes.box,
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.matches("[data-xray-frame-zoom]")) {
+          return 106;
+        }
+        return this.matches("[data-xray-floor-frame]") ? sizes.frame : 60;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.matches("[data-xray-frame-zoom]") ? 42 : 0;
+      },
+    );
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element: Element) =>
+        ({
+          position: element.classList.contains("lg:absolute")
+            ? "absolute"
+            : "static",
+        }) as CSSStyleDeclaration,
+    );
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const mounted = async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, FLOOR);
+    await flushPromises();
+    measureAgain();
+    await flushPromises();
+    const frame = () => wrapper.find("[data-xray-floor-frame]");
+    const zoom = () => frame().find("[data-xray-frame-zoom]");
+    return { wrapper, frame, zoom };
+  };
+
+  it("floats the zoom in its corner while every card ends above it", async () => {
+    desktop(400, 5000);
+    const { frame, zoom } = await mounted();
+
+    expect(frame().attributes("data-zoom-docked")).toBeUndefined();
+    expect(zoom().classes()).toContain("lg:absolute");
+  });
+
+  it("docks the zoom in the frame's row when a card at rest reaches its corner", async () => {
+    // Short: the hallway runs on under the corner.
+    desktop(400, 200);
+    const { frame, zoom } = await mounted();
+
+    expect(frame().attributes("data-zoom-docked")).toBe("true");
+    expect(zoom().classes()).not.toContain("lg:absolute");
+    expect(zoom().classes()).not.toContain("lg:flex-col");
+  });
+
+  it("keeps the zoom docked once its corner is free, and while a person pans", async () => {
+    desktop(400, 200);
+    const { wrapper, frame } = await mounted();
+    expect(frame().attributes("data-zoom-docked")).toBe("true");
+
+    // Docked, the frame is 14 taller and the box 14 shorter: the zoom left
+    // the corner, nothing is under it. It stays docked.
+    Object.assign(sizes, { box: 186, frame: 58 });
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-zoom-docked")).toBe("true");
+
+    // Panned away from the hallway and zoomed out, the corner would be
+    // free as well: where the zoom goes is the floor at rest's to say.
+    const canvas = wrapper.find("[data-xray-world]").element.parentElement!;
+    canvas.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+    );
+    canvas.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "-", bubbles: true }),
+    );
+    canvas.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "-", bubbles: true }),
+    );
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-zoom-docked")).toBe("true");
+  });
+
+  it("judges the zoom again at another width", async () => {
+    desktop(400, 200);
+    const { frame } = await mounted();
+    expect(frame().attributes("data-zoom-docked")).toBe("true");
+
+    // Wider and taller: the hallway ends far above the corner now.
+    Object.assign(sizes, { width: 1400, box: 5000, frame: 58 });
+    measureAgain();
+    await flushPromises();
+    Object.assign(sizes, { frame: 44 });
+    measureAgain();
+    await flushPromises();
+    expect(frame().attributes("data-zoom-docked")).toBeUndefined();
+  });
+});
+
 describe("devices on no floor behind a hub on this one", () => {
   /** A Hue Bridge in the hallway, and a bulb behind it in a garden on no floor. */
   const garden = () => {

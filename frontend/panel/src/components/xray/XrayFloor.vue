@@ -14,7 +14,9 @@
  * that have a page for one.
  */
 import {
+  type ComponentPublicInstance,
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -53,6 +55,7 @@ import { NO_ROOM, type RoomConnections } from "../../xray-connections-room";
 import {
   cardsPast,
   wholeAtRest,
+  zoomDocks,
   type FloorSizes,
   layoutFloor,
   STRIP_HEIGHT,
@@ -557,6 +560,7 @@ const {
   panBy,
   canZoomIn,
   canZoomOut,
+  moved,
   handlers,
   onClickCapture,
 } = usePanZoom(box, size, {
@@ -654,14 +658,24 @@ const stripInset = computed(() =>
   Math.max(0, (STRIP_MARGIN - placing.value.x) / placing.value.scale),
 );
 
-// The box's width, for how wide a strip's words wrap.
+// The box's width, for how wide a strip's words wrap, and its height, for
+// the corner the zoom floats in.
 const boxWidth = ref(0);
+const boxHeight = ref(0);
 watch(box, (element, _, onCleanup) => {
   if (!element || typeof ResizeObserver === "undefined") {
     return;
   }
   const observer = new ResizeObserver(() => {
-    boxWidth.value = element.clientWidth;
+    const width = element.clientWidth;
+
+    // At another width the legend wraps differently: how tall the frame
+    // was with the zoom floating says nothing now. See `zoomDocked`.
+    if (width !== boxWidth.value) {
+      measureFloating();
+    }
+    boxWidth.value = width;
+    readSizes();
   });
   observer.observe(element);
   onCleanup(() => observer.disconnect());
@@ -670,6 +684,101 @@ watch(box, (element, _, onCleanup) => {
 /** The cards not whole in view: the picture says it has more. */
 const past = computed(() =>
   cardsPast(cards.value, placing.value, boxWidth.value),
+);
+
+// From lg the zoom floats in the bottom right corner of the picture. A
+// card at rest that reaches that corner would be under it: then the zoom
+// docks in the frame's row, beside More. Under lg it is in that row anyway.
+const frame = useTemplateRef<ComponentPublicInstance>("frame");
+// How tall the frame is now, and how tall it was with the zoom floating at
+// rest. Panned, More can come up in it: that is not the floor's.
+const frameHeight = ref(0);
+const floatingFrame = ref(0);
+// The zoom as it floats, and its distance from the box's right and bottom.
+const zoomSize = ref({ width: 0, height: 0 });
+const ZOOM_MARGIN = 16;
+// The width changed while the picture was panned: measure once back at rest.
+let measureAtRest = false;
+
+/**
+ * How tall the box and the frame are, read together: what one gives, the
+ * other takes. And how tall the frame is with the zoom floating at rest;
+ * never while panned.
+ */
+const readSizes = () => {
+  const element = frame.value?.$el as HTMLElement | undefined;
+  boxHeight.value = box.value?.clientHeight ?? 0;
+  frameHeight.value = element?.offsetHeight ?? 0;
+
+  const zoom = element?.querySelector<HTMLElement>("[data-xray-frame-zoom]");
+  if (
+    !element ||
+    !zoom ||
+    moved.value ||
+    getComputedStyle(zoom).position !== "absolute"
+  ) {
+    return;
+  }
+
+  floatingFrame.value = frameHeight.value;
+  zoomSize.value = { width: zoom.offsetWidth, height: zoom.offsetHeight };
+};
+
+/**
+ * Lets the zoom float once more and measures the frame right after it is
+ * drawn so: a docked zoom is never measured floating. Panned, the zoom
+ * stays where it is until the picture is back at rest.
+ */
+const measureFloating = () => {
+  if (moved.value) {
+    measureAtRest = true;
+    return;
+  }
+
+  floatingFrame.value = 0;
+  void nextTick(readSizes);
+};
+watch(moved, (now) => {
+  if (!now && measureAtRest) {
+    measureAtRest = false;
+    measureFloating();
+  }
+});
+// Another floor or room: its legend and More are others.
+watch(
+  () => [props.floorId, props.areaId],
+  () => measureFloating(),
+);
+
+watch(
+  () => frame.value?.$el as HTMLElement | undefined,
+  (element, _, onCleanup) => {
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(readSizes);
+    observer.observe(element);
+    onCleanup(() => observer.disconnect());
+  },
+);
+
+/**
+ * Whether the zoom docks: judged on the floor or room at rest, in the box
+ * as it is with the zoom floating. Never on where a person panned or zoomed
+ * it, so the zoom stays put while they do, and never on the box the docked
+ * zoom leaves: there its corner is free, and it would float again.
+ */
+const zoomDocked = computed(() =>
+  zoomSize.value.width === 0
+    ? false
+    : zoomDocks(
+        cards.value,
+        (space) =>
+          room.value ? fitRoom(size.value, space) : fitFloor(size.value, space),
+        { width: boxWidth.value, height: boxHeight.value },
+        { height: frameHeight.value, floating: floatingFrame.value },
+        { ...zoomSize.value, margin: ZOOM_MARGIN },
+      ),
 );
 
 /** Moves the picture just far enough to show the next card whole. */
@@ -1178,17 +1287,24 @@ const place = (placed: {
           under the picture on a phone, where they would lie on the cards.
           From lg the legend and More stay under the picture, on one row,
           and only the zoom floats in its corner, as the room picture's
-          frame does: in that row it would wrap the legend. Outside the
+          frame does. Over a card at rest it docks at the end of that row
+          instead: see `zoomDocked`. Outside the
           canvas, the frame passes the keyboard on to the floor: after Zoom
           in, the arrows still move it, and a drag let go over it ends.
         -->
         <XrayPictureFrame
+          ref="frame"
           class="relative flex flex-wrap items-end justify-between gap-2 max-lg:bg-(--xray-canvas) max-lg:px-3 max-lg:pt-2 max-lg:pb-3 lg:mx-4 lg:mb-4 lg:flex-nowrap"
           data-xray-floor-frame
+          :data-zoom-docked="zoomDocked || undefined"
           :picture="zoomable"
           :handlers="handlers"
           controls="ms-auto flex items-center gap-2 lg:contents"
-          zoom="lg:absolute lg:right-0 lg:bottom-full lg:mb-4 lg:flex-col"
+          :zoom="
+            zoomDocked
+              ? undefined
+              : 'lg:absolute lg:right-0 lg:bottom-full lg:mb-4 lg:flex-col'
+          "
         >
           <UButton
             v-if="past.left.length > 0"
