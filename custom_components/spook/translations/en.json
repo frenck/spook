@@ -9821,6 +9821,13 @@
         "empty": {
           "title": "No rooms on this floor yet",
           "text": "I draw a floor as its rooms, with a square for every device. Give an area this floor in Home Assistant, and I draw it here."
+        },
+        "side": {
+          "outside": {
+            "title": "Outside",
+            "name": "This floor is outside",
+            "description": "Every area on it is outside too. I remember it for everybody who uses this home."
+          }
         }
       },
       "side": {

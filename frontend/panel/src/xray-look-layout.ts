@@ -11,8 +11,9 @@
  * the roof is a low one, the house starts right at the top.
  *
  * What is marked outside stands apart, for a lens that asks for it: in a
- * column beside the house, on the same ground, when that fits. Else under
- * the house, before the areas on no floor.
+ * column beside the house, on the same ground, when that fits, two areas
+ * wide when one is too tall and the picture gets no taller for it. Else
+ * under the house, before the areas on no floor.
  *
  * On a narrow screen the name of a floor goes over its rooms, not beside
  * them: the rooms get all of the width.
@@ -149,6 +150,11 @@ const rowWidth = (row: readonly Placed[]): number => {
 const COLUMN_GAP = 48;
 /** The name of a floor over its areas outside. */
 const CAPTION = 28;
+/**
+ * A note under that name, like the rail's: its gap, and two lines in the
+ * narrow column, padding and border included. See `.xray-rail-note`.
+ */
+const CAPTION_NOTE = 4 + 2 * 18;
 /** Between the floors outside, and between what is outside and the rest. */
 const PART_GAP = 14;
 const UNDER_GAP = 24;
@@ -162,9 +168,22 @@ export interface LookOptions {
   outsideBeside?: boolean;
   /**
    * The name of each floor over its areas outside. Off on the page of one
-   * floor: every area outside is of that floor, the name says nothing.
+   * floor: every area outside is of that floor, the name says nothing. A
+   * floor marked outside keeps it there when it says something after all:
+   * that it has no areas yet, or its note. Without a storey it has no rail
+   * to carry either.
    */
   outsideCaptions?: boolean;
+  /**
+   * The floors with a note under their name, like Problems' repairs on a
+   * floor itself: their name outside gets the room for it.
+   */
+  floorNote?: (floor: DrawnFloor) => boolean;
+  /**
+   * What is outside always under the house, never beside it: the picture a
+   * column beside the house is measured against.
+   */
+  outsideUnder?: boolean;
 }
 
 /**
@@ -203,12 +222,13 @@ export const layoutLook = (
   // never what a floor counts.
   const apart = options.outsideBeside === true;
   const captions = options.outsideCaptions ?? true;
+  const floorNote = options.floorNote ?? (() => false);
   const isOutside = (area: DrawnArea) => apart && area.outside;
   const hasFloors = home.floors.length > 0;
 
   // The storeys: the floors not marked outside, with their areas inside.
   // Without floors, every area inside is in the house, on one storey with
-  // no name. With everything outside, the house keeps one empty storey.
+  // no name.
   const storeyAreas: { floor: DrawnFloor | undefined; areas: DrawnArea[] }[] =
     hasFloors
       ? home.floors
@@ -223,10 +243,6 @@ export const layoutLook = (
             areas: home.loose.filter((area) => !isOutside(area)),
           },
         ];
-  if (storeyAreas.length === 0) {
-    storeyAreas.push({ floor: undefined, areas: [] });
-  }
-
   // Outside: its floors top first, then what is on no floor, last.
   const lone = home.loose.filter(isOutside);
   const outsideParts: { floor: DrawnFloor | undefined; areas: DrawnArea[] }[] =
@@ -241,13 +257,34 @@ export const layoutLook = (
   // Not on a floor: under the house, as ever.
   const loose = hasFloors ? home.loose.filter((area) => !isOutside(area)) : [];
 
+  // With every floor marked outside, the house keeps one storey with no
+  // name, to say its areas went outside. Only when one did: a storey that
+  // says nothing is a blank in the picture, like on the page of an empty
+  // floor marked outside. Its part under Outside says it has no areas.
+  const wentOutside = outsideParts.some((part) => part.areas.length > 0);
+  if (storeyAreas.length === 0 && wentOutside) {
+    storeyAreas.push({ floor: undefined, areas: [] });
+  }
+
+  // How tall the name of a floor over its areas outside is: none for the
+  // areas on no floor, and none when the name says nothing. Its note only
+  // for a floor marked outside: any other has it on its rail already.
+  const captionHeight = ({ floor, areas }: (typeof outsideParts)[number]) => {
+    if (!floor) {
+      return 0;
+    }
+
+    const note = floor.outside && floorNote(floor);
+    if (!captions && !(floor.outside && (areas.length === 0 || note))) {
+      return 0;
+    }
+    return CAPTION + (note ? CAPTION_NOTE : 0);
+  };
+
   // A storey that had areas, all of them outside now, says so. The storey
-  // with no name only when an area went outside: an empty floor marked
-  // outside took nothing out of the house.
+  // with no name only when an area went outside.
   const saysNothingInside = (floor: DrawnFloor | undefined) =>
-    floor
-      ? floor.areas.length > 0
-      : outsideParts.some((part) => part.areas.length > 0);
+    floor ? floor.areas.length > 0 : wentOutside;
 
   // The column is as narrow as its areas read: a room with something to
   // look at at its narrowest, the rest at the width of a fine room.
@@ -302,11 +339,13 @@ export const layoutLook = (
    * The home with what is outside beside the house, or under it. Beside it
    * only when the column is no taller than the wall, the house keeps the
    * width of its widest room, and every storey, and Not on a floor, that has
-   * rooms side by side keeps them so: undefined when it does not.
+   * rooms side by side keeps them so: undefined when it does not. The column
+   * is `columns` areas wide, side by side, read across and then down.
    */
-  const draw = (beside: boolean): Layout | undefined => {
+  const draw = (beside: boolean, columns = 1): Layout | undefined => {
+    const outsideWidth = columns * columnWidth + (columns - 1) * GAP;
     const houseInner = beside
-      ? mostInner - columnWidth - COLUMN_GAP
+      ? mostInner - outsideWidth - COLUMN_GAP
       : mostInner;
     if (beside && houseInner < widestRoom) {
       return undefined;
@@ -326,14 +365,11 @@ export const layoutLook = (
     ) {
       return undefined;
     }
+    // Packed like the rooms of the house, on a phone too: an area is as
+    // wide outside as it would be inside.
     const outsideRows = beside
       ? []
-      : outsideParts.map((part) =>
-          // On a phone as wide as the house, like its rooms: never ragged.
-          compact
-            ? part.areas.map((area) => [{ area, x: 0, width: houseInner }])
-            : rows(part.areas, houseInner, wantsALook),
-        );
+      : outsideParts.map((part) => rows(part.areas, houseInner, wantsALook));
     const looseRows = rows(loose, houseInner, wantsALook);
 
     // No wider than its widest row: a small home is a small house.
@@ -414,17 +450,24 @@ export const layoutLook = (
     let right = x0 + width + EAVES + beyond;
 
     if (beside) {
-      // On the ground beside the house, like a garden: its areas one under
-      // the other, the head over them, all of it no higher than the wall.
+      // On the ground beside the house, like a garden: its areas in rows of
+      // `columns`, the head over them, all of it no higher than the wall. A
+      // row is as tall as its tallest area.
       const columnX = x0 + width + COLUMN_GAP;
       const tileHeightOf = (area: DrawnArea) =>
         Math.max(84, sizes.tile(area, columnWidth, sayOf(area)));
+      const rowsOf = (areas: readonly DrawnArea[]) =>
+        Array.from({ length: Math.ceil(areas.length / columns) }, (_, index) =>
+          areas.slice(index * columns, (index + 1) * columns),
+        );
+      const rowHeight = (row: readonly DrawnArea[]) =>
+        Math.max(...row.map(tileHeightOf));
       const partHeight = (part: (typeof outsideParts)[number]) =>
-        (part.floor && captions ? CAPTION : 0) +
+        captionHeight(part) +
         (part.areas.length > 0
-          ? part.areas.reduce(
-              (sum, area, index) =>
-                sum + (index > 0 ? rowGap : 0) + tileHeightOf(area),
+          ? rowsOf(part.areas).reduce(
+              (sum, row, index) =>
+                sum + (index > 0 ? rowGap : 0) + rowHeight(row),
               0,
             )
           : EMPTY_HEIGHT);
@@ -433,7 +476,7 @@ export const layoutLook = (
           sum + (index > 0 ? PART_GAP : 0) + partHeight(part),
         0,
       );
-      const headHeight = outsideHead(columnWidth);
+      const headHeight = outsideHead(outsideWidth);
       const columnTop = ground - STOREY_GAP - columnHeight;
       const headTop = columnTop - headHeight - PART_GAP;
       if (headTop < eaves) {
@@ -442,33 +485,37 @@ export const layoutLook = (
 
       let at = columnTop;
       const parts = outsideParts.map((part) => {
+        const nameHeight = captionHeight(part);
         const caption =
-          part.floor && captions
-            ? { x: columnX, y: at, width: columnWidth, height: CAPTION }
+          nameHeight > 0
+            ? { x: columnX, y: at, width: outsideWidth, height: nameHeight }
             : undefined;
-        at += caption ? CAPTION : 0;
+        at += nameHeight;
         let empty: Box | undefined;
         if (part.areas.length === 0) {
           empty = {
             x: columnX,
             y: at,
-            width: columnWidth,
+            width: outsideWidth,
             height: EMPTY_HEIGHT,
           };
           at += EMPTY_HEIGHT;
         }
-        part.areas.forEach((area, index) => {
-          const height = tileHeightOf(area);
-          tiles.push({
-            area,
-            x: columnX,
-            y: at,
-            width: columnWidth,
-            height,
-            outside: true,
-            say: sayOf(area),
+        const placed = rowsOf(part.areas);
+        placed.forEach((row, index) => {
+          const height = rowHeight(row);
+          row.forEach((area, column) => {
+            tiles.push({
+              area,
+              x: columnX + column * (columnWidth + GAP),
+              y: at,
+              width: columnWidth,
+              height,
+              outside: true,
+              say: sayOf(area),
+            });
           });
-          at += height + (index < part.areas.length - 1 ? rowGap : 0);
+          at += height + (index < placed.length - 1 ? rowGap : 0);
         });
         at += PART_GAP;
         return {
@@ -482,13 +529,13 @@ export const layoutLook = (
         head: {
           x: columnX,
           y: headTop,
-          width: columnWidth,
+          width: outsideWidth,
           height: headHeight,
         },
         beside: true,
         parts,
       };
-      groundTo = columnX + columnWidth + EAVES;
+      groundTo = columnX + outsideWidth + EAVES;
       right = groundTo + beyond;
     }
 
@@ -516,11 +563,17 @@ export const layoutLook = (
       };
       top += headHeight + PART_GAP;
       const parts = outsideParts.map((part, index) => {
+        const nameHeight = captionHeight(part);
         const caption =
-          part.floor && captions
-            ? { x: x0 + WALL_PADDING, y: top, width: inner, height: CAPTION }
+          nameHeight > 0
+            ? {
+                x: x0 + WALL_PADDING,
+                y: top,
+                width: inner,
+                height: nameHeight,
+              }
             : undefined;
-        top += caption ? CAPTION : 0;
+        top += nameHeight;
         let empty: Box | undefined;
         if (part.areas.length === 0) {
           empty = {
@@ -611,10 +664,23 @@ export const layoutLook = (
     };
   };
 
-  // Beside the house on a wide screen, when it fits. On a phone, or when it
-  // does not, under it: never further right than the frame.
-  return (
-    (apart && !compact && outsideParts.length > 0 ? draw(true) : undefined) ??
-    draw(false)!
-  );
+  // Beside the house on a wide screen, when it fits: one area wide, or two
+  // when one under the other is taller than the wall. Two wide squeezes the
+  // house: it only wins when the picture is no taller than with everything
+  // outside under the house. On a phone, or when neither fits, under it:
+  // never further right than the frame.
+  const besideFirst =
+    apart && !compact && !options.outsideUnder && outsideParts.length > 0;
+  if (!besideFirst) {
+    return draw(false)!;
+  }
+
+  const oneWide = draw(true);
+  if (oneWide) {
+    return oneWide;
+  }
+
+  const under = draw(false)!;
+  const twoWide = draw(true, 2);
+  return twoWide && twoWide.height <= under.height ? twoWide : under;
 };

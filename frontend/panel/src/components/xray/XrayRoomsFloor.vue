@@ -10,6 +10,7 @@
  */
 import { computed, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
+import { provideFloorOutside } from "../../composables/floor-outside";
 import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
@@ -19,6 +20,7 @@ import { useXrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { homeOfFloor, readHome } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
+import XrayFloorOutside from "./XrayFloorOutside.vue";
 import XrayProblem from "./XrayProblem.vue";
 import XrayRooms from "./XrayRooms.vue";
 
@@ -36,6 +38,9 @@ const floorHome = computed(() =>
   home.value ? homeOfFloor(home.value, props.floorId) : undefined,
 );
 const floor = computed(() => floorHome.value?.floors[0]);
+// Its mark is held here, not by the switch: a reload of Spook hides the
+// switch, and a mark still waiting is asked again once Spook is back.
+provideFloorOutside(props.floorId, floor);
 const mark = useListMark(floorHome);
 
 // A floor without a single area has no rooms to draw.
@@ -98,6 +103,8 @@ useKeptFocus(listPane, () => emptyTitle.value);
         icon="i-mdi-arrow-left"
         :label="t('xray.room.back')"
       />
+      <!-- A yard with no areas yet is still outside. -->
+      <XrayFloorOutside v-if="floor" class="mt-6 w-full text-left" />
     </div>
 
     <XrayRooms

@@ -115,6 +115,8 @@ const layout = computed(() =>
     sizes.value,
     readable.value.width || FIRST_WIDTH,
     hasDevices,
+    undefined,
+    { outsideBeside: true, outsideCaptions: !props.floor },
   ),
 );
 

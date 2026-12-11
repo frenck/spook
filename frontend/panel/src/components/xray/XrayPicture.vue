@@ -447,16 +447,35 @@ const beyond = computed((): ReadonlySet<string> => {
 
 /**
  * The rooms, and the empty floors, the box shows across now, by where each
- * ends, top first. An empty floor is never cut in two either.
+ * ends, top first. An empty floor is never cut in two either. With `heads`,
+ * the head of Outside and the floor names in it too: the cut keeps them
+ * whole, but they are no room for More below to count.
  */
-const blocksShown = (at: View, hidden: ReadonlySet<string>): Block[] => {
+const blocksShown = (
+  at: View,
+  hidden: ReadonlySet<string>,
+  heads = false,
+): Block[] => {
   const width = atRest.value?.width ?? 0;
   const across = (box: { x: number; width: number }) =>
     at.x + box.x * at.scale < width &&
     at.x + (box.x + box.width) * at.scale > 0;
+  const head = heads ? props.layout.outside?.head : undefined;
+  // The name of each floor over its areas outside too: a cut through it
+  // leaves half a word.
+  const captions = heads
+    ? (props.layout.outside?.parts ?? []).flatMap((part) =>
+        part.caption ? [part.caption] : [],
+      )
+    : [];
   return [
     ...cards.value.filter((card) => !hidden.has(card.key) && across(card)),
-    ...[...props.layout.emptyFloors, ...whatSaysSo.value]
+    ...[
+      ...props.layout.emptyFloors,
+      ...whatSaysSo.value,
+      ...(head ? [head] : []),
+      ...captions,
+    ]
       .filter(across)
       .map((empty) => ({ top: empty.y, bottom: empty.y + empty.height })),
   ]
@@ -485,13 +504,18 @@ const cutHeight = computed(() => {
   }
   const { room, width, rest } = atRest.value;
   // The ground line is drawn, the air under it is not: it may go.
-  return restingHeight(
-    size.value.height - AIR_UNDER + GROUND_LINE,
-    blocksShown(rest, cutInTwo(rest, width)),
-    rest,
-    room,
-    CUT_ROOM,
-  );
+  const cutKeeping = (heads: boolean) =>
+    restingHeight(
+      size.value.height - AIR_UNDER + GROUND_LINE,
+      blocksShown(rest, cutInTwo(rest, width), heads),
+      rest,
+      room,
+      CUT_ROOM,
+    );
+  // The head of Outside whole too, where a cut can. Where none can, the
+  // rooms come first: a cut under a whole room, through the head.
+  const withHead = cutKeeping(true);
+  return withHead < room ? withHead : cutKeeping(false);
 });
 
 /**
@@ -959,23 +983,40 @@ const place = (box: {
           </div>
           <template v-for="entry in part.entries" :key="entry.key">
             <template v-if="entry.kind === 'caption'">
+              <!-- A floor marked outside has no rail: its note goes here. -->
               <RouterLink
                 v-if="railTo(entry.floor)"
                 :to="railTo(entry.floor)!"
-                class="xray-rail absolute truncate hover:underline"
+                class="xray-rail absolute hover:underline"
                 :style="place(entry.box)"
                 :aria-label="t(floorOpen, { floor: entry.floor.name })"
                 :data-xray-outside-floor="entry.floor.id"
               >
-                {{ entry.floor.name }}
+                <span class="block truncate">{{ entry.floor.name }}</span>
+                <small
+                  v-if="entry.floor.outside && railNote?.(entry.floor)"
+                  class="xray-rail-note"
+                  data-xray-rail-note
+                >
+                  <UIcon :name="railNote(entry.floor)!.icon" class="size-3.5" />
+                  {{ railNote(entry.floor)!.text }}
+                </small>
               </RouterLink>
               <p
                 v-else
-                class="xray-rail absolute truncate"
+                class="xray-rail absolute"
                 :style="place(entry.box)"
                 :data-xray-outside-floor="entry.floor.id"
               >
-                {{ entry.floor.name }}
+                <span class="block truncate">{{ entry.floor.name }}</span>
+                <small
+                  v-if="entry.floor.outside && railNote?.(entry.floor)"
+                  class="xray-rail-note"
+                  data-xray-rail-note
+                >
+                  <UIcon :name="railNote(entry.floor)!.icon" class="size-3.5" />
+                  {{ railNote(entry.floor)!.text }}
+                </small>
               </p>
             </template>
             <div

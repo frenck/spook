@@ -9,6 +9,7 @@ import { useHass } from "../../hass";
 import { useStrings } from "../../composables/strings";
 import type { Home, Noted } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
+import XrayFloorOutside from "./XrayFloorOutside.vue";
 
 const props = defineProps<{
   home: Home;
@@ -20,6 +21,12 @@ const props = defineProps<{
 }>();
 const t = useStrings();
 const hass = useHass();
+
+const floor = computed(() =>
+  props.floorId
+    ? props.home.floors.find((each) => each.id === props.floorId)
+    : undefined,
+);
 
 /** How many things a row names before it counts the rest. */
 const NAMED = 3;
@@ -225,6 +232,8 @@ const BUBBLES = {
         </li>
       </ul>
     </section>
+
+    <XrayFloorOutside v-if="floor" />
 
     <p
       v-if="home.counts.services > 0"
