@@ -101,7 +101,8 @@ watch(filter, (chosen) => {
 // A filter with nothing of its kind here shows All instead, and the address
 // says so: a chip that is pressed but cannot be pressed helps nobody. From
 // a link to a kind this page has none of, and live, when the last one of
-// the kind goes. Focus on its chip moves to All, never into nowhere.
+// the kind goes. Focus on its chip moves to All. When the last problem of
+// all goes, the chips go with it, and so does that focus.
 watch(
   () => [filter.value, filterCount(props.problems.counts, filter.value)],
   ([chosen, count]) => {
