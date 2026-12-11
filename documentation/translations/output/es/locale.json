@@ -340,6 +340,11 @@
     "none": "Ningún tema reúne todo eso. Al menos, todavía no. 👻",
     "reset": "Mostrar todos los temas"
   },
+  "themeSwatches": {
+    "label": "Prueba un tema en el panel de control",
+    "picture": "Un panel de control de Home Assistant con {theme}",
+    "more": "Más sobre {theme}"
+  },
   "blueprints": {
     "automation": "Automatización",
     "script": "Script",
