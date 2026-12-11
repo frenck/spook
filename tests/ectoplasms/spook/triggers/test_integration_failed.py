@@ -4,9 +4,13 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import (
+    SOURCE_IGNORE,
+    ConfigEntryDisabler,
+    ConfigEntryState,
+)
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
@@ -498,6 +502,36 @@ async def test_an_entry_that_did_not_load_is_seen_once_started(
 
     assert len(ran) == 1
     assert ran[0]["state"] == "not_loaded"
+
+    await _detach(hass)
+
+
+@pytest.mark.parametrize(
+    "inactive",
+    [
+        {"disabled_by": ConfigEntryDisabler.USER},
+        {"source": SOURCE_IGNORE},
+    ],
+)
+async def test_a_disabled_or_ignored_entry_is_not_reported(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    inactive: dict[str, Any],
+) -> None:
+    """An entry Home Assistant never sets up is not loaded, and that is fine.
+
+    Its integration is not loaded either, as after a restart.
+    """
+    freezer.move_to(dt_util.as_utc(dt_util.parse_datetime("2026-08-28 12:00:00")))
+    MockConfigEntry(domain="left_alone", **inactive).add_to_hass(hass)
+
+    ran = await _automation(hass, {"for": "00:15:00"})
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not ran
 
     await _detach(hass)
 
