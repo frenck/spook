@@ -277,6 +277,15 @@ describe("liveItems", () => {
     ).toEqual([]);
   });
 
+  it("leaves a merged list without triggers out", () => {
+    const text = `triggers:\n${"  - triggers: []\n".repeat(25)}`;
+    expect(
+      liveItems(text, {
+        triggers: Array.from({ length: 25 }, () => ({ triggers: [] })),
+      }),
+    ).toEqual([]);
+  });
+
   it("subscribes to nothing of a list with an item an alias makes huge", () => {
     // `&a [..]`, then `&b [*a, *a]` and so on: a few lines, written out
     // twice as big at every step.
@@ -553,6 +562,19 @@ describe("installLiveTriggers", () => {
     expect(live()).toEqual([
       { type: "subscribe_trigger", trigger: { trigger: "time_pattern" } },
     ]);
+    expect(onReady).toEqual([]);
+  });
+
+  it("stops waiting for the connection when the editor goes", async () => {
+    hass.callWS = async () => {
+      throw { type: "result", success: false, error: { code: 3 } };
+    };
+    const text = "triggers:\n  - trigger: time_pattern\n";
+    install(text, { triggers: [{ trigger: "time_pattern" }] });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onReady).toHaveLength(1);
+
+    plugin.destroy();
     expect(onReady).toEqual([]);
   });
 

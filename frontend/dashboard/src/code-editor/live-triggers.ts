@@ -325,7 +325,11 @@ export function liveItems(text: string, draft: unknown): LiveItem[] {
         continue;
       }
 
+      // A merged list without triggers attaches nothing: nothing to send.
       const attached = kind === "trigger" ? attachedTriggers(config) : [config];
+      if (!attached.length) {
+        continue;
+      }
       if (attached.length > budget) {
         break;
       }
@@ -728,21 +732,25 @@ export function installLiveTriggers(
     }
   };
 
-  let waitingForReady = false;
+  // Takes the listener for the connection to come back off again: set while
+  // one waits, so a closed editor is not kept around by it.
+  let stopWaiting: (() => void) | undefined;
   const retryWhenReady = (hass: HomeAssistant) => {
-    if (waitingForReady) {
+    if (stopWaiting) {
       return;
     }
 
-    waitingForReady = true;
     const { connection } = hass;
     const ready = () => {
-      connection.removeEventListener("ready", ready);
-      waitingForReady = false;
+      stopWaiting?.();
       if (!destroyed) {
         clearTimeout(timer);
         timer = setTimeout(sync, 0);
       }
+    };
+    stopWaiting = () => {
+      connection.removeEventListener("ready", ready);
+      stopWaiting = undefined;
     };
     connection.addEventListener("ready", ready);
   };
@@ -866,6 +874,7 @@ export function installLiveTriggers(
           destroy() {
             destroyed = true;
             clearTimeout(timer);
+            stopWaiting?.();
             stopAll();
           },
         };
