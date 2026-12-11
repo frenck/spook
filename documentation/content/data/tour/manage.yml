@@ -65,7 +65,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Helpers
-      description: Inverse, calibration, read-only copy, time in state, attribute as sensor and recurring task, explained.
+      description: Inverse, calibration, read-only copy, time in state, attribute as sensor, count and recurring task, explained.
       icon: i-mdi-tools
       to: /helpers
     - title: The integrations
