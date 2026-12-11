@@ -14,7 +14,8 @@ from custom_components.spook.ectoplasms.homeassistant.tools.xray_problems import
 )
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.issues.exclusions import IssueOwner, async_get_issue_owners
-from custom_components.spook.xray.model import DATA_XRAY
+from custom_components.spook.xray.model import DATA_XRAY, async_get_xray
+from custom_components.spook.xray.problems import async_problems
 from custom_components.spook.llm_tools.base import READ_ONLY
 from tests.xray.xray_problems_house import ProblemsHouse
 
@@ -130,6 +131,34 @@ async def test_a_repair_on_a_floor_says_the_floor(
     assert not result.error, result.data
     (repair,) = result.data["repairs"]
     assert (repair["rooms"], repair["floors"]) == ([], ["First"])
+
+
+async def test_notes_spook_has_about_itself_are_skipped(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the tool counts what the panel counts: no note about Spook itself."""
+    ProblemsHouse(hass)
+    await hass.async_block_till_done()
+    for issue_id in ("welcome", "restart_required"):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=issue_id,
+            translation_placeholders={"count": "0"},
+        )
+
+    result = await call(PROBLEMS, hass_admin_user)
+    model = await async_get_xray(hass).async_index()
+    panel = await async_problems(hass, model)
+
+    assert not result.error, result.data
+    assert result.data["repairs"] == []
+    assert result.data["not_in_house"] == []
+    assert result.data["counts"] == panel["counts"]
+    assert result.data["counts"]["repairs"] == 0
 
 
 async def test_a_room_by_its_name(

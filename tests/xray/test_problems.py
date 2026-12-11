@@ -3,6 +3,7 @@
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+import ast
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
@@ -1114,3 +1115,109 @@ async def test_the_area_sensors_repair_says_its_gone_sensor_is_an_entity(
     )
     assert repair["gone"] == ["sensor.kitchen_temp"]
     assert repair["gone_kinds"] == {"sensor.kitchen_temp": "entity"}
+
+
+async def test_notes_spook_has_about_itself_are_skipped(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test Spook's welcome and the restart it asks for are no repair in the home.
+
+    A person's own repair, from Spook's create action, still is.
+    """
+    _ = house
+    _issue(
+        hass,
+        DOMAIN,
+        "lovelace_unknown_entity_references_wall",
+        owner=IssueOwner("dashboard", "wall", ("light.lamp",)),
+    )
+    _issue(hass, DOMAIN, "welcome", translation_placeholders={"count": "1"})
+    _issue(hass, DOMAIN, "restart_required")
+    _issue(
+        hass,
+        DOMAIN,
+        "user_garage_door",
+        translation_key="user_issue",
+        translation_placeholders={"title": "Garage door", "description": "Sticks"},
+    )
+
+    found = await _problems(hass)
+
+    assert set(found["repairs"]) == {
+        f"{DOMAIN}.lovelace_unknown_entity_references_wall",
+        f"{DOMAIN}.user_garage_door",
+    }
+    assert found["counts"]["repairs"] == 2  # noqa: PLR2004
+    assert found["counts"]["not_in_house"] == 2  # noqa: PLR2004
+
+
+def test_every_note_spook_raises_about_itself_is_known() -> None:
+    """Test each issue Spook raises outside its repairs is sorted for X-ray.
+
+    Spook's repairs are findings, raised through `repairs.py`. Anything it
+    raises on its own is either a note about itself, skipped, or listed
+    here as counting. A new one is neither until somebody says which.
+    """
+    counts_in_xray = {"user_issue"}
+
+    raised = _keys_raised_outside_repairs()
+
+    assert raised == xray_problems.NOTES_ABOUT_SPOOK | counts_in_xray
+    assert not xray_problems.NOTES_ABOUT_SPOOK & counts_in_xray
+
+
+def _keys_raised_outside_repairs() -> set[str]:
+    """Return the translation key of every issue Spook raises on its own.
+
+    Read from the source: every call to something named `async_create_issue`,
+    however it is reached, outside `repairs.py` and other than on `self.`,
+    which is the base of Spook's repairs. Its key is a string or a constant
+    of the same module.
+    """
+    package = Path(xray_problems.__file__).parent.parent
+    keys: set[str] = set()
+    for path in package.rglob("*.py"):
+        if path == package / "repairs.py":
+            continue
+
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        constants = {
+            target.id: node.value.value
+            for node in tree.body
+            if isinstance(node, (ast.Assign, ast.AnnAssign))
+            and isinstance(node.value, ast.Constant)
+            for target in (
+                node.targets if isinstance(node, ast.Assign) else [node.target]
+            )
+            if isinstance(target, ast.Name)
+        }
+        for call in ast.walk(tree):
+            if not isinstance(call, ast.Call) or not _creates_an_issue(call.func):
+                continue
+
+            key = next(
+                (
+                    keyword.value
+                    for keyword in call.keywords
+                    if keyword.arg == "translation_key"
+                ),
+                None,
+            )
+            assert key is not None, f"{path}:{call.lineno} has no translation_key"
+            if isinstance(key, ast.Name):
+                keys.add(constants[key.id])
+            else:
+                assert isinstance(key, ast.Constant), f"{path}:{call.lineno}"
+                keys.add(key.value)
+    return keys
+
+
+def _creates_an_issue(func: ast.expr) -> bool:
+    """Return whether a call raises an issue, other than through `self.`."""
+    if isinstance(func, ast.Name):
+        return func.id == "async_create_issue"
+    return (
+        isinstance(func, ast.Attribute)
+        and func.attr == "async_create_issue"
+        and not (isinstance(func.value, ast.Name) and func.value.id == "self")
+    )
