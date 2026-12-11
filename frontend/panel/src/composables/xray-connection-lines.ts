@@ -363,15 +363,16 @@ export const useConnectionLines = <Line extends LineLook>(
     }
   };
   // Once the picture is where it goes: drawn, and done gliding. Only for
-  // the pick it was asked for, not one made since.
-  const lookAgainWhenSettled = async () => {
+  // the pick it was asked for, not one made since. `gliding` says how the
+  // last move was asked for, not that it still runs: only a move waits.
+  const lookAgainWhenSettled = async (moved = true) => {
     const pick = picked.value;
     if (!pick?.at || pick.count < 2) {
       return;
     }
 
     await nextTick();
-    if (options.view()?.gliding) {
+    if (moved && options.view()?.gliding) {
       await glided();
     }
     if (picked.value === pick) {
@@ -380,7 +381,8 @@ export const useConnectionLines = <Line extends LineLook>(
   };
   watch(
     [() => options.picture(), () => options.view()?.transform],
-    lookAgainWhenSettled,
+    ([, transform], [, transformBefore]) =>
+      lookAgainWhenSettled(transform !== transformBefore),
   );
   // A scroll of anything around the picture, like the stacked floor page
   // on a tablet, or a resize that moves the frame under the spot: once a

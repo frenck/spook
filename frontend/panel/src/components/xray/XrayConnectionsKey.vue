@@ -174,7 +174,7 @@ const legendLabel = (key: string) =>
         :tube="lines.carded.value.line.throughHub"
         :status="lines.carded.value.line.status"
       />
-      <div class="min-w-0 flex-1">
+      <div class="min-w-0 flex-1 wrap-anywhere">
         <p class="text-[13.5px] font-semibold text-(--xray-highlighted)">
           {{ lines.carded.value.title }}
         </p>

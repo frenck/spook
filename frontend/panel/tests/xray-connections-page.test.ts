@@ -2730,9 +2730,13 @@ describe("a line picked among others, the picture moved under it", () => {
    * The kitchen, with a tap on the screen that finds what is drawn there:
    * through where the picture is on the screen, how far the page scrolled,
    * and as wide as the window lets the picture be. Zoomed first, the tap
-   * comes while the picture glides, still where it was on the screen.
+   * comes while the picture glides, still where it was on the screen, or
+   * once the glide ended.
    */
-  const pickedAtThePlug = async ({ zoomedFirst = false } = {}) => {
+  const pickedAtThePlug = async ({
+    zoomedFirst = false,
+    glideEnded = false,
+  } = {}) => {
     const fake = kitchen();
     const { wrapper } = await mountPanel(
       fake.hass,
@@ -2776,6 +2780,15 @@ describe("a line picked among others, the picture moved under it", () => {
       await flushPromises();
       expect(placed().scale).toBeGreaterThan(page.onScreen.scale);
     }
+    if (glideEnded) {
+      page.onScreen = undefined;
+      wrapper.find("[data-xray-world]").element.dispatchEvent(
+        Object.assign(new Event("transitionend", { bubbles: true }), {
+          propertyName: "transform",
+        }),
+      );
+      await flushPromises();
+    }
 
     // At the plug, where its line starts and the sensor's ends.
     const [px, py] = pointsOf(hitOf("coordinator").attributes("d")!)[0]!;
@@ -2793,7 +2806,7 @@ describe("a line picked among others, the picture moved under it", () => {
         .findAll("[data-xray-line-hit]")
         .find((hit) => hit.attributes("data-xray-line-hit") === key)!
         .attributes("aria-pressed") === "true";
-    return { wrapper, placed, page, at, card, stillPicked };
+    return { fake, wrapper, placed, page, at, card, key, stillPicked };
   };
 
   it("drops the hint once a pan leaves nothing there, and stays picked", async () => {
@@ -2867,6 +2880,32 @@ describe("a line picked among others, the picture moved under it", () => {
       expect(card()).not.toContain("xray.connections.line.here"),
     );
     expect(stillPicked()).toBe(true);
+  });
+
+  it("drops the hint right away once a live change takes a line off the spot, long after a glide", async () => {
+    // Zoomed, the glide over: the picture still says it glided last.
+    const { fake, wrapper, placed, card, key, stillPicked } =
+      await pickedAtThePlug({ zoomedFirst: true, glideEnded: true });
+    const where = placed();
+
+    // The plug drops off the coordinator: the picture is drawn again, where
+    // it was, and only the sensor's line is under the spot.
+    expect(key).toContain("sensor");
+    fake.state.xrayLinks.links = fake.state.xrayLinks.links.filter(
+      (link) => link.from !== "plug",
+    );
+    fake.tickXray({ changed: ["links"], areas: [] });
+
+    // No wait for a glide that ended long ago: well before one could.
+    await vi.waitFor(
+      () => expect(card()).not.toContain("xray.connections.line.here"),
+      { timeout: 150, interval: 5 },
+    );
+    expect(placed()).toEqual(where);
+    expect(stillPicked()).toBe(true);
+    expect(wrapper.find("[data-xray-line-said]").text()).not.toContain(
+      "xray.connections.line.here",
+    );
   });
 
   it("drops the hint once a narrower window clips the spot, and stays picked", async () => {
