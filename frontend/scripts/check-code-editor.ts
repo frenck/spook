@@ -132,6 +132,27 @@ const SPOOK_PREVIEWS = new URL(
   "../dashboard/src/code-editor/previews.ts",
   import.meta.url,
 );
+// What Spook's live triggers and conditions mirror of the automation
+// editor's rows, and of the commands of core they send.
+const AUTOMATION_DATA = "src/data/automation.ts";
+const TRIGGER_ROW =
+  "src/panels/config/automation/trigger/ha-automation-trigger-row.ts";
+const CONDITION_ROW =
+  "src/panels/config/automation/condition/ha-automation-condition-row.ts";
+const CONDITION_LIST =
+  "src/panels/config/automation/condition/ha-automation-condition.ts";
+const CONDITION_LIVE_TEST =
+  "src/components/automation/ha-automation-condition-live-test.ts";
+const ROW_LIVE_TEST =
+  "src/components/automation/ha-automation-row-live-test.ts";
+const EDITOR_MIXIN =
+  "src/panels/config/automation/ha-automation-script-editor-mixin.ts";
+const CORE_WEBSOCKET = "components/websocket_api/commands.py";
+const SPOOK_LIVE_TRIGGERS = new URL(
+  "../dashboard/src/code-editor/live-triggers.ts",
+  import.meta.url,
+);
+
 const HA_ICON = "src/components/ha-icon.ts";
 const HA_SVG_ICON = "src/components/ha-svg-icon.ts";
 const ICONSETS = "src/data/iconsets.ts";
@@ -2060,6 +2081,250 @@ const CHECKS: Check[] = [
       }
 
       expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "The automation editor's trigger rows validate each trigger, then subscribe to it with `subscribe_trigger`, whatever its type",
+    why: "Spook's live triggers do what the rows do, no more: the same commands, for the same triggers. A trigger the rows skip, Spook has to skip too: subscribing to one can register what the running automation holds, like a webhook.",
+    async check() {
+      const data = await frontendFile(AUTOMATION_DATA);
+      expect(
+        /type: "subscribe_trigger",\s*trigger,\s*variables,/.test(data),
+        "subscribeTrigger no longer sends the trigger as `trigger`",
+      );
+
+      const row = await frontendFile(TRIGGER_ROW);
+      const subscribing =
+        /_doSubscribeTrigger = debounce\(async \(\) => \{([\s\S]*?)\n {2}\}, \d+\);/.exec(
+          row,
+        )?.[1];
+      expect(subscribing, "no _doSubscribeTrigger in the trigger row");
+      expect(
+        /validateConfig\([\w.]+, \{\s*triggers: trigger,\s*\}\)/.test(
+          subscribing,
+        ) &&
+          /if \(!validateResult\.triggers\.valid \|\| this\.trigger !== trigger\) \{\s*return;/.test(
+            subscribing,
+          ) &&
+          /subscribeTrigger\(\s*[\w.]+,/.test(subscribing),
+        "the row no longer validates the trigger before it subscribes",
+      );
+      expect(
+        !/\btrigger\.(?:trigger|platform)\b|\.trigger\.trigger\b/.test(
+          subscribing,
+        ),
+        "the row looks at the type of the trigger before it subscribes now",
+      );
+      expect(
+        /protected override updated\(changedProps[^)]*\): void \{\s*super\.updated\(changedProps\);\s*if \(changedProps\.has\("trigger"\)\) \{\s*this\._subscribeTrigger\(\);/.test(
+          row,
+        ),
+        "the row no longer subscribes to every trigger it shows",
+      );
+    },
+  },
+  {
+    what: "The automation editor's condition rows subscribe with `subscribe_condition`, but not to `condition: trigger`, and a template alone is a template condition",
+    why: "Spook's live conditions send what the rows send, for the conditions they show a live result for, and show only a plain true or false, an error first.",
+    async check() {
+      const data = await frontendFile(AUTOMATION_DATA);
+      expect(
+        /type: "subscribe_condition",\s*condition,\s*\}/.test(data),
+        "subscribeCondition no longer sends only the condition",
+      );
+
+      const row = await frontendFile(CONDITION_ROW);
+      expect(
+        /this\.optionsInSidebar && this\.condition\.condition !== "trigger"\s*\? html`<ha-automation-condition-live-test/.test(
+          row,
+        ),
+        "the condition row no longer skips exactly `condition: trigger`",
+      );
+
+      const list = await frontendFile(CONDITION_LIST);
+      expect(
+        /if \(typeof condition === "string"\) \{[\s\S]{0,200}?\{\s*condition: "template",\s*value_template: condition,\s*\}/.test(
+          list,
+        ),
+        "a condition written as a template alone is no template condition anymore",
+      );
+
+      const liveTest = await frontendFile(CONDITION_LIVE_TEST);
+      expect(
+        /if \(result\.error\) \{\s*this\._handleLiveTestError\(result\.error\);\s*\} else \{\s*this\._liveTestResult = \{\s*state: result\.result \? "pass" : "fail",/.test(
+          liveTest,
+        ),
+        "the live test no longer reads an error first, then `result`",
+      );
+    },
+  },
+  {
+    what: "The live test of a condition is a green check or an orange cross",
+    why: "Spook's mark after a condition is Home Assistant's own: the same icons, `mdiCheckCircle` and `mdiCloseCircle`, in the same colours.",
+    async check() {
+      const liveTest = await frontendFile(ROW_LIVE_TEST);
+      const found: string[] = [];
+      if (!/case "pass":\s*return mdiCheckCircle;/.test(liveTest)) {
+        found.push("a pass is no mdiCheckCircle");
+      }
+      if (!/case "fail":\s*return mdiCloseCircle;/.test(liveTest)) {
+        found.push("a fail is no mdiCloseCircle");
+      }
+      for (const [state, color] of [
+        ["pass", "--ha-color-green-60"],
+        ["fail", "--ha-color-orange-60"],
+      ]) {
+        const rule = new RegExp(
+          `:host\\(\\[state="${state}"\\]\\) #indicator \\{\\s*color: var\\(${color}\\);`,
+        );
+        if (!rule.test(liveTest)) {
+          found.push(`a ${state} is no longer ${color}`);
+        }
+      }
+
+      const spook = readFileSync(SPOOK_LIVE_TRIGGERS, "utf8");
+      for (const color of ["--ha-color-green-60", "--ha-color-orange-60"]) {
+        if (!spook.includes(`var(${color}`)) {
+          found.push(`Spook does not draw ${color}`);
+        }
+      }
+      const colors = await frontendFile(COLORS);
+      if (!/--rgb-primary-color: /.test(colors)) {
+        found.push("no --rgb-primary-color for the flash of a trigger");
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "The YAML mode of the automation editor sets its `config` from every text that parses, and holds `yamlErrors` for one that does not",
+    why: "Spook subscribes to the triggers and conditions as Home Assistant parsed them: the `config` of `ha-automation-editor`, around the `ha-yaml-editor` the code editor is in. Nothing while `yamlErrors` is set.",
+    async check() {
+      const automation = await frontendFile(AUTOMATION_EDITOR);
+      expect(
+        /private _yamlChanged\(ev: CustomEvent\) \{\s*ev\.stopPropagation\(\);\s*if \(!ev\.detail\.isValid\) \{\s*this\.yamlErrors = ev\.detail\.errorMsg;\s*return;\s*\}\s*this\.yamlErrors = undefined;\s*this\.config = \{\s*id: this\.config\?\.id,\s*\.\.\.normalizeAutomationConfig\(ev\.detail\.value(?: \?\? \{\})?\),/.test(
+          automation,
+        ),
+        "_yamlChanged no longer sets config and yamlErrors that way",
+      );
+      expect(
+        /<ha-yaml-editor\s+\.defaultValue=/.test(automation),
+        "the YAML editor is no longer in the automation editor's own template",
+      );
+
+      const mixin = await frontendFile(EDITOR_MIXIN);
+      expect(
+        /@state\(\) protected yamlErrors\?: string;/.test(mixin) &&
+          /@state\(\) protected config\?: TConfig;/.test(mixin),
+        "the editor no longer keeps config and yamlErrors",
+      );
+
+      // `trigger:` and `condition:` of old become the lists Spook reads,
+      // unless the new key is there too.
+      const data = await frontendFile(AUTOMATION_DATA);
+      expect(
+        /if \("trigger" in config\) \{\s*if \(!\("triggers" in config\)\) \{\s*config\.triggers = config\.trigger;/.test(
+          data,
+        ) &&
+          /if \("condition" in config\) \{\s*if \(!\("conditions" in config\)\) \{\s*config\.conditions = config\.condition;/.test(
+            data,
+          ),
+        "the old keys no longer become `triggers` and `conditions`",
+      );
+    },
+  },
+  {
+    what: "Core takes `subscribe_trigger` from administrators only, and answers `subscribe_condition` and `validate_config` the way Spook reads them",
+    why: "Spook subscribes for administrators only, like the editor, reads `result` or `error` of a condition, and `triggers.valid` of a validation.",
+    async check() {
+      const commands = await coreFile(CORE_WEBSOCKET);
+      const found: string[] = [];
+      if (
+        !/probatio\.Required\("type"\): "subscribe_trigger",\s*probatio\.Required\("trigger"\): cv\.TRIGGER_SCHEMA,[\s\S]{0,120}?\)\n@decorators\.require_admin/.test(
+          commands,
+        )
+      ) {
+        found.push("subscribe_trigger is not for administrators only");
+      }
+      if (
+        !/probatio\.Required\("type"\): "subscribe_condition",\s*probatio\.Required\("condition"\): cv\.CONDITION_SCHEMA,/.test(
+          commands,
+        )
+      ) {
+        found.push("subscribe_condition takes no `condition`");
+      }
+      if (
+        !/new_event_data = \{"result": condition\.async_check\(\)\}/.test(
+          commands,
+        ) ||
+        !/new_event_data = \{"error": str\(err\)\}/.test(commands)
+      ) {
+        found.push("subscribe_condition sends no `result` or `error`");
+      }
+      if (
+        !/probatio\.Optional\("triggers"\): cv\.match_all,/.test(commands) ||
+        !/result\[key\] = \{"valid": True,/.test(commands)
+      ) {
+        found.push("validate_config says no `triggers.valid`");
+      }
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "`ha-code-editor` destroys its view when it leaves the page",
+    why: "Spook stops every live subscription when the view goes: a plugin of its own hears `destroy`.",
+    async check() {
+      const editor = await frontendFile(EDITOR);
+      expect(
+        /public disconnectedCallback\(\) \{[\s\S]*?this\.codemirror!\.destroy\(\);/.test(
+          editor,
+        ),
+        "disconnectedCallback no longer destroys the view",
+      );
+    },
+  },
+  {
+    what: "`EditorView.theme` writes `@keyframes` and `@media` rules as they are",
+    why: "The flash of a trigger is an animation of Spook's theme, and holds still without motion: a name of a keyframes rule that got scoped would animate nothing.",
+    async check() {
+      const { EditorView } = await pkg("@codemirror/view");
+      const theme = EditorView.theme({
+        "@keyframes spook-x": {
+          from: { backgroundColor: "red" },
+          to: { backgroundColor: "transparent" },
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ".spook-a, .spook-b": { animation: "none" },
+        },
+      });
+
+      // The rules of the style module the theme holds.
+      const rules: string[] = [];
+      const seen = new Set<unknown>();
+      const walk = (value: any) => {
+        if (!value || typeof value !== "object" || seen.has(value)) {
+          return;
+        }
+        seen.add(value);
+        if (Array.isArray(value.rules)) {
+          rules.push(...value.rules);
+          return;
+        }
+        Object.values(value).forEach(walk);
+      };
+      walk(theme);
+      const css = rules.join("\n");
+      expect(
+        /^@keyframes spook-x \{from \{background-color: red;\} to \{background-color: transparent;\}\}$/m.test(
+          css,
+        ),
+        `the keyframes come out as ${css || "nothing"}`,
+      );
+      expect(
+        /^@media \(prefers-reduced-motion: reduce\) \{\S+ \.spook-a, \S+ \.spook-b \{animation: none;\}\}$/m.test(
+          css,
+        ),
+        `the media rule comes out as ${css || "nothing"}`,
+      );
     },
   },
 ];

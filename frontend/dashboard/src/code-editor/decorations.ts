@@ -39,8 +39,14 @@ export interface DecorationKit {
   ViewPlugin: any;
 }
 
-/** A theme for the editor: selectors to their styles, like `EditorView.theme` takes. */
-export type DecorationTheme = Record<string, Record<string, string>>;
+/**
+ * A theme for the editor: selectors to their styles, like `EditorView.theme`
+ * takes. An at-rule, like `@keyframes`, holds styles by selector itself.
+ */
+export type DecorationTheme = Record<
+  string,
+  Record<string, string | Record<string, string>>
+>;
 
 /** What Spook draws on one editor. */
 export interface DecorationLayer {

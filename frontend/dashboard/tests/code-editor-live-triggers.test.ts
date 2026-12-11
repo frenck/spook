@@ -1,0 +1,591 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  automationDraft,
+  conditionMark,
+  installLiveTriggers,
+  listPlaces,
+  liveItems,
+  MAX_LIVE,
+} from "../src/code-editor/live-triggers";
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- a fake of Home
+   Assistant's CodeMirror and its connection, as loose as the real ones are
+   to Spook. */
+
+// The layer draws into `drawn`: what decorations.ts would hand CodeMirror.
+// A line as `line:<class>@<where>`, a mark as `pass@<where>` or `fail@...`.
+const drawn: string[][] = [];
+let plugin: any;
+let createPlugin: () => unknown;
+vi.mock("../src/code-editor/decorations", () => ({
+  installDecorationLayer: () => ({
+    kit: {
+      Decoration: {
+        line: ({ class: className }: any) => ({
+          range: (at: number) => `line:${className}@${at}`,
+        }),
+        widget: ({ widget }: any) => ({
+          range: (at: number) =>
+            `${widget.passes ? "pass" : "fail"}${widget.label ? `(${widget.label})` : ""}@${at}`,
+        }),
+      },
+      StateEffect: { appendConfig: { of: (extension: unknown) => extension } },
+      ViewPlugin: {
+        define: (create: () => unknown) => {
+          createPlugin = create;
+          plugin = create();
+          return plugin;
+        },
+      },
+      WidgetType: class {},
+    },
+    set: (decorations: string[]) => drawn.push([...decorations].sort()),
+  }),
+}));
+
+const AUTOMATION = [
+  "alias: Hallway",
+  "triggers:",
+  "  - trigger: state",
+  "    entity_id: input_boolean.hallway",
+  "  # every five minutes",
+  "  - trigger: time_pattern",
+  '    minutes: "/5"',
+  "conditions:",
+  "  - condition: state",
+  "    entity_id: sun.sun",
+  "    state: below_horizon",
+  "  - \"{{ is_state('input_boolean.hallway', 'on') }}\"",
+  "actions: []",
+].join("\n");
+
+const DRAFT = {
+  alias: "Hallway",
+  triggers: [
+    { trigger: "state", entity_id: "input_boolean.hallway" },
+    { trigger: "time_pattern", minutes: "/5" },
+  ],
+  conditions: [
+    { condition: "state", entity_id: "sun.sun", state: "below_horizon" },
+    "{{ is_state('input_boolean.hallway', 'on') }}",
+  ],
+  actions: [],
+};
+
+/** What the layer drew last. */
+const last = () => drawn[drawn.length - 1];
+
+/** The places of a list, as the text they hold. */
+const placed = (text: string, keys: string[]) =>
+  listPlaces(text, keys)?.map(({ from, to }) => text.slice(from, to));
+
+describe("listPlaces", () => {
+  it("places each item from its first line to its last", () => {
+    expect(placed(AUTOMATION, ["triggers", "trigger"])).toEqual([
+      "  - trigger: state\n    entity_id: input_boolean.hallway",
+      '  - trigger: time_pattern\n    minutes: "/5"',
+    ]);
+    expect(placed(AUTOMATION, ["conditions", "condition"])).toEqual([
+      "  - condition: state\n    entity_id: sun.sun\n    state: below_horizon",
+      "  - \"{{ is_state('input_boolean.hallway', 'on') }}\"",
+    ]);
+  });
+
+  it("places items on the column of their key, and the legacy key", () => {
+    const text = "trigger:\n- platform: sun\n  event: sunset\nactions: []";
+    expect(placed(text, ["triggers", "trigger"])).toEqual([
+      "- platform: sun\n  event: sunset",
+    ]);
+  });
+
+  it("keeps a block scalar in its item", () => {
+    const text = [
+      "conditions:",
+      "  - condition: template",
+      "    value_template: >",
+      "      {{ true }}",
+      "",
+      "      # still the template",
+      "  - condition: state",
+    ].join("\n");
+    expect(placed(text, ["conditions"])).toEqual([
+      "  - condition: template\n    value_template: >\n      {{ true }}\n\n      # still the template",
+      "  - condition: state",
+    ]);
+  });
+
+  it("places nothing it is not certain of", () => {
+    // None, twice, or both keys.
+    expect(listPlaces("alias: x", ["triggers"])).toBeUndefined();
+    expect(
+      listPlaces("triggers:\n  - a: 1\ntriggers:\n  - b: 1", ["triggers"]),
+    ).toBeUndefined();
+    expect(
+      listPlaces("trigger:\n  - a: 1\ntriggers:\n  - b: 1", [
+        "triggers",
+        "trigger",
+      ]),
+    ).toBeUndefined();
+    // A flow list, a tag, an anchor, a mapping instead of a list.
+    expect(listPlaces("triggers: [{a: 1}]", ["triggers"])).toBeUndefined();
+    expect(listPlaces("triggers: !input t", ["triggers"])).toBeUndefined();
+    expect(listPlaces("triggers: &t\n  - a: 1", ["triggers"])).toBeUndefined();
+    expect(listPlaces("triggers:\n  trigger: state", ["triggers"])).toBe(
+      undefined,
+    );
+    // An item further out than the first, or more than one document.
+    expect(
+      listPlaces("triggers:\n    - a: 1\n  - b: 1", ["triggers"]),
+    ).toBeUndefined();
+    expect(
+      listPlaces("---\ntriggers:\n  - a: 1", ["triggers"]),
+    ).toBeUndefined();
+    // Only a key at the top.
+    expect(
+      listPlaces("actions:\n  - triggers:\n      - a: 1", ["triggers"]),
+    ).toBeUndefined();
+  });
+});
+
+describe("liveItems", () => {
+  const described = (text: string, draft: unknown) =>
+    liveItems(text, draft).map(
+      ({ kind, config, place }) =>
+        `${kind} ${JSON.stringify(config)} ${text.slice(place.from, place.to).split("\n")[0].trim()}`,
+    );
+
+  it("subscribes to every trigger and condition, a template as a template condition", () => {
+    expect(described(AUTOMATION, DRAFT)).toEqual([
+      'trigger {"trigger":"state","entity_id":"input_boolean.hallway"} - trigger: state',
+      'trigger {"trigger":"time_pattern","minutes":"/5"} - trigger: time_pattern',
+      'condition {"condition":"state","entity_id":"sun.sun","state":"below_horizon"} - condition: state',
+      `condition {"condition":"template","value_template":"{{ is_state('input_boolean.hallway', 'on') }}"} - "{{ is_state('input_boolean.hallway', 'on') }}"`,
+    ]);
+  });
+
+  it("skips a trigger condition, the way Home Assistant's editor does", () => {
+    const text =
+      "conditions:\n  - condition: trigger\n    id: x\n  - condition: sun";
+    expect(
+      described(text, {
+        conditions: [{ condition: "trigger", id: "x" }, { condition: "sun" }],
+      }),
+    ).toEqual(['condition {"condition":"sun"} - condition: sun']);
+  });
+
+  it("subscribes to nothing of a blueprint", () => {
+    expect(
+      liveItems(AUTOMATION, { ...DRAFT, use_blueprint: { path: "x" } }),
+    ).toEqual([]);
+  });
+
+  it("subscribes to nothing of a list whose count the text does not match", () => {
+    const draft = { ...DRAFT, triggers: [DRAFT.triggers[0]] };
+    expect(liveItems(AUTOMATION, draft).map(({ kind }) => kind)).toEqual([
+      "condition",
+      "condition",
+    ]);
+  });
+
+  it("subscribes to the first ones only", () => {
+    const count = MAX_LIVE + 5;
+    const text = `triggers:\n${"  - trigger: homeassistant\n".repeat(count)}`;
+    const draft = {
+      triggers: Array.from({ length: count }, () => ({
+        trigger: "homeassistant",
+      })),
+    };
+    expect(liveItems(text, draft)).toHaveLength(MAX_LIVE);
+  });
+});
+
+/** A code editor in the YAML mode of the automation editor, as on the page. */
+function automationPage(config: unknown) {
+  const automationEditor = document.createElement(
+    "ha-automation-editor",
+  ) as any;
+  automationEditor.config = config;
+  const yamlEditor = document.createElement("ha-yaml-editor");
+  automationEditor.attachShadow({ mode: "open" }).append(yamlEditor);
+  const editor = document.createElement("ha-code-editor") as any;
+  yamlEditor.attachShadow({ mode: "open" }).append(editor);
+  editor.mode = "yaml";
+  document.body.append(automationEditor);
+  return { automationEditor, editor };
+}
+
+describe("automationDraft", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("is the config of the automation editor around the YAML editor", () => {
+    const { automationEditor, editor } = automationPage(DRAFT);
+    expect(automationDraft(editor)).toBe(DRAFT);
+
+    automationEditor.yamlErrors = "Bad indentation";
+    expect(automationDraft(editor)).toBeUndefined();
+  });
+
+  it("is nothing for another editor", () => {
+    const editor = document.createElement("ha-code-editor");
+    document.body.append(editor);
+    expect(automationDraft(editor)).toBeUndefined();
+
+    const script = document.createElement("ha-script-editor") as any;
+    script.config = DRAFT;
+    const yamlEditor = document.createElement("ha-yaml-editor");
+    script.attachShadow({ mode: "open" }).append(yamlEditor);
+    const inScript = document.createElement("ha-code-editor");
+    yamlEditor.attachShadow({ mode: "open" }).append(inScript);
+    expect(automationDraft(inScript)).toBeUndefined();
+  });
+});
+
+describe("conditionMark", () => {
+  it("draws Home Assistant's check or cross, with its label", () => {
+    const kit = { WidgetType: class {} } as any;
+    const pass = (conditionMark(kit, true, "Passes right now") as any).toDOM();
+    expect(pass.dataset.state).toBe("pass");
+    expect(pass.getAttribute("aria-label")).toBe("Passes right now");
+    expect(pass.querySelector("path").getAttribute("d")).toMatch(/^M12 2C6\.5/);
+
+    const fail = (conditionMark(kit, false, "") as any).toDOM();
+    expect(fail.dataset.state).toBe("fail");
+    expect(fail.hasAttribute("aria-label")).toBe(false);
+    expect(fail.querySelector("path").getAttribute("d")).toMatch(/^M12,2C17/);
+
+    const same = conditionMark(kit, true, "Passes right now") as any;
+    expect(same.eq(conditionMark(kit, true, "Passes right now"))).toBe(true);
+    expect(same.eq(conditionMark(kit, false, "Passes right now"))).toBe(false);
+  });
+});
+
+/** A document like CodeMirror's, of what Spook reads of one. */
+function docOf(text: string) {
+  const rows = text.split("\n");
+  const starts = rows.map((_, number) =>
+    rows.slice(0, number).reduce((at, row) => at + row.length + 1, 0),
+  );
+  const line = (number: number) => ({
+    number,
+    from: starts[number - 1],
+    to: starts[number - 1] + rows[number - 1].length,
+  });
+  return {
+    length: text.length,
+    lines: rows.length,
+    toString: () => text,
+    line,
+    lineAt: (at: number) => line(starts.filter((start) => start <= at).length),
+  };
+}
+
+interface Subscription {
+  message: Record<string, unknown>;
+  send: (message: unknown) => void;
+  stopped: boolean;
+}
+
+describe("installLiveTriggers", () => {
+  let subscriptions: Subscription[];
+  let validated: unknown[];
+  let hass: any;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    drawn.length = 0;
+    subscriptions = [];
+    validated = [];
+    hass = {
+      user: { is_admin: true },
+      callWS: async (message: any) => {
+        validated.push(message.triggers);
+        return { triggers: { valid: message.triggers.trigger !== "broken" } };
+      },
+      connection: {
+        subscribeMessage: async (send: any, message: any) => {
+          if (message.trigger?.trigger === "refused") {
+            throw { code: "invalid_format" };
+          }
+          const subscription = { message, send, stopped: false };
+          subscriptions.push(subscription);
+          return async () => {
+            subscription.stopped = true;
+          };
+        },
+      },
+    };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  const install = (text = AUTOMATION, config: unknown = DRAFT) => {
+    const page = automationPage(config);
+    const switchedOn = { on: true };
+    const view = {
+      dom: { isConnected: true },
+      state: { doc: docOf(text) },
+      dispatch: () => {},
+    };
+    const refresh = installLiveTriggers(
+      page.editor,
+      view,
+      {},
+      {
+        on: () => switchedOn.on,
+        hass: () => hass,
+        strings: async () => (key: string) => key.split(".").pop()!,
+        stringKey: (key) => `component.spook.config_panel.code_editor.${key}`,
+      },
+    )!;
+
+    // Typing: the document changes, and the draft with it when it parses.
+    const type = (next: string, draft?: unknown) => {
+      view.state.doc = docOf(next);
+      if (draft === undefined) {
+        page.automationEditor.yamlErrors = "Bad indentation";
+      } else {
+        page.automationEditor.yamlErrors = undefined;
+        page.automationEditor.config = draft;
+      }
+      plugin.update({
+        docChanged: true,
+        changes: { mapPos: (at: number) => at },
+      });
+    };
+    return { ...page, view, refresh, type, switchedOn };
+  };
+
+  const live = () =>
+    subscriptions
+      .filter(({ stopped }) => !stopped)
+      .map(({ message }) => message);
+
+  it("validates each trigger, then subscribes to it and to each condition", async () => {
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toEqual(DRAFT.triggers);
+    expect(live()).toEqual([
+      { type: "subscribe_condition", condition: DRAFT.conditions[0] },
+      {
+        type: "subscribe_condition",
+        condition: {
+          condition: "template",
+          value_template: DRAFT.conditions[1],
+        },
+      },
+      { type: "subscribe_trigger", trigger: DRAFT.triggers[0] },
+      { type: "subscribe_trigger", trigger: DRAFT.triggers[1] },
+    ]);
+  });
+
+  it("subscribes to no trigger that is invalid, and shows nothing of one refused", async () => {
+    const text = "triggers:\n  - trigger: broken\n  - trigger: refused\n";
+    install(text, {
+      triggers: [{ trigger: "broken" }, { trigger: "refused" }],
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toHaveLength(2);
+    expect(live()).toEqual([]);
+    expect(drawn).toEqual([]);
+  });
+
+  it("flashes the lines of a trigger that fires, and fades it out", async () => {
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    const time = subscriptions.find(
+      ({ message }) => (message.trigger as any)?.trigger === "time_pattern",
+    )!;
+
+    time.send({ variables: { trigger: {} } });
+    const first = AUTOMATION.indexOf("  - trigger: time_pattern");
+    const second = AUTOMATION.indexOf('    minutes: "/5"');
+    expect(last()).toEqual([
+      `line:spook-live-trigger-a@${first}`,
+      `line:spook-live-trigger-a@${second}`,
+    ]);
+
+    // Again while it fades: the other class, so it starts over.
+    await vi.advanceTimersByTimeAsync(1000);
+    time.send({ variables: { trigger: {} } });
+    expect(last()).toEqual([
+      `line:spook-live-trigger-b@${first}`,
+      `line:spook-live-trigger-b@${second}`,
+    ]);
+
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(last()).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(last()).toEqual([]);
+  });
+
+  it("marks a condition after its first line, live, and nothing on an error", async () => {
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    const [sun, template] = subscriptions.filter(
+      ({ message }) => message.type === "subscribe_condition",
+    );
+    const sunEnd = AUTOMATION.indexOf("  - condition: state") + 20;
+    const templateEnd = AUTOMATION.indexOf("actions:") - 1;
+
+    sun.send({ result: true });
+    template.send({ result: false, template_errors: ["x"] });
+    expect(last()).toEqual([
+      `fail(fails)@${templateEnd}`,
+      `pass(passes)@${sunEnd}`,
+    ]);
+
+    sun.send({ result: false });
+    template.send({ error: "Error rendering template" });
+    expect(last()).toEqual([`fail(fails)@${sunEnd}`]);
+
+    // An error wins, like in Home Assistant's live test.
+    sun.send({ result: true, error: "Error rendering template" });
+    expect(last()).toEqual([]);
+
+    // A condition switched off answers neither true nor false.
+    sun.send({ result: null });
+    expect(last()).toEqual([]);
+  });
+
+  it("resubscribes a moment after the text changes, keeping what did not change", async () => {
+    const { type } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    const before = [...subscriptions];
+
+    const text = AUTOMATION.replace('"/5"', '"/10"');
+    const draft = {
+      ...DRAFT,
+      triggers: [
+        DRAFT.triggers[0],
+        { trigger: "time_pattern", minutes: "/10" },
+      ],
+    };
+    type(text, draft);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(subscriptions).toHaveLength(before.length);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(
+      before.filter(({ stopped }) => stopped).map(({ message }) => message),
+    ).toEqual([{ type: "subscribe_trigger", trigger: DRAFT.triggers[1] }]);
+    expect(live()).toContainEqual({
+      type: "subscribe_trigger",
+      trigger: { trigger: "time_pattern", minutes: "/10" },
+    });
+    expect(live()).toHaveLength(4);
+  });
+
+  it("moves what it draws along with an edit, before it reads the draft again", async () => {
+    const { view } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    const state = subscriptions.find(
+      ({ message }) => (message.trigger as any)?.trigger === "state",
+    )!;
+
+    // A line typed above it all: the trigger is a line further down.
+    const note = "# Hallway\n";
+    view.state.doc = docOf(note + AUTOMATION);
+    plugin.update({
+      docChanged: true,
+      changes: { mapPos: (at: number) => at + note.length },
+    });
+    state.send({ variables: { trigger: {} } });
+
+    const first = note.length + AUTOMATION.indexOf("  - trigger: state");
+    const second = note.length + AUTOMATION.indexOf("    entity_id: input_");
+    expect(last()).toEqual([
+      `line:spook-live-trigger-a@${first}`,
+      `line:spook-live-trigger-a@${second}`,
+    ]);
+  });
+
+  it("stops everything while the text does not parse", async () => {
+    const { type } = install();
+    await vi.advanceTimersByTimeAsync(0);
+    subscriptions[0].send({ result: true });
+    expect(last()).toHaveLength(1);
+
+    type(`${AUTOMATION}\n  bad: [`);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(live()).toEqual([]);
+    expect(last()).toEqual([]);
+
+    type(AUTOMATION, DRAFT);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(live()).toHaveLength(4);
+  });
+
+  it("stops everything when switched off, out of YAML, or the view goes", async () => {
+    const { refresh, switchedOn, editor } = install();
+    await vi.advanceTimersByTimeAsync(0);
+
+    switchedOn.on = false;
+    refresh();
+    expect(live()).toEqual([]);
+    switchedOn.on = true;
+    refresh();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toHaveLength(4);
+
+    editor.mode = "jinja2";
+    refresh();
+    expect(live()).toEqual([]);
+    editor.mode = "yaml";
+    refresh();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toHaveLength(4);
+
+    plugin.destroy();
+    expect(live()).toEqual([]);
+    refresh();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(live()).toEqual([]);
+  });
+
+  it("subscribes anew when CodeMirror makes the plugin again, after a new state", async () => {
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+
+    plugin.destroy();
+    expect(live()).toEqual([]);
+    plugin = createPlugin();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live()).toHaveLength(4);
+  });
+
+  it("stops a subscription that is confirmed after it is no longer wanted", async () => {
+    const { switchedOn, refresh } = install();
+    switchedOn.on = false;
+    refresh();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(subscriptions.length).toBeGreaterThan(0);
+    expect(live()).toEqual([]);
+  });
+
+  it("gives nobody but an administrator anything", async () => {
+    hass.user.is_admin = false;
+    install();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toEqual([]);
+    expect(subscriptions).toEqual([]);
+  });
+
+  it("gives an automation from a blueprint nothing", async () => {
+    install(AUTOMATION, { ...DRAFT, use_blueprint: { path: "x.yaml" } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(subscriptions).toEqual([]);
+  });
+
+  it("subscribes to nothing of a list it cannot place", async () => {
+    install("triggers: [{trigger: state}]", {
+      triggers: [{ trigger: "state" }],
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(validated).toEqual([]);
+    expect(subscriptions).toEqual([]);
+  });
+});

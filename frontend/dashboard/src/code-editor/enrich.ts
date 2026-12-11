@@ -2,7 +2,7 @@
  * What Spook adds to Home Assistant's code editor. Loaded on the first
  * editor of a page, and called after every update of every editor.
  *
- * Twelve things. `states.light.kitchen.state` flagged, with a button that
+ * Thirteen things. `states.light.kitchen.state` flagged, with a button that
  * rewrites it to `states('light.kitchen')`: see `states-hints.ts`. What
  * Spook's template repairs would say about the text, asked of Home
  * Assistant: see `template-checks.ts`, with a Replace button on the ones
@@ -23,6 +23,9 @@
  * variables in scope, read from the draft: see `variables.ts`. And the
  * name of an entity or an area, quietly after its ID: see `inlay-hints.ts`.
  * And a small preview before an icon or a colour: see `previews.ts`.
+ * And in the YAML mode of the automation editor, a flash on the lines of
+ * a trigger that fires, and a check or a cross after a condition: see
+ * `live-triggers.ts`. That one in a read-only editor too.
  *
  * CodeMirror comes from the editor itself, never from Spook's bundle: a
  * second copy of `@codemirror/state` is refused by the first. Most of it is
@@ -45,6 +48,7 @@ import {
 import { installActionHelp } from "./action-help";
 import { keepFormatButton } from "./format-button";
 import { installInlayHints } from "./inlay-hints";
+import { installLiveTriggers } from "./live-triggers";
 import { installNavigate } from "./navigate";
 import { installPreviews } from "./previews";
 import { keepProblemsButton } from "./problems-button";
@@ -102,10 +106,12 @@ const stringKey = (key: string) =>
   `component.spook.config_panel.code_editor.${key}`;
 
 const enrichedViews = new WeakSet<object>();
+const liveViews = new WeakSet<object>();
 
-// What redraws the inlay hints and the previews of each enriched view,
-// when Home Assistant may have changed a name, or a set of icons came
-// along: see `inlay-hints.ts` and `previews.ts`.
+// What redraws the inlay hints, the previews and the live triggers of each
+// enriched view, when Home Assistant may have changed a name, or a set of
+// icons came along: see `inlay-hints.ts`, `previews.ts` and
+// `live-triggers.ts`.
 const decorationRefreshers = new WeakMap<object, (() => void)[]>();
 
 // How many diagnostics each enriched view holds, everybody's: read from
@@ -139,6 +145,12 @@ export function enrich(editor: CodeEditorElement): void {
   } catch {
     // Something of Home Assistant's was not what Spook expected: the
     // editor stays Home Assistant's own.
+  }
+
+  try {
+    enrichLive(editor);
+  } catch {
+    // The same: no live triggers and conditions.
   }
 
   try {
@@ -292,7 +304,43 @@ function enrichEditor(editor: CodeEditorElement): void {
       on: () => switchedOn === true,
     }),
   ].filter((refresh) => refresh !== undefined);
-  decorationRefreshers.set(view, refreshers);
+  keepRefreshing(view, refreshers);
+}
+
+/**
+ * The live triggers and conditions, on their own: Home Assistant shows
+ * them in an automation it cannot edit too, and Spook's other additions
+ * stay out of a read-only editor.
+ */
+function enrichLive(editor: CodeEditorElement): void {
+  const view = editor.codemirror;
+  if (!view || liveViews.has(view)) {
+    return;
+  }
+
+  const codemirror = editor._loadedCodeMirror;
+  const hass = getHass();
+  if (typeof codemirror?.setDiagnostics !== "function" || !hass) {
+    return;
+  }
+
+  liveViews.add(view);
+  followSwitch(hass);
+  const refresh = installLiveTriggers(editor, view, codemirror, {
+    on: () => switchedOn === true,
+    hass: getHass,
+    strings: () => loadStrings(getHass() ?? hass),
+    stringKey,
+  });
+  keepRefreshing(view, refresh ? [refresh] : []);
+}
+
+/** Redraws these after every update of the editor, and when the switch flips. */
+function keepRefreshing(view: object, refreshers: (() => void)[]): void {
+  decorationRefreshers.set(view, [
+    ...(decorationRefreshers.get(view) ?? []),
+    ...refreshers,
+  ]);
   for (const refresh of refreshers) {
     switchListeners.add(new WeakRef(refresh));
   }

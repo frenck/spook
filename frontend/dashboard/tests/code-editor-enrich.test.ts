@@ -755,3 +755,34 @@ describe("Spook in the code editor", () => {
     });
   });
 });
+
+describe("Live triggers and conditions in the code editor", () => {
+  afterEach(() => {
+    vi.doUnmock("../src/code-editor/live-triggers");
+  });
+
+  it("are added to a read-only editor too, once, and follow its updates and the switch", async () => {
+    const refresh = vi.fn();
+    const install = vi.fn(() => refresh);
+    vi.doMock("../src/code-editor/live-triggers", () => ({
+      installLiveTriggers: install,
+    }));
+    const { enrich } = await loadEnrich();
+    const { editor, view } = fakeEditor({ mode: "yaml", readOnly: true });
+
+    enrich(editor);
+    enrich(editor);
+    expect(install).toHaveBeenCalledTimes(1);
+    expect(install.mock.calls[0]).toEqual(
+      expect.arrayContaining([editor, view]),
+    );
+    // Only the live part: the rest stays out of a read-only editor.
+    expect(view.dispatch).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    await settle();
+    refresh.mockClear();
+    sendUserData?.({ value: { code_editor: false } });
+    expect(refresh).toHaveBeenCalled();
+  });
+});
