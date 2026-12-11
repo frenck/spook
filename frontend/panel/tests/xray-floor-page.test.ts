@@ -1145,7 +1145,11 @@ describe("devices on no floor behind a hub on this one", () => {
     await hit.trigger("keydown", { key: "Enter" });
     const facts = wrapper.find("[data-xray-line-card-facts]").text();
 
-    expect(facts).toContain("xray.connections.line.folded ");
+    expect(facts).toContain("xray.connections.line.folded_reached");
+    // What a screen reader hears says the same.
+    expect(hit.attributes("aria-label")).toContain(
+      "xray.connections.line.folded_reached",
+    );
     expect(facts).toContain("xray.connections.line.folded_home");
     expect(facts).not.toContain("xray.connections.line.folded_floor");
   });

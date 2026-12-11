@@ -61,6 +61,8 @@ const FIRST_ROW = 50;
 const BOTTOM = 22;
 /** What No room yet says under its icons. */
 const CORNER_FOOT = 18;
+/** Under what No room yet says, to its edge: its padding, see `xray.css`. */
+const CORNER_PAD = 12;
 
 /**
  * The box of nodes without a device: wider than a column, and wider still
@@ -826,9 +828,13 @@ const routing = (
         ([x, y]) =>
           Math.abs(y - point[1]) < ICON / 2 && x > point[0] && x < otherSide,
       );
-      return rightFree
-        ? [point, [otherSide, point[1]], [otherSide, gap]]
-        : [point, [side, point[1]], [side, gap]];
+      if (rightFree) {
+        return [point, [otherSide, point[1]], [otherSide, gap]];
+      }
+      // Icons on both sides: under the row, just over what No room yet
+      // says, as far from it as a picked line reaches.
+      const channel = footTop(corner) - REACH;
+      return [point, [point[0], channel], [side, channel], [side, gap]];
     }
 
     const down = point[0] + exit;
@@ -983,6 +989,10 @@ const routing = (
   };
 };
 
+/** Where what No room yet says at its foot starts. */
+const footTop = (corner: Box): number =>
+  corner.y + corner.height - CORNER_PAD - CORNER_FOOT;
+
 /**
  * The words on the picture no line may run through: the name and count of
  * every room, all of an empty room that says so, the name of a floor over
@@ -1020,10 +1030,12 @@ export const lineWords = (
   ...(corner
     ? [
         { ...corner, height: TILE_HEAD },
+        // From where a line under its last row may run, see `leg`.
         {
           ...corner,
-          y: corner.y + corner.height - CORNER_FOOT - BOTTOM,
-          height: CORNER_FOOT + BOTTOM,
+          y: footTop(corner) - REACH + WORD_CLEAR,
+          height:
+            corner.y + corner.height - (footTop(corner) - REACH + WORD_CLEAR),
         },
       ]
     : []),

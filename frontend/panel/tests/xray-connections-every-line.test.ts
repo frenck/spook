@@ -1625,7 +1625,11 @@ describe("a line with no signal to speak of", () => {
         echo,
       ).facts;
 
-      expect(folded, status).toContain("xray.connections.line.folded");
+      // What the worst word of its devices says of at least one of them,
+      // a word of its own for each: a warning is never read as reached.
+      expect(folded, status).toContain(
+        `xray.connections.line.folded_${status}`,
+      );
       expect(folded, status).toContain("xray.connections.line.folded_floor");
       expect(folded, status).not.toContain(`xray.connections.line.${status}`);
       expect(own, status).toContain(`xray.connections.line.${status}`);
@@ -1652,8 +1656,37 @@ describe("a line with no signal to speak of", () => {
       echo,
     ).facts;
     expect(unsaid).toContain("xray.connections.line.folded_unsaid");
-    expect(unsaid).not.toContain("xray.connections.line.folded");
+    expect(unsaid).not.toContain("xray.connections.line.folded_unreachable");
     expect(unsaid).toContain("xray.connections.line.folded_floor");
+
+    // Not reached by the bridge's own word: the hub says so, of at least
+    // one of them.
+    const bridge = lineSentences(
+      {
+        ...line,
+        strength: "none",
+        status: "unreachable",
+        unreachableBy: "bridge",
+      },
+      { from: "upstairs", to: "Hue Bridge", folded: "floor" },
+      echo,
+    ).facts;
+    expect(bridge).toContain("xray.connections.line.folded_unreachable");
+    expect(bridge).not.toContain("xray.connections.line.folded_unsaid");
+
+    // One device upstairs folds into a line too: what a folded line says
+    // never counts its devices, nor claims a word for all of them.
+    const said = strings().line;
+    for (const key of [
+      "folded_reached",
+      "folded_issue",
+      "folded_one_way",
+      "folded_unreachable",
+      "folded_unsaid",
+    ]) {
+      expect(said[key], key).toBeTypeOf("string");
+      expect(said[key], key).not.toMatch(/\b(several|each|all|every|these)\b/i);
+    }
   });
 
   it("never calls a bulb heard one way a weak reading: its bridge only says one way", async () => {

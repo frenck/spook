@@ -1115,7 +1115,8 @@
   cursor: default;
 }
 
-/* On the whole home's Connections, pointing at a device pulls its lines forward. */
+/* On the whole home's Connections, pointing at a device pulls its lines
+   forward. It is a link to its room too, as the tile under it. */
 .xray-icon[data-xray-icon] {
   pointer-events: auto;
 }

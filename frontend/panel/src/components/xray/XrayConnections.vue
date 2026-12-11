@@ -29,6 +29,7 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useKeptFocus } from "../../composables/kept-focus";
+import { keptQuery } from "../../composables/xray-lens";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { useConnectionLines } from "../../composables/xray-connection-lines";
@@ -303,25 +304,33 @@ const lines = useConnectionLines<HomeLine>({
 const forward = lines.forward;
 
 /**
- * A device's icon takes the pointer, so pointing at it pulls its lines
- * forward. Selected, it steps into its room all the same: the select goes
- * on to the link under it, the tile of its room, as if the icon were not
- * there. Over no link, the picture has it, like anywhere else.
+ * Where a device's icon leads: the room it is in, as its tile does, or No
+ * room yet. The icon takes the pointer, so pointing at it pulls its lines
+ * forward: as a link of its own to the same place, a select, a middle
+ * click or the menu of the link still act on the room, as on the tile
+ * under it. The tile stays the one to reach by keyboard.
  */
-const throughIcon = (event: MouseEvent) => {
-  const icon = event.currentTarget as HTMLElement;
-  const root = icon.getRootNode() as Document | ShadowRoot;
-  // Not every browser finds what is under a point: then nothing is.
-  const under = root.elementsFromPoint?.(event.clientX, event.clientY) ?? [];
-  const link = under
-    .find((element) => !icon.contains(element) && element.closest("a"))
-    ?.closest("a");
-  if (!link) {
-    return;
+const roomOfDevice = computed(() => {
+  const rooms = new Map<string, string>();
+  for (const tile of layout.value?.tiles ?? []) {
+    for (const device of tile.area.devices) {
+      rooms.set(device.id, `/xray/area/${encodeURIComponent(tile.area.id)}`);
+    }
   }
-
-  event.stopPropagation();
-  link.dispatchEvent(new MouseEvent("click", event));
+  for (const device of props.home.noRoom) {
+    rooms.set(device.id, "/xray/no-room");
+  }
+  return rooms;
+});
+const iconLink = (device: string) => {
+  const path = roomOfDevice.value.get(device);
+  return path === undefined
+    ? {}
+    : {
+        to: { path, query: keptQuery(route.query) },
+        tabindex: -1,
+        draggable: "false",
+      };
 };
 
 const lineStepsBack = (line: HomeLine) =>
@@ -580,9 +589,11 @@ const legendWay = computed(
             <UIcon :name="WAY_ICONS[mark.way]" class="block size-3.5" />
           </span>
 
-          <span
+          <component
+            :is="roomOfDevice.has(icon.device.id) ? 'RouterLink' : 'span'"
             v-for="icon in picture.icons"
             :key="icon.device.id"
+            v-bind="iconLink(icon.device.id)"
             class="xray-icon"
             :style="{
               left: `${icon.x}px`,
@@ -600,10 +611,9 @@ const legendWay = computed(
             :data-xray-icon="icon.device.id"
             @pointerenter="lines.pointAtDevice($event, icon.device.id)"
             @pointerleave="lines.pointAtDevice($event, undefined)"
-            @click="throughIcon"
           >
             <UIcon :name="deviceIcon(icon.device)" class="size-3.25" />
-          </span>
+          </component>
 
           <!-- What a network knows and Home Assistant has no device for. -->
           <section

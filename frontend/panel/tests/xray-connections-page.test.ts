@@ -2347,10 +2347,6 @@ describe("a picked line of the whole home, out of view", () => {
 });
 
 describe("a device's icon on the whole home", () => {
-  afterEach(() => {
-    Reflect.deleteProperty(document, "elementsFromPoint");
-  });
-
   it("opens its room when selected, as the tile under it does", async () => {
     const { hass } = kitchen();
     const { wrapper, router } = await mountPanel(
@@ -2359,15 +2355,17 @@ describe("a device's icon on the whole home", () => {
     );
     const icon = wrapper.find("[data-xray-icon=plug]");
     const tile = wrapper.find("[data-xray-area]");
-    // Under the pointer: the icon, a line that ends at it, then the tile.
-    const line = wrapper.findAll("[data-xray-line-hit]")[0]!;
-    Object.defineProperty(document, "elementsFromPoint", {
-      configurable: true,
-      value: () => [icon.element, line.element, tile.element],
-    });
 
-    await icon.trigger("click", { detail: 1 });
-    // Never a pick of the line under it on the way.
+    // A link to the same room as its tile: a middle click and the menu of
+    // a link act on it as on the tile, never only a replayed select.
+    expect(icon.element.tagName).toBe("A");
+    expect(icon.attributes("href")).toBe(tile.attributes("href"));
+    // The tile is the one the keyboard reaches, and a screen reader hears.
+    expect(icon.attributes("tabindex")).toBe("-1");
+    expect(icon.attributes("aria-hidden")).toBe("true");
+
+    await icon.trigger("click", { detail: 1, button: 0 });
+    // Never a pick of a line on the way.
     expect(
       wrapper
         .findAll("[data-xray-line-hit]")
@@ -2538,5 +2536,50 @@ describe("a room full of devices on one network", () => {
     );
 
     expect(wrapper.findAll("[data-xray-line-hit]")).toHaveLength(12);
+  });
+});
+
+describe("bulbs in no room yet, behind a hub in a room", () => {
+  /** Three bulbs side by side in No room yet, their bridge in the kitchen. */
+  const bulbsWithoutRoom = () => {
+    const fake = kitchen();
+    fake.state.xray.devices.push(
+      device("bridge", { name: "Bridge", kind: "hub", integration: "hue" }),
+      ...["bulb_1", "bulb_2", "bulb_3"].map((id, index) =>
+        device(id, {
+          name: `Bulb ${index + 1}`,
+          integration: "hue",
+          hub: "bridge",
+        }),
+      ),
+    );
+    fake.state.xray.areas[0]!.devices.push("bridge");
+    fake.state.xray.no_room = ["bulb_1", "bulb_2", "bulb_3"];
+    return fake;
+  };
+
+  it("draws each bulb's line to its bridge", async () => {
+    // Laid out at every width, the middle one's line goes past its
+    // neighbours: see `xray-connections-lines.test.ts`, which draws this
+    // home too.
+    const { hass } = bulbsWithoutRoom();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    for (const bulb of ["bulb_1", "bulb_2", "bulb_3"]) {
+      // A link to No room yet, as the corner under it.
+      expect(
+        wrapper.find(`[data-xray-icon=${bulb}]`).attributes("href"),
+      ).toMatch(/^\/xray\/no-room/);
+    }
+    expect(
+      wrapper
+        .findAll("[data-xray-line-hit]")
+        .filter((hit) =>
+          hit.attributes("data-xray-line-hit")!.includes("bulb_"),
+        ),
+    ).toHaveLength(3);
   });
 });
