@@ -67,6 +67,7 @@ async def test_the_lines_come_back_plain_and_without_secrets(
     assert data["mac_address"] == MAC
     assert data["esphome_version"] == "2026.11.2"
     assert data["available"] is True
+    assert "configuration dump asked for, not a reboot" in data["next"]
 
     # Asked at the level and with the dump, then put back to nothing: ESPHome
     # does not listen itself on this device. Nobody listens anymore.
@@ -129,7 +130,7 @@ async def test_a_device_that_logs_nothing_says_so(
     _, device = make_device()
 
     result = await call(
-        _NAME, hass_admin_user, device_id=device.id, seconds=1, level="error"
+        _NAME, hass_admin_user, device_id=device.id, seconds=1, level="debug"
     )
 
     assert not result.error
@@ -137,6 +138,33 @@ async def test_a_device_that_logs_nothing_says_so(
     assert "logged nothing" in result.data["note"]
     assert "stopped_early" not in result.data
     assert not client.listeners
+
+    # No errors or warnings is no riddle about the logger: it is good news.
+    result = await call(
+        _NAME, hass_admin_user, device_id=device.id, seconds=1, level="warn"
+    )
+
+    assert result.data["lines"] == []
+    assert "No errors or warnings" in result.data["note"]
+
+
+async def test_a_disabled_device_is_not_called_offline(
+    call: CallTool,
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    make_device: Callable[..., tuple[MockConfigEntry, dr.DeviceEntry]],
+) -> None:
+    """A device put aside on purpose is said to be, not sent to check its Wi-Fi."""
+    _, device = make_device(available=False)
+    dr.async_get(hass).async_update_device(
+        device.id, disabled_by=dr.DeviceEntryDisabler.USER
+    )
+
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+
+    assert result.data["disabled_by"] == "user"
+    assert result.data["lines"] is None
+    assert "disabled in Home Assistant" in result.data["lines_reason"]
 
 
 async def test_an_offline_device_is_not_listened_to(

@@ -10,6 +10,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
 from ..devices import (
+    DISABLED,
     ESPHOME_DOMAIN,
     DeviceNotFoundError,
     async_describe,
@@ -40,15 +41,23 @@ _OFFLINE: Final = (
 )
 
 
-def _next(row: JsonObjectType) -> str:
+def _next(row: JsonObjectType, *, dump_config: bool) -> str:
     """Return what to look at next, for what the logs showed."""
     device = "spook__esphome_device for its version, configuration and update."
     if not row.get("lines"):
         return device
+
+    # The configuration dump starts with the lines a boot logs too.
+    reboot = (
+        "The startup lines at the top are the configuration dump asked for, "
+        "not a reboot."
+        if dump_config
+        else "Startup lines that come again are a reboot."
+    )
     return (
         "Read the lines marked [E] and [W] first: an error, a component "
         "marked failed, or a warning that a component took too long. "
-        f"Startup lines that come again are a reboot. {device}"
+        f"{reboot} {device}"
     )
 
 
@@ -133,7 +142,7 @@ class SpookTool(AbstractSpookTool):
             return ToolResult(data=row)
         if not row["available"]:
             row["lines"] = None
-            row["lines_reason"] = _OFFLINE
+            row["lines_reason"] = DISABLED if row.get("disabled_by") else _OFFLINE
             return ToolResult(data=row)
 
         try:
@@ -163,11 +172,17 @@ class SpookTool(AbstractSpookTool):
                 f"Stopped listening at {len(heard.lines)} lines. A lower level, "
                 "like info or warn, covers more time."
             )
-        if not heard.lines:
+        if not heard.lines and LOG_LEVELS[args["level"]] <= LOG_LEVELS["warn"]:
+            row["note"] = (
+                "No errors or warnings while Spook listened: a good sign, "
+                "for that while."
+            )
+        elif not heard.lines:
             row["note"] = (
                 "The device logged nothing at this level while Spook "
                 "listened. Its configuration can set its logger to a less "
-                "verbose level than asked for."
+                "verbose level than asked for, and a sensor that only "
+                "reports a change logs nothing while it does not change."
             )
 
         # The device can drop off while Spook listens: that is worth
@@ -176,5 +191,5 @@ class SpookTool(AbstractSpookTool):
             row["available"] = False
             row["disconnected_while_listening"] = True
 
-        row["next"] = _next(row)
+        row["next"] = _next(row, dump_config=args["dump_config"])
         return ToolResult(data=row)

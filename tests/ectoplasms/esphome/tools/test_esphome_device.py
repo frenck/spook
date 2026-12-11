@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 from tests.tool_helpers import SPOOK_CREDIT
 
@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from pytest_homeassistant.common import MockConfigEntry, MockUser
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import device_registry as dr
 
     from .conftest import CallTool
 
@@ -202,7 +201,13 @@ async def test_the_list_of_every_device(
 ) -> None:
     """Without a device ID: one short row per device, and whether it has an update."""
     entry, device = make_device()
-    add_update(entry, device, "off", installed_version="2026.11.2")
+    add_update(
+        entry,
+        device,
+        "off",
+        installed_version="2026.11.2",
+        latest_version="2026.11.2",
+    )
 
     result = await call(_NAME, hass_admin_user)
 
@@ -226,6 +231,7 @@ async def test_the_list_of_every_device(
 async def test_an_update_nobody_can_tell_about_is_none(
     add_update: AddUpdate,
     call: CallTool,
+    hass: HomeAssistant,
     hass_admin_user: MockUser,
     make_device: Callable[..., tuple[MockConfigEntry, dr.DeviceEntry]],
 ) -> None:
@@ -238,6 +244,54 @@ async def test_an_update_nobody_can_tell_about_is_none(
     add_update(entry, device, "unavailable")
     result = await call(_NAME, hass_admin_user)
     assert result.data["devices"][0]["update_available"] is None
+
+    # Off, but without a version to compare: Everything Presence One 1.2.5.
+    entity_id = add_update(
+        entry, device, "off", installed_version="", latest_version=""
+    )
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+    assert result.data["updates"] == [
+        {
+            "entity_id": entity_id,
+            "source": "device_builder",
+            "update_available": None,
+            "update_available_reason": (
+                "The update entity knows no latest version, so it cannot tell."
+            ),
+        }
+    ]
+
+    # Disabled by ESPHome itself: said so, not a state of None.
+    er.async_get(hass).async_update_entity(
+        entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+    )
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+    assert result.data["updates"] == [
+        {
+            "entity_id": entity_id,
+            "source": "device_builder",
+            "update_available": None,
+            "disabled_by": "integration",
+        }
+    ]
+
+
+async def test_a_disabled_device_is_not_called_offline(
+    call: CallTool,
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    make_device: Callable[..., tuple[MockConfigEntry, dr.DeviceEntry]],
+) -> None:
+    """A device put aside on purpose is said to be, not sent to check its Wi-Fi."""
+    _, device = make_device(available=False)
+    dr.async_get(hass).async_update_device(
+        device.id, disabled_by=dr.DeviceEntryDisabler.USER
+    )
+
+    result = await call(_NAME, hass_admin_user, device_id=device.id)
+
+    assert result.data["disabled_by"] == "user"
+    assert result.data["next"].startswith("The device is disabled in Home Assistant")
 
 
 async def test_without_a_device_builder(
@@ -382,6 +436,26 @@ ota:
     assert "  name: bedroom" in yaml
     assert "    ssid: attic" in yaml
     assert "  - platform: esphome" in yaml
+
+
+def test_a_gpio_pin_is_no_secret() -> None:
+    """Where a device is wired stays, a PIN code in a key that says so does not."""
+    yaml = builder.without_secrets(
+        """\
+remote_transmitter:
+  pin: GPIO3
+uart:
+  tx_pin: ${uart_tx}
+  rx_pin: GPIO14
+keypad:
+  pin_key: "1234"
+"""
+    )
+
+    assert "  pin: GPIO3" in yaml
+    assert "  tx_pin: ${uart_tx}" in yaml
+    assert "  rx_pin: GPIO14" in yaml
+    assert "1234" not in yaml
 
 
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:
