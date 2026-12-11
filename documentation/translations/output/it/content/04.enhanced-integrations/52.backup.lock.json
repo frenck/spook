@@ -17,8 +17,8 @@
     },
     {
       "id": "intro",
-      "hash": "ce2d51c77f173cc1",
-      "source": "7a7d9629645c8869",
+      "hash": "3493a22733fe8d29",
+      "source": "d1c2b6963176088e",
       "glossary": {
         "action": "azione",
         "AI agent": "agente IA",
@@ -28,8 +28,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

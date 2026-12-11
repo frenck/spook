@@ -1,31 +1,31 @@
 {
-  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/02.features/01.assistants.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
-  "source": "documentation/content/02.features/01.assistants.md",
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/02.features/01.ai-agents.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/02.features/01.ai-agents.md",
   "language": "nl",
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d9e0ffdc97cd598a",
-      "source": "cae5e200144050f6",
+      "hash": "2f48cc14cfab7488",
+      "source": "faa652800fbb09d7",
       "glossary": {
         "AI agent": "AI-agent",
         "automation": "automatisering"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "60a5faaa899b92a1",
-      "source": "f2c85c30778ab73d",
+      "hash": "49780324169ec8b8",
+      "source": "5f443a3e47478033",
       "glossary": {
         "AI agent": "AI-agent",
         "automation": "automatisering",
         "device": "apparaat",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "using-them",
@@ -59,9 +59,23 @@
       "date": "2026-12-10"
     },
     {
+      "id": "what-asks-first",
+      "hash": "ffefdb59896c724c",
+      "source": "6a3b296fd66f6618",
+      "glossary": {
+        "AI agent": "AI-agent",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
       "id": "the-tools",
-      "hash": "9af5ec785e44dde8",
-      "source": "b113403c1c63a7b6",
+      "hash": "9a1bb0f2b1c582a7",
+      "source": "0f08a0ce42894029",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -100,7 +114,7 @@
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-10"
+      "date": "2026-12-11"
     },
     {
       "id": "notes",
@@ -115,8 +129,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "fd2efff1871bb257",
-      "source": "4a12b01187c7c88b",
+      "hash": "9206dd2ee5b348da",
+      "source": "be43c83148ebd49e",
       "glossary": {
         "area": "ruimte",
         "attribute": "attribuut",
@@ -137,8 +151,8 @@
         "state": "status",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-10"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "automations-and-scripts",
@@ -193,15 +207,15 @@
     },
     {
       "id": "energy",
-      "hash": "f772f8a9296a2f07",
-      "source": "433c17eeb0fdf6d5",
+      "hash": "bdc4e07711fd8111",
+      "source": "f47ca1c1fb628dd7",
       "glossary": {
         "dashboard": "dashboard",
         "device": "apparaat",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "updates-and-backups",
@@ -255,14 +269,14 @@
     },
     {
       "id": "people-users-and-zones",
-      "hash": "e89689dfd1fae286",
-      "source": "91a42468d456039a",
+      "hash": "65a47dd95f0b7d83",
+      "source": "77bd8e4aca480eaf",
       "glossary": {
         "device": "apparaat",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "voice",
@@ -345,17 +359,18 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "909546d8d3e5d882",
-      "source": "9c3024426a0e458c",
+      "hash": "b558e9826d9ccdc3",
+      "source": "b60934bea9574c2f",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
         "condition": "voorwaarde",
+        "helper": "helper",
         "repair": "reparatie",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "repairs",
