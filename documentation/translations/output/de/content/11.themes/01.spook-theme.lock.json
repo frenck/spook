@@ -13,15 +13,15 @@
     },
     {
       "id": "intro",
-      "hash": "da663c1389c9e9a1",
-      "source": "38b66e2d4023d961",
+      "hash": "c4e487246128e37d",
+      "source": "b4e56c414273e836",
       "glossary": {
         "automation": "Automation",
         "dashboard": "Dashboard",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-11"
     }
   ]
 }

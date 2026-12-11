@@ -1611,18 +1611,19 @@ wheels = [
 
 [[package]]
 name = "hap-python"
-version = "5.2.0"
+version = "6.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "chacha20poly1305-reuseable" },
     { name = "cryptography" },
     { name = "h11" },
     { name = "orjson" },
+    { name = "pylibsrtp" },
     { name = "zeroconf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d8/44/8bd51fb3e274d9843b4d67937e4fa754e4481f27b27cb907f891fbb31d11/hap_python-5.2.0.tar.gz", hash = "sha256:ede65dbd35ecb075e40483b57ff6f88bbb799a9dfb877dd4f9fcbe84511f57f3", size = 354661, upload-time = "2026-11-07T17:12:13.847Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e9/ea/f246a1b4226f5cac69732c98815c84156af4b2dd9b72e19a5410c521cd95/hap_python-6.0.0.tar.gz", hash = "sha256:26ec5115d35b731eb8476019135d8ceab3101560e4fe58d69407e29ebefc12d0", size = 710400, upload-time = "2026-12-11T10:38:51.575Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e0/82/b9e2550463e79adb8f98da1bea1860cb759471fe174edf4509727915331f/hap_python-5.2.0-py3-none-any.whl", hash = "sha256:8dc6e44fda37faa807690c15c8616a6c57592c17339bbe011bdedc0a5b0bd21d", size = 302324, upload-time = "2026-11-07T17:12:12.406Z" },
+    { url = "https://files.pythonhosted.org/packages/94/76/59b79558222c07129db3f0218095536eb05931cb9a8a80b0a6e4609bd504/hap_python-6.0.0-py3-none-any.whl", hash = "sha256:b07a51e84a93c3f2cd4ed353666e9dbdb2080f8d9eab3f0c7566f28a64b0a014", size = 503599, upload-time = "2026-12-11T10:38:50.258Z" },
 ]
 
 [[package]]
@@ -2814,6 +2815,28 @@ crypto = [
 ]
 
 [[package]]
+name = "pylibsrtp"
+version = "1.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cffi" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/54/10/ab75675dc4ef02513c547eade0232472649791cdb02e54ecac14372553e6/pylibsrtp-1.1.0.tar.gz", hash = "sha256:e98d65f1bc3f1ac328bc78b19d2a38f6f01b922d2f0b8b68fc6371a6b79e07fe", size = 19864, upload-time = "2026-11-24T12:34:44.955Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e6/c5/e6a869a851ff4cb0e555d7ec7046045173e1d9a89cf10f042694b9193b84/pylibsrtp-1.1.0-cp311-abi3-macosx_10_9_x86_64.whl", hash = "sha256:a9bec43d7d899836fd8f8b4635bb1304f6f7fa87b6ccc39f83903a72d2ec8a86", size = 978593, upload-time = "2026-11-24T12:34:27.569Z" },
+    { url = "https://files.pythonhosted.org/packages/7d/28/e0c1d7baa75cec2f6ccb0c16b29daa96ecaf819120ff55907e404091f210/pylibsrtp-1.1.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:dfbf595c84d200f84d27ced08550bddb8df41ebed839c36dd30c47e1353f1383", size = 808447, upload-time = "2026-11-24T12:34:29.119Z" },
+    { url = "https://files.pythonhosted.org/packages/06/56/cc4c93fa282e9d6ed21ef41990ec78d13581a82dfb37852fc0fc19ac3b5d/pylibsrtp-1.1.0-cp311-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:5fc8b2ae5b5c3de52b2d96c295c27eac5e0c071be121da5622ee58c3434d925c", size = 1114032, upload-time = "2026-11-24T12:34:30.69Z" },
+    { url = "https://files.pythonhosted.org/packages/39/8f/a6ff02b7630bd221162b2e024aa0489cf1e4097953d1a6604feb784169e0/pylibsrtp-1.1.0-cp311-abi3-manylinux_2_26_i686.manylinux_2_28_i686.whl", hash = "sha256:8cd1dae91bcaf184ce32d739711f9e53573a642b8108e8623add06a122794d5f", size = 1197016, upload-time = "2026-11-24T12:34:32.531Z" },
+    { url = "https://files.pythonhosted.org/packages/33/bc/61ea85fa949726b21b0019f728e66f72e5606ccfdb66b5068466cbdf2de0/pylibsrtp-1.1.0-cp311-abi3-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:646d5433c2c6538837d203f6d3934549113814f6cfe54b57c4a1d4e030b2c2a0", size = 1271712, upload-time = "2026-11-24T12:34:34.982Z" },
+    { url = "https://files.pythonhosted.org/packages/2b/3d/5cc2d6c53a47f09b97f5999227d8d17ec36d0f7ab9c412fedd7a1eefadbd/pylibsrtp-1.1.0-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:703a3668e5526bd40ca7ae78d7a8e2e874a7c35c0a507d2e84f369d44b58ca5d", size = 1140593, upload-time = "2026-11-24T12:34:36.437Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/ec/9f4126489dd1ae2ebe8bffc5286f794cceddef2e5267bd7d9f6289e5a363/pylibsrtp-1.1.0-cp311-abi3-musllinux_1_2_i686.whl", hash = "sha256:189606da772ffa9c17ccc201fbe5fb37b1751eb8b93c17d094cd08c1942536f3", size = 1215472, upload-time = "2026-11-24T12:34:38.108Z" },
+    { url = "https://files.pythonhosted.org/packages/87/05/052169f3422ffaa0c855806533b6cabc745cf026c380a0fbde18fcaaef88/pylibsrtp-1.1.0-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:1594c592cf33c73867bcc8e23b66945ba2f627c5ba4ce0b33e7966918221deba", size = 1284577, upload-time = "2026-11-24T12:34:39.727Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/fc/f7c0b9a516d3ada63e2954e1a3a5afc084fa36068366b7d736f5759f3247/pylibsrtp-1.1.0-cp311-abi3-win32.whl", hash = "sha256:e8e64c58b2d9f53505f296c257e75ba8bb0e8d817bb5618360bcadf3a84aefec", size = 516248, upload-time = "2026-11-24T12:34:40.961Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/76/54faba0ff2553888bfaf43cf113fa284e74fe8072192105df3bf3e1d5bac/pylibsrtp-1.1.0-cp311-abi3-win_amd64.whl", hash = "sha256:0090ad6c0e8452abd1573a6ec017770d815c16f44de682212886e43f099119db", size = 738572, upload-time = "2026-11-24T12:34:42.4Z" },
+    { url = "https://files.pythonhosted.org/packages/00/53/8f8ec186483cbfffc11d54307d8aa5aacdd07e1ae26ab0b400027d9dec39/pylibsrtp-1.1.0-cp311-abi3-win_arm64.whl", hash = "sha256:4e4649e4da47ea84ab5c16da73b62f79eafb7e03d2c66ff29c0a978d64096047", size = 576300, upload-time = "2026-11-24T12:34:43.704Z" },
+]
+
+[[package]]
 name = "pylint"
 version = "4.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3653,7 +3676,7 @@ dev = [
     { name = "gazetteer-matcher", specifier = "==1.2.0" },
     { name = "ha-ffmpeg", specifier = "==3.2.2" },
     { name = "ha-silabs-firmware-client", specifier = "==0.4.0" },
-    { name = "hap-python", specifier = "==5.2.0" },
+    { name = "hap-python", specifier = "==6.0.0" },
     { name = "hassil", specifier = "==3.13.1" },
     { name = "home-assistant-intents", specifier = "==2026.12.1" },
     { name = "homekit-audio-proxy", specifier = "==1.2.1" },

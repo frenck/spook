@@ -12,6 +12,11 @@ import { navigateInHomeAssistant } from "../hass";
 const props = defineProps<{
   checkKey: string;
   check: HappinessCheck;
+  /**
+   * The way of what to do next: the first button is the button of the
+   * page, big and in Spook's colour.
+   */
+  prominent?: boolean;
 }>();
 
 const t = useStrings();
@@ -30,13 +35,18 @@ const openInHomeAssistant = (event: MouseEvent, path: string) => {
 </script>
 
 <template>
-  <div v-if="way" class="mt-1.5 flex flex-wrap gap-1.5" data-way>
+  <div
+    v-if="way"
+    class="flex flex-wrap items-center"
+    :class="prominent ? 'gap-2' : 'mt-1.5 gap-1.5'"
+    data-way
+  >
     <template v-if="way.kind === 'rule'">
       <UButton
         :to="{ path: '/repairs/findings', query: { rule: way.rule } }"
-        size="xs"
-        color="neutral"
-        variant="outline"
+        :size="prominent ? 'lg' : 'xs'"
+        :color="prominent ? 'primary' : 'neutral'"
+        :variant="prominent ? 'solid' : 'outline'"
         icon="i-mdi-wrench-outline"
         data-way-issues
       >
@@ -44,7 +54,7 @@ const openInHomeAssistant = (event: MouseEvent, path: string) => {
       </UButton>
       <UButton
         :to="{ path: '/repairs/checks', query: { rule: way.rule } }"
-        size="xs"
+        :size="prominent ? 'lg' : 'xs'"
         color="neutral"
         variant="ghost"
         icon="i-mdi-tune-variant"
@@ -57,9 +67,9 @@ const openInHomeAssistant = (event: MouseEvent, path: string) => {
       v-else
       :href="way.path"
       external
-      size="xs"
-      color="neutral"
-      variant="outline"
+      :size="prominent ? 'lg' : 'xs'"
+      :color="prominent ? 'primary' : 'neutral'"
+      :variant="prominent ? 'solid' : 'outline'"
       icon="i-mdi-open-in-app"
       :data-way-page="way.page"
       @click="openInHomeAssistant($event, way.path)"

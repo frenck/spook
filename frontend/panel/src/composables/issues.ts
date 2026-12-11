@@ -26,6 +26,7 @@ import {
   followRepairsIssues,
   ignoreRepairsIssue,
   isSpookFinding,
+  isWelcomeNote,
   sortIssues,
   type RepairsIssue,
 } from "@spook/shared/repairs";
@@ -104,9 +105,15 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
   const issues = shallowRef<RepairsIssue[]>([]);
   const loaded = ref(false);
   const problem = ref<IssuesProblem>();
+  // Spook's note on top of its first findings is up, and not ignored: all
+  // of them were there before Spook came.
+  const welcome = ref(false);
   // What each issue is about, by issue ID. An issue not in it has nothing
   // to keep out, or Spook could not say: it gets no button either way.
   const owners = shallowRef<Readonly<Record<string, SpookIssueOwner>>>({});
+  // Whether Spook was asked once what the issues are about, answered or
+  // not: before that, every issue looks like it is about nothing.
+  const ownersAsked = ref(!withOwners);
   const names = shallowRef<Names>({});
   const keptOut = keptOutOn(hass.value.connection);
 
@@ -141,6 +148,9 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
       ]);
     } catch {
       // Keep what was known: a row kept out from here keeps its Undo.
+      if (!stopped) {
+        ownersAsked.value = true;
+      }
       return;
     }
 
@@ -169,6 +179,7 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
 
     owners.value = answer;
     names.value = Object.fromEntries(fetched) as Names;
+    ownersAsked.value = true;
     keptOut.value = keptOut.value.filter(
       (owner) =>
         Object.values(answer).some((other) => sameOwner(owner, other)) &&
@@ -184,6 +195,9 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
     () => hass.value,
     (all) => {
       issues.value = sortIssues(all.filter(isSpookFinding));
+      welcome.value = all.some(
+        (issue) => isWelcomeNote(issue) && !issue.ignored,
+      );
       problem.value = undefined;
       loaded.value = true;
       if (withOwners) {
@@ -246,10 +260,12 @@ export const useSpookIssues = ({ owners: withOwners = false } = {}) => {
 
   return {
     loaded,
+    ownersAsked,
     problem,
     open: computed(() => issues.value.filter((issue) => !issue.ignored)),
     ignored: computed(() => issues.value.filter((issue) => issue.ignored)),
     counts: computed(() => countBySeverity(issues.value)),
+    welcome,
     names,
     setIgnored,
     ownerOf,

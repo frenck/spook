@@ -34,7 +34,7 @@ const entity = useEntityStrings();
 
 // The title above a group of checks in the opened lens.
 const GROUP_TITLE =
-  "border-t border-muted px-4 pt-3 pb-2 text-xs font-medium tracking-wide text-muted uppercase sm:px-5";
+  "border-t border-muted px-4 pt-3 pb-2 text-[13px] font-semibold text-highlighted sm:px-5";
 
 const opened = ref<HappinessLens>();
 // The folded groups somebody opened, in the lens that is open.
@@ -143,13 +143,14 @@ const detail = computed(() => {
           {{ tile.score }}
         </span>
         <!-- A shape to the number, so 0 and 100 do not look alike. It only
-             takes a colour when the lens has something to look at. -->
+             takes Spook's colour when the lens has something to look at:
+             worth a look, not urgent, so never orange. -->
         <UProgress
           v-if="tile.score !== null"
           :model-value="tile.score"
           :max="100"
           size="sm"
-          :color="tile.failing > 0 ? 'warning' : 'neutral'"
+          :color="tile.failing > 0 ? 'primary' : 'neutral'"
           :ui="
             tile.failing > 0
               ? undefined
@@ -168,7 +169,7 @@ const detail = computed(() => {
         </span>
         <span
           class="text-xs"
-          :class="tile.failing > 0 ? 'text-warning' : 'text-muted'"
+          :class="tile.failing > 0 ? 'font-medium text-primary' : 'text-muted'"
           data-lens-meta
         >
           {{
