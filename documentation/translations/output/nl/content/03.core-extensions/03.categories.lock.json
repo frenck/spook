@@ -34,17 +34,16 @@
     },
     {
       "id": "actions",
-      "hash": "bc9e9614669a357c",
-      "source": "59c662954fa1fe09",
+      "hash": "e65dd9ee0069ed0e",
+      "source": "48993d7dd641ff97",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "integration": "integratie",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-category",

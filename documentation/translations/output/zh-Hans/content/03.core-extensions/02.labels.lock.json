@@ -36,19 +36,18 @@
     },
     {
       "id": "actions",
-      "hash": "e3edce82ad3a1b39",
-      "source": "3e28b2fe01f13f83",
+      "hash": "c5569498677a2317",
+      "source": "89c701e751261997",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "integration": "集成",
         "label": "标签",
         "script": "脚本",
-        "user": "用户",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "create-a-label",
