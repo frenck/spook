@@ -115,7 +115,7 @@ describe("homeOfFloor", () => {
     // The lamp, the coordinator, the plug and the bulb: the weather is a
     // service, counted apart.
     expect(down.counts).toEqual({
-      floors: 1,
+      floors: null,
       areas: 1,
       devices: 4,
       // The overview has no entities per room: a floor does not count them.
@@ -144,7 +144,7 @@ describe("homeOfFloor", () => {
     const garden = homeOfFloor(home(), "garden")!;
 
     expect(garden.counts).toEqual({
-      floors: 1,
+      floors: null,
       areas: 1,
       devices: 1,
       entities: null,

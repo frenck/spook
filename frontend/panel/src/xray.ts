@@ -77,7 +77,8 @@ export interface Home {
   /** The things in no room yet. */
   noRoom: DrawnDevice[];
   counts: {
-    floors: number;
+    /** Null on a floor: its own page counting one floor says nothing. */
+    floors: number | null;
     areas: number;
     /** Physical things: twins count once. */
     devices: number;
@@ -332,7 +333,7 @@ export const readHome = (overview: XrayOverview): Home => {
  *
  * It counts what is on the floor. A twin counts on the floor of its
  * leader, where its square is drawn. Entities are not counted: the
- * overview does not say them per room.
+ * overview does not say them per room. Nor are floors: one, always.
  */
 export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
   const floor = home.floors.find((each) => each.id === floorId);
@@ -350,7 +351,7 @@ export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
     loose: [],
     noRoom: [],
     counts: {
-      floors: 1,
+      floors: null,
       areas: floor.areas.length,
       devices: floor.devices,
       entities: null,
