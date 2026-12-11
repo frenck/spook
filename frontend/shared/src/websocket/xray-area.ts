@@ -21,6 +21,8 @@ export interface XrayAreaEntity {
   /** Its name as it is now, or its ID when it has no state. */
   name: string;
   domain: string;
+  /** The icon somebody gave it in Home Assistant, null for none. */
+  icon: string | null;
 }
 
 /** A device of the area: the row of the overview, and a little more. */

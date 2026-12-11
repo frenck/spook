@@ -19,8 +19,11 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_point_in_time
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.trigger import Trigger
 from homeassistant.util import dt as dt_util
+
+from ....happiness.sources.config_entries import async_trouble_state
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -122,22 +125,48 @@ class _FailedEntryTracker:
         self._on_failed = on_failed
         self._troubles: dict[str, _Trouble] = {}
         self._unsub_signal: CALLBACK_TYPE | None = None
+        self._unsub_started: CALLBACK_TYPE | None = None
 
     @callback
     def async_setup(self) -> CALLBACK_TYPE:
         """Start watching, and return the way to stop."""
-        # Entries that are already broken are picked up too. One stuck in
-        # `SETUP_ERROR` never announces itself again, so waiting for a change
-        # would mean never hearing about the entries that broke before this
-        # automation loaded, which are the ones worth hearing about.
-        for entry in self._hass.config_entries.async_entries():
-            if entry.state in FAILED_STATES and self._is_watched(entry):
-                self._note_trouble(entry)
+        self._note_broken_entries()
+
+        # Once more when Home Assistant has started. An entry whose
+        # integration did not load at all is only known to be broken then,
+        # and it never announces itself: it stays not loaded.
+        self._unsub_started = async_at_started(self._hass, self._started)
 
         self._unsub_signal = async_dispatcher_connect(
             self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._entry_changed
         )
         return self._unsubscribe
+
+    @callback
+    def _started(self, _: HomeAssistant) -> None:
+        """Look again, now that Home Assistant has started."""
+        self._note_broken_entries()
+
+    @callback
+    def _note_broken_entries(self) -> None:
+        """Pick up the entries that are broken already.
+
+        One stuck in `SETUP_ERROR` never announces itself again, so waiting
+        for a change would mean never hearing about the entries that broke
+        before this automation loaded, which are the ones worth hearing about.
+        """
+        for entry in self._hass.config_entries.async_entries():
+            if self._is_broken(entry) and self._is_watched(entry):
+                self._note_trouble(entry)
+
+    def _is_broken(self, entry: ConfigEntry) -> bool:
+        """Return whether this entry failed to set up.
+
+        Including one whose integration did not load at all, like a custom
+        integration that raises on import: Home Assistant leaves that entry
+        not loaded, the state every entry passes through.
+        """
+        return async_trouble_state(self._hass, entry) in FAILED_STATES
 
     def _is_watched(self, entry: ConfigEntry) -> bool:
         """Return whether this entry is one of the ones asked about."""
@@ -164,7 +193,7 @@ class _FailedEntryTracker:
             self._forget(entry.entry_id)
             return
 
-        if entry.state in FAILED_STATES:
+        if self._is_broken(entry):
             self._note_trouble(entry)
         elif entry.state not in IN_BETWEEN_STATES:
             self._forget(entry.entry_id)
@@ -196,8 +225,18 @@ class _FailedEntryTracker:
 
     @callback
     def _still_broken(self, entry: ConfigEntry, _fired_at: datetime) -> None:
-        """Report an entry that has been unable to set up all this time."""
+        """Report an entry that has been unable to set up all this time.
+
+        One left not loaded is looked at again. It never announces a change,
+        so it can stop being broken without anyone hearing: a new entry is
+        announced before its setup finds the integration is gone, and gone
+        is not broken.
+        """
         if (trouble := self._troubles.get(entry.entry_id)) is None:
+            return
+
+        if trouble.state is ConfigEntryState.NOT_LOADED and not self._is_broken(entry):
+            self._forget(entry.entry_id)
             return
 
         trouble.wait = None
@@ -219,6 +258,10 @@ class _FailedEntryTracker:
         if self._unsub_signal is not None:
             self._unsub_signal()
             self._unsub_signal = None
+
+        if self._unsub_started is not None:
+            self._unsub_started()
+            self._unsub_started = None
 
         for entry_id in list(self._troubles):
             self._forget(entry_id)

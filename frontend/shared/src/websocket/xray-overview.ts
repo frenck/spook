@@ -72,6 +72,12 @@ export interface XrayDevice {
   domain: string | null;
   /** For a sensor, what it senses, like `motion`. */
   device_class?: string | null;
+  /**
+   * The icon somebody gave its main entities of that domain in Home
+   * Assistant, when they all have the same one, like `mdi:lamp`. Null for
+   * none. Whether it can be drawn is for the panel to say.
+   */
+  icon: string | null;
   /** The name of the integration, the way Home Assistant shows it. */
   integration_name: string | null;
   /** Whether its battery is low, by the level Spook counts as low. */

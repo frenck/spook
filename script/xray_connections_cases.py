@@ -22,6 +22,14 @@ panel's own readers answered, before the backend took over.
 
 answers every case again with the backend, for a change that is meant.
 Show what it changed in the pull request.
+
+    uv run python script/xray_connections_cases.py prune FIELD
+
+after folding in a field every row of the overview now has, like `icon`
+on a device: fold only adds, so each case stays twice, once without the
+field. It drops a case only when another one has the same answer and
+asks the same question but for that field on its rows. A case a test
+names by its key stays, and so does one only the backend's tests have.
 """
 
 from __future__ import annotations
@@ -30,11 +38,14 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "tests" / "xray" / "connections" / "xray_connections_cases.json"
+# Where a test can name a case by its key.
+TESTS = (ROOT / "frontend" / "panel" / "tests", ROOT / "tests" / "xray")
 
 
 def _key(value: Any) -> str:
@@ -117,16 +128,79 @@ def write() -> None:
     _answer(json.loads(CASES.read_text(encoding="utf-8")), again=True)
 
 
+def _rows(overview: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the rows of an overview: its floors, areas and devices."""
+    return [
+        row
+        for rows in overview.values()
+        if isinstance(rows, list)
+        for row in rows
+        if isinstance(row, dict)
+    ]
+
+
+def prune(field: str) -> None:
+    """Drop the cases another case asks again with the field on more rows."""
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
+    named = {
+        found
+        for folder in TESTS
+        for path in folder.rglob("*")
+        if path.suffix in {".py", ".ts"}
+        for found in re.findall(r"[0-9a-f]{12}", path.read_text(encoding="utf-8"))
+    }
+
+    def question(case: dict[str, Any]) -> str:
+        overview = cases["overviews"][case["overview"]]
+        without = {
+            name: [
+                {key: value for key, value in row.items() if key != field}
+                if isinstance(row, dict)
+                else row
+                for row in rows
+            ]
+            if isinstance(rows, list)
+            else rows
+            for name, rows in overview.items()
+        }
+        return _key([without, case["links"], case["scope"], case["answer"]])
+
+    def rows_with(case: dict[str, Any]) -> int:
+        rows = _rows(cases["overviews"][case["overview"]])
+        return sum(field in row for row in rows)
+
+    most: dict[str, int] = {}
+    for case in cases["cases"].values():
+        most[question(case)] = max(most.get(question(case), 0), rows_with(case))
+    for key, case in list(cases["cases"].items()):
+        if key not in named and rows_with(case) < most[question(case)]:
+            del cases["cases"][key]
+
+    used_overviews = {case["overview"] for case in cases["cases"].values()}
+    used_links = {case["links"] for case in cases["cases"].values()}
+    cases["overviews"] = {
+        key: value for key, value in cases["overviews"].items() if key in used_overviews
+    }
+    cases["links"] = {
+        key: value for key, value in cases["links"].items() if key in used_links
+    }
+    _save(cases)
+
+
 def main() -> None:
-    """Fold or write, as asked."""
+    """Fold, write or prune, as asked."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     folding = commands.add_parser("fold", help="fold what the tests asked in")
     folding.add_argument("folder", type=Path)
     commands.add_parser("write", help="answer every case with the backend")
+    pruning = commands.add_parser("prune", help="drop cases asked again with a field")
+    pruning.add_argument("field")
     args = parser.parse_args()
     if args.command == "fold":
         fold(args.folder)
+    elif args.command == "prune":
+        prune(args.field)
     else:
         write()
 

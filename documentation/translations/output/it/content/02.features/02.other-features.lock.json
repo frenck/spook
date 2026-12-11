@@ -411,8 +411,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "120fb500c3739aea",
-      "source": "b7a45297f415bbfc",
+      "hash": "9af75bee8db979c9",
+      "source": "907677f039e54eb6",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -427,9 +427,11 @@
         "attribute": "attributo",
         "automation": "automazione",
         "automation editor": "editor di automazione",
+        "custom integration": "integrazione personalizzata",
         "device": "dispositivo",
         "integration": "integrazione",
         "label": "etichetta",
+        "logs": "registri",
         "state": "stato",
         "trigger": "attivazione",
         "how to use it": "come si usa",
@@ -447,8 +449,8 @@
         "list": "lista",
         "list of strings": "lista di stringhe"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "position-reached",

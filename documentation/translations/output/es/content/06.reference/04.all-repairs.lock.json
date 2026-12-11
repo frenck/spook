@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "3a85f672ee5f472c",
-      "source": "bd1c3b2b3d79fabc",
+      "hash": "47e02fbf16fd7d8d",
+      "source": "6437518c1e75c795",
       "glossary": {
+        "Learn more": "Saber más",
         "dashboard": "panel de control",
         "integration": "integración",
         "repair": "reparación",
@@ -29,7 +30,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-11"
     }
   ]
 }
