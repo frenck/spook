@@ -15,7 +15,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
-import { FROM_REPAIR } from "../../composables/xray-from-repair";
+import { fromRepairQuery } from "../../composables/xray-from-repair";
 import { useXrayImpact } from "../../composables/xray-impact";
 import { keptQuery, useXrayPageLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
@@ -149,10 +149,7 @@ const where = computed(() =>
 const wayHome = computed(() => {
   const query = keptQuery(route.query);
   delete query.lens;
-  const repair = route.query[FROM_REPAIR];
-  if (typeof repair === "string") {
-    query[FROM_REPAIR] = repair;
-  }
+  Object.assign(query, fromRepairQuery(route.query));
   return { path: focusPath(props.device.id), query };
 });
 </script>

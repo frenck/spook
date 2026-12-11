@@ -6957,20 +6957,37 @@
       }
     },
     "repairs": {
-      "title": "Found by Spook",
-      "open_count": "{count} open",
       "all_clear": "All clear",
+      "summary": {
+        "findings": "Findings: {count}",
+        "things": "Things: {count}"
+      },
+      "needs_you_soon": "Needs you soon: {count}",
+      "welcome": "All of this was here before I came along, and none of it is urgent. Take it one thing at a time.",
+      "view": {
+        "label": "How to show the findings",
+        "thing": "By thing",
+        "urgent": "Most urgent"
+      },
+      "across_home": "Across the home",
+      "findings_count": "Findings: {count}",
       "empty": {
         "title": "Nothing haunting you right now",
         "text": "I keep floating around, and I tell you when I find something."
       },
+      "fix": "Fix",
+      "more": "More",
       "open_in_repairs": "Fix in Repairs",
       "show_in_xray": "Show in X-ray",
       "ignore": "Ignore",
+      "ignore_all": "Ignore all",
       "undo": "Undo",
       "learn_more": "Learn more about this repair",
-      "ignored_title": "Ignored",
+      "ignored_count": "Ignored: {count}",
+      "show": "Show",
+      "hide": "Hide",
       "ignored_text": "You told me to leave these alone. They stay that way until you take it back.",
+      "ignored_all_toast": "Ignored findings: {count}",
       "ignored_toast": "Ignored: {title}",
       "failed": "That did not work. Try again in a moment.",
       "keep_out": "Skip “{name}”",

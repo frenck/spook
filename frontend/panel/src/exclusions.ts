@@ -46,6 +46,19 @@ export const LIST_KEYS: Record<ExcludedKind, keyof SpookExclusionList> = {
   www_folder: "www_folders",
 };
 
+/**
+ * The entities with a name of their own: an automation is an automation,
+ * not an entity. By domain, under `exclusions_page.entity_names`.
+ */
+export const ENTITY_NAMES: ReadonlySet<string> = new Set([
+  "alert",
+  "automation",
+  "group",
+  "person",
+  "scene",
+  "script",
+]);
+
 /** What each kind looks like on the page. */
 export const KIND_ICONS: Record<ExcludedKind, string> = {
   floor: "i-mdi-home-floor-1",

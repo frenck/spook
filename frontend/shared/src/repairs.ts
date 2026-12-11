@@ -80,6 +80,10 @@ const NOT_FINDINGS = new Set(["user_issue", "welcome"]);
 export const isSpookFinding = (issue: RepairsIssue): boolean =>
   issue.domain === DOMAIN && !NOT_FINDINGS.has(issue.translation_key ?? "");
 
+/** Whether this is the note Spook puts on top of its first findings. */
+export const isWelcomeNote = (issue: RepairsIssue): boolean =>
+  issue.domain === DOMAIN && issue.translation_key === "welcome";
+
 /**
  * The title of an issue, in the language of the frontend. Exactly the way
  * Home Assistant's own Repairs puts it together, fallback included, so an

@@ -83,8 +83,11 @@ describe("the Settings page", () => {
         bookmark,
       );
       expect(router.currentRoute.value.fullPath).toBe(destination);
-      expect(wrapper.findAll("[role=tab]")).toHaveLength(5);
-      expect(wrapper.find("[role=tab][aria-selected=true]").text()).toContain(
+      // The panel's own tabs come first: a page can have tabs of its own,
+      // like the views of Findings.
+      const shell = wrapper.find("[role=tablist]");
+      expect(shell.findAll("[role=tab]")).toHaveLength(5);
+      expect(shell.find("[role=tab][aria-selected=true]").text()).toContain(
         `shell.tabs.${group}`,
       );
       expect(wrapper.text()).not.toContain("shell.greeting");
