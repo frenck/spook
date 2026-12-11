@@ -285,6 +285,26 @@ describe("the batteries that count", () => {
     expect(names(element)).toEqual([]);
   });
 
+  it("shows nothing when Spook can no longer tell after a reconnect", async () => {
+    // What Spook told before the connection dropped may be skipped by now.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { hass, answer } = batteriesHass(home);
+    const element = await show(hass);
+    expect(names(element)).toEqual(["sensor.door"]);
+
+    answer({ fail: { code: "unknown_error", message: "" } });
+    for (const [type, callback] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (type === "ready") {
+        callback();
+      }
+    }
+    await settle(element);
+
+    expect(element.hidden).toBe(true);
+    expect(names(element)).toEqual([]);
+  });
+
   it("follows a battery being skipped, and taken off the list again", async () => {
     const { hass, setBatteries } = batteriesHass({
       ...home,

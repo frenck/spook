@@ -126,7 +126,10 @@ class SharedBatteries {
 
       // Asking does not work at all. Without Spook's word, no battery is
       // known to count: shown is none rather than one that is skipped.
+      // That holds as much for what an earlier subscription told.
       console.error("Spook could not tell which batteries count", error);
+      this._publish(NONE_YET, "waiting");
+
       return undefined;
     });
   };
