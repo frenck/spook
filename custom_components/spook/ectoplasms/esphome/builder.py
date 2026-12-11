@@ -60,6 +60,14 @@ _KEY_LINE: Final = re.compile(
     r"(?P<lead>\s*(?:-\s+)*)(?P<key>[\w.-]+):(?:\s+(?P<value>[^#]*?))?\s*(?:#.*)?"
 )
 
+# A key, quoted or not, maybe as an item of a list: to know when a line is
+# under `substitutions`, or the `vars` of a package, which are the same.
+_SECTION_LINE: Final = re.compile(
+    r"""(?P<indent>[ \t]*(?:-[ \t]+)*)(?P<quote>["']?)(?P<key>[\w.-]+)(?P=quote)"""
+    r"""[ \t]*:.*"""
+)
+_SUBSTITUTION_SECTIONS: Final = frozenset({"substitutions", "vars"})
+
 # A value that refers to secrets.yaml says nothing secret: kept as written.
 _SECRET_REFERENCE: Final = re.compile(r"!secret\s+\S+")
 
@@ -68,6 +76,17 @@ _BLOCK_SCALAR: Final = re.compile(r"[|>][-+0-9]*")
 
 # A substitution a value uses, `${name}` or `$name`.
 _SUBSTITUTION: Final = re.compile(r"\$\{?(\w+)\}?")
+
+# In ESPHome, a pin is mostly a GPIO: `pin: GPIO4`, `tx_pin: 17`, `D2`,
+# `P0.13`. Where a device is wired is no secret, and often what is wrong
+# with it. Only a key named like a pin, with a value that looks like a GPIO:
+# `door_pin: "1234"` is a PIN code all the same, and `password: 12` a
+# password.
+_PIN_KEY: Final = re.compile(r"(?:[a-z0-9]+_)*pin", re.IGNORECASE)
+_GPIO: Final = re.compile(
+    r"""(["']?)(?:GPIO\d{1,2}|[DA]\d{1,2}|P\d\.\d{1,2}|\d{1,2})\1""",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +156,18 @@ def configuration_folders(hass: HomeAssistant, addon_slug: str | None) -> list[P
     return folders
 
 
+def _is_pin_key(name: str) -> bool:
+    """Return whether a key names a pin, and nothing that is a secret.
+
+    What comes before the pin decides: `tx_pin` is wiring, `pwd_pin` and
+    `api_key_pin` are not.
+    """
+    if not _PIN_KEY.fullmatch(name):
+        return False
+    before_pin = name[: -len("pin")]
+    return not (before_pin and is_secret_key(before_pin))
+
+
 def _hidden_substitutions(lines: list[str]) -> set[str]:
     """Return the substitutions a secret is put in with, like `key: ${api_key}`.
 
@@ -149,6 +180,42 @@ def _hidden_substitutions(lines: list[str]) -> set[str]:
         if found is not None and found["value"] and is_secret_key(found["key"]):
             hidden.update(_SUBSTITUTION.findall(found["value"]))
     return hidden
+
+
+def _substitution_lines(lines: list[str]) -> set[int]:
+    """Return which lines are under `substitutions`, by their index.
+
+    At any depth, like in a package, and the `vars` of an included package
+    too: everything below the key, until a key at its column or before.
+    """
+    under: set[int] = set()
+    # The column of the `substitutions` key while in it.
+    section: int | None = None
+    for index, line in enumerate(lines):
+        if (found := _SECTION_LINE.fullmatch(line)) is not None:
+            column = len(found["indent"])
+            if section is not None and column <= section:
+                section = None
+            if section is None and found["key"] in _SUBSTITUTION_SECTIONS:
+                section = column
+        if section is not None:
+            under.add(index)
+    return under
+
+
+def _is_gpio(found: re.Match[str], *, hidden: set[str], in_substitutions: bool) -> bool:
+    """Return whether a key line is a pin a device is wired to.
+
+    Never under `substitutions`, nor what a secret puts in: a value there
+    can end up anywhere, also in a password, through another substitution
+    or a form Spook does not read.
+    """
+    return (
+        not in_substitutions
+        and found["key"] not in hidden
+        and _is_pin_key(found["key"])
+        and bool(_GPIO.fullmatch(found["value"] or ""))
+    )
 
 
 def _indent(line: str) -> int:
@@ -173,20 +240,32 @@ def without_secrets(text: str) -> str:
     kept: list[str] = []
     # The column of a secret key whose value goes on below it, while in it.
     below: int | None = None
-    for line in lines:
+    substitution_lines = _substitution_lines(lines)
+    for index, line in enumerate(lines):
         if below is not None:
             if not line.strip() or _indent(line) > below:
                 continue
             below = None
 
         found = _KEY_LINE.fullmatch(line)
-        if found is None or not _is_secret(found["key"]):
+        if found is None:
             kept.append(text_without_secrets(line, _is_secret))
+            continue
+
+        # The key is judged here, the rest of the line as any text: the
+        # check for text would take `pin: GPIO4` for a PIN code.
+        value = found["value"] or ""
+        if not _is_secret(found["key"]) or _is_gpio(
+            found, hidden=hidden, in_substitutions=index in substitution_lines
+        ):
+            after_key = found.end("key") + 1
+            kept.append(
+                line[:after_key] + text_without_secrets(line[after_key:], _is_secret)
+            )
             continue
 
         # Nothing on the line, like `encryption:` above its key, or what
         # only refers to where the secret is.
-        value = found["value"] or ""
         if (
             not value
             or _SECRET_REFERENCE.fullmatch(value)
