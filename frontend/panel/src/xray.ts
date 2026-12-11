@@ -43,6 +43,14 @@ export interface DrawnArea {
   low: DrawnDevice[];
 }
 
+/** What a room holds besides its squares, for the counts of a floor. */
+export interface AreaCounts {
+  /** Its things that are hubs, a thing by its twins too. */
+  hubs: number;
+  /** Its services: never drawn, counted apart. */
+  services: number;
+}
+
 export interface DrawnFloor {
   id: string;
   name: string;
@@ -69,7 +77,8 @@ export interface Home {
     areas: number;
     /** Physical things: twins count once. */
     devices: number;
-    entities: number;
+    /** Null on a floor: the overview has no entities per room. */
+    entities: number | null;
     hubs: number;
     /** Services, like a weather forecast. Left out of the picture. */
     services: number;
@@ -79,6 +88,8 @@ export interface Home {
   low: Noted[];
   /** How many things are switched off. */
   off: number;
+  /** By area ID: what each room holds besides its squares. */
+  areaCounts: ReadonlyMap<string, AreaCounts>;
 }
 
 /**
@@ -184,6 +195,8 @@ export const readHome = (overview: XrayOverview): Home => {
       return thing ? [drawDevice(thing)] : [];
     });
 
+  const byId = new Map(overview.devices.map((device) => [device.id, device]));
+
   const drawArea = (area: XrayArea): DrawnArea => {
     const drawn = drawnOf(area.devices);
     return {
@@ -195,6 +208,21 @@ export const readHome = (overview: XrayOverview): Home => {
       low: drawn.filter((device) => device.mark === "low").sort(byBattery),
     };
   };
+
+  // By the thing, its twins taken in, the way the whole home counts them.
+  const areaCounts = new Map(
+    overview.areas.map((area): [string, AreaCounts] => [
+      area.id,
+      {
+        hubs: area.devices.filter((id) => things.get(id)?.kind === "hub")
+          .length,
+        services: area.devices.filter((id) => {
+          const each = byId.get(id);
+          return each?.kind === "service" && each.twin_of === null;
+        }).length,
+      },
+    ]),
+  );
 
   const areas = new Map(
     overview.areas.map((area) => [area.id, drawArea(area)]),
@@ -254,6 +282,7 @@ export const readHome = (overview: XrayOverview): Home => {
       byBattery(first.device, second.device),
     ),
     off: drawnDevices.filter((device) => device.state === "disabled").length,
+    areaCounts,
   };
 };
 
@@ -261,6 +290,10 @@ export const readHome = (overview: XrayOverview): Home => {
  * The home cut down to one floor: its rooms only, nothing on no floor and
  * nothing in no room. For a page of one floor, which draws it the way the
  * whole home is drawn. Undefined for a floor the home does not have.
+ *
+ * It counts what is on the floor. A twin counts on the floor of its
+ * leader, where its square is drawn. Entities are not counted: the
+ * overview does not say them per room.
  */
 export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
   const floor = home.floors.find((each) => each.id === floorId);
@@ -270,19 +303,26 @@ export const homeOfFloor = (home: Home, floorId: string): Home | undefined => {
 
   const onFloor = (noted: Noted) =>
     noted.area !== null && floor.areas.includes(noted.area);
+  const sum = (count: (area: DrawnArea) => number) =>
+    floor.areas.reduce((total, area) => total + count(area), 0);
   return {
     ...home,
     floors: [floor],
     loose: [],
     noRoom: [],
     counts: {
-      ...home.counts,
       floors: 1,
       areas: floor.areas.length,
       devices: floor.devices,
+      entities: null,
+      hubs: sum((area) => home.areaCounts.get(area.id)?.hubs ?? 0),
+      services: sum((area) => home.areaCounts.get(area.id)?.services ?? 0),
     },
     unreachable: home.unreachable.filter(onFloor),
     low: home.low.filter(onFloor),
+    off: sum(
+      (area) => area.devices.filter((device) => device.mark === "off").length,
+    ),
   };
 };
 

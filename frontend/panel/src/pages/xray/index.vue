@@ -14,31 +14,23 @@
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
-import { computed, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
 import XrayEnergy from "../../components/xray/XrayEnergy.vue";
 import XrayProblems from "../../components/xray/XrayProblems.vue";
 import XrayUses from "../../components/xray/XrayUses.vue";
-import XrayList from "../../components/xray/XrayList.vue";
-import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
-import XrayPicture from "../../components/xray/XrayPicture.vue";
-import XrayPictureFrame from "../../components/xray/XrayPictureFrame.vue";
 import XrayProblem from "../../components/xray/XrayProblem.vue";
-import XrayRoomsLegend from "../../components/xray/XrayRoomsLegend.vue";
-import XraySide from "../../components/xray/XraySide.vue";
+import XrayRooms from "../../components/xray/XrayRooms.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
 import { useKeptFocus } from "../../composables/kept-focus";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
 import { keptQuery, useXrayLens } from "../../composables/xray-lens";
-import { useReadablePane } from "../../composables/xray-readable";
 import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
-import { readHome, squaresSaid, type DrawnArea } from "../../xray";
+import { readHome } from "../../xray";
 import { isListMark } from "../../xray-list";
-import { layoutLook } from "../../xray-look-layout";
 
 const t = useStrings();
 const route = useRoute();
@@ -77,74 +69,6 @@ watch(
   { immediate: true },
 );
 
-/**
- * What needs a look in an area, in words: what is not reachable first, then
- * the batteries. A screen reader hears all of it.
- */
-const heardOf = (area: DrawnArea): string[] => {
-  const heard: string[] = [];
-
-  const [unreachable] = area.unreachable;
-  if (unreachable) {
-    heard.push(
-      area.unreachable.length === 1
-        ? t("xray.area.unreachable_one", { device: unreachable.name })
-        : t("xray.area.unreachable_many", { count: area.unreachable.length }),
-    );
-  }
-
-  const [low] = area.low;
-  if (low && area.low.length > 1) {
-    heard.push(t("xray.area.low_many", { count: area.low.length }));
-  } else if (low) {
-    heard.push(
-      low.battery === null
-        ? t("xray.area.low_one_no_level", { device: low.name })
-        : t("xray.area.low_one", { device: low.name, level: low.battery }),
-    );
-  }
-
-  return heard;
-};
-
-/** What a tile says under its squares: only the first, there is no room. */
-const sayOf = (area: DrawnArea): string | undefined => heardOf(area)[0];
-
-// How tall what each tile says is drawn, by area ID: the picture measures
-// it, and the house is laid out again around it. Replaced only when a
-// height changes.
-const said = shallowRef<ReadonlyMap<string, number>>(new Map());
-
-/** The smallest text in the house is 12 pixels: at rest, never smaller. */
-const SMALLEST_TEXT = 12;
-// As wide as the pane, so it reads down, never across. Until the pane is
-// measured, about a desktop's.
-const FIRST_WIDTH = 1000;
-
-const pane = useTemplateRef<HTMLElement>("pane");
-const framed = useTemplateRef<InstanceType<typeof XrayPictureFrame>>("frame");
-// The frame's own element: the picture gets the room above it.
-const frame = computed(
-  () => (framed.value?.$el as HTMLElement | undefined) ?? null,
-);
-const drawn = useTemplateRef<InstanceType<typeof XrayPicture>>("drawn");
-const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
-
-// A room with things in it gets the width for its squares, an empty one
-// less.
-const hasDevices = (area: DrawnArea) => area.devices.length > 0;
-const layout = computed(() =>
-  home.value
-    ? layoutLook(
-        home.value,
-        squaresSaid(said.value),
-        readable.value.width || FIRST_WIDTH,
-        hasDevices,
-        sayOf,
-      )
-    : undefined,
-);
-
 // Without a single area, there is no picture to draw yet. The Energy, Who
 // uses it and Problems lenses still have something to say about the whole
 // home, and so does a marked list: its devices without a room are there.
@@ -161,7 +85,8 @@ const empty = computed(
 // A home without rooms that leaves its marked list shows the setup again:
 // the list and its focus went with it. Never lost to the page, the title
 // of the setup holds the focus, when the list had it.
-const listPane = useTemplateRef<HTMLElement>("listPane");
+const rooms = useTemplateRef<InstanceType<typeof XrayRooms>>("rooms");
+const listPane = computed(() => rooms.value?.listPane ?? null);
 const emptyTitle = useTemplateRef<HTMLElement>("emptyTitle");
 useKeptFocus(listPane, () => emptyTitle.value);
 
@@ -185,7 +110,7 @@ const openAreas = (event: MouseEvent) => {
     />
 
     <div
-      v-else-if="!home || !layout"
+      v-else-if="!home"
       class="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
       role="status"
       data-xray-loading
@@ -262,106 +187,14 @@ const openAreas = (event: MouseEvent) => {
       @choose="remember"
     />
 
-    <div
-      v-else-if="view === 'list' && overview"
-      ref="listPane"
-      class="min-h-0 flex-1 overflow-y-auto"
-    >
-      <XrayNoRoomHero view="list" :home="home" :overview="overview">
-        <XrayList :home="home" :overview="overview" :mark="mark">
-          <template #views>
-            <XrayBar lens="rooms" :view="view" @choose="remember" />
-          </template>
-        </XrayList>
-      </XrayNoRoomHero>
-    </div>
-
-    <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <XrayNoRoomHero
-        class="lg:min-h-0 lg:min-w-0 lg:flex-1"
-        view="picture"
-        :home="home"
-        :overview="overview"
-      >
-        <div
-          ref="pane"
-          class="relative flex min-h-[85dvh] shrink-0 flex-col lg:min-h-0 lg:min-w-0 lg:flex-1 lg:shrink"
-        >
-          <XrayPicture
-            :lens="lens"
-            ref="drawn"
-            class="min-w-0 flex-1"
-            :home="home"
-            v-model:said="said"
-            :layout="layout"
-            :heard-of="heardOf"
-            :readable="readable"
-          >
-            <template #top>
-              <div
-                class="pointer-events-none absolute top-4 right-4 left-4"
-                data-xray-over
-              >
-                <XrayBar lens="rooms" :view="view" floating @choose="remember">
-                  <!--
-                    The root needs no crumb: one step says nothing the lenses
-                    do not. Only a screen reader still hears where it is, so
-                    the bar measures nothing for it and keeps one row.
-                  -->
-                  <template #crumb>
-                    <h2 class="sr-only" data-xray-whole-home>
-                      {{ t("xray.whole_home") }}
-                    </h2>
-                  </template>
-                </XrayBar>
-              </div>
-            </template>
-          </XrayPicture>
-          <!-- Under the picture, never on it: at the cut, nothing on a room. -->
-          <XrayPictureFrame
-            ref="frame"
-            class="flex shrink-0 items-end gap-2 px-4 pt-2 pb-4"
-            data-xray-rooms-frame
-            :picture="drawn"
-            :handlers="drawn?.handlers"
-            zoom="shrink-0"
-          >
-            <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-              <UButton
-                v-if="(drawn?.belowCount ?? 0) > 0"
-                class="xray-float shrink-0"
-                icon="i-mdi-chevron-down"
-                color="neutral"
-                variant="ghost"
-                data-xray-picture-more-below
-                @click="drawn?.showNext()"
-              >
-                {{
-                  t("xray.look.more_below", { count: drawn?.belowCount ?? 0 })
-                }}
-              </UButton>
-              <UButton
-                v-if="(drawn?.rightCount ?? 0) > 0"
-                class="xray-float shrink-0"
-                icon="i-mdi-chevron-right"
-                color="neutral"
-                variant="ghost"
-                data-xray-picture-more-right
-                @click="drawn?.showRight()"
-              >
-                {{
-                  t("xray.look.more_right", { count: drawn?.rightCount ?? 0 })
-                }}
-              </UButton>
-              <XrayRoomsLegend class="min-w-0" />
-            </div>
-          </XrayPictureFrame>
-        </div>
-      </XrayNoRoomHero>
-      <XraySide
-        class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
-        :home="home"
-      />
-    </div>
+    <XrayRooms
+      v-else-if="overview"
+      ref="rooms"
+      :home="home"
+      :overview="overview"
+      :view="view"
+      :mark="mark"
+      @choose="remember"
+    />
   </div>
 </template>
