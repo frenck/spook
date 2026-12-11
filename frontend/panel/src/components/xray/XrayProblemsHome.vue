@@ -164,9 +164,11 @@ const everything = computed(() =>
   cameFromFirst(readLook(props.problems, hass.value, when, t), cameFrom.value),
 );
 const rooms = computed(() => filterLook(everything.value, filter.value));
+// The repairs on a floor itself, and those the filter shows.
+const allOnFloors = computed(() => floorRepairs(props.problems));
 const onFloors = computed(() =>
   filter.value === "all" || filter.value === "repairs"
-    ? floorRepairs(props.problems)
+    ? allOnFloors.value
     : new Map<string, string[]>(),
 );
 const noRoom = computed(() => rooms.value.get(null));
@@ -260,7 +262,9 @@ const layout = computed(() =>
     {
       outsideBeside: true,
       outsideCaptions: !props.floor,
-      floorNote: (floor) => railNote(floor) !== undefined,
+      // Room for the note whatever the filter shows, like the tiles: a
+      // filter fades, it never moves what is outside.
+      floorNote: (floor) => (allOnFloors.value.get(floor.id)?.length ?? 0) > 0,
     },
   ),
 );

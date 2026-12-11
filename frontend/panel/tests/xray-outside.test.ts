@@ -928,6 +928,60 @@ describe("a repair on a floor marked outside, in Problems", () => {
     );
   });
 
+  it("keeps its room under a filter that hides it: nothing moves", async () => {
+    // A battery running low in the kitchen too: the filter has something.
+    const { wrapper, router } = await lensAt(
+      yardHome(),
+      "/xray?view=picture&lens=problems",
+      1100,
+      (state) => {
+        repairOnYard(state);
+        state.xrayProblems = {
+          ...state.xrayProblems,
+          counts: { ...state.xrayProblems.counts, devices: 1, low: 1 },
+          devices: {
+            "kitchen-0": {
+              name: "Kitchen sensor",
+              area: "kitchen",
+              mark: "low",
+              unreachable: null,
+              low: {
+                entity_id: "sensor.kitchen_battery",
+                level: 8,
+                said_by: "level",
+              },
+              on_battery: true,
+              repairs: [],
+            },
+          },
+        };
+      },
+    );
+    const placed = () => {
+      const lawn = wrapper
+        .findAll("[data-xray-outside] [data-xray-area]")
+        .find((tile) =>
+          tile.attributes("href")!.split("?")[0]!.endsWith("/lawn"),
+        )!;
+      const style = (lawn.element as HTMLElement).style;
+      const note = wrapper.find(
+        "[data-xray-outside] [data-xray-outside-floor=yard] [data-xray-rail-note]",
+      );
+      return { top: style.top, left: style.left, note: note.exists() };
+    };
+    const all = placed();
+
+    await router.push("/xray?view=picture&lens=problems&filter=low");
+    await flushPromises();
+    expect(router.currentRoute.value.query.filter).toBe("low");
+    const low = placed();
+
+    expect(all.note).toBe(true);
+    // The filter hides the note, never the room it had.
+    expect(low.note).toBe(false);
+    expect(low).toMatchObject({ top: all.top, left: all.left });
+  });
+
   it.each([
     ["beside the house", 1100],
     ["under it, on a phone", 358],
