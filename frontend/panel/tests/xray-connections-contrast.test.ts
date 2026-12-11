@@ -1,10 +1,11 @@
 /**
  * Every line of Connections reads on what it lies on: the canvas, a tile,
- * and the halo that lifts the backbone off a tile. In light and in dark, at
- * 3 to 1, the bar for what is not text. jsdom draws no CSS, so the colours
- * and the opacity are read from the sheets as written, and blended here the
- * way the browser blends them. Only the stepped-back lines, at 0.16 while
- * another network is chosen, are meant to fade.
+ * and the halo that lifts the backbone off a tile. The canvas as painted
+ * too: a dot of its grid, under the glow where it is strongest. In light
+ * and in dark, at 3 to 1, the bar for what is not text. jsdom draws no
+ * CSS, so the colours and the opacity are read from the sheets as written,
+ * and blended here the way the browser blends them. Only the stepped-back
+ * lines, at 0.16 while another network is chosen, are meant to fade.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -142,6 +143,30 @@ const differenceOf = (one: number[], other: number[]) => {
   return Math.hypot(...first.map((part, index) => part - second[index]!));
 };
 
+/** A colour as rgb() writes it, with its alpha: red, green, blue, and alpha. */
+const rgbaOf = (value: string): [number[], number] => {
+  const match = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/u.exec(value);
+  if (!match) throw new Error(`Not a colour I can read: ${value}`);
+  const [, red, green, blue, alpha] = match;
+
+  return [[red, green, blue].map(Number), Number(alpha)];
+};
+
+/**
+ * The glow over the canvas, from the canvas's own rule: a colour mixed with
+ * transparent is that colour at its share, strongest where it starts.
+ */
+const glowOf = () => {
+  const background = declarationOf(sheet, ".xray-canvas", "background");
+  const match =
+    /color-mix\(in oklab, var\((--[\w-]+)\) (\d+)%, transparent\)/u.exec(
+      background ?? "",
+    );
+  if (!match) throw new Error("No glow on the canvas");
+
+  return { colour: `var(${match[1]!})`, opacity: Number(match[2]) / 100 };
+};
+
 const opacityOf = (selector: string) =>
   Number(declarationOf(sheet, selector, "opacity") ?? 1);
 
@@ -170,11 +195,25 @@ describe("the lines of Connections", () => {
     const haloOpacity = opacityOf(".xray-backbone-halo");
     const lineOpacity = opacityOf(".xray-backbone");
 
+    // The canvas as painted: the dots over its colour, the glow over both.
+    const [dot, dotOpacity] = rgbaOf(theme["--xray-dot"]!);
+    const glow = glowOf();
+    const glowColour = colourOf(theme, glow.colour);
+    const glowing = over(glowColour, canvas, glow.opacity);
+    const dotGlowing = over(
+      glowColour,
+      over(dot, canvas, dotOpacity),
+      glow.opacity,
+    );
+
     const grounds = {
       canvas,
       tile,
+      "the glow": glowing,
+      "a dot in the glow": dotGlowing,
       "halo on the canvas": over(halo, canvas, haloOpacity),
       "halo on a tile": over(halo, tile, haloOpacity),
+      "halo on a dot in the glow": over(halo, dotGlowing, haloOpacity),
     };
 
     const tooFaint = strokes.flatMap((name) =>
@@ -192,18 +231,27 @@ describe("the lines of Connections", () => {
     ["light", light],
     ["dark", dark],
   ])(
-    "tells a network's line from Other, a network I only know the hub of, in %s",
+    "tells every network's line from every other, and from Other, a network I only know the hub of, in %s",
     (_name, theme) => {
-      const other = colourOf(theme, theme["--xray-other"]!);
-      const networks = Object.keys(theme).filter((name) =>
-        /^--xray-[\w-]+-line$/u.test(name),
-      );
+      const lines = [
+        ...Object.keys(theme).filter((name) =>
+          /^--xray-[\w-]+-line$/u.test(name),
+        ),
+        "--xray-other",
+      ];
 
-      expect(networks.length).toBeGreaterThan(0);
-      const tooAlike = networks.flatMap((name) => {
-        const difference = differenceOf(colourOf(theme, theme[name]!), other);
-        return difference < 20 ? [`${name}: ${difference.toFixed(1)}`] : [];
-      });
+      expect(lines.length).toBeGreaterThan(1);
+      const tooAlike = lines.flatMap((name, index) =>
+        lines.slice(index + 1).flatMap((otherName) => {
+          const difference = differenceOf(
+            colourOf(theme, theme[name]!),
+            colourOf(theme, theme[otherName]!),
+          );
+          return difference < 20
+            ? [`${name} and ${otherName}: ${difference.toFixed(1)}`]
+            : [];
+        }),
+      );
       expect(tooAlike).toEqual([]);
     },
   );
