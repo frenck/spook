@@ -150,7 +150,7 @@
     "coreExtensionsText": "用于 Home Assistant 本身的动作：在自动化或脚本中管理区域、楼层、标签、设备、实体和集成。",
     "helpers": "辅助元素",
     "helpersCount": "{count} 个辅助元素 | {count} 个辅助元素",
-    "helpersText": "拿一个你已有的实体，得到一个带结果的新实体：校准后的传感器、相反的状态，或者某样东西保持现状已经多久了。",
+    "helpersText": "校准传感器，数一数有多少盏灯开着，或者记着每周都要做的家务。",
     "triggersConditions": "触发条件和条件",
     "triggersConditionsCount": "{triggers} 个触发条件，{conditions} 个条件",
     "triggersConditionsText": "用于 Home Assistant 不太能表达的自动化，比如 cron 计划，或者几件事同时发生。外加几个主要是好玩的东西。",

@@ -150,7 +150,7 @@
     "coreExtensionsText": "Des actions pour Home Assistant lui-même : gérez pièces, étages, étiquettes, appareils, entités et intégrations depuis une automatisation ou un script.",
     "helpers": "Entrées",
     "helpersCount": "{count} entrée | {count} entrées",
-    "helpersText": "Partez d'une entité que vous avez, et obtenez-en une nouvelle avec le résultat : un capteur corrigé, l'état inverse, ou depuis combien de temps quelque chose est comme il est.",
+    "helpersText": "Corrigez un capteur, comptez combien de lumières sont allumées, ou suivez une corvée qui revient chaque semaine.",
     "triggersConditions": "Déclencheurs et conditions",
     "triggersConditionsCount": "{triggers} déclencheurs, {conditions} conditions",
     "triggersConditionsText": "Pour les automatisations que Home Assistant ne sait pas tout à fait exprimer, comme une planification cron ou plusieurs choses qui arrivent ensemble. Plus quelques trucs surtout pour le plaisir.",

@@ -150,7 +150,7 @@
     "coreExtensionsText": "Acties voor Home Assistant zelf: beheer ruimtes, verdiepingen, labels, apparaten, entiteiten en integraties vanuit een automatisering of script.",
     "helpers": "Helpers",
     "helpersCount": "{count} helper | {count} helpers",
-    "helpersText": "Neem een entiteit die je hebt, en krijg er een nieuwe bij met het resultaat: een gecorrigeerde sensor, de omgekeerde status, of hoe lang iets al zo is.",
+    "helpersText": "Corrigeer een sensor, tel hoeveel lampen aan zijn, of houd een klus bij die elke week terugkomt.",
     "triggersConditions": "Triggers en voorwaarden",
     "triggersConditionsCount": "{triggers} triggers, {conditions} voorwaarden",
     "triggersConditionsText": "Voor de automatiseringen die Home Assistant niet helemaal kan uitdrukken, zoals een cron-schema of een paar dingen die tegelijk gebeuren. Plus een paar dingen die vooral leuk zijn.",

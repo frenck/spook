@@ -149,7 +149,7 @@
     "coreExtensionsText": "Actions for Home Assistant itself: manage areas, floors, labels, devices, entities and integrations from an automation or script.",
     "helpers": "Helpers",
     "helpersCount": "{count} helper | {count} helpers",
-    "helpersText": "Take an entity you have, get a new one with the result: a corrected sensor, the opposite state, or how long something has been the way it is.",
+    "helpersText": "Correct a sensor, count how many lights are on, or keep track of a chore that comes back every week.",
     "triggersConditions": "Triggers & conditions",
     "triggersConditionsCount": "{triggers} triggers, {conditions} conditions",
     "triggersConditionsText": "For the automations Home Assistant cannot quite express, like a cron schedule or several things happening together. Plus a few things that are mostly fun.",
