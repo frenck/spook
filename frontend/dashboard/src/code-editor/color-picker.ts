@@ -48,6 +48,11 @@ export interface ColorPickerOptions {
   host: Node;
   /** The swatch it opened from. */
   opener: Element;
+  /**
+   * Opened from the keyboard: the focus goes into the picker, and back to
+   * the swatch once it closes.
+   */
+  keyboard?: boolean;
   /** What the popover is called, for a screen reader. */
   label: string;
   hass: () => HomeAssistant | undefined;
@@ -94,14 +99,46 @@ export function pickerAvailable(kind: PickerKind): boolean {
     : defined("ha-selector");
 }
 
+// The pickers Spook can use, as far as Home Assistant loaded them.
+const PICKER_TAGS = ["ha-color-picker", "ha-selector"];
+
+// What to call once a picker comes along, held weakly: an editor that
+// closes takes its own along, while the tags are waited for once a page.
+const waitingForPickers = new Set<WeakRef<() => void>>();
+let watchingPickers = false;
+
 /**
  * Calls back once a picker Spook can use comes along: Home Assistant loads
- * them when a page or a dialog needs them.
+ * them when a page or a dialog needs them. Held weakly: the caller keeps
+ * the callback alive as long as it wants to hear.
  */
 export function whenPickersDefined(callback: () => void): void {
-  for (const tag of ["ha-color-picker", "ha-selector"]) {
+  if (PICKER_TAGS.every(defined)) {
+    return;
+  }
+  waitingForPickers.add(new WeakRef(callback));
+  if (watchingPickers) {
+    return;
+  }
+  watchingPickers = true;
+
+  const notify = () => {
+    for (const reference of waitingForPickers) {
+      const waiting = reference.deref();
+      if (waiting) {
+        waiting();
+      } else {
+        waitingForPickers.delete(reference);
+      }
+    }
+    // All of them in: nothing left to wait for.
+    if (PICKER_TAGS.every(defined)) {
+      waitingForPickers.clear();
+    }
+  };
+  for (const tag of PICKER_TAGS) {
     if (!defined(tag)) {
-      customElements.whenDefined(tag).then(callback, () => {});
+      customElements.whenDefined(tag).then(notify, () => {});
     }
   }
 }
@@ -115,12 +152,29 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
   popover.className = POPOVER_CLASS;
   popover.setAttribute("role", "dialog");
   popover.setAttribute("aria-label", options.label);
+  // Takes the focus from the keyboard, not by Tab: Home Assistant's
+  // pickers do not hand their focus on to the field inside.
+  popover.tabIndex = -1;
   Object.assign(popover.style, POPOVER_STYLE);
   popover.append(picker);
 
   let done = false;
   let closedByOpener = false;
   let resized: ResizeObserver | undefined;
+
+  // Every root from the editor's up to the page: a scroll inside a shadow
+  // root, like the editor's own, never reaches the window.
+  const roots: (Document | ShadowRoot)[] = [];
+  for (
+    let root = options.host.getRootNode() as Document | ShadowRoot;
+    ;
+    root = (root as ShadowRoot).host.getRootNode() as Document | ShadowRoot
+  ) {
+    roots.push(root);
+    if (!(root instanceof ShadowRoot)) {
+      break;
+    }
+  }
   const handle: OpenColorPicker = {
     close: () => close(),
     closedBy: (element) => closedByOpener && element === options.opener,
@@ -136,10 +190,19 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
     window.removeEventListener("keydown", escape, true);
     window.removeEventListener("scroll", place, true);
     window.removeEventListener("resize", place);
+    for (const root of roots) {
+      root.removeEventListener("scroll", place, true);
+    }
     resized?.disconnect();
+    const hadFocus = popover.contains(
+      (popover.getRootNode() as Document | ShadowRoot).activeElement,
+    );
     popover.remove();
     if (current === handle) {
       current = undefined;
+    }
+    if (options.keyboard && hadFocus && options.opener.isConnected) {
+      (options.opener as HTMLElement).focus?.();
     }
     options.closed();
   };
@@ -161,13 +224,28 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
   };
 
   // A select anywhere else closes it. One on the swatch that opened it too:
-  // the swatch asks `closedBy`, and does not open it again.
+  // the swatch asks `closedBy` on the click of that same press, and does
+  // not open it again. A press that ends elsewhere has no click: the next
+  // press opens it as usual.
   const outside = (event: Event) => {
     const path = event.composedPath();
-    if (!path.includes(popover)) {
-      closedByOpener = path.includes(options.opener);
-      close();
+    if (path.includes(popover)) {
+      return;
     }
+    closedByOpener = path.includes(options.opener);
+    if (closedByOpener) {
+      const forget = () => {
+        window.removeEventListener("pointerup", forget, true);
+        window.removeEventListener("pointercancel", forget, true);
+        // After the click of this press, which comes right after.
+        setTimeout(() => {
+          closedByOpener = false;
+        });
+      };
+      window.addEventListener("pointerup", forget, true);
+      window.addEventListener("pointercancel", forget, true);
+    }
+    close();
   };
 
   // Escape closes it, wherever the focus is, before a dialog around the
@@ -224,6 +302,19 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
   window.addEventListener("keydown", escape, true);
   window.addEventListener("scroll", place, true);
   window.addEventListener("resize", place);
+  for (const root of roots) {
+    root.addEventListener("scroll", place, true);
+  }
+
+  // From the keyboard, the popover takes the focus once the picker drew
+  // itself, like a dialog does: Tab goes on into the picker.
+  if (options.keyboard) {
+    requestAnimationFrame(() => {
+      if (!done) {
+        popover.focus();
+      }
+    });
+  }
   return handle;
 }
 
@@ -315,7 +406,9 @@ const POPOVER_STYLE: Partial<CSSStyleDeclaration> = {
   margin: "0",
   zIndex: "8",
   boxSizing: "border-box",
-  minWidth: "260px",
+  // Never wider than the window: on a narrow one, as wide as it allows.
+  minWidth: "min(260px, calc(100vw - 12px))",
+  maxWidth: "calc(100vw - 12px)",
   padding: "12px",
   border: "1px solid var(--divider-color, rgba(0, 0, 0, 0.12))",
   borderRadius:

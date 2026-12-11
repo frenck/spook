@@ -579,7 +579,20 @@ describe("the widgets", () => {
     expect(open).not.toHaveBeenCalled();
 
     element.click();
-    expect(open).toHaveBeenCalledWith(element);
+    expect(open).toHaveBeenCalledWith(element, false);
+
+    // From the keyboard: a stop of Tab, opened by Enter or Space.
+    expect(element.tabIndex).toBe(0);
+    open.mockClear();
+    for (const key of ["Enter", " ", "a", "ArrowRight"]) {
+      const keydown = new KeyboardEvent("keydown", { key, cancelable: true });
+      element.dispatchEvent(keydown);
+      expect(keydown.defaultPrevented).toBe(key === "Enter" || key === " ");
+    }
+    expect(open.mock.calls).toEqual([
+      [element, true],
+      [element, true],
+    ]);
 
     // A swatch that turned into a button is drawn anew.
     expect(swatch.eq(swatchWidget(kit, "#fff", 1, 5))).toBe(false);
@@ -613,6 +626,9 @@ describe("how a colour is written", () => {
     expect(writings("color: rebeccapurple")).toEqual([undefined]);
     expect(writings("color: Red")).toEqual([undefined]);
     expect(writings("color_name: red")).toEqual([undefined]);
+    // A name of core's own that shows as a hex: a hex written in its place
+    // would be a comment to YAML.
+    expect(writings("color_name: homeassistant")).toEqual([undefined]);
   });
 
   it("writes a colour of the theme by its name, and nothing else", () => {
@@ -708,14 +724,23 @@ describe("the colour picker of a swatch", () => {
     "    - 255",
   ].join("\n");
 
-  const install = async (text: string, { strings = true } = {}) => {
+  const install = async (
+    text: string,
+    {
+      strings = (() =>
+        Promise.resolve(() => "Pick a color")) as () => Promise<unknown>,
+    } = {},
+  ) => {
     let listener: ((update: unknown) => void) | undefined;
     const writes: any[] = [];
     const editor = { mode: "yaml" } as any;
     const switchedOn = { on: true };
     const view = {
       dom: { isConnected: true, parentNode: document.body },
-      state: { doc: { toString: () => text } },
+      state: {
+        doc: { toString: () => text },
+        selection: "the selection",
+      },
       dispatch: (transaction: any) => {
         if (transaction.effects) {
           listener = transaction.effects;
@@ -734,10 +759,7 @@ describe("the colour picker of a swatch", () => {
       {
         on: () => switchedOn.on,
         hass: () => undefined,
-        strings: () =>
-          strings
-            ? Promise.resolve(() => "Pick a color")
-            : new Promise(() => {}),
+        strings: strings as any,
         stringKey: (key) => key,
       },
     )!;
@@ -752,7 +774,7 @@ describe("the colour picker of a swatch", () => {
       );
     const open = (at: number) => {
       const swatch = swatches().find((widget) => widget.at === at);
-      swatch.button.open({ at });
+      swatch.button.open({ at }, false);
       return opened[opened.length - 1];
     };
     const type = (next: string, changes?: unknown) => {
@@ -806,8 +828,35 @@ describe("the colour picker of a swatch", () => {
   });
 
   it("makes no button before Spook's strings are in", async () => {
-    const { swatches } = await install(TEXT, { strings: false });
+    const { swatches } = await install(TEXT, {
+      strings: () => new Promise(() => {}),
+    });
     expect(swatches().filter((widget) => widget.button)).toEqual([]);
+  });
+
+  it("asks for Spook's strings again a while after they failed", async () => {
+    let fail = true;
+    const asked = vi.fn(() =>
+      fail
+        ? Promise.reject(new Error("not yet"))
+        : Promise.resolve(() => "Pick a color"),
+    );
+    const { swatches, refresh } = await install(TEXT, { strings: asked });
+    expect(swatches().filter((widget) => widget.button)).toEqual([]);
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    // Not on every refresh right after.
+    refresh();
+    expect(asked).toHaveBeenCalledTimes(1);
+
+    fail = false;
+    vi.advanceTimersByTime(10_000);
+    refresh();
+    expect(asked).toHaveBeenCalledTimes(2);
+    await Promise.resolve();
+    await Promise.resolve();
+    vi.advanceTimersByTime(300);
+    expect(swatches().filter((widget) => widget.button)).toHaveLength(4);
   });
 
   it("writes a pick of the theme in place, as its own undo step", async () => {
@@ -823,6 +872,8 @@ describe("the colour picker of a swatch", () => {
         changes: { from: at, to: at + 5, insert: "teal" },
         userEvent: "input.complete",
       },
+      // Typing right after it starts an undo step of its own.
+      { selection: "the selection", userEvent: "select" },
     ]);
   });
 
@@ -840,7 +891,7 @@ describe("the colour picker of a swatch", () => {
     expect(block.options.value).toEqual([0, 128, 255]);
     block.options.picked({ rgb: [1, 2, 3] });
 
-    expect(writes.map(({ changes }) => changes)).toEqual([
+    expect(writes.flatMap(({ changes }) => changes ?? [])).toEqual([
       { from: hexAt, to: hexAt + 7, insert: "#ff00aa" },
       {
         from: blockAt,
@@ -901,7 +952,7 @@ describe("the colour picker of a swatch", () => {
 
     type(`# a comment\n${TEXT}`, { mapPos: (pos: number) => pos + 12 });
     picker.options.picked({ name: "teal" });
-    expect(writes.map(({ changes }) => changes)).toEqual([
+    expect(writes.flatMap(({ changes }) => changes ?? [])).toEqual([
       { from: at + 12, to: at + 17, insert: "teal" },
     ]);
   });

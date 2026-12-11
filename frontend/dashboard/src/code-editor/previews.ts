@@ -51,6 +51,9 @@ import { yamlValues } from "./navigate";
 
 const REDRAW_DELAY_IN_MS = 300;
 
+// How long a failed load of Spook's strings waits before it is tried again.
+const LABEL_RETRY_IN_MS = 10_000;
+
 // A huge dashboard stays cheap: the previews of the first values only.
 export const MAX_PREVIEWS = 500;
 
@@ -317,8 +320,10 @@ function colorPreview(
     from: named.from,
     to: named.to,
   };
-  // A name of CSS or of `color_name` stays a plain swatch.
-  if (color.startsWith("#")) {
+  // A name of CSS or of `color_name` stays a plain swatch. A hex is a hex
+  // as written, not as shown: `color_name: homeassistant` shows as one,
+  // and a hex written there would be a comment to YAML.
+  if (HEX_COLOR.test(named.value)) {
     preview.writing = "hex";
   } else if (color.startsWith("var(")) {
     preview.writing = "theme";
@@ -568,7 +573,8 @@ const swatchClasses = new WeakMap<
 /** What makes a swatch a button: what it is called, and what it opens. */
 export interface SwatchButton {
   label: string;
-  open: (element: HTMLElement) => void;
+  /** Opens the picker. From the keyboard, the focus goes along. */
+  open: (element: HTMLElement, keyboard: boolean) => void;
 }
 
 // How long an icon gets to show up, in steps that grow: a set loads its
@@ -710,13 +716,24 @@ export function swatchWidget(
         element.setAttribute("role", "button");
         element.setAttribute("aria-label", button.label);
         element.title = button.label;
+        // A stop of Tab, and Enter or Space open it, like a button. The
+        // arrows in the text pass over it: the focus is the editor's then.
+        element.tabIndex = 0;
         // Not into the editor: no cursor placed, no focus taken from it.
         element.addEventListener("mousedown", (event) => {
           event.preventDefault();
         });
         element.addEventListener("click", (event) => {
           event.preventDefault();
-          button.open(element);
+          button.open(element, false);
+        });
+        element.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          button.open(element, true);
         });
         return element;
       }
@@ -813,17 +830,34 @@ export function installPreviews(
 
   // What a swatch button is called: none until Spook's strings are in,
   // and no button before that.
+  // Asked again on a later refresh when the strings did not come in, but
+  // not more often than once a while.
   let label: string | undefined;
-  options
-    .strings()
-    .then((localize) => {
-      label = localize(options.stringKey("color_picker.label")) || undefined;
-      refresh();
-    })
-    .catch(() => {
-      // No strings, no buttons: the swatches stay swatches.
-    });
-  whenPickersDefined(() => refresh());
+  let labelAsked = false;
+  let labelFailedAt = -Infinity;
+  const askLabel = () => {
+    if (
+      label !== undefined ||
+      labelAsked ||
+      Date.now() - labelFailedAt < LABEL_RETRY_IN_MS
+    ) {
+      return;
+    }
+    labelAsked = true;
+    options
+      .strings()
+      .then((localize) => {
+        label = localize(options.stringKey("color_picker.label")) || undefined;
+        refresh();
+      })
+      .catch(() => {
+        // No strings, no buttons: the swatches stay swatches, for now.
+        labelFailedAt = Date.now();
+      })
+      .finally(() => {
+        labelAsked = false;
+      });
+  };
 
   const shown = () =>
     options.on() && !editor.readOnly && editor.mode === "yaml";
@@ -848,7 +882,7 @@ export function installPreviews(
     { from: number; to: number; picker?: OpenColorPicker } | undefined;
   let lastPicker: OpenColorPicker | undefined;
 
-  const open = (element: HTMLElement) => {
+  const open = (element: HTMLElement, keyboard: boolean) => {
     // A select on the swatch that opened the picker closed it: it stays
     // closed.
     if (lastPicker?.closedBy(element)) {
@@ -895,6 +929,7 @@ export function installPreviews(
         view.dom?.isConnected ? view.coordsAtPos(spot.from) : undefined,
       host: view.dom.parentNode ?? editor,
       opener: element,
+      keyboard,
       label,
       hass: options.hass,
       picked: (color) => write(spot.from, spot.to, written, writing, color),
@@ -944,9 +979,13 @@ export function installPreviews(
       changes: { from, to, insert },
       userEvent: "input.complete",
     });
+    // And typing right after it does not join it either: the history joins
+    // typing only to a change with no selection after it. `isolateHistory`
+    // would say it plainly, but Home Assistant does not hand it over.
+    view.dispatch({ selection: view.state.selection, userEvent: "select" });
   };
 
-  const button: SwatchButton["open"] = (element) => open(element);
+  const button: SwatchButton["open"] = open;
 
   const draw = () => {
     timer = undefined;
@@ -1012,6 +1051,7 @@ export function installPreviews(
   });
 
   const refresh = () => {
+    askLabel();
     if (timer !== undefined) {
       return;
     }
@@ -1021,6 +1061,10 @@ export function installPreviews(
     }
   };
 
+  askLabel();
+  // Held weakly by `color-picker.ts`: alive as long as the editor keeps
+  // its refresh.
+  whenPickersDefined(refresh);
   draw();
   return refresh;
 }

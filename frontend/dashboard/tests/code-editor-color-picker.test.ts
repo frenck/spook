@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   type ColorPickerOptions,
   openColorPicker,
   pickedColor,
   pickerAvailable,
   placement,
+  whenPickersDefined,
 } from "../src/code-editor/color-picker";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- fakes of Home
@@ -50,7 +51,9 @@ const open = (overrides: Partial<ColorPickerOptions> = {}) => {
     closed,
     ...overrides,
   });
-  const popover = host.querySelector(".spook-color-picker") as HTMLElement;
+  const popover = ((overrides.host as ParentNode) ?? host).querySelector(
+    ".spook-color-picker",
+  ) as HTMLElement;
   const element = popover?.firstElementChild as FakeElement &
     Record<string, any>;
   return { host, opener, picked, closed, picker, popover, element };
@@ -65,6 +68,23 @@ describe("loading Home Assistant's pickers", () => {
   it("has no picker while Home Assistant loaded none", () => {
     expect(pickerAvailable("theme")).toBe(false);
     expect(pickerAvailable("rgb")).toBe(false);
+  });
+
+  it("calls back when a picker comes along, watching once a page", async () => {
+    const watched = vi.spyOn(customElements, "whenDefined");
+    const first = vi.fn();
+    const second = vi.fn();
+    whenPickersDefined(first);
+    whenPickersDefined(second);
+    // One wait for each of the two tags, however many editors ask.
+    expect(watched).toHaveBeenCalledTimes(2);
+    watched.mockRestore();
+
+    define("ha-selector");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
   });
 
   it("picks with the selectors of `ha-selector` before the pickers are in", () => {
@@ -106,6 +126,12 @@ describe("loading Home Assistant's pickers", () => {
 });
 
 describe("the popover", () => {
+  // What the tests of this part open, whatever ran before.
+  beforeAll(() => {
+    define("ha-selector");
+    define("ha-color-picker");
+  });
+
   it("is a dialog at the swatch, named for a screen reader", () => {
     const { popover } = open();
     expect(popover.getAttribute("role")).toBe("dialog");
@@ -113,6 +139,30 @@ describe("the popover", () => {
     expect(popover.style.position).toBe("fixed");
     expect(popover.style.top).toBe(`${ANCHOR.bottom + 6}px`);
     expect(popover.style.left).toBe(`${ANCHOR.left}px`);
+    // Never wider than a narrow window.
+    expect(popover.style.maxWidth).toBe("calc(100vw - 12px)");
+  });
+
+  it("follows a scroll inside the editor, which never reaches the window", () => {
+    const outer = document.createElement("div");
+    document.body.append(outer);
+    const shadow = outer.attachShadow({ mode: "open" });
+    const host = document.createElement("div");
+    shadow.append(host);
+    const scroller = document.createElement("div");
+    shadow.append(scroller);
+
+    let anchor: typeof ANCHOR | null = ANCHOR;
+    const { closed, popover } = open({ host, anchor: () => anchor });
+    anchor = { top: 300, bottom: 316, left: 80 };
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(popover.style.top).toBe("322px");
+    expect(popover.style.left).toBe("80px");
+
+    // Scrolled out of sight: gone.
+    anchor = null;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 
   it("hands over a pick once, and closes", () => {
@@ -191,6 +241,61 @@ describe("the popover", () => {
     );
     expect(second.picker.closedBy(second.opener)).toBe(true);
     expect(second.picker.closedBy(first.opener)).toBe(false);
+  });
+
+  it("forgets its swatch closed it once that press ended elsewhere", () => {
+    vi.useFakeTimers();
+    try {
+      const { opener, picker } = open();
+      opener.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      document.body.dispatchEvent(
+        new PointerEvent("pointerup", { bubbles: true }),
+      );
+      // Still known to the click of that very press.
+      expect(picker.closedBy(opener)).toBe(true);
+
+      // No click came: the next press of the swatch opens it again.
+      vi.runAllTimers();
+      expect(picker.closedBy(opener)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("takes the focus when opened from the keyboard, and hands it back", () => {
+    vi.useFakeTimers();
+    try {
+      const { element, opener, popover } = open({ keyboard: true });
+      const focused = vi.spyOn(popover, "focus");
+      const returned = vi.spyOn(opener, "focus");
+      vi.advanceTimersToNextFrame();
+      expect(focused).toHaveBeenCalledTimes(1);
+
+      element.tabIndex = 0;
+      element.focus();
+      element.send("teal");
+      expect(returned).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves the focus be when opened with the mouse", () => {
+    vi.useFakeTimers();
+    try {
+      const { element, opener, popover } = open();
+      const focused = vi.spyOn(popover, "focus");
+      const returned = vi.spyOn(opener, "focus");
+      vi.advanceTimersToNextFrame();
+      expect(focused).not.toHaveBeenCalled();
+
+      element.tabIndex = 0;
+      element.focus();
+      element.send("teal");
+      expect(returned).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is one on the page: opening another closes the first", () => {

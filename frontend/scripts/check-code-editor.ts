@@ -36,6 +36,7 @@ const CORE_REF = process.env.HOME_ASSISTANT_CORE_REF || "dev";
 
 const CODEMIRROR_PACKAGES = [
   "@codemirror/autocomplete",
+  "@codemirror/commands",
   "@codemirror/lang-jinja",
   "@codemirror/lang-yaml",
   "@codemirror/language",
@@ -890,6 +891,65 @@ const CHECKS: Check[] = [
   },
 
   {
+    what: "A pick of the colour picker, followed by a select, is an undo step of its own",
+    why: "Spook writes a pick with one change, then sets the selection again: typing right after it joins the pick in one undo step otherwise, and one undo takes both. The editor's CodeMirror hands no `isolateHistory` over to Spook.",
+    async check() {
+      const { EditorState, Transaction } = await pkg("@codemirror/state");
+      const { history, undo } = await pkg("@codemirror/commands");
+      const time = Date.now();
+
+      const undoneTo = (selectAfterPick: boolean, typeAfter: boolean) => {
+        let state = EditorState.create({
+          doc: "color: amber",
+          extensions: [history()],
+        });
+        // All of it at once: well within the time typing joins a step.
+        const apply = (spec: object) => {
+          state = state.update({
+            ...spec,
+            annotations: Transaction.time.of(time),
+          }).state;
+        };
+        apply({
+          changes: { from: 7, to: 12, insert: "teal" },
+          userEvent: "input.complete",
+        });
+        if (selectAfterPick) {
+          apply({ selection: state.selection, userEvent: "select" });
+        }
+        if (typeAfter) {
+          apply({
+            changes: { from: 11, insert: "x" },
+            selection: { anchor: 12 },
+            userEvent: "input.type",
+          });
+        }
+        undo({
+          state,
+          dispatch: (transaction: any) => {
+            state = transaction.state;
+          },
+        });
+        return state.doc.toString();
+      };
+
+      expect(
+        undoneTo(true, true) === "color: teal",
+        "an undo of typing right after a pick takes the pick along",
+      );
+      expect(
+        undoneTo(true, false) === "color: amber",
+        "one undo no longer takes a pick back",
+      );
+      // Without the select, the typing joins the pick: what the select is for.
+      expect(
+        undoneTo(false, true) === "color: amber",
+        "typing right after a pick no longer joins it: the select after a pick may go",
+      );
+    },
+  },
+
+  {
     what: "The editor shows the `info` of a completion when it is a function",
     why: "Spook's completions explain an action or a field in the info of the completion, made when it is shown.",
     async check() {
@@ -1703,10 +1763,17 @@ const CHECKS: Check[] = [
         "no posAtDOM or coordsAtPos on EditorView",
       );
       const { ChangeSet } = await pkg("@codemirror/state");
-      const changes = ChangeSet.of([{ from: 0, insert: "ab" }], 5);
+      const before = ChangeSet.of([{ from: 0, insert: "ab" }], 5);
       expect(
-        changes.mapPos(3, 1) === 5 && changes.mapPos(3, -1) === 5,
+        before.mapPos(3, 1) === 5 && before.mapPos(3, -1) === 5,
         "ChangeSet.mapPos no longer moves a place along with an insert",
+      );
+      // Typed right at the colour: its start stays, its end stays, so a
+      // colour that grew is not taken for the one picked.
+      const at = ChangeSet.of([{ from: 3, insert: "ab" }], 5);
+      expect(
+        at.mapPos(3, -1) === 3 && at.mapPos(3, 1) === 5,
+        "ChangeSet.mapPos no longer keeps a place before or after an insert at it by its association",
       );
 
       const source = (await loadOnce()).viewSource;
