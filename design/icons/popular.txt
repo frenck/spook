@@ -1,0 +1,40 @@
+# What the icon browser on the website opens with: the icons that show what
+# the set is for, picked by hand. One name a line, in the order shown. The
+# script refuses a name that is not drawn.
+
+# A heat pump and an air conditioner in the states and modes Home Assistant
+# gives them.
+heat-pump-off
+heat-pump-heat
+heat-pump-cool
+air-conditioner-indoor-dry
+radiator-valve-eco
+
+# Covers in between open and closed.
+window-shutter-50
+window-shutter-20
+awning-50
+garage-50
+
+# Lights that are off.
+ceiling-light-off
+floor-lamp-off
+pendant-lights
+led-strip-off
+
+# Appliances and robots, done or on their way.
+washing-machine-check
+dishwasher-eco
+robot-vacuum-returning
+robot-mower-mowing
+
+# Energy at home.
+ev-wallbox-charging
+wall-battery-50
+energy-price-low
+
+# Around the house.
+water-tank-50
+wheelie-bin-organic
+sauna
+letterbox-mail

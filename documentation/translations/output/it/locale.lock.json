@@ -798,6 +798,26 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "icons.none": {
+      "hash": "d3fdcf79b7de1260",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.ask": {
+      "hash": "e0e6521df0f79102",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.popular": {
+      "hash": "5da313527c6607e6",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "icons.twins": {
+      "hash": "452a1c67686dab81",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "blueprints.automation": {
       "hash": "0649beb004b2b44a",
       "model": "manual",

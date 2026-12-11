@@ -28,7 +28,9 @@ touch the same file:
         The drawings for the icon browser on the website: names, groups,
         keywords and paths, and the paths of the Material Design Icons each
         stands next to. One file, so the browser makes one request. The
-        group of a drawing is its family.
+        group of a drawing is its family. With each its twins, the name a
+        person reads, and the popular icons of `popular.txt` the browser
+        opens with.
     design/icons/keywords/en.json
         The keywords of every icon, in English, one line each: the source
         Weblate translates them from, into the other files next to it. The
@@ -99,6 +101,7 @@ PICTURES = ROOT / "documentation" / "public" / "images" / "icons" / "spook"
 BROWSER = ROOT / "documentation" / "public" / "data" / "icons.json"
 KEYWORDS = HERE / "keywords" / "en.json"
 SHEETS = HERE / "sheets"
+POPULAR = HERE / "popular.txt"
 GHOST = ROOT / "design" / "spook" / "icons.py"
 
 # The slash of an off icon, its gap and the fit to the grid: in the
@@ -186,6 +189,193 @@ GROUPS = (
     "home-assistant",
     "protocols",
 )
+
+# Twins are the drawings of one thing: its states, modes and positions, like
+# `heat-pump-off`, `heat-pump-cool` and `heat-pump-alert`. The icon browser
+# shows them side by side. A twin is a name with words at the end that say
+# what state it is in. These always do.
+STATES = frozenset(
+    {
+        "account",
+        "alert",
+        "arrow",
+        "check",
+        "clock",
+        "closed",
+        "closing",
+        "cog",
+        "down",
+        "edit",
+        "lock",
+        "minus",
+        "motion",
+        "off",
+        "open",
+        "opening",
+        "outline",
+        "pause",
+        "paused",
+        "play",
+        "plus",
+        "question",
+        "refresh",
+        "remove",
+        "stop",
+        "sync",
+        "up",
+    }
+)
+# These say a mode, unless the drawing is a thing of its own: `heat-pump-fan`
+# is a heat pump in its fan mode, `desk-fan` is a fan. A drawing that has its
+# whole name as a keyword, like "desk fan", is a thing of its own.
+MODES = frozenset(
+    {
+        "auto",
+        "both",
+        "boost",
+        "charging",
+        "cleaning",
+        "cool",
+        "defrost",
+        "docked",
+        "dry",
+        "eco",
+        "empty",
+        "fan",
+        "full",
+        "heat",
+        "high",
+        "horizontal",
+        "idle",
+        "left",
+        "low",
+        "medium",
+        "on",
+        "percent",
+        "quiet",
+        "returning",
+        "right",
+        "sleep",
+        "standby",
+        "swing",
+        "vertical",
+    }
+)
+
+# How a word of a name is written in the name a person reads, where that is
+# not the word with a capital: `ev-wallbox` is "EV wallbox".
+SPELLINGS = {
+    "1u": "1U",
+    "2u": "2U",
+    "3d": "3D",
+    "ac": "AC",
+    "am": "AM",
+    "atv": "ATV",
+    "au": "AU",
+    "b": "B",
+    "br": "BR",
+    "c": "C",
+    "ccs1": "CCS1",
+    "ccs2": "CCS2",
+    "cctv": "CCTV",
+    "ch": "CH",
+    "ch4": "CH4",
+    "chp": "CHP",
+    "cnc": "CNC",
+    "co": "CO",
+    "co2": "CO2",
+    "cpap": "CPAP",
+    "dab": "DAB",
+    "dac": "DAC",
+    "dali": "DALI",
+    "dc": "DC",
+    "de": "DE",
+    "dhcp": "DHCP",
+    "dj": "DJ",
+    "dk": "DK",
+    "dns": "DNS",
+    "dsl": "DSL",
+    "ec": "EC",
+    "eu": "EU",
+    "ev": "EV",
+    "fm": "FM",
+    "fr": "FR",
+    "gpio": "GPIO",
+    "h2": "H2",
+    "h2s": "H2S",
+    "hacs": "HACS",
+    "hcho": "HCHO",
+    "hdmi": "HDMI",
+    "hvac": "HVAC",
+    "ibc": "IBC",
+    "iec": "IEC",
+    "il": "IL",
+    "iot": "IoT",
+    "ir": "IR",
+    "it": "IT",
+    "jp": "JP",
+    "knx": "KNX",
+    "l1": "L1",
+    "l2": "L2",
+    "l3": "L3",
+    "lan": "LAN",
+    "led": "LED",
+    "lora": "LoRa",
+    "midi": "MIDI",
+    "mr16": "MR16",
+    "n2o": "N2O",
+    "nas": "NAS",
+    "nh3": "NH3",
+    "no2": "NO2",
+    "nox": "NOx",
+    "nvme": "NVMe",
+    "nvr": "NVR",
+    "o2": "O2",
+    "o3": "O3",
+    "oled": "OLED",
+    "orp": "ORP",
+    "p1": "P1",
+    "pc": "PC",
+    "ph": "pH",
+    "pm1": "PM1",
+    "pm10": "PM10",
+    "pm2": "PM2",
+    "pm4": "PM4",
+    "poe": "PoE",
+    "ptz": "PTZ",
+    "rcd": "RCD",
+    "rem": "REM",
+    "rf": "RF",
+    "rgb": "RGB",
+    "rgbw": "RGBW",
+    "rgbww": "RGBWW",
+    "rv": "RV",
+    "sd": "SD",
+    "sfp": "SFP",
+    "so2": "SO2",
+    "ssd": "SSD",
+    "tds": "TDS",
+    "tv": "TV",
+    "uk": "UK",
+    "ups": "UPS",
+    "us": "US",
+    "usb": "USB",
+    "uv": "UV",
+    "vlan": "VLAN",
+    "voc": "VOC",
+    "vpn": "VPN",
+    "vr": "VR",
+    "vu": "VU",
+    "wan": "WAN",
+    "wifi": "Wi-Fi",
+    "wled": "WLED",
+    "xray": "X-ray",
+    "za": "ZA",
+}
+
+# A number in a name from here up is a share, in percent: a position, or how
+# full a thing is. Below it, a number counts, like a fan speed or candles.
+SHARE_FROM = 10
 
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
@@ -990,6 +1180,199 @@ def _sheet(drawn: list[Drawing]) -> str:  # pylint: disable=too-many-locals
     )
 
 
+def popular() -> list[str]:
+    """Return the icons the browser opens with, in the order it shows them.
+
+    Picked by hand, one a line in `popular.txt`: what the set is for. A line
+    that starts with `#` says why, and is skipped.
+    """
+    return [
+        line.strip()
+        for line in POPULAR.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+
+
+def popular_problems(drawn: list[Drawing]) -> list[str]:
+    """Return what is wrong with the list of popular icons."""
+    names = {drawing.name for drawing in drawn}
+    listed = popular()
+
+    problems = [
+        f"popular.txt: {name} is not drawn" for name in listed if name not in names
+    ]
+    problems += [
+        f"popular.txt: {name} is listed twice"
+        for name in sorted({name for name in listed if listed.count(name) > 1})
+    ]
+    return problems
+
+
+def _phrase(name: str) -> str:
+    """Return a name the way a keyword says it: `heat-pump` is "heat pump"."""
+    return name.replace("-", " ")
+
+
+def _without_states(drawing: Drawing, known: frozenset[str]) -> str:
+    """Return the name of a drawing without the words that say its state.
+
+    Word by word from the end, and no further than a name that is drawn,
+    here or by Material Design Icons: `heat-pump-off-outline` is
+    `heat-pump-off`, which is a twin of `heat-pump` in turn.
+    """
+    own_thing = _phrase(drawing.name) in drawing.keywords
+    words = drawing.name.split("-")
+
+    while len(words) > 1:
+        last = words[-1]
+        is_state = last.isdigit() or last in STATES
+        if not is_state and (own_thing or last not in MODES):
+            break
+
+        words = words[:-1]
+        if "-".join(words) in known:
+            break
+
+    return "-".join(words)
+
+
+def _kind_of(words: str, drawing: Drawing, known: frozenset[str]) -> str | None:
+    """Return the longest drawn name a name starts with, if the drawing says so.
+
+    `washing-machine-cotton` is a kind of `washing-machine`: it starts with
+    that name, and has "washing machine" as a keyword. `food-dehydrator` is
+    no kind of `food`, it lacks the keyword.
+    """
+    parts = words.split("-")
+    for length in range(len(parts) - 1, 0, -1):
+        prefix = "-".join(parts[:length])
+        if prefix in known and _phrase(prefix) in drawing.keywords:
+            return prefix
+    return None
+
+
+def _twin_parents(
+    drawn: list[Drawing], known: frozenset[str]
+) -> dict[str, tuple[str | None, bool]]:
+    """Return what each drawing is a twin of, and whether by a state of it."""
+    family_of = {drawing.name: drawing.family for drawing in drawn}
+
+    parents: dict[str, tuple[str | None, bool]] = {}
+    # A name without its states that is drawn nowhere, like `fan-speed` of
+    # `fan-speed-4`: a thing when more drawings share it.
+    undrawn: dict[str, tuple[Drawing, str]] = {}
+    for drawing in drawn:
+        thing = _without_states(drawing, known)
+        if thing == drawing.name:
+            parents[drawing.name] = (_kind_of(thing, drawing, known), False)
+        elif thing in known:
+            parents[drawing.name] = (thing, True)
+        else:
+            undrawn[drawing.name] = (drawing, thing)
+
+    sharing: dict[tuple[str, str], int] = defaultdict(int)
+    for name, (_, thing) in undrawn.items():
+        sharing[family_of[name], thing] += 1
+
+    for name, (drawing, thing) in undrawn.items():
+        if sharing[family_of[name], thing] > 1:
+            parents[name] = (thing, True)
+        else:
+            parents[name] = (_kind_of(thing, drawing, known), False)
+    return parents
+
+
+def twins(drawn: list[Drawing]) -> dict[str, str]:
+    """Return the thing each drawing is a twin of, by name.
+
+    The thing is the name the drawings of one thing share, in a family:
+    `heat-pump` for `heat-pump-off` and `heat-pump-cool`, whether `heat-pump`
+    itself is drawn here or by Material Design Icons. A drawing that is no
+    twin of anything is its own thing.
+
+    Two steps. The words at the end that say a state go first, see
+    `STATES` and `MODES`: `window-shutter-40` is a `window-shutter`. Without
+    those, a drawing that starts with a drawn name and has it as a keyword is
+    a kind of it: `washing-machine-cotton` is a `washing-machine`. A kind that
+    has states of its own is a thing of its own: `window-shutter-hinged`, with
+    `window-shutter-hinged-open`, is not lumped in with the roller shutter.
+    """
+    known = mdi_names() | {drawing.name for drawing in drawn}
+    family_of = {drawing.name: drawing.family for drawing in drawn}
+    parents = _twin_parents(drawn, known)
+
+    heads = {
+        (family_of[name], parent)
+        for name, (parent, _) in parents.items()
+        if parent is not None
+    }
+
+    @functools.cache
+    def thing_of(name: str) -> str:
+        parent, by_state = parents[name]
+        if not by_state and (family_of[name], name) in heads:
+            return name
+        if parent is None:
+            return name
+        if family_of.get(parent) == family_of[name]:
+            return thing_of(parent)
+        return parent
+
+    return {drawing.name: thing_of(drawing.name) for drawing in drawn}
+
+
+def _spelled(word: str) -> str:
+    """Return a word of a name the way it is written."""
+    return SPELLINGS.get(word, word)
+
+
+def _spelled_words(part: str) -> list[str]:
+    """Return the words of a name, spelled, two numbers in a row as one."""
+    spelled: list[str] = []
+    for word in part.split("-"):
+        if word.isdigit() and spelled and spelled[-1][-1].isdigit():
+            spelled[-1] += f".{word}"
+        else:
+            spelled.append(_spelled(word))
+    return spelled
+
+
+def readable_name(name: str, thing: str) -> str:
+    """Return the name a person reads for an icon: "Heat pump, off".
+
+    The thing first, then what state it is in, both from the name: every
+    icon has one, and it is the name that gets typed. A number from
+    `SHARE_FROM` up is a share, like a position or how full it is: "Window
+    shutter, 40%". Two numbers in a row are one, like the 5.1 of a surround
+    set. English only: the website shows these on its English pages.
+    """
+    if thing != name and name.startswith(f"{thing}-"):
+        state = name[len(thing) + 1 :]
+    else:
+        thing, state = name, ""
+
+    thing_words = _spelled_words(thing)
+    first = thing_words[0]
+    thing_words[0] = first[:1].upper() + first[1:]
+    text = " ".join(thing_words)
+    if not state:
+        return text
+
+    state_words = [
+        f"{word}%" if word.isdigit() and int(word) >= SHARE_FROM else word
+        for word in _spelled_words(state)
+    ]
+    return f"{text}, {' '.join(state_words)}"
+
+
+def _natural(name: str) -> list[tuple[int, int, str]]:
+    """Return a name to sort by, its numbers as numbers: 10 after 9."""
+    return [
+        (0, int(word), "") if word.isdigit() else (1, 0, word)
+        for word in name.split("-")
+    ]
+
+
 def _family_order(family: str) -> int:
     """Return where a family goes, and a family the lint turns down last."""
     return GROUPS.index(family) if family in GROUPS else len(GROUPS)
@@ -998,28 +1381,46 @@ def _family_order(family: str) -> int:
 def _browser(drawn: list[Drawing]) -> str:
     """Return what the icon browser on the website shows: the drawings.
 
-    By family, in the order of `GROUPS`, and by name in a family. One icon a
-    line, so a diff shows which one changed, and no spaces a browser would
-    download for nothing.
+    By family, in the order of `GROUPS`, and in a family by the thing it is
+    a twin of, so twins sit together: `heat-pump-off` next to
+    `heat-pump-cool`, `window-shutter-10` before `window-shutter-20`. Each
+    with the name a person reads, and the thing it is a twin of when it has
+    twins. One icon a line, so a diff shows which one changed, and no spaces
+    a browser would download for nothing.
     """
+    thing_of = twins(drawn)
+    size = defaultdict(int)
+    for drawing in drawn:
+        size[drawing.family, thing_of[drawing.name]] += 1
+
     ordered = sorted(
-        drawn, key=lambda drawing: (_family_order(drawing.family), drawing.name)
+        drawn,
+        key=lambda drawing: (
+            _family_order(drawing.family),
+            _natural(thing_of[drawing.name]),
+            _natural(drawing.name),
+        ),
     )
     compact = {"separators": (",", ":"), "ensure_ascii": False}
-    icons = ",\n".join(
-        "    "
-        + json.dumps(
-            {
-                "name": drawing.name,
-                "group": drawing.family,
-                "keywords": list(drawing.keywords),
-                "next_to": list(drawing.next_to),
-                "path": drawing.path,
-            },
-            **compact,
-        )
-        for drawing in ordered
-    )
+
+    def entry(drawing: Drawing) -> str:
+        thing = thing_of[drawing.name]
+        icon = {
+            "name": drawing.name,
+            "label": readable_name(drawing.name, thing),
+            "group": drawing.family,
+        }
+        # A thing of one drawing has no twins to show it with.
+        if size[drawing.family, thing] > 1:
+            icon["twin"] = thing
+        icon |= {
+            "keywords": list(drawing.keywords),
+            "next_to": list(drawing.next_to),
+            "path": drawing.path,
+        }
+        return "    " + json.dumps(icon, **compact)
+
+    icons = ",\n".join(entry(drawing) for drawing in ordered)
     # A family nobody drew in yet gets no button: it would open on nothing.
     families = {drawing.family for drawing in drawn}
     groups = [family for family in GROUPS if family in families]
@@ -1030,6 +1431,7 @@ def _browser(drawn: list[Drawing]) -> str:
     return (
         f'{{\n  "_generated":{json.dumps(GENERATED)},\n'
         f'  "groups":{json.dumps(groups, **compact)},\n'
+        f'  "popular":{json.dumps(popular(), **compact)},\n'
         f'  "icons":[\n{icons}\n  ],\n'
         f'  "neighbours":{{\n{paths}\n  }}\n}}\n'
     )
@@ -1107,10 +1509,10 @@ def write() -> None:
         for problem in drawing.problems:
             where = Path(drawing.family, f"{drawing.name}.svg")
             print(f"design/icons/{where}: {problem}")  # noqa: T201
-    sheet_problems = batch_problems(drawn)
-    for problem in sheet_problems:
+    list_problems = batch_problems(drawn) + popular_problems(drawn)
+    for problem in list_problems:
         print(problem)  # noqa: T201
-    if broken or sheet_problems:
+    if broken or list_problems:
         sys.exit(1)
 
     written = outputs(drawn)
