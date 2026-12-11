@@ -636,8 +636,15 @@ const legendWay = computed(
 );
 
 // Escape lets go of a picked line first, then closes the legend of a phone.
+// Only the picture shows a line or the legend: in the list, a pick kept for
+// the way back is nothing to let go of, as on the whole home.
 const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === "Escape" && !event.defaultPrevented && lines.escape()) {
+  if (
+    event.key === "Escape" &&
+    !event.defaultPrevented &&
+    view.value === "picture" &&
+    lines.escape()
+  ) {
     event.preventDefault();
   }
 };
