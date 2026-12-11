@@ -115,3 +115,30 @@ export const createHomeAssistantHistory = (
 
   return { history, follow };
 };
+
+/**
+ * Sends an old link to X-ray's own address on to Spook's panel, `to`.
+ *
+ * While X-ray has no item in the sidebar, its address is still there, out
+ * of the sidebar, for a bookmark or a link from before. X-ray is a tab of
+ * Spook's panel at the same path under it, so `/xray/area/kitchen?lens=x`
+ * goes to `/spook/xray/area/kitchen?lens=x`: the path, the query and the
+ * hash as they were, still encoded. In place of the old address, so back
+ * does not land on it again. Only from under `prefix`: Spook's own panel
+ * never goes on, so nothing can go round.
+ */
+export const forwardOldLink = (
+  mainWindow: Pick<MainWindow, "location" | "customPanel">,
+  /** X-ray's own address, `/xray`. */
+  prefix: string,
+  /** Spook's panel, `/spook`. */
+  to: string,
+): void => {
+  const { pathname, search, hash } = mainWindow.location;
+  if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) {
+    return;
+  }
+  mainWindow.customPanel?.navigate(`${to}${pathname}${search}${hash}`, {
+    replace: true,
+  });
+};

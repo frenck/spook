@@ -100,6 +100,12 @@ def _problem(panel: Panel) -> SidebarItemProblem | None:
     if panel.component_name == COMPONENT_NAME:
         return "shortcut"
 
+    # X-ray's address while it has no item: it only sends an old link on to
+    # Spook's panel. Shown, it would put X-ray in the sidebar while Spook's
+    # own switch for it says off (`forwardsOnly` in the frontend).
+    if (panel.config or {}).get("forward"):
+        return "fixed"
+
     return None
 
 

@@ -10,6 +10,7 @@
 import "./assets/main.css";
 import type { HomeAssistant } from "@spook/shared/hass";
 import { createSpookPanel, type SpookPanelApp } from "./app";
+import { forwardOldLink } from "./history";
 
 /** The stylesheet next to this file, with the same query string. */
 const stylesheetUrl = (): string => {
@@ -41,9 +42,12 @@ export class SpookPanelElement extends HTMLElement {
   // own door needs to offer a way to open it. From `route` it takes where it
   // lives, `/spook` or `/xray`; the page itself it reads from the main
   // window's URL, as `route` leaves out the query. From `panel` it takes
-  // which door it was opened by.
+  // which door it was opened by, and whether that door only sends an old
+  // link on: X-ray's address while it has no item in the sidebar.
   route?: { prefix?: string };
-  panel?: { config?: { page?: string } };
+  panel?: { config?: { page?: string; forward?: string } };
+
+  private _forwarded = false;
 
   set narrow(narrow: boolean) {
     this._narrow = narrow;
@@ -64,7 +68,17 @@ export class SpookPanelElement extends HTMLElement {
   }
 
   private _mount(): void {
-    if (this._app || !this.isConnected || !this._hass) {
+    if (this._app || this._forwarded || !this.isConnected || !this._hass) {
+      return;
+    }
+
+    // A door that only sends an old link on shows nothing itself: Home
+    // Assistant opens Spook's panel in its place.
+    const forward = this.panel?.config?.forward;
+    const mainWindow = window.parent === window ? undefined : window.parent;
+    if (forward && mainWindow) {
+      this._forwarded = true;
+      forwardOldLink(mainWindow, this.route?.prefix ?? "/xray", forward);
       return;
     }
 
