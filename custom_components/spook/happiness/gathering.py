@@ -15,6 +15,7 @@ from homeassistant.helpers.dispatcher import (
 )
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.issue_registry import EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.signal_type import SignalType
@@ -198,6 +199,14 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
         # told: the home has not settled.
         async_read_config_entries(self.hass, self._lasts)
 
+        # And once more when Home Assistant has started. An entry whose
+        # integration did not load sends nothing either, and only counts as
+        # trouble from then on: its quarter of an hour starts there, not at
+        # the first look after the home settled.
+        self._stop_following.append(
+            async_at_started(self.hass, self._async_read_entries_at_start)
+        )
+
     @callback
     def async_stop(self) -> None:
         """Stop following the home, for Spook going."""
@@ -213,6 +222,11 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
         for stop in self._stop_settling:
             stop()
         self._stop_settling = []
+
+    @callback
+    def _async_read_entries_at_start(self, _: HomeAssistant) -> None:
+        """Note every entry once, now that Home Assistant has started."""
+        async_read_config_entries(self.hass, self._lasts)
 
     @callback
     def _async_entity_appeared(self, _: Event[Any]) -> None:

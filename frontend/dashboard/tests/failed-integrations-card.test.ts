@@ -209,6 +209,18 @@ describe("with integrations in trouble", () => {
     ]);
   });
 
+  it("says an entry whose integration did not load did not load", async () => {
+    const { hass, report } = failedHass({ strings: HUE });
+    const element = await show(hass);
+
+    report([failed({ state: "not_loaded", reason: null })]);
+    await settle(element);
+
+    expect(text(element, ".status")[0]).toContain(
+      "failed_integrations_card.state.not_loaded",
+    );
+  });
+
   it("gives the reason the way the integrations page does", async () => {
     const { hass, report } = failedHass({
       strings: {
@@ -354,6 +366,8 @@ describe("reload", () => {
       failed({ entry_id: "2", title: "B", state: "setup_retry" }),
       failed({ entry_id: "3", title: "C", state: "migration_error" }),
       failed({ entry_id: "4", title: "D", state: "failed_unload" }),
+      // Its integration did not load: a reload sets up nothing new.
+      failed({ entry_id: "5", title: "E", state: "not_loaded" }),
     ]);
     await settle(element);
 

@@ -358,6 +358,40 @@ async def test_a_setup_error_shows_with_its_reason(
     assert row["error_reason_translation_placeholders"] == {"version": "1.2"}
 
 
+async def test_an_entry_whose_integration_did_not_load_shows(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an entry left not loaded by its integration shows, as not loaded.
+
+    Like a custom integration that raises on import. Home Assistant gives no
+    reason, so the card says it did not load.
+    """
+    await set_up_spook()
+
+    async def async_setup(_: HomeAssistant, __: Any) -> bool:
+        """Fail to set up the integration itself."""
+        return False
+
+    mock_integration(hass, MockModule("did_not_load", async_setup=async_setup))
+    entry = MockConfigEntry(domain="did_not_load")
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"entries": []}
+
+    await pass_time(hass, freezer, QUARTER)
+    row = _entries(await _next_event(client, msg_id))[entry.entry_id]
+    assert row["state"] == "not_loaded"
+    assert row["reason"] is None
+    assert row["since"] is not None
+
+
 async def test_a_setup_error_shows_after_the_minutes_somebody_set(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

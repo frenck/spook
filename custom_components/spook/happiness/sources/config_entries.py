@@ -10,7 +10,8 @@ from homeassistant.config_entries import (
     ConfigEntryChange,
     ConfigEntryState,
 )
-from homeassistant.core import callback
+from homeassistant.core import CoreState, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from ...base.settings import Settings, async_get_settings
@@ -96,16 +97,57 @@ def _is_judged(entry: ConfigEntry) -> bool:
 
 
 @callback
+def async_trouble_state(hass: HomeAssistant, entry: ConfigEntry) -> ConfigEntryState:
+    """Return the state an entry is judged by.
+
+    Its own state, except for one whose integration did not load at all,
+    like a custom integration that raises on import. Home Assistant leaves
+    that entry not loaded (`config_entries.py:2610-2617`), the state every
+    entry passes through, and raises nothing for it. Once Home Assistant
+    runs, an entry still not loaded while its integration is not either
+    failed to set up.
+
+    Not one whose code is gone: Home Assistant raises its own issue for that
+    (`setup.py:428-441`), and it is the missing integration check's. Only
+    while that issue is active: it is not persistent, so one from before a
+    restart comes back inactive, and the code may be back by now.
+    """
+    if (
+        entry.state is not ConfigEntryState.NOT_LOADED
+        or hass.state is not CoreState.running
+        or entry.domain in hass.config.components
+    ):
+        return entry.state
+
+    gone = ir.async_get(hass).async_get_issue(
+        "homeassistant", f"integration_not_found.{entry.domain}"
+    )
+    if gone is not None and gone.active:
+        return entry.state
+
+    return ConfigEntryState.SETUP_ERROR
+
+
+@callback
 def _async_counts(
-    settings: Settings, lasts: Lasts, check: _EntryCheck, entry: ConfigEntry
+    settings: Settings,
+    lasts: Lasts,
+    check: _EntryCheck,
+    entry: ConfigEntry,
+    state: ConfigEntryState,
 ) -> bool:
     """Return whether an entry is a finding of this check that counts now.
 
-    Notes the first sighting of one in a failing state, and forgets it in any
-    state that settles it: loaded, or failing in another way. In a state it
-    is only passing through, the timer is kept and nothing counts.
+    Judged by `state`, from `async_trouble_state`. Notes the first sighting
+    of one in a failing state, and forgets it in any state that settles it:
+    loaded, or failing in another way. In a state it is only passing
+    through, the timer is kept and nothing counts.
+
+    Settled by its own state, though: one whose integration did not load is
+    still not loaded, and keeps the timers of the other checks. A first
+    setup of a new integration looks the same for a moment.
     """
-    if entry.state in check.failing:
+    if state in check.failing:
         if check.lasts is None:
             return True
 
@@ -123,6 +165,7 @@ def _async_waiting(
     lasts: Lasts,
     check: _EntryCheck,
     entries: list[ConfigEntry],
+    states: dict[str, ConfigEntryState],
 ) -> tuple[datetime, ...]:
     """Return when each entry of this check that does not count yet will.
 
@@ -132,7 +175,8 @@ def _async_waiting(
 
     Read after `_async_counts`, so every one in a failing state was seen.
     One passing through, like a retry in progress, keeps its first sighting
-    and stays, as it does on the card.
+    and stays, as it does on the card. Each goes by the state it is judged
+    by: one that did not load is no retry in progress.
     """
     if check.lasts is None:
         return ()
@@ -143,7 +187,8 @@ def _async_waiting(
 
     waiting = []
     for entry in entries:
-        if entry.state not in check.failing and entry.state not in _PASSING_THROUGH:
+        state = states[entry.entry_id]
+        if state not in check.failing and state not in _PASSING_THROUGH:
             continue
 
         first_seen = lasts.async_first_seen(check.key, entry.entry_id)
@@ -166,6 +211,7 @@ def async_config_entry_changed(
     fails again inside that wait has still loaded, and starts over.
     """
     settings = async_get_settings(hass)
+    state = async_trouble_state(hass, entry)
     for check in ENTRY_CHECKS:
         if check.lasts is None:
             continue
@@ -174,7 +220,7 @@ def async_config_entry_changed(
             lasts.async_forget(check.key, entry.entry_id)
             continue
 
-        _async_counts(settings, lasts, check, entry)
+        _async_counts(settings, lasts, check, entry, state)
 
 
 @callback
@@ -189,6 +235,7 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
         entry for entry in hass.config_entries.async_entries() if _is_judged(entry)
     ]
     judged = {entry.entry_id for entry in entries}
+    states = {entry.entry_id: async_trouble_state(hass, entry) for entry in entries}
     settings = async_get_settings(hass)
 
     readings: dict[str, Reading] = {}
@@ -202,11 +249,13 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
             continue
 
         failing = [
-            entry for entry in entries if _async_counts(settings, lasts, check, entry)
+            entry
+            for entry in entries
+            if _async_counts(settings, lasts, check, entry, states[entry.entry_id])
         ]
         readings[check.key] = Reading(
             CheckState.FAILED if failing else CheckState.PASSED,
-            waiting=_async_waiting(settings, lasts, check, entries),
+            waiting=_async_waiting(settings, lasts, check, entries, states),
         )
 
     return readings

@@ -29,7 +29,7 @@ from homeassistant.util import dt as dt_util
 from ..base.core_compat import async_get_device_entries
 from ..happiness.lasts import DATA_HAPPINESS_LASTS
 from ..happiness.sources.batteries import async_battery_devices
-from ..happiness.sources.config_entries import ENTRY_CHECKS
+from ..happiness.sources.config_entries import ENTRY_CHECKS, async_trouble_state
 from ..ui_helpers.tools import async_list_helpers
 from .outside import Outside, async_outside
 
@@ -165,7 +165,7 @@ def async_integrations(hass: HomeAssistant) -> list[JsonObjectType]:
         entries[entry.domain] += 1
         if entry.disabled_by is not None:
             disabled[entry.domain] += 1
-        elif entry.state in FAILED_STATES:
+        elif async_trouble_state(hass, entry) in FAILED_STATES:
             failing[entry.domain] += 1
 
     rows: list[JsonObjectType] = []
@@ -211,7 +211,7 @@ def async_failed_entries(hass: HomeAssistant) -> list[ConfigEntry]:
         (
             entry
             for entry in hass.config_entries.async_entries()
-            if entry.state in FAILED_STATES
+            if async_trouble_state(hass, entry) in FAILED_STATES
             and entry.disabled_by is None
             and entry.source != SOURCE_IGNORE
         ),
@@ -237,7 +237,7 @@ def async_failed_entry_row(hass: HomeAssistant, entry: ConfigEntry) -> JsonObjec
 
     if (lasts := hass.data.get(DATA_HAPPINESS_LASTS)) is not None and (
         since := lasts.async_first_seen(
-            _CHECK_OF_STATE[entry.state].key, entry.entry_id
+            _CHECK_OF_STATE[async_trouble_state(hass, entry)].key, entry.entry_id
         )
     ) is not None:
         row["since"] = since.isoformat()
