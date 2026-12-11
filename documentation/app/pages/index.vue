@@ -3,7 +3,8 @@
 // `locales/`, so they are translated together with the menus and buttons.
 // `content/index.md` is the same page in plain Markdown, for assistants.
 const { t } = useI18n();
-const { language, translated, localTo, intlLocale } = useSiteLanguage();
+const { language, translated, localTo, intlLocale, screenshotLanguage } =
+  useSiteLanguage();
 
 // Under `/nl` only once the site's own words are in Dutch.
 if (translated.value && !isTranslated("/", language.value)) {
@@ -84,6 +85,9 @@ useStructuredData(() => [
   },
 ]);
 
+// The proof under the hero: how many homes run Spook and how many people
+// starred it. What Spook counts of itself (repairs, actions) waits for the
+// blocks below, where a newcomer has learned what those words mean.
 const stats = computed(() => [
   ...(outside.value?.installations
     ? [
@@ -103,16 +107,6 @@ const stats = computed(() => [
         },
       ]
     : []),
-  { value: counts.value.repairs, label: t("home.stats.repairs") },
-  { value: counts.value.actions, label: t("home.stats.actions") },
-  {
-    value: counts.value.triggers + counts.value.conditions,
-    label: t("home.stats.triggersConditions"),
-  },
-  {
-    value: counts.value.integrations,
-    label: t("home.stats.integrations"),
-  },
 ]);
 
 const install = INSTALL_URL;
@@ -138,55 +132,27 @@ defineOgImage("Spook", {
   ],
 });
 
-const repairs = [
-  {
-    icon: "i-mdi-alert-outline",
-    color: "text-warning",
-    title: t("home.toolbox.unknownEntities"),
-    where: "dashboard.home",
-  },
-  {
-    icon: "i-mdi-floor-plan",
-    color: "text-info",
-    title: t("home.toolbox.emptyAreas"),
-    where: "area.attic",
-  },
-  {
-    icon: "i-mdi-label-off-outline",
-    color: "text-error",
-    title: t("home.toolbox.unusedLabels"),
-    where: "label.old_test",
-  },
+// What Spook adds to automations, as things a person wants done. The real
+// name sits under each in small type: it is how you find it in the editor,
+// never the headline.
+const tricks = [
+  { text: t("home.automations.snooze"), name: "automation.snooze" },
+  { text: t("home.automations.stale"), name: "spook.stale" },
+  { text: t("home.automations.cooldown"), name: "spook.cooldown" },
+  { text: t("home.automations.fade"), name: "light.fade" },
+  { text: t("home.automations.cron"), name: "spook.cron" },
 ];
 
-const actions = [
-  "homeassistant.disable_device",
-  "homeassistant.list_devices_and_entities",
-  "homeassistant.ignore_all_discovered",
-  "automation.snooze",
-  "light.set_brightness",
-  "input_select.random",
-  "zone.create",
-  "repairs.create",
-  "spook.boo",
-];
-
-const triggersAndConditions = [
-  "spook.cron",
-  "spook.automation_turned_off",
-  "spook.device_added",
-  "spook.flapping",
-  "spook.cooldown",
-  "spook.triggered_by_user",
-];
-
-const brands = [
-  "automation",
-  "lovelace",
-  "light",
-  "climate",
-  "calendar",
-  "cloud",
+// Three small stories of a home that changed, before any feature has a
+// name. Each one is something Spook really catches: things that are gone
+// but still used, on a dashboard too, and batteries that ran low.
+const stories = [
+  { icon: "i-mdi-lightbulb-question-outline", text: t("home.problem.lamp") },
+  { icon: "i-mdi-power-plug-off-outline", text: t("home.problem.plug") },
+  {
+    icon: "i-mdi-battery-alert-variant-outline",
+    text: t("home.problem.battery"),
+  },
 ];
 
 const steps = [
@@ -216,6 +182,36 @@ const { data: answers } = await useAsyncData(
 const honest = computed(
   () => answers.value?.groups.map((group) => group.questions[0]) ?? [],
 );
+
+// The themes, counted from the cards of the theme gallery: one card is one
+// theme. Only the number goes in the page, not the gallery.
+const { data: themeCount } = await useAsyncData(
+  "home-theme-count",
+  async () => {
+    const gallery = await queryCollection("docs").path("/themes").first();
+
+    const countCards = (node: unknown): number => {
+      if (!Array.isArray(node)) {
+        return 0;
+      }
+
+      const [tag, , ...children] = node;
+      return (
+        (tag === "theme-card" ? 1 : 0) +
+        children.reduce((total, child) => total + countCards(child), 0)
+      );
+    };
+
+    const nodes = (gallery?.body as { value?: unknown[] } | undefined)?.value;
+    return (nodes ?? []).reduce<number>(
+      (total, node) => total + countCards(node),
+      0,
+    );
+  },
+);
+
+// The `spook:` icons, counted from the list the icon browser loads.
+const iconCount = Number(useRuntimeConfig().public.iconCount ?? 0);
 
 // Rendered like every code block in the docs: highlighted, with the file
 // name on top and a copy button.
@@ -268,7 +264,16 @@ const { data: example } = await useAsyncData("home-example", () =>
         }}</span>
       </template>
 
+      <!-- On a phone the picture comes right under the title: next to the
+           text it would land below the fold, and the first screen would be
+           words only. The desktop one sits in the default slot below. A
+           hidden lazy image is never downloaded, so each visitor loads one. -->
       <template #description>
+        <Screenshot
+          class="lg:hidden"
+          name="panel-hero-ring"
+          :alt="t('home.heroAlt')"
+        />
         {{ t("home.description") }}
       </template>
 
@@ -286,8 +291,8 @@ const { data: example } = await useAsyncData("home-example", () =>
           color="neutral"
           variant="ghost"
           trailing-icon="i-mdi-arrow-right"
-          :to="localTo('/docs')"
-          :label="t('cta.readDocs')"
+          :to="localTo('/tour')"
+          :label="t('cta.seeWhatIDo')"
         />
         <div
           class="mt-6 flex basis-full flex-wrap gap-x-5 gap-y-1 font-mono text-xs text-dimmed"
@@ -300,15 +305,21 @@ const { data: example } = await useAsyncData("home-example", () =>
         </div>
       </template>
 
-      <!-- Drifts up a little slower than the page as you scroll on. -->
-      <Screenshot class="drift" name="repairs-list" :alt="t('home.heroAlt')" />
+      <!-- The panel, not a list of repairs: Spook does far more than find
+           ghosts. Drifts up a little slower than the page as you scroll on. -->
+      <Screenshot
+        class="drift hidden lg:block"
+        name="panel-hero-ring"
+        :alt="t('home.heroAlt')"
+      />
     </UPageHero>
 
-    <!-- Numbers: from Home Assistant, GitHub and these docs -->
+    <!-- Proof, small: two numbers from Home Assistant and GitHub, and who
+         makes it -->
     <section class="border-y border-muted">
-      <UContainer class="py-9">
+      <UContainer class="py-8">
         <div
-          class="grid grid-cols-2 gap-x-5 gap-y-7 md:grid-cols-3 lg:grid-cols-6"
+          class="grid grid-cols-2 items-center gap-x-5 gap-y-6 sm:flex sm:flex-wrap sm:gap-x-12"
         >
           <component
             :is="stat.to ? 'a' : 'div'"
@@ -329,6 +340,21 @@ const { data: example } = await useAsyncData("home-example", () =>
               {{ stat.label }}
             </p>
           </component>
+
+          <i18n-t
+            keypath="home.madeBy"
+            tag="p"
+            scope="global"
+            class="col-span-2 max-w-sm text-sm leading-relaxed text-muted sm:ms-auto sm:text-end"
+          >
+            <template #frenck>
+              <ULink
+                :to="localTo('/background-and-history#about-the-author')"
+                class="font-medium text-highlighted underline"
+                >Frenck</ULink
+              >
+            </template>
+          </i18n-t>
         </div>
         <p
           v-if="outside?.installations"
@@ -339,113 +365,147 @@ const { data: example } = await useAsyncData("home-example", () =>
       </UContainer>
     </section>
 
+    <!-- The problem, as three tiny stories, before any feature has a name -->
     <UPageSection
-      :headline="t('home.toolbox.headline')"
-      :ui="{ title: 'max-w-3xl', container: 'lg:py-28' }"
+      :headline="t('home.problem.headline')"
+      :title="t('home.problem.title')"
+      :ui="{ header: 'reveal', title: 'mx-auto max-w-3xl' }"
     >
-      <template #title>
-        <i18n-t keypath="home.toolbox.title" scope="global">
-          <template #br><br /></template>
-        </i18n-t>
-      </template>
-
-      <div class="reveal-stagger grid gap-4 lg:grid-cols-12">
-        <UPageCard
-          class="lg:col-span-7"
-          :title="t('home.toolbox.ghosts')"
-          icon="i-mdi-ghost-outline"
-          :to="localTo('/tour/repairs')"
-          spotlight
-          :description="t('home.toolbox.ghostsText', { count: counts.repairs })"
+      <ul class="reveal-stagger grid gap-4 md:grid-cols-3">
+        <li
+          v-for="story in stories"
+          :key="story.icon"
+          class="flex items-start gap-4 rounded-xl border border-default bg-muted p-5 sm:p-6"
         >
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="repair in repairs"
-              :key="repair.title"
-              class="flex items-center gap-2.5 rounded-md border border-muted bg-muted px-3 py-2.5"
-            >
-              <UIcon :name="repair.icon" class="size-4" :class="repair.color" />
-              <span class="text-sm font-medium">{{ repair.title }}</span>
-              <span class="ms-auto font-mono text-[11px] text-dimmed">
-                {{ repair.where }}
-              </span>
-            </div>
-          </div>
-        </UPageCard>
+          <span
+            class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring ring-primary/25"
+          >
+            <UIcon :name="story.icon" class="size-6" />
+          </span>
+          <p class="text-base leading-relaxed text-default">
+            {{ story.text }}
+          </p>
+        </li>
+      </ul>
 
-        <UPageCard
-          class="lg:col-span-5"
-          :title="t('home.toolbox.triggers')"
-          icon="i-mdi-timer-cog-outline"
-          :to="localTo('/tour/automations')"
-          spotlight
-          :description="t('home.toolbox.triggersText')"
-        >
-          <HomeChips :items="triggersAndConditions" />
-        </UPageCard>
-
-        <UPageCard
-          class="lg:col-span-5"
-          :title="t('home.toolbox.integrations')"
-          icon="i-mdi-puzzle-outline"
-          :to="localTo('/enhanced-integrations')"
-          spotlight
-          :description="
-            t('home.toolbox.integrationsText', { count: counts.integrations })
-          "
-        >
-          <UAvatarGroup size="lg" :max="brands.length + 1">
-            <UAvatar
-              v-for="brand in brands"
-              :key="brand"
-              :src="`https://brands.home-assistant.io/${brand}/icon.png`"
-              alt=""
-              class="bg-muted p-1.5"
-            />
-            <UAvatar
-              :text="`+${counts.integrations - brands.length}`"
-              class="bg-elevated font-mono text-xs"
-            />
-          </UAvatarGroup>
-        </UPageCard>
-
-        <UPageCard
-          class="lg:col-span-7"
-          :title="t('home.toolbox.actions', { count: counts.actions })"
-          icon="i-mdi-lightning-bolt-outline"
-          :to="localTo('/tour/manage')"
-          spotlight
-          :description="t('home.toolbox.actionsText')"
-        >
-          <HomeChips :items="actions" />
-        </UPageCard>
-      </div>
+      <p
+        class="reveal flex items-center justify-center gap-3 font-display text-[clamp(1.25rem,2.4vw,1.625rem)] font-semibold leading-snug tracking-[-0.01em] text-highlighted"
+      >
+        <img
+          src="/images/spook-ghost.png"
+          alt=""
+          class="ghost-float size-9 shrink-0 drop-shadow-[0_0_14px_rgb(36_254_253/0.4)]"
+        />
+        <span>{{ t("home.problem.closing") }}</span>
+      </p>
     </UPageSection>
 
+    <!-- From here the story, one idea per block: plain words first, the
+         real name second, and a picture on every one. The pictures take
+         turns left and right on a desktop. On a phone they come first, so
+         no block is words only on the first screen of it. -->
+
+    <!-- Finds what broke: the repairs, and the devices that wait for an
+         integration -->
     <UPageSection
-      :headline="t('home.steps.headline')"
-      :title="t('home.steps.title')"
-      :features="steps"
-      :ui="{ header: 'reveal', features: 'reveal-stagger' }"
+      orientation="horizontal"
+      :headline="t('home.repairs.headline')"
+      :title="t('home.repairs.title')"
+      :description="t('home.repairs.description', { count: counts.repairs })"
+      class="border-t border-muted"
+      :ui="{ wrapper: 'order-last lg:order-none', header: 'reveal' }"
+    >
+      <template #body>
+        <UButton
+          :to="localTo('/all-repairs')"
+          :label="t('home.repairs.all')"
+          size="lg"
+          color="neutral"
+          variant="link"
+          trailing-icon="i-mdi-arrow-right"
+          class="px-0"
+        />
+
+        <!-- Discovery, smaller: a second way of finding what needs you.
+             No light-only screenshot here, the dark theme has none. -->
+        <div
+          class="reveal mt-8 flex items-start gap-4 rounded-xl border border-default bg-muted p-5 sm:p-6"
+        >
+          <span
+            class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary ring ring-primary/25"
+          >
+            <UIcon name="i-mdi-access-point-network" class="size-6" />
+          </span>
+          <div>
+            <p class="font-display text-lg font-semibold text-highlighted">
+              {{ t("home.repairs.discoveryTitle") }}
+            </p>
+            <p class="mt-1 leading-relaxed text-muted">
+              {{ t("home.repairs.discoveryText") }}
+            </p>
+            <ULink
+              :to="localTo('/discovery')"
+              class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+            >
+              {{ t("home.repairs.discoveryLink") }}
+              <UIcon name="i-mdi-arrow-right" class="size-4" />
+            </ULink>
+          </div>
+        </div>
+      </template>
+
+      <Screenshot
+        name="repair-automation-unknown-devices"
+        :alt="t('home.repairs.alt')"
+        from="right"
+      />
+    </UPageSection>
+
+    <!-- One number for your home: happiness, and the panel it lives in -->
+    <UPageSection
+      orientation="horizontal"
+      reverse
+      :headline="t('home.happiness.headline')"
+      :title="t('home.happiness.title')"
+      :description="t('home.happiness.description')"
       :links="[
         {
-          label: t('home.steps.guide'),
-          to: localTo('/installation'),
+          label: t('home.happiness.more'),
+          to: localTo('/happiness'),
           variant: 'link',
           color: 'neutral',
           trailingIcon: 'i-mdi-arrow-right',
+          class: 'px-0',
+        },
+        {
+          label: t('home.happiness.panel'),
+          to: localTo('/panel'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+          class: 'px-0',
         },
       ]"
       class="border-t border-muted"
-    />
+      :ui="{ header: 'reveal' }"
+    >
+      <!-- The card, not the panel: the hero already shows the panel -->
+      <Screenshot
+        name="happiness-card"
+        :alt="t('home.happiness.alt')"
+        from="left"
+        class="mx-auto w-full max-w-lg"
+      />
+    </UPageSection>
 
-    <!-- An example, always on ink: dark is where Spook looks best -->
-    <div class="dark border-y border-muted bg-(image:--gradient-haunt)">
+    <!-- Automations that do more. Always on ink: dark is where Spook looks
+         best, and it breaks the story up halfway. -->
+    <div class="dark border-t border-muted bg-(image:--gradient-haunt)">
       <UPageSection
         orientation="horizontal"
-        :headline="t('home.example.headline')"
-        :title="t('home.example.title')"
-        :description="t('home.example.description')"
+        :headline="t('home.automations.headline')"
+        :title="t('home.automations.title')"
+        :description="t('home.automations.description')"
         :links="[
           {
             label: t('cta.install'),
@@ -464,32 +524,293 @@ const { data: example } = await useAsyncData("home-example", () =>
             trailingIcon: 'i-mdi-arrow-right',
           },
         ]"
+        :ui="{ wrapper: 'order-last lg:order-none', header: 'reveal' }"
       >
-        <UTabs
-          :items="[
-            {
-              label: t('home.example.editor'),
-              icon: 'i-mdi-cursor-default-click-outline',
-              slot: 'editor',
-            },
-            {
-              label: t('home.example.yaml'),
-              icon: 'i-mdi-code-braces',
-              slot: 'yaml',
-            },
-          ]"
-          variant="link"
-          class="w-full"
-        >
-          <template #editor>
-            <Screenshot name="automation-editor" :alt="t('home.example.alt')" />
-          </template>
-          <template #yaml>
-            <ContentRenderer v-if="example" :value="example" class="w-full" />
-          </template>
-        </UTabs>
+        <template #body>
+          <ul class="reveal-stagger flex flex-col gap-4">
+            <li
+              v-for="trick in tricks"
+              :key="trick.name"
+              class="border-s-2 border-primary/40 ps-4"
+            >
+              <p class="text-base leading-snug text-highlighted">
+                {{ trick.text }}
+              </p>
+              <code class="mt-1 block font-mono text-xs text-dimmed">
+                {{ trick.name }}
+              </code>
+            </li>
+          </ul>
+          <p class="mt-6 text-sm leading-relaxed text-muted">
+            {{
+              t("home.automations.counts", {
+                actions: counts.actions,
+                triggers: counts.triggers,
+                conditions: counts.conditions,
+                integrations: counts.integrations,
+              })
+            }}
+          </p>
+        </template>
+
+        <div class="w-full">
+          <UTabs
+            :items="[
+              {
+                label: t('home.automations.editor'),
+                icon: 'i-mdi-cursor-default-click-outline',
+                slot: 'editor',
+              },
+              {
+                label: t('home.automations.yaml'),
+                icon: 'i-mdi-code-braces',
+                slot: 'yaml',
+              },
+            ]"
+            variant="link"
+            class="w-full"
+          >
+            <template #editor>
+              <Screenshot
+                name="automation-editor"
+                :alt="t('home.automations.alt')"
+              />
+            </template>
+            <template #yaml>
+              <ContentRenderer v-if="example" :value="example" class="w-full" />
+            </template>
+          </UTabs>
+          <p class="text-center text-sm text-muted">
+            {{ t("home.automations.example") }}
+          </p>
+        </div>
       </UPageSection>
     </div>
+
+    <!-- Helpers: the little ones, short -->
+    <UPageSection
+      orientation="horizontal"
+      reverse
+      :headline="t('home.helpers.headline')"
+      :title="t('home.helpers.title')"
+      :description="t('home.helpers.description', { count: counts.helpers })"
+      :links="[
+        {
+          label: t('home.helpers.all'),
+          to: localTo('/helpers'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+          class: 'px-0',
+        },
+      ]"
+      class="border-t border-muted"
+      :ui="{ header: 'reveal' }"
+    >
+      <!-- A tall dialog: kept narrow, so it does not tower over the text -->
+      <Screenshot
+        name="helper-calibration"
+        :alt="t('home.helpers.alt')"
+        from="left"
+        class="mx-auto w-full max-w-md"
+      />
+    </UPageSection>
+
+    <!-- Looks: themes, icons and cards. The one block that breaks the turns
+         left and right: a small gallery, the prettiest stop of the page. -->
+    <UPageSection
+      :headline="t('home.looks.headline')"
+      :title="t('home.looks.title')"
+      :description="t('home.looks.description')"
+      class="border-t border-muted"
+      :ui="{ header: 'reveal', title: 'mx-auto max-w-3xl' }"
+    >
+      <div class="grid gap-6 lg:grid-cols-5">
+        <!-- Themes. The swatch switcher of the theme gallery goes here once
+             it exists, to swap the dashboard below. Until then: one theme,
+             and the way to all of them. -->
+        <article
+          class="reveal flex flex-col gap-5 rounded-2xl border border-default bg-muted p-5 sm:p-6 lg:col-span-3"
+        >
+          <!-- Zoomed in on the top left, like the cards of the gallery: the
+               whole window, this small, is mostly empty page. Both pictures
+               are in the page, CSS shows one, and only that one loads. -->
+          <div
+            class="overflow-hidden rounded-xl bg-(image:--screenshot-backdrop) p-3 ring ring-default sm:p-4"
+          >
+            <div
+              class="aspect-[16/10] overflow-hidden rounded-lg drop-shadow-md"
+            >
+              <img
+                :src="`/images/screenshots/${screenshotLanguage('theme-spook-dashboard')}/light/theme-spook-dashboard.webp`"
+                :alt="t('home.looks.themesAlt')"
+                loading="lazy"
+                class="w-[140%] max-w-none dark:hidden"
+              />
+              <img
+                :src="`/images/screenshots/${screenshotLanguage('theme-spook-dashboard')}/dark/theme-spook-dashboard.webp`"
+                :alt="t('home.looks.themesAlt')"
+                loading="lazy"
+                class="hidden w-[140%] max-w-none dark:block"
+              />
+            </div>
+          </div>
+          <div>
+            <h3 class="font-display text-xl font-semibold text-highlighted">
+              {{ t("home.looks.themesTitle", { count: themeCount ?? 0 }) }}
+            </h3>
+            <p class="mt-2 leading-relaxed text-muted">
+              {{ t("home.looks.themesText") }}
+            </p>
+            <ULink
+              :to="localTo('/themes')"
+              class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+            >
+              {{ t("home.looks.themesAll") }}
+              <UIcon name="i-mdi-arrow-right" class="size-4" />
+            </ULink>
+          </div>
+        </article>
+
+        <!-- Cards and badges, on the dashboard that has them all -->
+        <article
+          class="reveal flex flex-col gap-5 rounded-2xl border border-default bg-muted p-5 sm:p-6 lg:col-span-2"
+        >
+          <div
+            class="overflow-hidden rounded-xl bg-(image:--screenshot-backdrop) p-3 ring ring-default sm:p-4"
+          >
+            <img
+              :src="`/images/screenshots/${screenshotLanguage('spook-dashboard')}/light/spook-dashboard.webp`"
+              :alt="t('home.looks.cardsAlt')"
+              loading="lazy"
+              class="w-full rounded-lg drop-shadow-md dark:hidden"
+            />
+            <img
+              :src="`/images/screenshots/${screenshotLanguage('spook-dashboard')}/dark/spook-dashboard.webp`"
+              :alt="t('home.looks.cardsAlt')"
+              loading="lazy"
+              class="hidden w-full rounded-lg drop-shadow-md dark:block"
+            />
+          </div>
+          <div>
+            <h3 class="font-display text-xl font-semibold text-highlighted">
+              {{ t("home.looks.cardsTitle") }}
+            </h3>
+            <p class="mt-2 leading-relaxed text-muted">
+              {{ t("home.looks.cardsText") }}
+            </p>
+            <ULink
+              :to="localTo('/dashboards')"
+              class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+            >
+              {{ t("home.looks.cardsAll") }}
+              <UIcon name="i-mdi-arrow-right" class="size-4" />
+            </ULink>
+          </div>
+        </article>
+
+        <!-- Icons: drawn here, not a screenshot, each next to the icon of
+             Material Design Icons it belongs with -->
+        <article
+          class="reveal flex flex-col gap-5 rounded-2xl border border-default bg-muted p-5 sm:p-6 lg:col-span-5"
+        >
+          <div class="max-w-2xl">
+            <h3 class="font-display text-xl font-semibold text-highlighted">
+              {{
+                t("home.looks.iconsTitle", {
+                  count: iconCount.toLocaleString(intlLocale),
+                })
+              }}
+            </h3>
+            <p class="mt-2 leading-relaxed text-muted">
+              {{ t("home.looks.iconsText") }}
+            </p>
+          </div>
+          <HomeIconPairs />
+          <ULink
+            :to="localTo('/icons')"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+          >
+            {{ t("home.looks.iconsFind") }}
+            <UIcon name="i-mdi-arrow-right" class="size-4" />
+          </ULink>
+        </article>
+      </div>
+    </UPageSection>
+
+    <!-- AI agents. There is no screenshot of a conversation yet, so a sketch
+         of one, plain text in the page, without any app around it. -->
+    <UPageSection
+      orientation="horizontal"
+      :headline="t('home.agents.headline')"
+      :title="t('home.agents.title')"
+      :description="t('home.agents.description')"
+      :links="[
+        {
+          label: t('home.agents.more'),
+          to: localTo('/ai-agents'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+          class: 'px-0',
+        },
+      ]"
+      class="border-t border-muted"
+      :ui="{ wrapper: 'order-last lg:order-none', header: 'reveal' }"
+    >
+      <template #body>
+        <p class="text-sm leading-relaxed text-muted">
+          {{ t("home.agents.admins") }}
+        </p>
+        <p
+          class="mt-6 flex items-center gap-3 font-display text-lg font-semibold text-highlighted"
+        >
+          <img
+            src="/images/spook-ghost.png"
+            alt=""
+            class="ghost-float size-8 shrink-0 drop-shadow-[0_0_14px_rgb(36_254_253/0.4)]"
+          />
+          <span>{{ t("home.agents.wink") }}</span>
+        </p>
+      </template>
+
+      <figure
+        class="reveal-right mx-auto w-full max-w-lg rounded-2xl border border-dashed border-accented p-5 sm:p-6"
+      >
+        <div class="flex flex-col gap-4">
+          <p
+            class="ms-auto max-w-[85%] rounded-2xl rounded-ee-sm bg-primary px-4 py-2.5 text-inverted"
+          >
+            {{ t("home.agents.question") }}
+          </p>
+          <p
+            class="me-auto max-w-[85%] rounded-2xl rounded-es-sm bg-elevated px-4 py-2.5 leading-relaxed text-highlighted"
+          >
+            {{ t("home.agents.answer") }}
+          </p>
+        </div>
+        <figcaption class="mt-5 text-center font-mono text-[11px] text-dimmed">
+          {{ t("home.agents.sketch") }}
+        </figcaption>
+      </figure>
+    </UPageSection>
+
+    <UPageSection
+      :headline="t('home.steps.headline')"
+      :title="t('home.steps.title')"
+      :features="steps"
+      :ui="{ header: 'reveal', features: 'reveal-stagger' }"
+      :links="[
+        {
+          label: t('home.steps.guide'),
+          to: localTo('/installation'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+        },
+      ]"
+      class="border-t border-muted"
+    />
 
     <!-- What others say, word for word and linked -->
     <HomeQuotes />
@@ -526,32 +847,31 @@ const { data: example } = await useAsyncData("home-example", () =>
       </UPageGrid>
     </UPageSection>
 
-    <!-- In his own words -->
+    <!-- Who makes this: a person, not a project. The ghost stands in until
+         there is a photo of Frenck on the site. -->
     <UContainer class="py-14 lg:py-24">
-      <figure class="mx-auto max-w-3xl text-center">
+      <div class="reveal mx-auto max-w-2xl text-center">
         <img
           src="/images/spook-ghost.png"
           alt=""
           class="mx-auto mb-5 size-10 opacity-90"
         />
-        <blockquote
-          class="font-display text-[clamp(1.375rem,3vw,2rem)] font-medium leading-snug tracking-[-0.02em] text-highlighted [text-wrap:balance]"
+        <h2
+          class="font-display text-[clamp(1.5rem,3vw,2.125rem)] font-bold leading-tight tracking-[-0.02em] text-highlighted"
         >
-          {{ t("home.own.quote") }}
-        </blockquote>
-        <i18n-t
-          keypath="home.own.caption"
-          tag="figcaption"
-          scope="global"
-          class="mt-4 font-mono text-xs text-dimmed"
+          {{ t("home.frenck.title") }}
+        </h2>
+        <p class="mt-4 text-lg leading-relaxed text-muted [text-wrap:pretty]">
+          {{ t("home.frenck.text") }}
+        </p>
+        <ULink
+          :to="localTo('/background-and-history')"
+          class="mt-5 inline-flex items-center gap-1.5 font-mono text-xs text-dimmed underline hover:text-highlighted"
         >
-          <template #link>
-            <ULink :to="localTo('/support')" class="underline">
-              {{ t("home.own.link") }}
-            </ULink>
-          </template>
-        </i18n-t>
-      </figure>
+          {{ t("home.frenck.link") }}
+          <UIcon name="i-mdi-arrow-right" class="size-3.5" />
+        </ULink>
+      </div>
     </UContainer>
 
     <!-- Call to action, with the one indulgent glow -->
