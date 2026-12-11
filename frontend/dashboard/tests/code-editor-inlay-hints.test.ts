@@ -127,6 +127,33 @@ describe("findHints in YAML", () => {
     expect(hints("area_id: kitchen")).toEqual([]);
   });
 
+  it("hints nothing for a value that goes on on the lines below", () => {
+    const text = [
+      "entity_id: light.hallway",
+      "  and more words",
+      "target:",
+      "  entity_id:",
+      "    - light.kitchen_main",
+      "      and more",
+      "  area_id: 'lounge",
+      "    and more'",
+      "entity_id: [light.hallway,",
+      "  sensor.temp]",
+    ].join("\n");
+    expect(hints(text)).toEqual([]);
+    expect(yamlTargetAt(text, text.indexOf("light.hallway"), 1)).toBe(
+      undefined,
+    );
+    expect(yamlTargetAt(text, text.indexOf("light.kitchen_main"), 1)).toBe(
+      undefined,
+    );
+  });
+
+  it("hints a value with a blank line and the next key after it", () => {
+    const text = "entity_id: light.hallway\n\nname: x";
+    expect(hints(text)).toEqual([`Hall light@${end(text, "light.hallway")}`]);
+  });
+
   it("hints nothing in a key, a comment, a block of text or the action", () => {
     const text = [
       "light.kitchen_main: on",
@@ -219,6 +246,34 @@ describe("yamlValues on long lists", () => {
     ...Array.from({ length: 30 }, (_, n) =>
       n % 3 ? `- light.c_${n}` : `- entity: light.c_${n}\n  name: x`,
     ),
+    // Cards whose tap performs an action: each asks whether its target
+    // is what a step acts on, up through the same mappings.
+    "cards:",
+    ...Array.from({ length: 30 }, (_, n) =>
+      [
+        "  - type: button",
+        `    entity: light.e_${n}`,
+        "    tap_action:",
+        n % 2 ? "      action: perform-action" : "      action: toggle",
+        "      perform_action: light.turn_on",
+        "      target:",
+        `        entity_id: light.f_${n}`,
+        "      data:",
+        `        entity_id: script.g_${n}`,
+      ].join("\n"),
+    ),
+    // Values that go on on the lines below: none is the ID on its line.
+    "notes:",
+    "  entity_id: light.k_1",
+    "    and more words",
+    "  name: 'light.k_2",
+    "    and more'",
+    "  entity_id: [light.k_3,",
+    "    light.k_4]",
+    "  more:",
+    "    - light.k_5",
+    "      and more",
+    "  after: light.k_6",
     // A second document: the walk starts over there.
     "---",
     "- action: light.turn_on",
@@ -235,6 +290,28 @@ describe("yamlValues on long lists", () => {
         yamlTargetAt(text, named.from, 1),
       );
     }
+  });
+
+  it("finds a target at a place only where the walk has a value", () => {
+    // The other way round: the start of every value written, read at its
+    // place, has what the walk says there, and nothing where it has none.
+    const walked = new Map(
+      [...yamlValues(text)].map(({ named, target }) => [named.from, target]),
+    );
+    let start = 0;
+    for (const line of text.split("\n")) {
+      const value = /^[ -]*(?:[\w.]+: )?(\S)/.exec(line);
+      if (value) {
+        const at = start + value[0].length - 1;
+        expect(yamlTargetAt(text, at, 1), `at ${at}: ${line}`).toEqual(
+          walked.get(at),
+        );
+      }
+      start += line.length + 1;
+    }
+    expect(walked.get(text.indexOf("light.k_6"))).toMatchObject({
+      entityId: "light.k_6",
+    });
   });
 });
 

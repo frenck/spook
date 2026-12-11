@@ -126,6 +126,56 @@ const SPOOK_TRIGGER_FIELDS = new URL(
   import.meta.url,
 );
 
+// The icon sets and colours Spook previews, copied from Home Assistant's
+// frontend and core, read as text too.
+const SPOOK_PREVIEWS = new URL(
+  "../dashboard/src/code-editor/previews.ts",
+  import.meta.url,
+);
+const HA_ICON = "src/components/ha-icon.ts";
+const HA_SVG_ICON = "src/components/ha-svg-icon.ts";
+const ICONSETS = "src/data/iconsets.ts";
+const CUSTOM_ICONS = "src/data/custom_icons.ts";
+const CUSTOM_ICONSETS = "src/data/custom_iconsets.ts";
+const COMPUTE_COLOR = "src/common/color/compute-color.ts";
+const CORE_COLOR_UTIL = "util/color.py";
+
+/** The strings of a `new Set([...])` or `[...]` after `const <name>` of previews.ts. */
+function spookPreviewsList(name: string): string[] {
+  const source = readFileSync(SPOOK_PREVIEWS, "utf8");
+  const list = new RegExp(
+    `const ${name}\\b[^=]*=\\s*(?:new Set\\()?\\[([^\\]]*)\\]`,
+  ).exec(source)?.[1];
+  expect(list, `no ${name} in previews.ts`);
+  return [...list.matchAll(/"([^"]+)"/g)].map(([, value]) => value);
+}
+
+/** What one list has that the other has not, in a line, or nothing. */
+function listDifference(homeAssistant: string[], spook: string[]): string {
+  const missing = homeAssistant.filter((name) => !spook.includes(name));
+  const extra = spook.filter((name) => !homeAssistant.includes(name));
+  return [
+    missing.length ? `Spook lacks ${missing.join(", ")}` : "",
+    extra.length ? `Home Assistant lacks ${extra.join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+
+/** The names of `LIGHT_COLOR_NAMES` of previews.ts: one long text, split. */
+function spookLightColorNames(): string[] {
+  const source = readFileSync(SPOOK_PREVIEWS, "utf8");
+  const block =
+    /const LIGHT_COLOR_NAMES = new Set\(([\s\S]*?)\.split\(" "\)/.exec(
+      source,
+    )?.[1];
+  expect(block, "no LIGHT_COLOR_NAMES in previews.ts");
+  return [...block.matchAll(/"([^"]*)"/g)]
+    .map(([, part]) => part)
+    .join("")
+    .split(" ");
+}
+
 // Where core sets the fields of `trigger`, per trigger type. The ones of
 // the new kind (`sun`, `zone` and `calendar`) get their `platform` and
 // `description` from `helpers/trigger/__init__.py`.
@@ -1409,6 +1459,98 @@ const CHECKS: Check[] = [
 
       layer.clear();
       expect(drawn() === "", `after clear: ${drawn()}`);
+    },
+  },
+  {
+    what: "`ha-icon` draws the name in its `icon` property into an `ha-svg-icon`, whose `path` is empty for a name it does not have",
+    why: "Spook previews an icon with Home Assistant's own `ha-icon`, and shows it only once the `path` of its `ha-svg-icon` is there. Without that, an unknown name would show as an empty square, or never show at all: see `previews.ts`.",
+    async check() {
+      const icon = await frontendFile(HA_ICON);
+      expect(
+        /@customElement\("ha-icon"\)/.test(icon),
+        'no @customElement("ha-icon")',
+      );
+      expect(
+        /^ {2}@property\(\) public icon\?: string;/m.test(icon),
+        "no `icon`",
+      );
+      expect(
+        /<ha-svg-icon\s+\.path=\$\{this\._path\}/.test(icon),
+        "`ha-icon` no longer hands `_path` to an `ha-svg-icon`",
+      );
+
+      const svgIcon = await frontendFile(HA_SVG_ICON);
+      expect(
+        /^ {2}@property\(\) public path\?: string;/m.test(svgIcon),
+        "`ha-svg-icon` has no `path`",
+      );
+    },
+  },
+  {
+    what: "`ha-icon` draws Material Design Icons for the prefixes Spook knows, and every set of `window.customIcons` and `window.customIconsets`",
+    why: "Spook previews an icon only of a set `ha-icon` draws. Any other prefix goes to a legacy `iron-icon`, which draws nothing.",
+    async check() {
+      const iconsets = await frontendFile(ICONSETS);
+      const theirs = stringList(iconsets, "MDI_PREFIXES").join(" ");
+      const ours = spookPreviewsList("MDI_PREFIXES").join(" ");
+      expect(theirs === ours, `MDI_PREFIXES is ${theirs}, Spook has ${ours}`);
+
+      const customIcons = await frontendFile(CUSTOM_ICONS);
+      expect(
+        /customIconsWindow\.customIcons/.test(customIcons) &&
+          /customIconsets\[prop\]/.test(customIcons),
+        "custom icons no longer come from `window.customIcons` and the icon sets",
+      );
+      const customIconsets = await frontendFile(CUSTOM_ICONSETS);
+      expect(
+        /customIconsetsWindow\.customIconsets/.test(customIconsets),
+        "the icon sets no longer come from `window.customIconsets`",
+      );
+    },
+  },
+  {
+    what: "A dashboard draws a colour of the theme as `var(--<name>-color)`, and any other as it is written",
+    why: "Spook previews the `color` of a card the way the card draws it, from the same list of theme colours.",
+    async check() {
+      const source = await frontendFile(COMPUTE_COLOR);
+      const theirs = [
+        ...stringList(source.replace(/new Set\(\[/g, "["), "THEME_COLORS"),
+        ...stringList(
+          source.replace(/new Set\(\[/g, "["),
+          "YAML_ONLY_THEMES_COLORS",
+        ),
+      ];
+      const ours = spookPreviewsList("THEME_COLORS");
+      const differ = listDifference(theirs, ours);
+      expect(!differ, differ);
+      expect(
+        /return `--\$\{color\}-color`;/.test(source) &&
+          /return `var\(\$\{cssVarName\}\)`;/.test(source),
+        "`computeCssColor` no longer makes `var(--<name>-color)`",
+      );
+    },
+  },
+  {
+    what: "Core's lights know the colour names Spook previews for `color_name`, without spaces, in any case",
+    why: "Spook previews the `color_name` of a light only for a name core takes, from a copy of its list.",
+    async check() {
+      const source = await coreFile(CORE_COLOR_UTIL);
+      const block = /^COLORS = \{([\s\S]*?)^\}/m.exec(source)?.[1];
+      expect(block, "no COLORS in util/color.py");
+      const theirs = [...block.matchAll(/^ {4}"(\w+)": RGBColor/gm)].map(
+        ([, name]) => name,
+      );
+      const differ = listDifference(theirs, spookLightColorNames());
+      expect(!differ, differ);
+      expect(
+        /COLORS\.get\(color_name\.replace\(" ", ""\)\.lower\(\)\)/.test(source),
+        "`color_name_to_rgb` no longer drops spaces and case",
+      );
+      expect(
+        /"navyblue": RGBColor\(0, 0, 128\)/.test(source) &&
+          /"homeassistant": RGBColor\(24, 188, 242\)/.test(source),
+        "core's own `navyblue` or `homeassistant` changed colour",
+      );
     },
   },
   {

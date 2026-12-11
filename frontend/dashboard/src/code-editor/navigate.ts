@@ -344,9 +344,14 @@ function holderOf(
 }
 
 /** Whether a mapping is a step that performs an action. */
-function isStep(mapping: YamlMapping, lines: (YamlLine | undefined)[]) {
+function isStep(
+  mapping: YamlMapping,
+  lines: (YamlLine | undefined)[],
+  cache?: YamlCache,
+) {
   return ACTION_KEYS.some(
-    (key) => mapping.entries.has(key) && namesAction(key, mapping, lines),
+    (key) =>
+      mapping.entries.has(key) && namesAction(key, mapping, lines, cache),
   );
 }
 
@@ -357,16 +362,17 @@ function isStep(mapping: YamlMapping, lines: (YamlLine | undefined)[]) {
 function actsOn(
   mapping: YamlMapping,
   lines: (YamlLine | undefined)[],
+  cache?: YamlCache,
 ): boolean {
-  if (isStep(mapping, lines)) {
+  if (isStep(mapping, lines, cache)) {
     return true;
   }
   const holder = mapping.parent?.key ?? "";
   if (mapping.item || !TARGET_MAPPINGS.has(holder)) {
     return false;
   }
-  const step = parentMapping(lines, mapping);
-  if (step === undefined || !isStep(step, lines)) {
+  const step = parentMapping(lines, mapping, cache);
+  if (step === undefined || !isStep(step, lines, cache)) {
     return false;
   }
 
@@ -389,6 +395,7 @@ function runsScriptItself(step: YamlMapping): boolean {
 interface YamlValues {
   key: string;
   mapping: YamlMapping;
+  line: YamlLine;
   lines: (YamlLine | undefined)[];
   items: Named[];
   walk?: Walk;
@@ -406,8 +413,10 @@ function valuesOnLine(
   index: number,
   walk?: Walk,
 ): YamlValues | undefined {
+  // A value that goes on on the lines below is more than what this line
+  // shows: `icon: mdi:fan` with `  is the one` under it is one text.
   const line = lines[index];
-  if (!line) {
+  if (!line || line.goesOn) {
     return undefined;
   }
 
@@ -430,7 +439,7 @@ function valuesOnLine(
   if (!holder) {
     return undefined;
   }
-  return { ...holder, lines, items: named, walk };
+  return { ...holder, line, lines, items: named, walk };
 }
 
 /** What one value names: an entity ID, or the script of an action. */
@@ -446,7 +455,7 @@ function yamlTarget(
     const scriptId = /^script\.([a-z0-9_]+)$/.exec(value)?.[1];
     return scriptId &&
       !SCRIPT_ACTIONS.has(scriptId) &&
-      namesAction(key, mapping, lines)
+      namesAction(key, mapping, lines, walk?.yaml)
       ? { kind: "script", scriptId, from, to }
       : undefined;
   }
@@ -472,7 +481,7 @@ function actsOnOnce(
     return actsOn(mapping, lines);
   }
   if (!walk.actsOn.has(mapping)) {
-    walk.actsOn.set(mapping, actsOn(mapping, lines));
+    walk.actsOn.set(mapping, actsOn(mapping, lines, walk.yaml));
   }
   return walk.actsOn.get(mapping)!;
 }
@@ -500,9 +509,12 @@ export function yamlTargetAt(
  * is written. Each document of the text on its own, the way `yamlTargetAt`
  * reads one.
  */
-export function* yamlValues(
-  text: string,
-): Generator<{ key: string; named: Named; target?: NavigateTarget }> {
+export function* yamlValues(text: string): Generator<{
+  key: string;
+  named: Named;
+  line: YamlLine;
+  target?: NavigateTarget;
+}> {
   const count = text.split("\n").length;
   let lines: (YamlLine | undefined)[] = [];
   let documentEnd = -1;
@@ -518,7 +530,12 @@ export function* yamlValues(
 
     const values = valuesOnLine(text, lines, index, walk);
     for (const named of values?.items ?? []) {
-      yield { key: values!.key, named, target: yamlTarget(values!, named) };
+      yield {
+        key: values!.key,
+        named,
+        line: values!.line,
+        target: yamlTarget(values!, named),
+      };
     }
   }
 }

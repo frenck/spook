@@ -33,6 +33,12 @@ export interface YamlLine {
   value: string;
   valueFrom: number;
   valueTo: number;
+  /**
+   * The value goes on on the lines below: a plain scalar with deeper lines
+   * after it, or a quoted string or a flow collection left open. The line
+   * holds only its start, never the whole value.
+   */
+  goesOn?: boolean;
 }
 
 /** A block mapping: its keys, and the key it is the value of. */
@@ -327,6 +333,8 @@ function readText(text: string, around?: number): ReadText {
   // `  "and more` below it.
   let blockColumn = -1;
   let plainColumn = -1;
+  // The line the plain scalar starts on, told when it goes on.
+  let plainLine: YamlLine | undefined;
   // The quote of a string, or the depth of a flow collection, that goes on
   // to the next line.
   let openQuote: Quote | undefined;
@@ -368,11 +376,13 @@ function readText(text: string, around?: number): ReadText {
     // a plain scalar goes on after one: it is left as it is.
     if (read.line && plainColumn >= 0) {
       if (read.line.indent > plainColumn) {
+        plainLine!.goesOn = true;
         lines.push(undefined);
         hidden.add(number);
         continue;
       }
       plainColumn = -1;
+      plainLine = undefined;
     }
 
     if (DOCUMENT_MARKER.test(lineText)) {
@@ -389,6 +399,9 @@ function readText(text: string, around?: number): ReadText {
     lines.push(read.line);
     openQuote = read.openQuote;
     openFlow = read.openFlow;
+    if (read.line && (openQuote || openFlow > 0)) {
+      read.line.goesOn = true;
+    }
     if (read.line && (read.block || read.plain)) {
       // A key's text is deeper than its key, a list item's than its `-`.
       const column =
@@ -397,6 +410,7 @@ function readText(text: string, around?: number): ReadText {
         blockColumn = column;
       } else {
         plainColumn = column;
+        plainLine = read.line;
       }
     }
   }
@@ -673,6 +687,7 @@ const MAX_DEPTH = 50;
 export function ancestorKeys(
   lines: (YamlLine | undefined)[],
   mapping: YamlMapping,
+  cache?: YamlCache,
 ): string[] | undefined {
   const keys: string[] = [];
   let current: YamlMapping | undefined = mapping;
@@ -682,7 +697,7 @@ export function ancestorKeys(
     }
     keys.push(current.parent.key!);
 
-    current = parentMapping(lines, current);
+    current = parentMapping(lines, current, cache);
     if (!current) {
       return undefined;
     }
