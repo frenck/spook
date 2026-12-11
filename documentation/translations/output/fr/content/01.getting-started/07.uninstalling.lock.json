@@ -1,0 +1,187 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/01.getting-started/07.uninstalling.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/01.getting-started/07.uninstalling.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0f3f23b6c7c2a891",
+      "source": "8656357f7fd45420",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "intro",
+      "hash": "801e8c9470ece60d",
+      "source": "fb35064a2c0c7c06",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "AI agent": "agent IA",
+        "device": "appareil",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "check-what-you-use-first",
+      "hash": "f288de25c0badb21",
+      "source": "3c18256735d35623",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "Helpers": "Entrées",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "helper": "entrée",
+        "icon": "icône",
+        "script": "script",
+        "snooze": "mettre en veille",
+        "state": "état",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-spook",
+      "hash": "5c2c092c3fc00fe1",
+      "source": "d68d6cd196a2f63b",
+      "glossary": {
+        "AI agent": "agent IA",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "id-1-remove-the-helpers",
+      "hash": "ee85b3aff937234b",
+      "source": "254cef0bb263a954",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "Helpers": "Entrées",
+        "device": "appareil",
+        "helper": "entrée",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "id-2-remove-the-integration",
+      "hash": "d0c2d04a428112a2",
+      "source": "640216e121550854",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "Delete": "Supprimer",
+        "action": "action",
+        "device": "appareil",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "repair": "correction"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "id-3-remove-the-files",
+      "hash": "762cf2fbdec7b7ff",
+      "source": "8b91c8fe156ab9b4",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Marketplace": "Marketplace",
+        "Remove": "Supprimer",
+        "label": "étiquette",
+        "sidebar": "barre latérale"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "id-4-restart-home-assistant",
+      "hash": "50999b8e3054dcf8",
+      "source": "edc02899f0f2432d",
+      "glossary": {
+        "Settings": "Paramètres",
+        "System": "Système",
+        "Restart Home Assistant": "Redémarrer Home Assistant",
+        "restart": "redémarrer"
+      },
+      "model": "manual",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "what-goes-with-it",
+      "hash": "924f8ac8768962f0",
+      "source": "6bb11d0172d1416e",
+      "glossary": {
+        "action": "action",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "helper": "entrée",
+        "icon": "icône",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "sidebar": "barre latérale",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "what-stays",
+      "hash": "a1ade2042282f5ab",
+      "source": "61f8e681e9897fff",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Areas, labels & zones": "Pièces, étiquettes et zones",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "label": "étiquette",
+        "repair": "correction",
+        "scene": "scène",
+        "script": "script",
+        "state": "état"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "what-breaks",
+      "hash": "99a321bc3775e07a",
+      "source": "539368079f1e44fc",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "helper": "entrée",
+        "icon": "icône",
+        "script": "script",
+        "trigger": "déclencheur"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

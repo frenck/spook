@@ -1,0 +1,146 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/02.disable-integration-from-automation.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/02.disable-integration-from-automation.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "85c2f167696001cd",
+      "source": "20ea80c6d9c65e13",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "3f89bb1ddd16ce11",
+      "source": "fc7348a57bebbb63",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "action": "动作",
+        "automation": "自动化",
+        "device": "设备",
+        "integration": "集成",
+        "restart": "重启",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "disable-an-integration-in-home-assistant",
+      "hash": "f70c1805647dd85a",
+      "source": "0d7f98579d745dbc",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Disable": "禁用",
+        "area": "区域",
+        "device": "设备",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "disable-an-integration-from-an-automation",
+      "hash": "95d6ff9bc5f1f9b8",
+      "source": "7d464e1da0c84743",
+      "glossary": {
+        "Add action": "添加动作",
+        "Home Assistant Core Integration: Disable an integration 👻": "Home Assistant Core Integration: 禁用集成 👻",
+        "Integration entry": "集成条目",
+        "Save": "保存",
+        "Disable": "禁用",
+        "action": "动作",
+        "automation": "自动化",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "enable-an-integration-again",
+      "hash": "0341b3ba57765d2c",
+      "source": "d8ae75a80544f8a7",
+      "glossary": {
+        "automation": "自动化",
+        "device": "设备",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "restart": "重启",
+        "state": "状态",
+        "trigger": "触发条件",
+        "trigger name": "触发条件名称"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "every-entry-of-an-integration-at-once",
+      "hash": "e5d3fb08dce47201",
+      "source": "395ce797ea8423d1",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "stop-polling-instead",
+      "hash": "40d3e1922d3894bf",
+      "source": "d45d95061ed2343c",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "device": "设备",
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "restart-an-integration-that-failed",
+      "hash": "e64cbd664c75e389",
+      "source": "59fc3ee84580e5ae",
+      "glossary": {
+        "action": "动作",
+        "condition": "条件",
+        "integration": "集成",
+        "restart": "重启",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-to-keep-in-mind",
+      "hash": "0a19fa219cc16c75",
+      "source": "a9b94258e5f82dee",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "entity": "实体",
+        "integration": "集成",
+        "restart": "重启",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

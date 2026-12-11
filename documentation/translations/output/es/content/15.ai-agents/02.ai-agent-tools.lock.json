@@ -1,0 +1,29 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/02.ai-agent-tools.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/02.ai-agent-tools.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "891a4fc8bfdf4823",
+      "source": "3c6303fc97f7211b",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "tools": "herramientas"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    {
+      "id": "intro",
+      "hash": "72360d6fb69de746",
+      "source": "01c9edee005055b4",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "tools": "herramientas"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
+    }
+  ]
+}
