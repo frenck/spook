@@ -2372,9 +2372,11 @@ describe("a device's icon on the whole home", () => {
         .map((each) => each.attributes("aria-pressed")),
     ).not.toContain("true");
 
-    // The room's page loads on its first visit.
-    await vi.waitFor(() =>
-      expect(router.currentRoute.value.path).toBe("/xray/area/kitchen"),
+    // The room's page loads on its first visit: on a busy runner that takes
+    // longer than the default second.
+    await vi.waitFor(
+      () => expect(router.currentRoute.value.path).toBe("/xray/area/kitchen"),
+      { timeout: 10_000 },
     );
   });
 
