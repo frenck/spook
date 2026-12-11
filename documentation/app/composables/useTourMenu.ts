@@ -29,6 +29,9 @@ export async function useTourMenu() {
           screenshot: tour.hero.screenshot,
         })),
       watch: [language],
+      // The header and the footer both ask, on every page. In a language
+      // not loaded yet, the second waits for the first query.
+      dedupe: "defer",
     },
   );
 

@@ -353,21 +353,6 @@
       "model": "manual",
       "date": "2026-11-25"
     },
-    "footer.columns.repairs": {
-      "hash": "aabe2a39f18dd936",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "footer.columns.automations": {
-      "hash": "261e8b6bb01b164a",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
-    "footer.columns.manage": {
-      "hash": "567d393985ca0348",
-      "model": "manual",
-      "date": "2026-11-25"
-    },
     "footer.columns.straightAnswers": {
       "hash": "b86260e780769963",
       "model": "manual",
@@ -397,6 +382,11 @@
       "hash": "1e404dcd9517ded2",
       "model": "manual",
       "date": "2026-11-25"
+    },
+    "footer.columns.compare": {
+      "hash": "f905d35a45ec9e4c",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "footer.columns.about": {
       "hash": "5ab49ee407019bef",
@@ -567,6 +557,31 @@
       "hash": "fb6cb519f31fecda",
       "model": "manual",
       "date": "2026-11-25"
+    },
+    "hub.happiness": {
+      "hash": "69097ec3d3f26209",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "hub.happinessText": {
+      "hash": "bea88d91ca51beaf",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "hub.discovery": {
+      "hash": "3a6674968d5ae16a",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "hub.discoveryText": {
+      "hash": "825ecea78cc43e3b",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    "hub.dashboardsText": {
+      "hash": "0a0bf301fa17bfe1",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     "hub.integrations": {
       "hash": "7f5b41ca1d71a4d5",
