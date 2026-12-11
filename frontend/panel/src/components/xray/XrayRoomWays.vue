@@ -166,7 +166,7 @@ const deviceLink = (id: string) => ({
     :key="section.key"
     :data-xray-room-ways="section.key"
   >
-    <h3 class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase">
+    <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
       {{ section.title }}
     </h3>
     <ul class="divide-y divide-default">
@@ -200,7 +200,7 @@ const deviceLink = (id: string) => ({
   </section>
 
   <section v-if="weak.length > 0" data-xray-room-ways="weak">
-    <h3 class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase">
+    <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
       {{ t("xray.connections.room.weak") }}
     </h3>
     <ul class="divide-y divide-default">
@@ -244,7 +244,7 @@ const deviceLink = (id: string) => ({
   </section>
 
   <section v-if="said.length > 0" data-xray-room-ways="said">
-    <h3 class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase">
+    <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
       {{ t("xray.connections.room.said") }}
     </h3>
     <ul class="divide-y divide-default">

@@ -102,9 +102,7 @@ const openPage = (event: MouseEvent, path: string) => {
     <slot name="after-say" />
 
     <section data-xray-hub-quiet>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.hub.quiet_title") }}
       </h3>
       <div class="flex items-start gap-3 py-2.5">
@@ -127,9 +125,7 @@ const openPage = (event: MouseEvent, path: string) => {
 
     <!-- Not under "Goes quiet with it": these may well not go quiet. -->
     <section v-if="reading.mayFindWay.length > 0" data-xray-hub-may>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.hub.may_side") }}
       </h3>
       <div class="flex items-start gap-3 py-2.5">
@@ -149,9 +145,7 @@ const openPage = (event: MouseEvent, path: string) => {
     </section>
 
     <section v-if="elsewhere.length > 0" data-xray-hub-not-behind>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.hub.not_behind_title") }}
       </h3>
       <div

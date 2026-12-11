@@ -214,7 +214,7 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
             data-xray-no-room-group
           >
             <h2
-              class="mb-1.5 flex items-baseline gap-2 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+              class="mb-1.5 flex items-baseline gap-2 text-[13px] font-semibold text-highlighted"
               :aria-label="
                 t('xray.no_room.group_label', {
                   integration: group.name ?? t('xray.no_room.everything_else'),
@@ -223,9 +223,7 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
               "
             >
               {{ group.name ?? t("xray.no_room.everything_else") }}
-              <span
-                class="text-xs font-medium tracking-normal normal-case tabular-nums"
-              >
+              <span class="text-xs font-normal text-muted tabular-nums">
                 {{ group.items.length }}
               </span>
             </h2>

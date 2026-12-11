@@ -323,9 +323,7 @@ const unseen = computed((): Unseen[] => {
         data-xray-all-networks
         @click="emit('all')"
       />
-      <h3
-        class="mt-4 mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mt-4 mb-1 text-[13px] font-semibold text-highlighted">
         {{
           t("xray.connections.side.weak_of", {
             network: protocolName(weakOf, t),
@@ -366,9 +364,7 @@ const unseen = computed((): Unseen[] => {
     </section>
 
     <section v-else-if="rows.length > 0">
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.connections.side.per_network") }}
       </h3>
       <ul class="divide-y divide-default">
@@ -430,9 +426,7 @@ const unseen = computed((): Unseen[] => {
     <slot />
 
     <section v-if="unseen.length > 0">
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.connections.side.cannot_see") }}
       </h3>
       <ul class="divide-y divide-default">

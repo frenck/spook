@@ -56,6 +56,31 @@ export interface LookRoom {
 /** What the lens shows: everything, or one kind. */
 export type LookFilter = "all" | "unreachable" | "low" | "repairs";
 
+/** Every filter, in the order of its chips. */
+export const LOOK_FILTERS: readonly LookFilter[] = [
+  "all",
+  "unreachable",
+  "low",
+  "repairs",
+];
+
+/** How many things a filter shows, by the counts of the answer. */
+export const filterCount = (
+  counts: XrayProblems["counts"],
+  filter: LookFilter,
+): number => {
+  if (filter === "unreachable") {
+    return counts.unreachable;
+  }
+  if (filter === "low") {
+    return counts.low;
+  }
+  if (filter === "repairs") {
+    return counts.repairs;
+  }
+  return counts.devices + counts.repairs;
+};
+
 /** Whether a line shows under this filter. */
 export const shownBy = (filter: LookFilter, kind: LookKind): boolean =>
   filter === "all" ||

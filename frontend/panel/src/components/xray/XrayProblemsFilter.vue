@@ -9,21 +9,22 @@
 import type { XrayProblems } from "@spook/shared/websocket/xray-problems";
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
-import type { LookFilter } from "../../xray-problems";
+import {
+  filterCount,
+  LOOK_FILTERS,
+  type LookFilter,
+} from "../../xray-problems";
 
 const props = defineProps<{ problems: XrayProblems }>();
 const filter = defineModel<LookFilter>({ required: true });
 const t = useStrings();
 
-const chips = computed(() => {
-  const { counts } = props.problems;
-  return [
-    { filter: "all", count: counts.devices + counts.repairs },
-    { filter: "unreachable", count: counts.unreachable },
-    { filter: "low", count: counts.low },
-    { filter: "repairs", count: counts.repairs },
-  ] as const;
-});
+const chips = computed(() =>
+  LOOK_FILTERS.map((each) => ({
+    filter: each,
+    count: filterCount(props.problems.counts, each),
+  })),
+);
 </script>
 
 <template>
