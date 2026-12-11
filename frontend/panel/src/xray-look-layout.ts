@@ -261,6 +261,11 @@ export const layoutLook = (
   // keeps that, never a tower of one room wide to make the column fit.
   const sideBySide = (placed: readonly Placed[][]) =>
     placed.some((row) => row.length > 1);
+  // And never narrower than its widest room reads, at its narrowest.
+  const widestRoom = Math.max(
+    FINE_WIDTH,
+    ...storeyAreas.flatMap((storey) => storey.areas).map(narrowest),
+  );
 
   /** Rows of rooms from here down. Returns how tall they are. */
   const place = (
@@ -296,13 +301,18 @@ export const layoutLook = (
 
   /**
    * The home with what is outside beside the house, or under it. Beside it
-   * only when the column is no taller than the wall, and every storey that
-   * has rooms side by side keeps them so: undefined when it does not.
+   * only when the column is no taller than the wall, the house keeps the
+   * width of its widest room, and every storey that has rooms side by side
+   * keeps them so: undefined when it does not.
    */
   const draw = (beside: boolean): Layout | undefined => {
     const houseInner = beside
       ? mostInner - columnWidth - COLUMN_GAP
       : mostInner;
+    if (beside && houseInner < widestRoom) {
+      return undefined;
+    }
+
     const storeys = storeyAreas.map(({ floor, areas }) => ({
       floor,
       rows: rows(areas, houseInner, wantsALook),

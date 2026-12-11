@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cornerHeight,
   homeOfFloor,
+  minWidth,
   readHome,
   tileHeight,
   type DrawnArea,
@@ -20,7 +21,7 @@ import {
   type Layout,
   type Sizes,
 } from "../src/xray";
-import { layoutLook } from "../src/xray-look-layout";
+import { LOOK_NARROWEST, layoutLook } from "../src/xray-look-layout";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 
 afterEach(() => {
@@ -330,6 +331,35 @@ describe("what is marked outside, in the house of Rooms", () => {
       if (sameRow(look(home, frame, false))) {
         expect(sameRow(look(home, frame)), `frame ${frame}`).toBe(true);
       }
+    }
+  });
+
+  it("never squeezes a house of one room a storey below its room", () => {
+    // No storey has rooms side by side to keep: the house beside the
+    // column still keeps at least the width its own rooms need.
+    const home = readHome(
+      overviewOf(
+        ["up", "down"],
+        [
+          { id: "bedroom-of-the-children", floor: "up", devices: 1 },
+          { id: "kitchen", floor: "down", devices: 1 },
+          { id: "garden", floor: null, outside: "area", devices: 1 },
+        ],
+      ),
+    );
+
+    for (let frame = 320; frame <= 1000; frame += 10) {
+      const layout = look(home, frame);
+      if (!layout.outside?.beside) {
+        continue;
+      }
+      for (const id of ["bedroom-of-the-children", "kitchen"]) {
+        const room = tileOf(layout, id);
+        expect(room.width, `${id} at frame ${frame}`).toBeGreaterThanOrEqual(
+          Math.max(LOOK_NARROWEST, minWidth(room.area)),
+        );
+      }
+      expect(layout.width, `frame ${frame}`).toBeLessThanOrEqual(frame);
     }
   });
 
