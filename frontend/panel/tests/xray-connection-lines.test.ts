@@ -159,18 +159,22 @@ describe("a key with Alt, Control or Command on a line", () => {
     },
   );
 
-  it("leaves Enter and Escape with Control to the browser: no pick, no let go", async () => {
+  it("leaves Enter with Control to the browser: no pick", async () => {
     const { wrapper, lines } = mountLines();
 
     expect(press(lines, "Enter", { ctrlKey: true }).prevented).toBe(false);
     await wrapper.vm.$nextTick();
     expect(lines.pickedNow.value).toBeUndefined();
+  });
 
+  it("still lets go on Escape with Control, as Escape does anywhere on the page", async () => {
+    const { wrapper, lines } = mountLines();
     lines.picked.value = { key: "one", index: 0, count: 1 };
     await wrapper.vm.$nextTick();
-    expect(press(lines, "Escape", { ctrlKey: true }).prevented).toBe(false);
+
+    expect(press(lines, "Escape", { ctrlKey: true }).prevented).toBe(true);
     await wrapper.vm.$nextTick();
-    expect(lines.pickedNow.value?.key).toBe("one");
+    expect(lines.pickedNow.value).toBeUndefined();
   });
 
   it("still walks on with Shift and an arrow", () => {
