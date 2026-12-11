@@ -363,6 +363,34 @@ describe("what is marked outside, in the house of Rooms", () => {
     }
   });
 
+  it("never squeezes a room on no floor below its own width either", () => {
+    // Not on a floor stands under the house as wide as the house: beside
+    // the column, that is narrower, and a long name still has to fit.
+    const workshop = "workshop-woodworking-and-winter-equipment-storage";
+    const home = readHome(
+      overviewOf(
+        ["up", "down"],
+        [
+          { id: "bed", floor: "up", devices: 1 },
+          { id: "hall", floor: "down", devices: 1 },
+          { id: "garden", floor: null, outside: "area", devices: 1 },
+          { id: workshop, floor: null, devices: 1 },
+        ],
+      ),
+    );
+
+    for (let frame = 640; frame <= 1400; frame += 10) {
+      const layout = look(home, frame);
+      if (!layout.outside?.beside) {
+        continue;
+      }
+      const room = tileOf(layout, workshop);
+      expect(room.width, `frame ${frame}`).toBeGreaterThanOrEqual(
+        Math.max(LOOK_NARROWEST, minWidth(room.area)),
+      );
+    }
+  });
+
   it("reads down on a phone: the house, Outside, Not on a floor, No room yet", () => {
     const home = readHome(terraceHome());
     const layout = look(home, 390);
