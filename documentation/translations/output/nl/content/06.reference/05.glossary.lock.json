@@ -18,16 +18,16 @@
     },
     {
       "id": "intro",
-      "hash": "fb48f4c9d728da27",
-      "source": "9f75f825bbf15ae3",
+      "hash": "757e61e4e34043c9",
+      "source": "9c628523fd6151cc",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action",
-      "hash": "8d654d5de7c2c203",
-      "source": "a69c8bd49108c22d",
+      "hash": "1821185574d4c87c",
+      "source": "1d6e3796e9220bef",
       "glossary": {
         "action": "actie",
         "device": "apparaat",
@@ -35,19 +35,18 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-name",
-      "hash": "7ef4f16067ce1af9",
-      "source": "6f3acecde5ff9e91",
+      "hash": "91cdaf4beb7a45a4",
+      "source": "73b2c1f1ceccf9d4",
       "glossary": {
         "action": "actie",
-        "entity": "entiteit",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-action-response",
@@ -61,33 +60,48 @@
     },
     {
       "id": "term-action-targets",
-      "hash": "53c66f970a1dae28",
-      "source": "50fb009ba8f93bd4",
+      "hash": "a9cbdab1868d933b",
+      "source": "3d54175b11d1c22b",
       "glossary": {
         "Targets": "Doelen",
         "action": "actie",
         "area": "ruimte",
-        "device": "apparaat"
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-area",
-      "hash": "2db3cc33fc5661ee",
-      "source": "17d69d5ae90228ac",
+      "hash": "c8ac871ef114140d",
+      "source": "0e4d846aeb8b26d1",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "device": "apparaat"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
+    },
+    {
+      "id": "term-attribute",
+      "hash": "c128f09f39e06dea",
+      "source": "1a6425631b612379",
+      "glossary": {
+        "attribute": "attribuut",
+        "entity": "entiteit",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-automation",
-      "hash": "bc7f089455d24dcb",
-      "source": "d3138b17a98a9e55",
+      "hash": "9149650e517afd38",
+      "source": "220e5e27c1918e20",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -96,19 +110,21 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-blueprint",
-      "hash": "96c460c23c45cce2",
-      "source": "e4090e4650a849d7",
+      "hash": "d7b941013122490f",
+      "source": "7d235e5500003316",
       "glossary": {
         "automation": "automatisering",
         "blueprint": "blueprint",
-        "script": "script"
+        "entity": "entiteit",
+        "script": "script",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-boolean",
@@ -135,14 +151,13 @@
     },
     {
       "id": "term-dashboard",
-      "hash": "35447e9574378128",
-      "source": "dbba30d56629e4df",
+      "hash": "76165e0a47c15d77",
+      "source": "7dea56fa60dd85f9",
       "glossary": {
-        "dashboard": "dashboard",
-        "user": "gebruiker"
+        "dashboard": "dashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-device",
@@ -166,16 +181,16 @@
     },
     {
       "id": "term-entity",
-      "hash": "ca3b72d028fc2e2d",
-      "source": "121f0b88d6785d29",
+      "hash": "26bce2c042f35f2e",
+      "source": "82a68a58f54d5a8e",
       "glossary": {
-        "condition": "voorwaarde",
+        "attribute": "attribuut",
         "device": "apparaat",
         "entity": "entiteit",
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-entity-id",
@@ -194,11 +209,11 @@
     },
     {
       "id": "term-float",
-      "hash": "fb940742de3e2659",
-      "source": "c16810d7c64f999f",
+      "hash": "24d4af5cc38eb570",
+      "source": "3c69535c4fad4612",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-floor",
@@ -225,8 +240,8 @@
     },
     {
       "id": "term-helper",
-      "hash": "e232d9f02de4c853",
-      "source": "c8a3c50dcc144c72",
+      "hash": "575b3a9de0462945",
+      "source": "b5f0a42ce6132b81",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -237,12 +252,12 @@
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant",
-      "hash": "2c6c5ec405e30ec8",
-      "source": "430a8d84d96d2c7f",
+      "hash": "996c71865b8c4668",
+      "source": "cab3d6b63ac22912",
       "glossary": {
         "automation": "automatisering",
         "custom integration": "aangepaste integratie",
@@ -250,7 +265,7 @@
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-home-assistant-link",
@@ -278,16 +293,17 @@
     },
     {
       "id": "term-integration",
-      "hash": "ea58da9d456b823c",
-      "source": "705fbd9129ac77ba",
+      "hash": "65136e9eb239c503",
+      "source": "3d584e3617b214a7",
       "glossary": {
         "action": "actie",
         "custom integration": "aangepaste integratie",
         "device": "apparaat",
+        "helper": "helper",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-integration-entry",
@@ -351,17 +367,20 @@
     },
     {
       "id": "term-performing-actions",
-      "hash": "6272df4a3ca656a3",
-      "source": "ec299c3120ff4bf7",
+      "hash": "f000263311c4a08a",
+      "source": "421c16eeca69e5ca",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
         "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     },
     {
       "id": "term-repairs",
@@ -435,6 +454,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-state",
+      "hash": "14a4301b5b47314c",
+      "source": "dc9cf2c664666917",
+      "glossary": {
+        "attribute": "attribuut",
+        "entity": "entiteit",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-12-11"
     },
     {
       "id": "term-string",
@@ -552,11 +583,15 @@
     },
     {
       "id": "term-yaml",
-      "hash": "f936f55949bf6e6e",
-      "source": "949df32b56cc27b0",
-      "glossary": {},
+      "hash": "8c32773b25bc2fd9",
+      "source": "7d78628bd9f95271",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "entity": "entiteit"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-11"
     }
   ]
 }
