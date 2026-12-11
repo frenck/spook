@@ -1801,7 +1801,10 @@ const codeEditor: Shot[] = [
       await expect(editor.locator(".spook-preview-icon")).toHaveCount(3);
       await editor
         .getByRole("button", {
-          name: spook(language).config_panel.code_editor.color_picker.label,
+          // Not translated yet shows in English, like a repair's title.
+          name:
+            spook(language).config_panel?.code_editor?.color_picker?.label ??
+            spook("en").config_panel.code_editor.color_picker.label,
         })
         .first()
         .click();
