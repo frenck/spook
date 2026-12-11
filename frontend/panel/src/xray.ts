@@ -548,6 +548,9 @@ export const CORNER_INSET = 2 * 12 + 2 * 1.5;
 
 /** One line of the name of a tile: its `leading-5`. */
 const NAME_LINE = 20;
+/** The icon before the name, and the `gap-1.75` between what sits in a row. */
+const NAME_ICON = 18;
+const NAME_GAP = 7;
 
 /**
  * How tall the name of a tile is drawn at this width. A long one wraps
@@ -559,8 +562,14 @@ export const nameHeight = (
   area: DrawnArea,
   width: number,
   right: number,
-): number =>
-  NAME_LINE * textLines(area.name, 13.5, width - TILE_INSET - 18 - 7 - right);
+): number => {
+  // A gap after the icon, and one more before what sits right of the name.
+  const gaps = right > 0 ? 2 * NAME_GAP : NAME_GAP;
+  return (
+    NAME_LINE *
+    textLines(area.name, 13.5, width - TILE_INSET - NAME_ICON - gaps - right)
+  );
+};
 
 /** The device count right of a name: its `ps-1` and its digits. */
 export const countWidth = (count: number): number =>
