@@ -15,7 +15,14 @@
  * line, or to the picture when the line is gone. A tap focuses the line
  * too, and only the keyboard shows that: `:focus-visible`.
  */
-import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onScopeDispose,
+  ref,
+  shallowRef,
+  watch,
+} from "vue";
 import {
   cardPlacement,
   EMPHASIS,
@@ -29,6 +36,7 @@ import {
   type LinePicture,
 } from "../xray-connections-drawing";
 import type { Translate } from "./strings";
+import { PHONE } from "./xray-view";
 
 export interface ConnectionLinesOptions<Line extends LineLook> {
   /** The lines as placed, with the trunks they share. */
@@ -412,11 +420,12 @@ export const useConnectionLines = <Line extends LineLook>(
   const placeTheCard = async (key: string) => {
     const frame = place.value?.offsetParent;
     const bars = options.overTop();
-    if (
-      !frame ||
-      !bars ||
-      getComputedStyle(place.value!).position !== "absolute"
-    ) {
+    if (!frame || !bars) {
+      return;
+    }
+    // Under the picture, it covers nothing: at its own place.
+    if (getComputedStyle(place.value!).position !== "absolute") {
+      cardTop.value = undefined;
       return;
     }
     // The bars, not the words under them: those the card may cover.
@@ -445,6 +454,21 @@ export const useConnectionLines = <Line extends LineLook>(
       options.panBy(0, panDown);
     }
   };
+
+  // A line picked on one side of a phone's width outlives a resize or a
+  // turn to the other: its card goes where it floats there, or back.
+  const phone =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia(PHONE)
+      : undefined;
+  const placeAgain = () => {
+    const key = pickedNow.value?.key;
+    if (key !== undefined) {
+      void nextTick(() => placeTheCard(key));
+    }
+  };
+  phone?.addEventListener?.("change", placeAgain);
+  onScopeDispose(() => phone?.removeEventListener?.("change", placeAgain));
 
   /** Where a picked line is among the lines under the same spot, if more. */
   const hereOf = (pick: { index: number; count: number }) =>

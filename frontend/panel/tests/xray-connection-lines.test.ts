@@ -169,7 +169,7 @@ describe("the card of a line picked on a phone", () => {
  * place floating, the hit of a line bundled into a trunk to its hub, and
  * the trunk's. jsdom lays nothing out: the boxes and the paths are given.
  */
-const mountPhone = () => {
+const mountPhone = (position = "absolute") => {
   const bundled = { ...lineOf("one"), trunk: "to the hub" };
   const trunks = [
     { key: "to the hub", protocol: "zigbee", lines: ["one"], d: "M0 0" },
@@ -204,7 +204,7 @@ const mountPhone = () => {
               "div",
               {
                 ref: lines.holdPlace,
-                style: "position: absolute",
+                style: `position: ${position}`,
                 "data-place": "",
               },
               lines.carded.value
@@ -252,6 +252,58 @@ const mountPhone = () => {
 const settle = async () => {
   for (let tick = 0; tick < 4; tick++) await nextTick();
 };
+
+describe("a line picked on one side of a phone's width", () => {
+  /** A browser whose width crosses `sm`, as far as `matchMedia` says. */
+  const crossing = () => {
+    const listeners: (() => void)[] = [];
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: () => ({
+        matches: false,
+        addEventListener: (_type: string, listener: () => void) =>
+          listeners.push(listener),
+        removeEventListener: () => {},
+      }),
+    });
+    return () => {
+      for (const listener of listeners) listener();
+    };
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(window, "matchMedia");
+  });
+
+  it("puts its card under the bars once the window narrows to a phone", async () => {
+    const cross = crossing();
+    const { wrapper, lines } = mountPhone("static");
+    lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "two");
+    await settle();
+    expect(lines.cardTop.value).toBeUndefined();
+
+    (wrapper.find("[data-place]").element as HTMLElement).style.position =
+      "absolute";
+    cross();
+    await settle();
+
+    expect(lines.cardTop.value).toBe(100 + CARD_GAP);
+  });
+
+  it("puts it back at its own place once the window widens again", async () => {
+    const cross = crossing();
+    const { wrapper, lines } = mountPhone();
+    lines.onLineKeydown(new KeyboardEvent("keydown", { key: "Enter" }), "two");
+    await settle();
+    expect(lines.cardTop.value).toBe(100 + CARD_GAP);
+
+    (wrapper.find("[data-place]").element as HTMLElement).style.position =
+      "static";
+    cross();
+    await settle();
+
+    expect(lines.cardTop.value).toBeUndefined();
+  });
+});
 
 describe("a line picked with the keyboard on a phone", () => {
   it("puts its card under the bars, as a tap does", async () => {

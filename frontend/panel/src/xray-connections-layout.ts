@@ -514,7 +514,16 @@ export const placeConnections = (
   const icons: PlacedIcon[] = [];
   const marks: PlacedMark[] = [];
   const { nodes, corner } = options.under
-    ? placeNodesUnder(layout, connections.nodes)
+    ? placeNodesUnder(
+        layout,
+        connections.nodes,
+        // The lowest lane of the gap under the last row, picked, and clear
+        // of a word: as `wallLane` keeps one beside a wall.
+        rowGapFor(connections.lines) / 2 +
+          spreadOf(lanesOf(connections.lines)) / 2 +
+          REACH +
+          WORD_CLEAR,
+      )
     : placeNodes(layout, connections.nodes);
 
   const boxes = layout.tiles.map((tile) => ({
@@ -741,7 +750,9 @@ const routing = (
     exit: number,
   ): [number, number][] => {
     if (corner && within(point, corner)) {
-      const side = corner.x - GAP / 2 + lane;
+      // Into the gap left of it, as wide as a row's: beside a room
+      // `layoutLook` keeps it so, and left of everything the gutter is.
+      const side = corner.x - rowGap / 2 + lane;
       return [point, [side, point[1]], [side, gap]];
     }
     const down = point[0] + exit;
@@ -906,6 +917,7 @@ export const lineWords = (
 const placeNodesUnder = (
   layout: Layout,
   nodes: ConnectionNode[],
+  lanesUnder: number,
 ): Pick<ConnectionsPicture, "nodes" | "corner"> => {
   if (nodes.length === 0) {
     return { nodes: undefined, corner: layout.corner };
@@ -931,8 +943,9 @@ const placeNodesUnder = (
   );
   const box = {
     x: left,
-    // Under what is drawn, above the air under it.
-    y: layout.height - AIR_UNDER + NODES_GAP,
+    // Under what is drawn, above the air under it: the lanes of the gap
+    // over it, picked, clear of its title.
+    y: layout.height - AIR_UNDER + Math.max(NODES_GAP, lanesUnder),
     width,
     height: NODES_HEAD + rows.reduce((sum, row) => sum + row, 0) + NODES_FOOT,
   };

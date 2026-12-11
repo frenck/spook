@@ -656,10 +656,12 @@ const showNext = (side: "left" | "right") => {
  */
 const stripText = computed(() => {
   const width = picture.value?.width ?? 0;
+  // A strip ends before the gutter of the ways round it.
+  const stripWidth = strips.value[0]?.box.width ?? width;
   const inView = boxWidth.value
     ? (boxWidth.value - 2 * FIT_MARGIN) / fitScale(FIT, width, boxWidth.value)
     : width;
-  return Math.max(0, Math.min(width, inView) - 2 * STRIP_MARGIN);
+  return Math.max(0, Math.min(stripWidth, inView) - 2 * STRIP_MARGIN);
 });
 // The arrow before a strip's words, and the gap after it.
 const STRIP_ICON = 30;

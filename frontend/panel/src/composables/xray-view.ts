@@ -17,7 +17,7 @@ export type XrayView = "picture" | "list";
 export const VIEW_KEY = "spook-xray-view";
 
 /** Narrower than this is a phone, the width Tailwind calls `sm`. */
-const PHONE = "(max-width: 639.98px)";
+export const PHONE = "(max-width: 639.98px)";
 
 const isView = (value: unknown): value is XrayView =>
   value === "picture" || value === "list";

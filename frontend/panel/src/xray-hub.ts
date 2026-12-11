@@ -560,7 +560,7 @@ const SMALLEST_CUT = 0.5;
  * box keeps its room, and More below leads on.
  */
 export const wholeCut = (
-  behind: Block,
+  behind: Block | undefined,
   cards: readonly Block[],
   view: Placed,
   limit: number,
@@ -583,7 +583,8 @@ export const wholeCut = (
   };
 
   const shownCards = cards.map(onScreen);
-  const cut = cutAt([onScreen(behind), ...shownCards]) ?? cutAt(shownCards);
+  const cut =
+    (behind && cutAt([onScreen(behind), ...shownCards])) ?? cutAt(shownCards);
   return cut !== undefined && cut >= limit * SMALLEST_CUT ? cut : undefined;
 };
 
@@ -604,7 +605,8 @@ export const restingHeight = (
     return room;
   }
 
-  return wholeCut({ top: 0, bottom: 0 }, blocks, view, room, cutRoom) ?? room;
+  // No Behind card here: a cut is under a block that shows whole, or none.
+  return wholeCut(undefined, blocks, view, room, cutRoom) ?? room;
 };
 
 /** Where an element is in the picture, measured. */

@@ -23,12 +23,19 @@ import {
   type DrawnTrunk,
   type LineLook,
 } from "../src/xray-connections-drawing";
-import { layoutFloor, NAME_WIDTH } from "../src/xray-connections-floor-layout";
+import type { Crossing, FloorConnections } from "../src/xray-connections-floor";
+import {
+  layoutFloor,
+  NAME_WIDTH,
+  type FloorPicture,
+} from "../src/xray-connections-floor-layout";
 import {
   connectionSizes,
   placeConnections,
+  rowGapFor,
 } from "../src/xray-connections-layout";
 import { layoutLook } from "../src/xray-look-layout";
+import type { RoomConnections } from "../src/xray-connections-room";
 import { loadCases, recordedFloor, recordedRoom } from "./connections-cases";
 
 const CASES = loadCases();
@@ -144,8 +151,10 @@ const touching = (
   words: { name: string; box: Box }[],
   lines: DrawnLine[],
   trunks: DrawnTrunk[],
+  others: { key: string; d: string; reach: number }[] = [],
 ): string[] => {
   const strokes = [
+    ...others,
     ...lines.map((placed) => ({
       key: placed.line.key,
       d: placed.d,
@@ -177,6 +186,106 @@ const touching = (
   return [...new Set(said)];
 };
 
+/** Every box of words of the whole home, where the page puts it. */
+const wordsOfHome = (
+  layout: ReturnType<typeof layoutLook>,
+  picture: ReturnType<typeof placeConnections>,
+): { name: string; box: Box }[] => [
+  // A room's name and count: the tile's padding, a row 20 high.
+  ...layout.tiles.map((tile) => ({
+    name: `the name of ${tile.area.name}`,
+    box: {
+      x: tile.x + 12,
+      y: tile.y + 11,
+      width: tile.width - 24,
+      height: 20,
+    },
+  })),
+  // A floor's name and its count of devices: beside the house, right
+  // aligned in the 104 pixels left of it, two lines of 12 pixels at 1.3;
+  // over its rooms on a phone, one line.
+  ...layout.rails.map((rail) => ({
+    name: `the name of ${rail.floor.name}`,
+    box: rail.above
+      ? { x: rail.above.x, y: rail.y, width: rail.above.width, height: 16 }
+      : { x: 0, y: rail.y - 15.6, width: 104, height: 31.2 },
+  })),
+  ...layout.emptyFloors.map((empty) => ({
+    name: `the empty ${empty.floor.name}`,
+    box: empty,
+  })),
+  // No room yet: its name and count, in its padding, a row 20 high;
+  // at its foot what to do, a line of 12 pixels at 1.5.
+  ...(picture.corner
+    ? [
+        {
+          name: "the name of No room yet",
+          box: {
+            x: picture.corner.x + 12,
+            y: picture.corner.y + 11,
+            width: picture.corner.width - 24,
+            height: 20,
+          },
+        },
+        {
+          name: "the foot of No room yet",
+          box: {
+            x: picture.corner.x + 12,
+            y: picture.corner.y + picture.corner.height - 12 - 18,
+            width: picture.corner.width - 24,
+            height: 18,
+          },
+        },
+      ]
+    : []),
+  ...(layout.looseHead
+    ? [
+        {
+          name: "the words over the areas on no floor",
+          box: layout.looseHead,
+        },
+      ]
+    : []),
+  // The box of nodes: its title, and each name with what it is, right
+  // of its icon. Wider than drawn: the box's padding is left out.
+  ...(picture.nodes
+    ? [
+        {
+          name: "the title of the nodes",
+          box: { ...picture.nodes.box, height: 20 },
+        },
+        ...picture.nodes.icons.map((placed) => ({
+          name: `the name of ${placed.node.name}`,
+          box: {
+            x: picture.nodes!.box.x + 32,
+            y: placed.y - placed.height / 2,
+            width: picture.nodes!.box.width - 32,
+            height: placed.height,
+          },
+        })),
+      ]
+    : []),
+];
+
+/** The whole home as the page lays it out, at this width. */
+const drawHome = (
+  drawn: ReturnType<typeof readHome>,
+  from: typeof overview,
+  width: number,
+) => {
+  const connections = connectionsFromAnswer(answer, drawn, from);
+  const layout = layoutLook(
+    drawn,
+    connectionSizes(connections, drawn.noRoom),
+    width,
+    (area: DrawnArea) => area.devices.length > 0,
+  );
+  const picture = placeConnections(layout, connections, drawn.noRoom, {
+    under: true,
+  });
+  return { layout, picture, connections };
+};
+
 describe("the lines of the whole home, clear of every word", () => {
   // The picture's width on a phone, and beside the side panel of a
   // desktop at 1100 and 1440 wide: both 844 there, so a wider one too.
@@ -186,73 +295,174 @@ describe("the lines of the whole home, clear of every word", () => {
     ["1440", 844],
     ["a wide pane", 1184],
   ])("at %s", (_name, width) => {
-    const connections = connectionsFromAnswer(answer, home, overview);
-    const layout = layoutLook(
-      home,
-      connectionSizes(connections, home.noRoom),
+    const { layout, picture } = drawHome(home, overview, width);
+
+    expect(
+      touching(wordsOfHome(layout, picture), picture.lines, picture.trunks),
+    ).toEqual([]);
+  });
+
+  // The big home has no device in no room yet: here a room of it, with a
+  // device on most networks, has none. Its lines leave the corner sideways,
+  // each in its network's lane, and every lane is wide. Left of everything,
+  // and beside an area on no floor.
+  it.each([
+    ["leftmost", "390", 390],
+    ["leftmost", "1100", 844],
+    ["leftmost", "a wide pane", 1184],
+    ["beside an area on no floor", "1100", 844],
+    ["beside an area on no floor", "a wide pane", 1184],
+  ])("with No room yet full of networks, %s, at %s", (where, _name, width) => {
+    const moved = structuredClone(overview);
+    const room = moved.areas.find((area) => area.id === "room_0_0")!;
+    moved.no_room = [...room.devices];
+    room.devices = [];
+    if (where !== "leftmost") {
+      moved.areas.find((area) => area.id === "room_0_1")!.floor = null;
+    }
+    const { layout, picture, connections } = drawHome(
+      readHome(moved),
+      moved,
       width,
-      (area: DrawnArea) => area.devices.length > 0,
     );
-    const picture = placeConnections(layout, connections, home.noRoom, {
-      under: true,
-    });
+    const corner = picture.corner!;
+    const leftmost = Math.min(...layout.tiles.map((tile) => tile.x));
+    // Beside a room its lines leave sideways, every lane in the gap
+    // between: a row's gap wide.
+    const besideIt = layout.tiles.filter(
+      (tile) =>
+        tile.x + tile.width <= corner.x &&
+        tile.y < corner.y + corner.height &&
+        corner.y < tile.y + tile.height,
+    );
 
-    const words: { name: string; box: Box }[] = [
-      // A room's name and count: the tile's padding, a row 20 high.
-      ...layout.tiles.map((tile) => ({
-        name: `the name of ${tile.area.name}`,
-        box: {
-          x: tile.x + 12,
-          y: tile.y + 11,
-          width: tile.width - 24,
-          height: 20,
-        },
-      })),
-      // A floor's name and its count of devices: beside the house, right
-      // aligned in the 104 pixels left of it, two lines of 12 pixels at 1.3;
-      // over its rooms on a phone, one line.
-      ...layout.rails.map((rail) => ({
-        name: `the name of ${rail.floor.name}`,
-        box: rail.above
-          ? { x: rail.above.x, y: rail.y, width: rail.above.width, height: 16 }
-          : { x: 0, y: rail.y - 15.6, width: 104, height: 31.2 },
-      })),
-      ...layout.emptyFloors.map((empty) => ({
-        name: `the empty ${empty.floor.name}`,
-        box: empty,
-      })),
-      ...(layout.looseHead
-        ? [
-            {
-              name: "the words over the areas on no floor",
-              box: layout.looseHead,
-            },
-          ]
-        : []),
-      // The box of nodes: its title, and each name with what it is, right
-      // of its icon. Wider than drawn: the box's padding is left out.
-      ...(picture.nodes
-        ? [
-            {
-              name: "the title of the nodes",
-              box: { ...picture.nodes.box, height: 20 },
-            },
-            ...picture.nodes.icons.map((placed) => ({
-              name: `the name of ${placed.node.name}`,
-              box: {
-                x: picture.nodes!.box.x + 32,
-                y: placed.y - placed.height / 2,
-                width: picture.nodes!.box.width - 32,
-                height: placed.height,
-              },
-            })),
-          ]
-        : []),
-    ];
-
-    expect(touching(words, picture.lines, picture.trunks)).toEqual([]);
+    expect(corner.x > leftmost).toBe(where !== "leftmost");
+    for (const tile of besideIt) {
+      expect(corner.x - (tile.x + tile.width)).toBeGreaterThanOrEqual(
+        rowGapFor(connections.lines),
+      );
+    }
+    expect(
+      touching(wordsOfHome(layout, picture), picture.lines, picture.trunks),
+    ).toEqual([]);
   });
 });
+
+/** About as wide as words take at a size: Inter's letters, on average. */
+const wordsWide = (words: string, size: number) => words.length * size * 0.52;
+
+/**
+ * Every box of words of a floor's or a room's picture, where the page puts
+ * it at the floor's fit: the rooms and devices, Home Assistant, the strips
+ * of the floors above and below, what has no floor, and each node.
+ */
+const wordsOfFloor = (
+  read: FloorConnections | RoomConnections,
+  picture: FloorPicture,
+): { name: string; box: Box }[] => {
+  const crossingWords = (crossing: Crossing) =>
+    [
+      ...crossing.names,
+      crossing.devices === 0
+        ? "Ways home from this floor go on there."
+        : `Devices whose way home crosses this floor: ${crossing.devices}.`,
+      ...crossing.through.map(
+        (entry) => `Through ${entry.name}: ${entry.count}.`,
+      ),
+    ].join(" ");
+  // A strip's words: 16 in, after a 30 wide arrow, wrapped to the picture
+  // less 16 on both sides, 12 under its top and over its bottom.
+  const strip = (name: string, box: Box | undefined, crossing?: Crossing) => {
+    if (!box || !crossing) {
+      return [];
+    }
+    const room = box.width - 2 * 16;
+    return [
+      {
+        name: `the words of ${name}`,
+        box: {
+          x: box.x + 16,
+          y: box.y + 12,
+          width: Math.min(room, 30 + wordsWide(crossingWords(crossing), 16)),
+          height: box.height - 24,
+        },
+      },
+    ];
+  };
+  return [
+    // A room's name, over its slots: 14 in, 11 down, a row 28 high.
+    ...picture.rooms.map((room) => ({
+      name: `the name of ${room.area.name}`,
+      box: {
+        x: room.x + 14,
+        y: room.y + 11,
+        width: room.width - 28,
+        height: 28,
+      },
+    })),
+    // A device's name, under its icon: at most `NAME_WIDTH` wide, two
+    // lines of 13 pixels at 1.25.
+    ...picture.devices.map((placed) => ({
+      name: `the name of ${placed.device.name}`,
+      box: {
+        x: placed.x - NAME_WIDTH / 2,
+        y: placed.y + 29,
+        width: NAME_WIDTH,
+        height: 32.5,
+      },
+    })),
+    // Home Assistant's name, 10 under its icon of 54, one line of 13: 80
+    // wide, as the page draws it.
+    ...(picture.home
+      ? [
+          {
+            name: "the name of Home Assistant",
+            box: {
+              x: picture.home.x - 40,
+              y: picture.home.y + 37,
+              width: 80,
+              height: 17,
+            },
+          },
+        ]
+      : []),
+    ...strip("the floors above", picture.above, read.above),
+    ...strip("the floors below", picture.below, read.below),
+    // What has no floor, and No room yet: inside its band, 16 in and 12
+    // from its top and bottom. Its lines end on its edge.
+    ...(picture.loose
+      ? [
+          {
+            name: "the words of Not on a floor",
+            box: {
+              x: picture.loose.x + 16,
+              y: picture.loose.y + 12,
+              width: picture.loose.width - 32,
+              height: picture.loose.height - 24,
+            },
+          },
+        ]
+      : []),
+    // A node's words, right of its icon, where its lines end.
+    ...picture.nodes.map((placed) => ({
+      name: `the words of ${placed.node.name}`,
+      box: {
+        x: placed.x + 12 + 46 + 12,
+        y: placed.y + 12,
+        width: placed.width - 12 - 46 - 12 - 16,
+        height: placed.height - 24,
+      },
+    })),
+  ];
+};
+
+/** The ways from Home Assistant: 2.4 wide, never picked. */
+const homeStrokes = (picture: FloorPicture) =>
+  picture.homeLines.map((d, index) => ({
+    key: `the way to Home Assistant ${index}`,
+    d,
+    reach: 2.4 / 2,
+  }));
 
 describe("the lines of a floor and a room, clear of every word", () => {
   it.each([
@@ -265,30 +475,13 @@ describe("the lines of a floor and a room, clear of every word", () => {
         : recordedRoom(home, overview, links, id, "No room yet")!;
     const picture = layoutFloor(read, {});
 
-    const words: { name: string; box: Box }[] = [
-      // A room's name, over its slots: 14 in, 11 down, a row 28 high.
-      ...picture.rooms.map((room) => ({
-        name: `the name of ${room.area.name}`,
-        box: {
-          x: room.x + 14,
-          y: room.y + 11,
-          width: room.width - 28,
-          height: 28,
-        },
-      })),
-      // A device's name, under its icon: at most `NAME_WIDTH` wide, two
-      // lines of 13 pixels at 1.25.
-      ...picture.devices.map((placed) => ({
-        name: `the name of ${placed.device.name}`,
-        box: {
-          x: placed.x - NAME_WIDTH / 2,
-          y: placed.y + 29,
-          width: NAME_WIDTH,
-          height: 32.5,
-        },
-      })),
-    ];
-
-    expect(touching(words, picture.lines, [])).toEqual([]);
+    expect(
+      touching(
+        wordsOfFloor(read, picture),
+        picture.lines,
+        [],
+        homeStrokes(picture),
+      ),
+    ).toEqual([]);
   });
 });

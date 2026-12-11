@@ -308,7 +308,8 @@ export const layoutLook = (
 
     if (home.noRoom.length > 0) {
       const last = outsideRows[outsideRows.length - 1];
-      const lastEnd = last ? rowWidth(last) + GAP : 0;
+      // Beside them, a row's gap on: the lines out of it run in there.
+      const lastEnd = last ? rowWidth(last) + Math.max(GAP, rowGap) : 0;
       const besideLast = last !== undefined && lastEnd + COLUMN_WIDTH <= inner;
       const cornerTop = besideLast
         ? top + height - (tiles[tiles.length - 1]?.height ?? 0)
