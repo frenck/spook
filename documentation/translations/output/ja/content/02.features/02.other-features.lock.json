@@ -414,8 +414,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "9ce3ae00859e2371",
-      "source": "b7a45297f415bbfc",
+      "hash": "472be963116c5a0e",
+      "source": "907677f039e54eb6",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -430,9 +430,11 @@
         "attribute": "属性",
         "automation": "オートメーション",
         "automation editor": "オートメーションエディタ",
+        "custom integration": "カスタム統合",
         "device": "デバイス",
         "integration": "統合",
         "label": "ラベル",
+        "logs": "ログ",
         "state": "状態",
         "trigger": "トリガー",
         "how to use it": "使い方",
@@ -450,8 +452,8 @@
         "list of strings": "文字列のリスト",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "position-reached",

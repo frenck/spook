@@ -111,9 +111,13 @@ def async_trouble_state(hass: HomeAssistant, entry: ConfigEntry) -> ConfigEntryS
     (`setup.py:428-441`), and it is the missing integration check's. Only
     while that issue is active: it is not persistent, so one from before a
     restart comes back inactive, and the code may be back by now.
+
+    Not a disabled or ignored one either: Home Assistant never sets those
+    up, so not loaded is all they ever are.
     """
     if (
         entry.state is not ConfigEntryState.NOT_LOADED
+        or not _is_judged(entry)
         or hass.state is not CoreState.running
         or entry.domain in hass.config.components
     ):

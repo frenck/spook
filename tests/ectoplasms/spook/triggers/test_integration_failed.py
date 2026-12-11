@@ -4,9 +4,16 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import (
+    SOURCE_IGNORE,
+    ConfigEntryDisabler,
+    ConfigEntryState,
+)
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
@@ -36,10 +43,22 @@ TWO_SPELLS = 2
 def _entry(
     hass: HomeAssistant, domain: str = "demo", title: str = "Demo"
 ) -> MockConfigEntry:
-    """Add a config entry that is loaded and happy."""
+    """Add a config entry that is loaded and happy, its integration too."""
     entry = MockConfigEntry(domain=domain, title=title)
     entry.add_to_hass(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
+    hass.config.components.add(domain)
+    return entry
+
+
+def _entry_that_did_not_load(hass: HomeAssistant) -> MockConfigEntry:
+    """Add an entry whose integration did not load at all.
+
+    Like a custom integration that raises on import: Home Assistant leaves
+    the entry not loaded, and its integration out of the loaded components.
+    """
+    entry = MockConfigEntry(domain="did_not_load", title="Did not load")
+    entry.add_to_hass(hass)
     return entry
 
 
@@ -426,6 +445,127 @@ async def test_an_entry_already_broken_is_picked_up(
 
     assert len(ran) == 1
     assert ran[0]["state"] == "setup_error"
+
+    await _detach(hass)
+
+
+async def test_an_entry_whose_integration_did_not_load_is_reported(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """An entry left not loaded by its integration is broken, once it runs.
+
+    It never announces itself, so it is picked up as one already broken.
+    Reported as the state it is in.
+    """
+    freezer.move_to(dt_util.as_utc(dt_util.parse_datetime("2026-08-28 12:00:00")))
+    entry = _entry_that_did_not_load(hass)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+
+    ran = await _automation(hass, {"for": "00:15:00"})
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert ran == [{"domain": "did_not_load", "state": "not_loaded", "reason": None}]
+
+    await _detach(hass)
+
+
+async def test_an_entry_that_did_not_load_is_seen_once_started(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """While Home Assistant starts, every entry is not loaded, and that is fine.
+
+    Automations load during the start. Once it has started, an entry still
+    not loaded while its integration is not either failed to set up.
+    """
+    freezer.move_to(dt_util.as_utc(dt_util.parse_datetime("2026-08-28 12:00:00")))
+    _entry_that_did_not_load(hass)
+    hass.set_state(CoreState.starting)
+
+    ran = await _automation(hass, {"for": "00:15:00"})
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert not ran
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert len(ran) == 1
+    assert ran[0]["state"] == "not_loaded"
+
+    await _detach(hass)
+
+
+async def test_an_entry_whose_integration_turns_out_gone_is_not_reported(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """An entry is announced before its setup finds the integration gone.
+
+    Gone is not broken, and the entry announces nothing after: it stays not
+    loaded. So the wait looks again before it reports.
+    """
+    freezer.move_to(dt_util.as_utc(dt_util.parse_datetime("2026-08-28 12:00:00")))
+    _entry_that_did_not_load(hass)
+
+    ran = await _automation(hass, {"for": "00:15:00"})
+
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "integration_not_found.did_not_load",
+        is_fixable=True,
+        is_persistent=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="integration_not_found",
+    )
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not ran
+
+    await _detach(hass)
+
+
+@pytest.mark.parametrize(
+    "inactive",
+    [
+        {"disabled_by": ConfigEntryDisabler.USER},
+        {"source": SOURCE_IGNORE},
+    ],
+)
+async def test_a_disabled_or_ignored_entry_is_not_reported(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    inactive: dict[str, Any],
+) -> None:
+    """An entry Home Assistant never sets up is not loaded, and that is fine.
+
+    Its integration is not loaded either, as after a restart.
+    """
+    freezer.move_to(dt_util.as_utc(dt_util.parse_datetime("2026-08-28 12:00:00")))
+    MockConfigEntry(domain="left_alone", **inactive).add_to_hass(hass)
+
+    ran = await _automation(hass, {"for": "00:15:00"})
+
+    freezer.tick(timedelta(minutes=16))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert not ran
 
     await _detach(hass)
 
