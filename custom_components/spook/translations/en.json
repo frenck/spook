@@ -9987,7 +9987,7 @@
           "cannot_see": "What I cannot see",
           "not_read": "I could not read {network}",
           "hub": "{hub} keeps its own network",
-          "hub_text_list": "Home Assistant only hears the hub, not how the devices behind it reach it. Devices behind it: {count}.",
+          "hub_text_list": "How the devices behind it reach it stays inside the hub. Devices behind it: {count}.",
           "no_routes": "{network} says how well, not which way",
           "no_routes_text": "It tells how well each last message arrived, not the way it took. Its devices carry how strong, and no line.",
           "no_routes_text_ask": "It tells how well each last message arrived, not the way it took. Its devices carry how strong, and no line. You can ask Zigbee2MQTT for its routes.",
