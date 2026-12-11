@@ -25,8 +25,12 @@ pytestmark = pytest.mark.usefixtures("spook_translations")
     [
         ("Downstairs", {"Downstairs"}),
         (["Downstairs", "Begane grond"], {"Downstairs", "Begane grond"}),
+        (
+            [" Downstairs ", "", "   ", "Downstairs", "Begane grond"],
+            {"Downstairs", "Begane grond"},
+        ),
     ],
-    ids=["single string", "list"],
+    ids=["single string", "list", "trimmed, blanks and repeats dropped"],
 )
 async def test_aliases_take_a_single_string_or_a_list(
     hass: HomeAssistant,
