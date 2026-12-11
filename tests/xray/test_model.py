@@ -42,9 +42,13 @@ from custom_components.spook.xray.model import (
     async_get_xray,
     async_integration_names,
     async_overview,
+    ModelDevice,
     async_read_model,
 )
-from custom_components.spook.xray.model import _ENTITY_FIELDS  # pylint: disable=ungrouped-imports
+from custom_components.spook.xray.model import (  # pylint: disable=ungrouped-imports
+    _ENTITY_FIELDS,
+    _twin_leaders,
+)
 import pytest
 from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
@@ -1354,7 +1358,7 @@ async def test_one_twin_stands_for_the_thing(  # pylint: disable=too-many-locals
     """Test one twin leads, and the things count each twin group once.
 
     The one with an area of its own leads, then the one with the most
-    enabled main entities, then the lowest ID. A twin may have more of
+    enabled main entities, then the integration. A twin may have more of
     them and still follow one with an area.
     """
     kitchen = ar.async_get(hass).async_create("Kitchen")
@@ -1388,10 +1392,9 @@ async def test_one_twin_stands_for_the_thing(  # pylint: disable=too-many-locals
     )
     give(two, main=2)
     give(one, main=1, disabled=3)
-    # Nothing to tell them apart: the lowest ID.
-    first, second = sorted(
-        (twin("shelly", "02:00:00:00:00:03"), twin("unifi", "02:00:00:00:00:03"))
-    )
+    # No area, as many entities: the integration, whatever the IDs are.
+    first = twin("shelly", "02:00:00:00:00:03")
+    second = twin("unifi", "02:00:00:00:00:03")
     alone = _device(hass, "hue", "lamp").id
 
     model = async_read_model(hass)
@@ -1416,6 +1419,60 @@ async def test_one_twin_stands_for_the_thing(  # pylint: disable=too-many-locals
     rows = {row["id"]: row for row in overview["devices"]}
     assert rows[busy]["twin_of"] == in_kitchen
     assert rows[in_kitchen]["twin_of"] is None
+
+
+def _twin(device_id: str, integration: str, name: str, *others: str) -> ModelDevice:
+    """Return a device of a twin group, nothing else known of it."""
+    return ModelDevice(
+        id=device_id,
+        name=name,
+        area_id=None,
+        integration=integration,
+        integration_name=None,
+        manufacturer=None,
+        model=None,
+        hub_id=None,
+        part_of=None,
+        service=False,
+        disabled=False,
+        same_as=others,
+    )
+
+
+def test_a_tie_between_twins_survives_new_ids() -> None:
+    """Test a tie the area and the entities leave goes the same in every home.
+
+    Before, the lowest ID broke it, and an ID is made at random. So two
+    homes with the same devices, like a fresh one for the screenshots, could
+    draw the thing as either. A tie between two integrations re-leads now,
+    by the integration. Twins of one integration still go by the ID, never
+    by the name: a rename must not change which twin leads.
+    """
+    devices = {
+        device.id: device
+        for device in (
+            # Re-leads: the lower ID is the later integration.
+            _twin("a", "unifi", "Hue Bridge", "b"),
+            _twin("b", "hue", "Hue Bridge", "a"),
+            # Unchanged: one integration, the ID, whatever the names.
+            _twin("c", "zha", "Plug", "d"),
+            _twin("d", "zha", "Kitchen plug", "c"),
+        )
+    }
+
+    assert _twin_leaders(devices, {}) == {
+        "a": "b",
+        "b": "b",
+        "c": "c",
+        "d": "c",
+    }
+    # The area and the entities still come first.
+    assert _twin_leaders(devices, {"a": 1}) == {
+        "a": "a",
+        "b": "a",
+        "c": "c",
+        "d": "c",
+    }
 
 
 async def test_one_twin_stands_for_a_chain_of_twins(hass: HomeAssistant) -> None:

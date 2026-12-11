@@ -14,7 +14,13 @@ import type {
 } from "@spook/shared/websocket/xray-connections";
 import type { XrayLinkSource } from "@spook/shared/websocket/xray-focus";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import type { DrawnArea, DrawnFloor, Home } from "./xray";
+import {
+  type DrawnArea,
+  type DrawnFloor,
+  drawnAs,
+  type Home,
+  readThings,
+} from "./xray";
 import type {
   ConnectedDevice,
   Connections,
@@ -61,7 +67,10 @@ const reader = (
   home: Home,
   overview: XrayOverview,
 ): Reader => {
-  const rows = new Map(overview.devices.map((device) => [device.id, device]));
+  const things = readThings(overview);
+  const rows = new Map(
+    overview.devices.map((device) => [device.id, drawnAs(device, things)]),
+  );
   const areas = new Map(
     [...home.floors.flatMap((floor) => floor.areas), ...home.loose].map(
       (area) => [area.id, area.name],

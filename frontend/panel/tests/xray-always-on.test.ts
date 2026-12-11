@@ -632,3 +632,35 @@ describe("folding the small ones", () => {
     expect(foldSmall(of(42, 31, 29, 6, 1)).folded).toHaveLength(2);
   });
 });
+
+describe("a twin on Always on", () => {
+  it("draws the thing with the icon of the twin that says what it is", () => {
+    // The media device says nothing of what it is; its twin is a power
+    // sensor. Always on draws it the way its room does.
+    const overview = xrayOverview({
+      ...OVERVIEW,
+      devices: [
+        ...OVERVIEW.devices,
+        {
+          ...device("meter"),
+          twin_of: "media",
+          domain: "sensor",
+          device_class: "power",
+        },
+      ],
+    });
+
+    const reading = readAlwaysOnHome(
+      readHome(overview),
+      overview,
+      ENERGY,
+      ALWAYS_ON,
+    );
+
+    expect(reading.alwaysOn[0]).toMatchObject({
+      id: "media",
+      name: "Media",
+      icon: "i-mdi-meter-electric-outline",
+    });
+  });
+});

@@ -217,6 +217,29 @@ export const readThings = (overview: XrayOverview): Map<string, XrayDevice> => {
   return things;
 };
 
+/**
+ * A device of the overview with what it is and its icon from the thing it
+ * is part of, so its twin draws it the same way. The rest stays its own:
+ * its name and its place, and whether it is a hub, since a plain twin of
+ * a hub is no hub where it connects.
+ */
+export const drawnAs = <Row extends XrayDevice>(
+  device: Row,
+  things: ReadonlyMap<string, XrayDevice>,
+): Row => {
+  const thing = things.get(device.id);
+  if (!thing) {
+    return device;
+  }
+
+  return {
+    ...device,
+    domain: thing.domain,
+    device_class: thing.device_class,
+    icon: thing.icon,
+  };
+};
+
 /** What the picture shows of the home in this overview. */
 export const readHome = (overview: XrayOverview): Home => {
   // A square per physical thing, its twins taken in. The counts below come

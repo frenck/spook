@@ -436,3 +436,49 @@ describe("the lines the picture draws", () => {
     expect(onOrBehind(answer, new Set([id]))).toBeUndefined();
   });
 });
+
+describe("a twin on Connections", () => {
+  it("is drawn as what its twin says it is, under its own name", () => {
+    // The plug of this home says nothing of what it is; a twin from
+    // another integration is a power sensor. Its kind stays its own.
+    const { answer, overview: key } = CASES.cases["14ec1098dc04"]!;
+    const plain = CASES.overviews[key]!;
+    const plug = answer!.devices.find(
+      (device) => device.here && device.way !== "hub",
+    )!;
+    const own = plain.devices.find((device) => device.id === plug.id)!;
+    const overview = xrayOverview({
+      ...plain,
+      devices: [
+        ...plain.devices.map((device) =>
+          device.id === plug.id
+            ? { ...device, domain: null, device_class: null, icon: null }
+            : device,
+        ),
+        {
+          ...own,
+          id: "meter",
+          name: "Meter",
+          kind: "device",
+          twin_of: plug.id,
+          domain: "sensor",
+          device_class: "power",
+          icon: null,
+        },
+      ],
+    });
+
+    const drawn = connectionsFromAnswer(
+      answer!,
+      readHome(overview),
+      overview,
+    ).devices.get(plug.id)!;
+
+    expect(drawn).toMatchObject({
+      name: own.name,
+      kind: own.kind,
+      domain: "sensor",
+      device_class: "power",
+    });
+  });
+});

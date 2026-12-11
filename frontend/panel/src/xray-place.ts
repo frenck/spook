@@ -25,6 +25,7 @@ import type {
 } from "@spook/shared/websocket/xray-reach";
 import type { Icon } from "./spook-icons";
 import { entityIconOf } from "./xray-area-icons";
+import { drawnAs, readThings } from "./xray";
 
 /**
  * A thing, of no kind X-ray has an icon for: a helper, or one that is gone.
@@ -114,8 +115,9 @@ const emptyRoles = (): Record<XrayReachRole, number> => ({
 
 /** The physical devices of each room, by the device that stands for its twins. */
 const roomsOf = (overview: XrayOverview) => {
+  const things = readThings(overview);
   const devices = new Map(
-    overview.devices.map((device) => [device.id, device]),
+    overview.devices.map((device) => [device.id, drawnAs(device, things)]),
   );
   const drawn = (id: string) => {
     const device = devices.get(id);

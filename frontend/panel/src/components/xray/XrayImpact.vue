@@ -21,6 +21,7 @@ import { keptQuery, useXrayPageLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { deviceIconOf } from "../../xray-area-icons";
+import { drawnAs, readThings } from "../../xray";
 import { focusPath } from "../../xray-focus";
 import { hasBehind, readHub } from "../../xray-hub";
 import { readImpact } from "../../xray-impact";
@@ -85,6 +86,10 @@ const entityName = (entityId: string): string => {
   );
 };
 
+// What it is and its icon, the way its room draws the thing.
+const things = computed(() => readThings(props.overview));
+const drawn = computed(() => drawnAs(props.device, things.value));
+
 /** At most this many neighbours drawn in its room. */
 const NEIGHBOURS = 6;
 
@@ -116,7 +121,10 @@ const others = computed(() => {
         ?.devices ?? [])
     : props.overview.no_room;
   const devices = new Map(
-    props.overview.devices.map((device) => [device.id, device]),
+    props.overview.devices.map((device) => [
+      device.id,
+      drawnAs(device, things.value),
+    ]),
   );
   return ids
     .map((id) => devices.get(id))
@@ -215,7 +223,7 @@ const wayHome = computed(() => {
             :hub="{
               id: device.id,
               name: device.name,
-              icon: deviceIconOf(device),
+              icon: deviceIconOf(drawn),
             }"
             :where="where"
             :network="network"
@@ -236,7 +244,7 @@ const wayHome = computed(() => {
             :device="{
               id: device.id,
               name: device.name,
-              icon: deviceIconOf(device),
+              icon: deviceIconOf(drawn),
             }"
             :model="device.model ?? undefined"
             :room="room"

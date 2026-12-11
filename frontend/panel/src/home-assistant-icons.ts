@@ -223,12 +223,12 @@ export const drawnBefore = (
   answers.has(icon) ? { drawing: answers.get(icon) } : undefined;
 
 /**
- * How to draw an icon, or undefined when its set does not have it, or does
- * not answer.
+ * What the set of an icon answers for it now, like `drawnBefore`: undefined
+ * when it does not answer, a drawing of undefined when it has no such icon.
  */
-export const drawIcon = async (
+export const askIcon = async (
   icon: string,
-): Promise<IconDrawing | undefined> => {
+): Promise<{ drawing: IconDrawing | undefined } | undefined> => {
   if (!canDraw(icon)) {
     return undefined;
   }
@@ -240,11 +240,19 @@ export const drawIcon = async (
       : await customIconSets()[prefix]!.getIcon(name);
     const drawing = answer?.path ? answer : undefined;
     answers.set(icon, drawing);
-    return drawing;
+    return { drawing };
   } catch {
     return undefined;
   }
 };
+
+/**
+ * How to draw an icon, or undefined when its set does not have it, or does
+ * not answer.
+ */
+export const drawIcon = async (
+  icon: string,
+): Promise<IconDrawing | undefined> => (await askIcon(icon))?.drawing;
 
 const toOptions = (prefix: string, list: IconListItem[]): IconOption[] =>
   list.map(({ name, keywords }) => ({

@@ -40,6 +40,7 @@ import {
   type Spot,
   type View,
 } from "./composables/pan-zoom";
+import { drawnAs, readThings } from "./xray";
 import { groupOf, IMPACT_GROUPS, type ImpactGroupKey } from "./xray-impact";
 import { readNotRead, type NotReadHome } from "./xray-uses";
 
@@ -133,10 +134,11 @@ const rowsOf = (
   );
 
 /** The devices behind the hub, by floor in the user's order, then by room. */
-const byFloor = (ids: readonly string[], overview: XrayOverview) => {
-  const devices = new Map(
-    overview.devices.map((device) => [device.id, device]),
-  );
+const byFloor = (
+  ids: readonly string[],
+  overview: XrayOverview,
+  devices: ReadonlyMap<string, XrayDevice>,
+) => {
   const areaOf = new Map<string, string>();
   for (const area of overview.areas) {
     for (const device of area.devices) {
@@ -205,10 +207,8 @@ const byFloor = (ids: readonly string[], overview: XrayOverview) => {
 const elsewhereOf = (
   overview: XrayOverview,
   left: ReadonlySet<string>,
+  devices: ReadonlyMap<string, XrayDevice>,
 ): HubElsewhere[] => {
-  const devices = new Map(
-    overview.devices.map((device) => [device.id, device]),
-  );
   const byHub = new Map<string, number>();
   const byNetwork = new Map<string | null, number>();
   for (const device of overview.devices) {
@@ -332,11 +332,12 @@ export const readHub = (
     ),
   };
 
+  const things = readThings(overview);
   const devices = new Map(
-    overview.devices.map((device) => [device.id, device]),
+    overview.devices.map((device) => [device.id, drawnAs(device, things)]),
   );
   const family = new Set(impact.devices);
-  const { floors, rooms } = byFloor(impact.behind.devices, overview);
+  const { floors, rooms } = byFloor(impact.behind.devices, overview, devices);
   const left = new Set([
     ...family,
     ...impact.behind.devices,
@@ -364,7 +365,7 @@ export const readHub = (
         device.kind !== "service" &&
         !family.has(device.id),
     ).length,
-    elsewhere: elsewhereOf(overview, left),
+    elsewhere: elsewhereOf(overview, left, devices),
     ...readNotRead(notRead),
   };
 };

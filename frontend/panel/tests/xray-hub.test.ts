@@ -748,3 +748,34 @@ describe("tabbing to something in a room", () => {
     );
   });
 });
+
+describe("a twin behind the hub", () => {
+  it("is drawn as what its twin says it is, under its own name", () => {
+    // The motion sensor says nothing of what it is; its twin does.
+    const home = overview();
+    const twinned: XrayOverview = {
+      ...home,
+      devices: [
+        ...home.devices,
+        device("motion_twin", {
+          integration: "mqtt",
+          twin_of: "motion",
+          domain: "binary_sensor",
+          device_class: "motion",
+        }),
+      ],
+    };
+
+    const reading = readHub(impact(), twinned);
+
+    const behind = reading.floors.flatMap((floor) =>
+      floor.rooms.flatMap((room) => room.devices),
+    );
+    expect(behind.find((each) => each.id === "motion")).toMatchObject({
+      name: "Motion",
+      domain: "binary_sensor",
+      device_class: "motion",
+    });
+    expect(reading.behind).toBe(2);
+  });
+});

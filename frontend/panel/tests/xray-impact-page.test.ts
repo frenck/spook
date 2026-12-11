@@ -3,7 +3,8 @@ import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import type { XrayImpactPlace } from "@spook/shared/websocket/xray-impact";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { icons } from "@iconify-json/mdi";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 
 afterEach(() => {
@@ -491,5 +492,57 @@ describe("one device under the What uses it lens", () => {
 
     expect(asks(callWS, "spook/xray/impact")).toBe(2);
     expect(wrapper.find("[data-xray-impact-list]").exists()).toBe(true);
+  });
+});
+
+describe("a twin under the What uses it lens", () => {
+  const pathOf = (name: string) =>
+    /d="([^"]+)"/.exec(icons.icons[name]!.body)![1];
+
+  it("draws the device and a neighbour as what their twins say they are", async () => {
+    // Neither says what it is; their twins do: a motion sensor, a meter.
+    const fake = home();
+    fake.state.xray = xrayOverview({
+      ...fake.state.xray,
+      devices: [
+        overviewDevice("motion", { name: "Stair motion" }),
+        overviewDevice("lamp"),
+        overviewDevice("switch"),
+        overviewDevice("motion_mqtt", {
+          twin_of: "motion",
+          domain: "binary_sensor",
+          device_class: "motion",
+        }),
+        overviewDevice("lamp_plug", {
+          twin_of: "lamp",
+          domain: "sensor",
+          device_class: "power",
+        }),
+      ],
+    });
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (message: Record<string, unknown>) =>
+      message.type === "spook/xray/focus"
+        ? {
+            ...structuredClone(FOCUS),
+            device: { ...structuredClone(FOCUS.device!), domain: null },
+          }
+        : faked(message)) as typeof faked);
+
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/device/motion?view=picture&lens=who_uses",
+    );
+    await vi.dynamicImportSettled();
+
+    expect(
+      wrapper.find("[data-xray-impact-device] svg path").attributes("d"),
+    ).toBe(pathOf("motion-sensor"));
+    const lamp = wrapper
+      .findAll(".xray-impact-neighbour")
+      .find((neighbour) => neighbour.text() === "Lamp")!;
+    expect(lamp.find("svg path").attributes("d")).toBe(
+      pathOf("meter-electric-outline"),
+    );
   });
 });
