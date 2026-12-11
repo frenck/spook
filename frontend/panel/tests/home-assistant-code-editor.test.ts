@@ -8,7 +8,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const fakeMain = ({
   defined = false,
   loads = true,
-}: { defined?: boolean; loads?: boolean } = {}) => {
+  hangs,
+}: {
+  defined?: boolean;
+  loads?: boolean;
+  hangs?: "helpers" | "config";
+} = {}) => {
+  // A step of Home Assistant's that never finishes.
+  const never = () => new Promise<never>(() => {});
+
   const registry = new Map<string, unknown>();
   const waiting = new Map<string, (value: unknown) => void>();
   const define = (tag: string, value: unknown) => {
@@ -48,6 +56,9 @@ const fakeMain = ({
   const createCardElement = vi.fn(() => {
     define("hui-conditional-card", {
       getConfigElement: async () => {
+        if (hangs === "config") {
+          await never();
+        }
         if (loads) {
           define("ha-code-editor", class {});
         }
@@ -64,7 +75,12 @@ const fakeMain = ({
           ? Promise.resolve(registry.get(tag))
           : new Promise((resolve) => waiting.set(tag, resolve)),
     },
-    loadCardHelpers: vi.fn(async () => ({ createCardElement })),
+    loadCardHelpers: vi.fn(async () => {
+      if (hangs === "helpers") {
+        await never();
+      }
+      return { createCardElement };
+    }),
     document: {
       createElement: (tag: string) => document.createElement(tag),
       documentElement: document.documentElement,
@@ -145,6 +161,19 @@ describe("Home Assistant's code editor in the panel", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(await loaded).toBe(false);
   });
+
+  it.each(["helpers", "config"] as const)(
+    "gives up when Home Assistant's %s never finish loading",
+    async (hangs) => {
+      vi.useFakeTimers();
+      fakeMain({ hangs });
+      const { loadCodeEditor } = await load();
+
+      const loaded = loadCodeEditor();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await loaded).toBe(false);
+    },
+  );
 
   it("hands over the custom properties of Home Assistant's page", async () => {
     fakeMain({ defined: true });

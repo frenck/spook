@@ -85,7 +85,11 @@ export async function loadCodeEditor(): Promise<boolean> {
   }
 
   try {
-    const helpers = await main.loadCardHelpers?.();
+    // Every step bounded: a step of Home Assistant's that never finishes
+    // means no preview, not a preview that never shows.
+    const helpers = main.loadCardHelpers
+      ? await withTimeout(main.loadCardHelpers())
+      : undefined;
     helpers?.createCardElement({
       type: "conditional",
       conditions: [],
@@ -94,7 +98,9 @@ export async function loadCodeEditor(): Promise<boolean> {
     const card = (await withTimeout(
       main.customElements.whenDefined("hui-conditional-card"),
     )) as { getConfigElement?: () => Promise<unknown> } | undefined;
-    await card?.getConfigElement?.();
+    if (card?.getConfigElement) {
+      await withTimeout(card.getConfigElement());
+    }
     await withTimeout(main.customElements.whenDefined(TAG));
   } catch {
     // Anything of Home Assistant's not as expected: no editor.
