@@ -25,8 +25,18 @@ const SPACE = 0.3;
 const WIDE =
   /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{20000}-\u{3FFFD}]/u;
 
+/**
+ * An emoji, like the one people put before the name of a room. A colour
+ * emoji font draws it wider than the text is tall: the wide side of that.
+ */
+const EMOJI = /\p{Extended_Pictographic}/u;
+const EMOJI_WIDTH = 1.3;
+
 /** How wide one character is, in pixels, at this size. */
 export const characterWidth = (character: string, size: number): number => {
+  if (EMOJI.test(character)) {
+    return size * EMOJI_WIDTH;
+  }
   if (WIDE.test(character)) {
     return size;
   }
