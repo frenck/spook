@@ -697,6 +697,22 @@ describe("the legend of the big home, on a phone", () => {
     expect(button.attributes("aria-expanded")).toBe("true");
     expect(legend.classes()).not.toContain("invisible");
     expect(legend.attributes("aria-hidden")).toBeUndefined();
+    // Still found in the picture: in front, with its halo.
+    const key = hit.attributes("data-xray-line-hit");
+    expect(
+      wrapper.find("[data-xray-emphasis]").attributes("data-xray-emphasis"),
+    ).toBe(key);
+
+    // The same for the keyboard's focus on another line.
+    await hit.trigger("pointerleave", { pointerType: "mouse" });
+    const other = hits(wrapper)[1]!;
+    (other.element as SVGElement).focus();
+    await other.trigger("focus");
+    expect(wrapper.find("[data-xray-line-card]").exists()).toBe(false);
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(
+      wrapper.find("[data-xray-emphasis]").attributes("data-xray-emphasis"),
+    ).toBe(other.attributes("data-xray-line-hit"));
   });
 });
 

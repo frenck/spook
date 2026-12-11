@@ -500,17 +500,23 @@ export const useConnectionLines = <Line extends LineLook>(
         })
       : undefined;
 
-  /** The line the card says in words: one, never a bundle. */
-  const carded = computed(() => {
+  /** The one line in front: never a bundle. */
+  const single = computed(() => {
     const keys = forward.value;
     if (keys === undefined || keys.size !== 1) {
       return undefined;
     }
     const [key] = keys;
-    const line = byKey.value.get(key!)?.line;
+    return byKey.value.get(key!)?.line;
+  });
+
+  /** The line the card says in words. */
+  const carded = computed(() => {
+    const line = single.value;
     if (!line) {
       return undefined;
     }
+    const key = line.key;
     // A legend opened on purpose keeps its place against a line only
     // pointed at: its button keeps saying the truth. A pick closes it.
     if (legendOpen.value && pickedNow.value?.key !== key) {
@@ -552,7 +558,9 @@ export const useConnectionLines = <Line extends LineLook>(
    * Still in its own look, so the dots and the tube say what they say.
    */
   const emphasised = computed(() => {
-    const line = carded.value?.line;
+    // Also beside an opened legend, which keeps the card away: the line
+    // still has to be found.
+    const line = single.value;
     const drawn = line ? byKey.value.get(line.key) : undefined;
     if (!line || !drawn) {
       return undefined;
