@@ -21,14 +21,20 @@ const number = computed(
   () => new Intl.NumberFormat(hass.value.language || "en"),
 );
 
+// A number the home does not have, like entities on a floor, is left out:
+// never a zero or a gap where it was.
 const glance = computed(() =>
-  (["floors", "areas", "devices", "entities", "hubs", "services"] as const).map(
-    (key) => ({
+  (["floors", "areas", "devices", "entities", "hubs", "services"] as const)
+    .map((key) => ({ key, value: props.home.counts[key] }))
+    .filter(
+      (each): each is { key: typeof each.key; value: number } =>
+        each.value !== null,
+    )
+    .map(({ key, value }) => ({
       key,
-      count: number.value.format(props.home.counts[key]),
+      count: number.value.format(value),
       label: t(`xray.side.${key}`),
-    }),
-  ),
+    })),
 );
 
 /** Names in a row, in the language of the moment: a few, then how many more. */
