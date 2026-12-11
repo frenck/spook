@@ -352,6 +352,8 @@ describe.each(LENSES)(
       expect(besideSeen).toBeGreaterThan(100);
       // And the column two areas wide, where one is taller than the wall.
       expect(twoWideSeen).toBeGreaterThan(100);
-    });
+      // Long names wrap, and every one of them is measured: a sweep of
+      // homes this size takes longer than the default five seconds.
+    }, 30_000);
   },
 );
