@@ -71,7 +71,14 @@ from ..usage.finding import (
 )
 from ..usage.roles import ROLES
 from ..usage.target_touching import async_touches
-from .model import LINK_THROUGH, Model, async_get_xray, entity_page, way_home
+from .model import (
+    LINK_THROUGH,
+    Model,
+    async_get_xray,
+    entity_page,
+    person_icon,
+    way_home,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -1660,13 +1667,16 @@ def _async_entities_named(
 
     `known` says whether Home Assistant has the entity at all: a place can
     name one that is gone. `area` is the room it is in: its own, which can
-    be another than its device's, or else its device's. `roles` what the
+    be another than its device's, or else its device's. `icon` the one
+    somebody gave it, never the one of its integration. `roles` what the
     place does with it.
     """
+    registry = er.async_get(hass)
     entities: list[dict[str, Any]] = []
     for entity_id in sorted(place.named.get("entity", ())):
         entity = model.entities.get(entity_id)
         device = entity.device_id if entity is not None else None
+        entry = registry.async_get(entity_id)
         roles = place.roles_of("entity", entity_id)
         entities.append(
             {
@@ -1674,6 +1684,7 @@ def _async_entities_named(
                 "device": leader_of(model, device) if device else None,
                 "area": entity.area_id if entity is not None else None,
                 "known": entity is not None or hass.states.get(entity_id) is not None,
+                "icon": person_icon(entry.icon) if entry is not None else None,
                 "roles": _in_order(roles),
             }
         )

@@ -5,17 +5,12 @@ import { createRouter } from "vue-router";
 import { createHomeAssistantHistory, type MainWindow } from "../src/history";
 
 const page = defineComponent({ render: () => null });
-const routes = [
-  "/",
-  "/rules",
-  "/repairs",
-  "/things",
-  "/xray",
-  "/xray/area/:area",
-].map((path) => ({
-  path,
-  component: page,
-}));
+const routes = ["/", "/rules", "/repairs", "/xray", "/xray/area/:area"].map(
+  (path) => ({
+    path,
+    component: page,
+  }),
+);
 
 /** The main window, with a URL, back and forward, the way Home Assistant navigates it. */
 const homeAssistant = (start: string) => {
@@ -106,7 +101,7 @@ describe("the panel's address in the main window", () => {
   it("follows back and forward", async () => {
     const { router, navigate, back, forward } = await panel("/spook");
     await router.push("/rules");
-    await router.push("/things");
+    await router.push("/xray");
 
     back();
     await flushPromises();

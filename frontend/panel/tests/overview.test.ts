@@ -345,6 +345,101 @@ describe("Spook's happiness on the overview", () => {
     expect(ring.find("[data-score-arc]").exists()).toBe(false);
   });
 
+  describe("right after a start", () => {
+    const LOOKED = {
+      finished: "2026-11-29T10:00:00+00:00",
+      outcome: "fine" as const,
+      detail: null,
+      left_out: 0,
+    };
+    const firstRound = (looked: number) => [
+      ...Array.from({ length: looked }, (_, index) =>
+        rule({ rule_id: `looked_${index}`, last_look: LOOKED }),
+      ),
+      ...Array.from({ length: 4 - looked }, (_, index) =>
+        rule({ rule_id: `waits_${index}` }),
+      ),
+      // Off: it is not coming, so it is not waited for.
+      rule({ rule_id: "off", state: "switched_off", enabled: false }),
+    ];
+
+    it("fills the ring with the checks that had their first look", async () => {
+      const { hass } = homeAssistant([], firstRound(1));
+      const { wrapper } = await mountPanel(hass);
+
+      const ring = wrapper.find(".score-ring");
+      expect(ring.attributes("data-first-round")).toBe("");
+      expect(ring.attributes("data-score")).toBe("25");
+      expect(wrapper.find("[data-first-round-progress]").text()).toBe(
+        '<component.spook.config_panel.happiness.hero.first_round {"done":1,"total":4}>',
+      );
+      expect(ghostOf(wrapper)).toBe("looking");
+      // Said once, in the hero: not again in the line below it.
+      expect(wrapper.find("[data-last-look]").text()).not.toContain(
+        "not_looked_yet",
+      );
+    });
+
+    it("shows only the track before the first look", async () => {
+      const { hass } = homeAssistant([], firstRound(0));
+      const { wrapper } = await mountPanel(hass);
+
+      const ring = wrapper.find(".score-ring");
+      expect(ring.attributes("data-first-round")).toBe("");
+      expect(ring.find("[data-score-arc]").exists()).toBe(false);
+    });
+
+    it("says it is almost there once every check had its look", async () => {
+      const { hass } = homeAssistant([], firstRound(4));
+      const { wrapper } = await mountPanel(hass);
+
+      expect(wrapper.find(".score-ring").attributes("data-score")).toBe("100");
+      expect(wrapper.find("[data-happiness]").text()).toContain(
+        "<component.spook.config_panel.happiness.hero.almost>",
+      );
+      expect(wrapper.find("[data-first-round-progress]").exists()).toBe(false);
+    });
+
+    it("hops when the number ends the wait, almost there too", async () => {
+      const { hass, fireHappiness } = homeAssistant([], firstRound(4));
+      const { wrapper } = await mountPanel(hass);
+
+      fireHappiness({ happiness: LIVED_IN });
+      await flushPromises();
+
+      expect(wrapper.find("[data-reaction]").attributes("data-reaction")).toBe(
+        "hop",
+      );
+    });
+
+    it("has no round before Spook said he has no number", async () => {
+      // Like while Home Assistant starts: no word on the happiness yet.
+      const { hass, state } = homeAssistant([], firstRound(1));
+      state.refuseHappiness = { code: "not_set_up", message: "Starting" };
+      const { wrapper } = await mountPanel(hass);
+
+      const ring = wrapper.find(".score-ring");
+      expect(ring.attributes("data-first-round")).toBeUndefined();
+      expect(ring.find("[data-score-arc]").exists()).toBe(false);
+      expect(wrapper.find("[data-first-round-progress]").exists()).toBe(false);
+    });
+
+    it("hops when the number ends the wait", async () => {
+      const { hass, fireHappiness } = homeAssistant([], firstRound(3));
+      const { wrapper } = await mountPanel(hass);
+
+      fireHappiness({ happiness: LIVED_IN });
+      await flushPromises();
+
+      const ring = wrapper.find(".score-ring");
+      expect(ring.attributes("data-first-round")).toBeUndefined();
+      expect(ring.attributes("data-score")).toBe("86");
+      expect(wrapper.find("[data-reaction]").attributes("data-reaction")).toBe(
+        "hop",
+      );
+    });
+  });
+
   it("moves the ghost once when the number moves, up or down", async () => {
     const { hass, fireHappiness } = homeAssistant();
     const { wrapper } = await mountPanel(hass);

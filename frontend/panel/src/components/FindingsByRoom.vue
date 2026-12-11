@@ -1,24 +1,21 @@
 <script setup lang="ts">
 /**
- * Things: Spook's happiness by thing. Every automation, dashboard, area or
- * other thing a check of Spook's finds something in, by area: which checks
- * hit it, what putting it right adds to the number, and, where Spook knows,
- * why a finding broke: renamed, or removed.
+ * Findings by room: Spook's happiness by thing. Every automation,
+ * dashboard, area or other thing a check of Spook's finds something in, by
+ * area: which checks hit it, what putting it right adds to the number,
+ * and, where Spook knows, why a finding broke: renamed, or removed.
+ *
+ * The Findings page asks for the happiness by thing already, and asks
+ * again when an issue goes: this only shows it.
  */
-import {
-  fetchHappinessThings,
-  type HappinessThing,
-  type HappinessThingCheck,
-  type HappinessThingFinding,
+import type {
+  HappinessThing,
+  HappinessThingCheck,
 } from "@spook/shared/websocket/happiness-list-things";
-import { ISSUE_REGISTRY_UPDATED } from "@spook/shared/repairs";
-import { timeAgo } from "@spook/shared/time";
-import { computed, onScopeDispose, shallowRef, watch } from "vue";
-import PanelCard from "../components/PanelCard.vue";
-import { useAskedWithHappiness } from "../composables/asked-with-happiness";
-import { fetchNames, SETTLE_FOR } from "../composables/exclusions";
-import { useSpookHappiness } from "../composables/happiness";
-import { useNow } from "../composables/now";
+import type { SpookHappiness } from "@spook/shared/websocket/happiness-subscribe";
+import { computed, shallowRef, watch } from "vue";
+import { fetchNames } from "../composables/exclusions";
+import type { RulesProblem } from "../composables/rules";
 import { useStrings } from "../composables/strings";
 import {
   KIND_ICONS,
@@ -30,78 +27,73 @@ import {
 } from "../exclusions";
 import { checkStrings, HAPPINESS_DOCUMENTATION } from "../happiness";
 import { useHass } from "../hass";
-import {
-  checkGain,
-  findingName,
-  groupThings,
-  thingGain,
-  type FindingName,
-} from "../things";
+import { checkGain, groupThings, thingGain, type FindingName } from "../things";
+import FindingWhy from "./FindingWhy.vue";
+import PanelCard from "./PanelCard.vue";
+
+const props = defineProps<{
+  /** What `spook/happiness/list_things` answered, none until it did. */
+  things: readonly HappinessThing[];
+  /** True once the first answer came. */
+  loaded: boolean;
+  /** Why there is no answer, of the happiness or of the things. */
+  problem: RulesProblem | undefined;
+  happiness: SpookHappiness | null;
+  /** Only this check, like after following a check of the happiness here. */
+  rule?: string;
+}>();
 
 const hass = useHass();
 const t = useStrings();
-const now = useNow();
-const { happiness, problem: happinessProblem } = useSpookHappiness();
-const {
-  answer,
-  loaded,
-  problem: thingsProblem,
-  refresh,
-} = useAskedWithHappiness(fetchHappinessThings, happiness, happinessProblem);
 
-// Putting one of two things right that fail the same check leaves the
-// check failing, and the happiness where it was: no event comes. The issue
-// that went says so, so that asks again too, once a look stops filing and
-// clearing issues one by one.
-let settleTimer: ReturnType<typeof setTimeout> | undefined;
-const stopListening = hass.value.connection.subscribeEvents(() => {
-  clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => void refresh(), SETTLE_FOR);
-}, ISSUE_REGISTRY_UPDATED);
-onScopeDispose(() => {
-  clearTimeout(settleTimer);
-  stopListening
-    .then((stop) => stop())
-    .catch(() => {
-      // Gone with the connection: nothing left to stop.
-    });
-});
-
-const problem = computed(() => thingsProblem.value ?? happinessProblem.value);
-const things = computed(() => answer.value?.things ?? []);
+// With one rule asked for, the things that rule hits, with that rule only.
+const shown = computed(() =>
+  props.rule === undefined
+    ? props.things
+    : props.things.flatMap((thing) => {
+        const checks = thing.checks.filter(
+          (check) => check.check === props.rule,
+        );
+        return checks.length ? [{ ...thing, checks }] : [];
+      }),
+);
 const groups = computed(() =>
-  groupThings(things.value, hass.value, happiness.value),
+  groupThings(shown.value, hass.value, props.happiness),
 );
 
 // The names of the kinds that do not come with `hass`, like dashboards,
 // asked for the kinds there are. One that fails goes by its ID.
 const names = shallowRef<Names>({});
 let nameAsk = 0;
-watch(things, async (current) => {
-  const ask = ++nameAsk;
-  const kinds = NAMED_KINDS.filter((kind) =>
-    current.some((thing) => thing.kind === kind),
-  );
-  const fetched = await Promise.all(
-    kinds.map(async (kind: NamedKind) => {
-      try {
-        return [
-          kind,
-          await fetchNames(
-            hass.value,
+watch(
+  () => props.things,
+  async (current) => {
+    const ask = ++nameAsk;
+    const kinds = NAMED_KINDS.filter((kind) =>
+      current.some((thing) => thing.kind === kind),
+    );
+    const fetched = await Promise.all(
+      kinds.map(async (kind: NamedKind) => {
+        try {
+          return [
             kind,
-            t("exclusions_page.default_dashboard"),
-          ),
-        ] as const;
-      } catch {
-        return [kind, undefined] as const;
-      }
-    }),
-  );
-  if (ask === nameAsk) {
-    names.value = Object.fromEntries(fetched) as Names;
-  }
-});
+            await fetchNames(
+              hass.value,
+              kind,
+              t("exclusions_page.default_dashboard"),
+            ),
+          ] as const;
+        } catch {
+          return [kind, undefined] as const;
+        }
+      }),
+    );
+    if (ask === nameAsk) {
+      names.value = Object.fromEntries(fetched) as Names;
+    }
+  },
+  { immediate: true },
+);
 
 // A device that is gone has no name left: it says so, with its ID under it.
 const thingName = (thing: HappinessThing): FindingName =>
@@ -118,14 +110,6 @@ const thingName = (thing: HappinessThing): FindingName =>
         t("repairs.www_root"),
       );
 
-const nameOf = (check: HappinessThingCheck, finding: HappinessThingFinding) =>
-  findingName(
-    check.check,
-    finding.finding,
-    hass.value,
-    t("happiness.things.gone_device"),
-  );
-
 const areaName = (areaId: string | null) =>
   areaId === null
     ? t("happiness.things.no_area")
@@ -136,34 +120,17 @@ const kindIcon = (kind: string) =>
 
 // A check Spook no longer has, or a newer one, still has a name: the key.
 const checkName = (key: string) => {
-  const check = happiness.value?.checks[key];
+  const check = props.happiness?.checks[key];
   const strings = check ? checkStrings(key, check) : `rules.${key}`;
   return t(`${strings}.name`) || key;
 };
 
 const gainOf = (check: HappinessThingCheck) =>
-  checkGain(check, happiness.value);
-
-const whyOf = (finding: HappinessThingFinding) => {
-  if (finding.renamed_to && finding.renamed_at) {
-    return t("happiness.things.renamed", {
-      finding: finding.finding,
-      renamed_to: finding.renamed_to,
-      time: timeAgo(finding.renamed_at, hass.value.language, now.value),
-    });
-  }
-  if (finding.removed_at) {
-    return t("happiness.things.removed", {
-      finding: finding.finding,
-      time: timeAgo(finding.removed_at, hass.value.language, now.value),
-    });
-  }
-  return undefined;
-};
+  checkGain(check, props.happiness);
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4" data-findings-by-room>
     <UAlert
       v-if="problem"
       color="warning"
@@ -174,7 +141,7 @@ const whyOf = (finding: HappinessThingFinding) => {
 
     <template v-if="loaded && !problem">
       <PanelCard
-        v-if="things.length === 0"
+        v-if="shown.length === 0"
         :title="t('happiness.things.title')"
         icon="i-mdi-home-search-outline"
         data-things-empty
@@ -275,36 +242,7 @@ const whyOf = (finding: HappinessThingFinding) => {
                           }}
                         </span>
                       </div>
-                      <ul
-                        v-if="check.findings.length"
-                        class="mt-1 flex flex-col gap-0.5"
-                      >
-                        <li
-                          v-for="finding in check.findings"
-                          :key="finding.finding"
-                          class="text-xs break-words text-muted"
-                          data-finding
-                        >
-                          <span
-                            :class="{ 'font-mono': nameOf(check, finding).raw }"
-                            data-finding-name
-                            >{{ nameOf(check, finding).name }}</span
-                          >
-                          <span
-                            v-if="nameOf(check, finding).detail"
-                            class="ms-1.5 font-mono break-all"
-                            data-finding-detail
-                            >{{ nameOf(check, finding).detail }}</span
-                          >
-                          <span
-                            v-if="whyOf(finding)"
-                            class="ms-2 text-warning"
-                            data-why
-                          >
-                            {{ whyOf(finding) }}
-                          </span>
-                        </li>
-                      </ul>
+                      <FindingWhy :checks="[check]" />
                     </li>
                   </ul>
                 </div>

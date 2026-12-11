@@ -46,7 +46,8 @@ describe("the view", () => {
   it("is by thing, unless the address names another", () => {
     expect(viewOf(undefined)).toBe("thing");
     expect(viewOf("urgent")).toBe("urgent");
-    expect(viewOf("room")).toBe("thing");
+    expect(viewOf("room")).toBe("room");
+    expect(viewOf("area")).toBe("thing");
     expect(viewOf(["urgent"])).toBe("thing");
   });
 });

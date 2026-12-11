@@ -50,7 +50,11 @@ const {
   round,
   inspect,
 } = useSpookRules();
-const { happiness, problem: happinessProblem } = useSpookHappiness();
+const {
+  happiness,
+  loaded: happinessLoaded,
+  problem: happinessProblem,
+} = useSpookHappiness();
 const toast = useToast();
 const now = useNow();
 
@@ -178,6 +182,62 @@ const lastLook = computed(() => {
     : t("rule_health.scan.no_look_yet");
 });
 const notYet = computed(() => notLookedYet(rules.value));
+
+// Right after a start there is no number yet: Spook waits until every check
+// had its first look. The ring fills with those looks, so the wait is the
+// ghost looking around the home, not a gap.
+const firstRound = computed(() => {
+  // Only once Spook said he has no number yet. Before his first word, the
+  // hero looks the same, and he may well have one.
+  if (
+    hero.value.kind !== "looking" ||
+    !happinessLoaded.value ||
+    happinessProblem.value ||
+    !rulesReady.value
+  ) {
+    return undefined;
+  }
+
+  const total = rules.value.filter((rule) => rule.state === "set_up").length;
+  if (total === 0) {
+    return undefined;
+  }
+
+  return { done: total - notYet.value, total };
+});
+
+const ringScore = computed(() => {
+  if (hero.value.kind === "number") {
+    return hero.value.number;
+  }
+  // Before the first look, only the track: there is nothing to fill yet.
+  if (firstRound.value && firstRound.value.done > 0) {
+    const { done, total } = firstRound.value;
+    return Math.floor((done / total) * 100);
+  }
+  return null;
+});
+
+// Seen here, almost there too, so the number that ends it gets a hop.
+const sawFirstRound = ref(false);
+watch(
+  firstRound,
+  (round) => {
+    if (round) {
+      sawFirstRound.value = true;
+    }
+  },
+  { immediate: true },
+);
+watch(
+  () => hero.value.kind,
+  (kind) => {
+    if (kind === "number" && sawFirstRound.value) {
+      sawFirstRound.value = false;
+      reaction.value = "hop";
+    }
+  },
+);
 const attention = computed(
   () => rules.value.filter((rule) => needsAttention(rule)).length,
 );
@@ -221,8 +281,9 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
         <!-- The ghost is the hero: his face is how it goes, and the ring
              around him is the number, before a word is read. -->
         <ScoreRing
-          :score="hero.kind === 'number' ? hero.number : null"
+          :score="ringScore"
           :size="160"
+          :data-first-round="firstRound ? '' : undefined"
         >
           <SpookGhost
             :mood="face"
@@ -291,8 +352,17 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
               {{
                 happinessProblem
                   ? t(`happiness.problems.${happinessProblem}`)
-                  : t("happiness.hero.looking")
+                  : firstRound && firstRound.done === firstRound.total
+                    ? t("happiness.hero.almost")
+                    : t("happiness.hero.looking")
               }}
+            </p>
+            <p
+              v-if="firstRound && firstRound.done < firstRound.total"
+              class="mt-2 text-[13px] font-medium text-highlighted tabular-nums"
+              data-first-round-progress
+            >
+              {{ t("happiness.hero.first_round", firstRound) }}
             </p>
           </template>
           <div
@@ -334,7 +404,10 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
               <span class="flex flex-wrap gap-x-1" data-last-look>
                 <template v-if="rulesReady">
                   <span class="whitespace-nowrap">{{ lastLook }}</span>
-                  <span v-if="notYet > 0" class="whitespace-nowrap">
+                  <span
+                    v-if="notYet > 0 && !firstRound"
+                    class="whitespace-nowrap"
+                  >
                     ·
                     {{
                       t("rule_health.scan.not_looked_yet", { count: notYet })
