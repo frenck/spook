@@ -450,7 +450,7 @@ export interface PlacedTile {
   y: number;
   width: number;
   height: number;
-  /** On no floor: drawn outside the house, dashed. */
+  /** Not in the house: on no floor, or marked outside. Drawn dashed. */
   outside: boolean;
   say: string | undefined;
 }
@@ -497,6 +497,36 @@ export interface Layout {
   noFloors: Box | undefined;
   /** A floor with no areas on it yet: its storey, empty. */
   emptyFloors: (Box & { floor: DrawnFloor })[];
+  /**
+   * A storey whose areas are all outside: it says so. Without a floor, the
+   * one storey of a house that has everything outside.
+   */
+  nothingInside?: (Box & { floor: DrawnFloor | undefined })[];
+  /** What is marked outside, apart from the house, for a lens that does. */
+  outside?: OutsideGroup;
+}
+
+/**
+ * What is marked outside: beside the house in a column, or under it in
+ * rows. Its floors top first, each with its name over its areas, then the
+ * areas on no floor, without a name.
+ */
+export interface OutsideGroup {
+  /** The title and its sentence. */
+  head: Box;
+  /** In a column beside the house, or else in rows under it. */
+  beside: boolean;
+  parts: OutsidePart[];
+}
+
+export interface OutsidePart {
+  floor: DrawnFloor | undefined;
+  /** The name of the floor, over its areas. */
+  caption: Box | undefined;
+  /** Its areas: their tiles are among the layout's, drawn once. */
+  areas: string[];
+  /** An outside floor with no areas yet. */
+  empty: Box | undefined;
 }
 
 /** The narrowest an area's tile can be: its icon, name and count. */
