@@ -786,3 +786,170 @@ describe("Live triggers and conditions in the code editor", () => {
     expect(refresh).toHaveBeenCalled();
   });
 });
+
+describe("The switches of each part in the code editor", () => {
+  afterEach(() => {
+    vi.doUnmock("../src/code-editor/inlay-hints");
+    vi.doUnmock("../src/code-editor/previews");
+    vi.doUnmock("../src/code-editor/live-triggers");
+  });
+
+  /** Enriches an editor, and hands over what each part was installed with. */
+  const installParts = async (mode = "yaml") => {
+    const refreshHints = vi.fn();
+    const refreshPreviews = vi.fn();
+    const refreshLive = vi.fn();
+    const installInlayHints = vi.fn(() => refreshHints);
+    const installPreviews = vi.fn(() => refreshPreviews);
+    const installLiveTriggers = vi.fn(() => refreshLive);
+    vi.doMock("../src/code-editor/inlay-hints", () => ({ installInlayHints }));
+    vi.doMock("../src/code-editor/previews", () => ({ installPreviews }));
+    vi.doMock("../src/code-editor/live-triggers", () => ({
+      installLiveTriggers,
+    }));
+    const { enrich } = await loadEnrich();
+    const { editor, sent } = fakeEditor({ mode });
+    enrich(editor);
+    await settle();
+
+    const options = (install: { mock: { calls: unknown[][] } }) =>
+      install.mock.calls[0][3] as {
+        kinds?: () => ReadonlySet<string>;
+        on?: () => boolean;
+        labels?: () => unknown;
+      };
+    return {
+      sent,
+      hints: options(installInlayHints),
+      previews: options(installPreviews),
+      live: options(installLiveTriggers),
+      refreshes: [refreshHints, refreshPreviews, refreshLive],
+    };
+  };
+
+  it("has every part on when nothing is kept", async () => {
+    const { hints, previews, live } = await installParts();
+
+    expect([...hints.kinds!()]).toEqual([
+      "entity",
+      "area",
+      "device",
+      "floor",
+      "label",
+    ]);
+    expect([...previews.kinds!()]).toEqual(["icon", "color"]);
+    expect(live.on!()).toBe(true);
+  });
+
+  it("switches one part off, and leaves the others on", async () => {
+    const { hints, previews, live } = await installParts();
+
+    sendUserData?.({ value: { code_editor_area_names: false } });
+    expect([...hints.kinds!()]).toEqual(["entity", "device", "floor", "label"]);
+    expect([...previews.kinds!()]).toEqual(["icon", "color"]);
+
+    sendUserData?.({ value: { code_editor_color_previews: false } });
+    expect([...hints.kinds!()]).toHaveLength(5);
+    expect([...previews.kinds!()]).toEqual(["icon"]);
+    expect(live.on!()).toBe(true);
+
+    sendUserData?.({ value: { code_editor_live_triggers: false } });
+    expect(live.on!()).toBe(false);
+    expect([...previews.kinds!()]).toEqual(["icon", "color"]);
+  });
+
+  it("switches every part off with the switch of it all", async () => {
+    const { hints, previews, live } = await installParts();
+
+    sendUserData?.({ value: { code_editor: false } });
+    expect(hints.kinds!().size).toBe(0);
+    expect(previews.kinds!().size).toBe(0);
+    expect(live.on!()).toBe(false);
+  });
+
+  it("tells every open editor at once when a part flips, and not otherwise", async () => {
+    const { refreshes } = await installParts();
+    for (const refresh of refreshes) {
+      refresh.mockClear();
+    }
+
+    // Another theme flips no switch.
+    sendUserData?.({ value: { code_editor_theme: "nord" } });
+    for (const refresh of refreshes) {
+      expect(refresh).not.toHaveBeenCalled();
+    }
+
+    sendUserData?.({
+      value: { code_editor_theme: "nord", code_editor_floor_names: false },
+    });
+    for (const refresh of refreshes) {
+      expect(refresh).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("says nothing of templates with their checks switched off", async () => {
+    const { enrich } = await loadEnrich();
+    const { editor, sent } = fakeEditor();
+
+    enrich(editor);
+    await settle();
+    expect(sent[sent.length - 1]).toHaveLength(1);
+
+    sendUserData?.({ value: { code_editor_template_checks: false } });
+    await settle();
+    expect(sent[sent.length - 1]).toEqual([]);
+
+    sendUserData?.({ value: {} });
+    await settle();
+    expect(sent[sent.length - 1]).toHaveLength(1);
+  });
+
+  it("asks for the labels once, and redraws when they change", async () => {
+    const hass = (
+      document.querySelector("home-assistant") as unknown as {
+        hass: {
+          connection: Record<string, unknown>;
+          callWS: ReturnType<typeof vi.fn>;
+        };
+      }
+    ).hass;
+    let labelsChanged: (() => void) | undefined;
+    let ready: (() => void) | undefined;
+    hass.connection.subscribeEvents = vi.fn(async (callback: () => void) => {
+      labelsChanged = callback;
+      return async () => {};
+    });
+    hass.connection.addEventListener = vi.fn(
+      (_event: string, callback: () => void) => {
+        ready = callback;
+      },
+    );
+    let names = [{ label_id: "evening", name: "Avond" }];
+    hass.callWS = vi.fn(async (message: { type: string }) =>
+      message.type === "config/label_registry/list" ? names : { findings: [] },
+    );
+    const { hints, refreshes } = await installParts();
+    const asked = () =>
+      hass.callWS.mock.calls.filter(
+        ([message]) =>
+          (message as { type: string }).type === "config/label_registry/list",
+      ).length;
+
+    expect(hints.labels!()).toBeUndefined();
+    await settle();
+    expect(hints.labels!()).toEqual({ evening: { name: "Avond" } });
+    hints.labels!();
+    expect(asked()).toBe(1);
+
+    refreshes[0].mockClear();
+    names = [{ label_id: "evening", name: "Evening at last" }];
+    labelsChanged?.();
+    await settle();
+    expect(hints.labels!()).toEqual({ evening: { name: "Evening at last" } });
+    expect(refreshes[0]).toHaveBeenCalled();
+
+    ready?.();
+    await settle();
+    expect(asked()).toBe(3);
+  });
+});

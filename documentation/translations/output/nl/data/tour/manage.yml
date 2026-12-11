@@ -15,7 +15,7 @@ menu:
 hero:
   headline: De rest van de gereedschapskist 🧰
   title: Typ 👻. Zie alles.
-  description: Spook voegt {actions} acties, zeven helpers en een sensor voor alles in je huis toe. Geen lijst om uit je hoofd te leren. Zoek op het spookje als je een actie of een helper toevoegt, en je krijgt precies wat Spook meebrengt. Dat werkt ook in elke taal.
+  description: Spook heeft {actions} acties, zeven helpers en een sensor voor alles in je huis. Geen lijst om uit je hoofd te leren. Zoek op het spookje als je een actie of een helper toevoegt, en je krijgt precies wat Spook meebrengt. Dat werkt ook in elke taal.
   screenshot: actions-ghost-search
   alt: Het dialoogvenster Actie toevoegen van Home Assistant, gezocht op de spook-emoji, met de acties van Spook zoals Snoozen, Verhoog temperatuur en Verhoog positie.
 
@@ -52,7 +52,7 @@ sections:
         description: Sinds wanneer de deur dicht is. Anders dan "laatst gewijzigd" begint een herstart hem niet opnieuw.
         icon: i-mdi-timer-sand
       - title: Attribuut als sensor
-        description: Het setpoint van een thermostaat, uit zijn attributen en in een sensor met langetermijnstatistieken.
+        description: Zie hoe de ingestelde temperatuur van je thermostaat verandert. Spook maakt van dat extra detail (een attribuut) een sensor die een geschiedenis bijhoudt.
         icon: i-mdi-format-list-bulleted-type
       - title: Terugkerende taak
         description: Vervang het filter elke 90 dagen. Of het moet, wanneer het weer moet, en een knop om in te drukken als het gedaan is.
@@ -70,7 +70,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Helpers
-      description: Omgekeerd, kalibratie, alleen-lezen-kopie, tijd in status, attribuut als sensor en terugkerende taak, uitgelegd.
+      description: Omgekeerd, kalibratie, alleen-lezen-kopie, tijd in status, attribuut als sensor, tellen en terugkerende taak, uitgelegd.
       icon: i-mdi-tools
       to: /helpers
     - title: De integraties

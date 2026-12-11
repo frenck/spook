@@ -243,6 +243,47 @@ describe("the popover", () => {
     expect(second.picker.closedBy(first.opener)).toBe(false);
   });
 
+  it("listens to the window of the frame it is in, like the preview in Spook's panel", () => {
+    // happy-dom loads no frames: a document of its own, with a window of
+    // its own that is smaller than this page's.
+    const frameDocument = document.implementation.createHTMLDocument();
+    const frameWindow = Object.assign(new EventTarget(), {
+      innerWidth: 400,
+      innerHeight: 300,
+    });
+    Object.defineProperty(frameDocument, "defaultView", {
+      value: frameWindow,
+    });
+    const inFrame = () => {
+      const host = frameDocument.body.appendChild(
+        frameDocument.createElement("div"),
+      );
+      return open({ host });
+    };
+
+    // A press or a key on Home Assistant's page is none in the frame.
+    const first = inFrame();
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(first.closed).not.toHaveBeenCalled();
+
+    frameWindow.dispatchEvent(new PointerEvent("pointerdown"));
+    expect(first.closed).toHaveBeenCalledTimes(1);
+
+    const second = inFrame();
+    frameWindow.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", cancelable: true }),
+    );
+    expect(second.closed).toHaveBeenCalledTimes(1);
+
+    // Out of sight of the frame, however tall the page around it is.
+    const third = open({
+      host: frameDocument.body.appendChild(frameDocument.createElement("div")),
+      anchor: () => ({ top: 320, bottom: 336, left: 40 }),
+    });
+    expect(third.closed).toHaveBeenCalledTimes(1);
+  });
+
   it("goes where its colour is now when asked, and closes when it is out of sight", () => {
     let anchor: typeof ANCHOR | null = ANCHOR;
     const { closed, popover, picker } = open({ anchor: () => anchor });

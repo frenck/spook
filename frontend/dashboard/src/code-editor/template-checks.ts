@@ -41,6 +41,17 @@ const ROLES: Record<string, { role: string; field: string }> = {
 // How far up the page to look for one of those.
 const MOST_ANCESTORS = 30;
 
+// The kinds of page an editor can say it is on, by its
+// `data-spook-check-kind`. The preview on Spook's Settings page holds an
+// automation, while the path of the page says Spook's panel.
+const CHECK_KINDS = new Set([
+  "automation",
+  "script",
+  "template",
+  "dashboard",
+  "tools",
+]);
+
 // Once Home Assistant said it does not know the command, it is not asked
 // again on this page.
 let commandMissing = false;
@@ -54,13 +65,19 @@ export const NOT_LOADED = "not_loaded";
 const isNotLoaded = (error: unknown): boolean =>
   (error as { code?: unknown } | null)?.code === NOT_LOADED;
 
-/** Where an editor sits: the page by its path, the role by its ancestors. */
+/**
+ * Where an editor sits: the page by its path, or by what the editor says
+ * itself, the role by its ancestors.
+ */
 export function checkContext(
   editor: HTMLElement,
   path = location.pathname,
 ): TemplateCheckContext {
   const context: TemplateCheckContext = {};
-  if (path.startsWith("/config/automation")) {
+  const said = editor.dataset.spookCheckKind;
+  if (said && CHECK_KINDS.has(said)) {
+    context.kind = said;
+  } else if (path.startsWith("/config/automation")) {
     context.kind = "automation";
   } else if (path.startsWith("/config/script")) {
     context.kind = "script";

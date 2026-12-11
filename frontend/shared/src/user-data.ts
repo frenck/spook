@@ -24,7 +24,45 @@ export interface SpookUserData {
   code_editor_theme?: string;
   /** The code editor light or dark. Missing: as the page is. */
   code_editor_mode?: CodeEditorMode;
+  /** One switch for each part of Spook's help: see `CODE_EDITOR_PARTS`. */
+  code_editor_entity_names?: boolean;
+  code_editor_area_names?: boolean;
+  code_editor_device_names?: boolean;
+  code_editor_floor_names?: boolean;
+  code_editor_label_names?: boolean;
+  code_editor_icon_previews?: boolean;
+  code_editor_color_previews?: boolean;
+  code_editor_template_checks?: boolean;
+  code_editor_live_triggers?: boolean;
 }
+
+/**
+ * The parts of Spook's help in the code editor that each user can switch
+ * off on their own, under the switch of it all. Kept as `code_editor_`
+ * and the part. Each on unless switched off: a user who never saw these
+ * switches keeps everything.
+ *
+ * Only what shows up by itself, while somebody types or reads. What
+ * shows only when asked, like a hover, a completion or Ctrl select, has
+ * no switch: it is never in the way.
+ */
+export const CODE_EDITOR_PARTS = [
+  "entity_names",
+  "area_names",
+  "device_names",
+  "floor_names",
+  "label_names",
+  "icon_previews",
+  "color_previews",
+  "template_checks",
+  "live_triggers",
+] as const;
+
+export type CodeEditorPart = (typeof CODE_EDITOR_PARTS)[number];
+
+/** The key a part of the code editor is kept under. */
+export const codeEditorPartKey = (part: CodeEditorPart) =>
+  `code_editor_${part}` as const;
 
 export type CodeEditorMode = "light" | "dark";
 
@@ -40,6 +78,15 @@ export const readUserData = (value: unknown): SpookUserData =>
 /** Whether Spook helps in the code editor of this user. */
 export const codeEditorOn = (data: SpookUserData): boolean =>
   data.code_editor !== false;
+
+/**
+ * Whether this part of Spook's help is switched on for this user. On its
+ * own: whether Spook helps at all is `codeEditorOn`.
+ */
+export const codeEditorPartOn = (
+  data: SpookUserData,
+  part: CodeEditorPart,
+): boolean => data[codeEditorPartKey(part)] !== false;
 
 /** The theme of the code editor of this user, unless it follows the page. */
 export const codeEditorTheme = (data: SpookUserData): string | undefined =>

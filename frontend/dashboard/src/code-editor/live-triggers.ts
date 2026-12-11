@@ -163,7 +163,7 @@ export interface LiveItem {
 }
 
 export interface LiveTriggersOptions {
-  /** Whether the user has Spook in the code editor. */
+  /** Whether the user has Spook, and these marks, in the code editor. */
   on: () => boolean;
   hass: () => HomeAssistant | undefined;
   strings: () => Promise<LocalizeFunc>;

@@ -132,6 +132,7 @@ const FLOOR_OPEN: Partial<Record<XrayLens, string>> = {
   rooms: "xray.floor.open",
   energy: "xray.energy.floor.open",
   who_uses: "xray.uses.floor.open",
+  problems: "xray.look.floor.open",
 };
 const floorOpen = computed(
   () => (props.lens && FLOOR_OPEN[props.lens]) ?? "xray.connections.floor.open",

@@ -37,6 +37,8 @@ const props = defineProps<{
   filter?: LookFilter;
   /** The repair the page was opened from. */
   fromRepair?: XrayProblemRepair;
+  /** On a floor's page: what it counts is this floor's. */
+  floor?: boolean;
 }>();
 defineSlots<{ legend?: () => unknown }>();
 const t = useStrings();
@@ -177,15 +179,20 @@ const openRepairs = (event: MouseEvent) => {
           {{ t("xray.look.side.nothing_text") }}
         </p>
       </template>
-      <p v-else class="mt-1 text-sm text-muted">
-        {{
-          t("xray.look.side.summary", {
-            count: counts.devices + counts.repairs,
-            rooms: rooms.count,
-            total: rooms.total,
-          })
-        }}
-      </p>
+      <template v-else>
+        <p class="mt-1 text-sm text-muted">
+          {{
+            t("xray.look.side.summary", {
+              count: counts.devices + counts.repairs,
+              rooms: rooms.count,
+              total: rooms.total,
+            })
+          }}
+        </p>
+        <p v-if="floor" class="mt-1 text-sm text-muted" data-xray-look-apart>
+          {{ t("xray.look.floor.apart") }}
+        </p>
+      </template>
     </div>
 
     <XrayFromRepairSide v-if="fromRepair" :repair="fromRepair" />

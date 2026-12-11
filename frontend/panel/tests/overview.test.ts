@@ -307,6 +307,65 @@ describe("Spook's happiness on the overview", () => {
     expect(wrapper.findAll("[data-lens]")).toHaveLength(6);
   });
 
+  it("draws the number as a ring around the ghost", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = LIVED_IN;
+    const { wrapper } = await mountPanel(hass);
+
+    const ring = wrapper.find(".score-ring");
+    expect(ring.attributes("data-score")).toBe("86");
+    expect(ring.find("[data-score-arc]").attributes("stroke-dasharray")).toBe(
+      "86 100",
+    );
+    // The ghost sits in it, and the ring is no second way to say the number.
+    expect(ring.find("svg.spook-ghost").exists()).toBe(true);
+    expect(ring.find("svg").attributes("aria-hidden")).toBe("true");
+  });
+
+  it("paints nothing of the ring at a score of 0", async () => {
+    const { hass, state } = homeAssistant();
+    state.happiness = { ...LIVED_IN, number: 0 };
+    const { wrapper } = await mountPanel(hass);
+
+    const arc = wrapper.find("[data-score-arc]");
+    expect(arc.attributes("stroke-dasharray")).toBe("0 100");
+    expect(arc.attributes("stroke-linecap")).toBe("butt");
+  });
+
+  it("draws only the ring's track without a number", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass);
+
+    const ring = wrapper.find(".score-ring");
+    expect(ring.attributes("data-score")).toBeUndefined();
+    expect(ring.find("[data-score-arc]").exists()).toBe(false);
+  });
+
+  it("moves the ghost once when the number moves, up or down", async () => {
+    const { hass, fireHappiness } = homeAssistant();
+    const { wrapper } = await mountPanel(hass);
+    const reaction = () =>
+      wrapper.find("[data-reaction]").attributes("data-reaction");
+
+    // The first number is no change: he does not move for it.
+    fireHappiness({ happiness: LIVED_IN });
+    await flushPromises();
+    expect(wrapper.find("[data-reaction]").exists()).toBe(false);
+
+    fireHappiness({ happiness: { ...LIVED_IN, number: 90 } });
+    await flushPromises();
+    expect(reaction()).toBe("hop");
+    expect(wrapper.find(".score-ring").attributes("data-score")).toBe("90");
+
+    // Done moving, ready for the next one.
+    await wrapper.find("[data-reaction]").trigger("animationend");
+    expect(wrapper.find("[data-reaction]").exists()).toBe(false);
+
+    fireHappiness({ happiness: { ...LIVED_IN, number: 80 } });
+    await flushPromises();
+    expect(reaction()).toBe("dip");
+  });
+
   it("stays calm in a home where nothing counts", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = happiness(

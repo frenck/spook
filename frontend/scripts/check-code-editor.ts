@@ -2716,6 +2716,47 @@ const CHECKS: Check[] = [
     },
   },
   {
+    what: "The editor of a conditional card brings Home Assistant's code editor along",
+    why: "The preview on Spook's Settings page loads `ha-code-editor` that way when no page did yet: `loadCardHelpers`, a conditional card, its `getConfigElement`, whose editor imports the YAML editor, which imports the code editor.",
+    async check() {
+      const helpers = await frontendFile(
+        "src/panels/lovelace/custom-card-helpers.ts",
+      );
+      expect(
+        /export \{ createCardElement \}/.test(helpers),
+        "the card helpers no longer hand out createCardElement",
+      );
+      const card = await frontendFile(
+        "src/panels/lovelace/cards/hui-conditional-card.ts",
+      );
+      expect(
+        /getConfigElement\(\)[\s\S]*?import\("\.\.\/editor\/config-elements\/hui-conditional-card-editor"\)/.test(
+          card,
+        ),
+        "the conditional card no longer loads its editor in getConfigElement",
+      );
+      const cardEditor = await frontendFile(
+        "src/panels/lovelace/editor/config-elements/hui-conditional-card-editor.ts",
+      );
+      expect(
+        cardEditor.includes('import "../hui-element-editor";'),
+        "the conditional card's editor no longer imports hui-element-editor",
+      );
+      const elementEditor = await frontendFile(
+        "src/panels/lovelace/editor/hui-element-editor.ts",
+      );
+      expect(
+        elementEditor.includes('import "../../../components/ha-yaml-editor";'),
+        "hui-element-editor no longer imports ha-yaml-editor",
+      );
+      const yamlEditor = await frontendFile("src/components/ha-yaml-editor.ts");
+      expect(
+        yamlEditor.includes('import "./ha-code-editor";'),
+        "ha-yaml-editor no longer imports ha-code-editor",
+      );
+    },
+  },
+  {
     what: "`EditorView.theme` writes `@keyframes` and `@media` rules as they are",
     why: "The flash of a trigger is an animation of Spook's theme, and holds still without motion: a name of a keyframes rule that got scoped would animate nothing.",
     async check() {

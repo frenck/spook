@@ -324,3 +324,217 @@ describe("the theme and mode of the code editor", () => {
     expect(select(wrapper, "code_editor_mode").props("disabled")).toBe(true);
   });
 });
+
+describe("the parts of the code editor", () => {
+  const part = (wrapper: VueWrapper, name: string) =>
+    wrapper.find(`[data-user-setting="code_editor_${name}"] [role="switch"]`);
+
+  const saved = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
+    callWS.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.type === "frontend/set_user_data")
+      .map((message) => JSON.parse(JSON.stringify(message.value)));
+
+  const PARTS = [
+    "entity_names",
+    "area_names",
+    "device_names",
+    "floor_names",
+    "label_names",
+    "icon_previews",
+    "color_previews",
+    "template_checks",
+    "live_triggers",
+  ];
+
+  it("has a switch for each, in groups, all on when nothing is kept", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(
+      wrapper
+        .findAll("[data-code-editor-group]")
+        .map((group) => group.attributes("data-code-editor-group")),
+    ).toEqual(["names", "previews", "checks", "live"]);
+    for (const name of PARTS) {
+      expect(part(wrapper, name).attributes("aria-checked")).toBe("true");
+    }
+  });
+
+  it("saves one switched off next to what is kept, and forgets it when back on", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.userData = { code_editor_theme: "nord" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await part(wrapper, "device_names").trigger("click");
+    await flushPromises();
+    expect(part(wrapper, "device_names").attributes("aria-checked")).toBe(
+      "false",
+    );
+    expect(part(wrapper, "area_names").attributes("aria-checked")).toBe("true");
+
+    await part(wrapper, "device_names").trigger("click");
+    await flushPromises();
+
+    expect(saved(callWS)).toEqual([
+      { code_editor_theme: "nord", code_editor_device_names: false },
+      { code_editor_theme: "nord" },
+    ]);
+  });
+
+  it("follows a flip from another browser", async () => {
+    const { hass, changeUserData } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeUserData({ code_editor_icon_previews: false });
+    await flushPromises();
+
+    expect(part(wrapper, "icon_previews").attributes("aria-checked")).toBe(
+      "false",
+    );
+    expect(part(wrapper, "color_previews").attributes("aria-checked")).toBe(
+      "true",
+    );
+  });
+
+  it("cannot be flipped while Spook is switched off in the code editor", async () => {
+    const { hass, state } = homeAssistant();
+    state.userData = { code_editor: false };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    for (const name of PARTS) {
+      expect(part(wrapper, name).attributes("disabled")).toBeDefined();
+    }
+  });
+
+  it("says the live triggers cannot show in the preview", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(
+      wrapper
+        .find('[data-user-setting="code_editor_live_triggers"]')
+        .find("[data-code-editor-live-note]")
+        .text(),
+    ).toContain("live_triggers.note");
+  });
+
+  // The page around the panel, with its code editor already loaded, and
+  // the frame the panel is in.
+  const withHomeAssistant = async (
+    test: (frame: HTMLElement) => Promise<void>,
+  ) => {
+    const main = {
+      customElements: {
+        get: (tag: string) => (tag === "ha-code-editor" ? class {} : undefined),
+      },
+      document: {
+        createElement: (tag: string) => document.createElement(tag),
+        documentElement: document.documentElement,
+      },
+      getComputedStyle: () => Object.assign([], { getPropertyValue: () => "" }),
+      ShadowRoot: class {},
+      Event,
+    };
+    const frame = document.createElement("div");
+    Object.defineProperty(window, "parent", {
+      configurable: true,
+      value: main,
+    });
+    Object.defineProperty(window, "frameElement", {
+      configurable: true,
+      value: frame,
+    });
+
+    try {
+      await test(frame);
+    } finally {
+      Object.defineProperty(window, "parent", {
+        configurable: true,
+        value: window,
+      });
+      Object.defineProperty(window, "frameElement", {
+        configurable: true,
+        value: null,
+      });
+    }
+  };
+
+  const previewEditor = async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    await flushPromises();
+    const editor = wrapper
+      .find("[data-code-editor-preview]")
+      .find("ha-code-editor");
+    expect(editor.exists()).toBe(true);
+    return { wrapper, editor: editor.element as HTMLElement };
+  };
+
+  it("has the template checks take the preview for the automation it is", async () => {
+    await withHomeAssistant(async () => {
+      const { editor } = await previewEditor();
+      expect(editor.dataset.spookCheckKind).toBe("automation");
+    });
+  });
+
+  // Home Assistant's provider of states on the frame, as far as the preview
+  // reaches it: a subscription, and its end.
+  const provideStates = (frame: HTMLElement) => {
+    const subscribed = new Set<unknown>();
+    frame.addEventListener("context-request", (event) => {
+      const { callback } = event as Event & {
+        callback: (value: unknown, unsubscribe: () => void) => void;
+      };
+      subscribed.add(callback);
+      callback({}, () => subscribed.delete(callback));
+    });
+    const ask = (editor: HTMLElement) =>
+      editor.dispatchEvent(
+        Object.assign(
+          new Event("context-request", { bubbles: true, composed: true }),
+          { context: "states", callback: () => {}, subscribe: true },
+        ),
+      );
+    return { subscribed, ask };
+  };
+
+  it("lets Home Assistant hand the preview its states, until it goes", async () => {
+    await withHomeAssistant(async (frame) => {
+      const { subscribed, ask } = provideStates(frame);
+      const { wrapper, editor } = await previewEditor();
+      ask(editor);
+      expect(subscribed.size).toBe(1);
+
+      wrapper.unmount();
+      expect(editor.isConnected).toBe(false);
+      expect(subscribed.size).toBe(0);
+      ask(editor);
+      expect(subscribed.size).toBe(0);
+    });
+  });
+
+  it("ends what the preview subscribed to when Home Assistant drops the frame", async () => {
+    await withHomeAssistant(async (frame) => {
+      const { subscribed, ask } = provideStates(frame);
+      const { editor } = await previewEditor();
+      ask(editor);
+      expect(subscribed.size).toBe(1);
+
+      // Its document is on its way out: the editor stays where it is.
+      window.dispatchEvent(new Event("pagehide"));
+      expect(subscribed.size).toBe(0);
+      expect(editor.isConnected).toBe(true);
+    });
+  });
+
+  it("shows no preview where Home Assistant has no code editor to lend", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    const preview = wrapper.find("[data-code-editor-preview]");
+    expect(preview.exists()).toBe(true);
+    expect(preview.isVisible()).toBe(false);
+    expect(preview.find("ha-code-editor").exists()).toBe(false);
+  });
+});

@@ -162,16 +162,20 @@ describe("the Rooms page of one floor", () => {
     expect(off.attributes("href")).toBe("/xray/floor/down?view=list&mark=off");
   });
 
-  it("says what is not reachable, but leads nowhere while Problems has no floor page", async () => {
-    // The Problems page of one floor changes this: then it leads there.
+  it("leads from what is not reachable to Problems on this floor", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, DOWN);
     await flushPromises();
 
     const unreachable = wrapper.find("[data-xray-look=unreachable]");
     expect(unreachable.text()).toContain('xray.side.unreachable {"count":1}');
-    expect(unreachable.find("a").exists()).toBe(false);
-    expect(unreachable.find("[aria-label]").exists()).toBe(false);
+    const link = unreachable.find("a");
+    expect(link.attributes("href")).toBe(
+      "/xray/floor/down?lens=problems&filter=unreachable",
+    );
+    expect(link.attributes("aria-label")).toContain(
+      'xray.side.unreachable_link {"count":1}',
+    );
   });
 
   it("shows the floor's switched off in its own list, under the floor", async () => {
@@ -231,7 +235,7 @@ describe("the Rooms page of one floor", () => {
     expect(wrapper.find("[data-xray-missing]").exists()).toBe(false);
   });
 
-  it("stays on the floor for a lens with a floor page, and leaves for Problems", async () => {
+  it("stays on the floor for every lens", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, DOWN);
     await flushPromises();
@@ -242,7 +246,7 @@ describe("the Rooms page of one floor", () => {
     expect(lens("who_uses")).toBe(`${DOWN}&lens=who_uses`);
     expect(lens("connections")).toBe(`${DOWN}&lens=connections`);
     expect(lens("energy")).toBe(`${DOWN}&lens=energy`);
-    expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
+    expect(lens("problems")).toBe(`${DOWN}&lens=problems`);
   });
 
   it("is led to from the name of the floor on the whole home", async () => {

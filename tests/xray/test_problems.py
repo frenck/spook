@@ -58,7 +58,12 @@ from custom_components.spook.xray.unreachable import UNKNOWN, Unreachable
 from custom_components.spook.xray.usage import async_get_xray_usage, async_reach
 from tests.dispatcher_helpers import listen
 from tests.home_battery_helpers import async_make_home_battery
-from tests.xray.xray_problems_house import EXPECTED, ProblemsHouse, by_name
+from tests.xray.xray_problems_house import (
+    EXPECTED,
+    EXPECTED_FLOORS,
+    ProblemsHouse,
+    by_name,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -170,6 +175,33 @@ async def test_rooms_and_problems_count_the_same(
     assert found["counts"]["devices"] == 7  # noqa: PLR2004
     assert found["counts"]["unreachable"] == 4  # noqa: PLR2004
     assert found["counts"]["low"] == 3  # noqa: PLR2004
+
+
+async def test_a_floor_counts_the_same(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test every floor counts what Rooms marks on it, the sum of its rooms.
+
+    The panel's page of one floor draws these very answers, next to Rooms
+    on that floor, and the tool for the AI agent reads the same function.
+    """
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
+    assert cases["expected_floors"] == EXPECTED_FLOORS
+
+    for floor, expected in EXPECTED_FLOORS.items():
+        found = await _problems(hass, floor_id=floor, whole=False)
+        assert by_name(found, house.devices) == cases["problems_floors"][floor]
+
+        assert {
+            "total": sum(place["total"] for place in found["places"]),
+            "unreachable": found["counts"]["unreachable"],
+            "low": found["counts"]["low"],
+        } == expected, floor
+        # The rooms of a floor are the sum of what Rooms counts in them.
+        rooms = [EXPECTED[str(place["area"])] for place in found["places"]]
+        assert expected == {
+            count: sum(room[count] for room in rooms) for count in expected
+        }, floor
 
 
 def test_the_cases_read_without_registries() -> None:
@@ -627,6 +659,42 @@ async def test_a_floor_or_room_counts_only_the_repairs_there(
     assert ground["counts"]["repairs"] == 2  # noqa: PLR2004
     assert set(first["repairs"]) == {"zha.attic"}
     assert first["counts"]["repairs"] == 1
+
+
+async def test_the_floors_do_not_add_up_to_the_home(
+    hass: HomeAssistant, house: ProblemsHouse
+) -> None:
+    """Test a repair on two floors counts on both, one not in the house on none.
+
+    What the panel's page of one floor says under its rooms.
+    """
+    _ = house
+    _issue(
+        hass,
+        "zha",
+        "kitchen_and_attic",
+        translation_placeholders={"what": "light.bulb, climate.thermostat"},
+    )
+    _issue(
+        hass,
+        DOMAIN,
+        "lovelace_unknown_entity_references_wall",
+        owner=IssueOwner("dashboard", "wall", ("light.lamp",)),
+    )
+
+    home = await _problems(hass)
+    floors = [
+        await _problems(hass, floor_id=floor, whole=False)
+        for floor in ("ground", "first")
+    ]
+
+    assert [list(floor["repairs"]) for floor in floors] == [
+        ["zha.kitchen_and_attic"],
+        ["zha.kitchen_and_attic"],
+    ]
+    assert [floor["counts"]["not_in_house"] for floor in floors] == [0, 0]
+    assert home["counts"]["repairs"] == 2  # noqa: PLR2004
+    assert home["counts"]["not_in_house"] == 1
 
 
 async def test_a_repair_about_a_dashboard_is_not_in_the_house(

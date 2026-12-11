@@ -36,7 +36,10 @@ const PLACE_OWNER = /^(automation|script)\.[a-z0-9_]+$/u;
  *   repair nowhere. What it names that is gone is said there.
  * - One device, and no floor: that device, under Problems.
  * - One room: that room, under Problems.
- * - More rooms, or a floor: the whole home under Problems, repairs only.
+ * - One floor, and no room: that floor under Problems, repairs only.
+ * - More rooms, more floors, or a floor and a room: the whole home under
+ *   Problems, repairs only. Which floor a room is on is the overview's,
+ *   and this has none.
  */
 export const xrayPathFor = (
   key: string,
@@ -65,6 +68,10 @@ export const xrayPathFor = (
   const [area] = repair.areas;
   if (area && repair.areas.length === 1 && repair.floors.length === 0) {
     return `/xray/area/${encodeURIComponent(area)}?lens=problems&${from}`;
+  }
+  const [floor] = repair.floors;
+  if (floor && repair.floors.length === 1 && repair.areas.length === 0) {
+    return `/xray/floor/${encodeURIComponent(floor)}?lens=problems&view=picture&filter=repairs&${from}`;
   }
   if (repair.areas.length > 0 || repair.floors.length > 0) {
     return `/xray?lens=problems&view=picture&filter=repairs&${from}`;

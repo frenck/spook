@@ -167,6 +167,11 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
   let closedByOpener = false;
   let resized: ResizeObserver | undefined;
 
+  // The window the editor is in. Not always Home Assistant's: the preview
+  // in Spook's panel sits in a frame, and a press, a key or a scroll in
+  // there never reaches the window of the page around it.
+  const view = options.host.ownerDocument?.defaultView ?? window;
+
   // Every root from the editor's up to the page: a scroll inside a shadow
   // root, like the editor's own, never reaches the window.
   const roots: (Document | ShadowRoot)[] = [];
@@ -196,10 +201,10 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
       return;
     }
     done = true;
-    window.removeEventListener("pointerdown", outside, true);
-    window.removeEventListener("keydown", escape, true);
-    window.removeEventListener("scroll", place, true);
-    window.removeEventListener("resize", place);
+    view.removeEventListener("pointerdown", outside, true);
+    view.removeEventListener("keydown", escape, true);
+    view.removeEventListener("scroll", place, true);
+    view.removeEventListener("resize", place);
     for (const root of roots) {
       root.removeEventListener("scroll", place, true);
     }
@@ -219,15 +224,15 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
 
   const place = () => {
     const anchor = options.anchor();
-    if (!anchor || anchor.bottom < 0 || anchor.top > window.innerHeight) {
+    if (!anchor || anchor.bottom < 0 || anchor.top > view.innerHeight) {
       close();
       return;
     }
     const { top, left } = placement(
       anchor,
       popover.getBoundingClientRect(),
-      window.innerWidth,
-      window.innerHeight,
+      view.innerWidth,
+      view.innerHeight,
     );
     popover.style.top = `${top}px`;
     popover.style.left = `${left}px`;
@@ -245,15 +250,15 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
     closedByOpener = path.includes(options.opener);
     if (closedByOpener) {
       const forget = () => {
-        window.removeEventListener("pointerup", forget, true);
-        window.removeEventListener("pointercancel", forget, true);
+        view.removeEventListener("pointerup", forget, true);
+        view.removeEventListener("pointercancel", forget, true);
         // After the click of this press, which comes right after.
         setTimeout(() => {
           closedByOpener = false;
         });
       };
-      window.addEventListener("pointerup", forget, true);
-      window.addEventListener("pointercancel", forget, true);
+      view.addEventListener("pointerup", forget, true);
+      view.addEventListener("pointercancel", forget, true);
     }
     close();
   };
@@ -308,10 +313,10 @@ export function openColorPicker(options: ColorPickerOptions): OpenColorPicker {
     resized.observe(popover);
   }
 
-  window.addEventListener("pointerdown", outside, true);
-  window.addEventListener("keydown", escape, true);
-  window.addEventListener("scroll", place, true);
-  window.addEventListener("resize", place);
+  view.addEventListener("pointerdown", outside, true);
+  view.addEventListener("keydown", escape, true);
+  view.addEventListener("scroll", place, true);
+  view.addEventListener("resize", place);
   for (const root of roots) {
     root.addEventListener("scroll", place, true);
   }
