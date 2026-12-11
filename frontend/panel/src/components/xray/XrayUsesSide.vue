@@ -119,6 +119,9 @@ const query = computed(() => ({
             })
           }}
         </li>
+        <li v-if="reading.behind > 0" v-bind="marked('behind')">
+          {{ t("xray.uses.side.nowhere_behind", { count: reading.behind }) }}
+        </li>
         <li v-bind="marked('places')">
           {{ t(`xray.uses.${scope.key}.places`, { count: scopePlaces }) }}
         </li>
@@ -235,6 +238,13 @@ const query = computed(() => ({
               })
             }}
           </strong>
+          <span
+            v-if="reading.behind > 0"
+            class="block font-semibold text-default"
+            data-xray-uses-nowhere-behind
+          >
+            {{ t("xray.uses.side.nowhere_behind", { count: reading.behind }) }}
+          </span>
           <span class="text-muted">
             {{
               t("xray.uses.side.nowhere_names", {
@@ -269,6 +279,7 @@ const query = computed(() => ({
         {{ t("xray.uses.side.count_title") }}
       </strong>
       {{ t("xray.uses.side.count_text") }}
+      {{ t("xray.uses.side.count_behind") }}
     </p>
   </aside>
 </template>

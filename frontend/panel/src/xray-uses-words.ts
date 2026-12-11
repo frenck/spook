@@ -88,16 +88,26 @@ export const roomSentence = (
   return parts.join(" · ");
 };
 
-/** What a thing is used by, as a sentence: "Used by automations: 7, scenes: 1." */
+/**
+ * What a thing is used by, as a sentence: "Used by automations: 7, scenes:
+ * 1." A hub also says how many places name a device behind it, apart.
+ */
 export const thingSentence = (
   thing: UsedThing,
   language: string,
   t: Translate,
 ): string => {
   const kinds = kindsSentence(thing.kinds, language, t);
-  return kinds === undefined
-    ? t("xray.uses.side.nowhere_short")
-    : t("xray.uses.side.used_by", { kinds });
+  if (kinds === undefined) {
+    return thing.behind > 0
+      ? t("xray.uses.side.behind_short", { count: thing.behind })
+      : t("xray.uses.side.nowhere_short");
+  }
+
+  const used = t("xray.uses.side.used_by", { kinds });
+  return thing.behind > 0
+    ? `${used} ${t("xray.uses.room.device.behind_also", { count: thing.behind })}`
+    : used;
 };
 
 /** A thing and its room, like "Ceiling light, Living room". */

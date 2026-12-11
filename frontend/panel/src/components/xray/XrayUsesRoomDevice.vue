@@ -2,7 +2,9 @@
 /**
  * Beside a room under the What uses it lens, with one of its devices
  * picked: what uses that device, in the words of its own page. A device
- * with something behind it says what leans on that, as its page does.
+ * with something behind it says what leans on that, as its page does. A
+ * hub places use itself also says how many of those lean on it through a
+ * device behind it: its tile has room for its own use only.
  * Keyed by the device, so picking another asks for that one from the start.
  *
  * The way home is the device's walk home under Rooms, like on its page.
@@ -33,6 +35,8 @@ const props = defineProps<{
   where: string;
   /** Its network, like Zigbee. */
   network?: string;
+  /** A hub with its own use: how many places name a device behind it. */
+  behind?: number;
   overview: XrayOverview;
 }>();
 const emit = defineEmits<{
@@ -96,7 +100,13 @@ const devicePage = computed(
       :device-page="devicePage"
       closable
       @close="emit('close')"
-    />
+    >
+      <template v-if="behind" #after-say>
+        <p class="-mt-3 text-sm text-default" data-xray-uses-room-device-behind>
+          {{ t("xray.uses.room.device.behind_of", { count: behind }) }}
+        </p>
+      </template>
+    </XrayHubSide>
     <XrayImpactSide
       v-else-if="reading"
       :reading="reading"

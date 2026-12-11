@@ -6,7 +6,9 @@
  *
  * Through the What uses it lens the line says what uses it instead, and
  * the box carries its mark: tinted when something uses it, filled when a
- * lot does, dashed when I found nothing. Always in words too, never by
+ * lot does, dashed when I found nothing. A hub found nowhere itself, yet
+ * found through what is behind it, is dashed with a solid bottom edge and
+ * says how many places. Always in words too, never by
  * colour alone. The marks of Rooms step aside: they answer another
  * question.
  */
@@ -22,8 +24,11 @@ const props = defineProps<{
   open: boolean;
   /** Through a lens that looks at others: this one steps back. */
   faded?: boolean;
-  /** Through the What uses it lens: its mark, and how many places use it. */
-  use?: { mark: UseMark; places: number };
+  /**
+   * Through the What uses it lens: its mark, how many places use it, and
+   * for a hub how many name a device behind it.
+   */
+  use?: { mark: UseMark; places: number; behind: number };
 }>();
 defineEmits<{ select: [] }>();
 const t = useStrings();
@@ -33,8 +38,12 @@ const device = computed(() => props.tile.device);
 /** The one line under the name: what matters most, if anything. */
 const sub = computed((): string | undefined => {
   if (props.use) {
-    return props.use.mark === "nowhere"
-      ? t("xray.uses.room.tile.nowhere")
+    if (props.use.mark === "nowhere") {
+      return t("xray.uses.room.tile.nowhere");
+    }
+    // Its own use says it is used: that stays the line of a hub with both.
+    return props.use.mark === "behind"
+      ? t("xray.uses.room.tile.behind", { count: props.use.behind })
       : t("xray.uses.room.tile.used", { count: props.use.places });
   }
   const { mark, battery, integrations, behind } = device.value;
@@ -65,11 +74,19 @@ const label = computed(() => {
   const { name, mark, battery, integrations, behind } = device.value;
   const sentences = [t("xray.room.device.label", { device: name })];
   if (props.use) {
-    sentences.push(
-      props.use.mark === "nowhere"
-        ? t("xray.uses.room.device.nowhere")
-        : t("xray.uses.room.device.used", { count: props.use.places }),
-    );
+    const { mark: use, places, behind: found } = props.use;
+    if (use === "nowhere") {
+      sentences.push(t("xray.uses.room.device.nowhere"));
+    } else if (use === "behind") {
+      sentences.push(t("xray.uses.room.device.behind", { count: found }));
+    } else {
+      sentences.push(t("xray.uses.room.device.used", { count: places }));
+      if (found > 0) {
+        sentences.push(
+          t("xray.uses.room.device.behind_also", { count: found }),
+        );
+      }
+    }
     return sentences.join(" ");
   }
   if (mark === "unreachable") {

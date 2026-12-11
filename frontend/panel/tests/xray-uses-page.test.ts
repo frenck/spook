@@ -181,6 +181,54 @@ describe("the What uses it lens", () => {
     ).toEqual(["5"]);
   });
 
+  it("marks a hub found only through what is behind it, on the whole home", async () => {
+    const fake = home();
+    fake.state.xrayUsageCounts = {
+      ...fake.state.xrayUsageCounts,
+      behind: { plug: { places: 2, kinds: { automation: 2 } } },
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=who_uses",
+    );
+
+    const things = tile(wrapper, "kitchen").findAll("[data-xray-uses-thing]");
+    expect(things.map((thing) => thing.attributes("data-use"))).toEqual([
+      "lots",
+      "used",
+      "behind",
+    ]);
+    // No number on it: only used by a lot carries one.
+    expect(things[2]!.find("[data-xray-uses-count]").exists()).toBe(false);
+    expect(things[2]!.attributes("title")).toContain(
+      'xray.uses.side.behind_short {\\"count\\":2}',
+    );
+    expect(wrapper.find("[data-xray-legend-behind]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.legend.behind_count {"count":1}>',
+    );
+    // Found nowhere still, and of those this hub.
+    const nowhere = wrapper.find("[data-xray-uses-nowhere]");
+    expect(nowhere.text()).toContain(
+      'xray.uses.side.nowhere_count {"count":1}',
+    );
+    expect(nowhere.find("[data-xray-uses-nowhere-behind]").text()).toBe(
+      '<component.spook.config_panel.xray.uses.side.nowhere_behind {"count":1}>',
+    );
+  });
+
+  it("says nothing of hubs on the whole home without one", async () => {
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=who_uses",
+    );
+
+    expect(wrapper.find("[data-xray-legend-behind]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-uses-nowhere-behind]").exists()).toBe(
+      false,
+    );
+  });
+
   it("says in its legend how many things are used and how many found nowhere", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(

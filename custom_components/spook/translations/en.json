@@ -10402,7 +10402,8 @@
           "lots_rule": "A filled one is used in {count} places or more",
           "used_count": "Used by something: {count}",
           "nowhere_count": "Found nowhere: {count}",
-          "nowhere_text": "by what I can read"
+          "nowhere_text": "by what I can read",
+          "behind_count": "Hubs found only through what is behind them: {count}"
         },
         "side": {
           "title": "What uses your devices",
@@ -10418,6 +10419,7 @@
           "nowhere_title": "Found nowhere",
           "nowhere_names": "Like {names}.",
           "nowhere_short": "Found nowhere by what I can read. That is not the same as unused.",
+          "behind_short": "Found nowhere itself. Places that name a device behind it: {count}.",
           "more": "{count} more",
           "unsure_title": "What I am not sure of",
           "unsure_text": "They work out part of what they use only when they run, or when they are opened: {names}.",
@@ -10427,7 +10429,9 @@
           "drawn_text": "Home Assistant fills them in by itself when they are opened: {names}.",
           "count_title": "What I count.",
           "count_text": "An automation, script, scene, group, helper, template or dashboard that names one of the device's entities, or reaches it through its area, floor or label. Automations and scripts also count when they name the device itself. A template entity from YAML counts only through the areas, floors and labels it names. I only show. Nothing here removes anything.",
+          "count_behind": "For a hub I count apart the places that name a device behind it in its own network, or one of its entities. Never through a room or a label.",
           "nowhere_count": "Devices: {count}",
+          "nowhere_behind": "Of those, hubs found through what is behind them: {count}",
           "unsure": "Not sure of: {count}",
           "not_loaded": "Could not read: {count}",
           "disabled": "Disabled automations and scripts: {count}",
@@ -10460,11 +10464,15 @@
           "home_lead": "About the whole home, not this room.",
           "tile": {
             "used": "Used by: {count}",
-            "nowhere": "Found nowhere"
+            "nowhere": "Found nowhere",
+            "behind": "Found behind it: {count}"
           },
           "device": {
             "used": "Places that use it: {count}.",
             "nowhere": "Found nowhere by what I can read.",
+            "behind": "Found nowhere itself. Places that name a device behind it: {count}.",
+            "behind_also": "Places that name a device behind it: {count}.",
+            "behind_of": "Of those, through a device behind it: {count}",
             "side": "What uses it, in full"
           }
         },

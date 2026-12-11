@@ -32,6 +32,7 @@ from custom_components.spook.xray.model import (
 from custom_components.spook.xray.usage import (
     DATA_XRAY_USAGE,
     async_get_xray_usage,
+    async_impact,
     async_usage_counts,
 )
 from tests.xray.xray_problems_house import by_name
@@ -338,11 +339,12 @@ async def test_found_nowhere_is_said_as_found_nowhere(
             assert word not in said.casefold()
 
 
-def _add_cellar(hass: HomeAssistant) -> str:
-    """Add a basement with a cellar and a boiler nothing names.
+def _add_cellar(hass: HomeAssistant, access_point: str) -> str:
+    """Add a basement with a cellar, a boiler nothing names, and the access point.
 
-    A room and a floor found nowhere. Only for the cases: the home of the
-    other tests stays as it is.
+    A room and a floor found nowhere: the boiler, and the access point,
+    which nothing names itself but is found through the client behind it.
+    Only for the cases: the home of the other tests stays as it is.
     """
     basement = fr.async_get(hass).async_create("Basement", level=-1)
     cellar = ar.async_get(hass).async_create("Cellar", floor_id=basement.floor_id)
@@ -352,6 +354,7 @@ def _add_cellar(hass: HomeAssistant) -> str:
         config_entry_id=shelly, identifiers={("shelly", "boiler")}, name="Boiler"
     ).id
     registry.async_update_device(boiler, area_id=cellar.id)
+    registry.async_update_device(access_point, area_id=cellar.id)
     return boiler
 
 
@@ -366,7 +369,7 @@ async def test_the_room_page_counts_what_the_tool_says(
     `xray-uses-parity.test.ts`, so neither half can drift alone.
     """
     names = {home[key]: key.replace("_", " ").title() for key in DEVICES}
-    names[_add_cellar(hass)] = "Boiler"
+    names[_add_cellar(hass, home["access_point"])] = "Boiler"
     model = await async_get_xray(hass).async_index()
     overview = async_overview(hass, model)
     devices = {name: device_id for device_id, name in names.items()}
@@ -386,4 +389,42 @@ async def test_the_room_page_counts_what_the_tool_says(
                 "total": result.data["things_total"],
                 "nowhere": result.data["found_nowhere"]["total"],
                 "places": result.data["places"]["total"],
+                "behind": result.data["found_nowhere"]["hubs_used_through_behind"],
             } == expected, place_id
+
+
+async def test_a_hub_counts_behind_within_what_its_page_says(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test the places behind a hub are among those its page says lean on it.
+
+    The page of a hub, and the side of one picked in a room, says how many
+    places lean on it: those that name something behind it in its own
+    network, and those that name it. A room says "of those, through a device
+    behind it", so that count can never be more. The same home as the cases.
+    """
+    _add_cellar(hass, home["access_point"])
+    usages = await async_get_xray_usage(hass).async_usages()
+    model = await async_get_xray(hass).async_index()
+    counts = async_usage_counts(hass, model, usages)
+    assert counts["behind"]
+
+    for hub, behind in counts["behind"].items():
+        impact = async_impact(hass, model, usages, device_id=hub)
+        assert impact is not None
+        own = {
+            (kind, row["id"])
+            for kind, rows in impact["behind"]["uses"].items()
+            for row in rows
+            if not row.get("another_network")
+        }
+        # Naming the hub is naming the device or one of its entities.
+        names_hub = {
+            (kind, row["id"])
+            for kind, rows in impact["uses"].items()
+            for row in rows
+            if row["device"] or row["entities"]
+        }
+        total = own | names_hub
+        assert behind["places"] == len(own), hub
+        assert behind["places"] <= len(total), hub
