@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
+from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -193,6 +194,26 @@ async def test_a_user_gets_only_the_batteries_they_may_read(
 
     assert first == {"batteries": ["sensor.door"]}
     assert later == {"batteries": ["sensor.door", "sensor.remote"]}
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_user_moved_to_another_group_gets_the_batteries_again(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_user: MockUser,
+    hass_read_only_access_token: str,
+) -> None:
+    """Test a user who may read more from now on gets those batteries too."""
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {"sensor.door": True}}})
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    msg_id = await _subscribe(client)
+    first = await _next_event(client, msg_id)
+
+    await hass.auth.async_update_user(hass_read_only_user, group_ids=[GROUP_ID_ADMIN])
+    await hass.async_block_till_done()
+
+    assert first == {"batteries": ["sensor.door"]}
+    assert await _next_event(client, msg_id) == {"batteries": _COUNTED}
 
 
 async def test_the_list_changing_sends_the_batteries_again(

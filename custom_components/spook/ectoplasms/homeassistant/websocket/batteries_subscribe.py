@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Final, override
 
+from homeassistant.auth import EVENT_USER_UPDATED
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN
@@ -172,6 +173,12 @@ class _BatteriesSubscription:
                 self._async_changed,
                 event_filter=_hidden_changed,
             ),
+            # Another group, or admin rights: what this user may read changed.
+            self._hass.bus.async_listen(
+                EVENT_USER_UPDATED,
+                self._async_changed,
+                event_filter=self._is_this_user,
+            ),
             # Spook's list or label, and what is in what: sent after Spook
             # worked out again what that keeps out.
             async_dispatcher_connect(
@@ -198,6 +205,11 @@ class _BatteriesSubscription:
         )
         self._connection.subscriptions.pop(self._msg_id, None)
         self.async_stop()
+
+    @callback
+    def _is_this_user(self, event_data: Mapping[str, Any]) -> bool:
+        """Return whether the user that changed is the one following."""
+        return event_data["user_id"] == self._connection.user.id
 
     @callback
     def _async_changed(self, *_: Any) -> None:

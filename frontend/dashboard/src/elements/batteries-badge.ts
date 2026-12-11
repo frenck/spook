@@ -286,12 +286,19 @@ class SpookBatteriesBadge extends LitElement {
     );
   }
 
+  private _known(): boolean {
+    return this._countedStatus === "known" && this._levelStatus === "known";
+  }
+
   /** Wakes itself when the next battery goes silent, like the card. */
   private _scheduleSilence(): void {
     // Read first: with nothing else asking for the rows, like a card that
     // stays anyway, or a preview, the reader would answer from before.
     this._rows();
-    const at = this._reader.nextWake(Date.now());
+
+    // Nothing is read while Spook's word is awaited, so what the reader
+    // says then is from before: a moment that may have passed already.
+    const at = this._known() ? this._reader.nextWake(Date.now()) : undefined;
     if (at === this._silenceAt) {
       return;
     }
@@ -321,9 +328,7 @@ class SpookBatteriesBadge extends LitElement {
    * low, like the card.
    */
   private _rows(): BatteryRow[] {
-    const known =
-      this._countedStatus === "known" && this._levelStatus === "known";
-    if (!this.hass || !known) {
+    if (!this.hass || !this._known()) {
       return [];
     }
 

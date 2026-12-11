@@ -538,6 +538,48 @@ describe("a battery going silent", () => {
   });
 });
 
+describe("a card that lost Spook's word", () => {
+  it("no longer wakes for a battery going silent", async () => {
+    // The moment it waited for is from before, and stays where it is: a
+    // timer for it would fire again and again once it passed.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const start = Date.parse("2026-11-29T12:00:00+00:00");
+    vi.useFakeTimers({
+      now: start,
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+    const { hass, answer } = batteriesHass({
+      states: [
+        entity(
+          "sensor.door",
+          "unavailable",
+          { device_class: "battery" },
+          new Date(start - 1000).toISOString(),
+        ),
+      ],
+    });
+    const element = document.createElement(TAG) as CardElement;
+    element.setConfig({ type: `custom:${TAG}` });
+    element.hass = hass;
+    document.body.append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(vi.getTimerCount()).toBe(1);
+
+    answer({ fail: { code: "unknown_error", message: "" } });
+    for (const [type, callback] of vi.mocked(hass.connection.addEventListener)
+      .mock.calls) {
+      if (type === "ready") {
+        callback();
+      }
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
 describe("a card that stays anyway", () => {
   it("still wakes when a battery goes silent", async () => {
     const start = Date.parse("2026-11-29T12:00:00+00:00");
