@@ -26,6 +26,7 @@ from custom_components.spook.base.settings import (
     SIGNAL_RULES_CHANGED,
     SIGNAL_SETTINGS_CHANGED,
     STORAGE_KEY,
+    XRAY_IN_SIDEBAR,
     async_get_settings,
     async_remove_settings,
     async_setup_settings,
@@ -811,6 +812,52 @@ async def test_discovery_switched_off_is_written_down(
     async_get_settings(hass).async_set_switches({DISCOVERY: True})
     await _write_it_down(hass, freezer)
     assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+async def test_xray_is_out_of_the_sidebar_unless_switched_on(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test X-ray's item is off by default, and on goes on disk and is read back.
+
+    Off is the default, so a home that never touched the switch has nothing
+    on disk, and follows the default. Switched on, it says so on disk, and
+    stays on after a restart.
+    """
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    assert not settings.switch(XRAY_IN_SIDEBAR)
+
+    settings.async_set_switches({XRAY_IN_SIDEBAR: True})
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}, "xray_in_sidebar": True}
+
+    hass.data.pop(DATA_SETTINGS)
+    await async_setup_settings(hass)
+    assert async_get_settings(hass).switch(XRAY_IN_SIDEBAR)
+
+    async_get_settings(hass).async_set_switches({XRAY_IN_SIDEBAR: False})
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+@pytest.mark.parametrize("stored", [True, False])
+async def test_xray_in_the_sidebar_on_disk_is_kept(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    stored: bool,  # noqa: FBT001
+) -> None:
+    """Test what an earlier run wrote down for X-ray's item is what it is now."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, "xray_in_sidebar": stored},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).switch(XRAY_IN_SIDEBAR) is stored
 
 
 async def test_a_switch_is_one_signal_per_flip(hass: HomeAssistant) -> None:

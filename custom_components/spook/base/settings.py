@@ -195,9 +195,11 @@ SWITCH_SETTINGS: Final[Mapping[str, bool]] = {
     # On: the gear on Spook's card is three pages deep. Each person can
     # still hide the item with Home Assistant's own sidebar editing.
     PANEL_IN_SIDEBAR: True,
-    # On: a way in that nobody sees is a feature nobody finds. Each person
-    # can still hide the item with Home Assistant's own sidebar editing.
-    XRAY_IN_SIDEBAR: True,
+    # Off: X-ray is a tab of Spook's panel, one select away from its item.
+    # A second item in every administrator's sidebar is for who asks for it.
+    # A default is never written down, so a home that never touched it
+    # follows this one, and a home that switches it on keeps it on.
+    XRAY_IN_SIDEBAR: False,
 }
 
 #: What a browser tab says in place of "Home Assistant", and the name of
