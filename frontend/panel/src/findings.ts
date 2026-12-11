@@ -24,7 +24,7 @@ import type { SpookIssueOwner } from "@spook/shared/websocket/issues-owners";
 import { checkGain } from "./things";
 
 /** How the Findings page shows them. Forever, once shipped: it is in the address. */
-export const FINDINGS_VIEWS = ["thing", "urgent"] as const;
+export const FINDINGS_VIEWS = ["thing", "room", "urgent"] as const;
 export type FindingsView = (typeof FINDINGS_VIEWS)[number];
 
 /** The query key that carries the view. By thing goes without it. */

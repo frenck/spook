@@ -1315,6 +1315,33 @@ describe("the findings by thing", () => {
     expect(wrapper.find("[data-issue]").exists()).toBe(false);
   });
 
+  it("offers By room between By thing and Most urgent, in the address", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(hass, "/repairs/findings");
+
+    const tabs = wrapper.findAll("[data-view] button");
+    expect(
+      tabs.map((tab) => tab.text().match(/repairs\.view\.(\w+)/)?.[1]),
+    ).toEqual(["thing", "room", "urgent"]);
+
+    await tabs[1]!.trigger("mousedown", { button: 0 });
+    await tabs[1]!.trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query.view).toBe("room");
+    expect(wrapper.find("[data-findings-by-room]").exists()).toBe(true);
+    expect(wrapper.find("[data-group]").exists()).toBe(false);
+
+    router.back();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query.view).toBeUndefined(),
+    );
+    await flushPromises();
+
+    expect(wrapper.find("[data-findings-by-room]").exists()).toBe(false);
+    expect(wrapper.findAll("[data-group]")).toHaveLength(3);
+  });
+
   it("groups the ignored ones the same way, folded away, with Undo", async () => {
     const ignored = { ignored: true, dismissed_version: "2026.12.0" };
     const { hass, callWS } = house([
