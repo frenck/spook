@@ -27,6 +27,7 @@ from tests.bare_spook_helpers import bare_spook
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
+    from pytest_homeassistant.common import MockUser
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
@@ -162,6 +163,36 @@ async def test_a_user_without_admin_rights_gets_the_batteries_that_count(
     msg_id = await _subscribe(client)
 
     assert await _next_event(client, msg_id) == {"batteries": _COUNTED}
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_user_gets_only_the_batteries_they_may_read(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_user: MockUser,
+    hass_read_only_access_token: str,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a battery this user may not read is left out, first and later.
+
+    The one of the lock counts, and is not theirs to read. A new battery
+    they may not read is no news for them either.
+    """
+    hass_read_only_user.mock_policy(
+        {"entities": {"entity_ids": {"sensor.door": True, "sensor.remote": True}}}
+    )
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    msg_id = await _subscribe(client)
+    first = await _next_event(client, msg_id)
+
+    hass.states.async_set("sensor.attic", "50", _BATTERY)
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.remote", "50", _BATTERY)
+    await _let_it_settle(hass, freezer)
+    later = await _next_event(client, msg_id)
+
+    assert first == {"batteries": ["sensor.door"]}
+    assert later == {"batteries": ["sensor.door", "sensor.remote"]}
 
 
 async def test_the_list_changing_sends_the_batteries_again(
