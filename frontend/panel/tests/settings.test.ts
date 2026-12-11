@@ -324,3 +324,108 @@ describe("the theme and mode of the code editor", () => {
     expect(select(wrapper, "code_editor_mode").props("disabled")).toBe(true);
   });
 });
+
+describe("the parts of the code editor", () => {
+  const part = (wrapper: VueWrapper, name: string) =>
+    wrapper.find(`[data-user-setting="code_editor_${name}"] [role="switch"]`);
+
+  const saved = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
+    callWS.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.type === "frontend/set_user_data")
+      .map((message) => JSON.parse(JSON.stringify(message.value)));
+
+  const PARTS = [
+    "entity_names",
+    "area_names",
+    "device_names",
+    "floor_names",
+    "label_names",
+    "icon_previews",
+    "color_previews",
+    "template_checks",
+    "live_triggers",
+  ];
+
+  it("has a switch for each, in groups, all on when nothing is kept", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(
+      wrapper
+        .findAll("[data-code-editor-group]")
+        .map((group) => group.attributes("data-code-editor-group")),
+    ).toEqual(["names", "previews", "checks", "live"]);
+    for (const name of PARTS) {
+      expect(part(wrapper, name).attributes("aria-checked")).toBe("true");
+    }
+  });
+
+  it("saves one switched off next to what is kept, and forgets it when back on", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.userData = { code_editor_theme: "nord" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await part(wrapper, "device_names").trigger("click");
+    await flushPromises();
+    expect(part(wrapper, "device_names").attributes("aria-checked")).toBe(
+      "false",
+    );
+    expect(part(wrapper, "area_names").attributes("aria-checked")).toBe("true");
+
+    await part(wrapper, "device_names").trigger("click");
+    await flushPromises();
+
+    expect(saved(callWS)).toEqual([
+      { code_editor_theme: "nord", code_editor_device_names: false },
+      { code_editor_theme: "nord" },
+    ]);
+  });
+
+  it("follows a flip from another browser", async () => {
+    const { hass, changeUserData } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeUserData({ code_editor_icon_previews: false });
+    await flushPromises();
+
+    expect(part(wrapper, "icon_previews").attributes("aria-checked")).toBe(
+      "false",
+    );
+    expect(part(wrapper, "color_previews").attributes("aria-checked")).toBe(
+      "true",
+    );
+  });
+
+  it("cannot be flipped while Spook is switched off in the code editor", async () => {
+    const { hass, state } = homeAssistant();
+    state.userData = { code_editor: false };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    for (const name of PARTS) {
+      expect(part(wrapper, name).attributes("disabled")).toBeDefined();
+    }
+  });
+
+  it("says the live triggers cannot show in the preview", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(
+      wrapper
+        .find('[data-user-setting="code_editor_live_triggers"]')
+        .find("[data-code-editor-live-note]")
+        .text(),
+    ).toContain("live_triggers.note");
+  });
+
+  it("shows no preview where Home Assistant has no code editor to lend", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    const preview = wrapper.find("[data-code-editor-preview]");
+    expect(preview.exists()).toBe(true);
+    expect(preview.isVisible()).toBe(false);
+    expect(preview.find("ha-code-editor").exists()).toBe(false);
+  });
+});

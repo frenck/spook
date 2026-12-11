@@ -1,12 +1,20 @@
 /**
  * The name behind an ID, quietly after it in the line: the name of an
- * entity after `light.kitchen`, the name of an area after `living_room`.
+ * entity after `light.kitchen`, the name of an area after `living_room`,
+ * and the names of a device, a floor and a label after theirs.
  *
  * A wrong hint is worse than none. Spook hints only where it is already
  * certain the text is a reference: where Ctrl select opens an entity (see
- * `navigate.ts`), and the value of an `area_id` key. Only for an entity or
- * an area Home Assistant has, and only when the name says more than the ID
- * already does: `light.kitchen` named "Kitchen" gets no hint.
+ * `navigate.ts`), and the value of an `area_id`, `device_id`, `floor_id`
+ * or `label_id` key in YAML. Not in a template: `device_attr(...)` takes
+ * an ID of anything. Only for one Home Assistant has, and only when the
+ * name says more than the ID already does: `light.kitchen` named
+ * "Kitchen" gets no hint.
+ *
+ * The name of a device is the one Home Assistant shows: the name somebody
+ * gave it, before the one of its integration (`computeDeviceName` of the
+ * frontend). The labels are no part of `hass`: Spook follows them itself,
+ * see `labels.ts`.
  *
  * The name of an entity is the one Home Assistant's code editor shows on
  * its own hover in a template: `formatEntityName` of the state, the name in
@@ -52,8 +60,30 @@ const THEME = {
 
 type Names = Pick<
   HomeAssistant,
-  "states" | "entities" | "areas" | "formatEntityName"
+  "states" | "entities" | "areas" | "devices" | "floors" | "formatEntityName"
 >;
+
+/** The labels of Home Assistant, by their ID: only the names are read. */
+export type LabelNames = Readonly<Record<string, { name?: unknown }>>;
+
+/** What a hint names. Each kind has a switch of its own. */
+export type HintKind = "entity" | "area" | "device" | "floor" | "label";
+
+export const ALL_HINT_KINDS: ReadonlySet<HintKind> = new Set([
+  "entity",
+  "area",
+  "device",
+  "floor",
+  "label",
+]);
+
+// The key a YAML value of each kind but entities sits under.
+const KIND_OF_KEY: Readonly<Record<string, HintKind>> = {
+  area_id: "area",
+  device_id: "device",
+  floor_id: "floor",
+  label_id: "label",
+};
 
 /** A hint: its text, and where in the text it goes, right after the ID. */
 export interface InlayHint {
@@ -62,9 +92,14 @@ export interface InlayHint {
 }
 
 export interface InlayHintsOptions {
-  /** Whether the user has Spook in the code editor. */
-  on: () => boolean;
+  /**
+   * The kinds of hints the user has switched on. None while Spook is
+   * switched off in the code editor.
+   */
+  kinds: () => ReadonlySet<HintKind>;
   hass: () => HomeAssistant | undefined;
+  /** The labels, once known. Only asked while label hints are on. */
+  labels: () => LabelNames | undefined;
 }
 
 interface CodeEditorElement extends HTMLElement {
@@ -75,18 +110,24 @@ interface CodeEditorElement extends HTMLElement {
 /**
  * The hints for a text, in the order it is written, at most `limit`. `yaml`
  * when the text is YAML with templates in it, rather than one template.
+ * Only of the `kinds` asked for.
  */
 export function findHints(
   text: string,
   yaml: boolean,
   hass: Names,
   limit = MAX_HINTS,
+  kinds: ReadonlySet<HintKind> = ALL_HINT_KINDS,
+  labels?: LabelNames,
 ): InlayHint[] {
   const hints = new Map<number, string>();
+  if (!kinds.size) {
+    return [];
+  }
 
   // In the order they are written, like the values of the YAML below.
   const inTemplates: number[] = [];
-  for (const named of templateNames(text, yaml)) {
+  for (const named of kinds.has("entity") ? templateNames(text, yaml) : []) {
     const name = entityName(hass, named.value);
     if (name) {
       hints.set(named.to, name);
@@ -101,12 +142,15 @@ export function findHints(
     let fromYaml = 0;
     let templatesBefore = 0;
     for (const { key, named, target } of yamlValues(text)) {
+      const kind = target?.kind === "entity" ? "entity" : KIND_OF_KEY[key];
+      if (!kind || !kinds.has(kind)) {
+        continue;
+      }
+
       const name =
         target?.kind === "entity"
           ? entityName(hass, target.entityId)
-          : key === "area_id"
-            ? areaName(hass, named.value)
-            : undefined;
+          : registryName(hass, labels, key, named.value);
       if (!name) {
         continue;
       }
@@ -151,9 +195,28 @@ function entityName(hass: Names, entityId: string): string | undefined {
   return addsToId(name, entityId.split(".")[1]);
 }
 
-/** The name of an area Home Assistant has, when it says more than its ID. */
-function areaName(hass: Names, areaId: string): string | undefined {
-  return addsToId(ownValue(hass.areas, areaId)?.name, areaId);
+/**
+ * The name of an area, a device, a floor or a label Home Assistant has,
+ * when it says more than its ID.
+ */
+function registryName(
+  hass: Names,
+  labels: LabelNames | undefined,
+  key: string,
+  id: string,
+): string | undefined {
+  if (key === "device_id") {
+    const device = ownValue(hass.devices, id);
+    return addsToId((device?.name_by_user || device?.name)?.trim(), id);
+  }
+
+  const entry =
+    key === "area_id"
+      ? ownValue(hass.areas, id)
+      : key === "floor_id"
+        ? ownValue(hass.floors, id)
+        : ownValue(labels, id);
+  return addsToId(entry?.name, id);
 }
 
 /**
@@ -200,13 +263,17 @@ export function installInlayHints(
   let seen: unknown[] = [];
   const sources = () => {
     const hass = options.hass();
+    const kinds = options.kinds();
     return [
-      options.on(),
+      [...kinds].join(" "),
       editor.mode,
       editor.readOnly,
       hass?.states,
       hass?.entities,
       hass?.areas,
+      hass?.devices,
+      hass?.floors,
+      kinds.has("label") ? options.labels() : undefined,
       hass?.formatEntityName,
     ];
   };
@@ -219,13 +286,21 @@ export function installInlayHints(
 
     seen = sources();
     const hass = options.hass();
+    const kinds = options.kinds();
     const yaml = editor.mode === "yaml";
     const hints =
-      options.on() &&
+      kinds.size &&
       !editor.readOnly &&
       hass?.states &&
       (yaml || editor.mode === "jinja2")
-        ? findHints(view.state.doc.toString(), yaml, hass)
+        ? findHints(
+            view.state.doc.toString(),
+            yaml,
+            hass,
+            MAX_HINTS,
+            kinds,
+            kinds.has("label") ? options.labels() : undefined,
+          )
         : [];
 
     // Mostly a state changed somewhere in the house, and every hint is

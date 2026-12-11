@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HomeAssistant } from "@spook/shared/hass";
 import {
+  ALL_HINT_KINDS,
   findHints,
+  type HintKind,
   installInlayHints,
+  type LabelNames,
   MAX_HINTS,
 } from "../src/code-editor/inlay-hints";
 import { yamlTargetAt, yamlValues } from "../src/code-editor/navigate";
@@ -51,6 +54,15 @@ const hassWith = (
   areas: {
     lounge: { area_id: "lounge", name: "Living room" },
     kitchen: { area_id: "kitchen", name: "Kitchen" },
+  },
+  devices: {
+    abc123: { id: "abc123", name: "Hue bridge", name_by_user: "Attic hub" },
+    def456: { id: "def456", name: " Thermostat ", name_by_user: null },
+    nameless: { id: "nameless", name: null, name_by_user: null },
+  },
+  floors: {
+    ground: { floor_id: "ground", name: "Begane grond" },
+    upstairs: { floor_id: "upstairs", name: "Upstairs" },
   },
   formatEntityName: (stateObj: any) => stateObj.attributes.friendly_name,
 });
@@ -163,6 +175,94 @@ describe("findHints in YAML", () => {
       "action: script.morning",
     ].join("\n");
     expect(hints(text)).toEqual([]);
+  });
+});
+
+describe("findHints of devices, floors and labels", () => {
+  const LABELS = {
+    evening: { name: "Evening" },
+    xmas: { name: "Christmas" },
+  };
+  const withLabels = (text: string, kinds = ALL_HINT_KINDS) =>
+    findHints(text, true, HASS, MAX_HINTS, kinds, LABELS).map(
+      ({ at, text: name }) => `${name}@${at}`,
+    );
+
+  it("hints a device by the name somebody gave it, before its own", () => {
+    const text = "device_id: abc123\ndevice_id: def456";
+    expect(withLabels(text)).toEqual([
+      `Attic hub@${end(text, "abc123")}`,
+      `Thermostat@${end(text, "def456")}`,
+    ]);
+  });
+
+  it("hints a floor and a label, in lists and flow lists", () => {
+    const text = [
+      "target:",
+      "  floor_id:",
+      "    - ground",
+      "    - upstairs",
+      "  label_id: [xmas, 'evening']",
+    ].join("\n");
+    expect(withLabels(text)).toEqual([
+      `Begane grond@${end(text, "ground")}`,
+      `Christmas@${end(text, "xmas")}`,
+    ]);
+  });
+
+  it("hints nothing for one Home Assistant does not have, or without a name", () => {
+    expect(
+      withLabels(
+        "device_id: gone\ndevice_id: nameless\nfloor_id: attic\nlabel_id: gone",
+      ),
+    ).toEqual([]);
+  });
+
+  it("hints nothing where the name is only the ID with spaces", () => {
+    expect(withLabels("floor_id: upstairs\nlabel_id: evening")).toEqual([]);
+  });
+
+  it("hints them only under their own key, and never in a template", () => {
+    const text = [
+      "name: abc123",
+      "area_id: ground",
+      "device: abc123",
+      "labels: xmas",
+      "message: \"{{ device_attr('abc123', 'name') }} {{ label_name('xmas') }}\"",
+    ].join("\n");
+    expect(withLabels(text)).toEqual([]);
+  });
+
+  it("hints no label before the labels are known", () => {
+    expect(findHints("label_id: xmas", true, HASS)).toEqual([]);
+  });
+
+  it("hints only the kinds asked for, and every other kind still", () => {
+    const text = [
+      "entity_id: light.hallway",
+      "area_id: lounge",
+      "device_id: abc123",
+      "floor_id: ground",
+      "label_id: xmas",
+      "message: \"{{ states('light.hallway') }}\"",
+    ].join("\n");
+    const all = withLabels(text);
+    expect(all).toHaveLength(6);
+
+    for (const kind of ALL_HINT_KINDS) {
+      const others = new Set([...ALL_HINT_KINDS].filter((one) => one !== kind));
+      const name = {
+        entity: "Hall light",
+        area: "Living room",
+        device: "Attic hub",
+        floor: "Begane grond",
+        label: "Christmas",
+      }[kind];
+      expect(withLabels(text, others)).toEqual(
+        all.filter((hint) => !hint.startsWith(`${name}@`)),
+      );
+    }
+    expect(withLabels(text, new Set())).toEqual([]);
   });
 });
 
@@ -326,7 +426,12 @@ describe("installInlayHints", () => {
 
   const install = (text: string, hass: { current: any }, on = true) => {
     let listener: ((update: unknown) => void) | undefined;
-    const switchedOn = { on };
+    // The switch of it all, the switch of each kind, and the labels.
+    const switchedOn = {
+      on,
+      kinds: new Set<HintKind>(ALL_HINT_KINDS),
+      labels: undefined as LabelNames | undefined,
+    };
     const view = {
       dom: { isConnected: true },
       state: { doc: { toString: () => text } },
@@ -340,8 +445,9 @@ describe("installInlayHints", () => {
       view,
       {},
       {
-        on: () => switchedOn.on,
+        kinds: () => (switchedOn.on ? switchedOn.kinds : new Set()),
         hass: () => hass.current as HomeAssistant,
+        labels: () => switchedOn.labels,
       },
     )!;
     const type = (next: string) => {
@@ -426,6 +532,31 @@ describe("installInlayHints", () => {
     refresh();
     vi.advanceTimersByTime(300);
     expect(drawn[1]).toEqual([{ at: 24, text: "Front hall" }]);
+  });
+
+  it("takes one kind off when its switch flips, live, and leaves the rest", () => {
+    const text = "entity_id: light.hallway\nlabel_id: xmas";
+    const { refresh, switchedOn } = install(text, { current: HASS });
+    expect(drawn[0]).toEqual([{ at: 24, text: "Hall light" }]);
+
+    // The labels come in.
+    switchedOn.labels = { xmas: { name: "Christmas" } };
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[1]).toEqual([
+      { at: 24, text: "Hall light" },
+      { at: text.length, text: "Christmas" },
+    ]);
+
+    switchedOn.kinds = new Set(["label"]);
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[2]).toEqual([{ at: text.length, text: "Christmas" }]);
+
+    switchedOn.kinds = new Set(["entity"]);
+    refresh();
+    vi.advanceTimersByTime(300);
+    expect(drawn[3]).toEqual([{ at: 24, text: "Hall light" }]);
   });
 
   it("takes the hints off when switched off, and back on", () => {
