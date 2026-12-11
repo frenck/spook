@@ -4,7 +4,7 @@
  * right than the frame. Each area drawn once, read in the order the eye
  * reads it.
  */
-import { flushPromises } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import type {
   XrayDevice,
   XrayOverview,
@@ -26,6 +26,7 @@ import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 afterEach(() => {
   vi.restoreAllMocks();
 });
+enableAutoUnmount(afterEach);
 
 const SQUARES: Sizes = { tile: tileHeight, corner: cornerHeight };
 // As Rooms asks it: a room with things in it gets the width for squares.
@@ -427,6 +428,19 @@ describe("what is marked outside, in the house of Rooms", () => {
     ]);
     expect(layout.lines.map((line) => line.kind)).toContain("roof");
     expect(layout.outside?.parts[0]?.areas).toEqual(["lawn"]);
+  });
+
+  it("does not say everything is outside when nothing went outside", () => {
+    // The only floor is marked outside, but it has no areas: nothing left
+    // the house, so the house does not say everything here is outside.
+    const home = readHome(
+      overviewOf(["yard"], [{ id: "shed", floor: null }], ["yard"]),
+    );
+    const layout = look(home, 1100);
+
+    expect(layout.nothingInside ?? []).toEqual([]);
+    expect(layout.outside?.parts[0]?.floor?.id).toBe("yard");
+    expect(layout.outside?.parts[0]?.empty).toBeDefined();
   });
 
   it("on the page of a floor, stands its outside areas apart from its storey", () => {

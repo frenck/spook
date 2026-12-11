@@ -241,9 +241,13 @@ export const layoutLook = (
   // Not on a floor: under the house, as ever.
   const loose = hasFloors ? home.loose.filter((area) => !isOutside(area)) : [];
 
-  // A storey that had areas, all of them outside now, says so.
+  // A storey that had areas, all of them outside now, says so. The storey
+  // with no name only when an area went outside: an empty floor marked
+  // outside took nothing out of the house.
   const saysNothingInside = (floor: DrawnFloor | undefined) =>
-    floor ? floor.areas.length > 0 : outsideParts.length > 0;
+    floor
+      ? floor.areas.length > 0
+      : outsideParts.some((part) => part.areas.length > 0);
 
   // The column is as narrow as its areas read: a room with something to
   // look at at its narrowest, the rest at the width of a fine room.
