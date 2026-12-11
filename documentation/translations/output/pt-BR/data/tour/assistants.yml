@@ -42,16 +42,16 @@ more:
     - title: Configure
       description: O agente de conversação ou o servidor MCP, passo a passo.
       icon: i-mdi-robot-outline
-      to: /assistants#using-them
+      to: /ai-agents#using-them
     - title: As ferramentas
       description: Cada ferramenta que o Spook entrega ao seu agente, e o que ela faz.
       icon: i-mdi-toolbox-outline
-      to: /assistants#the-tools
+      to: /ai-agents#the-tools
     - title: Uma agent skill, também
-      description: Cada ação, gatilho, condição e reparo que o Spook tem, para um agente trabalhando de fora.
+      description: Cada ação, gatilho, condição, helper e reparo que o Spook tem, para um agente trabalhando de fora.
       icon: i-mdi-school-outline
-      to: /assistants#an-agent-skill-too
+      to: /ai-agents#an-agent-skill-too
     - title: Ferramentas do Spook não selecionadas
       description: O que o reparo significa, e como resolver.
       icon: i-mdi-wrench-outline
-      to: /assistants#spooks-tools-not-selected
+      to: /ai-agents#spooks-tools-not-selected

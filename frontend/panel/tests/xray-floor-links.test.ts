@@ -36,11 +36,19 @@ const WITH_FLOOR_PAGE = LENSES.filter((item) => item.floor).map(
   (item) => item.lens,
 );
 
+/** Rooms is X-ray without a lens in the address, on a floor too. */
+const lensPart = (lens: XrayLens) => (lens === "rooms" ? "" : `&lens=${lens}`);
+
 describe("the lenses with a floor page", () => {
-  it("is What uses it, Connections and Energy, for now", () => {
-    // Rooms and Problems get theirs later: this test says when they did.
-    expect(WITH_FLOOR_PAGE).toEqual(["who_uses", "connections", "energy"]);
-    expect(FLOOR_FALLBACK).toBe("connections");
+  it("is every lens but Problems, for now", () => {
+    // Problems gets its own later: this test says when it did.
+    expect(WITH_FLOOR_PAGE).toEqual([
+      "rooms",
+      "who_uses",
+      "connections",
+      "energy",
+    ]);
+    expect(FLOOR_FALLBACK).toBe("rooms");
   });
 
   it.each(ALL)(
@@ -70,7 +78,10 @@ describe("where the name of a floor leads", () => {
       // way back keeps.
       expect(to).toEqual({
         path: "/xray/floor/down",
-        query: { view: "list", lens, energy: "today" },
+        query:
+          lens === "rooms"
+            ? { view: "list", energy: "today" }
+            : { view: "list", lens, energy: "today" },
       });
     } else {
       expect(to).toBeUndefined();
@@ -227,13 +238,14 @@ describe("the names of floors on the whole home", () => {
       const link = wrapper.find("[data-xray-floor-link=down]");
       if (WITH_FLOOR_PAGE.includes(lens)) {
         expect(link.attributes("href")).toBe(
-          `/xray/floor/down?view=picture&lens=${lens}`,
+          `/xray/floor/down?view=picture${lensPart(lens)}`,
         );
         // A screen reader hears where it leads, in the words of the lens.
         expect(link.attributes("aria-label")).toContain(
-          lens === "who_uses"
-            ? "xray.uses.floor.open"
-            : "xray.connections.floor.open",
+          {
+            rooms: "xray.floor.open",
+            who_uses: "xray.uses.floor.open",
+          }[lens as string] ?? "xray.connections.floor.open",
         );
       } else {
         expect(link.exists()).toBe(false);
@@ -243,15 +255,20 @@ describe("the names of floors on the whole home", () => {
 });
 
 describe("a floor asked through a lens without a floor page", () => {
+  // Problems lands on Rooms until it has a floor page of its own: that
+  // change moves it to the lenses that stay as they are, below.
   it.each([
-    ["rooms", "/xray/floor/down?view=picture"],
     ["problems", "/xray/floor/down?view=picture&lens=problems"],
-  ])("lands on Connections, and says so, for %s", async (_lens, path) => {
+    ["a lens that is none", "/xray/floor/down?view=picture&lens=nope"],
+    ["Rooms by its name", "/xray/floor/down?view=picture&lens=rooms"],
+  ])("lands on Rooms, and says so, for %s", async (_lens, path) => {
     const { hass } = house();
     const { wrapper, router } = await mountPanel(hass, path);
     await flushPromises();
 
-    expect(router.currentRoute.value.query.lens).toBe(FLOOR_FALLBACK);
+    // Rooms, without a lens in the address.
+    expect(router.currentRoute.value.query).not.toHaveProperty("lens");
+    expect(wrapper.find("[data-xray-rooms-frame]").exists()).toBe(true);
     // Nothing else in the address changes: the view, and what Energy looks at.
     const asked = new URLSearchParams(path.split("?")[1]);
     for (const [key, value] of asked) {
@@ -276,6 +293,7 @@ describe("a floor asked through a lens without a floor page", () => {
   });
 
   it.each([
+    "/xray/floor/down?view=picture",
     "/xray/floor/down?view=picture&lens=connections",
     "/xray/floor/down?view=picture&lens=energy&energy=today",
     "/xray/floor/down?view=picture&lens=who_uses",
@@ -289,7 +307,7 @@ describe("a floor asked through a lens without a floor page", () => {
 });
 
 describe("the lenses on a floor through Connections", () => {
-  it("stays on the floor for Energy and What uses it, and leaves for the others", async () => {
+  it("stays on the floor for the lenses with a floor page, and leaves for Problems", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(
       hass,
@@ -303,7 +321,7 @@ describe("the lenses on a floor through Connections", () => {
     expect(lens("who_uses")).toBe(
       "/xray/floor/down?view=picture&lens=who_uses",
     );
-    expect(lens("rooms")).toBe("/xray?view=picture");
+    expect(lens("rooms")).toBe("/xray/floor/down?view=picture");
     expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
   });
 });
@@ -352,7 +370,7 @@ describe("the floor in where you are inside a room", () => {
         [
           "Ground floor",
           WITH_FLOOR_PAGE.includes(lens)
-            ? `/xray/floor/down?view=picture&lens=${lens}&energy=today`
+            ? `/xray/floor/down?view=picture${lensPart(lens)}&energy=today`
             : null,
         ],
         ["Hallway", null],
@@ -388,20 +406,25 @@ describe("the floor in where you are on a device", () => {
 
       expect(stepsOf(wrapper)[0]).toEqual([
         "Ground floor",
-        WITH_FLOOR_PAGE.includes(lens) ? `/xray/floor/down?lens=${lens}` : null,
+        WITH_FLOOR_PAGE.includes(lens)
+          ? lens === "rooms"
+            ? "/xray/floor/down"
+            : `/xray/floor/down?lens=${lens}`
+          : null,
       ]);
     },
   );
 
   it("follows the lens the page shows, not the one the address asks", async () => {
     // A device asked through Connections shows Rooms: no device page there.
+    // Its floor leads to the floor through Rooms, not through Connections.
     const wrapper = await mountAt(
       XrayFocusBar,
       "/xray/device/lamp?lens=connections",
       { focus, title: "Lamp", lens: "rooms" },
     );
 
-    expect(stepsOf(wrapper)[0]).toEqual(["Ground floor", null]);
+    expect(stepsOf(wrapper)[0]).toEqual(["Ground floor", "/xray/floor/down"]);
   });
 
   it("names the floor only, on a page without lenses", async () => {

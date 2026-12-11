@@ -21,8 +21,8 @@
     },
     {
       "id": "intro",
-      "hash": "150941df932fb823",
-      "source": "e2090cac79f73910",
+      "hash": "ea0206ea051e577b",
+      "source": "4e2b7be9b76951dd",
       "glossary": {
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
@@ -37,8 +37,8 @@
         "repair": "Reparatur",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",
@@ -120,8 +120,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "f4f1af614f9aa8bb",
-      "source": "1a77ae5d9bbb5d53",
+      "hash": "7d3b9e7de887c9ce",
+      "source": "40a12531207a20a7",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Aus der Energiekonfiguration nehmen",
         "Let me do it myself": "Lass es mich selbst machen",
@@ -138,8 +138,8 @@
         "repair": "Reparatur",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "unknown-solar-forecasts",

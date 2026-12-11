@@ -2,21 +2,29 @@
 /**
  * The Rooms lens on a home: the house as it is, every room with its
  * things, and beside it, in words, what the picture shows. Or the same
- * home as a list. The whole home's page draws it; a page of one floor can
- * give it the home cut down to that floor.
+ * home as a list. The whole home's page draws it, and the page of one
+ * floor gives it the home cut down to that floor (`XrayRoomsFloor.vue`).
  *
  * Gets what it draws, and asks for nothing itself. Which view, and which
  * mark the list shows, come from the page.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, shallowRef, useTemplateRef } from "vue";
+import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { useReadablePane } from "../../composables/xray-readable";
 import type { XrayView } from "../../composables/xray-view";
-import { squaresSaid, type DrawnArea, type Home } from "../../xray";
+import {
+  squaresSaid,
+  type DrawnArea,
+  type DrawnFloor,
+  type Home,
+} from "../../xray";
 import type { ListMark } from "../../xray-list";
 import { layoutLook } from "../../xray-look-layout";
 import XrayBar from "./XrayBar.vue";
+import XrayCrumb from "./XrayCrumb.vue";
 import XrayList from "./XrayList.vue";
 import XrayNoRoomHero from "./XrayNoRoomHero.vue";
 import XrayPicture from "./XrayPicture.vue";
@@ -30,9 +38,22 @@ const props = defineProps<{
   view: XrayView;
   /** What the list shows only, from a count of the side. */
   mark?: ListMark;
+  /** On a floor's page: the home is only this floor. */
+  floor?: DrawnFloor;
 }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 const t = useStrings();
+const route = useRoute();
+
+// On a floor: the way back to the whole home. The other lenses lead there
+// too, but the ones with a floor page stay on it.
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: keptQuery(route.query),
+}));
+const onFloor = computed(() =>
+  props.floor ? { away: "/xray", floor: true } : {},
+);
 
 /**
  * What needs a look in an area, in words: what is not reachable first, then
@@ -113,9 +134,24 @@ defineExpose({ listPane });
     class="min-h-0 flex-1 overflow-y-auto"
   >
     <XrayNoRoomHero view="list" :home="home" :overview="overview">
-      <XrayList :home="home" :overview="overview" :mark="mark">
+      <XrayList
+        :home="home"
+        :overview="overview"
+        :mark="mark"
+        :floor="floor !== undefined"
+      >
         <template #views>
-          <XrayBar lens="rooms" :view="view" @choose="emit('choose', $event)" />
+          <XrayCrumb
+            v-if="floor"
+            :home="wholeHome"
+            :steps="[{ name: floor.name }]"
+          />
+          <XrayBar
+            v-bind="onFloor"
+            lens="rooms"
+            :view="view"
+            @choose="emit('choose', $event)"
+          />
         </template>
       </XrayList>
     </XrayNoRoomHero>
@@ -148,17 +184,25 @@ defineExpose({ listPane });
               data-xray-over
             >
               <XrayBar
+                v-bind="onFloor"
                 lens="rooms"
                 :view="view"
                 floating
                 @choose="emit('choose', $event)"
               >
+                <template v-if="floor" #crumb>
+                  <XrayCrumb
+                    class="xray-float pointer-events-auto min-h-11 px-3.5 py-1.5 max-sm:py-0"
+                    :home="wholeHome"
+                    :steps="[{ name: floor.name }]"
+                  />
+                </template>
                 <!--
                   The root needs no crumb: one step says nothing the lenses
                   do not. Only a screen reader still hears where it is, so
                   the bar measures nothing for it and keeps one row.
                 -->
-                <template #crumb>
+                <template v-else #crumb>
                   <h2 class="sr-only" data-xray-whole-home>
                     {{ t("xray.whole_home") }}
                   </h2>
@@ -207,6 +251,7 @@ defineExpose({ listPane });
     <XraySide
       class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
       :home="home"
+      :floor-id="floor?.id"
     />
   </div>
 </template>

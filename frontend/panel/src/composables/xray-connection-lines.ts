@@ -35,10 +35,16 @@ import {
   type LineLook,
   type LinePicture,
 } from "../xray-connections-drawing";
+import { insideSafeTriangle, onBox, type Box } from "../xray-safe-triangle";
 import type { Translate } from "./strings";
 
 /** Longer than a glide of the picture takes, see `.xray-world.gliding`. */
 const GLIDE_WAIT = 400;
+/**
+ * How long a mouse on its way to a line's card may rest on another line
+ * before that one takes over: it stopped there, it is not on its way.
+ */
+export const HEADING_REST = 400;
 
 export interface ConnectionLinesOptions<Line extends LineLook> {
   /** The lines as placed, with the trunks they share. */
@@ -164,13 +170,166 @@ export const useConnectionLines = <Line extends LineLook>(
   /**
    * Point at lines, with a mouse or a pen. A finger does not hover: its
    * enter comes with the tap, and would open the card under the finger
-   * before the tap lands. A tap picks instead.
+   * before the tap lands. A tap picks instead. Leaving a line for its
+   * card keeps the card: see `headForTheCard`.
    */
   const point = (event: PointerEvent, keys: string[] | undefined) => {
-    if (event.pointerType !== "touch") {
-      pointedLines.value = keys;
+    if (event.pointerType === "touch") {
+      return;
+    }
+
+    if (keys !== undefined) {
+      trackOnLine(event);
+    }
+
+    // On its way to a card, what the pointer crosses waits its turn.
+    if (heading) {
+      heading.waiting = keys;
+      return;
+    }
+
+    if (keys === undefined && headForTheCard(event)) {
+      return;
+    }
+    pointedLines.value = keys;
+  };
+
+  /**
+   * A mouse on its way from a line to that line's card, under the picture:
+   * where it left the line, and what it crossed since, which waits. The
+   * line stays in `pointedLines` meanwhile, the one place that says what
+   * is previewed: anything that changes it ends this. See
+   * `insideSafeTriangle`.
+   */
+  let heading:
+    { from: { x: number; y: number }; waiting?: string[] } | undefined;
+  let restTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Where the pointer last was on a line. The leave is already off it:
+   * the way to the card starts here, so a leave sideways or away from the
+   * card holds nothing.
+   */
+  let lastOnLine: { x: number; y: number } | undefined;
+
+  /** The pointer moved on a line. */
+  const trackOnLine = (event: PointerEvent) => {
+    lastOnLine = { x: event.clientX, y: event.clientY };
+  };
+
+  /** The card as it is now: a live change can grow or shrink it on the way. */
+  const cardBox = (): Box | undefined =>
+    place.value
+      ?.querySelector("[data-xray-line-card]")
+      ?.getBoundingClientRect();
+
+  const stopHeading = () => {
+    if (!heading) {
+      return;
+    }
+    heading = undefined;
+    clearTimeout(restTimer);
+    restTimer = undefined;
+    window.removeEventListener("pointermove", onHeadingMove, { capture: true });
+    window.removeEventListener("scroll", interruptHeading, { capture: true });
+    document.removeEventListener("pointerout", onPointerOut, { capture: true });
+  };
+  /** Where the pointer is now takes over: a line it stayed on, or nothing. */
+  const arrive = () => {
+    const waiting = heading?.waiting;
+    stopHeading();
+    pointedLines.value = waiting;
+  };
+  /**
+   * The picture or the page moved under the pointer: where it left the
+   * line says nothing anymore. The card goes, as it would have on the
+   * leave.
+   */
+  const interruptHeading = () => {
+    if (heading) {
+      stopHeading();
+      pointedLines.value = undefined;
     }
   };
+
+  /**
+   * The pointer left the page, or the panel's frame: no move comes after
+   * to end the way to the card. Leaving to nothing in this document has no
+   * related target.
+   */
+  const onPointerOut = (event: PointerEvent) => {
+    if (event.relatedTarget === null) {
+      interruptHeading();
+    }
+  };
+
+  /** Leaving a line with its card shown: held, while on the way to it. */
+  const headForTheCard = (event: PointerEvent): boolean => {
+    // Left the line straight out of the page, or the panel's frame: the
+    // page's own leave came first, and no move follows to end the way.
+    if (event.relatedTarget === null) {
+      return false;
+    }
+
+    const box = cardBox();
+    const leftAt = { x: event.clientX, y: event.clientY };
+    const from = lastOnLine ?? leftAt;
+    lastOnLine = undefined;
+    // Off the line already: the leave itself has to be on the way. A card
+    // not measured yet holds nothing.
+    if (
+      !pointedLines.value?.length ||
+      !box ||
+      !insideSafeTriangle(from, box, leftAt)
+    ) {
+      return false;
+    }
+
+    heading = { from };
+    window.addEventListener("pointermove", onHeadingMove, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("scroll", interruptHeading, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener("pointerout", onPointerOut, {
+      capture: true,
+      passive: true,
+    });
+    return true;
+  };
+
+  const onHeadingMove = (event: PointerEvent) => {
+    if (!heading) {
+      return;
+    }
+
+    const box = cardBox();
+    const at = { x: event.clientX, y: event.clientY };
+    if (!box || !insideSafeTriangle(heading.from, box, at)) {
+      arrive();
+      return;
+    }
+
+    // Resting on the way, not on the card: what it rests on takes over.
+    clearTimeout(restTimer);
+    restTimer = onBox(box, at)
+      ? undefined
+      : setTimeout(() => {
+          if (heading?.waiting !== undefined) {
+            arrive();
+          }
+        }, HEADING_REST);
+  };
+
+  // Whatever changes what is previewed ends the way to the card: a click
+  // or a tap, Escape, a key that focuses a line, a pointer that arrived.
+  watch(pointedLines, stopHeading, { flush: "sync" });
+  // A pan or a zoom moves the picture under the pointer.
+  watch(() => options.view()?.transform, interruptHeading);
+  onScopeDispose(stopHeading);
+
   /** Point at a device: every line it ends steps forward. */
   const pointAtDevice = (event: PointerEvent, device: string | undefined) =>
     point(
@@ -632,6 +791,7 @@ export const useConnectionLines = <Line extends LineLook>(
       ? window.matchMedia("not all and (min-width: 40rem)")
       : undefined;
   const onResize = () => {
+    interruptHeading();
     if (legendOpen.value && phoneWide && !phoneWide.matches) {
       legendOpen.value = false;
     }
@@ -690,6 +850,10 @@ export const useConnectionLines = <Line extends LineLook>(
       here: pickedNow.value?.key === key ? hereOf(pickedNow.value) : undefined,
     };
   });
+
+  // The card it heads for went, or says another line: a live change took
+  // the line, or the legend took its place.
+  watch(() => carded.value?.line.key, interruptHeading, { flush: "sync" });
 
   /**
    * What a screen reader hears when a line is picked, by any means: what
@@ -775,6 +939,7 @@ export const useConnectionLines = <Line extends LineLook>(
     emphasised,
     cardTop,
     point,
+    trackOnLine,
     pointAtDevice,
     labelOf,
     letGo,

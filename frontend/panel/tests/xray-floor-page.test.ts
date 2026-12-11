@@ -407,11 +407,13 @@ describe("one floor", () => {
     );
   });
 
-  it("keeps the names of floors plain in Rooms", async () => {
+  it("leads the names of floors to their Rooms page in Rooms", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(hass, "/xray?view=picture");
 
-    expect(wrapper.find("[data-xray-floor-link]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-floor-link=down]").attributes("href")).toBe(
+      "/xray/floor/down?view=picture",
+    );
   });
 
   it("writes the words of a strip over the lines that cross it, on its own band", async () => {
@@ -464,7 +466,23 @@ describe("one floor", () => {
     );
   });
 
-  it("leads every other lens back to the whole home", async () => {
+  it("leads a lens without a floor page back to the whole home", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    await wrapper.find("[data-xray-lens=problems]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.query).toEqual({
+      view: "picture",
+      lens: "problems",
+    });
+  });
+
+  it("keeps Rooms on the floor, without a lens in the address", async () => {
     const { hass } = house();
     const { wrapper, router } = await mountPanel(
       hass,
@@ -473,7 +491,7 @@ describe("one floor", () => {
 
     await wrapper.find("[data-xray-lens=rooms]").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.path).toBe("/xray/floor/down");
     expect(router.currentRoute.value.query).toEqual({ view: "picture" });
   });
 

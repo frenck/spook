@@ -49,8 +49,7 @@ export interface XrayLensItem {
    * Giving a lens its floor page: turn this on, and add its branch to
    * `pages/xray/floor/[floor].vue`. The names of floors then lead there on
    * their own: the rails of the whole home and the floor in where you are
-   * ask `floorTo` with the lens their page shows. When Rooms gets one,
-   * `FLOOR_FALLBACK` becomes Rooms.
+   * ask `floorTo` with the lens their page shows.
    */
   floor: boolean;
 }
@@ -66,7 +65,7 @@ export const LENSES: readonly XrayLensItem[] = [
     room: true,
     device: true,
     place: false,
-    floor: false,
+    floor: true,
   },
   // A page for one floor and one room: inside a room each device carries
   // its mark. The only lens with a page for one automation or script:
@@ -151,20 +150,34 @@ const hasFloorPage = (lens: XrayLens): boolean =>
   LENSES.some((item) => item.live && item.floor && item.lens === lens);
 
 /**
- * The lens a floor is shown in for a lens without a floor page: the one
- * that had the first. Rooms, once it has one, as Rooms is where X-ray
- * starts.
+ * The lens a floor is shown in for a lens without a floor page: Rooms, as
+ * Rooms is where X-ray starts.
  */
-export const FLOOR_FALLBACK: XrayLens = "connections";
+export const FLOOR_FALLBACK: XrayLens = FIRST_LENS;
 
 /**
  * The lens a floor is shown in: the one asked when it has a page for one,
- * else `FLOOR_FALLBACK`. Unlike a room, a floor does not fall back on Rooms
- * while Rooms has no floor page: that would put another lens's picture
- * under the Rooms tab.
+ * else `FLOOR_FALLBACK`.
  */
 export const floorLens = (asked: unknown): XrayLens =>
   isLiveLens(asked) && hasFloorPage(asked) ? asked : FLOOR_FALLBACK;
+
+/**
+ * An address's query through this lens. Rooms is X-ray without a lens in
+ * the address, so a link to it has none.
+ */
+export const lensQuery = (
+  query: LocationQuery,
+  lens: XrayLens,
+): LocationQuery => {
+  if (lens !== FIRST_LENS) {
+    return { ...query, lens };
+  }
+
+  return Object.fromEntries(
+    Object.entries(query).filter(([key]) => key !== "lens"),
+  );
+};
 
 /**
  * Where the name of a floor leads, on a page shown through this lens: that
@@ -183,7 +196,7 @@ export const floorTo = (
   hasFloorPage(lens)
     ? {
         path: `/xray/floor/${encodeURIComponent(floor.id)}`,
-        query: { ...keptQuery(query), lens },
+        query: lensQuery(keptQuery(query), lens),
       }
     : undefined;
 

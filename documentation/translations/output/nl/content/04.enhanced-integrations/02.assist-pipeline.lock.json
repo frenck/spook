@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "45224a52ee45a276",
-      "source": "83d78792ffe7af65",
+      "hash": "6affb7e2be3f2e62",
+      "source": "c1ad768124428393",
       "glossary": {
         "Settings": "Instellingen",
         "Voice assistants": "Spraakassistenten",
@@ -26,8 +26,8 @@
         "automation": "automatisering",
         "integration": "integratie"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

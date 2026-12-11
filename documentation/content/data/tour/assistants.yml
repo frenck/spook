@@ -37,16 +37,16 @@ more:
     - title: Set it up
       description: The conversation agent or the MCP server, step by step.
       icon: i-mdi-robot-outline
-      to: /assistants#using-them
+      to: /ai-agents#using-them
     - title: The tools
       description: Every tool Spook hands your agent, and what it does.
       icon: i-mdi-toolbox-outline
-      to: /assistants#the-tools
+      to: /ai-agents#the-tools
     - title: An agent skill, too
-      description: Every action, trigger, condition and repair Spook has, for an agent working from the outside.
+      description: Every action, trigger, condition, helper and repair Spook has, for an agent working from the outside.
       icon: i-mdi-school-outline
-      to: /assistants#an-agent-skill-too
+      to: /ai-agents#an-agent-skill-too
     - title: Spook's tools not selected
       description: What the repair means, and how to put it right.
       icon: i-mdi-wrench-outline
-      to: /assistants#spooks-tools-not-selected
+      to: /ai-agents#spooks-tools-not-selected

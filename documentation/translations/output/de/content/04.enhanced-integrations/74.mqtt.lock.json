@@ -17,8 +17,8 @@
     },
     {
       "id": "intro",
-      "hash": "6c75c83d04b7c030",
-      "source": "8962b427a49f3fd8",
+      "hash": "fc6a3cf37376017a",
+      "source": "66a1f57f515a7563",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
@@ -26,8 +26,8 @@
         "integration": "Integration",
         "restart": "neu starten"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",

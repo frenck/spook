@@ -1,23 +1,23 @@
 {
-  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/02.features/01.assistants.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
-  "source": "documentation/content/02.features/01.assistants.md",
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/02.features/01.ai-agents.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/02.features/01.ai-agents.md",
   "language": "zh-Hans",
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b9559b94f4d5c9ae",
-      "source": "cae5e200144050f6",
+      "hash": "f91cc8037b846996",
+      "source": "faa652800fbb09d7",
       "glossary": {
         "AI agent": "AI 智能体",
         "automation": "自动化"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "intro",
-      "hash": "6d24e0724f1ee4b3",
-      "source": "f2c85c30778ab73d",
+      "hash": "cb5a8224e2486d27",
+      "source": "5f443a3e47478033",
       "glossary": {
         "AI agent": "AI 智能体",
         "automation": "自动化",
@@ -25,8 +25,8 @@
         "repair": "修复",
         "tools": "工具"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "using-them",
@@ -64,9 +64,25 @@
       "date": "2026-12-10"
     },
     {
+      "id": "what-asks-first",
+      "hash": "60167e275aee4044",
+      "source": "6a3b296fd66f6618",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "sidebar": "侧边栏",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
+    },
+    {
       "id": "the-tools",
-      "hash": "d51468bd8d3bf2d4",
-      "source": "b113403c1c63a7b6",
+      "hash": "5ae516d80166ec29",
+      "source": "0f08a0ce42894029",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -108,7 +124,7 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-10"
+      "date": "2026-12-11"
     },
     {
       "id": "notes",
@@ -123,8 +139,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "4b2d6129229f3ec4",
-      "source": "4a12b01187c7c88b",
+      "hash": "3c8616cfcc15a1fb",
+      "source": "be43c83148ebd49e",
       "glossary": {
         "area": "区域",
         "attribute": "属性",
@@ -146,8 +162,8 @@
         "trigger": "触发条件",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-10"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "automations-and-scripts",
@@ -205,16 +221,16 @@
     },
     {
       "id": "energy",
-      "hash": "4cb3ea4fbc5d1984",
-      "source": "433c17eeb0fdf6d5",
+      "hash": "f20bd949d1304201",
+      "source": "f47ca1c1fb628dd7",
       "glossary": {
         "dashboard": "仪表盘",
         "device": "设备",
         "user": "用户",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "updates-and-backups",
@@ -273,15 +289,15 @@
     },
     {
       "id": "people-users-and-zones",
-      "hash": "6a0dd3a1e0e8a049",
-      "source": "91a42468d456039a",
+      "hash": "1b69fe00afe5e2b9",
+      "source": "77bd8e4aca480eaf",
       "glossary": {
         "device": "设备",
         "user": "用户",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "voice",
@@ -371,18 +387,19 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "2b70987b4206d407",
-      "source": "9c3024426a0e458c",
+      "hash": "2cd465798acc5801",
+      "source": "b60934bea9574c2f",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
         "condition": "条件",
+        "helper": "辅助元素",
         "repair": "修复",
         "trigger": "触发条件",
         "tools": "工具"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "repairs",

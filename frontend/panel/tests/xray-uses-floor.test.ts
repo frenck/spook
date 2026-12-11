@@ -329,7 +329,7 @@ describe("the What uses it page of one floor", () => {
       "/xray/floor/down?view=picture&lens=connections",
     );
     expect(lens("energy")).toBe("/xray/floor/down?view=picture&lens=energy");
-    expect(lens("rooms")).toBe("/xray?view=picture");
+    expect(lens("rooms")).toBe("/xray/floor/down?view=picture");
     expect(lens("problems")).toBe("/xray?view=picture&lens=problems");
   });
 

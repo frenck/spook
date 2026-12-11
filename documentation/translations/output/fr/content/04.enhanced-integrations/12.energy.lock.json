@@ -21,8 +21,8 @@
     },
     {
       "id": "intro",
-      "hash": "ee87b5ad5ac9d238",
-      "source": "e2090cac79f73910",
+      "hash": "0d736f0456a06d9e",
+      "source": "4e2b7be9b76951dd",
       "glossary": {
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
@@ -36,12 +36,10 @@
         "entity ID": "ID d'entité",
         "repair": "correction",
         "script": "script",
-        "tools": "outils",
-        "list": "liste",
-        "number": "nombre"
+        "tools": "outils"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "actions",
@@ -161,8 +159,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "7cf9d8ee88ceb26c",
-      "source": "1a77ae5d9bbb5d53",
+      "hash": "2b13c3091a5e4375",
+      "source": "40a12531207a20a7",
       "glossary": {
         "Take the deleted ones out of the energy configuration": "Les retirer de la configuration énergie",
         "Let me do it myself": "Je m'en occupe moi-même",
@@ -182,8 +180,8 @@
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-11"
     },
     {
       "id": "unknown-solar-forecasts",
