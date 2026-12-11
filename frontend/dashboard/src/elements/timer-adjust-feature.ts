@@ -132,7 +132,8 @@ class SpookTimerAdjustFeature extends LitElement {
             },
           },
         },
-        { name: "show_end_time", selector: { boolean: {} } },
+        // On unless switched off, so the switch starts on too.
+        { name: "show_end_time", default: true, selector: { boolean: {} } },
       ],
       computeLabel: (schema: FormField, localizeFunc: LocalizeFunc) =>
         localizeFunc(translationKey(field(schema, "name"))),
@@ -228,10 +229,12 @@ class SpookTimerAdjustFeature extends LitElement {
     this._drawnAt = now;
     const version = this.hass.config.version;
 
+    const adjustments = usableAdjustments(this._config.adjustments);
+
     return html`
       <div class="row">
-        <div class="buttons">
-          ${usableAdjustments(this._config.adjustments).map((adjustment) =>
+        <div class="buttons" style="--buttons: ${adjustments.length}">
+          ${adjustments.map((adjustment) =>
             this._button(
               adjustment,
               refusalOf(stateObj, adjustment, now, version, this._takingOff()),
@@ -452,7 +455,17 @@ class SpookTimerAdjustFeature extends LitElement {
     }
     .buttons {
       flex: 1 1 0;
-      min-width: min-content;
+      /* Every button gets 36px before the end time gets any: narrow enough
+         for three on a phone, wide enough for "+5m". Never more than the
+         row, so a tile with many buttons squeezes them, like before,
+         instead of cutting the last ones off. */
+      min-width: min(
+        100%,
+        calc(
+          var(--buttons) * 36px + (var(--buttons) - 1) *
+            var(--feature-button-spacing, 12px)
+        )
+      );
       display: flex;
       gap: var(--feature-button-spacing, 12px);
       height: 100%;
@@ -476,12 +489,10 @@ class SpookTimerAdjustFeature extends LitElement {
       }
     }
     /* Drawn like Home Assistant's own control buttons, from the same
-       variables a card hands its features. The minimum width is narrow
-       enough for three on a phone, wide enough for "+5m". A button is a
-       size container, so its text does not count towards its width. */
+       variables a card hands its features. */
     button {
       flex: 1 1 0;
-      min-width: 36px;
+      min-width: 0;
       position: relative;
       z-index: 0;
       display: flex;

@@ -121,6 +121,9 @@ describe("in the features editor", () => {
       "adjustments",
       "show_end_time",
     ]);
+    // Home Assistant draws a missing boolean as off: the default keeps the
+    // switch in line with the end time a new feature shows.
+    expect(form.schema[1]).toMatchObject({ default: true });
     expect(form.schema[0].selector.select.options).toContainEqual({
       value: "-00:01:00",
       label: "-1 minute",
