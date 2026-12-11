@@ -107,6 +107,42 @@ async def test_listing_the_sidebar(
 
 
 @pytest.mark.usefixtures("set_up_spook")
+async def test_xray_s_old_address_is_no_item(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test X-ray's address without its item is not listed, nor changed.
+
+    With **Show X-ray in the sidebar** off, its address only sends an old
+    link on to Spook's panel. It is no sidebar item: shown, it would put
+    X-ray in the sidebar while Spook's own switch for it says off.
+    """
+    frontend.async_register_built_in_panel(
+        hass,
+        "custom",
+        "X-ray",
+        "spook:xray",
+        frontend_url_path="xray",
+        config={"page": "xray", "forward": "/spook"},
+        require_admin=True,
+        show_in_sidebar=False,
+    )
+
+    listed = await async_call_tool(hass, "spook__list_sidebar", hass_admin_user)
+    changed = await async_call_tool(
+        hass,
+        "spook__update_sidebar_item",
+        hass_admin_user,
+        url_path="xray",
+        show_in_sidebar=True,
+    )
+
+    assert not listed.error
+    assert "xray" not in {item["url_path"] for item in listed.data["items"]}
+    assert changed.error
+    assert _panel_changes(hass) == {}
+
+
+@pytest.mark.usefixtures("set_up_spook")
 async def test_changing_an_item_is_what_home_assistant_does(
     hass: HomeAssistant,
     hass_admin_user: MockUser,

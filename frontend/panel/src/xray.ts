@@ -139,6 +139,10 @@ const drawDevice = (device: XrayDevice): DrawnDevice => ({
  * - Switched off only when all of them are. A leader can be disabled while
  *   its twin still works: then the square says what the twin is doing.
  * - The battery is the emptiest of them, and low when any of them is.
+ * - What it is comes from one of them: the leader when it says, else the
+ *   first twin by ID that does, whichever of them it is asked for. Its
+ *   device class and icon come along from that same one, so a motion
+ *   sensor's icon never lands on a router.
  */
 export const withTwins = (
   device: XrayDevice,
@@ -158,20 +162,37 @@ export const withTwins = (
     state = working.some((each) => each.state === "ok") ? "ok" : "unavailable";
   }
 
+  // The leader first, whichever of them this is about: the page of a twin
+  // says what the thing is the way its room does.
+  const leader = group.find((each) => each.twin_of === null);
+  const typed = [
+    ...(leader ? [leader] : []),
+    ...group
+      .filter((each) => each !== leader)
+      .sort((first, second) => first.id.localeCompare(second.id)),
+  ].find((each) => each.domain !== null);
+
   return {
     ...device,
     kind: group.some((each) => each.kind === "hub") ? "hub" : device.kind,
     state,
     battery: levels.length > 0 ? Math.min(...levels) : null,
     battery_low: group.some((each) => each.battery_low),
+    domain: typed?.domain ?? null,
+    device_class: typed?.device_class ?? null,
+    icon: typed?.icon ?? null,
   };
 };
 
 const byBattery = (first: DrawnDevice, second: DrawnDevice) =>
   (first.battery ?? 100) - (second.battery ?? 100);
 
-/** What the picture shows of the home in this overview. */
-export const readHome = (overview: XrayOverview): Home => {
+/**
+ * Every device of the overview as the thing it is part of, by its ID: a
+ * twin's ID gives the same thing as its leader's. Worked out once, so every
+ * place that draws a device reads a twin the same way.
+ */
+export const readThings = (overview: XrayOverview): Map<string, XrayDevice> => {
   const twinsOf = new Map<string, XrayDevice[]>();
   for (const device of overview.devices) {
     if (device.twin_of !== null) {
@@ -182,15 +203,27 @@ export const readHome = (overview: XrayOverview): Home => {
     }
   }
 
+  const byId = new Map(overview.devices.map((device) => [device.id, device]));
+  const things = new Map<string, XrayDevice>();
+  for (const device of overview.devices) {
+    const leader = byId.get(device.twin_of ?? device.id) ?? device;
+    const thing =
+      things.get(leader.id) ?? withTwins(leader, twinsOf.get(leader.id) ?? []);
+    things.set(leader.id, thing);
+    things.set(device.id, thing);
+  }
+  return things;
+};
+
+/** What the picture shows of the home in this overview. */
+export const readHome = (overview: XrayOverview): Home => {
   // A square per physical thing, its twins taken in. The counts below come
   // from the same things, so the picture and the numbers agree.
+  const all = readThings(overview);
   const things = new Map(
     overview.devices
       .filter(isDrawn)
-      .map((device) => [
-        device.id,
-        withTwins(device, twinsOf.get(device.id) ?? []),
-      ]),
+      .map((device) => [device.id, all.get(device.id)!]),
   );
 
   const drawnOf = (ids: readonly string[]): DrawnDevice[] =>
@@ -417,7 +450,7 @@ export interface PlacedTile {
   y: number;
   width: number;
   height: number;
-  /** On no floor: drawn outside the house, dashed. */
+  /** Not in the house: on no floor, or marked outside. Drawn dashed. */
   outside: boolean;
   say: string | undefined;
 }
@@ -464,6 +497,36 @@ export interface Layout {
   noFloors: Box | undefined;
   /** A floor with no areas on it yet: its storey, empty. */
   emptyFloors: (Box & { floor: DrawnFloor })[];
+  /**
+   * A storey whose areas are all outside: it says so. Without a floor, the
+   * one storey of a house that has everything outside.
+   */
+  nothingInside?: (Box & { floor: DrawnFloor | undefined })[];
+  /** What is marked outside, apart from the house, for a lens that does. */
+  outside?: OutsideGroup;
+}
+
+/**
+ * What is marked outside: beside the house in a column, or under it in
+ * rows. Its floors top first, each with its name over its areas, then the
+ * areas on no floor, without a name.
+ */
+export interface OutsideGroup {
+  /** The title and its sentence. */
+  head: Box;
+  /** In a column beside the house, or else in rows under it. */
+  beside: boolean;
+  parts: OutsidePart[];
+}
+
+export interface OutsidePart {
+  floor: DrawnFloor | undefined;
+  /** The name of the floor, over its areas. */
+  caption: Box | undefined;
+  /** Its areas: their tiles are among the layout's, drawn once. */
+  areas: string[];
+  /** An outside floor with no areas yet. */
+  empty: Box | undefined;
 }
 
 /** The narrowest an area's tile can be: its icon, name and count. */

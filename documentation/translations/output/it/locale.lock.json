@@ -908,6 +908,121 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "themeFilter.label": {
+      "hash": "e4b8c3fdbbb7c473",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.kind": {
+      "hash": "5b3eb09ed0d4b5b7",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.mode": {
+      "hash": "e01a1ce372ace7b5",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colour": {
+      "hash": "534be94121a3be71",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.all": {
+      "hash": "e8d7b7432c3535a9",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.kinds.spook-and-accessibility": {
+      "hash": "373d97ece0b39f63",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.kinds.classic-palettes": {
+      "hash": "0bcd6a65a6484ae2",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.kinds.neon-retro-and-calm": {
+      "hash": "41a3256a14ec0dd3",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.kinds.holidays-and-celebrations": {
+      "hash": "09fba305f72063b7",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.modes.light-and-dark": {
+      "hash": "47ddcd82df1a9524",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.modes.dark": {
+      "hash": "ddc0e224d24adba1",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.red": {
+      "hash": "45b540ba6748dcd8",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.orange": {
+      "hash": "eaa0e4cefdd11222",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.yellow": {
+      "hash": "c00b7277f28368c5",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.green": {
+      "hash": "333c8358b9b7a920",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.blue": {
+      "hash": "ba3660844a57a673",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.purple": {
+      "hash": "f03c695210580042",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.pink": {
+      "hash": "0d16230b97a55795",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.neutral": {
+      "hash": "f76e1708552eef71",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.colours.rainbow": {
+      "hash": "a2f40861f9b8b26a",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.shown": {
+      "hash": "2b248e4b51bbcc0a",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.none": {
+      "hash": "05aa56ff767ca1d6",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
+    "themeFilter.reset": {
+      "hash": "76e72a2737102752",
+      "model": "manual",
+      "date": "2026-12-11"
+    },
     "blueprints.automation": {
       "hash": "0649beb004b2b44a",
       "model": "manual",

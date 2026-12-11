@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 import math
 from pathlib import Path
 import re
@@ -1709,3 +1710,69 @@ def test_theme_is_on_the_website(theme: str) -> None:
         assert any(f'name="{shot}"' in text for text in pages.values()), (
             f"{shot} is on no page of the themes"
         )
+
+
+_FACETS = _DOCUMENTATION / "shared" / "data" / "themes.json"
+_GALLERY = _THEME_PAGES / "37.theme-gallery.md"
+_GALLERY_CARD = re.compile(r':::theme-card\{name="(theme-[a-z0-9-]+)-dashboard"')
+
+
+def _facets() -> dict[str, Any]:
+    """Read what the website says each theme is, for the gallery filter."""
+    return json.loads(_FACETS.read_text(encoding="utf-8"))
+
+
+def _gallery() -> dict[str, str]:
+    """Every card in the gallery by its shot, with the anchor of its section."""
+    cards: dict[str, str] = {}
+    section = ""
+    for line in _GALLERY.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            section = re.sub(r"[^a-z0-9]+", "-", line[3:].lower()).strip("-")
+        elif card := _GALLERY_CARD.match(line):
+            cards[card[1]] = section
+    return cards
+
+
+def test_every_theme_has_its_facets_once() -> None:
+    """The filter of the gallery knows every theme, once, and nothing else."""
+    names = [entry["theme"] for entry in _facets()["themes"]]
+
+    assert sorted(names) == sorted(set(names)), "a theme is in themes.json twice"
+    assert set(names) == _SPOOK_THEMES
+
+
+@pytest.mark.parametrize("theme", sorted(_SPOOK_THEMES))
+def test_facets_match_the_theme(theme: str) -> None:
+    """What the website says about a theme is what the theme is.
+
+    The modes come from the theme itself: a theme that gets a light mode
+    shows up under "Light and dark" only once the file says so. The kind
+    and the colour are picked by hand, from the lists the filter has.
+    """
+    facets = _facets()
+    entry = next(entry for entry in facets["themes"] if entry["theme"] == theme)
+    shots = {name: shot for shot, name in _DASHBOARD_SHOT.findall(_SHOTS.read_text())}
+
+    assert entry["shot"] == shots[theme]
+    assert entry["modes"] == [
+        mode for mode in ("light", "dark") if mode in load_themes()[theme]["modes"]
+    ]
+    assert entry["kind"] in facets["kinds"]
+    assert entry["colour"] in facets["colours"]
+
+
+def test_gallery_cards_have_their_facets() -> None:
+    """Every card in the gallery can be filtered, in the section it is in.
+
+    The kinds are the anchors of the headings of the gallery, in their
+    order: the filter labels its buttons with the words of those headings.
+    """
+    facets = _facets()
+    kinds = {entry["shot"]: entry["kind"] for entry in facets["themes"]}
+    cards = _gallery()
+
+    assert facets["kinds"] == list(dict.fromkeys(cards.values()))
+    for shot, section in cards.items():
+        assert shot in kinds, f"{shot} is in the gallery, not in themes.json"
+        assert kinds[shot] == section, f"{shot} is not in its section"

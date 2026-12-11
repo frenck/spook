@@ -1,0 +1,317 @@
+{
+  "//": "What each of Spook's themes is, for the gallery on /themes: its section, its modes and the colour it reads as. Written by hand; tests/themes/test_themes.py checks it against the themes and the gallery.",
+  "kinds": [
+    "spook-and-accessibility",
+    "classic-palettes",
+    "neon-retro-and-calm",
+    "holidays-and-celebrations"
+  ],
+  "modes": ["light-and-dark", "dark"],
+  "colours": [
+    "red",
+    "orange",
+    "yellow",
+    "green",
+    "blue",
+    "purple",
+    "pink",
+    "neutral",
+    "rainbow"
+  ],
+  "themes": [
+    {
+      "theme": "Spook 👻",
+      "shot": "theme-spook",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Spook High Contrast 👻",
+      "shot": "theme-spook-high-contrast",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Home Assistant High Contrast 👻",
+      "shot": "theme-home-assistant-high-contrast",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Spook Colour Blind Red-Green 👻",
+      "shot": "theme-spook-colour-blind-red-green",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Home Assistant Colour Blind Red-Green 👻",
+      "shot": "theme-home-assistant-colour-blind-red-green",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Spook Colour Blind Blue-Yellow 👻",
+      "shot": "theme-spook-colour-blind-blue-yellow",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Home Assistant Colour Blind Blue-Yellow 👻",
+      "shot": "theme-home-assistant-colour-blind-blue-yellow",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Spook Dimmed 👻",
+      "shot": "theme-spook-dimmed",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Home Assistant Dimmed 👻",
+      "shot": "theme-home-assistant-dimmed",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Spook Midnight 👻",
+      "shot": "theme-spook-midnight",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Home Assistant Midnight 👻",
+      "shot": "theme-home-assistant-midnight",
+      "kind": "spook-and-accessibility",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Solarized 👻",
+      "shot": "theme-solarized",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Gruvbox 👻",
+      "shot": "theme-gruvbox",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "yellow"
+    },
+    {
+      "theme": "Nord 👻",
+      "shot": "theme-nord",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Tokyo Night 👻",
+      "shot": "theme-tokyo-night",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Shades of Purple 👻",
+      "shot": "theme-shades-of-purple",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "purple"
+    },
+    {
+      "theme": "Kanagawa 👻",
+      "shot": "theme-kanagawa",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Everforest 👻",
+      "shot": "theme-everforest",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "green"
+    },
+    {
+      "theme": "Ayu 👻",
+      "shot": "theme-ayu",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "yellow"
+    },
+    {
+      "theme": "Night Owl 👻",
+      "shot": "theme-night-owl",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "purple"
+    },
+    {
+      "theme": "Dracula 👻",
+      "shot": "theme-dracula",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "purple"
+    },
+    {
+      "theme": "Rosé Pine 👻",
+      "shot": "theme-rose-pine",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "pink"
+    },
+    {
+      "theme": "One Dark 👻",
+      "shot": "theme-one-dark",
+      "kind": "classic-palettes",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Synthwave 👻",
+      "shot": "theme-synthwave",
+      "kind": "neon-retro-and-calm",
+      "modes": ["light", "dark"],
+      "colour": "pink"
+    },
+    {
+      "theme": "Cyberpunk 👻",
+      "shot": "theme-cyberpunk",
+      "kind": "neon-retro-and-calm",
+      "modes": ["dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Phosphor 👻",
+      "shot": "theme-phosphor",
+      "kind": "neon-retro-and-calm",
+      "modes": ["dark"],
+      "colour": "green"
+    },
+    {
+      "theme": "Blueprint 👻",
+      "shot": "theme-blueprint",
+      "kind": "neon-retro-and-calm",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Paper 👻",
+      "shot": "theme-paper",
+      "kind": "neon-retro-and-calm",
+      "modes": ["light", "dark"],
+      "colour": "neutral"
+    },
+    {
+      "theme": "Soft 👻",
+      "shot": "theme-soft",
+      "kind": "neon-retro-and-calm",
+      "modes": ["light", "dark"],
+      "colour": "green"
+    },
+    {
+      "theme": "Halloween 👻",
+      "shot": "theme-halloween",
+      "kind": "holidays-and-celebrations",
+      "modes": ["dark"],
+      "colour": "orange"
+    },
+    {
+      "theme": "Christmas 👻",
+      "shot": "theme-christmas",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "green"
+    },
+    {
+      "theme": "New Year's Eve 👻",
+      "shot": "theme-new-years-eve",
+      "kind": "holidays-and-celebrations",
+      "modes": ["dark"],
+      "colour": "yellow"
+    },
+    {
+      "theme": "Easter 👻",
+      "shot": "theme-easter",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "green"
+    },
+    {
+      "theme": "King's Day 👻",
+      "shot": "theme-kings-day",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "orange"
+    },
+    {
+      "theme": "Lunar New Year 👻",
+      "shot": "theme-lunar-new-year",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "red"
+    },
+    {
+      "theme": "Diwali 👻",
+      "shot": "theme-diwali",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "pink"
+    },
+    {
+      "theme": "Ramadan and Eid 👻",
+      "shot": "theme-ramadan-and-eid",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "green"
+    },
+    {
+      "theme": "Hanukkah 👻",
+      "shot": "theme-hanukkah",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "blue"
+    },
+    {
+      "theme": "Valentine's Day 👻",
+      "shot": "theme-valentines-day",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "pink"
+    },
+    {
+      "theme": "Pride 👻",
+      "shot": "theme-pride",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "rainbow"
+    },
+    {
+      "theme": "Wedding 👻",
+      "shot": "theme-wedding",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "neutral"
+    },
+    {
+      "theme": "Birthday 👻",
+      "shot": "theme-birthday",
+      "kind": "holidays-and-celebrations",
+      "modes": ["light", "dark"],
+      "colour": "rainbow"
+    }
+  ]
+}

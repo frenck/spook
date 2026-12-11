@@ -22,9 +22,7 @@ const kind = (id: string): string | undefined => {
 <template>
   <section class="flex flex-col gap-4" data-xray-from-repair-side>
     <div v-if="repair.gone.length > 0">
-      <h3
-        class="mb-2 text-xs font-semibold tracking-wider text-muted uppercase"
-      >
+      <h3 class="mb-2 text-[13px] font-semibold text-highlighted">
         {{ t("xray.from_repair.gone_title") }}
       </h3>
       <ul class="flex flex-col gap-2.5">

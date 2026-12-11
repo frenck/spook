@@ -308,6 +308,37 @@
     "nextTo": "In a row with Material Design Icons",
     "showGroup": "Show them in the browser above"
   },
+  "themeFilter": {
+    "label": "Filtrar os temas",
+    "kind": "Tipo",
+    "mode": "Modo",
+    "colour": "Cor",
+    "all": "Todos",
+    "kinds": {
+      "spook-and-accessibility": "Spook e acessibilidade",
+      "classic-palettes": "Paletas clássicas",
+      "neon-retro-and-calm": "Neon, retrô e tons suaves",
+      "holidays-and-celebrations": "Feriados e comemorações"
+    },
+    "modes": {
+      "light-and-dark": "Claro e escuro",
+      "dark": "Só escuro"
+    },
+    "colours": {
+      "red": "Vermelho",
+      "orange": "Laranja",
+      "yellow": "Amarelo",
+      "green": "Verde",
+      "blue": "Azul",
+      "purple": "Roxo",
+      "pink": "Rosa",
+      "neutral": "Neutro",
+      "rainbow": "Arco-íris"
+    },
+    "shown": "{shown} de {total} temas",
+    "none": "Nenhum tema reúne tudo isso. Pelo menos, ainda não. 👻",
+    "reset": "Mostrar todos os temas"
+  },
   "blueprints": {
     "automation": "Automação",
     "script": "Script",

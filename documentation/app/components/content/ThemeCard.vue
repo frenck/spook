@@ -13,10 +13,19 @@ const { localTo, screenshotLanguage } = useSiteLanguage();
 const base = computed(
   () => `/images/screenshots/${screenshotLanguage(props.name)}`,
 );
+
+// Out of the way when the filter of the gallery does not want it. The
+// attribute, not a class: the CSS of `::theme-filter` looks for it, to
+// hide a heading with nothing left under it.
+const filter = useThemeFilter();
+const theme = themeOfCard(props.name);
+const shown = computed(() => !theme || themeMatches(theme, filter.value));
 </script>
 
 <template>
   <ULink
+    data-theme-card
+    :hidden="!shown"
     :to="localTo(to)"
     class="not-prose reveal group flex flex-col gap-3 rounded-2xl bg-(image:--screenshot-backdrop) p-4 ring ring-default transition hover:ring-primary/60"
   >

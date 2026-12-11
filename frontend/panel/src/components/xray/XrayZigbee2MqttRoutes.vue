@@ -217,7 +217,7 @@ const keep = (bridge: string, button: unknown) => {
   >
     <h3
       v-if="devices === undefined"
-      class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+      class="mb-1 text-[13px] font-semibold text-highlighted"
     >
       {{ t("xray.zigbee2mqtt_routes.title") }}
     </h3>

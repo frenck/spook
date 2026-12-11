@@ -101,9 +101,7 @@ const openPage = (event: MouseEvent, path: string) => {
     </ul>
 
     <section v-if="reading.places > 0" data-xray-impact-sure>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.device.sure_title") }}
       </h3>
       <div class="flex items-start gap-3 py-2.5">

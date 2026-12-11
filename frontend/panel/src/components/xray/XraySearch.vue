@@ -451,8 +451,10 @@ const heard = computed(() => {
             aria-hidden="true"
           >
             {{ group.title }}
-            <span class="text-dimmed">·</span>
-            {{ group.total }}
+            <span class="font-normal text-(--xray-muted)">
+              <span class="text-dimmed">·</span>
+              {{ group.total }}
+            </span>
           </p>
           <div
             v-for="(found, index) in group.items"
