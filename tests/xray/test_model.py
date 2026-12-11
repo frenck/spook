@@ -313,6 +313,7 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
         "kind": KIND_DEVICE,
         "domain": None,
         "device_class": None,
+        "icon": None,
         "integration": "hue",
         # Its name is looked up before the model is read, as that may wait.
         "integration_name": None,
@@ -514,7 +515,12 @@ async def test_an_area_has_devices_entities_and_links_out(  # pylint: disable=to
 
     assert [device["id"] for device in hall_view["devices"]] == [sensor.id]
     assert hall_view["devices"][0]["entities"] == [
-        {"entity_id": temperature, "name": "Temperature", "domain": "sensor"}
+        {
+            "entity_id": temperature,
+            "name": "Temperature",
+            "domain": "sensor",
+            "icon": None,
+        }
     ]
     assert hall_view["entities"] == []
     assert hall_view["links"] == [
@@ -993,6 +999,145 @@ async def test_a_sensor_says_what_it_senses(hass: HomeAssistant) -> None:
     assert model.devices[lamp].device_class is None
     rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
     assert rows[motion]["device_class"] == "motion"
+
+
+async def test_a_device_has_the_icon_somebody_gave_it(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test a device takes the icon its main entities of its domain agree on.
+
+    Only one somebody gave it, never the integration's. Main entities of
+    another domain, or that are no main entity, say nothing. Two different
+    ones are no answer. A hub has it too: what to draw is for the panel.
+    """
+    entities = er.async_get(hass)
+    entry = _entry(hass, "zha")
+    registry = dr.async_get(hass)
+    coordinator = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("zha", "hub")}, name="hub"
+    ).id
+
+    def device(
+        key: str, *made: tuple[str, str | None, dict[str, Any]], **kwargs: Any
+    ) -> str:
+        device_id = registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("zha", key)},
+            name=key,
+            **kwargs,
+        ).id
+        for number, (domain, icon, options) in enumerate(made):
+            entity = entities.async_get_or_create(
+                domain,
+                "zha",
+                f"{key}_{number}",
+                config_entry=entry,
+                device_id=device_id,
+                **options,
+            )
+            if icon is not None:
+                entities.async_update_entity(entity.entity_id, icon=icon)
+        return device_id
+
+    lamp = device(
+        "lamp",
+        ("light", "mdi:lamp", {}),
+        ("sensor", "mdi:flash", {"original_device_class": "power"}),
+        via_device_id=coordinator,
+    )
+    # One of three switches has one: it is the device's.
+    fan = device(
+        "fan",
+        ("switch", None, {}),
+        ("switch", "mdi:fan", {}),
+        ("switch", None, {}),
+    )
+    twice = device("twice", ("light", "mdi:lamp", {}), ("light", "mdi:lamp", {}))
+    split = device(
+        "split", ("light", "mdi:lamp", {}), ("light", "mdi:ceiling-light", {})
+    )
+    own = device("own", ("light", None, {"original_icon": "mdi:lightbulb"}))
+    setting = device(
+        "setting",
+        ("light", None, {}),
+        ("switch", "mdi:cog", {"entity_category": er.EntityCategory.CONFIG}),
+    )
+    blank = device("blank", ("light", " ", {}))
+    entities.async_get_or_create(
+        "light", "zha", "hub_light", config_entry=entry, device_id=coordinator
+    )
+    hub_light = entities.async_get_entity_id("light", "zha", "hub_light")
+    assert hub_light is not None
+    entities.async_update_entity(hub_light, icon="mdi:zigbee")
+
+    model = async_read_model(hass)
+
+    icons = {
+        device_id: model.devices[device_id].icon
+        for device_id in (lamp, fan, twice, split, own, setting, blank)
+    }
+    assert icons == {
+        lamp: "mdi:lamp",
+        fan: "mdi:fan",
+        twice: "mdi:lamp",
+        split: None,
+        own: None,
+        setting: None,
+        blank: None,
+    }
+    assert model.devices[coordinator].kind == KIND_HUB
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[coordinator]["icon"] == "mdi:zigbee"
+    assert rows[lamp]["icon"] == "mdi:lamp"
+    assert rows[split]["icon"] is None
+
+
+async def test_an_entity_has_the_icon_somebody_gave_it(hass: HomeAssistant) -> None:
+    """Test an entity of an area says the icon somebody gave it, not its own."""
+    entities = er.async_get(hass)
+    lamp = _device(hass, "zha", "lamp")
+    given, own, none = (
+        entities.async_get_or_create(
+            "light", "zha", key, device_id=lamp.id, original_icon=original_icon
+        ).entity_id
+        for key, original_icon in (
+            ("given", None),
+            ("own", "mdi:lightbulb"),
+            ("none", None),
+        )
+    )
+    entities.async_update_entity(given, icon="mdi:lamp")
+
+    area = async_area(hass, async_read_model(hass), None)
+
+    assert area is not None
+    assert len(area["devices"]) == 1
+    icons = {row["entity_id"]: row["icon"] for row in area["devices"][0]["entities"]}
+    assert icons == {given: "mdi:lamp", own: None, none: None}
+
+
+async def test_a_new_icon_reads_the_model_again(hass: HomeAssistant) -> None:
+    """Test an icon somebody gives an entity is heard, and the device has it.
+
+    The premise: the registry says so, with the icon in the changes.
+    """
+    lamp = _device(hass, "zha", "lamp")
+    entity = er.async_get(hass).async_get_or_create(
+        "light", "zha", "lamp", device_id=lamp.id
+    )
+    xray = async_get_xray(hass)
+    model = await xray.async_index()
+    assert model.devices[lamp.id].icon is None
+    heard: list[Any] = []
+    hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, heard.append)
+
+    er.async_get(hass).async_update_entity(entity.entity_id, icon="mdi:lamp")
+    await hass.async_block_till_done()
+
+    assert heard[0].data["changes"] == {"icon": None}
+    again = await xray.async_index()
+    assert again is not model
+    assert again.devices[lamp.id].icon == "mdi:lamp"
 
 
 async def test_the_integration_has_the_name_home_assistant_shows(

@@ -401,6 +401,7 @@ async def test_the_focus_of_an_entity(
         "entity_id": temperature.entity_id,
         "name": temperature.entity_id,
         "domain": "sensor",
+        "icon": None,
         "area": None,
         "device": home["sensor"],
         "main": True,
@@ -415,6 +416,7 @@ async def test_the_focus_of_an_entity(
             "entity_id": moved.entity_id,
             "name": moved.entity_id,
             "domain": "binary_sensor",
+            "icon": None,
             "area": hall.id,
         }
     ]
