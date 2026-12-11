@@ -114,7 +114,9 @@ export const useXrayFloorProblems = (floorId: string) => {
       }
     },
     // Any room named asks again: a room can move onto this floor, or off it.
-    (tick) => problemsMatter(tick),
+    // So does a floor made or removed, naming no room: this floor may be
+    // the one made again, or gone.
+    (tick) => problemsMatter(tick) || tick.changed.includes("floors"),
   );
   return { problems: answer, problem, retrying, retry };
 };

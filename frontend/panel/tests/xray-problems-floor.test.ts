@@ -332,6 +332,23 @@ describe("the Problems page of one floor", () => {
     expect(wrapper.find("[data-xray-look]").exists()).toBe(false);
   });
 
+  it("draws the floor once it is made again, while its page is open", async () => {
+    // Gone when the page opened; made again with the same ID, with no
+    // areas yet: a tick of the floors, naming no room.
+    const fake = house();
+    fake.state.refuseXrayProblems = { code: "not_found", message: "no floor" };
+    const { wrapper } = await mountPanel(fake.hass, DOWN);
+    await flushPromises();
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
+
+    fake.state.refuseXrayProblems = undefined;
+    fake.tickXray({ changed: ["floors"], areas: [] });
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-look]").exists()).toBe(true);
+  });
+
   it("says a floor without areas has no rooms yet", async () => {
     const { hass } = house(problemsAnswer());
     const { wrapper } = await mountPanel(
