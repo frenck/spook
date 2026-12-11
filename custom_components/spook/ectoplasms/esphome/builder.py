@@ -18,11 +18,7 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.core import callback
 
-from ...house.integration_diagnostics import (
-    SECRET_WORDS,
-    is_secret_key,
-    text_without_secrets,
-)
+from ...house.integration_diagnostics import is_secret_key, text_without_secrets
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -153,11 +149,15 @@ def configuration_folders(hass: HomeAssistant, addon_slug: str | None) -> list[P
 
 
 def _is_pin_key(name: str) -> bool:
-    """Return whether a key names a pin, and nothing that is a secret."""
-    folded = name.casefold()
-    return bool(_PIN_KEY.fullmatch(name)) and not any(
-        word in folded for word in SECRET_WORDS
-    )
+    """Return whether a key names a pin, and nothing that is a secret.
+
+    What comes before the pin decides: `tx_pin` is wiring, `pwd_pin` and
+    `api_key_pin` are not.
+    """
+    if not _PIN_KEY.fullmatch(name):
+        return False
+    before_pin = name[: -len("pin")]
+    return not (before_pin and is_secret_key(before_pin))
 
 
 def _hidden_substitutions(lines: list[str]) -> tuple[set[str], set[str]]:
@@ -176,6 +176,14 @@ def _hidden_substitutions(lines: list[str]) -> tuple[set[str], set[str]]:
         names = _SUBSTITUTION.findall(found["value"])
         (pins if _is_pin_key(found["key"]) else hidden).update(names)
     return hidden, pins - hidden
+
+
+def _is_gpio(name: str, value: str, hidden: set[str], pins: set[str]) -> bool:
+    """Return whether a key and its value are a pin a device is wired to."""
+    # What a secret puts in stays a secret, whatever its name or value.
+    if name in hidden or not _GPIO.fullmatch(value):
+        return False
+    return _is_pin_key(name) or (name in pins and not is_secret_key(name))
 
 
 def _indent(line: str) -> int:
@@ -197,9 +205,6 @@ def without_secrets(text: str) -> str:
     def _is_secret(name: str) -> bool:
         return is_secret_key(name) or name in hidden or name in pins
 
-    def _is_gpio(name: str, value: str) -> bool:
-        return (_is_pin_key(name) or name in pins) and bool(_GPIO.fullmatch(value))
-
     kept: list[str] = []
     # The column of a secret key whose value goes on below it, while in it.
     below: int | None = None
@@ -217,7 +222,7 @@ def without_secrets(text: str) -> str:
         # The key is judged here, the rest of the line as any text: the
         # check for text would take `pin: GPIO4` for a PIN code.
         value = found["value"] or ""
-        if not _is_secret(found["key"]) or _is_gpio(found["key"], value):
+        if not _is_secret(found["key"]) or _is_gpio(found["key"], value, hidden, pins):
             after_key = found.end("key") + 1
             kept.append(
                 line[:after_key] + text_without_secrets(line[after_key:], _is_secret)

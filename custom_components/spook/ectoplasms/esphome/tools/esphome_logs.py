@@ -31,6 +31,12 @@ if TYPE_CHECKING:
 DEFAULT_SECONDS: Final = 15
 MAX_SECONDS: Final = 60
 
+# Nothing heard at these levels is good news: what was not there.
+_NOTHING_WRONG: Final = {
+    "error": "No errors",
+    "warn": "No errors or warnings",
+}
+
 # Logs only come over a connection: what is left for a device without one.
 _OFFLINE: Final = (
     "The device is not connected to Home Assistant right now, so there are "
@@ -172,10 +178,10 @@ class SpookTool(AbstractSpookTool):
                 f"Stopped listening at {len(heard.lines)} lines. A lower level, "
                 "like info or warn, covers more time."
             )
-        if not heard.lines and LOG_LEVELS[args["level"]] <= LOG_LEVELS["warn"]:
+        if not heard.lines and args["level"] in _NOTHING_WRONG:
             row["note"] = (
-                "No errors or warnings while Spook listened: a good sign, "
-                "for that while."
+                f"{_NOTHING_WRONG[args['level']]} while Spook listened: a good "
+                "sign, for that while."
             )
         elif not heard.lines:
             row["note"] = (

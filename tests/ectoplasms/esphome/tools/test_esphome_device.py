@@ -293,6 +293,10 @@ async def test_a_disabled_device_is_not_called_offline(
     assert result.data["disabled_by"] == "user"
     assert result.data["next"].startswith("The device is disabled in Home Assistant")
 
+    # The list says so too.
+    result = await call(_NAME, hass_admin_user)
+    assert result.data["devices"][0]["disabled_by"] == "user"
+
 
 async def test_without_a_device_builder(
     call: CallTool,
@@ -447,6 +451,8 @@ substitutions:
   door_pin: "1234"
   gate_code: "9876"
   short_code: "12"
+  access_pin: "19"
+  password: "43"
 remote_transmitter:
   pin: GPIO3
 uart:
@@ -460,6 +466,10 @@ lock:
 ota:
   password: "42"
   api_key_pin: GPIO5
+  pwd_pin: "18"
+  reboot_code: ${access_pin}
+  api_password: ${access_pin}
+  rx_pin: ${password}
 keypad:
   password: ${short_code}
   pin: ${short_code}
@@ -477,6 +487,9 @@ keypad:
     assert "42" not in yaml
     assert "GPIO5" not in yaml
     assert "12" not in yaml
+    assert "19" not in yaml
+    assert "18" not in yaml
+    assert "43" not in yaml
 
 
 def test_a_file_too_large_is_not_handed_over(tmp_path: Path) -> None:

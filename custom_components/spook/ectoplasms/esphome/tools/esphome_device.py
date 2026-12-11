@@ -47,6 +47,7 @@ _LIST_KEYS: Final = (
     "name",
     "host",
     "available",
+    "disabled_by",
     "unavailable_reason",
     "esphome_version",
     "project_name",

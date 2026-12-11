@@ -147,6 +147,13 @@ async def test_a_device_that_logs_nothing_says_so(
     assert result.data["lines"] == []
     assert "No errors or warnings" in result.data["note"]
 
+    # At error, warnings were never asked for: nothing said of them.
+    result = await call(
+        _NAME, hass_admin_user, device_id=device.id, seconds=1, level="error"
+    )
+
+    assert result.data["note"].startswith("No errors while")
+
 
 async def test_a_disabled_device_is_not_called_offline(
     call: CallTool,
