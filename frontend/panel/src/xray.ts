@@ -7,7 +7,8 @@
  * - `readHome` turns the overview of the backend into what the picture
  *   shows: floors top down, their areas, a square per physical thing.
  * - `layoutHome` puts all of it somewhere: the house for two floors or more,
- *   one roof for one floor or none.
+ *   one roof for one floor or none. What is marked outside stands apart,
+ *   for a page that asks for it: see `xray-outside-layout.ts`.
  *
  * Positions are in the picture's own pixels. The page scales the whole
  * picture to fit, and zooms and pans it on request. Nothing here measures
@@ -20,6 +21,15 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import { textLines } from "./text-lines";
+import {
+  apartOf,
+  besideOrUnder,
+  captionHeight,
+  outsideBeside,
+  outsideUnder,
+  saysNothingInside,
+  type FloorPart,
+} from "./xray-outside-layout";
 
 /** How a square is drawn. Never by colour alone: each has its own shape. */
 export type Mark = "device" | "hub" | "unreachable" | "low" | "off";
@@ -570,7 +580,7 @@ const TILE_INSET = 2 * 12 + 2 * 1;
 export const CORNER_INSET = 2 * 12 + 2 * 1.5;
 
 /** One line of the name of a tile: its `leading-5`. */
-const NAME_LINE = 20;
+export const NAME_LINE = 20;
 /** The icon before the name, and the `gap-1.75` between what sits in a row. */
 const NAME_ICON = 18;
 const NAME_GAP = 7;
@@ -734,6 +744,12 @@ export interface Sizes {
    * floor's name beside the house, and of the edge of the picture.
    */
   gutter?: number;
+  /**
+   * Between the house and the column of Outside beside it, at least, when
+   * a lens draws more in that gap than it holds, like Connections' lines up
+   * the house's wall and up to the column.
+   */
+  besideGap?: number;
 }
 
 /** Areas packed into a box this wide, from here. Returns their height. */
@@ -790,181 +806,307 @@ const rowWidth = (areas: DrawnArea[]): number =>
       GAP * (areas.length - 1),
   );
 
+/** What a page draws apart from the house. */
+export interface HomeOptions {
+  /**
+   * What is marked outside stands beside the house, or under it when it
+   * does not fit there. Under a roof, always under it. Off, an area marked
+   * outside stays in its storey.
+   */
+  outsideBeside?: boolean;
+  /**
+   * What is outside always under the house, never beside it: the picture a
+   * column beside the house is measured against.
+   */
+  outsideUnder?: boolean;
+  /**
+   * How much of the picture shows across at rest, in its own units, from
+   * its left edge: Outside stands beside the house only when its column
+   * ends within it, never cut off at rest. Without it, any width.
+   */
+  restWidth?: number;
+}
+
+/** Between the house and what is outside under it. */
+const UNDER_GAP = 24;
+
+/**
+ * How wide Outside under the house is, from `x`: as wide as the house
+ * inside, `inner`, but never past what shows at rest. Its words wrap and
+ * its areas pack to that, never cut off at rest. A column wide at least
+ * when that fits; on the narrowest phone it does not, and the room left
+ * wins: wrapped words read, cut ones do not.
+ */
+const underWidth = (inner: number, x: number, options: HomeOptions): number =>
+  Math.min(inner, (options.restWidth ?? Infinity) - x);
+
 /** The house: a roof, storeys, the ground. For two floors or more. */
-const layoutHouse = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
-  const x0 = HOUSE_X;
-  const width = HOUSE_WIDTH;
-  const inner = width - 32;
-  const tiles: PlacedTile[] = [];
-  const rails: Rail[] = [];
-  const lines: Line[] = [];
-  const emptyFloors: Layout["emptyFloors"] = [];
+const layoutHouse = (
+  home: Home,
+  sayOf: SayOf,
+  sizes: Sizes,
+  options: HomeOptions,
+): Layout => {
+  const apart = options.outsideBeside === true;
+  const split = apartOf(home, apart);
 
-  // A top floor that is small enough lives in the gable, like an attic.
-  const [top, ...rest] = home.floors;
-  const gableWidth = top ? rowWidth(top.areas) : 0;
-  const gable =
-    top && top.areas.length > 0 && gableWidth <= width * 0.5 ? top : undefined;
-  const floors = gable ? rest : home.floors;
+  /**
+   * The house with what is outside beside it, `columns` areas wide, or
+   * under it. Undefined when the column does not fit beside the wall.
+   */
+  const draw = (beside: boolean, columns = 1): Layout | undefined => {
+    const x0 = HOUSE_X;
+    const width = HOUSE_WIDTH;
+    const inner = width - 32;
+    const tiles: PlacedTile[] = [];
+    const rails: Rail[] = [];
+    const lines: Line[] = [];
+    const emptyFloors: Layout["emptyFloors"] = [];
+    const nothingInside: NonNullable<Layout["nothingInside"]> = [];
 
-  // With nothing in the gable, a lower roof: Spook on it fills it.
-  const apex = gable ? 92 : 108;
-  let eaves = gable ? 262 : 196;
+    // A top floor that is small enough lives in the gable, like an attic.
+    const [top, ...rest] = split.storeys;
+    const gableWidth = top ? rowWidth(top.areas) : 0;
+    const gable =
+      top?.floor && top.areas.length > 0 && gableWidth <= width * 0.5
+        ? { floor: top.floor, areas: top.areas }
+        : undefined;
+    const floors = gable ? rest : split.storeys;
 
-  if (gable) {
-    // As high up as the roof is wide enough for the row, never above the
-    // ghost. A tall row pushes the eaves down, which makes the roof
-    // steeper and narrower at the row's top: the row moves down with it.
-    // The gable only takes a row up to half the house wide, so the roof
-    // always reaches well past it, and the row stays near the top.
-    const halfRoof = width / 2 + 26;
-    const halfRow = gableWidth / 2 + 16;
-    const rowHeight = storey([], gable.areas, 0, 0, gableWidth, {
-      minHeight: 78,
-      sayOf,
-      sizes,
-    });
-    const belowApex = Math.max(
-      (halfRow / halfRoof) * (eaves + 8 - apex),
-      (halfRow * (rowHeight + 14 + 8)) / (halfRoof - halfRow),
-    );
-    const gableTop = Math.max(150, apex + belowApex);
-    const height = storey(
-      tiles,
-      gable.areas,
-      x0 + (width - gableWidth) / 2,
-      gableTop,
-      gableWidth,
-      { minHeight: 78, sayOf, sizes },
-    );
-    rails.push({ floor: gable, y: gableTop + height / 2 });
-    eaves = Math.max(eaves, gableTop + height + 14);
-  }
+    // With nothing in the gable, a lower roof: Spook on it fills it.
+    const apex = gable ? 92 : 108;
+    let eaves = gable ? 262 : 196;
 
-  let y = eaves + 14;
-  floors.forEach((floor, index) => {
-    let height = 128;
-    if (floor.areas.length > 0) {
-      height = storey(tiles, floor.areas, x0 + 16, y, inner, {
-        minHeight: 128,
+    if (gable) {
+      // As high up as the roof is wide enough for the row, never above the
+      // ghost. A tall row pushes the eaves down, which makes the roof
+      // steeper and narrower at the row's top: the row moves down with it.
+      // The gable only takes a row up to half the house wide, so the roof
+      // always reaches well past it, and the row stays near the top.
+      const halfRoof = width / 2 + 26;
+      const halfRow = gableWidth / 2 + 16;
+      const rowHeight = storey([], gable.areas, 0, 0, gableWidth, {
+        minHeight: 78,
         sayOf,
         sizes,
       });
-    } else {
-      emptyFloors.push({ x: x0 + 16, y, width: inner, height, floor });
+      const belowApex = Math.max(
+        (halfRow / halfRoof) * (eaves + 8 - apex),
+        (halfRow * (rowHeight + 14 + 8)) / (halfRoof - halfRow),
+      );
+      const gableTop = Math.max(150, apex + belowApex);
+      const height = storey(
+        tiles,
+        gable.areas,
+        x0 + (width - gableWidth) / 2,
+        gableTop,
+        gableWidth,
+        { minHeight: 78, sayOf, sizes },
+      );
+      rails.push({ floor: gable.floor, y: gableTop + height / 2 });
+      eaves = Math.max(eaves, gableTop + height + 14);
     }
-    rails.push({ floor, y: y + height / 2 });
-    y += height + 14;
-    if (index < floors.length - 1) {
-      lines.push({ d: `M${x0} ${y - 7}H${x0 + width}`, kind: "storey" });
-    }
-  });
-  const ground = y;
 
-  const columnX = x0 + width + 48;
-  const corner =
-    home.noRoom.length > 0
-      ? {
-          x: columnX,
-          y: 104,
-          width: COLUMN_WIDTH,
-          height: sizes.corner(home.noRoom.length),
-        }
-      : undefined;
-
-  // The areas on no floor stand beside the house, on the same ground, like a
-  // garden and a garage. Below it, once they do not fit in the column.
-  let looseHead: Layout["looseHead"];
-  let bottom = ground;
-  let groundTo = x0 + width + 60;
-  if (home.loose.length > 0) {
-    const probe: PlacedTile[] = [];
-    const columnHeight = home.loose.reduce(
-      (sum, area, index) =>
-        sum +
-        (index > 0 ? GAP : 0) +
-        storey(probe, [area], 0, 0, COLUMN_WIDTH, {
-          minHeight: 84,
-          sayOf,
-          sizes,
-        }),
-      0,
-    );
-    const columnTop = ground - 14 - columnHeight;
-    const headTop = columnTop - LOOSE_HEAD - 8;
-    const roomAbove = corner ? corner.y + corner.height + 24 : 24;
-
-    if (headTop >= roomAbove) {
-      let at = columnTop;
-      for (const area of home.loose) {
-        at +=
-          storey(tiles, [area], columnX, at, COLUMN_WIDTH, {
-            minHeight: 84,
-            outside: true,
-            sayOf,
-            sizes,
-          }) + GAP;
-      }
-      looseHead = {
-        x: columnX,
-        y: headTop,
-        width: COLUMN_WIDTH,
-        height: LOOSE_HEAD,
-        beside: true,
-      };
-      groundTo = columnX + COLUMN_WIDTH + 20;
-    } else {
-      const below = ground + 50;
-      looseHead = {
-        x: x0 + 4,
-        y: below - 22,
-        width: inner,
-        height: 16,
-        beside: false,
-      };
-      bottom =
-        below +
-        storey(tiles, home.loose, x0 + 16, below, rowWidth(home.loose), {
-          minHeight: 96,
-          outside: true,
+    let y = eaves + 14;
+    floors.forEach(({ floor, areas }, index) => {
+      let height = 128;
+      if (areas.length > 0) {
+        height = storey(tiles, areas, x0 + 16, y, inner, {
+          minHeight: 128,
           sayOf,
           sizes,
         });
+      } else if (apart && saysNothingInside(split, floor)) {
+        nothingInside.push({ x: x0 + 16, y, width: inner, height, floor });
+      } else if (floor) {
+        emptyFloors.push({ x: x0 + 16, y, width: inner, height, floor });
+      }
+      if (floor) {
+        rails.push({ floor, y: y + height / 2 });
+      }
+      y += height + 14;
+      if (index < floors.length - 1) {
+        lines.push({ d: `M${x0} ${y - 7}H${x0 + width}`, kind: "storey" });
+      }
+    });
+    const ground = y;
+
+    const columnX = x0 + width + 48;
+    const corner =
+      home.noRoom.length > 0
+        ? {
+            x: columnX,
+            y: 104,
+            width: COLUMN_WIDTH,
+            height: sizes.corner(home.noRoom.length),
+          }
+        : undefined;
+    const roomAbove = corner ? corner.y + corner.height + 24 : 24;
+
+    let outside: OutsideGroup | undefined;
+    let bottom = ground;
+    let groundTo = x0 + width + 60;
+    if (beside) {
+      // On the ground beside the house, under No room yet, no higher than
+      // the wall. As wide as the names in it read: the house keeps its
+      // width, the picture gets wider.
+      const areaWidth = Math.max(
+        COLUMN_WIDTH,
+        ...split.outside.flatMap((part) => part.areas).map(minWidth),
+      );
+      outside = outsideBeside(tiles, split.outside, {
+        x: columnX,
+        areaWidth,
+        columns,
+        gap: GAP,
+        bottom: ground - 14,
+        ceiling: Math.max(eaves, roomAbove),
+        rowGap: GAP,
+        sizes,
+        sayOf,
+        captionHeight,
+      });
+      if (!outside) {
+        return undefined;
+      }
+
+      // Past what shows at rest, the column is cut off: under the house.
+      const restWidth = options.restWidth ?? Infinity;
+      if (columnX + outside.head.width > restWidth) {
+        return undefined;
+      }
+
+      groundTo = columnX + outside.head.width + 20;
+    } else if (split.outside.length > 0) {
+      // Under the house, in rows, before the areas on no floor.
+      const outsideWidth = underWidth(inner, x0 + 16, options);
+      const under = outsideUnder(split.outside, {
+        x: x0 + 16,
+        top: ground + UNDER_GAP,
+        width: outsideWidth,
+        captionHeight,
+        placeRows: (part, _, at) =>
+          storey(
+            tiles,
+            part.areas,
+            x0 + 16,
+            at,
+            Math.min(outsideWidth, rowWidth(part.areas)),
+            { minHeight: 96, outside: true, sayOf, sizes },
+          ),
+      });
+      outside = under.group;
+      bottom = under.bottom;
     }
-  }
 
-  lines.push(
-    {
-      d: `M${x0 - 26} ${eaves + 8}L${x0 + width / 2} ${apex}L${x0 + width + 26} ${eaves + 8}`,
-      kind: "roof",
-    },
-    { d: `M${x0} ${eaves}V${ground}H${x0 + width}V${eaves}`, kind: "wall" },
-    { d: `M40 ${ground}H${groundTo}`, kind: "ground" },
-  );
+    // The areas on no floor stand beside the house, on the same ground, like
+    // a garden and a garage. Below it, once they do not fit in the column,
+    // and always with something outside: the column is Outside's, as in the
+    // picture of the whole home.
+    let looseHead: Layout["looseHead"];
+    const loose = split.loose;
+    if (loose.length > 0) {
+      const probe: PlacedTile[] = [];
+      const columnHeight = loose.reduce(
+        (sum, area, index) =>
+          sum +
+          (index > 0 ? GAP : 0) +
+          storey(probe, [area], 0, 0, COLUMN_WIDTH, {
+            minHeight: 84,
+            sayOf,
+            sizes,
+          }),
+        0,
+      );
+      const columnTop = ground - 14 - columnHeight;
+      const headTop = columnTop - LOOSE_HEAD - 8;
 
-  const right = Math.max(
-    groundTo,
-    corner ? corner.x + corner.width + 20 : 0,
-    x0 + width + 60,
-  );
-  return {
-    shape: "house",
-    width: right,
-    // The corner hangs beside the house, and can reach below its ground.
-    height: Math.max(bottom, corner ? corner.y + corner.height : 0) + AIR_UNDER,
-    tiles,
-    rails,
-    lines,
-    ghost: { x: x0 + width / 2 - 23, y: apex - 40, size: 46 },
-    corner,
-    looseHead,
-    noFloors: undefined,
-    emptyFloors,
+      if (split.outside.length === 0 && headTop >= roomAbove) {
+        let at = columnTop;
+        for (const area of loose) {
+          at +=
+            storey(tiles, [area], columnX, at, COLUMN_WIDTH, {
+              minHeight: 84,
+              outside: true,
+              sayOf,
+              sizes,
+            }) + GAP;
+        }
+        looseHead = {
+          x: columnX,
+          y: headTop,
+          width: COLUMN_WIDTH,
+          height: LOOSE_HEAD,
+          beside: true,
+        };
+        groundTo = columnX + COLUMN_WIDTH + 20;
+      } else {
+        const below = bottom + 50;
+        looseHead = {
+          x: x0 + 4,
+          y: below - 22,
+          width: inner,
+          height: 16,
+          beside: false,
+        };
+        bottom =
+          below +
+          storey(tiles, loose, x0 + 16, below, rowWidth(loose), {
+            minHeight: 96,
+            outside: true,
+            sayOf,
+            sizes,
+          });
+      }
+    }
+
+    lines.push(
+      {
+        d: `M${x0 - 26} ${eaves + 8}L${x0 + width / 2} ${apex}L${x0 + width + 26} ${eaves + 8}`,
+        kind: "roof",
+      },
+      { d: `M${x0} ${eaves}V${ground}H${x0 + width}V${eaves}`, kind: "wall" },
+      { d: `M40 ${ground}H${groundTo}`, kind: "ground" },
+    );
+
+    const right = Math.max(
+      groundTo,
+      corner ? corner.x + corner.width + 20 : 0,
+      x0 + width + 60,
+    );
+    return {
+      shape: "house",
+      width: right,
+      // The corner hangs beside the house, and can reach below its ground.
+      height:
+        Math.max(bottom, corner ? corner.y + corner.height : 0) + AIR_UNDER,
+      tiles,
+      rails,
+      lines,
+      ghost: { x: x0 + width / 2 - 23, y: apex - 40, size: 46 },
+      corner,
+      looseHead,
+      noFloors: undefined,
+      emptyFloors,
+      ...(apart ? { nothingInside, outside } : {}),
+    };
   };
+
+  // Beside the house when it fits, see `besideOrUnder`. The house keeps its
+  // width here: a column beside it makes the picture wider, never the house
+  // narrower.
+  const besideFirst =
+    apart && !options.outsideUnder && split.outside.length > 0;
+  return besideFirst ? besideOrUnder(draw) : draw(false)!;
 };
 
 /** One roof: a card with a soft ridge, floors as shelves. For one floor or none. */
-const layoutRoof = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
+const layoutRoof = (
+  home: Home,
+  sayOf: SayOf,
+  sizes: Sizes,
+  options: HomeOptions,
+): Layout => {
   const x0 = HOUSE_X;
   const width = HOUSE_WIDTH;
   const inner = width - 36;
@@ -974,13 +1116,18 @@ const layoutRoof = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
   const rails: Rail[] = [];
   const lines: Line[] = [];
   const emptyFloors: Layout["emptyFloors"] = [];
+  const nothingInside: NonNullable<Layout["nothingInside"]> = [];
 
-  // Without floors, every area is under the roof, and none is left outside.
-  const floors: { floor: DrawnFloor | undefined; areas: DrawnArea[] }[] =
-    home.floors.length > 0
-      ? home.floors.map((floor) => ({ floor, areas: floor.areas }))
-      : [{ floor: undefined, areas: home.loose }];
-  const loose = home.floors.length > 0 ? home.loose : [];
+  // Without floors, every area inside is under the roof, and none is left
+  // on no floor. A roof always has a shelf, also when its one floor is
+  // marked outside with nothing on it.
+  const apart = options.outsideBeside === true;
+  const split = apartOf(home, apart);
+  const floors: FloorPart[] =
+    split.storeys.length > 0
+      ? split.storeys
+      : [{ floor: undefined, areas: [] }];
+  const loose = split.loose;
 
   const first = ridge + rise + 26;
   let y = first;
@@ -992,6 +1139,8 @@ const layoutRoof = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
         sayOf,
         sizes,
       });
+    } else if (apart && saysNothingInside(split, floor)) {
+      nothingInside.push({ x: x0 + 18, y, width: inner, height, floor });
     } else if (floor) {
       emptyFloors.push({ x: x0 + 18, y, width: inner, height, floor });
     }
@@ -1030,11 +1179,38 @@ const layoutRoof = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
   let end = bottom;
   let noFloors: Box | undefined;
   let looseHead: Layout["looseHead"];
+  let outside: OutsideGroup | undefined;
   if (home.floors.length === 0) {
     noFloors = { x: x0 + 4, y: bottom + 14, width: width - 8, height: 16 };
     end = bottom + 34;
-  } else if (loose.length > 0) {
-    const below = bottom + 34;
+  }
+
+  // Under the roof, in rows, before the areas on no floor. Never beside
+  // it: a roof has no storeys tall enough to stand a column against, and
+  // No room yet stands there already.
+  if (split.outside.length > 0) {
+    const outsideWidth = underWidth(inner, x0 + 18, options);
+    const under = outsideUnder(split.outside, {
+      x: x0 + 18,
+      top: end + UNDER_GAP,
+      width: outsideWidth,
+      captionHeight,
+      placeRows: (part, _, at) =>
+        storey(
+          tiles,
+          part.areas,
+          x0 + 18,
+          at,
+          Math.min(outsideWidth, rowWidth(part.areas)),
+          { minHeight: 92, outside: true, sayOf, sizes },
+        ),
+    });
+    outside = under.group;
+    end = under.bottom;
+  }
+
+  if (loose.length > 0) {
+    const below = end + 34;
     looseHead = {
       x: x0 + 4,
       y: below - 20,
@@ -1064,6 +1240,7 @@ const layoutRoof = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
     looseHead,
     noFloors,
     emptyFloors,
+    ...(apart ? { nothingInside, outside } : {}),
   };
 };
 
@@ -1137,7 +1314,8 @@ export const layoutHome = (
   home: Home,
   sayOf: SayOf,
   sizes: Sizes = SQUARES,
+  options: HomeOptions = {},
 ): Layout =>
   shapeOf(home) === "house"
-    ? layoutHouse(home, sayOf, sizes)
-    : layoutRoof(home, sayOf, sizes);
+    ? layoutHouse(home, sayOf, sizes, options)
+    : layoutRoof(home, sayOf, sizes, options);

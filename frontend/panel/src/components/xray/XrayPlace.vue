@@ -12,8 +12,17 @@
  * starts from the start.
  */
 import type { XrayReachRole } from "@spook/shared/websocket/xray-reach";
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { useRoute } from "vue-router";
+import { FIT_MARGIN } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useFromRepair } from "../../composables/xray-from-repair";
@@ -24,6 +33,7 @@ import { useHass } from "../../hass";
 import { layoutHome, readHome, type DrawnArea } from "../../xray";
 import { focusPath } from "../../xray-focus";
 import { momentWords } from "../../xray-focus-words";
+import { legendShares } from "../../xray-frame-row";
 import { readPlace, tracePath, type PlaceHub } from "../../xray-place";
 import { placeSizes } from "../../xray-place-layout";
 import { headLine, ROLE_ICONS, roomSentence } from "../../xray-place-words";
@@ -169,14 +179,12 @@ const sayOf = (area: DrawnArea): string | undefined => {
 };
 // How tall what each room says is drawn, measured by the picture.
 const said = shallowRef<ReadonlyMap<string, number>>(new Map());
-const layout = computed(() =>
-  home.value && reading.value
-    ? layoutHome(home.value, sayOf, placeSizes(reading.value, said.value))
-    : undefined,
-);
 
-/** The smallest text in the house, so it reads at 12 on the screen at rest. */
-const SMALLEST_TEXT = 13;
+/**
+ * The smallest text in the house is 12 pixels, the floors' rails, like on
+ * every whole home: at rest, never smaller.
+ */
+const SMALLEST_TEXT = 12;
 // The picture gets the height of its pane, less the frame under it: what
 // it leans on, the legend, the zoom and More below. See `useReadablePane`.
 const pane = useTemplateRef<HTMLElement>("pane");
@@ -187,6 +195,102 @@ const frame = computed(
 );
 const picture = useTemplateRef<InstanceType<typeof XrayPicture>>("picture");
 const readable = useReadablePane(pane, frame, SMALLEST_TEXT);
+
+// What shows across at rest: a picture wider than the pane rests at its
+// start, its smallest text at 12 pixels, a margin on either side. Wider
+// than that, Outside would be cut off: it goes under the house. Not
+// measured yet, any width.
+const restWidth = computed(() => {
+  const { width } = readable.value;
+  return width > 0
+    ? (width - 2 * FIT_MARGIN) / (12 / SMALLEST_TEXT)
+    : undefined;
+});
+
+// What is marked outside stands apart from the house, as in Rooms: a room
+// it reaches there is lit like any other.
+const layout = computed(() =>
+  home.value && reading.value
+    ? layoutHome(home.value, sayOf, placeSizes(reading.value, said.value), {
+        outsideBeside: true,
+        restWidth: restWidth.value,
+      })
+    : undefined,
+);
+
+/** Between the parts of the frame: its `gap-2`. */
+const FRAME_GAP = 8;
+/** What shares the bottom row of the frame with the legend. */
+const FRAME_BUTTONS =
+  "[data-xray-picture-more-below], [data-xray-picture-more-right], [data-xray-frame-zoom]";
+// On a phone the legend shares the bottom row with More and the zoom only
+// when it fits there whole; else it gets a line of its own above them.
+// See `legendShares`. From sm up it wraps the way it always did.
+const legend = useTemplateRef<HTMLElement>("legend");
+const legendApart = ref(false);
+
+/** The legend's width with every item on one line, whatever its row gives it. */
+const legendOnOneLine = (list: HTMLElement): number => {
+  // Out of the row for a moment, as wide as its words: put back before
+  // anything is drawn.
+  const { position, width } = list.style;
+  list.style.position = "absolute";
+  list.style.width = "max-content";
+  const natural = list.offsetWidth;
+  list.style.position = position;
+  list.style.width = width;
+  return natural;
+};
+
+const placeLegend = () => {
+  const row = frame.value;
+  const list = legend.value;
+  if (!row || !list) {
+    return;
+  }
+
+  const style = getComputedStyle(row);
+  const padding =
+    (Number.parseFloat(style.paddingLeft) || 0) +
+    (Number.parseFloat(style.paddingRight) || 0);
+  legendApart.value = !legendShares({
+    row: row.clientWidth - padding,
+    legend: legendOnOneLine(list),
+    buttons: [...row.querySelectorAll<HTMLElement>(FRAME_BUTTONS)].map(
+      (button) => button.offsetWidth,
+    ),
+    gap: FRAME_GAP,
+  });
+};
+
+// Measured again when the frame gets wider or narrower, a More comes or
+// goes, or the legend says something else.
+let legendSizing: ResizeObserver | undefined;
+watch(
+  frame,
+  (element) => {
+    legendSizing?.disconnect();
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    legendSizing = new ResizeObserver(placeLegend);
+    legendSizing.observe(element);
+    placeLegend();
+  },
+  { flush: "post" },
+);
+watch(
+  [
+    () => picture.value?.belowCount,
+    () => picture.value?.rightCount,
+    fromRepair,
+    language,
+  ],
+  placeLegend,
+  { flush: "post" },
+);
+onBeforeUnmount(() => legendSizing?.disconnect());
 
 // No room yet is a room of this page like the others: how many of its
 // things this touches, faded when none.
@@ -475,22 +579,44 @@ watch(
           data-xray-place-frame
           :picture="picture"
           :handlers="picture?.handlers"
-          zoom="shrink-0 max-sm:order-4"
+          zoom="shrink-0 max-sm:order-4 max-sm:ml-auto"
         >
           <!--
             What wraps, and the zoom beside it: never a line of its own. On a
             phone too: a row to scroll sideways cut a hub at the edge. There
-            the frame lays it all out itself, in rows: both More on the first,
-            the hubs on the second, the legend with the zoom beside it last.
-            The zoom beside More would not fit beside both of them. Close
-            together, so the picture keeps the room for a second floor.
+            the frame lays it all out itself, in rows: the hubs first, then
+            More and the zoom along the bottom. The legend shares that row
+            when it fits there whole, else it gets a line of its own above
+            it, see `legendApart`. Close together, so the picture keeps the
+            room for a second floor. The hubs are written twice, each copy
+            hidden where the other shows: Tab goes in the order the eye
+            reads, on a phone and from sm up.
           -->
           <div
             class="flex min-w-0 flex-1 flex-wrap items-start gap-2 max-sm:contents"
           >
+            <nav
+              v-if="reading.hubs.length > 0"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:order-1 max-sm:basis-full max-sm:py-1 sm:hidden max-sm:whitespace-normal"
+              :aria-label="t('xray.uses.place.leans_on')"
+              data-xray-place-leans
+            >
+              <span class="font-semibold text-(--xray-text)">
+                {{ t("xray.uses.place.leans_on") }}
+              </span>
+              <RouterLink
+                v-for="hub in reading.hubs"
+                :key="hub.id"
+                :to="toHub(hub)"
+                class="flex items-center gap-1.5 rounded-full border border-(--xray-border-2) px-2.5 py-0.5 font-medium text-(--xray-text) hover:border-(--xray-primary) max-sm:max-w-full max-sm:wrap-anywhere"
+              >
+                {{ hubName(hub) }}
+                <span class="font-semibold">{{ hub.devices }}</span>
+              </RouterLink>
+            </nav>
             <UButton
               v-if="(picture?.belowCount ?? 0) > 0"
-              class="xray-float shrink-0 max-sm:order-1"
+              class="xray-float shrink-0 max-sm:order-3"
               icon="i-mdi-chevron-down"
               color="neutral"
               variant="ghost"
@@ -505,7 +631,7 @@ watch(
             </UButton>
             <UButton
               v-if="(picture?.rightCount ?? 0) > 0"
-              class="xray-float shrink-0 max-sm:order-1"
+              class="xray-float shrink-0 max-sm:order-3"
               icon="i-mdi-chevron-right"
               color="neutral"
               variant="ghost"
@@ -520,7 +646,7 @@ watch(
             </UButton>
             <nav
               v-if="reading.hubs.length > 0"
-              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:order-2 max-sm:basis-full max-sm:py-1 max-sm:whitespace-normal"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-2 px-3.5 py-2 text-[13px] whitespace-nowrap max-sm:py-1 max-sm:hidden max-sm:whitespace-normal"
               :aria-label="t('xray.uses.place.leans_on')"
               data-xray-place-leans
             >
@@ -538,8 +664,15 @@ watch(
               </RouterLink>
             </nav>
             <ul
-              class="xray-float flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) max-sm:order-3 max-sm:flex-1 max-sm:whitespace-normal max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs"
+              ref="legend"
+              class="xray-float flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap text-(--xray-muted) max-sm:whitespace-normal max-sm:gap-x-2.5 max-sm:gap-y-1 max-sm:px-2.5 max-sm:py-2 max-sm:text-xs"
+              :class="
+                legendApart
+                  ? 'max-sm:order-2 max-sm:basis-full'
+                  : 'max-sm:order-3'
+              "
               :aria-label="t('xray.uses.place.legend_label')"
+              data-xray-place-legend
             >
               <li
                 v-for="role in ['starts', 'checks', 'does'] as const"

@@ -14,6 +14,9 @@ import {
   AIR_UNDER,
   COLUMN_WIDTH,
   GAP,
+  NAME_LINE as TILE_NAME_LINE,
+  countWidth,
+  nameHeight,
   type Box,
   type DrawnArea,
   type DrawnDevice,
@@ -57,6 +60,14 @@ const INSET_X = 14;
 const INSET_WIDTH = 26;
 /** The middle of the first row, from the top of a tile: under its name. */
 const FIRST_ROW = 50;
+/**
+ * The middle of the first row of a tile: under the last line of its name.
+ * A long name wraps the way Rooms wraps it, never cut with an ellipsis.
+ */
+const firstRowOf = (area: DrawnArea, width: number): number =>
+  FIRST_ROW +
+  nameHeight(area, width, countWidth(area.devices.length)) -
+  TILE_NAME_LINE;
 /** Under the last row, to the bottom of a tile. */
 const BOTTOM = 22;
 /** What No room yet says under its icons. */
@@ -214,14 +225,16 @@ export const runsOf = (
 };
 
 /**
- * Where the runs of a tile go, from its top left, in a box this wide. A
- * run that does not fit on what is left of a row starts a new row, and one
- * longer than a whole row goes on over the next.
+ * Where the runs of a tile go, from its top left, in a box this wide, the
+ * first row this far down. A run that does not fit on what is left of a
+ * row starts a new row, and one longer than a whole row goes on over the
+ * next.
  */
 const placeRuns = (
   devices: DrawnDevice[],
   connections: Connections,
   width: number,
+  firstRow = FIRST_ROW,
 ): { icons: PlacedIcon[]; marks: PlacedMark[]; rows: number } => {
   const icons: PlacedIcon[] = [];
   const marks: PlacedMark[] = [];
@@ -241,7 +254,7 @@ const placeRuns = (
         x = INSET_X;
         row += 1;
       }
-      const y = FIRST_ROW + row * ROW_PITCH;
+      const y = firstRow + row * ROW_PITCH;
       marks.push({ key: `${run.way}:${start}`, way: run.way, x: x + 6, y });
       part.forEach((device, index) => {
         icons.push({
@@ -256,9 +269,9 @@ const placeRuns = (
   return { icons, marks, rows: icons.length === 0 ? 1 : row + 1 };
 };
 
-/** How tall a tile is with its runs. */
-const heightFor = (rows: number): number =>
-  FIRST_ROW + (rows - 1) * ROW_PITCH + ICON / 2 + BOTTOM;
+/** How tall a tile is with its runs, under a first row this far down. */
+const heightFor = (rows: number, firstRow = FIRST_ROW): number =>
+  firstRow + (rows - 1) * ROW_PITCH + ICON / 2 + BOTTOM;
 
 /**
  * The sizes the house is laid out with, for these connections: its tiles,
@@ -269,12 +282,16 @@ export const connectionSizes = (
   noRoom: DrawnDevice[],
 ): Sizes => ({
   tile: (area: DrawnArea, width: number) =>
-    heightFor(placeRuns(area.devices, connections, width).rows),
+    heightFor(
+      placeRuns(area.devices, connections, width).rows,
+      firstRowOf(area, width),
+    ),
   // The corner says how to give them a room under its icons.
   corner: () =>
     heightFor(placeRuns(noRoom, connections, COLUMN_WIDTH).rows) + CORNER_FOOT,
   rowGap: rowGapFor(connections.lines),
   gutter: gutterFor(connections.lines),
+  besideGap: besideGapFor(connections.lines),
 });
 
 /** Between two lanes in a gap, at least: two lines of many networks. */
@@ -363,6 +380,15 @@ const WORD_CLEAR = 2;
  */
 export const gutterFor = (lines: readonly HomeLine[]): number =>
   spreadOf(lanesOf(lines)) + 2 * (REACH + WORD_CLEAR);
+
+/**
+ * Between the house and the column of Outside beside it: a gutter for the
+ * lanes down the house's wall, and one for the lanes up to the column. A
+ * line between the two runs along the ground from one to the other, and
+ * neither lies on the other.
+ */
+export const besideGapFor = (lines: readonly HomeLine[]): number =>
+  2 * gutterFor(lines);
 
 /**
  * Control points of a line from a to b. Side by side: a soft bow. One
@@ -661,16 +687,18 @@ export const placeConnections = (
     y: tile.y,
     width: tile.width,
     devices: tile.area.devices,
+    firstRow: firstRowOf(tile.area, tile.width),
   }));
   if (corner) {
-    boxes.push({ key: "", ...corner, devices: noRoom });
+    // Its name is the same few words in every home: it keeps its one line.
+    boxes.push({ key: "", ...corner, devices: noRoom, firstRow: FIRST_ROW });
   }
 
   // The room of each device, or No room yet: a line to a hub elsewhere
   // leaves it in a trunk.
   const roomOf = new Map<string, string>();
   for (const box of boxes) {
-    const placed = placeRuns(box.devices, connections, box.width);
+    const placed = placeRuns(box.devices, connections, box.width, box.firstRow);
     for (const icon of placed.icons) {
       icons.push({ ...icon, x: box.x + icon.x, y: box.y + icon.y });
       roomOf.set(icon.device.id, box.key || ":no_room");
@@ -749,7 +777,7 @@ export const placeConnections = (
           protocol: line.protocol,
           hub: line.to!,
           lines: [line.key],
-          d: route.trunk(port, to, lane),
+          d: route.trunk(port, to, lane, from),
         });
       }
       continue;
@@ -806,6 +834,12 @@ const lanesOf = (lines: readonly HomeLine[]): string[] => {
  *
  * In a gap and along a wall each network drawn keeps a lane of its own, so
  * two lines on the same stretch do not lie on each other.
+ *
+ * With Outside in a column beside the house, the house keeps its own walls:
+ * a line of the house never goes around the column. A line between the
+ * house and the column runs along the ground: down the house's wall to the
+ * gap under the lowest rows, along it, and up the gap beside the column.
+ * Within the column, a line goes around by that gap, as by a wall.
  */
 const routing = (
   layout: Layout,
@@ -844,14 +878,33 @@ const routing = (
     ...(nodes ? [nodes.box] : []),
     ...words,
   ];
-  const left = Math.min(...all.map((box) => box.x));
-  const right = Math.max(...all.map((box) => box.x + box.width));
+  // Outside in a column beside the house: everything in it starts right of
+  // the house, at its head.
+  const column = layout.outside?.beside ? layout.outside.head : undefined;
+  const inColumn = (box: Box) => column !== undefined && box.x >= column.x;
+  const outside = (point: Point) =>
+    column !== undefined && point[0] >= column.x;
+  // With the column beside it, the box of nodes under a narrow house may
+  // reach past the house, a long name more so: its walls are the rooms'.
+  // A line to a node runs down the left wall, which the box starts at.
+  const underHouse = (box: Box) =>
+    column !== undefined && nodes !== undefined && box.y >= nodes.box.y;
+  const house = all.filter((box) => !inColumn(box) && !underHouse(box));
+  const left = Math.min(...house.map((box) => box.x));
+  const right = Math.max(...house.map((box) => box.x + box.width));
   const sized: Box[] = layout.tiles.map((tile) => ({
     x: tile.x,
     y: tile.y,
     width: tile.width,
     height: tile.height,
   }));
+  // The areas drawn apart, beside the house or under it.
+  const apartIds = new Set(
+    layout.outside?.parts.flatMap((part) => part.areas) ?? [],
+  );
+  const apart = sized.filter((_, index) =>
+    apartIds.has(layout.tiles[index]!.area.id),
+  );
   if (corner) {
     sized.push(corner);
   }
@@ -868,10 +921,12 @@ const routing = (
     if (!own) {
       return point[1];
     }
-    // As low as anything beside it in the row reaches, like No room yet.
+    // As low as anything beside it in the row reaches, like No room yet:
+    // in the house, or in the column beside it.
     const ownBottom = own.y + own.height;
     const bottom = Math.max(
       ...sized
+        .filter((box) => inColumn(box) === inColumn(own))
         .filter((box) => box.y < ownBottom && box.y + box.height > own.y)
         .map((box) => box.y + box.height),
     );
@@ -1021,6 +1076,75 @@ const routing = (
     return [[wall, start[1]], [wall, into], ...back];
   };
 
+  // Up the gap beside the column the lanes keep to it, as along a wall:
+  // clear of the lanes down the house's wall, see `besideGapFor`.
+  const columnLane = (lane: number) => column!.x - wallLane + lane;
+  // The ground: the gap under the lowest rows, the column's ends where the
+  // house's does, see `layoutLook`.
+  const ground = column
+    ? Math.max(
+        ...sized.filter(inColumn).map((box) => box.y + box.height),
+        ...layout.outside!.parts.flatMap((part) =>
+          part.empty ? [part.empty.y + part.empty.height] : [],
+        ),
+      ) +
+      rowGap / 2
+    : 0;
+
+  /** From an icon in the column, to the gap beside it and down to the ground. */
+  const outOfColumn = (point: Point, lane: number, exit: number): Point[] => {
+    const away = leg(point, gapUnder(point) + lane, lane, exit);
+    const under = away[away.length - 1]![1];
+    return [
+      ...away,
+      [columnLane(lane), under],
+      [columnLane(lane), ground + lane],
+    ];
+  };
+
+  /** From the ground beside the column, up the gap and into `to` in it. */
+  const intoColumn = (
+    start: Point,
+    to: Point,
+    lane: number,
+    exit: number,
+  ): Point[] => {
+    const into = gapUnder(to) + lane;
+    const back = leg(to, into, lane, exit).reverse();
+    if (Math.abs(start[1] - into) < 1) {
+      return back;
+    }
+    return [[columnLane(lane), start[1]], [columnLane(lane), into], ...back];
+  };
+
+  /** From the ground beside the column into `to` anywhere else. */
+  const fromGround = (
+    to: Point,
+    toNode: boolean,
+    lane: number,
+    exit: number,
+  ): Point[] => {
+    const start: Point = [columnLane(lane), ground + lane];
+    return onward(
+      start,
+      to,
+      toNode,
+      lane,
+      exit,
+      wallFor(start, to, toNode, lane),
+    );
+  };
+
+  /** From the gap under a row anywhere else, to the ground beside the column. */
+  const toGround = (start: Point, lane: number): Point[] => {
+    const on: Point = [columnLane(lane), ground + lane];
+    if (Math.abs(start[1] - on[1]) < 1) {
+      return [on];
+    }
+    const wall = wallFor(start, on, false, lane);
+    return [[wall, start[1]], [wall, on[1]], on];
+  };
+
   return {
     /**
      * A line of its own, from `from` to `to`. Straight there unless that
@@ -1034,12 +1158,55 @@ const routing = (
       key: string,
       others: readonly Words[] = [],
     ) => {
-      if (!through(from, to, [...words, ...others])) {
+      const lane = laneOf(key);
+      const exit = exitOf(key);
+      const fromOutside = outside(from);
+      const toOutside = !toNode && outside(to);
+
+      // Between the house and the column: along the ground, always. Built
+      // from the column's end, and turned around for a line into it.
+      if (fromOutside !== toOutside) {
+        const points = fromOutside
+          ? [
+              ...outOfColumn(from, lane, exit),
+              ...fromGround(to, toNode, lane, exit),
+            ]
+          : [
+              ...outOfColumn(to, lane, exit),
+              ...fromGround(from, false, lane, exit),
+            ].reverse();
+        return { d: around(points), end: endOf(points) };
+      }
+
+      // A line to an area drawn apart keeps clear of every other room too,
+      // not only of its words: it stands apart from them.
+      const toApart = [from, ...(toNode ? [] : [to])].some((point) =>
+        apart.some((box) => within(point, box)),
+      );
+      const rooms = toApart
+        ? sized.filter((box) => !within(from, box) && !within(to, box))
+        : [];
+      const clear = !through(from, to, [...words, ...others, ...rooms]);
+
+      // Within the column, as within the house: straight there when clear,
+      // else around by the gap beside it.
+      if (fromOutside) {
+        if (clear) {
+          return direct(from, to);
+        }
+
+        const away = leg(from, gapUnder(from) + lane, lane, exit);
+        const points = [
+          ...away,
+          ...intoColumn(away[away.length - 1]!, to, lane, exit),
+        ];
+        return { d: around(points), end: endOf(points) };
+      }
+
+      if (clear) {
         return direct(from, to);
       }
 
-      const lane = laneOf(key);
-      const exit = exitOf(key);
       const wall = wallFor(from, to, toNode, lane);
       const away = leg(from, gapUnder(from) + lane, lane, exit);
       const points = [
@@ -1071,9 +1238,20 @@ const routing = (
       // room joins one trunk, so they all leave by the same side.
       const middle: Point = [own.x + own.width / 2, from[1]];
       const sameRow = Math.abs(gap - (gapUnder(to) + lane)) < 1;
-      const toward = sameRow ? to[0] : wallFor(middle, to, false, lane);
       const leftSide = own.x + GAP / 2 + lane;
       const rightSide = own.x + own.width - GAP / 2 + lane;
+      // Out of the column toward the gap beside it, unless the hub is on
+      // its row. Out of the house to the column by the wall to the ground.
+      if (outside(from) || outside(to)) {
+        const toward = outside(from)
+          ? outside(to) && sameRow
+            ? to[0]
+            : column!.x
+          : wallFor(middle, [columnLane(lane), ground + lane], false, lane);
+        return [toward < middle[0] ? leftSide : rightSide, gap];
+      }
+
+      const toward = sameRow ? to[0] : wallFor(middle, to, false, lane);
       return [toward < own.x + own.width / 2 ? leftSide : rightSide, gap];
     },
 
@@ -1084,9 +1262,31 @@ const routing = (
       return { d: around(points), end: endOf(points) };
     },
 
-    /** The trunk, from the port to the hub. */
-    trunk: (port: Point, to: Point, key: string): string => {
+    /** The trunk, from the port of the room of `from` to the hub. */
+    trunk: (port: Point, to: Point, key: string, from: Point): string => {
       const lane = laneOf(key);
+      const exit = exitOf(key);
+      // Out of the column, into it, or within it: as a line of its own.
+      if (outside(from) && outside(to)) {
+        return around([port, ...intoColumn(port, to, lane, exit)]);
+      }
+      if (outside(from)) {
+        return around([
+          port,
+          [columnLane(lane), port[1]],
+          [columnLane(lane), ground + lane],
+          ...fromGround(to, false, lane, exit),
+        ]);
+      }
+      if (outside(to)) {
+        const on = toGround(port, lane);
+        return around([
+          port,
+          ...on,
+          ...intoColumn(on[on.length - 1]!, to, lane, exit),
+        ]);
+      }
+
       const wall = wallFor(port, to, false, lane);
       return around([
         port,
@@ -1104,20 +1304,25 @@ const footTop = (corner: Box): number =>
  * The words on the picture no line may run through: the name and count of
  * every room, all of an empty room that says so, the name of a floor over
  * its rooms, what an empty floor says across it, what stands over the
- * areas on no floor, No room yet's name and what it says at its foot, and
- * the title and the names in the box of nodes.
+ * areas on no floor, what Outside says over its areas, No room yet's name
+ * and what it says at its foot, and the title and the names in the box of
+ * nodes.
  */
 export const lineWords = (
   layout: Layout,
   corner: Box | undefined,
   nodes: ConnectionsPicture["nodes"],
 ): Words[] => [
-  // An empty room says so under its name: all of it is words.
+  // An empty room says so under its name: all of it is words. A name that
+  // wraps takes its lines more.
   ...layout.tiles.map((tile) => ({
     x: tile.x,
     y: tile.y,
     width: tile.width,
-    height: tile.area.devices.length > 0 ? TILE_HEAD : tile.height,
+    height:
+      tile.area.devices.length > 0
+        ? TILE_HEAD + firstRowOf(tile.area, tile.width) - FIRST_ROW
+        : tile.height,
   })),
   ...layout.rails
     .filter((rail) => rail.above)
@@ -1134,6 +1339,24 @@ export const lineWords = (
     height: empty.height,
   })),
   ...(layout.looseHead ? [layout.looseHead] : []),
+  // What is outside says over its areas: its title, a floor's name, a floor
+  // without areas yet. And a storey that has everything outside.
+  ...(layout.outside
+    ? [
+        layout.outside.head,
+        ...layout.outside.parts.flatMap((part) =>
+          [part.caption, part.empty].filter(
+            (box): box is Box => box !== undefined,
+          ),
+        ),
+      ]
+    : []),
+  ...(layout.nothingInside ?? []).map(({ x, y, width, height }) => ({
+    x,
+    y,
+    width,
+    height,
+  })),
   ...(corner
     ? [
         { ...corner, height: TILE_HEAD },

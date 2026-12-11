@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
 import type { XrayProblemRepair } from "@spook/shared/websocket/xray-problems";
+import type { XrayReach } from "@spook/shared/websocket/xray-reach";
 import type {
   XrayDevice,
   XrayOverview,
@@ -16,7 +17,9 @@ import type {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cornerHeight,
+  GAP,
   homeOfFloor,
+  layoutHome,
   minWidth,
   readHome,
   tileHeight,
@@ -796,25 +799,65 @@ const measures = (devices: string[]) => (state: State) => {
  */
 const measuring = measures(["kitchen-0", "terrace-0", "shed-0"]);
 
+/**
+ * A sensor in the garden talks through the kitchen to the stick: a line
+ * from what is outside into the house, for Connections to draw.
+ */
+const connected = (state: State) => {
+  measuring(state);
+  const link = (from: string, to: string, toHome: boolean) => ({
+    from,
+    to,
+    from_node: from,
+    to_node: to,
+    protocol: "zigbee",
+    source: "zha",
+    entry_id: "zha-entry",
+    uses: true,
+    known_from: "route_table" as const,
+    strength: "strong" as const,
+    value: 200,
+    unit: "lqi",
+    heard_by: "to" as const,
+    measured: { at: "2026-12-05T10:00:00Z", exact: true },
+    to_home: toHome,
+    sleeps: false,
+    route_for: null,
+  });
+  state.xrayLinks = {
+    links: [
+      link("garden-0", "kitchen-0", false),
+      link("kitchen-0", "stick", true),
+    ],
+    signals: [],
+    sources: [
+      {
+        protocol: "zigbee",
+        integration: "zha",
+        entry_id: "zha-entry",
+        title: "Zigbee",
+        problem: null,
+        listen_only: [],
+      },
+    ],
+  };
+};
+
 const LENSES = [
-  ["Problems", "/xray?view=picture&lens=problems"],
-  ["Energy, now", "/xray?view=picture&lens=energy"],
-  ["Energy, today", "/xray?view=picture&lens=energy&energy=today"],
-  ["Always on", "/xray?view=picture&lens=energy&energy=always_on"],
-  ["What uses it", "/xray?view=picture&lens=who_uses"],
+  ["Problems", "/xray?view=picture&lens=problems", measuring],
+  ["Energy, now", "/xray?view=picture&lens=energy", measuring],
+  ["Energy, today", "/xray?view=picture&lens=energy&energy=today", measuring],
+  ["Always on", "/xray?view=picture&lens=energy&energy=always_on", measuring],
+  ["What uses it", "/xray?view=picture&lens=who_uses", measuring],
+  ["Connections", "/xray?view=picture&lens=connections", connected],
 ] as const;
 
 describe("what is marked outside, in the other lenses", () => {
   it.each(LENSES)(
     "stands apart from the house in %s, beside it or under it",
-    async (_, address) => {
+    async (_, address, change) => {
       for (const width of [1100, 358]) {
-        const { wrapper } = await lensAt(
-          terraceHome(),
-          address,
-          width,
-          measuring,
-        );
+        const { wrapper } = await lensAt(terraceHome(), address, width, change);
 
         expect(wrapper.find("[data-xray-outside-head]").exists()).toBe(true);
         expect(drawnOutside(wrapper), `${width} wide`).toEqual({
@@ -1618,4 +1661,525 @@ describe("the head of Outside, at the cut", () => {
 
     expect(captionsSeen).toBeGreaterThan(0);
   }, 30_000);
+});
+
+describe("what is marked outside, on the page of an automation or script", () => {
+  const saysNothing = () => undefined;
+  const placeLayout = (home: Home, outsideUnder = false): Layout =>
+    layoutHome(home, saysNothing, SQUARES, {
+      outsideBeside: true,
+      outsideUnder,
+    });
+
+  // Four storeys, a terrace marked outside downstairs, a garden marked
+  // outside and a shed on no floor. The house is taller than its column.
+  const tallOverview = () =>
+    overviewOf(
+      ["attic", "up", "down", "cellar"],
+      [
+        { id: "loft", floor: "attic" },
+        { id: "bedroom", floor: "up" },
+        { id: "kitchen", floor: "down" },
+        { id: "living", floor: "down" },
+        { id: "terrace", floor: "down", outside: "area" },
+        { id: "storage", floor: "cellar" },
+        { id: "garden", floor: null, outside: "area" },
+        { id: "shed", floor: null },
+      ],
+    );
+  const tallHome = () => readHome(tallOverview());
+
+  /** Where the card of a roof ends: its rounded bottom. */
+  const cardBottom = (layout: Layout) => {
+    const card = layout.lines.find((line) => line.kind === "card")!;
+    return Number(card.d.match(/V([\d.]+)Q/)![1]) + 18;
+  };
+
+  it("stays in its storey for a page that does not ask for it", () => {
+    const layout = layoutHome(tallHome(), saysNothing);
+
+    expect(layout.outside).toBeUndefined();
+    expect(layout.nothingInside).toBeUndefined();
+    expect(tileOf(layout, "terrace").outside).toBe(false);
+  });
+
+  it("draws a home with nothing marked outside as it did", () => {
+    const overview = terraceHome();
+    overview.areas = overview.areas.map((area) => ({
+      ...area,
+      outside: false,
+      outside_from: null,
+    }));
+    const home = readHome(overview);
+    const before = layoutHome(home, saysNothing);
+    const after = placeLayout(home);
+
+    expect(after.outside).toBeUndefined();
+    expect(after.tiles).toEqual(before.tiles);
+    expect(after.lines).toEqual(before.lines);
+    expect(after.looseHead).toEqual(before.looseHead);
+    expect([after.width, after.height]).toEqual([before.width, before.height]);
+  });
+
+  it("stands in a column beside the house, on the same ground", () => {
+    const layout = placeLayout(tallHome());
+    const wall = wallOf(layout);
+    const eaves = Number(
+      layout.lines
+        .find((line) => line.kind === "wall")!
+        .d.match(/M[\d.]+ ([\d.]+)/)![1],
+    );
+
+    expect(layout.outside?.beside).toBe(true);
+    expect(layout.outside!.head.y).toBeGreaterThanOrEqual(eaves);
+    for (const id of ["terrace", "garden"]) {
+      const tile = tileOf(layout, id);
+      expect(tile.outside, id).toBe(true);
+      expect(tile.x, id).toBeGreaterThan(wall.right);
+      expect(tile.y + tile.height, id).toBeLessThanOrEqual(wall.ground);
+      expect(tile.x + tile.width, id).toBeLessThanOrEqual(layout.width);
+    }
+    // Its floor first, its name over it, then the areas on no floor.
+    expect(layout.outside?.parts.map((part) => part.floor?.id)).toEqual([
+      "down",
+      undefined,
+    ]);
+    expect(layout.outside?.parts[0]?.caption).toBeDefined();
+    expect(layout.outside?.parts[1]?.caption).toBeUndefined();
+    // Clear of No room yet, which hangs over it in the same column.
+    expect(layout.outside!.head.y).toBeGreaterThan(
+      layout.corner!.y + layout.corner!.height,
+    );
+    // The shed is not marked: under the house, on no floor.
+    expect(tileOf(layout, "shed").y).toBeGreaterThan(wall.ground);
+    expect(layout.rails.map((rail) => rail.floor.id)).toEqual([
+      "attic",
+      "up",
+      "down",
+      "cellar",
+    ]);
+  });
+
+  it("goes under the house, before Not on a floor, when the column is taller than the wall", () => {
+    const layout = placeLayout(
+      readHome(
+        overviewOf(
+          ["up", "down"],
+          [
+            { id: "bedroom", floor: "up" },
+            { id: "kitchen", floor: "down" },
+            ...Array.from({ length: 6 }, (_, index) => ({
+              id: `yard-${index}`,
+              floor: "down",
+              outside: "area" as const,
+            })),
+            { id: "shed", floor: null },
+          ],
+        ),
+      ),
+    );
+    const wall = wallOf(layout);
+
+    expect(layout.outside?.beside).toBe(false);
+    expect(layout.outside!.head.y).toBeGreaterThan(wall.ground);
+    let lowest = 0;
+    for (let index = 0; index < 6; index++) {
+      const yard = tileOf(layout, `yard-${index}`);
+      expect(yard.y).toBeGreaterThan(layout.outside!.head.y);
+      expect(yard.x + yard.width).toBeLessThanOrEqual(wall.right);
+      lowest = Math.max(lowest, yard.y + yard.height);
+    }
+    expect(layout.looseHead!.y).toBeGreaterThan(lowest);
+    expect(tileOf(layout, "shed").y).toBeGreaterThan(lowest);
+  });
+
+  it("takes a floor marked outside out of the house, its name over its areas", () => {
+    const layout = placeLayout(
+      readHome(
+        overviewOf(
+          ["up", "down", "yard"],
+          [
+            { id: "bedroom", floor: "up" },
+            { id: "kitchen", floor: "down" },
+            { id: "lawn", floor: "yard" },
+            { id: "pond", floor: "yard" },
+          ],
+          ["yard"],
+        ),
+      ),
+    );
+
+    expect(layout.rails.map((rail) => rail.floor.id)).toEqual(["up", "down"]);
+    expect(layout.outside?.parts.map((part) => part.floor?.id)).toEqual([
+      "yard",
+    ]);
+    expect(layout.outside?.parts[0]?.caption).toBeDefined();
+    expect(layout.outside?.parts[0]?.areas).toEqual(["lawn", "pond"]);
+  });
+
+  it("says a storey has everything outside, not that it has no areas", () => {
+    const layout = placeLayout(
+      readHome(
+        overviewOf(
+          ["up", "down"],
+          [
+            { id: "bedroom", floor: "up" },
+            { id: "terrace", floor: "down", outside: "area" },
+          ],
+        ),
+      ),
+    );
+
+    expect(layout.nothingInside?.map((box) => box.floor?.id)).toEqual(["down"]);
+    expect(layout.emptyFloors).toEqual([]);
+  });
+
+  it("goes under the roof of one floor as rows, never beside it", () => {
+    const layout = placeLayout(
+      readHome(
+        overviewOf(
+          ["home"],
+          [
+            { id: "kitchen", floor: "home" },
+            { id: "living", floor: "home" },
+            { id: "terrace", floor: "home", outside: "area" },
+            { id: "garden", floor: null, outside: "area" },
+            { id: "shed", floor: null },
+          ],
+        ),
+      ),
+    );
+    const bottom = cardBottom(layout);
+
+    expect(layout.shape).toBe("roof");
+    expect(layout.outside?.beside).toBe(false);
+    expect(layout.outside!.head.y).toBeGreaterThan(bottom);
+    for (const id of ["terrace", "garden"]) {
+      const tile = tileOf(layout, id);
+      expect(tile.outside, id).toBe(true);
+      expect(tile.y, id).toBeGreaterThan(layout.outside!.head.y);
+    }
+    expect(tileOf(layout, "kitchen").y).toBeLessThan(bottom);
+    // Not on a floor after it.
+    expect(layout.looseHead!.y).toBeGreaterThan(
+      tileOf(layout, "terrace").y + tileOf(layout, "terrace").height,
+    );
+  });
+
+  it("goes under a roof without floors too, after the words of the roof", () => {
+    const layout = placeLayout(
+      readHome(
+        overviewOf(
+          [],
+          [
+            { id: "kitchen", floor: null },
+            { id: "garden", floor: null, outside: "area" },
+          ],
+        ),
+      ),
+    );
+
+    expect(layout.outside?.beside).toBe(false);
+    expect(layout.outside?.parts.map((part) => part.areas)).toEqual([
+      ["garden"],
+    ]);
+    expect(tileOf(layout, "kitchen").outside).toBe(false);
+    expect(layout.outside!.head.y).toBeGreaterThan(
+      layout.noFloors!.y + layout.noFloors!.height,
+    );
+  });
+
+  /**
+   * The page of Goodnight, an automation that changes the kitchen lamp and
+   * the terrace lights, in the tall home or another.
+   */
+  const placeAt = async (
+    width: number,
+    overview: XrayOverview = tallOverview(),
+  ) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+      width,
+    );
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+      2000,
+    );
+    const fake = homeAssistant();
+    fake.state.xray = overview;
+    const reach: XrayReach = {
+      place: {
+        kind: "automation",
+        id: "automation.goodnight",
+        name: "Goodnight",
+        edit_url: "/config/automation/edit/1700",
+        off: null,
+        blueprint: null,
+        unsure: [],
+      },
+      entities: [],
+      devices: {
+        "kitchen-0": { how: ["device"], roles: ["does"], hubs: [] },
+        "terrace-0": { how: ["device"], roles: ["does"], hubs: [] },
+      },
+      ways: [],
+      calls: [],
+      gone_named: [],
+      hubs: {},
+      not_read: {
+        unsure: [],
+        disabled: {},
+        dashboards_not_loaded: [],
+        dashboards_drawn_by_home_assistant: [],
+        devices_read_in: [],
+        yaml_template_entities_read_for: [],
+      },
+    };
+    const faked = fake.callWS.getMockImplementation()!;
+    fake.callWS.mockImplementation((async (
+      message: Record<string, unknown>,
+    ) => {
+      if (message.type === "spook/xray/reach") {
+        return structuredClone(reach);
+      }
+      return faked(message);
+    }) as typeof faked);
+    const mounted = await mountPanel(
+      fake.hass,
+      "/xray/place/automation.goodnight?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+    return mounted;
+  };
+
+  it("stands apart, still lit where it reaches, read after the house", async () => {
+    const { wrapper } = await placeAt(1400);
+
+    const group = wrapper.find('[data-xray-outside][role="group"]');
+    expect(group.exists()).toBe(true);
+    expect(group.attributes("aria-label")).toBe(
+      "<component.spook.config_panel.xray.outside.label>",
+    );
+    expect(group.find('[data-xray-outside-floor="down"]').exists()).toBe(true);
+    // What it reaches outside is lit like any room, the rest faded.
+    const terrace = group.find("[data-xray-place-room=terrace]");
+    expect(terrace.exists()).toBe(true);
+    expect(terrace.attributes("data-outside")).toBeDefined();
+    expect(terrace.attributes("data-faded")).toBeUndefined();
+    expect(terrace.find("[data-xray-place-thing=terrace-0]").exists()).toBe(
+      true,
+    );
+    expect(
+      group.find("[data-xray-place-room=garden]").attributes("data-faded"),
+    ).toBeDefined();
+
+    const world = wrapper.find("[data-xray-world]").element;
+    const order = [
+      ...world.querySelectorAll(
+        "[data-xray-place-room], [data-xray-outside-head], [data-xray-loose], [data-xray-corner]",
+      ),
+    ].map(
+      (element) =>
+        element.getAttribute("data-xray-place-room") ??
+        (element.hasAttribute("data-xray-outside-head")
+          ? "outside"
+          : element.hasAttribute("data-xray-loose")
+            ? "loose"
+            : "corner"),
+    );
+    expect(order).toEqual([
+      "loft",
+      "bedroom",
+      "kitchen",
+      "living",
+      "storage",
+      "outside",
+      "terrace",
+      "garden",
+      "loose",
+      "shed",
+      "corner",
+    ]);
+  });
+
+  // The pane of the picture in a window 1920, 1440 and 1280 wide: less
+  // Home Assistant's sidebar, 256 wide, and the side of the page, 340 wide
+  // (`lg:w-85`).
+  const PANES = [1324, 844, 684];
+  /** What a pane shows across at rest: life size, its margins kept. */
+  const restWidthOf = (pane: number) => pane - 2 * 24;
+
+  // Three storeys, a garden and a driveway marked outside: one under the
+  // other they are taller than the wall, two wide they fit.
+  const twoWideHome = () =>
+    overviewOf(
+      ["attic", "up", "down"],
+      [
+        { id: "loft", floor: "attic" },
+        { id: "bedroom", floor: "up" },
+        { id: "kitchen", floor: "down" },
+        { id: "garden", floor: null, outside: "area" },
+        { id: "driveway", floor: null, outside: "area" },
+      ],
+    );
+
+  it.each(PANES)(
+    "stands Outside only as far as a pane %i wide shows at rest",
+    (pane) => {
+      const restWidth = restWidthOf(pane);
+      for (const overview of [twoWideHome(), tallOverview()]) {
+        const home = readHome(overview);
+        const layout = layoutHome(home, saysNothing, SQUARES, {
+          outsideBeside: true,
+          restWidth,
+        });
+        const outside = layout.outside!;
+        // Its words wrap to what shows, beside the house or under it.
+        expect(outside.head.x + outside.head.width).toBeLessThanOrEqual(
+          restWidth,
+        );
+        // Beside it one area wide: two wide fits none of these panes.
+        if (outside.beside) {
+          expect(outside.head.width).toBe(
+            tileOf(layout, outside.parts[0]!.areas[0]!).width,
+          );
+        }
+        for (const id of outside.parts.flatMap((part) => part.areas)) {
+          const tile = tileOf(layout, id);
+          expect(tile.x + tile.width, id).toBeLessThanOrEqual(restWidth);
+        }
+      }
+    },
+  );
+
+  it("still stands Outside two wide without a pane to fit, and one wide in the widest pane", () => {
+    // The home the pane of a 1920 window cut: two wide, past its edge.
+    const wide = layoutHome(readHome(twoWideHome()), saysNothing, SQUARES, {
+      outsideBeside: true,
+    });
+    expect(wide.outside?.beside).toBe(true);
+    expect(wide.outside!.head.x + wide.outside!.head.width).toBeGreaterThan(
+      restWidthOf(PANES[0]!),
+    );
+
+    // One wide fits that pane, and stays.
+    const tall = layoutHome(readHome(tallOverview()), saysNothing, SQUARES, {
+      outsideBeside: true,
+      restWidth: restWidthOf(PANES[0]!),
+    });
+    expect(tall.outside?.beside).toBe(true);
+    // Narrower than the house and its column: under the house.
+    for (const pane of PANES.slice(1)) {
+      expect(
+        layoutHome(readHome(tallOverview()), saysNothing, SQUARES, {
+          outsideBeside: true,
+          restWidth: restWidthOf(pane),
+        }).outside?.beside,
+      ).toBe(false);
+    }
+  });
+
+  it.each(PANES)(
+    "keeps No room yet clear of Outside in a pane %i wide, never touching",
+    (pane) => {
+      for (const overview of [twoWideHome(), tallOverview()]) {
+        const layout = layoutHome(readHome(overview), saysNothing, SQUARES, {
+          outsideBeside: true,
+          restWidth: restWidthOf(pane),
+        });
+        const corner = layout.corner!;
+        const head = layout.outside!.head;
+        const gap = Math.max(
+          head.y - (corner.y + corner.height),
+          corner.y - (head.y + head.height),
+          head.x - (corner.x + corner.width),
+          corner.x - (head.x + head.width),
+        );
+        expect(gap).toBeGreaterThanOrEqual(GAP);
+      }
+    },
+  );
+
+  it("never cuts Outside under the house at rest on the narrowest phone, its text still 12 pixels", async () => {
+    // A phone 320 wide: the pane is the whole window, no sidebar and the
+    // side of the page under it. One floor draws a roof, Outside under it.
+    const pane = 320;
+    const roof = overviewOf(
+      ["down"],
+      [
+        { id: "kitchen", floor: "down" },
+        { id: "terrace", floor: "down", outside: "area" },
+        { id: "garden", floor: null, outside: "area" },
+      ],
+    );
+    for (const overview of [roof, tallOverview()]) {
+      const { wrapper } = await placeAt(pane, overview);
+      const transform = (
+        wrapper.find("[data-xray-world]").element as HTMLElement
+      ).style.transform;
+      const [, x, scale] = transform
+        .match(/translate\(([-\d.]+)px, [-\d.]+px\) scale\(([\d.]+)\)/u)!
+        .map(Number);
+      // At rest life size: the smallest text 12 pixels, wrapped, never
+      // shrunk to fit.
+      expect(scale).toBeGreaterThanOrEqual(1);
+      const group = wrapper.find("[data-xray-outside]");
+      const drawn = [
+        group.find("[data-xray-outside-head]"),
+        ...group.findAll("[data-xray-place-room]"),
+      ];
+      expect(drawn.length).toBeGreaterThan(1);
+      for (const element of drawn) {
+        const style = (element.element as HTMLElement).style;
+        const right =
+          x! +
+          (Number.parseFloat(style.left) + Number.parseFloat(style.width)) *
+            scale!;
+        expect(
+          right,
+          `${element.attributes("data-xray-place-room") ?? "the head"}`,
+        ).toBeLessThanOrEqual(pane - 24);
+      }
+      wrapper.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it.each(PANES)(
+    "never cuts Outside at rest in a pane %i wide: its column and its words whole",
+    async (pane) => {
+      for (const overview of [twoWideHome(), tallOverview()]) {
+        const { wrapper } = await placeAt(pane, overview);
+        const transform = (
+          wrapper.find("[data-xray-world]").element as HTMLElement
+        ).style.transform;
+        const [, x, scale] = transform
+          .match(/translate\(([-\d.]+)px, [-\d.]+px\) scale\(([\d.]+)\)/u)!
+          .map(Number);
+        const group = wrapper.find("[data-xray-outside]");
+        const drawn = [
+          group.find("[data-xray-outside-head]"),
+          ...group.findAll("[data-xray-place-room]"),
+        ];
+        expect(drawn.length).toBeGreaterThan(1);
+        for (const element of drawn) {
+          const style = (element.element as HTMLElement).style;
+          const right =
+            x! +
+            (Number.parseFloat(style.left) + Number.parseFloat(style.width)) *
+              scale!;
+          expect(
+            right,
+            `${element.attributes("data-xray-place-room")}`,
+          ).toBeLessThanOrEqual(pane);
+        }
+        // The house and its column fit the widest pane: nothing to the right.
+        if (pane === PANES[0]) {
+          expect(wrapper.find("[data-xray-picture-more-right]").exists()).toBe(
+            false,
+          );
+        }
+        wrapper.unmount();
+        vi.restoreAllMocks();
+      }
+    },
+  );
 });

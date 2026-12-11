@@ -14,8 +14,11 @@ import {
 } from "../src/xray-connections-floor-layout";
 import type { ConnectedDevice } from "../src/xray-connections";
 import { type FloorLine, waysUnknown } from "../src/xray-connections-floor";
-import { recordedFloor } from "./connections-cases";
+import { floorFromAnswer } from "../src/xray-connections-answer";
+import { textLines } from "../src/text-lines";
+import { recordedAnswer, recordedFloor } from "./connections-cases";
 import { xrayOverview } from "./home-assistant";
+import { pointsOf } from "./xray-hits-at";
 
 const link = (
   from: string | null,
@@ -183,6 +186,86 @@ const read = (links = LINKS, extra: XrayDevice[] = []) => {
   const found = answer(links);
   return recordedFloor(home, overview, found, "down");
 };
+
+describe("a long room name on a floor", () => {
+  // Too long for its room, even widened for it: Japanese takes more than
+  // the room makes way for, with spaces between its words and without.
+  it.each([
+    "東京の 大きな 玄関と 階段と 台所と 居間",
+    "東京の大きな玄関と階段と台所と居間と書斎",
+  ])("wraps %s, with what is in the room under it", (name) => {
+    const { overview, home } = house();
+    // The backend answers by id: asked with the name it was recorded with.
+    const recorded = recordedAnswer(overview, answer(LINKS), {
+      kind: "floor",
+      id: "down",
+    })!;
+    const renamed = structuredClone(overview);
+    renamed.areas.find((area) => area.id === "hallway")!.name = name;
+    const before = layoutFloor(
+      floorFromAnswer(structuredClone(recorded), home, overview, "down")!,
+    );
+    const picture = layoutFloor(
+      floorFromAnswer(recorded, readHome(renamed), renamed, "down")!,
+    );
+    const hallwayOf = (drawn: typeof picture) =>
+      drawn.rooms.find((room) => room.area.id === "hallway")!;
+    const room = hallwayOf(picture);
+
+    // At 15 pixels, beside its icon and its count, with a gap between.
+    const lines = textLines(name, 15, room.width - 28 - 18 - 2 * 8 - 18);
+    expect(lines).toBeGreaterThan(1);
+    const named = 28 + 20 * (lines - 1);
+
+    // Taller by the lines its name takes more: downwards, never up into
+    // the strip of the floors above.
+    expect(Math.min(...picture.rooms.map((each) => each.y))).toBe(
+      Math.min(...before.rooms.map((each) => each.y)),
+    );
+    expect(room.height).toBe(hallwayOf(before).height + named - 28);
+
+    // What is in it under the name, and the lane still straight across.
+    const nameBox = {
+      x: room.x + 14,
+      y: room.y + 11,
+      width: room.width - 28,
+      height: named,
+    };
+    const plug = picture.devices.find(
+      (placed) => placed.device.id === "hallway_plug",
+    )!;
+    expect(plug.y - FLOOR_ICON / 2).toBeGreaterThan(nameBox.y + nameBox.height);
+    expect(
+      new Set(
+        picture.devices
+          .filter((placed) => placed.lane)
+          .map((placed) => placed.y),
+      ).size,
+    ).toBe(1);
+
+    // A way up leaves it through its top, and no line runs through the name.
+    const strokes = [
+      ...picture.lines.map((line) => line.d),
+      ...picture.homeLines,
+    ];
+    expect(
+      picture.lines.some((line) =>
+        pointsOf(line.d).some(([, y]) => y < room.y),
+      ),
+    ).toBe(true);
+    for (const d of strokes) {
+      for (const [x, y] of pointsOf(d)) {
+        expect(
+          x > nameBox.x &&
+            x < nameBox.x + nameBox.width &&
+            y > nameBox.y &&
+            y < nameBox.y + nameBox.height,
+          `${d} through the name`,
+        ).toBe(false);
+      }
+    }
+  });
+});
 
 describe("drawing one floor", () => {
   it("counts a thing whose other half is on a route once, as the device it draws", () => {
