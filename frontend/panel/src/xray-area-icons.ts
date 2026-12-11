@@ -122,8 +122,8 @@ export const deviceIcon = (device: {
   );
 };
 
-export const entityIcon = (domain: string): string =>
-  DOMAIN_ICONS[domain] ?? FALLBACK;
+export const entityIcon = (domain: string, fallback = FALLBACK): string =>
+  DOMAIN_ICONS[domain] ?? fallback;
 
 /**
  * The icon somebody gave a device or an entity in Home Assistant, drawn the
@@ -180,12 +180,15 @@ export const deviceIconOf = (device: {
   return givenIcon(device.icon, own);
 };
 
-/** The icon of an entity: the one somebody gave it, or its domain's. */
-export const entityIconOf = (entity: {
-  domain: string;
-  icon: string | null;
-}): Icon => {
-  const own = entityIcon(entity.domain);
+/**
+ * The icon of an entity: the one somebody gave it, or its domain's. For a
+ * domain without an icon here, `fallback`.
+ */
+export const entityIconOf = (
+  entity: { domain: string; icon: string | null },
+  fallback?: string,
+): Icon => {
+  const own = entityIcon(entity.domain, fallback);
   if (!entity.icon || !isIcon(entity.icon)) {
     return own;
   }
