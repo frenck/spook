@@ -324,8 +324,10 @@ class InfraredListener:
         )
 
         @callback
-        def _async_heard(signal: InfraredReceivedSignal) -> None:
+        def _async_heard(signal: InfraredReceivedSignal) -> bool:
             self.async_hear(receiver, signal.timings)
+            # Only listening along: what it hears is never Spook's to claim.
+            return False
 
         try:
             self._receivers[receiver] = async_subscribe_receiver(

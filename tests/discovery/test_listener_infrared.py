@@ -630,6 +630,16 @@ async def test_each_rule_says_what_it_found(hass: HomeAssistant) -> None:
     ]
 
 
+async def test_a_signal_heard_is_never_claimed(hass: HomeAssistant) -> None:
+    """Even a press that a rule takes is not Spook's to recognize."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    await _listener(hass, GREE)
+
+    (heard,) = receiver._InfraredReceiverEntity__signal_callbacks  # noqa: SLF001
+    assert heard(InfraredReceivedSignal(timings=COOL, modulation=38000)) is False
+
+
 async def test_stopping_forgets_everything(hass: HomeAssistant) -> None:
     """No receiver listened to, no button remembered."""
     await _set_up_infrared(hass)
