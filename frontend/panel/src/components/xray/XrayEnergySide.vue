@@ -242,9 +242,7 @@ const openEnergy = (event: MouseEvent) => {
     </p>
 
     <section v-if="sources.length > 0">
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.energy.side.from_title") }}
       </h3>
       <ul class="divide-y divide-default">
@@ -285,7 +283,7 @@ const openEnergy = (event: MouseEvent) => {
 
     <section v-if="most.length > 0">
       <h3
-        class="mb-1 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+        class="mb-1 flex items-baseline justify-between text-[13px] font-semibold text-highlighted"
       >
         {{ t(`xray.energy.side.most_${when}`) }}
       </h3>
@@ -324,9 +322,7 @@ const openEnergy = (event: MouseEvent) => {
     </section>
 
     <section v-if="notCounted">
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{
           reading.setUp
             ? t("xray.energy.side.not_counted_title")

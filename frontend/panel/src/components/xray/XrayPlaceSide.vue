@@ -95,9 +95,7 @@ const openPage = (event: MouseEvent, path: string) => {
     </div>
 
     <section data-xray-place-hubs>
-      <h3
-        class="mb-1 text-[12px] font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.place.hubs_title") }}
       </h3>
       <p v-if="reading.hubs.length === 0" class="py-2.5 text-[13px] text-muted">
@@ -145,9 +143,7 @@ const openPage = (event: MouseEvent, path: string) => {
       v-if="entityName && (reading.outside.length > 0 || loose.length > 0)"
       data-xray-place-side-outside
     >
-      <h3
-        class="mb-1 text-[12px] font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.place.outside_title") }}
       </h3>
       <p class="mb-1 text-[13px] text-muted">
@@ -198,9 +194,7 @@ const openPage = (event: MouseEvent, path: string) => {
     </section>
 
     <section v-if="reading.calls.length > 0" data-xray-place-calls>
-      <h3
-        class="mb-1 text-[12px] font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.place.calls_title") }}
       </h3>
       <p class="mb-1 text-[13px] text-muted">
@@ -240,9 +234,7 @@ const openPage = (event: MouseEvent, path: string) => {
     </section>
 
     <section v-if="reading.unsure.length > 0" data-xray-place-unsure>
-      <h3
-        class="mb-1 text-[12px] font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.uses.place.unsure_title") }}
       </h3>
       <p

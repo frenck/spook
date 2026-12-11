@@ -103,10 +103,10 @@ const nothing = computed(() =>
       >
         <h2
           id="xray-energy-rooms-title"
-          class="mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+          class="mb-2 flex items-baseline justify-between text-[13px] font-semibold text-highlighted"
         >
           {{ t("xray.energy.list.rooms") }}
-          <small class="text-xs font-medium tracking-normal normal-case">
+          <small class="text-xs font-normal text-muted">
             {{ t("xray.energy.list.biggest_first") }}
           </small>
         </h2>
@@ -177,10 +177,10 @@ const nothing = computed(() =>
 
         <template v-if="reading.nothing.length > 0">
           <h2
-            class="mt-6 mb-2 flex items-baseline justify-between text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
+            class="mt-6 mb-2 flex items-baseline justify-between text-[13px] font-semibold text-highlighted"
           >
             {{ t("xray.energy.tile.nothing") }}
-            <small class="text-[12px] font-semibold tracking-normal">
+            <small class="text-xs font-normal text-muted">
               {{ reading.nothing.length }}
             </small>
           </h2>

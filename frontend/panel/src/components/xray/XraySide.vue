@@ -166,9 +166,7 @@ const BUBBLES = {
     </div>
 
     <section>
-      <h3
-        class="mb-2.5 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-2.5 text-[13px] font-semibold text-highlighted">
         {{ t("xray.side.glance") }}
       </h3>
       <dl class="grid grid-cols-3 gap-2">
@@ -187,9 +185,7 @@ const BUBBLES = {
     </section>
 
     <section v-if="worthALook.length > 0">
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.side.worth_a_look") }}
       </h3>
       <ul class="divide-y divide-default">

@@ -294,9 +294,7 @@ const notes = computed((): { key: string; text: string }[] => {
     </p>
 
     <section v-if="open" data-xray-know>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.room.side.what_i_know") }}
       </h3>
       <ul class="divide-y divide-default">
@@ -354,9 +352,7 @@ const notes = computed((): { key: string; text: string }[] => {
     </section>
 
     <section data-xray-links>
-      <h3
-        class="mb-1 text-xs font-bold tracking-[0.09em] text-dimmed uppercase"
-      >
+      <h3 class="mb-1 text-[13px] font-semibold text-highlighted">
         {{ t("xray.room.side.links", { area: area.name }) }}
       </h3>
       <p v-if="room.doors.length === 0" class="py-2 text-[13px] text-muted">
