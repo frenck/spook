@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Tôi vào rồi 👻\n\nCho tôi vài phút để ngó quanh. Chắc tôi sẽ tìm thấy vài thứ. Chúng đã ở đó từ trước. Hôm nay chẳng có gì bị hỏng cả. Bạn tìm thấy chúng trong [Sửa chữa](/config/repairs).\n\nMuốn xem ngôi nhà của bạn đang ra sao, bằng một con số? [Mở bảng của tôi](/spook). Sau này, bạn tìm thấy nó trong **Cài đặt** > **Thiết bị & dịch vụ** > **Spook**: chọn **Cài đặt Spook**.\n\nMới gặp tôi lần đầu? [Mười phút đầu tiên của bạn]({documentation_url}/usage) sẽ dẫn bạn đi một vòng."
+            "welcome": "Tôi vào rồi 👻\n\nCho tôi vài phút để ngó quanh. Chắc tôi sẽ tìm thấy vài thứ. Chúng đã ở đó từ trước. Hôm nay chẳng có gì bị hỏng cả. Bạn tìm thấy chúng trong [Sửa chữa](/config/repairs).\n\nMuốn xem ngôi nhà của bạn đang ra sao, bằng một con số? [Mở bảng của tôi](/spook). Sau này, bạn tìm thấy nó với tên **Spook** trong thanh bên. Không thấy ở đó? Vào **Cài đặt** > **Thiết bị & dịch vụ** > **Spook** và chọn **Cài đặt Spook**.\n\nMới gặp tôi lần đầu? [Mười phút đầu tiên của bạn]({documentation_url}/usage) sẽ dẫn bạn đi một vòng."
         },
         "error": {
             "not_installed": "{name} chưa được cài đặt. Hãy cài đặt nó trong Marketplace trước, rồi chọn Tiếp tục."
