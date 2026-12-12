@@ -550,15 +550,21 @@ export const roomUnder = (
   return Math.max(0, Math.min(room, ...reaches));
 };
 
-/** A cut that leaves less than this share of the room is no cut at all. */
-const SMALLEST_CUT = 0.5;
+/**
+ * The most room a clean edge may leave empty under it, in pixels: about one
+ * row of rooms, with the gap under it. Where the rooms line up, the row that
+ * does not fit is all a cut hides. More than that, and something beside the
+ * rooms is in the way, like what is outside: then the edge goes through a
+ * room, rather than leave half the box empty.
+ */
+const MOST_LEFT_EMPTY = 160;
 
 /**
  * Where the box ends at rest: under a block, with `room` under it, where
  * no block is cut in two. The cards come first: when only cutting the
  * Behind card keeps every card whole, it is cut. Undefined when nothing
- * gives a clean cut, or only one that leaves a sliver of a box: then the
- * box keeps its room, and More below leads on.
+ * gives a clean cut, or only one that leaves more than `MOST_LEFT_EMPTY`
+ * under it: then the box keeps its room, and More below leads on.
  */
 export const wholeCut = (
   behind: Block | undefined,
@@ -578,16 +584,51 @@ export const wholeCut = (
     // The blocks are on the screen already.
     const asShown = { y: 0, scale: 1 };
     const cuts = blocks
-      .map((block) => block.bottom + roomUnder(block, blocks, asShown, room))
-      .filter((cut) => cut <= limit && fits(cut));
+      .filter((block) => block.bottom <= limit)
+      // A block that ends right at the limit shows whole too, with less
+      // room under it.
+      .map((block) =>
+        Math.min(limit, block.bottom + roomUnder(block, blocks, asShown, room)),
+      )
+      .filter((cut) => cut >= limit - MOST_LEFT_EMPTY && fits(cut));
     return cuts.length > 0 ? Math.max(...cuts) : undefined;
   };
 
   const shownCards = cards.map(onScreen);
-  const cut =
-    (behind && cutAt([onScreen(behind), ...shownCards])) ?? cutAt(shownCards);
-  return cut !== undefined && cut >= limit * SMALLEST_CUT ? cut : undefined;
+  return (
+    (behind && cutAt([onScreen(behind), ...shownCards])) ?? cutAt(shownCards)
+  );
 };
+
+/**
+ * How far to pan for something under the cut. The picture has all its
+ * `room` once it moves, so `pan` aims for that. What that room shows
+ * already is only hidden by the cut: then it aims for the cut, so it never
+ * moves by nothing.
+ */
+export const panPastCut = (
+  pan: (height: number) => number,
+  room: number,
+  cut: number,
+): number => {
+  const dy = pan(room);
+  return dy < -0.5 ? dy : pan(cut);
+};
+
+/**
+ * Whether the edge of the box goes through a block, at this view: a hard
+ * line there looks like the end of the picture, so it fades out instead.
+ */
+export const cutsThrough = (
+  blocks: readonly Block[],
+  view: Placed,
+  edge: number,
+): boolean =>
+  blocks.some(
+    ({ top, bottom, rise = 0 }) =>
+      view.y + (top - rise) * view.scale < edge - 0.5 &&
+      view.y + bottom * view.scale > edge + 0.5,
+  );
 
 /**
  * How tall a readable picture's box is at rest: all the room there is when

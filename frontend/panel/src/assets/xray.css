@@ -128,6 +128,11 @@
   outline-offset: -2px;
 }
 
+/* A picture that ends halfway a room goes on: no hard line, it fades out. */
+[data-xray-cut][data-runs-on] {
+  mask-image: linear-gradient(to top, transparent, #000 20px);
+}
+
 .xray-world {
   transform-origin: 0 0;
 }

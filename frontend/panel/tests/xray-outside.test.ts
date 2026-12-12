@@ -1593,74 +1593,123 @@ describe("the head of Outside, at the cut", () => {
       ],
     );
 
-  it("is never cut in two at rest, and More below counts only rooms", async () => {
+  /** The cut of a lens in a pane this high, and whether it fades out. */
+  const cutOf = (wrapper: Mounted) => {
+    const cut = wrapper.find("[data-xray-cut]").element as HTMLElement;
+    return {
+      at: Number.parseFloat(cut.style.height),
+      fades: cut.dataset.runsOn !== undefined,
+    };
+  };
+
+  it("cuts under whole rooms and a whole head, or not at all, and More below counts only rooms", async () => {
     let cutAboveTheHead = 0;
-    for (let height = 300; height <= 800; height += 20) {
+    let notCut = 0;
+    for (let height = 360; height <= 800; height += 20) {
       const { wrapper } = await lensAt(tall(), "/xray", 1100, () => {}, height);
-      const cut = Number.parseFloat(
-        (wrapper.find("[data-xray-cut]").element as HTMLElement).style.height,
-      );
+      const { at: cut, fades } = cutOf(wrapper);
+      const where = `a pane ${height} high, cut at ${cut}`;
       const head = onScreen(
         wrapper,
         wrapper.find("[data-xray-outside-head]").element,
       );
-      const where = `a pane ${height} high, cut at ${cut}`;
-
-      expect(cut <= head.top + 0.5 || cut >= head.bottom - 0.5, where).toBe(
-        true,
-      );
-      if (cut <= head.top + 0.5) {
-        cutAboveTheHead++;
-      }
+      const captions = wrapper
+        .findAll("[data-xray-outside-floor]")
+        .map((caption) => onScreen(wrapper, caption.element));
+      const rooms = wrapper
+        .findAll("[data-xray-area], [data-xray-corner]")
+        .map((room) => onScreen(wrapper, room.element));
 
       expect(wrapper.find("[data-xray-outside][data-beside]").exists()).toBe(
         true,
       );
-      const drawn = wrapper
-        .findAll("[data-xray-area], [data-xray-corner]")
-        .map((room) => onScreen(wrapper, room.element));
-      // Rooms first: never one cut in two either.
-      for (const room of drawn) {
-        expect(room.bottom <= cut + 0.5 || room.top >= cut - 0.5, where).toBe(
-          true,
-        );
+      expect(captions.length).toBeGreaterThan(0);
+      // Whatever it goes through fades out, and only all the room there is
+      // goes through anything.
+      const through = [head, ...captions, ...rooms].some(
+        (drawn) => drawn.top < cut - 0.5 && drawn.bottom > cut + 0.5,
+      );
+      expect(fades, where).toBe(through);
+      if (through) {
+        expect(cut, where).toBe(height);
+        notCut++;
+      } else if (cut < height && cut <= head.top + 0.5) {
+        cutAboveTheHead++;
       }
-      const rooms = drawn.filter((room) => room.bottom > cut + 0.5);
+
+      const below = rooms.filter((room) => room.bottom > cut + 0.5);
       const more = wrapper.find("[data-xray-picture-more-below]");
       expect(more.exists() ? more.text() : "", where).toBe(
-        rooms.length > 0
-          ? `<component.spook.config_panel.xray.look.more_below {"count":${rooms.length}}>`
+        below.length > 0
+          ? `<component.spook.config_panel.xray.look.more_below {"count":${below.length}}>`
           : "",
       );
       wrapper.unmount();
     }
 
-    // The sweep has to reach a cut above the head to prove anything.
+    // The sweep has to reach both to prove anything.
     expect(cutAboveTheHead).toBeGreaterThan(0);
+    expect(notCut).toBeGreaterThan(0);
   }, 30_000);
 
-  it("never cuts the name of a floor over its areas outside in two either", async () => {
-    let captionsSeen = 0;
-    for (let height = 300; height <= 800; height += 20) {
-      const { wrapper } = await lensAt(tall(), "/xray", 1100, () => {}, height);
-      const cut = Number.parseFloat(
-        (wrapper.find("[data-xray-cut]").element as HTMLElement).style.height,
-      );
-      const where = `a pane ${height} high, cut at ${cut}`;
+  // Five floors, two rooms a row, and what is outside in a column beside
+  // them that lines up with no row: the only clean cut is halfway down.
+  const manyRooms = () =>
+    overviewOf(
+      ["attic", "up", "down", "cellar", "yard"],
+      [
+        { id: "attic room", floor: "attic", devices: 2 },
+        ...[7, 1, 3, 0, 15, 7, 3].map((devices, index) => ({
+          id: `up ${index}`,
+          floor: "up",
+          devices,
+        })),
+        ...[18, 30, 5, 3, 10, 16, 4, 6].map((devices, index) => ({
+          id: `down ${index}`,
+          floor: "down",
+          devices,
+        })),
+        ...[2, 4, 6, 3].map((devices, index) => ({
+          id: `cellar ${index}`,
+          floor: "cellar",
+          devices,
+        })),
+        ...[6, 4, 37, 17, 3, 2].map((devices, index) => ({
+          id: `yard ${index}`,
+          floor: "yard",
+          devices,
+        })),
+      ],
+      ["yard"],
+    );
 
-      for (const element of wrapper.findAll("[data-xray-outside-floor]")) {
-        const caption = onScreen(wrapper, element.element);
-        captionsSeen++;
+  it.each([
+    ["Rooms", "/xray?view=picture"],
+    ["What uses it", "/xray?view=picture&lens=who_uses"],
+    ["Problems", "/xray?view=picture&lens=problems"],
+    ["Energy", "/xray?view=picture&lens=energy"],
+    ["Always on", "/xray?view=picture&lens=energy&energy=always_on"],
+  ])(
+    "never leaves more than about a row of rooms empty in %s",
+    async (_lens, address) => {
+      for (let height = 700; height <= 1300; height += 60) {
+        const { wrapper } = await lensAt(
+          manyRooms(),
+          address,
+          1143,
+          measuring,
+          height,
+        );
+
         expect(
-          cut <= caption.top + 0.5 || cut >= caption.bottom - 0.5,
-          where,
-        ).toBe(true);
+          height - cutOf(wrapper).at,
+          `a pane ${height} high`,
+        ).toBeLessThanOrEqual(160);
+        wrapper.unmount();
       }
-      wrapper.unmount();
-    }
-
-    expect(captionsSeen).toBeGreaterThan(0);
-  }, 30_000);
+    },
+    30_000,
+  );
 });
 
 describe("what is marked outside, on the page of an automation or script", () => {
