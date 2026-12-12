@@ -42,8 +42,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "a5741e111b0827e5",
-      "source": "ca3fba451347c28c",
+      "hash": "9a4b1f943ebee24a",
+      "source": "879b29a13f57be39",
       "glossary": {
         "Wait": "Espera",
         "Dry run": "Simulação",
@@ -71,7 +71,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

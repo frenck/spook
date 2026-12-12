@@ -18,14 +18,15 @@
     },
     {
       "id": "intro",
-      "hash": "199af70a656e2bd6",
-      "source": "18bb5dd2087ff8ac",
+      "hash": "c764206d3c0bc2e8",
+      "source": "f7245ee7e35f3a5e",
       "glossary": {
         "label": "ラベル",
         "entity": "エンティティ",
         "action": "アクション",
         "area": "エリア",
         "dashboard": "ダッシュボード",
+        "floor": "フロア",
         "icon": "アイコン",
         "script": "スクリプト",
         "state": "状態",

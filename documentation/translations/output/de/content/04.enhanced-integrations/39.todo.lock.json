@@ -37,8 +37,8 @@
     },
     {
       "id": "add-items",
-      "hash": "3b82663454bf24ee",
-      "source": "2bf320871ff80aae",
+      "hash": "528b300aceedda00",
+      "source": "cd16107f5204fbd0",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "To-do list: Add items 👻": "To-do-Liste: Einträge hinzufügen 👻",
@@ -63,8 +63,8 @@
     },
     {
       "id": "set-items-status",
-      "hash": "78c5a89f4e1a80b3",
-      "source": "734aa7b0f58f66fe",
+      "hash": "61e7ede1e9308ea2",
+      "source": "d982ce02d15fe53c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "To-do list: Set items status 👻": "To-do-Liste: Status von Einträgen festlegen 👻",
@@ -114,8 +114,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "22ef4750f126d745",
-      "source": "ef135762e4a1e765",
+      "hash": "1e5ca2ce5287a464",
+      "source": "ba6f8165eb61de15",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "To-do list: Copy items 👻": "To-do-Liste: Einträge kopieren 👻",
@@ -142,8 +142,8 @@
     },
     {
       "id": "move-items",
-      "hash": "c9333fc86a84d8f6",
-      "source": "208446ddd248c67c",
+      "hash": "c9aeab09c027bfd8",
+      "source": "644382de55692a7d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "To-do list: Move items 👻": "To-do-Liste: Einträge verschieben 👻",
@@ -167,8 +167,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "e62a089617af005e",
-      "source": "71c33b2f658ae9a9",
+      "hash": "896c1040383ab1b8",
+      "source": "4c9fc5ca6b79541a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "To-do list: Shift due 👻": "To-do-Liste: Fälligkeit verschieben 👻",

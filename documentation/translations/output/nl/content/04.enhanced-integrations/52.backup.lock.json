@@ -40,8 +40,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "32a5ea4f6d8be61d",
-      "source": "2e68401fe5fb81b6",
+      "hash": "1452e864e07b97cf",
+      "source": "fd0fbeece3661ea5",
       "glossary": {
         "Add action": "Actie toevoegen",
         "backups": "back-ups",
@@ -57,13 +57,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "a711ea1ecb45a422",
-      "source": "f367942d62ed9f86",
+      "hash": "0d6944dcd62be9ff",
+      "source": "1c97537577e7c771",
       "glossary": {
         "Add action": "Actie toevoegen",
         "backups": "back-ups",
@@ -81,13 +81,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "4943e9885edf630c",
-      "source": "069fdb6a998a589d",
+      "hash": "1b4932aa27cb06e4",
+      "source": "1d81af14e121ded6",
       "glossary": {
         "Keep": "Bewaren",
         "Older than": "Ouder dan",
@@ -106,13 +106,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "037c627779a32dba",
-      "source": "b2062530e4231eea",
+      "hash": "e2c20ab915bfcae7",
+      "source": "5899193d53845670",
       "glossary": {
         "Locations": "Locaties",
         "Encrypted": "Versleuteld",
@@ -130,7 +130,7 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

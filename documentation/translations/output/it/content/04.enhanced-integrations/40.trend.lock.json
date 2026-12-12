@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "fd1841628c13300d",
-      "source": "2e41117532427d74",
+      "hash": "565d6e66634a14a2",
+      "source": "ae1351e096e6a6ef",
       "glossary": {
         "Minimum gradient": "Gradiente minimo",
         "Sample duration": "Durata del campione",
@@ -85,7 +85,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -104,8 +104,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "ed1fc3fc802b6e75",
-      "source": "d7e3a5da801aabaa",
+      "hash": "3b97c9f35ab9ce98",
+      "source": "5df1473a8dcc02ef",
       "glossary": {
         "Remove this helper": "Rimuovi questo aiutante",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -121,10 +121,11 @@
         "repair": "riparazione",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
-        "made in the UI": "creato nell'interfaccia"
+        "made in the UI": "creato nell'interfaccia",
+        "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

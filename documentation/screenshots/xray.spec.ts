@@ -5,8 +5,9 @@
  * Each runs in light and in dark, like the shots in shots.spec.ts. A shot is
  * X-ray's own panel, without Home Assistant's sidebar around it, in a window
  * the size the website shows it at: the text in it stays readable next to
- * the text of the page. The one exception is the tour of Spook's panel, which
- * shows the X-ray tab the way a person finds it: with the sidebar.
+ * the text of the page. Two are not: the tour of Spook's panel shows the X-ray
+ * tab the way a person finds it, with the sidebar, and the switch that puts
+ * X-ray in that sidebar is one block of Spook's settings.
  */
 import {
   expect,
@@ -17,7 +18,7 @@ import {
 import { openPage } from "./frontend";
 import { THEME } from "./home-assistant";
 import { names } from "./names";
-import { savePicture } from "./shot";
+import { savePicture } from "./pictures";
 import {
   checkStillInTheHour,
   checkTheLog,
@@ -41,6 +42,8 @@ interface Shot {
   // What the page must say before the shot is saved, like a number another
   // shot shows too.
   says?: (panel: FrameLocator, language: string) => Promise<void>;
+  // One block of the page, with a bit of the page around it.
+  only?: (panel: FrameLocator) => Locator;
   // The whole window with Home Assistant's sidebar, not X-ray's panel alone.
   sidebar?: boolean;
 }
@@ -83,7 +86,9 @@ async function saysNow(
   const said = (await block.first().innerText()).replace(/\s+/g, " ").trim();
   // Only the number: the words around it are in the language of the run.
   const number = ROOM_NOW[room].toLocaleString(language);
-  if (!said.includes(number)) {
+  // The whole number, as "11.03" has "1.03" in it too.
+  const numbers = said.match(/\d+(?:[.,]\d+)*/g) ?? [];
+  if (!numbers.includes(number)) {
     throw new Error(`${room} says "${said}", not "${number}"`);
   }
 }
@@ -96,6 +101,15 @@ const shots: Shot[] = [
     ready: (panel) => panel.locator("[data-xray-rooms-frame]"),
     viewport: { width: 1280, height: 800 },
     sidebar: true,
+  },
+  {
+    // Spook's own items in the sidebar, both on: only this home has X-ray
+    // in there.
+    name: "panel-sidebar-own-items",
+    path: "/spook/settings",
+    ready: (panel) => panel.locator("[data-own-items]"),
+    only: (panel) => panel.locator("[data-own-items]"),
+    viewport: { width: 1000, height: 1400 },
   },
   {
     // Problems: what wants a look, and where.
@@ -441,6 +455,27 @@ function xray(page: Page): FrameLocator {
   return page.locator("ha-panel-custom iframe").contentFrame();
 }
 
+/** The part of the window a shot shows: the panel, or one block of it. */
+async function partOf(page: Page, shot: Shot) {
+  const block = shot.only?.(xray(page)).first();
+  await block?.scrollIntoViewIfNeeded();
+
+  const box = await (
+    block ?? page.locator("ha-panel-custom iframe")
+  ).boundingBox();
+  if (!box) {
+    throw new Error("What the shot shows is not on the page");
+  }
+
+  const around = block ? 16 : 0;
+  return {
+    x: box.x - around,
+    y: box.y - around,
+    width: box.width + 2 * around,
+    height: box.height + 2 * around,
+  };
+}
+
 test.beforeEach(async ({ context }, testInfo) => {
   const { language, theme } = testInfo.project.metadata;
   const { tokens } = readXrayState();
@@ -500,12 +535,7 @@ for (const shot of shots) {
     // page is there: never a shot with an empty box where one goes.
     await expect(xray(page).locator("[data-icon-loading]")).toHaveCount(0);
 
-    const clip = shot.sidebar
-      ? undefined
-      : await page.locator("ha-panel-custom iframe").boundingBox();
-    if (clip === null) {
-      throw new Error("X-ray's panel is not on the page");
-    }
+    const clip = shot.sidebar ? undefined : await partOf(page, shot);
     const picture = await page.screenshot({
       clip,
       animations: "disabled",

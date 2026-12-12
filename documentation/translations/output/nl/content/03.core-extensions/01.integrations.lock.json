@@ -170,8 +170,8 @@
     },
     {
       "id": "list-integrations",
-      "hash": "163f077cb7c63e84",
-      "source": "edf225a537e745e4",
+      "hash": "1adb05ccc1c44119",
+      "source": "bc391441f592a47a",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -200,13 +200,13 @@
         "template": "template",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-an-integration",
-      "hash": "3c9ad4707f150bc1",
-      "source": "505e7afaffab7abc",
+      "hash": "35387107fffb1f7b",
+      "source": "8b161d9e54f147cb",
       "glossary": {
         "Enable newly added entities": "Nieuw toegevoegde entiteiten inschakelen",
         "Add action": "Actie toevoegen",
@@ -228,7 +228,7 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

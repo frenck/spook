@@ -49,8 +49,8 @@
     },
     {
       "id": "unknown-zone",
-      "hash": "3a2509db85b81829",
-      "source": "80a0d4e0d2e48b9d",
+      "hash": "d9a3004285ac6345",
+      "source": "3a2e2635c561d3cf",
       "glossary": {
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
@@ -58,13 +58,13 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "04c0449da1f15b78",
-      "source": "cc48870815918541",
+      "hash": "49e1a0e3a3dbcb34",
+      "source": "ffb98985ac5fdc13",
       "glossary": {
         "Configure": "Configureren",
         "device": "apparaat",
@@ -73,13 +73,13 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "3c52f69f463f3451",
-      "source": "2940c021c6035d3d",
+      "hash": "5335923615989068",
+      "source": "547c89d6f4099e19",
       "glossary": {
         "Configure": "Configureren",
         "entity": "entiteit",
@@ -87,8 +87,8 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

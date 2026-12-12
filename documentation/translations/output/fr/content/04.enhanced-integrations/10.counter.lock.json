@@ -212,8 +212,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "a65c960879f77aab",
-      "source": "eb42ba268a1f728e",
+      "hash": "7803423e5ba51a25",
+      "source": "a793b851f77f7329",
       "glossary": {
         "Add action": "Ajouter une action",
         "Counter: Update a counter 👻": "Compteur: Mettre à jour un compteur 👻",

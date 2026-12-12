@@ -134,8 +134,8 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "b819d647f4ec85ec",
-      "source": "8f943fa9606c5d08",
+      "hash": "022b571489b8f968",
+      "source": "7d75bd37999108f3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Update an input select 👻": "Liste déroulante: Mettre à jour une liste déroulante 👻",
@@ -182,8 +182,8 @@
     },
     {
       "id": "add-options",
-      "hash": "65875a62036a29f8",
-      "source": "3071cdf73fdf3a00",
+      "hash": "8f802e5e5b3dfd81",
+      "source": "03e3cbcea4187e2a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Add options 👻": "Liste déroulante: Ajouter des options 👻",
@@ -224,8 +224,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "573e2ecc593dc69b",
-      "source": "edfdee5695c685b9",
+      "hash": "40e19ea8e1b90cf1",
+      "source": "5d3cb6cf66830f21",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Remove options 👻": "Liste déroulante: Retirer des options 👻",

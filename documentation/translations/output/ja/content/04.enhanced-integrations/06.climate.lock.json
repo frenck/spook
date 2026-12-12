@@ -204,8 +204,8 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "fe28f55e0e1f3528",
-      "source": "197078263db9d296",
+      "hash": "e4d8456ae071f7bf",
+      "source": "0ad5a684076800ab",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Set HVAC mode for 👻": "空調: 一定時間 HVAC モードを設定 👻",
@@ -242,13 +242,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "3009adb3519602d3",
-      "source": "f7d3fc1fbcbe9ebf",
+      "hash": "0cd255f4136a8224",
+      "source": "0e648faa0240a236",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Turn on for 👻": "空調: 一定時間オンにする 👻",
@@ -284,13 +284,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "4960e93a5967cd6f",
-      "source": "651385aa3d335192",
+      "hash": "65800d8f8861a2c0",
+      "source": "0afed51143398505",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Turn off for 👻": "空調: 一定時間オフにする 👻",
@@ -326,13 +326,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "efcc5696cdbad458",
-      "source": "b0c3a86ce1e8ed9b",
+      "hash": "4935a3560d84f389",
+      "source": "4bf34660e2031292",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Next preset mode 👻": "空調: 次のプリセットモード 👻",
@@ -371,13 +371,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "22314ffa3fae7c15",
-      "source": "1034b51725e4a9c8",
+      "hash": "eb1f7e58949cc579",
+      "source": "aa21c3cb747cdbda",
       "glossary": {
         "Options": "オプション",
         "Add action": "アクションを追加",
@@ -412,13 +412,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "74548d087ff19156",
-      "source": "3f0ec1ce5bd44dea",
+      "hash": "344ef551d9b41207",
+      "source": "9b912fb625f8f635",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Next fan mode 👻": "空調: 次のファンモード 👻",
@@ -457,13 +457,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "862e6808166faeff",
-      "source": "a3c96216acc8c77a",
+      "hash": "13ac5774f83c4e27",
+      "source": "3a894c342a8cb2bc",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Next swing mode 👻": "空調: 次のスイングモード 👻",
@@ -503,13 +503,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "a386c8844bd95601",
-      "source": "837d3a73dfd1b64d",
+      "hash": "f63a57c8f8e799e0",
+      "source": "13ca4031260fcbfe",
       "glossary": {
         "Add action": "アクションを追加",
         "Climate: Next horizontal swing mode 👻": "空調: 次の水平スイングモード 👻",
@@ -547,7 +547,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "d3eb857b55c69dcd",
-      "source": "08a9051c8daa6f51",
+      "hash": "c52b8bbf3db168b7",
+      "source": "a03d0df7a7427a55",
       "glossary": {
         "Rebuild routes": "ルートを再構築する",
         "Add action": "アクションを追加",
@@ -82,13 +82,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "434c2e1bbbb3df71",
-      "source": "8a2a7707f8cd6fcf",
+      "hash": "4e3ee0a9d6e475be",
+      "source": "45acbcb267065306",
       "glossary": {
         "Rebuild": "再構築",
         "Network": "ネットワーク",
@@ -123,13 +123,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "5229db7046972ec2",
-      "source": "c742ccf13c064141",
+      "hash": "b99704db18c444b2",
+      "source": "2ec5bbc58fe4b7a4",
       "glossary": {
         "Re-interview": "再インタビュー",
         "Add action": "アクションを追加",
@@ -166,7 +166,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -38,8 +38,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "048bc28b7749df12",
-      "source": "3b42812ab691dde8",
+      "hash": "dfd4c3a7291bfe22",
+      "source": "76d2a23d92e009af",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Siren: Turn on for 👻": "Sirene: Aanzetten voor 👻",
@@ -64,8 +64,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "400104818627b530",
-      "source": "43d7a4b735743ad8",
+      "hash": "c5928eaa5c0eeba1",
+      "source": "d25326d6efa9bdde",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Siren: Turn off for 👻": "Sirene: Uitzetten voor 👻",

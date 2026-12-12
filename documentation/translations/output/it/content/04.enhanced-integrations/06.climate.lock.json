@@ -204,8 +204,8 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "f079f6a1c2604819",
-      "source": "197078263db9d296",
+      "hash": "0140bdd9e78cb70e",
+      "source": "0ad5a684076800ab",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Climate: Set HVAC mode for 👻": "Climatizzatore: Imposta la modalità HVAC per 👻",
@@ -242,13 +242,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "42cd1b2c0cb60707",
-      "source": "f7d3fc1fbcbe9ebf",
+      "hash": "6ab8381d34476a9c",
+      "source": "0e648faa0240a236",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Climate: Turn on for 👻": "Climatizzatore: Accendi per 👻",
@@ -284,13 +284,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "46774e88b2d82996",
-      "source": "651385aa3d335192",
+      "hash": "aeab61407cca69af",
+      "source": "0afed51143398505",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Climate: Turn off for 👻": "Climatizzatore: Spegni per 👻",
@@ -326,13 +326,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "1e3b3841496c954a",
-      "source": "b0c3a86ce1e8ed9b",
+      "hash": "a73133c72373a370",
+      "source": "4bf34660e2031292",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Climate: Next preset mode 👻": "Climatizzatore: Modalità preimpostata successiva 👻",
@@ -371,13 +371,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "121900e6208a49d4",
-      "source": "1034b51725e4a9c8",
+      "hash": "b52ce1a6c5c41630",
+      "source": "aa21c3cb747cdbda",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
@@ -412,13 +412,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "c73df9dfb8e34fc4",
-      "source": "3f0ec1ce5bd44dea",
+      "hash": "b2f5543784eec2a3",
+      "source": "9b912fb625f8f635",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Climate: Next fan mode 👻": "Climatizzatore: Modalità ventilazione successiva 👻",
@@ -457,13 +457,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "137b84a91d7bfd6f",
-      "source": "a3c96216acc8c77a",
+      "hash": "3b96577bbebdfa82",
+      "source": "3a894c342a8cb2bc",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Climate: Next swing mode 👻": "Climatizzatore: Modalità di oscillazione successiva 👻",
@@ -503,13 +503,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "db604c9840b9e45c",
-      "source": "837d3a73dfd1b64d",
+      "hash": "575b0713ae08f7eb",
+      "source": "13ca4031260fcbfe",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Climate: Next horizontal swing mode 👻": "Climatizzatore: Modalità di oscillazione orizzontale successiva 👻",
@@ -547,7 +547,7 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

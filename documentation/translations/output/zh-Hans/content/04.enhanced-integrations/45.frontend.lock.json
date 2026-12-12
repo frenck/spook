@@ -40,8 +40,8 @@
     },
     {
       "id": "update-panel",
-      "hash": "200889aef0289051",
-      "source": "306879ba5d591b9d",
+      "hash": "73d2827bc5516010",
+      "source": "dc375b53e7c61d45",
       "glossary": {
         "Settings": "设置",
         "Dashboards": "仪表盘",
@@ -86,7 +86,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

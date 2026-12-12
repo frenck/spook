@@ -46,8 +46,8 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "6b5996e21a029b3d",
-      "source": "34ed795e6240a5a6",
+      "hash": "f53466686256c53c",
+      "source": "ee785827005d9382",
       "glossary": {
         "Add action": "Actie toevoegen",
         "System log: List errors and warnings 👻": "System log: Fouten en waarschuwingen opsommen 👻",
@@ -70,7 +70,7 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

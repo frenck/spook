@@ -39,8 +39,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "4798181f7ee380b9",
-      "source": "0595b36d133441a7",
+      "hash": "9953369f1c7cf34c",
+      "source": "35511680723a71b4",
       "glossary": {
         "Add action": "アクションを追加",
         "Remote: Turn on for 👻": "リモート: 一定時間オンにする 👻",
@@ -81,8 +81,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "042b6ce528dc90b5",
-      "source": "f2ee83f848c629fb",
+      "hash": "34fba2318440a0be",
+      "source": "64cbbfcffcdda537",
       "glossary": {
         "Add action": "アクションを追加",
         "Remote: Turn off for 👻": "リモート: 一定時間オフにする 👻",
@@ -123,8 +123,8 @@
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "2169c4dfa05f43ee",
-      "source": "0aad7ca27721b9dc",
+      "hash": "f313fc0526802832",
+      "source": "12f050cf91e8d634",
       "glossary": {
         "Add action": "アクションを追加",
         "Remote: Next activity 👻": "リモート: 次のアクティビティ 👻",

@@ -112,8 +112,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "0c70f7bfeb9d1e55",
-      "source": "f3d6415ed2fd08b6",
+      "hash": "a1d9b9de81885f59",
+      "source": "980a47269cedf2e7",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Fade volume 👻": "メディアプレーヤー: 音量をフェード 👻",
@@ -154,13 +154,13 @@
         "float": "浮動小数点数",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "ce7ebd757622f285",
-      "source": "445286ef8de4188e",
+      "hash": "e2c4ed7c0fcc0e8c",
+      "source": "624708d72291c8a9",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Stop fade volume 👻": "メディアプレーヤー: 音量のフェードを停止 👻",
@@ -186,13 +186,13 @@
         "no response": "レスポンスなし",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "a630f4ce0fdd15d9",
-      "source": "372cdb34155de54b",
+      "hash": "d34a9f79d9563632",
+      "source": "655912901d08a498",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Announce 👻": "メディアプレーヤー: アナウンス 👻",
@@ -233,13 +233,13 @@
         "float": "浮動小数点数",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "68313d27f5e7fe89",
-      "source": "9ce9eedfede93d4f",
+      "hash": "149c44a85e72143d",
+      "source": "a3e0caa6700f0361",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Turn on for 👻": "メディアプレーヤー: 一定時間オンにする 👻",
@@ -275,13 +275,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "1454a879b75b96b8",
-      "source": "c5e7902abb34aff4",
+      "hash": "0a701008ef238369",
+      "source": "edc11bdfc68fd08f",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Turn off for 👻": "メディアプレーヤー: 一定時間オフにする 👻",
@@ -317,13 +317,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "e0079b0a18b230e3",
-      "source": "5fb69ebdd24c2e6c",
+      "hash": "81ef382410ba433e",
+      "source": "6b2642711c625d86",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Next source 👻": "メディアプレーヤー: 次のソース 👻",
@@ -362,13 +362,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "7be55d576bfbd070",
-      "source": "8009dc6fa6d73b25",
+      "hash": "4cd021de787d5f93",
+      "source": "d3ffb253652b7371",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Next sound mode 👻": "メディアプレーヤー: 次のサウンドモード 👻",
@@ -407,13 +407,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "6c5df9a11917f30c",
-      "source": "b07403bfd0eb5197",
+      "hash": "83f5f252d9dad8f3",
+      "source": "be578a5897b99b6b",
       "glossary": {
         "Add action": "アクションを追加",
         "Media player: Seek forward 👻": "メディアプレーヤー: 早送り 👻",
@@ -450,7 +450,7 @@
         "float": "浮動小数点数",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

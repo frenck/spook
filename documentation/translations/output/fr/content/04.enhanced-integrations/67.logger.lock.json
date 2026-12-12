@@ -45,8 +45,8 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "d401e9c2c27f710b",
-      "source": "1e7230eb754824e2",
+      "hash": "5d778a06f662ebf9",
+      "source": "467d01d297e18d3a",
       "glossary": {
         "Enable debug logging": "Activer la journalisation de débogage",
         "Disable debug logging": "Désactiver la journalisation de débogage",

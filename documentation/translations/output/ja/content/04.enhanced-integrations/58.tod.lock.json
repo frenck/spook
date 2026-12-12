@@ -41,8 +41,8 @@
     },
     {
       "id": "set-times",
-      "hash": "6fc7a899d29fbcdc",
-      "source": "0203cb9d58577794",
+      "hash": "bd42db1100bc6999",
+      "source": "cd12e82fd8c0aa64",
       "glossary": {
         "Add action": "アクションを追加",
         "Times of the Day: Set times 👻": "Times of the Day: 時刻を設定 👻",
@@ -79,7 +79,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

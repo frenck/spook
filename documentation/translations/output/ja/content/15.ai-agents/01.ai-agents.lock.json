@@ -59,8 +59,8 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "0146cebe56faee96",
-      "source": "732580ff3ae3ea67",
+      "hash": "9865ae83ddc6d089",
+      "source": "a8d54295b2419ffd",
       "glossary": {
         "Settings": "設定",
         "AI agents": "AIエージェント",
@@ -70,7 +70,7 @@
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -95,8 +95,8 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "4a8bec34029a2176",
-      "source": "87a81ce46f81e833",
+      "hash": "10ff1f7ee35529b3",
+      "source": "de25266489d66cce",
       "glossary": {
         "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
         "Read-only": "読み取り専用",
@@ -413,13 +413,14 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "b2832f17a2adb200",
-      "source": "16987457345e0630",
+      "hash": "6ebd6f0d88b6ce8c",
+      "source": "2537aada3d3a336d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "問題",
         "repair": "修復",
-        "tools": "ツール"
+        "tools": "ツール",
+        "list": "リスト"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"

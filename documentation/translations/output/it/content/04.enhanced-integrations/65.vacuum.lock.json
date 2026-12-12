@@ -44,8 +44,8 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "aa47d064a2ed16f8",
-      "source": "a97b479c2189997a",
+      "hash": "e97fe939378df1f4",
+      "source": "63cd3b99c097b573",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Vacuum: Next fan speed 👻": "Aspirapolvere: Velocità della ventola successiva 👻",
@@ -85,13 +85,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "2b90f9e131be83c7",
-      "source": "d99f35fffe70b7dc",
+      "hash": "f4a206bfc39aab76",
+      "source": "121956c27a722513",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Vacuum: Get segments 👻": "Aspirapolvere: Ottieni i segmenti 👻",
@@ -129,7 +129,7 @@
         "mapping": "mappatura",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

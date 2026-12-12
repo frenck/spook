@@ -42,8 +42,8 @@
     },
     {
       "id": "set-period",
-      "hash": "04dc0be02177e7ad",
-      "source": "7b3f160fd4c5ee51",
+      "hash": "ac8e2c243bf89f36",
+      "source": "a180ca2715680368",
       "glossary": {
         "Start": "开始",
         "End": "结束",
@@ -83,7 +83,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

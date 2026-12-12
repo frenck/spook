@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "79e57d4ca1d69c4c",
-      "source": "cd8b78655b4d822a",
+      "hash": "43daf593eceb33dc",
+      "source": "b7f502e36933edf0",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
@@ -24,7 +24,8 @@
         "dashboard": "plancia",
         "integration": "integrazione",
         "repair": "riparazione",
-        "list": "lista"
+        "list": "lista",
+        "number": "numero"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"

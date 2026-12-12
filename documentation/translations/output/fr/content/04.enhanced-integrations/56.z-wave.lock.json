@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "59ce98f6a1205b49",
-      "source": "08a9051c8daa6f51",
+      "hash": "f0772573836aa575",
+      "source": "a03d0df7a7427a55",
       "glossary": {
         "Rebuild routes": "Reconstruire les routes",
         "Add action": "Ajouter une action",
@@ -86,8 +86,8 @@
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "e1d4e3aa56c4d2d2",
-      "source": "8a2a7707f8cd6fcf",
+      "hash": "28e71b13fce84fd7",
+      "source": "45acbcb267065306",
       "glossary": {
         "Rebuild": "Reconstruire",
         "Network": "Réseau",
@@ -127,8 +127,8 @@
     },
     {
       "id": "re-interview-devices",
-      "hash": "31c9f0c2a57bb797",
-      "source": "c742ccf13c064141",
+      "hash": "d3ebed3e05ca694d",
+      "source": "2ec5bbc58fe4b7a4",
       "glossary": {
         "Re-interview": "Réinterrogation",
         "Add action": "Ajouter une action",

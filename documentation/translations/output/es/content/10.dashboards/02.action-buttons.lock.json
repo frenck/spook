@@ -18,14 +18,15 @@
     },
     {
       "id": "intro",
-      "hash": "93ff39eed6311e51",
-      "source": "18bb5dd2087ff8ac",
+      "hash": "77a6a4962590a501",
+      "source": "f7245ee7e35f3a5e",
       "glossary": {
         "label": "etiqueta",
         "entity": "entidad",
         "action": "acción",
         "area": "área",
         "dashboard": "panel de control",
+        "floor": "planta",
         "icon": "icono",
         "script": "script",
         "state": "estado"

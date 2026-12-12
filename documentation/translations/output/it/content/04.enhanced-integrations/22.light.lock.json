@@ -359,8 +359,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "494be4394755fdfd",
-      "source": "d81a300e062ef79a",
+      "hash": "f6d02e0704cb368f",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
@@ -397,13 +397,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "c77c175267120afa",
-      "source": "3e3172b45570d5c6",
+      "hash": "46b1af38c6617b96",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Light: Turn on for 👻": "Luce: Accendi per 👻",
@@ -439,13 +439,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "2fd750b2b3cdfd75",
-      "source": "9dc80b7c1a80981b",
+      "hash": "f13464193a9e829d",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Light: Turn off for 👻": "Luce: Spegni per 👻",
@@ -481,13 +481,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "19db06202338462b",
-      "source": "263e77266b694cfd",
+      "hash": "321d518d74cf835f",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Light: Fade 👻": "Luce: Sfuma 👻",
@@ -529,13 +529,13 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "555c9c4899d58390",
-      "source": "0bef09725ed055fd",
+      "hash": "0c07a9ddd2794e39",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Light: Stop fade 👻": "Luce: Ferma la sfumatura 👻",
@@ -561,7 +561,7 @@
         "newly added action": "nuova azione aggiunta",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

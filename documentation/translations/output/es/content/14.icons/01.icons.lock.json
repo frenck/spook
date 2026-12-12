@@ -318,8 +318,8 @@
     },
     {
       "id": "the-icon-picker",
-      "hash": "a3b85bc3c76f3e3a",
-      "source": "840aec1a8114055a",
+      "hash": "9866fec6bbf5065c",
+      "source": "07cd83e042bd428d",
       "glossary": {
         "entity": "entidad",
         "icon": "icono"
@@ -351,8 +351,8 @@
     },
     {
       "id": "where-an-icon-is-used",
-      "hash": "73223a472921bbd4",
-      "source": "8089528c0827b3ef",
+      "hash": "f437badf61018d55",
+      "source": "c07763272eacd941",
       "glossary": {
         "Settings": "Ajustes",
         "Sidebar": "Panel lateral",
@@ -390,8 +390,8 @@
     },
     {
       "id": "your-own-icons",
-      "hash": "9f605d81ff723d0b",
-      "source": "201616c0228eba9c",
+      "hash": "97d05102a441d55b",
+      "source": "eaf833ba3d67b041",
       "glossary": {
         "Icons": "Iconos",
         "attribute": "atributo",
@@ -400,8 +400,7 @@
         "icon": "icono",
         "logs": "registros",
         "repair": "reparación",
-        "script": "script",
-        "sidebar": "panel lateral"
+        "script": "script"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"

@@ -227,8 +227,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "5506e1a73622344f",
-      "source": "d81a300e062ef79a",
+      "hash": "cd358d5a8405fb46",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "Opties",
         "Add action": "Actie toevoegen",
@@ -248,13 +248,13 @@
         "script": "script",
         "state": "status"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "e46a07368eff0b55",
-      "source": "3e3172b45570d5c6",
+      "hash": "737b9ab3e560f06e",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Turn on for 👻": "Lamp: Aanzetten voor 👻",
@@ -274,13 +274,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "0d50b6d393567bca",
-      "source": "9dc80b7c1a80981b",
+      "hash": "d47414e6978faf19",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Turn off for 👻": "Lamp: Uitzetten voor 👻",
@@ -300,13 +300,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "d4d81e0a78832d57",
-      "source": "263e77266b694cfd",
+      "hash": "cfc2eaae4818a997",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Fade 👻": "Lamp: Faden 👻",
@@ -330,13 +330,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "c119cc363615407e",
-      "source": "0bef09725ed055fd",
+      "hash": "9541ce07d571595a",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Light: Stop fade 👻": "Lamp: Fade stoppen 👻",
@@ -349,7 +349,7 @@
         "script": "script",
         "snooze": "snoozen"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

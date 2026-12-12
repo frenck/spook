@@ -42,8 +42,8 @@
     },
     {
       "id": "set-preset-temperature",
-      "hash": "772c6973b348d5ce",
-      "source": "39a0279d677350a3",
+      "hash": "b2e60072bf287f9d",
+      "source": "e5e6a7ec92f4575c",
       "glossary": {
         "Add action": "添加动作",
         "Generic thermostat: Set preset temperature 👻": "通用恒温器: 设置预设温度 👻",
@@ -80,7 +80,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

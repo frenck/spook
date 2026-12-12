@@ -45,8 +45,8 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "04de3d662a5f43a6",
-      "source": "c95210d14e5c4dec",
+      "hash": "e9b1e83ec936cd10",
+      "source": "862eeb311a812d86",
       "glossary": {
         "Add action": "Ajouter une action",
         "Tag: Create a tag 👻": "Tag: Créer un tag 👻",
@@ -88,8 +88,8 @@
     },
     {
       "id": "delete-a-tag",
-      "hash": "fbd77895015abe88",
-      "source": "85595f949932c958",
+      "hash": "6ee48e90330d6861",
+      "source": "c6e5cd56c9738a5d",
       "glossary": {
         "Add action": "Ajouter une action",
         "Tag: Delete a tag 👻": "Tag: Supprimer un tag 👻",
@@ -131,8 +131,8 @@
     },
     {
       "id": "update-a-tag",
-      "hash": "ddfaa8e3f531d553",
-      "source": "6d7f2cab03641e57",
+      "hash": "adaf3cbbf7e4b879",
+      "source": "7b15dbd84edfdcaa",
       "glossary": {
         "Add action": "Ajouter une action",
         "Tag: Update a tag 👻": "Tag: Mettre à jour un tag 👻",

@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "0da964209eb114d9",
-      "source": "c408bed0c83755dd",
+      "hash": "06a6f74aa829c22d",
+      "source": "3e2807ab41af6586",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Calendar: Find events 👻": "Calendario: Trova eventi 👻",
@@ -82,7 +82,7 @@
         "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

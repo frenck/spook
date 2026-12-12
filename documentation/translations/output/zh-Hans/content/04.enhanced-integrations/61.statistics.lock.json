@@ -40,8 +40,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "596a40884d8eae03",
-      "source": "7ced2d085c1421e4",
+      "hash": "f4b5d04381b99c11",
+      "source": "0f3d14eaefd583de",
       "glossary": {
         "Sampling size": "采样数量",
         "Maximum age": "最长保留时间",
@@ -83,7 +83,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

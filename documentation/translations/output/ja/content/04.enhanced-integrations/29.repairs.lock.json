@@ -306,8 +306,8 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "3ab9b96421293f1a",
-      "source": "2e4e58b46a3a210c",
+      "hash": "91ad9fdaa55564c3",
+      "source": "95794cf33780a0b7",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: 問題を一覧表示 👻",
         "Add action": "アクションを追加",
@@ -354,7 +354,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

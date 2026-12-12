@@ -547,8 +547,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "d49cc6eeef3e6b48",
-      "source": "34cc69c058db00f7",
+      "hash": "3830b8109364be87",
+      "source": "d6915834a7024fad",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -561,12 +561,13 @@
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
+        "automation editor": "Automations-Editor",
         "label": "Label",
         "script": "Skript",
         "trigger": "Auslöser",
         "user": "Benutzer"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -837,8 +838,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "4587ee3417f87e99",
-      "source": "e77fe5b51abbedf6",
+      "hash": "3ab8de454caa3a96",
+      "source": "e398ea6604fb55ab",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -851,6 +852,7 @@
         "Required": "Erforderlich",
         "attribute": "Attribut",
         "automation": "Automation",
+        "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "dashboard": "Dashboard",
         "label": "Label",

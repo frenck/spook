@@ -44,8 +44,8 @@
     },
     {
       "id": "unknown-watched-entity",
-      "hash": "169d777850b00d6f",
-      "source": "b5a76f388b1d4cc2",
+      "hash": "6181f7cdb10c06ea",
+      "source": "397586f9f51243cf",
       "glossary": {
         "alert": "alerta",
         "entity": "entidade",
@@ -53,13 +53,13 @@
         "repair": "reparo",
         "restart": "reiniciar"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-notifiers",
-      "hash": "b33b85ea5818b9ae",
-      "source": "55f364add25af91b",
+      "hash": "1cca53cf328b205f",
+      "source": "8806322f41023528",
       "glossary": {
         "action": "ação",
         "alert": "alerta",
@@ -68,8 +68,8 @@
         "repair": "reparo",
         "restart": "reiniciar"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

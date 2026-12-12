@@ -89,8 +89,8 @@
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "bb5844f26e99a8fc",
-      "source": "406590303221f1ae",
+      "hash": "8e16af5ca2dc0be0",
+      "source": "71cc0a454fbb731e",
       "glossary": {
         "Clear the setting": "Svuota l'impostazione",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -105,15 +105,16 @@
         "repair": "riparazione",
         "state": "stato",
         "how to fix it": "come risolverlo",
-        "how spook checks this": "come lo controlla Spook"
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "5583974940e24daf",
-      "source": "44284c389382bbb6",
+      "hash": "0e968f45fb0d46f9",
+      "source": "c49e7bf0525a4b41",
       "glossary": {
         "Location & customizations": "Posizione e personalizzazioni",
         "Settings": "Impostazioni",
@@ -128,10 +129,11 @@
         "restart": "riavviare",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
-        "tools": "strumenti"
+        "tools": "strumenti",
+        "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-helper-sources",
@@ -157,8 +159,8 @@
     },
     {
       "id": "unknown-yaml-helper-sources",
-      "hash": "323a1e75743e40c8",
-      "source": "14e424c7f4de435a",
+      "hash": "43e8c348e22b2a1b",
+      "source": "1003068b5c3898e0",
       "glossary": {
         "entity": "entità",
         "helper": "aiutante",
@@ -169,15 +171,16 @@
         "restart": "riavviare",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
-        "made in the UI": "creato nell'interfaccia"
+        "made in the UI": "creato nell'interfaccia",
+        "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "bd119897d46ae329",
-      "source": "8cb69605c35beee5",
+      "hash": "b231356958ed873e",
+      "source": "1c5c667be693efdd",
       "glossary": {
         "Remove the deleted members": "Rimuovi i membri eliminati",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -190,6 +193,7 @@
         "state": "stato",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
+        "list": "lista",
         "number": "numero"
       },
       "model": "claude-opus-5-5",
@@ -292,8 +296,8 @@
     },
     {
       "id": "empty-floors",
-      "hash": "23b39fcea3999e95",
-      "source": "61acf7f97685263d",
+      "hash": "23bf1c08b0283f2c",
+      "source": "eadac0e7cf364d9d",
       "glossary": {
         "Remove this empty floor": "Rimuovi questo piano vuoto",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -307,13 +311,13 @@
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-labels",
-      "hash": "a24445b2c2a02454",
-      "source": "9d14c410ac535e10",
+      "hash": "67c335058025b592",
+      "source": "2796106f78374545",
       "glossary": {
         "Remove this unused label": "Rimuovi questa etichetta non usata",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -353,8 +357,8 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "aab050a03e6acbb5",
-      "source": "db4eabc835f123a3",
+      "hash": "9b895c0b1a4c40b6",
+      "source": "d59e103352d474e9",
       "glossary": {
         "Remove it through the Marketplace": "Rimuovila tramite il Marketplace",
         "Remove this folder": "Rimuovi questa cartella",

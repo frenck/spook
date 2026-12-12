@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "6cf3e026d5dab309",
-      "source": "09ef1b736543b692",
+      "hash": "8d3d7422444ee1c6",
+      "source": "b5ddaeb6339e11ac",
       "glossary": {
         "Add action": "アクションを追加",
         "Scene: Snapshot 👻": "シーン: スナップショット 👻",
@@ -92,13 +92,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "86ab8d59feb157e3",
-      "source": "2269a8a32d9f3bc8",
+      "hash": "ca8c8b206d01a5b4",
+      "source": "2905ca2d40ff5838",
       "glossary": {
         "Add action": "アクションを追加",
         "Scene: Restore 👻": "シーン: 復元 👻",
@@ -137,13 +137,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "77a72372a29cc84f",
-      "source": "11a2479e2dfee351",
+      "hash": "9db4345190bae015",
+      "source": "497cae403a4dc833",
       "glossary": {
         "Add action": "アクションを追加",
         "Scene: Forget 👻": "シーン: 削除 👻",
@@ -176,7 +176,7 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

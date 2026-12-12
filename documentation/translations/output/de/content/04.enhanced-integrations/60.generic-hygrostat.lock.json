@@ -41,8 +41,8 @@
     },
     {
       "id": "set-tolerances",
-      "hash": "d48a5cd3748170b6",
-      "source": "2bb2f5edb72df473",
+      "hash": "3df69be7af6b70d8",
+      "source": "c0a3cb40fb14749b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Generic hygrostat: Set tolerances 👻": "Generischer Hygrostat: Toleranzen setzen 👻",

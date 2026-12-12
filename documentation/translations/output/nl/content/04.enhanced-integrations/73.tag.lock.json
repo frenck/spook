@@ -44,8 +44,8 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "e2f18649fab97a10",
-      "source": "c95210d14e5c4dec",
+      "hash": "72ae719bf14a3cc4",
+      "source": "862eeb311a812d86",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Tag: Create a tag 👻": "Tag: Een tag aanmaken 👻",
@@ -65,13 +65,13 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "813c59a3210fdf6b",
-      "source": "85595f949932c958",
+      "hash": "8a36377d805ec880",
+      "source": "c6e5cd56c9738a5d",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Tag: Delete a tag 👻": "Tag: Een tag verwijderen 👻",
@@ -89,13 +89,13 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "7c54d3c230b33cf9",
-      "source": "6d7f2cab03641e57",
+      "hash": "a0249fb0a55d7d91",
+      "source": "7b15dbd84edfdcaa",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Tag: Update a tag 👻": "Tag: Een tag bijwerken 👻",
@@ -116,7 +116,7 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

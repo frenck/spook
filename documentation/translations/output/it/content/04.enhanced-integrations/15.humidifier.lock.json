@@ -114,8 +114,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "9d0c1b6330363631",
-      "source": "6e63c1bd36c48b6d",
+      "hash": "45f78cac5f59dc5d",
+      "source": "319cd5155855a236",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Humidifier: Turn on for 👻": "Umidificatore: Accendi per 👻",
@@ -151,13 +151,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "9250fdc1296d1785",
-      "source": "ffee09448f203468",
+      "hash": "fdbcd4512132b6a8",
+      "source": "1653d854c86f979e",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Humidifier: Turn off for 👻": "Umidificatore: Spegni per 👻",
@@ -193,13 +193,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "9872fb84de3b40e6",
-      "source": "966304d37d472891",
+      "hash": "e3a1a3131afedabe",
+      "source": "5dfbcf026b9620f9",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Humidifier: Next mode 👻": "Umidificatore: Modalità successiva 👻",
@@ -237,7 +237,7 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

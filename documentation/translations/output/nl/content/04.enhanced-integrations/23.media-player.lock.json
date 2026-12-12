@@ -81,8 +81,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "8979404279145216",
-      "source": "f3d6415ed2fd08b6",
+      "hash": "19c78803c9952295",
+      "source": "980a47269cedf2e7",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Fade volume 👻": "Mediaspeler: Volume faden 👻",
@@ -105,13 +105,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "df39045074f5a0ed",
-      "source": "445286ef8de4188e",
+      "hash": "965166ffc5ecf56b",
+      "source": "624708d72291c8a9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Stop fade volume 👻": "Mediaspeler: Volumefade stoppen 👻",
@@ -124,13 +124,13 @@
         "script": "script",
         "snooze": "snoozen"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "edd6d1b4fc23e413",
-      "source": "372cdb34155de54b",
+      "hash": "3cfda10fd8ceae52",
+      "source": "655912901d08a498",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Announce 👻": "Mediaspeler: Aankondigen 👻",
@@ -154,13 +154,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "8e7e9c4e47d8d697",
-      "source": "9ce9eedfede93d4f",
+      "hash": "fa81201ec9628b16",
+      "source": "a3e0caa6700f0361",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Turn on for 👻": "Mediaspeler: Aanzetten voor 👻",
@@ -180,13 +180,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "3e3b144c07be95e2",
-      "source": "c5e7902abb34aff4",
+      "hash": "35dc72e39b8a9074",
+      "source": "edc11bdfc68fd08f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Turn off for 👻": "Mediaspeler: Uitzetten voor 👻",
@@ -206,13 +206,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "7edd2768085e6c54",
-      "source": "5fb69ebdd24c2e6c",
+      "hash": "d1942acb99219a43",
+      "source": "6b2642711c625d86",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Next source 👻": "Mediaspeler: Volgende bron 👻",
@@ -234,13 +234,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "3e7ed2a8e7a5188c",
-      "source": "8009dc6fa6d73b25",
+      "hash": "c3cfc31899ec649c",
+      "source": "d3ffb253652b7371",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Next sound mode 👻": "Mediaspeler: Volgende geluidsmodus 👻",
@@ -262,13 +262,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "9e380e49f1afbd10",
-      "source": "b07403bfd0eb5197",
+      "hash": "8e6a161f1cd6edc4",
+      "source": "be578a5897b99b6b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media player: Seek forward 👻": "Mediaspeler: Vooruitspoelen 👻",
@@ -289,7 +289,7 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

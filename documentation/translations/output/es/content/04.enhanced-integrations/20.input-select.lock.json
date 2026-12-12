@@ -133,8 +133,8 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "fca8f78593c60412",
-      "source": "8f943fa9606c5d08",
+      "hash": "776fa6ff8771f37e",
+      "source": "7d75bd37999108f3",
       "glossary": {
         "Add action": "Añadir acción",
         "Input select: Update an input select 👻": "Entrada de selección: Actualizar una entrada de selección 👻",
@@ -180,8 +180,8 @@
     },
     {
       "id": "add-options",
-      "hash": "8ca52fb58f560fbf",
-      "source": "3071cdf73fdf3a00",
+      "hash": "03eba51c4503c3d6",
+      "source": "03e3cbcea4187e2a",
       "glossary": {
         "Add action": "Añadir acción",
         "Input select: Add options 👻": "Entrada de selección: Añadir opciones 👻",
@@ -221,8 +221,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "4d9a60d3be560d7d",
-      "source": "edfdee5695c685b9",
+      "hash": "661d780c6f022ccd",
+      "source": "5d3cb6cf66830f21",
       "glossary": {
         "Add action": "Añadir acción",
         "Input select: Remove options 👻": "Entrada de selección: Quitar opciones 👻",

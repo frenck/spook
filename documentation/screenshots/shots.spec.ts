@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { parse } from "yaml";
+import { action } from "./actions";
 import {
   flowDialog,
   helperForm,
@@ -21,6 +21,8 @@ import {
   highlight,
   localize,
   openEntity,
+  repair,
+  repairTitle,
   searchForTheGhost,
   spook,
   spookOptions,
@@ -32,149 +34,6 @@ import { openAgain } from "./frontend";
 import { OWNER, readState } from "./home-assistant";
 import { names } from "./names";
 import { takeShots, type Shot } from "./shot";
-
-const here = dirname(fileURLToPath(import.meta.url));
-
-/** Spook's actions, with the fields they take. */
-function services(): Record<string, any> {
-  const file = join(
-    here,
-    "..",
-    "..",
-    "custom_components",
-    "spook",
-    "services.yaml",
-  );
-  return parse(readFileSync(file, "utf-8"));
-}
-
-/**
- * Spook's text for a repair, to find it on the page. Several repairs start
- * the same, like the unknown entities of an automation and of a script, so
- * naming what it is about finds the one meant.
- */
-function repairTitle(language: string, key: string, subject?: string): string {
-  // A repair Weblate has not translated yet shows in English: Home Assistant
-  // falls back to it, so the shot looks for the English title too.
-  const issue = spook(language).issues[key] ?? spook("en").issues[key];
-  const title: string = issue.title;
-  return subject
-    ? title.replace(/\{[^}]+\}/, subject)
-    : title.split("{")[0].trim();
-}
-
-/**
- * What an action is filled in with. Values only known once Home Assistant
- * runs are looked up in the browser: `{ deviceOf: "sun" }` is the device of
- * the integration entry of a domain, `{ entry: "radio_browser" }` the entry
- * itself. By domain, not by name: a name can change with the language. A
- * user has nothing but a name: `{ user: name("user.babysitter") }`.
- */
-interface Fill {
-  target?: object;
-  data?: Record<string, unknown>;
-}
-
-/**
- * One of Spook's actions in the Actions tool, picked and filled in, the way
- * "Try this action" on the website opens it. Named after the action, like
- * `action-homeassistant-create-area`. Anything typed in that people read
- * comes from seed/names: hand a function that takes `name` for those.
- */
-function action(
-  service: string,
-  filled: Fill | ((name: Name) => Fill) = {},
-  // A window of another size, for a form too long for the usual one.
-  viewport = { width: 1000, height: 1800 },
-): Shot {
-  return {
-    name: `action-${service.replace(/[._]/g, "-")}`,
-    path: "/config/tools/action",
-    async prepare(page, language) {
-      const fill = asLists(
-        service,
-        typeof filled === "function" ? filled(names(language).name) : filled,
-      );
-
-      // The tool remembers the last action in the browser, so the action
-      // goes there, and the page opens again to pick it up.
-      await page.evaluate(
-        async ({ service, fill }) => {
-          const hass = (document.querySelector("home-assistant") as any).hass;
-          const entries: any[] = await hass.callWS({
-            type: "config_entries/get",
-          });
-          const users: any[] = await hass.callWS({ type: "config/auth/list" });
-          const resolve = (value: any): any => {
-            if (Array.isArray(value)) {
-              return value.map(resolve);
-            }
-            if (value && typeof value === "object") {
-              if ("deviceOf" in value) {
-                const entry = entries.find(
-                  (entry) => entry.domain === value.deviceOf,
-                );
-                return (Object.values(hass.devices) as any[]).find((device) =>
-                  device.config_entries.includes(entry?.entry_id),
-                )?.id;
-              }
-              if ("entry" in value) {
-                return entries.find((entry) => entry.domain === value.entry)
-                  ?.entry_id;
-              }
-              if ("user" in value) {
-                return users.find((user) => user.name === value.user)?.id;
-              }
-              return Object.fromEntries(
-                Object.entries(value).map(([key, inner]) => [
-                  key,
-                  resolve(inner),
-                ]),
-              );
-            }
-            return value;
-          };
-          localStorage.setItem(
-            "panel-dev-action-state-service-data",
-            JSON.stringify({
-              action: service,
-              target: resolve(fill.target ?? {}),
-              data: resolve(fill.data ?? {}),
-            }),
-          );
-          localStorage.setItem("panel-dev-action-state-yaml-mode", "false");
-        },
-        { service, fill },
-      );
-      await openAgain(page, "/config/tools/action");
-      // The first card is the action's own. An action with a condition in
-      // it has cards of its own inside.
-      await page.locator("tools-action ha-card").first().waitFor();
-    },
-    target: (page) => page.locator("tools-action ha-card").first(),
-    cutout: true,
-    // Tall enough for most forms, narrow enough to read on the site.
-    viewport,
-  };
-}
-
-/**
- * A field that takes several values shows nothing for a single one, so
- * those get a list, the way the field itself would hand it over.
- */
-function asLists(service: string, fill: Fill): Fill {
-  const fields = services()[service.replace(".", "_")]?.fields ?? {};
-  const data = Object.fromEntries(
-    Object.entries(fill.data ?? {}).map(([key, value]) => {
-      const selector = Object.values(fields[key]?.selector ?? {})[0] as any;
-      return [
-        key,
-        selector?.multiple && !Array.isArray(value) ? [value] : value,
-      ];
-    }),
-  );
-  return { ...fill, data };
-}
 
 /**
  * The Add action dialog of the automation editor, searched for a word. The
@@ -207,38 +66,6 @@ function actionSearch(name: string, topic: string): Shot {
     },
     target: (page) =>
       page.locator("add-automation-element-dialog").getByRole("dialog"),
-    cutout: true,
-  };
-}
-
-/**
- * A repair Spook raised for the seed home, opened. The subject is what it is
- * about, by its place in seed/names, like `script.goodnight`. Something
- * that is the same in every language, like the address of a dashboard
- * resource, is handed as a function. A repair of which there is only ever
- * one goes without.
- */
-function repair(
-  name: string,
-  key: string,
-  subject?: string | (() => string),
-): Shot {
-  return {
-    name: `repair-${name}`,
-    path: "/config/repairs",
-    async prepare(page, language) {
-      const about =
-        typeof subject === "function"
-          ? subject()
-          : subject && names(language).name(subject);
-      // The row is the button: the title inside it does not take a click.
-      await page
-        .getByRole("button", { name: repairTitle(language, key, about) })
-        .first()
-        .click();
-      await page.getByRole("dialog").waitFor();
-    },
-    target: (page) => page.getByRole("dialog"),
     cutout: true,
   };
 }
@@ -777,7 +604,7 @@ const actions: Shot[] = [
   }),
   action("light.set_effect", {
     target: { entity_id: "light.living_room_lamp" },
-    data: { effect: "colorloop" },
+    data: { effect: "Colorloop" },
   }),
 
   // Up and down, a step at a time.
@@ -916,6 +743,549 @@ const actions: Shot[] = [
       timeout: { hours: 0, minutes: 5, seconds: 0 },
     },
   }),
+
+  // Turning something on or off for a while, or stepping through what it can
+  // do, per kind of device.
+  ...(
+    [
+      ["homeassistant", "light.living_room_lamp"],
+      ["light", "light.hallway_light"],
+      ["switch", "switch.coffee_machine"],
+      ["fan", "fan.bedroom_fan"],
+      ["climate", "climate.bedroom_thermostat"],
+      ["humidifier", "humidifier.basement_dehumidifier"],
+      ["input_boolean", "input_boolean.guest_mode"],
+      ["media_player", "media_player.kitchen_speaker"],
+      ["remote", "remote.living_room_remote"],
+      ["siren", "siren.hallway_siren"],
+    ] as const
+  ).flatMap(([domain, entity_id]) => [
+    action(`${domain}.turn_on_for`, {
+      target: { entity_id },
+      data: { duration: { hours: 0, minutes: 15, seconds: 0 } },
+    }),
+    action(`${domain}.turn_off_for`, {
+      target: { entity_id },
+      data: { duration: { hours: 0, minutes: 30, seconds: 0 } },
+    }),
+  ]),
+  ...(
+    [
+      [
+        "climate.next_preset_mode",
+        "climate.bedroom_thermostat",
+        ["eco", "comfort", "boost"],
+      ],
+      ["climate.next_hvac_mode", "climate.bedroom_thermostat", ["heat", "off"]],
+      [
+        "climate.next_fan_mode",
+        "climate.bedroom_thermostat",
+        ["low", "medium", "high"],
+      ],
+      ["climate.next_swing_mode", "climate.bedroom_thermostat", ["off", "on"]],
+      [
+        "climate.next_swing_horizontal_mode",
+        "climate.bedroom_thermostat",
+        ["off", "on"],
+      ],
+      [
+        "fan.next_preset_mode",
+        "fan.bedroom_fan",
+        ["sleep", "natural", "turbo"],
+      ],
+      [
+        "humidifier.next_mode",
+        "humidifier.basement_dehumidifier",
+        ["normal", "away"],
+      ],
+      [
+        "light.next_effect",
+        "light.living_room_lamp",
+        ["Colorloop", "Rainbow", "Fireworks"],
+      ],
+      [
+        "media_player.next_source",
+        "media_player.kitchen_speaker",
+        ["Spotify", "Radio", "Bluetooth"],
+      ],
+      [
+        "media_player.next_sound_mode",
+        "media_player.kitchen_speaker",
+        ["Standard", "Movie", "Music"],
+      ],
+      [
+        "remote.next_activity",
+        "remote.living_room_remote",
+        ["Netflix", "YouTube", "Spotify"],
+      ],
+      [
+        "vacuum.next_fan_speed",
+        "vacuum.robot_vacuum",
+        ["quiet", "balanced", "turbo"],
+      ],
+      [
+        "water_heater.next_operation_mode",
+        "water_heater.boiler",
+        ["eco", "performance"],
+      ],
+    ] as const
+  ).map(([service, entity_id, options]) =>
+    action(service, { target: { entity_id }, data: { cycle: true, options } }),
+  ),
+
+  // Home Assistant itself: integrations, entities and users.
+  action("homeassistant.list_config_entries", {
+    data: { state: "setup_retry" },
+  }),
+  action("homeassistant.update_config_entry", (name) => ({
+    data: {
+      config_entry_id: { entry: "local_calendar" },
+      title: name("calendar.family"),
+      disable_new_entities: true,
+    },
+  })),
+  action("homeassistant.set_entity_device_class", {
+    data: { entity_id: "binary_sensor.front_door", device_class: "window" },
+  }),
+  action("homeassistant.search_entities", {
+    data: { area_id: "hallway", domain: "light" },
+  }),
+  action("homeassistant.get_entity_registry_entry", {
+    data: { entity_id: "light.hallway_light" },
+  }),
+  action("homeassistant.list_users", {
+    data: { include_system_generated: false },
+  }),
+  action("homeassistant.list_sessions", (name) => ({
+    data: { user_id: { user: name("user.babysitter") } },
+  })),
+  action("homeassistant.sign_out_session", {
+    data: { session_id: "9c4b0c2e3a1d4f5e8b7a6c5d4e3f2a1b" },
+  }),
+  action("homeassistant.sign_out_user", (name) => ({
+    data: {
+      user_id: { user: name("user.babysitter") },
+      include_long_lived_tokens: true,
+    },
+  })),
+  action("homeassistant.update_user", (name) => ({
+    data: {
+      user_id: { user: name("user.babysitter") },
+      name: name("user.babysitter"),
+      local_only: true,
+    },
+  })),
+  action("homeassistant.set_user_language", (name) => ({
+    data: { user_id: { user: name("user.babysitter") }, language: "fr" },
+  })),
+  action("homeassistant.set_time_zone", {
+    data: { time_zone: "Europe/Amsterdam" },
+  }),
+  action("homeassistant.list_devices_and_entities"),
+
+  // Voice, automations and scripts.
+  action("assist_pipeline.set_preferred", {
+    data: { pipeline: { assistant: "preferred" } },
+  }),
+  action("automation.run", {
+    target: { entity_id: "automation.movie_night" },
+    data: { skip_condition: true },
+  }),
+  action("automation.get_traces", {
+    target: { entity_id: "automation.movie_night" },
+    data: { limit: 3, only_failed: true },
+  }),
+  action("script.run_in", {
+    target: { entity_id: "script.goodnight" },
+    data: {
+      duration: { hours: 0, minutes: 30, seconds: 0 },
+      skip_if_missed: true,
+    },
+  }),
+  action("script.run_at", {
+    target: { entity_id: "script.goodnight" },
+    data: { at: "2026-12-24 23:30:00", skip_if_missed: true },
+  }),
+  action("script.cancel_scheduled_run", {
+    target: { entity_id: "script.goodnight" },
+  }),
+  action("script.list_scheduled_runs"),
+  action("script.get_traces", {
+    target: { entity_id: "script.goodnight" },
+    data: { limit: 3, only_failed: true },
+  }),
+  action("scene.snapshot", {
+    target: { area_id: "living_room" },
+    data: { snapshot_id: "living_room" },
+  }),
+  action("scene.restore", {
+    data: { snapshot_id: "living_room", transition: 3 },
+  }),
+  action("scene.forget", { data: { snapshot_id: "living_room" } }),
+
+  // Calendars and lists.
+  action("calendar.find_events", (name) => ({
+    target: { entity_id: "calendar.family" },
+    data: {
+      search: name("examples.calendar_event"),
+      duration: { days: 7, hours: 0, minutes: 0, seconds: 0 },
+    },
+  })),
+  action("todo.add_items", (name) => ({
+    target: { entity_id: "todo.shopping_list" },
+    data: {
+      items: [name("examples.todo_item"), name("examples.other_todo_item")],
+      skip_existing: true,
+    },
+  })),
+  action("todo.set_items_status", (name) => ({
+    target: { entity_id: "todo.packing_list" },
+    data: {
+      items: [
+        name("examples.packing_item"),
+        name("examples.other_packing_item"),
+      ],
+      status: "needs_action",
+    },
+  })),
+  action("todo.copy_items", {
+    target: { entity_id: "todo.packing_list" },
+    data: { to: "todo.shopping_list", status: "needs_action" },
+  }),
+  action("todo.move_items", {
+    target: { entity_id: "todo.shopping_list" },
+    data: { to: "todo.packing_list", status: "needs_action" },
+  }),
+  action("todo.shift_due", (name) => ({
+    target: { entity_id: "todo.packing_list" },
+    data: {
+      duration: { days: 7, hours: 0, minutes: 0, seconds: 0 },
+      items: name("examples.packing_item"),
+    },
+  })),
+
+  // Heating, lights and media.
+  action("climate.set_hvac_mode_for", {
+    target: { entity_id: "climate.bedroom_thermostat" },
+    data: {
+      hvac_mode: "heat",
+      duration: { hours: 8, minutes: 0, seconds: 0 },
+    },
+  }),
+  action("light.fade", {
+    target: { entity_id: "light.bedroom_lamp" },
+    data: {
+      duration: { hours: 0, minutes: 30, seconds: 0 },
+      brightness_pct: 100,
+      color_temp_kelvin: 4000,
+    },
+  }),
+  action("light.stop_fade", { target: { entity_id: "light.bedroom_lamp" } }),
+  action("media_player.fade_volume", {
+    target: { entity_id: "media_player.kitchen_speaker" },
+    data: {
+      volume_level: 0.3,
+      duration: { hours: 0, minutes: 15, seconds: 0 },
+    },
+  }),
+  action("media_player.stop_fade_volume", {
+    target: { entity_id: "media_player.kitchen_speaker" },
+  }),
+  action("media_player.announce", {
+    target: { entity_id: "media_player.kitchen_speaker" },
+    data: {
+      media: {
+        media_content_id: "media-source://media_source/local/doorbell.mp3",
+        media_content_type: "audio/mpeg",
+        metadata: { title: "doorbell.mp3" },
+      },
+      volume: 0.6,
+      timeout: 30,
+    },
+  }),
+  action("media_player.seek_forward", {
+    target: { entity_id: "media_player.kitchen_speaker" },
+    data: { seconds: 30 },
+  }),
+
+  // Dashboards and the sidebar.
+  action("lovelace.get_config", { data: { url_path: "dashboard-guest" } }),
+  action("lovelace.save_config", (name) => ({
+    data: {
+      url_path: "dashboard-guest",
+      config: {
+        views: [
+          {
+            title: name("examples.guest_dashboard"),
+            cards: [{ type: "tile", entity: "light.living_room_lamp" }],
+          },
+        ],
+      },
+    },
+  })),
+  action("lovelace.create_dashboard", (name) => ({
+    data: {
+      url_path: "dashboard-guest",
+      title: name("examples.guest_dashboard"),
+      icon: "mdi:account-star",
+      show_in_sidebar: true,
+    },
+  })),
+  action("lovelace.delete_dashboard", {
+    data: { url_path: "dashboard-guest" },
+  }),
+  action("lovelace.add_resource", {
+    data: { url: "/local/my-card.js", resource_type: "module" },
+  }),
+  action("lovelace.remove_resource", { data: { url: "/local/my-card.js" } }),
+  action("frontend.update_panel", (name) => ({
+    data: {
+      url_path: "dashboard-guest",
+      title: name("examples.guest_dashboard"),
+      icon: "mdi:account-star",
+      show_in_sidebar: true,
+    },
+  })),
+
+  // Helpers with other settings.
+  action("counter.update", {
+    target: { entity_id: "counter.coffee_cups" },
+    data: { maximum: 10, step: 1, icon: "mdi:coffee" },
+  }),
+  action("input_boolean.update", {
+    target: { entity_id: "input_boolean.guest_mode" },
+    data: { icon: "mdi:account-star" },
+  }),
+  action("input_button.update", {
+    target: { entity_id: "input_button.doorbell" },
+    data: { icon: "mdi:bell-ring" },
+  }),
+  action("input_datetime.update", {
+    target: { entity_id: "input_datetime.alarm_clock" },
+    data: { has_date: false, has_time: true, icon: "mdi:alarm" },
+  }),
+  action("input_number.update", {
+    target: { entity_id: "input_number.bedroom_temperature" },
+    data: { min: 15, max: 23, mode: "slider" },
+  }),
+  action("input_select.update", {
+    target: { entity_id: "input_select.movie_night" },
+    data: {
+      options: ["Ghostbusters", "Casper", "Coraline"],
+      icon: "mdi:movie-open",
+    },
+  }),
+  action("input_select.add_options", {
+    target: { entity_id: "input_select.movie_night" },
+    data: { options: ["Coraline"] },
+  }),
+  action("input_select.remove_options", {
+    target: { entity_id: "input_select.movie_night" },
+    data: { options: ["Casper"] },
+  }),
+  action("input_text.update", {
+    target: { entity_id: "input_text.welcome_message" },
+    data: { max: 255, icon: "mdi:message" },
+  }),
+  action("timer.update", {
+    target: { entity_id: "timer.laundry" },
+    data: { duration: { hours: 1, minutes: 30, seconds: 0 }, restore: true },
+  }),
+  action("timer.set_remaining", {
+    target: { entity_id: "timer.laundry" },
+    data: { remaining: { hours: 0, minutes: 5, seconds: 0 } },
+  }),
+  action("trend.set_sampling", {
+    data: {
+      entity_id: "binary_sensor.living_room_warming_up",
+      min_gradient: 0.0005,
+      sample_duration: 1800,
+    },
+  }),
+  action("threshold.set_limits", {
+    data: {
+      entity_id: "binary_sensor.basement_humid",
+      upper: 70,
+      hysteresis: 2,
+    },
+  }),
+  action("tod.set_times", {
+    data: {
+      entity_id: "binary_sensor.quiet_hours",
+      after: "22:00:00",
+      before: "07:00:00",
+    },
+  }),
+  action("generic_thermostat.set_preset_temperature", {
+    data: {
+      entity_id: "climate.living_room_thermostat",
+      preset: "away",
+      temperature: 16,
+    },
+  }),
+  action("generic_hygrostat.set_tolerances", {
+    data: {
+      entity_id: "humidifier.basement_dehumidifier",
+      dry_tolerance: 3,
+      wet_tolerance: 3,
+    },
+  }),
+  action("statistics.set_sampling", {
+    data: {
+      entity_id: "sensor.basement_humidity_average",
+      sampling_size: 20,
+      max_age: { hours: 1, minutes: 0, seconds: 0 },
+    },
+  }),
+  action("derivative.set_time_window", {
+    data: {
+      entity_id: "sensor.power_use",
+      time_window: { hours: 0, minutes: 5, seconds: 0 },
+    },
+  }),
+  action("history_stats.set_period", {
+    data: {
+      entity_id: "sensor.hallway_light_today",
+      start: "{{ today_at() }}",
+      end: "{{ now() }}",
+    },
+  }),
+  action("filter.set_options", {
+    data: {
+      entity_id: "sensor.living_room_temperature_smoothed",
+      time_constant: 10,
+      precision: 1,
+    },
+  }),
+
+  // Units and codes.
+  action("number.set_unit_of_measurement", {
+    data: {
+      entity_id: "number.kitchen_fan_speed",
+      unit_of_measurement: "%",
+    },
+  }),
+  action("sensor.set_unit_of_measurement", {
+    data: {
+      entity_id: "sensor.washing_machine_power",
+      unit_of_measurement: "kW",
+    },
+  }),
+  action("weather.set_units", {
+    data: {
+      entity_id: { entityOf: "weather" },
+      temperature_unit: "°F",
+      wind_speed_unit: "mph",
+    },
+  }),
+  action("lock.set_default_code", {
+    data: { entity_id: "lock.front_door", default_code: "1234" },
+  }),
+  action("alarm_control_panel.set_default_code", {
+    data: { entity_id: "alarm_control_panel.home_alarm", default_code: "1234" },
+  }),
+
+  // Energy, people and tags.
+  action("energy.add_device", (name) => ({
+    data: {
+      stat_consumption: "sensor.washing_machine_energy",
+      name: name("sensor.washing_machine_energy"),
+      stat_rate: "sensor.washing_machine_power",
+    },
+  })),
+  action("energy.remove_device", {
+    data: { stat_consumption: "sensor.washing_machine_energy" },
+  }),
+  action("person.create", (name) => ({
+    data: {
+      name: name("examples.new_person"),
+      device_trackers: "device_tracker.new_phone",
+    },
+  })),
+  action("person.delete", { data: { entity_id: "person.franck_nijhof" } }),
+  action("person.update", {
+    target: { entity_id: "person.franck_nijhof" },
+    data: { device_trackers: "device_tracker.new_phone" },
+  }),
+  action("tag.create", (name) => ({
+    data: { name: name("examples.new_tag"), tag_id: "tea-tin" },
+  })),
+  action("tag.delete", { data: { entity_id: "tag.laundry_basket" } }),
+  action("tag.update", (name) => ({
+    target: { entity_id: "tag.laundry_basket" },
+    data: { name: name("tag.laundry_basket") },
+  })),
+  action("mobile_app.ask", (name) => ({
+    data: {
+      device_id: { deviceOf: "mobile_app" },
+      title: name("examples.question_title"),
+      message: name("examples.question"),
+      answers: [name("examples.answer_yes"), name("examples.answer_no")],
+      timeout: { hours: 0, minutes: 10, seconds: 0 },
+    },
+  })),
+
+  // Running Home Assistant: backups, updates, files and logs.
+  action("backup.list"),
+  action("backup.delete", { data: { backup_id: "a1b2c3d4" } }),
+  action("backup.purge", { data: { keep: 5, dry_run: true } }),
+  action("backup.create_manual", (name) => ({
+    data: { name: name("examples.backup"), include_database: true },
+  })),
+  action("update.install_all", {
+    target: { entity_id: "update.door_light" },
+    data: { backup: true },
+  }),
+  action("update.get_release_notes", {
+    target: { entity_id: "update.door_light" },
+  }),
+  action("media_source.list_media", {
+    data: {
+      media_content_id: "media-source://media_source/local/snapshots",
+      recursive: true,
+    },
+  }),
+  action("media_source.delete_media", {
+    data: {
+      media_content_id:
+        "media-source://media_source/local/snapshots/front_door.jpg",
+    },
+  }),
+  action("file.list", {
+    data: { path: "/share/nvr-exports", pattern: "*.mp4", recursive: true },
+  }),
+  action("file.delete", {
+    data: { path: "/share/nvr-exports/front_door.mp4" },
+  }),
+  action("http.list_bans"),
+  action("http.unban_ip", { data: { ip_address: "203.0.113.7" } }),
+  action("persistent_notification.list"),
+  action("repairs.snooze", {
+    data: {
+      domain: "spook",
+      issue_id: "hungry_ghost",
+      duration: { days: 14, hours: 0, minutes: 0, seconds: 0 },
+    },
+  }),
+  action("logger.set_integration_level", {
+    data: { integration: "hue", level: "debug" },
+  }),
+  action("system_log.list", { data: { level: "error", limit: 10 } }),
+  action("labs.enable_preview_feature", {
+    data: { preview_feature: "frontend.winter_mode", create_backup: true },
+  }),
+  action("labs.disable_preview_feature", {
+    data: { preview_feature: "frontend.winter_mode" },
+  }),
+  action("vacuum.get_segments", {
+    target: { entity_id: "vacuum.robot_vacuum" },
+  }),
+  action("logbook.get_events", {
+    data: {
+      entity_id: "lock.front_door",
+      duration: { hours: 24, minutes: 0, seconds: 0 },
+    },
+  }),
 ];
 
 // What Spook adds per topic, as the Add action dialog finds it. The words
@@ -941,6 +1311,13 @@ const repairs: Shot[] = [
   ),
   // One Spook can fix itself, with the choices it offers.
   repair("fix-empty-area", "empty_areas"),
+  repair("empty-floor", "empty_floors"),
+  repair("unused-label", "unused_labels"),
+  repair(
+    "area-unknown-sensors",
+    "unknown_area_sensors_temperature",
+    "area.living_room",
+  ),
   repair("orphaned-statistics", "orphaned_statistics"),
   repair(
     "duplicate-resources",
@@ -1065,6 +1442,7 @@ const triggers: Shot[] = [
   automationPart("trigger", "script_started", "1732000000022"),
   automationPart("trigger", "state_changed", "1732000000023"),
   automationPart("trigger", "user_added", "1732000000024"),
+  automationPart("trigger", "signed_in", "1732000000038"),
   automationPart("trigger", "all_of", "1732000000025"),
   automationPart("trigger", "debounce", "1732000000026"),
   automationPart("trigger", "sequence", "1732000000027"),
@@ -1084,6 +1462,7 @@ const conditions: Shot[] = [
   automationPart("condition", "is_at_target_temperature", "1732000000020"),
   automationPart("condition", "quota", "1732000000036"),
   automationPart("condition", "is_available", "1732000000037"),
+  automationPart("condition", "is_signed_in", "1732000000039"),
 ];
 
 // Spook's helpers that set up in one step, filled in.
@@ -1658,28 +2037,6 @@ const shots: Shot[] = [
   ...repairs,
   ...codeEditor,
   {
-    // Installing: Spook found in the Marketplace.
-    name: "marketplace-search",
-    path: "/marketplace",
-    async prepare(page) {
-      await agreeToTheMarketplace(page);
-      // The name of a product, the same in every language.
-      await page
-        .locator("search-input input, ha-input-search input")
-        .first()
-        .fill("Spook");
-      await page
-        .getByText(/Your homie/)
-        .first()
-        .waitFor();
-    },
-    // The page down to the row of Spook, which is all it found.
-    target: (page) => page.locator("hass-tabs-subpage-data-table"),
-    until: (page) => page.getByText(/Your homie/).first(),
-    padding: 0,
-    viewport: { width: 1000, height: 700 },
-  },
-  {
     // Installing: Spook's page in the Marketplace, with its Install button.
     name: "marketplace-spook",
     path: "/marketplace",
@@ -1732,36 +2089,6 @@ const shots: Shot[] = [
     viewport: { width: 1000, height: 800 },
   },
   {
-    // Setting up: Spook in the list of integrations to add.
-    name: "add-integration-spook",
-    path: "/config/integrations/dashboard",
-    async prepare(page) {
-      await page
-        .getByRole("button", {
-          name: await localize(
-            page,
-            "ui.panel.config.integrations.add_integration",
-          ),
-        })
-        .first()
-        .click();
-      const dialog = page.locator("dialog-add-integration");
-      await dialog.getByRole("textbox").waitFor();
-      await page.waitForTimeout(500);
-      await page.keyboard.type("Spook");
-      await dialog.getByRole("button", { name: "Spook" }).waitFor();
-    },
-    target: (page) =>
-      page.locator("dialog-add-integration").getByRole("dialog"),
-    // Spook and its helpers, not the empty rest of the list.
-    until: (page) =>
-      page
-        .locator("dialog-add-integration")
-        .getByRole("button")
-        .filter({ hasText: "Inverse" }),
-    cutout: true,
-  },
-  {
     // The Browser tab card on the Settings page of Spook's panel, with a
     // title and an uploaded icon.
     name: "panel-settings-browser-tab",
@@ -1791,14 +2118,6 @@ const shots: Shot[] = [
     target: (page) => spookPanel(page).locator("main"),
     padding: 0,
     viewport: { width: 1000, height: 1700 },
-  },
-  {
-    // The same page on a phone.
-    name: "panel-agents-phone",
-    path: "/spook/settings/agents",
-    takesTurns: true,
-    prepare: agentsPage,
-    viewport: { width: 390, height: 844 },
   },
   {
     // One group opened: what agents can do with energy, each with what it
@@ -1874,10 +2193,6 @@ const shots: Shot[] = [
     },
     target: flowDialog,
     cutout: true,
-  },
-  {
-    name: "repairs",
-    path: "/config/repairs",
   },
   {
     // Only the list, readable at the size of a picture on a page.

@@ -44,8 +44,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "a13f519fd996984a",
-      "source": "2e68401fe5fb81b6",
+      "hash": "8cd491a756ba8347",
+      "source": "fd0fbeece3661ea5",
       "glossary": {
         "Add action": "Ajouter une action",
         "backups": "sauvegardes",
@@ -83,8 +83,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "cf85724310724592",
-      "source": "f367942d62ed9f86",
+      "hash": "480e34f7900be3e7",
+      "source": "1c97537577e7c771",
       "glossary": {
         "Add action": "Ajouter une action",
         "backups": "sauvegardes",
@@ -125,8 +125,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "a16487325f94c227",
-      "source": "069fdb6a998a589d",
+      "hash": "d7809cffd8f9d6e2",
+      "source": "1d81af14e121ded6",
       "glossary": {
         "Keep": "Garder",
         "Older than": "Plus anciens que",
@@ -170,8 +170,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "8a312a1bfe8d5ce9",
-      "source": "b2062530e4231eea",
+      "hash": "e2bed5991b5c8819",
+      "source": "5899193d53845670",
       "glossary": {
         "Locations": "Emplacements",
         "Encrypted": "Chiffrée",

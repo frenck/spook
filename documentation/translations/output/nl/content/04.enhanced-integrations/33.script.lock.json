@@ -60,8 +60,8 @@
     },
     {
       "id": "run-in",
-      "hash": "f7bf04a8b9df3fbe",
-      "source": "4acddaaf9de75cbe",
+      "hash": "11aed97d5057c7ee",
+      "source": "c4367716fd405a05",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Script: Run in 👻": "Script: Uitvoeren over 👻",
@@ -83,13 +83,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "9e401838d0d2fe12",
-      "source": "4f4412a67a00dcd8",
+      "hash": "d5869f62f44b43f8",
+      "source": "cd2bbd51419136f8",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Script: Run at 👻": "Script: Uitvoeren om 👻",
@@ -108,13 +108,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "08d3e804eb1c692d",
-      "source": "86bcf8f0c279fb7f",
+      "hash": "443bde375a951ec6",
+      "source": "726e82aeaa7f026a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Script: Cancel scheduled run 👻": "Script: Ingeplande uitvoering annuleren 👻",
@@ -125,13 +125,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "20100acef68d8972",
-      "source": "a85c9bffe8c101a8",
+      "hash": "09c73b991663269b",
+      "source": "e6a05f5f7c760964",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Script: List scheduled runs 👻": "Script: Ingeplande uitvoeringen opsommen 👻",
@@ -143,13 +143,13 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "607aa343d1fe92e8",
-      "source": "0ba4c1f2ddf4e6ff",
+      "hash": "cd6707d03940d0ea",
+      "source": "868674630c4e397e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Script: Get traces 👻": "Script: Traces ophalen 👻",
@@ -166,7 +166,7 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

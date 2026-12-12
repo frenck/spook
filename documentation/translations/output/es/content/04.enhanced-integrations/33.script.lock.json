@@ -61,8 +61,8 @@
     },
     {
       "id": "run-in",
-      "hash": "c24caae508e3b3cd",
-      "source": "4acddaaf9de75cbe",
+      "hash": "fddfe977dfb4b318",
+      "source": "c4367716fd405a05",
       "glossary": {
         "Add action": "Añadir acción",
         "Script: Run in 👻": "Script: Ejecutar dentro de 👻",
@@ -106,8 +106,8 @@
     },
     {
       "id": "run-at",
-      "hash": "8208221ddb213be7",
-      "source": "4f4412a67a00dcd8",
+      "hash": "38dceb0d377bc9c3",
+      "source": "cd2bbd51419136f8",
       "glossary": {
         "Add action": "Añadir acción",
         "Script: Run at 👻": "Script: Ejecutar a las 👻",
@@ -146,8 +146,8 @@
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "2ac6beafa798c99b",
-      "source": "86bcf8f0c279fb7f",
+      "hash": "0032b1cfbe8a2e0f",
+      "source": "726e82aeaa7f026a",
       "glossary": {
         "Add action": "Añadir acción",
         "Script: Cancel scheduled run 👻": "Script: Cancelar ejecución programada 👻",
@@ -174,8 +174,8 @@
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "f5308d89f5fae167",
-      "source": "a85c9bffe8c101a8",
+      "hash": "2795dbc67472ffce",
+      "source": "e6a05f5f7c760964",
       "glossary": {
         "Add action": "Añadir acción",
         "Script: List scheduled runs 👻": "Script: Enumerar ejecuciones programadas 👻",
@@ -203,8 +203,8 @@
     },
     {
       "id": "get-traces",
-      "hash": "14d2be3d20c517fc",
-      "source": "0ba4c1f2ddf4e6ff",
+      "hash": "0b4d8f0c20bb63e3",
+      "source": "868674630c4e397e",
       "glossary": {
         "Add action": "Añadir acción",
         "Script: Get traces 👻": "Script: Obtener trazas 👻",

@@ -59,8 +59,8 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "65579636373bf27c",
-      "source": "732580ff3ae3ea67",
+      "hash": "e8572e30f0d71cd2",
+      "source": "a8d54295b2419ffd",
       "glossary": {
         "Settings": "设置",
         "AI agents": "AI 智能体",
@@ -70,7 +70,7 @@
         "tools": "工具",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -95,8 +95,8 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "eb7b025b2db426a6",
-      "source": "87a81ce46f81e833",
+      "hash": "c53caedb238cdcbc",
+      "source": "de25266489d66cce",
       "glossary": {
         "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
         "Read-only": "只读",
@@ -411,13 +411,14 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "82f27c7ee92d8b33",
-      "source": "16987457345e0630",
+      "hash": "da633c053168e0b1",
+      "source": "2537aada3d3a336d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "问题",
         "repair": "修复",
-        "tools": "工具"
+        "tools": "工具",
+        "list": "列表"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"

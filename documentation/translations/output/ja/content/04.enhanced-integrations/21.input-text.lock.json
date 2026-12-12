@@ -139,8 +139,8 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "f6d47bdd69e8bd10",
-      "source": "0071fc2de85e4a96",
+      "hash": "cf64898e9e00791c",
+      "source": "f8047386e78bc004",
       "glossary": {
         "Add action": "アクションを追加",
         "Input text: Update an input text 👻": "テキスト入力: テキスト入力を更新 👻",
@@ -186,7 +186,7 @@
         "integer": "整数",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

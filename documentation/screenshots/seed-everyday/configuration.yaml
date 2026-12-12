@@ -13,6 +13,9 @@ default_config:
 # The devices of the home, handed to the stand-ins.
 screenshots_home:
 
+# A stand-in too, for the action Spook adds to MQTT.
+mqtt:
+
 # Two automations, each still using a thing that is gone, for Spook to find,
 # and one for the setup to snooze.
 automation:

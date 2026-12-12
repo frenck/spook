@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "198a15ea933a656d",
-      "source": "7ced2d085c1421e4",
+      "hash": "110eb7096da4591a",
+      "source": "0f3d14eaefd583de",
       "glossary": {
         "Sampling size": "Dimensione del campionamento",
         "Maximum age": "Età massima",
@@ -85,7 +85,7 @@
         "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

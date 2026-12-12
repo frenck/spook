@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "03f4d5f1fcc4d92f",
-      "source": "09ef1b736543b692",
+      "hash": "9477482551b1bf8c",
+      "source": "b5ddaeb6339e11ac",
       "glossary": {
         "Add action": "Añadir acción",
         "Scene: Snapshot 👻": "Escena: Instantánea 👻",
@@ -94,8 +94,8 @@
     },
     {
       "id": "restore",
-      "hash": "4f37854cf805f980",
-      "source": "2269a8a32d9f3bc8",
+      "hash": "a7a69f2e9e1a3d93",
+      "source": "2905ca2d40ff5838",
       "glossary": {
         "Add action": "Añadir acción",
         "Scene: Restore 👻": "Escena: Restaurar 👻",
@@ -136,8 +136,8 @@
     },
     {
       "id": "forget",
-      "hash": "0703f5bbebabf675",
-      "source": "11a2479e2dfee351",
+      "hash": "385832f97458fe36",
+      "source": "497cae403a4dc833",
       "glossary": {
         "Add action": "Añadir acción",
         "Scene: Forget 👻": "Escena: Olvidar 👻",

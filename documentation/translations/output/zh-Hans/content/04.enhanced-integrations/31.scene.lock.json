@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "a3121086833b466f",
-      "source": "09ef1b736543b692",
+      "hash": "ad32cf9d295f9238",
+      "source": "b5ddaeb6339e11ac",
       "glossary": {
         "Add action": "添加动作",
         "Scene: Snapshot 👻": "场景: 快照 👻",
@@ -91,13 +91,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "84f21cc7c0b12847",
-      "source": "2269a8a32d9f3bc8",
+      "hash": "1a6e76816c46b60c",
+      "source": "2905ca2d40ff5838",
       "glossary": {
         "Add action": "添加动作",
         "Scene: Restore 👻": "场景: 恢复 👻",
@@ -135,13 +135,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "6bd79e3a2e0dffda",
-      "source": "11a2479e2dfee351",
+      "hash": "1a255240dbc4c7bf",
+      "source": "497cae403a4dc833",
       "glossary": {
         "Add action": "添加动作",
         "Scene: Forget 👻": "场景: 遗忘 👻",
@@ -173,7 +173,7 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

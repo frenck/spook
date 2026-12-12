@@ -44,8 +44,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "afc018040d560939",
-      "source": "2e68401fe5fb81b6",
+      "hash": "aa47ca18b0f4181c",
+      "source": "fd0fbeece3661ea5",
       "glossary": {
         "Add action": "Aggiungi azione",
         "backups": "backup",
@@ -78,13 +78,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "a9db0828f3fed16e",
-      "source": "f367942d62ed9f86",
+      "hash": "97aaa864f3095d68",
+      "source": "1c97537577e7c771",
       "glossary": {
         "Add action": "Aggiungi azione",
         "backups": "backup",
@@ -121,13 +121,13 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "75590f9113c9cdf2",
-      "source": "069fdb6a998a589d",
+      "hash": "0149fdea90797cf0",
+      "source": "1d81af14e121ded6",
       "glossary": {
         "Keep": "Mantieni",
         "Older than": "Più vecchi di",
@@ -172,8 +172,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "40de2aa1b6b63e7e",
-      "source": "b2062530e4231eea",
+      "hash": "a98c011dda9bdae1",
+      "source": "5899193d53845670",
       "glossary": {
         "Locations": "Posizioni",
         "Encrypted": "Crittografato",
@@ -211,7 +211,7 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

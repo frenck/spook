@@ -1,0 +1,10 @@
+{
+  "domain": "old_weather_station",
+  "name": "Old Weather Station",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://spook.boo",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "version": "1.0.0"
+}

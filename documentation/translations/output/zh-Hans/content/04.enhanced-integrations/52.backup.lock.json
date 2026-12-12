@@ -43,8 +43,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "84a4b88fe4f16bc2",
-      "source": "2e68401fe5fb81b6",
+      "hash": "d7c2100967f6e639",
+      "source": "fd0fbeece3661ea5",
       "glossary": {
         "Add action": "添加动作",
         "backups": "备份",
@@ -77,13 +77,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "9e7b5911ce06cd42",
-      "source": "f367942d62ed9f86",
+      "hash": "bddac7839d9736d9",
+      "source": "1c97537577e7c771",
       "glossary": {
         "Add action": "添加动作",
         "backups": "备份",
@@ -120,13 +120,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "fddf11fa20fbab47",
-      "source": "069fdb6a998a589d",
+      "hash": "2c5f13e26d75a05e",
+      "source": "1d81af14e121ded6",
       "glossary": {
         "Keep": "保留数量",
         "Older than": "早于",
@@ -165,13 +165,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "d87cc537c44f7dfb",
-      "source": "b2062530e4231eea",
+      "hash": "1799da828b9d42d7",
+      "source": "5899193d53845670",
       "glossary": {
         "Locations": "位置",
         "Encrypted": "加密",
@@ -209,7 +209,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

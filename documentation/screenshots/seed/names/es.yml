@@ -57,6 +57,12 @@ sensor:
   basement_humidity: Humedad del sótano
   garage_temperature: Temperatura del garaje
   garage_sensor_battery: Batería del sensor del garaje
+  washing_machine_energy: Energía de la lavadora
+  washing_machine_power: Potencia de la lavadora
+  basement_humidity_average: Humedad del sótano, media
+  power_use: Consumo eléctrico
+  hallway_light_today: Luz del pasillo encendida hoy
+  living_room_temperature_smoothed: Temperatura del salón, suavizada
 
 select:
   ghost_mood:
@@ -151,6 +157,14 @@ automation:
     name: Nuevo usuario
     description: Me avisa cuando se añade un usuario a Home Assistant.
     message: Se ha añadido un usuario nuevo.
+  new_sign_in:
+    name: Nuevo inicio de sesión
+    description: Me avisa cuando alguien inicia sesión en Home Assistant.
+    message: Alguien ha iniciado sesión en Home Assistant.
+  laundry_reminder:
+    name: Recordatorio de la colada
+    description: A las diez, se lo recuerda a quien haya usado Home Assistant en la última media hora.
+    message: La ropa sigue en la lavadora.
   welcome_home:
     name: Bienvenido a casa
     description: Lámpara del salón encendida cuando el móvil llega a casa y se abre la puerta, en menos de cinco minutos.
@@ -214,9 +228,13 @@ user:
 binary_sensor:
   front_door: Puerta principal
   garage_door_contact: Contacto de la puerta del garaje
+  living_room_warming_up: El salón se calienta
+  basement_humid: Sótano demasiado húmedo
+  quiet_hours: Horas de silencio
 
 climate:
   bedroom_thermostat: Termostato del dormitorio
+  living_room_thermostat: Termostato del salón
 
 water_heater:
   boiler: Termo
@@ -232,6 +250,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: Deshumidificador del sótano
+
+fan:
+  bedroom_fan: Ventilador del dormitorio
+
+vacuum:
+  robot_vacuum: Robot aspirador
+
+lock:
+  front_door: Puerta principal
+
+alarm_control_panel:
+  home_alarm: Alarma de casa
+
+switch:
+  coffee_machine: Cafetera
+
+siren:
+  hallway_siren: Sirena del pasillo
+
+remote:
+  living_room_remote: Mando del salón
+
+tag:
+  laundry_basket: Cesto de la ropa
 
 counter:
   coffee_cups: Tazas de café
@@ -256,6 +298,7 @@ calendar:
 
 todo:
   shopping_list: Lista de la compra
+  packing_list: Lista de equipaje
 
 discovered:
   living_room_tv: Televisor del salón
@@ -313,6 +356,18 @@ examples:
   todo_item: Leche
   calibration: Temperatura del salón, corregida
   time_in_state: Puerta principal cerrada desde
+  phone: Teléfono
+  guest_dashboard: Invitados
+  other_todo_item: Huevos
+  packing_item: Pasaporte
+  other_packing_item: Cepillo de dientes
+  new_tag: Lata de té
+  new_person: Abuela
+  backup: Antes de la gran actualización
+  question_title: Garaje
+  question: La puerta del garaje sigue abierta. ¿La cierro?
+  answer_yes: Cerrarla
+  answer_no: Dejarla abierta
 
 search:
   area: un área
@@ -431,3 +486,30 @@ everyday:
   morning_routine: Rutina de la mañana
   garden_hub: Hub del jardín
   hub_silent: El hub del jardín no responde
+  cameras: Cámaras
+  driveway: Entrada de coches
+
+broken:
+  winter_evening: Tarde de invierno
+  old_doorbell: Luz del timbre
+  old_alarm: Luz con la alarma activada
+  message: Ha empezado la tarde de invierno.
+  freezer_door: Puerta del congelador abierta
+  phones: Teléfonos
+  homekit: Apple Casa
+  laundry: Colada
+  average: Temperatura media
+  pipeline: Voz de la cocina
+  office: Oficina
+  trend: Fuera refresca
+  utility_meter: Energía este mes
+  integration: Energía del termo
+  switch_as_x: Farol del jardín
+  group: Todas las lámparas
+  min_max: Habitación más cálida
+  harbour: Puerto
+  sailing: Navegar
+  shed_light: Luz del cobertizo
+  basketball: Canasta
+  living_room_heater: Calefactor del salón
+  bathroom_heater: Calefactor del baño

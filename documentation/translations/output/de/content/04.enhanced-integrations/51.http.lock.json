@@ -39,8 +39,8 @@
     },
     {
       "id": "list-ip-bans",
-      "hash": "a7731016c730e277",
-      "source": "0be6967d2530f77c",
+      "hash": "3782f0d449132992",
+      "source": "05afba0fa32b33d9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "HTTP: List IP bans 👻": "HTTP: IP-Sperren auflisten 👻",
@@ -61,8 +61,8 @@
     },
     {
       "id": "unban-ip-address",
-      "hash": "903a401bf17a8a06",
-      "source": "5ef0e8a1d5c6b2df",
+      "hash": "f9212991f4f70916",
+      "source": "0a378368b0aac8b0",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "HTTP: Unban IP address 👻": "HTTP: IP-Adresse entsperren 👻",

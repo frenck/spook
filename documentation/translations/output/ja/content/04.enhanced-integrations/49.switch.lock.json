@@ -37,8 +37,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "5b6314e25c24ea22",
-      "source": "2027bb9f50e28517",
+      "hash": "ca9b36a5cfd13728",
+      "source": "1f89384a625fd76b",
       "glossary": {
         "Add action": "アクションを追加",
         "Switch: Turn on for 👻": "スイッチ: 一定時間オンにする 👻",
@@ -79,8 +79,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "9170860d8ea8f85e",
-      "source": "b4484c9f4fb07cc2",
+      "hash": "73633123a578be80",
+      "source": "f11ac086a20d87f5",
       "glossary": {
         "Add action": "アクションを追加",
         "Switch: Turn off for 👻": "スイッチ: 一定時間オフにする 👻",

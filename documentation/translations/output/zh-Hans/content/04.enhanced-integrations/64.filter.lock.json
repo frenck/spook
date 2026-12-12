@@ -40,8 +40,8 @@
     },
     {
       "id": "set-options",
-      "hash": "a0a80cec4138fda6",
-      "source": "6279d22a2a855234",
+      "hash": "7c2265d71ea00043",
+      "source": "9eaff5ba78ca9309",
       "glossary": {
         "Window size": "窗口大小",
         "Radius": "半径",
@@ -83,7 +83,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

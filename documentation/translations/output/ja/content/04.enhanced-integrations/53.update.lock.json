@@ -45,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "23691d6bc6554eec",
-      "source": "c20c3d16811c5403",
+      "hash": "df2bacb71df7a38e",
+      "source": "e096a814a38263d1",
       "glossary": {
         "Backup": "バックアップ",
         "Add action": "アクションを追加",
@@ -89,13 +89,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "d77f166ec967ef6c",
-      "source": "1f7571cf89a161a3",
+      "hash": "1716d9446664d2ef",
+      "source": "b049f5b7877eaa33",
       "glossary": {
         "Add action": "アクションを追加",
         "Update: Get release notes 👻": "アップデート: リリースノートを取得 👻",
@@ -127,7 +127,7 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

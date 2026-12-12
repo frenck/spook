@@ -37,8 +37,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "c26bb51ded92bd41",
-      "source": "414da9f5c3c03954",
+      "hash": "73f6ba93b9f9d2da",
+      "source": "f4b355d1f673ed57",
       "glossary": {
         "Remove this helper": "Quitar este ayudante",
         "Let me fix it myself": "Lo arreglo yo mismo",
@@ -54,9 +54,10 @@
         "label": "etiqueta",
         "repair": "reparación",
         "how to fix it": "cómo arreglarlo",
-        "how spook checks this": "cómo lo comprueba Spook"
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

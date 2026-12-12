@@ -33,6 +33,9 @@ export const BASE_URL = `http://127.0.0.1:${PORT}`;
 // The language of this run. run.ts sets it, one language after the other.
 export const LANGUAGE = process.env.SCREENSHOTS_LANGUAGE ?? "en";
 
+// Where the home is, for its clock and its dates.
+export const TIME_ZONE = "Europe/Amsterdam";
+
 // What Home Assistant wears in every shot, by its name in the theme picker.
 // A shot about another theme names that one itself, with `theme`.
 export const THEME = "Spook 👻";
@@ -47,6 +50,11 @@ export const OWNER = {
 
 // Handed from the setup to the screenshots, never committed.
 const STATE_FILE = join(here, ".state", "home-assistant.json");
+
+// Held by the shot whose turn it is, see `takesTurns` in shot.ts. A folder,
+// as making one either works or fails, also between the workers of
+// Playwright. One per container: another home can run next to this one.
+export const TURN = join(here, ".state", `turn-${CONTAINER}`);
 
 const SEED = join(here, "seed");
 const NAMES = join(SEED, "names");
@@ -131,11 +139,10 @@ function fillSeed(
  * never again after.
  */
 export function startContainer(language: string, seeds = [SEED]): void {
-  // A turn a stopped run never gave back, see `takesTurns` in shot.ts. Every
-  // home starts here, so none of them waits for it forever.
-  rmSync(join(here, ".state", "turn"), { recursive: true, force: true });
-
   docker("rm", "--force", CONTAINER);
+  // A turn a stopped run never gave back. Every home starts here, so none of
+  // them waits for it forever.
+  rmSync(TURN, { recursive: true, force: true });
   docker("pull", "--quiet", IMAGE);
   docker(
     "create",
@@ -144,7 +151,7 @@ export function startContainer(language: string, seeds = [SEED]): void {
     "--publish",
     `127.0.0.1:${PORT}:8123`,
     "--env",
-    "TZ=Europe/Amsterdam",
+    `TZ=${TIME_ZONE}`,
     // Spook skips the waits that keep it patient in a real home, like the
     // first look for blueprint updates, so they show up during the run.
     "--env",
@@ -382,6 +389,11 @@ export async function setUpOwner(
     body: form,
   });
   const image = await upload.json();
+  const picture = `/api/image/serve/${image.id}/512x512`;
+  // Home Assistant makes the small one when somebody first asks for it, and
+  // hands out half a picture to who asks at the same time. Ask once, before
+  // the shots all do.
+  await (await fetch(`${BASE_URL}${picture}`)).arrayBuffer();
 
   const { storage } = await connection.call("person/list");
   const person = storage.find(
@@ -389,7 +401,7 @@ export async function setUpOwner(
   );
   await connection.call("person/update", {
     person_id: person.id,
-    picture: `/api/image/serve/${image.id}/512x512`,
+    picture,
     device_trackers: deviceTrackers,
   });
 }
@@ -487,8 +499,11 @@ const UI_HELPERS: Record<string, Record<string, Record<string, unknown>>> = {
 const NAMED_IN_THE_REGISTRY = [
   "humidifier.basement_dehumidifier",
   "valve.garden_tap",
-  "calendar.family",
+  "siren.hallway_siren",
+  "remote.living_room_remote",
+  "media_player.kitchen_speaker",
   "todo.shopping_list",
+  "tag.laundry_basket",
   // What the garage sensors left behind, see seed/custom_components.
   "binary_sensor.garage_door_contact",
   "sensor.garage_temperature",
@@ -496,33 +511,177 @@ const NAMED_IN_THE_REGISTRY = [
 ];
 
 /**
- * A family calendar and a shopping list, for the calendar and to-do
- * actions. Both only come from a setup flow, made under their ID like the
- * gym, and named in setUp() after.
+ * Add an integration through its setup flow, and answer with its entry. One
+ * answer per step: a menu takes `{ next_step_id: "light" }`.
  */
-async function addCalendarAndList(accessToken: string): Promise<void> {
-  for (const [handler, input] of [
-    ["local_calendar", { calendar_name: "family" }],
-    ["local_todo", { todo_list_name: "shopping_list" }],
-  ] as const) {
-    const flow = await post(
-      "/api/config/config_entries/flow",
-      { handler, show_advanced_options: false },
-      accessToken,
-    );
-    await post(
-      `/api/config/config_entries/flow/${flow.flow_id}`,
-      input,
-      accessToken,
+export async function add(
+  tokens: Tokens,
+  handler: string,
+  ...answers: object[]
+): Promise<string> {
+  let step = await post(
+    "/api/config/config_entries/flow",
+    { handler, show_advanced_options: false },
+    tokens.access_token,
+  );
+  for (const answer of answers) {
+    step = await post(
+      `/api/config/config_entries/flow/${step.flow_id}`,
+      answer,
+      tokens.access_token,
     );
   }
+  if (step.type !== "create_entry") {
+    throw new Error(`${handler} did not set up: ${JSON.stringify(step)}`);
+  }
+  return step.result.entry_id;
+}
+
+/** Change the options of an integration, with the answers to its one step. */
+export async function setOptions(
+  tokens: Tokens,
+  entry: string,
+  answer: object,
+): Promise<void> {
+  const step = await post(
+    "/api/config/config_entries/options/flow",
+    { handler: entry },
+    tokens.access_token,
+  );
+  const done = await post(
+    `/api/config/config_entries/options/flow/${step.flow_id}`,
+    answer,
+    tokens.access_token,
+  );
+  if (done.type !== "create_entry") {
+    throw new Error(`The options did not save: ${JSON.stringify(done)}`);
+  }
+}
+
+// What a setup flow makes, by the entity it ends up as, with the answers to
+// its steps: a calendar, a list, and a helper for each of Spook's actions
+// that change the settings of one. Those actions are only there for helpers
+// made in the UI. The shopping list is there already: onboarding makes one.
+const FROM_SETUP_FLOWS: Record<string, [string, ...object[]]> = {
+  "calendar.family": ["local_calendar", { calendar_name: "family" }],
+  "todo.packing_list": ["local_todo", { todo_list_name: "packing_list" }],
+  "binary_sensor.basement_humid": [
+    "threshold",
+    {
+      name: "basement_humid",
+      entity_id: "sensor.basement_humidity",
+      upper: 70,
+      hysteresis: 2,
+    },
+  ],
+  "binary_sensor.living_room_warming_up": [
+    "trend",
+    {
+      name: "living_room_warming_up",
+      entity_id: "sensor.living_room_thermometer",
+    },
+    { invert: false },
+  ],
+  "binary_sensor.quiet_hours": [
+    "tod",
+    { name: "quiet_hours", after_time: "22:00:00", before_time: "07:00:00" },
+  ],
+  "climate.living_room_thermostat": [
+    "generic_thermostat",
+    {
+      name: "living_room_thermostat",
+      // The only switch around, and there is nothing to heat.
+      heater: "switch.coffee_machine",
+      target_sensor: "sensor.living_room_thermometer",
+      ac_mode: false,
+      cold_tolerance: 0.3,
+      hot_tolerance: 0.3,
+    },
+    { away_temp: 16 },
+  ],
+  "sensor.basement_humidity_average": [
+    "statistics",
+    {
+      name: "basement_humidity_average",
+      entity_id: "sensor.basement_humidity",
+    },
+    { state_characteristic: "mean" },
+    {
+      sampling_size: 20,
+      keep_last_sample: false,
+      percentile: 50,
+      precision: 1,
+    },
+  ],
+  "sensor.power_use": [
+    "derivative",
+    {
+      name: "power_use",
+      source: "sensor.energy_meter",
+      round: 2,
+      time_window: { hours: 0, minutes: 5, seconds: 0 },
+      unit_time: "h",
+    },
+  ],
+  "sensor.hallway_light_today": [
+    "history_stats",
+    {
+      name: "hallway_light_today",
+      entity_id: "light.hallway_light",
+      type: "time",
+    },
+    { state: ["on"] },
+    { start: "{{ today_at() }}", end: "{{ now() }}" },
+  ],
+  "sensor.living_room_temperature_smoothed": [
+    "filter",
+    {
+      name: "living_room_temperature_smoothed",
+      entity_id: "sensor.living_room_thermometer",
+      filter: "lowpass",
+    },
+    { window_size: 1, time_constant: 10, precision: 1 },
+  ],
+};
+
+/**
+ * Make what comes from a setup flow. Under its ID like the gym: the entry
+ * gets its name here, the entity in nameInTheRegistry().
+ */
+async function addFromSetupFlows(
+  connection: Awaited<ReturnType<typeof connect>>,
+  tokens: Tokens,
+  language: string,
+): Promise<void> {
+  for (const [entityId, [handler, ...answers]] of Object.entries(
+    FROM_SETUP_FLOWS,
+  )) {
+    const entry = await add(tokens, handler, ...answers);
+    await connection.call("config_entries/update", {
+      entry_id: entry,
+      title: names(language).name(entityId),
+    });
+  }
+}
+
+/** A tag to scan, for the tag actions. Under its ID first too. */
+async function addTag(
+  connection: Awaited<ReturnType<typeof connect>>,
+): Promise<void> {
+  await connection.call("tag/create", {
+    name: "laundry_basket",
+    tag_id: "laundry-basket",
+  });
 }
 
 async function nameInTheRegistry(
   connection: Awaited<ReturnType<typeof connect>>,
   language: string,
 ): Promise<void> {
-  for (const entityId of NAMED_IN_THE_REGISTRY) {
+  for (const entityId of [
+    ...NAMED_IN_THE_REGISTRY,
+    ...Object.keys(FROM_SETUP_FLOWS),
+  ]) {
     await waitFor(`${entityId} to show up`, async () => {
       const states: { entity_id: string }[] =
         await connection.call("get_states");
@@ -565,6 +724,7 @@ async function checkTheHome(
 /** Put the lamps of the seed config in their rooms, like a lived-in home. */
 async function furnish(
   connection: Awaited<ReturnType<typeof connect>>,
+  accessToken: string,
   language: string,
 ): Promise<void> {
   const rooms: Record<string, string> = {
@@ -599,6 +759,25 @@ async function furnish(
     name: names(language).name("user.babysitter"),
     group_ids: ["system-users"],
   });
+
+  // The app on a phone, for the action that asks a question on it.
+  await post(
+    "/api/mobile_app/registrations",
+    {
+      device_id: "screenshots",
+      app_id: "io.homeassistant.companion.android",
+      app_name: "Home Assistant",
+      app_version: "2026.12.1",
+      device_name: names(language).name("examples.phone"),
+      manufacturer: "Google",
+      model: "Pixel 10",
+      os_name: "Android",
+      os_version: "16",
+      supports_encryption: false,
+      app_data: {},
+    },
+    accessToken,
+  );
 
   // A phone for the person actions to hand to someone. The old phone the
   // person still has on file is gone, which Spook should find.
@@ -897,13 +1076,14 @@ export async function setUp(language: string): Promise<void> {
   const connection = await connect(tokens.access_token);
 
   await nameEverything(connection, language);
-  await addCalendarAndList(tokens.access_token);
+  await addFromSetupFlows(connection, tokens, language);
+  await addTag(connection);
   await nameInTheRegistry(connection, language);
   // They still track a phone that is long gone, for Spook to find.
   await setUpOwner(connection, tokens.access_token, [
     "device_tracker.old_phone",
   ]);
-  await furnish(connection, language);
+  await furnish(connection, tokens.access_token, language);
   await checkTheHome(connection);
   await leaveTraces(connection);
 

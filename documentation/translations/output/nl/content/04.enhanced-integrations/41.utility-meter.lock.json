@@ -37,8 +37,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "6c905ff9e6e72e6a",
-      "source": "414da9f5c3c03954",
+      "hash": "01a87b729bd61af6",
+      "source": "f4b355d1f673ed57",
       "glossary": {
         "Remove this helper": "Verwijder deze helper",
         "Let me fix it myself": "Ik los het zelf op",
@@ -54,7 +54,7 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

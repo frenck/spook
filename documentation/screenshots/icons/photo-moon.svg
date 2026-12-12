@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- The moon above some water at night, as grainy as a photo of it is. -->
+  <defs>
+    <radialGradient id="glow" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#8d99ae"/>
+      <stop offset="1" stop-color="#14213d"/>
+    </radialGradient>
+    <filter id="grain" x="0" y="0" width="1" height="1">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="7"/>
+      <feColorMatrix values="0 0 0 0 0.1  0 0 0 0 0.1  0 0 0 0 0.15  2.4 0 0 0 -0.9"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" fill="url(#glow)"/>
+  <circle cx="200" cy="130" r="70" fill="#f1f1e6"/>
+  <path d="M0 270h400v130H0z" fill="#1b263b"/>
+  <path d="M150 290h100l20 14H140zm-20 30h140l30 12H110zm-10 34h170l20 16H90z" fill="#cbd5e1"/>
+  <rect width="400" height="400" filter="url(#grain)"/>
+</svg>

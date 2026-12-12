@@ -60,6 +60,12 @@ sensor:
   basement_humidity: 地下室湿度
   garage_temperature: 车库温度
   garage_sensor_battery: 车库传感器电池
+  washing_machine_energy: 洗衣机用电量
+  washing_machine_power: 洗衣机功率
+  basement_humidity_average: 地下室湿度（平均）
+  power_use: 用电功率
+  hallway_light_today: 走廊灯今日开启时长
+  living_room_temperature_smoothed: 客厅温度（平滑）
 
 select:
   ghost_mood:
@@ -154,6 +160,14 @@ automation:
     name: 新用户
     description: Home Assistant 添加用户时通知我。
     message: 添加了一个新用户。
+  new_sign_in:
+    name: 新的登录
+    description: 有人登录 Home Assistant 时通知我。
+    message: 有人登录了 Home Assistant。
+  laundry_reminder:
+    name: 洗衣提醒
+    description: 晚上十点，提醒最近半小时用过 Home Assistant 的人。
+    message: 衣服还在洗衣机里。
   welcome_home:
     name: 欢迎回家
     description: 手机到家且前门打开，五分钟内两件事都发生时打开客厅台灯。
@@ -217,9 +231,13 @@ user:
 binary_sensor:
   front_door: 前门
   garage_door_contact: 车库门接触
+  living_room_warming_up: 客厅正在升温
+  basement_humid: 地下室太潮湿
+  quiet_hours: 安静时段
 
 climate:
   bedroom_thermostat: 卧室温控器
+  living_room_thermostat: 客厅温控器
 
 water_heater:
   boiler: 热水器
@@ -235,6 +253,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: 地下室除湿机
+
+fan:
+  bedroom_fan: 卧室风扇
+
+vacuum:
+  robot_vacuum: 扫地机器人
+
+lock:
+  front_door: 前门
+
+alarm_control_panel:
+  home_alarm: 家庭警报
+
+switch:
+  coffee_machine: 咖啡机
+
+siren:
+  hallway_siren: 走廊警报器
+
+remote:
+  living_room_remote: 客厅遥控器
+
+tag:
+  laundry_basket: 洗衣篮
 
 counter:
   coffee_cups: 咖啡杯数
@@ -259,6 +301,7 @@ calendar:
 
 todo:
   shopping_list: 购物清单
+  packing_list: 行李清单
 
 discovered:
   living_room_tv: 客厅电视
@@ -316,6 +359,18 @@ examples:
   todo_item: 牛奶
   calibration: 客厅温度（已校正）
   time_in_state: 前门关闭时间
+  phone: 手机
+  guest_dashboard: 访客
+  other_todo_item: 鸡蛋
+  packing_item: 护照
+  other_packing_item: 牙刷
+  new_tag: 茶叶罐
+  new_person: 奶奶
+  backup: 大更新之前
+  question_title: 车库
+  question: 车库门还开着。要关上吗？
+  answer_yes: 关上
+  answer_no: 不用管
 
 # From Spook's own Chinese action names. No word for zones: Spook calls a
 # zone "区域" in its actions, the same word as an area, where Home Assistant
@@ -434,3 +489,30 @@ everyday:
   morning_routine: 早晨例程
   garden_hub: 花园中枢
   hub_silent: 花园中枢没有响应
+  cameras: 摄像头
+  driveway: 车道
+
+broken:
+  winter_evening: 冬日傍晚
+  old_doorbell: 门铃灯
+  old_alarm: 布防时开灯
+  message: 冬日傍晚开始了。
+  freezer_door: 冰柜门开着
+  phones: 手机
+  homekit: 苹果家庭
+  laundry: 洗衣
+  average: 平均温度
+  pipeline: 厨房语音
+  office: 办公室
+  trend: 室外正在降温
+  utility_meter: 本月用电量
+  integration: 热水器用电量
+  switch_as_x: 花园灯笼
+  group: 所有灯
+  min_max: 最暖的房间
+  harbour: 港口
+  sailing: 帆船
+  shed_light: 棚屋灯
+  basketball: 篮球架
+  living_room_heater: 客厅取暖器
+  bathroom_heater: 浴室取暖器

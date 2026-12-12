@@ -38,8 +38,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "e5b42ab4bcbb76e6",
-      "source": "3b42812ab691dde8",
+      "hash": "338368d6ac634cdb",
+      "source": "76d2a23d92e009af",
       "glossary": {
         "Add action": "添加动作",
         "Siren: Turn on for 👻": "警报器: 开启一段时间 👻",
@@ -80,8 +80,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "7b2cce9adb5d3d01",
-      "source": "43d7a4b735743ad8",
+      "hash": "ea97b0e2cad53575",
+      "source": "d25326d6efa9bdde",
       "glossary": {
         "Add action": "添加动作",
         "Siren: Turn off for 👻": "警报器: 关闭一段时间 👻",

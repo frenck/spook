@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "8bcefaa3ea62ba3a",
-      "source": "2bf320871ff80aae",
+      "hash": "8243b049dae1d23d",
+      "source": "cd16107f5204fbd0",
       "glossary": {
         "Add action": "添加动作",
         "To-do list: Add items 👻": "待办事项清单: 添加事项 👻",
@@ -80,13 +80,13 @@
         "datetime": "日期时间",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "666d81ff2b38ca4e",
-      "source": "734aa7b0f58f66fe",
+      "hash": "d40a3ab6a994a301",
+      "source": "d982ce02d15fe53c",
       "glossary": {
         "Add action": "添加动作",
         "To-do list: Set items status 👻": "待办事项清单: 设置事项状态 👻",
@@ -122,7 +122,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -170,8 +170,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "a49cf0ae9ce43832",
-      "source": "ef135762e4a1e765",
+      "hash": "f2586ffff7f0cff9",
+      "source": "ba6f8165eb61de15",
       "glossary": {
         "Add action": "添加动作",
         "To-do list: Copy items 👻": "待办事项清单: 复制事项 👻",
@@ -211,13 +211,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "1a4db55ab65ccac7",
-      "source": "208446ddd248c67c",
+      "hash": "d3ccc6d9ea976310",
+      "source": "644382de55692a7d",
       "glossary": {
         "Add action": "添加动作",
         "To-do list: Move items 👻": "待办事项清单: 移动事项 👻",
@@ -254,13 +254,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "257a53787c8a62e7",
-      "source": "71c33b2f658ae9a9",
+      "hash": "ed7ff3b74ef3a516",
+      "source": "4c9fc5ca6b79541a",
       "glossary": {
         "Add action": "添加动作",
         "To-do list: Shift due 👻": "待办事项清单: 调整到期时间 👻",
@@ -294,7 +294,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

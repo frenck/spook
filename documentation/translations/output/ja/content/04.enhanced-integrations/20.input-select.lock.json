@@ -134,8 +134,8 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "d8f9cb54838af8c3",
-      "source": "8f943fa9606c5d08",
+      "hash": "79e0fa5b23e902af",
+      "source": "7d75bd37999108f3",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Update an input select 👻": "選択肢入力: 選択肢入力を更新 👻",
@@ -177,13 +177,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "dcab7bf1305a5fd7",
-      "source": "3071cdf73fdf3a00",
+      "hash": "9d13a655d261798a",
+      "source": "03e3cbcea4187e2a",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Add options 👻": "選択肢入力: オプションを追加 👻",
@@ -219,13 +219,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "1727da556fee5e60",
-      "source": "edfdee5695c685b9",
+      "hash": "ef82cdd4e27b0812",
+      "source": "5d3cb6cf66830f21",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Remove options 👻": "選択肢入力: オプションを削除 👻",
@@ -261,7 +261,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

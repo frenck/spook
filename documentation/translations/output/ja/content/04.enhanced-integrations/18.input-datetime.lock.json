@@ -136,8 +136,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "183a027dab176bd3",
-      "source": "a2b927187fa3b7ab",
+      "hash": "2c179e7ba02c056f",
+      "source": "62af925ffb230eaf",
       "glossary": {
         "Add action": "アクションを追加",
         "Input datetime: Update an input datetime 👻": "日時入力: 日時入力を更新 👻",
@@ -179,7 +179,7 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

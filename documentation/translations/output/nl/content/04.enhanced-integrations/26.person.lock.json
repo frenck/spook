@@ -87,8 +87,8 @@
     },
     {
       "id": "create-a-person",
-      "hash": "3c467d2145277cf8",
-      "source": "2ab20826aa54a53b",
+      "hash": "ead4456bf8158a07",
+      "source": "9ec13e02f9ce21eb",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Person: Create a person 👻": "Persoon: Een persoon aanmaken 👻",
@@ -117,8 +117,8 @@
     },
     {
       "id": "delete-a-person",
-      "hash": "caa758e15e7f9990",
-      "source": "40bbf2a04cacb04d",
+      "hash": "1f923f36f124ba79",
+      "source": "b61bcb2f34a2219c",
       "glossary": {
         "Users": "Gebruikers",
         "Add action": "Actie toevoegen",
@@ -142,8 +142,8 @@
     },
     {
       "id": "update-a-person",
-      "hash": "7f7cb96a57b97612",
-      "source": "5de33a718d0248d3",
+      "hash": "24d563895393d18f",
+      "source": "985adbc05286b1f6",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Person: Update a person 👻": "Persoon: Een persoon bijwerken 👻",

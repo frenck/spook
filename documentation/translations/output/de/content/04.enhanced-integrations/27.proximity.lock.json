@@ -49,8 +49,8 @@
     },
     {
       "id": "unknown-zone",
-      "hash": "569c97f692cd3862",
-      "source": "80a0d4e0d2e48b9d",
+      "hash": "955e951d154207ea",
+      "source": "3a2e2635c561d3cf",
       "glossary": {
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
@@ -58,13 +58,13 @@
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "caab331be956da64",
-      "source": "cc48870815918541",
+      "hash": "39838f02191e25f1",
+      "source": "ffb98985ac5fdc13",
       "glossary": {
         "Configure": "Konfigurieren",
         "device": "Gerät",
@@ -73,13 +73,13 @@
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "f27902fcd78696ae",
-      "source": "2940c021c6035d3d",
+      "hash": "ac094996eb00f0ad",
+      "source": "547c89d6f4099e19",
       "glossary": {
         "Configure": "Konfigurieren",
         "entity": "Entität",
@@ -87,8 +87,8 @@
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

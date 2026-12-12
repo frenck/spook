@@ -42,8 +42,8 @@
     },
     {
       "id": "set-preset-temperature",
-      "hash": "701d7cae69ec9957",
-      "source": "39a0279d677350a3",
+      "hash": "026b9e9aae3fe2e9",
+      "source": "e5e6a7ec92f4575c",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Generic thermostat: Set preset temperature 👻": "Generieke thermostaat: Temperatuur van voorinstelling instellen 👻",
@@ -62,7 +62,7 @@
         "state": "status",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

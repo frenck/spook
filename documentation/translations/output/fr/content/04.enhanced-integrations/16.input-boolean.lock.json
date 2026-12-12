@@ -137,8 +137,8 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "6fa7d5635a4679ce",
-      "source": "a88aac4edd33d6ed",
+      "hash": "2887838df68d8f1b",
+      "source": "a634e3de880b83e5",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input boolean: Update an input boolean 👻": "Entrée logique: Mettre à jour une bascule 👻",
@@ -183,8 +183,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "40eefc46ea5482f5",
-      "source": "d31fdc62bc4baa75",
+      "hash": "9ea57280d3a50658",
+      "source": "fe7bce3b726f79f9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input boolean: Turn on for 👻": "Entrée logique: Activer pendant 👻",
@@ -226,8 +226,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "af1521fdecbf1c7b",
-      "source": "d69dd0bc48c933cf",
+      "hash": "4cdc810c0c5cc886",
+      "source": "948a23896d9891ba",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input boolean: Turn off for 👻": "Entrée logique: Désactiver pendant 👻",

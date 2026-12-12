@@ -46,8 +46,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "ff173a93735420b7",
-      "source": "438cac2e9bcda394",
+      "hash": "c6dffcd1550ca402",
+      "source": "bd064679a00878b1",
       "glossary": {
         "Add action": "Adicionar ação",
         "Persistent notification: List notifications 👻": "Persistent notification: Listar notificações 👻",
@@ -71,7 +71,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

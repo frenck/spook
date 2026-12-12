@@ -62,8 +62,8 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "7eb0fd3ec05d1635",
-      "source": "a366be8776186b97",
+      "hash": "c870c1e7d0d59ead",
+      "source": "c27decbe0dfd1011",
       "glossary": {
         "Unit of measurement": "Meeteenheid",
         "Add action": "Actie toevoegen",
@@ -82,7 +82,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

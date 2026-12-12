@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "844da7d9f3f4d72d",
-      "source": "08a9051c8daa6f51",
+      "hash": "79f468ed3f3d11f8",
+      "source": "a03d0df7a7427a55",
       "glossary": {
         "Rebuild routes": "Ricostruisci i percorsi",
         "Add action": "Aggiungi azione",
@@ -82,13 +82,13 @@
         "integer": "intero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "34e17ceb516f1bfb",
-      "source": "8a2a7707f8cd6fcf",
+      "hash": "445c8eddde45d6ef",
+      "source": "45acbcb267065306",
       "glossary": {
         "Rebuild": "Ricostruisci",
         "Network": "Rete",
@@ -123,13 +123,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "2ead4fc7a179ea5d",
-      "source": "c742ccf13c064141",
+      "hash": "f4222a3b2fe02ffb",
+      "source": "2ec5bbc58fe4b7a4",
       "glossary": {
         "Re-interview": "Interroga di nuovo",
         "Add action": "Aggiungi azione",
@@ -166,7 +166,7 @@
         "integer": "intero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

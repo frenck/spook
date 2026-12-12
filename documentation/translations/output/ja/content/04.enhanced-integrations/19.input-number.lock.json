@@ -137,8 +137,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "d28cd3d309a5c8e6",
-      "source": "43c290a70ba357ba",
+      "hash": "9b05b552898882c4",
+      "source": "133094283e5a6a80",
       "glossary": {
         "Add action": "アクションを追加",
         "Input number: Update an input number 👻": "数値入力: 数値入力を更新 👻",
@@ -183,7 +183,7 @@
         "float": "浮動小数点数",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -43,8 +43,8 @@
     },
     {
       "id": "set-default-code",
-      "hash": "fd2a926b7a26fafa",
-      "source": "d9f624fb1a6a6700",
+      "hash": "53c049f455912e7e",
+      "source": "6eff573176498b7d",
       "glossary": {
         "Default code": "Codice predefinito",
         "Add action": "Aggiungi azione",
@@ -81,7 +81,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

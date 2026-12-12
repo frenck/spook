@@ -45,8 +45,8 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "0c2400b8ff280076",
-      "source": "c95210d14e5c4dec",
+      "hash": "c76221244b3ad000",
+      "source": "862eeb311a812d86",
       "glossary": {
         "Add action": "Añadir acción",
         "Tag: Create a tag 👻": "Etiqueta: Crear una etiqueta NFC 👻",
@@ -88,8 +88,8 @@
     },
     {
       "id": "delete-a-tag",
-      "hash": "54ba004e68f88445",
-      "source": "85595f949932c958",
+      "hash": "53864d9d4350d28d",
+      "source": "c6e5cd56c9738a5d",
       "glossary": {
         "Add action": "Añadir acción",
         "Tag: Delete a tag 👻": "Etiqueta: Eliminar una etiqueta NFC 👻",
@@ -130,8 +130,8 @@
     },
     {
       "id": "update-a-tag",
-      "hash": "32af1457c5676283",
-      "source": "6d7f2cab03641e57",
+      "hash": "8bf4d34fb03c12e2",
+      "source": "7b15dbd84edfdcaa",
       "glossary": {
         "Add action": "Añadir acción",
         "Tag: Update a tag 👻": "Etiqueta: Actualizar una etiqueta NFC 👻",

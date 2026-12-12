@@ -18,6 +18,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { environment, homes, playwright, shotsOf } from "./homes.ts";
+import { convertHandMade } from "./pictures.ts";
 
 // What goes to Playwright as it is, like `-g repair`.
 const asked = process.argv.slice(2);
@@ -56,6 +57,11 @@ for (const [index, { home, language }] of runs.entries()) {
   if (run.status !== 0) {
     failed.push(what);
   }
+}
+
+for (const language of languages) {
+  const made = homes.flatMap((home) => [...shotsOf(home, language)]);
+  await convertHandMade(language, new Set(made));
 }
 
 if (failed.length) {

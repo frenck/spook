@@ -136,8 +136,8 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "8cd8fad32a627bd4",
-      "source": "8f943fa9606c5d08",
+      "hash": "63e05cf7d594348a",
+      "source": "7d75bd37999108f3",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Update an input select 👻": "Input selezione: Aggiorna un input di selezione 👻",
@@ -180,13 +180,13 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "6ba4b1534e7e1baa",
-      "source": "3071cdf73fdf3a00",
+      "hash": "53599534b92e1bce",
+      "source": "03e3cbcea4187e2a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Add options 👻": "Input selezione: Aggiungi opzioni 👻",
@@ -223,13 +223,13 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "ea349539aeaa688f",
-      "source": "edfdee5695c685b9",
+      "hash": "336891524dd1ed90",
+      "source": "5d3cb6cf66830f21",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Remove options 👻": "Input selezione: Rimuovi opzioni 👻",
@@ -266,7 +266,7 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -42,8 +42,8 @@
     },
     {
       "id": "set-period",
-      "hash": "bfde87ed9c7af7bb",
-      "source": "7b3f160fd4c5ee51",
+      "hash": "867b1abac26e0311",
+      "source": "a180ca2715680368",
       "glossary": {
         "Start": "開始",
         "End": "終了",
@@ -83,7 +83,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

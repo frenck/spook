@@ -83,8 +83,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "47de36b740d30795",
-      "source": "f3d6415ed2fd08b6",
+      "hash": "cacb9d6b0e27dbb4",
+      "source": "980a47269cedf2e7",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Fade volume 👻": "Reprodutor de mídia: Transição lenta de volume 👻",
@@ -109,13 +109,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "1462ea826c6d3c60",
-      "source": "445286ef8de4188e",
+      "hash": "043af9abed89b5f6",
+      "source": "624708d72291c8a9",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Stop fade volume 👻": "Reprodutor de mídia: Parar transição lenta de volume 👻",
@@ -129,13 +129,13 @@
         "snooze": "adiar",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "7f45d5ac50838fe4",
-      "source": "372cdb34155de54b",
+      "hash": "87a5566842a5209d",
+      "source": "655912901d08a498",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Announce 👻": "Reprodutor de mídia: Anunciar 👻",
@@ -161,13 +161,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "4a008dd40795007a",
-      "source": "9ce9eedfede93d4f",
+      "hash": "844650bb277a8ca3",
+      "source": "a3e0caa6700f0361",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Turn on for 👻": "Reprodutor de mídia: Ligar por 👻",
@@ -189,13 +189,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "d67cac802a3386ba",
-      "source": "c5e7902abb34aff4",
+      "hash": "659467221a17d3e0",
+      "source": "edc11bdfc68fd08f",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Turn off for 👻": "Reprodutor de mídia: Desligar por 👻",
@@ -217,13 +217,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "889f387f8165f856",
-      "source": "5fb69ebdd24c2e6c",
+      "hash": "51a5754727f2d9cd",
+      "source": "6b2642711c625d86",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Next source 👻": "Reprodutor de mídia: Próxima fonte 👻",
@@ -246,13 +246,13 @@
         "template": "template",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "117d8b13aace563b",
-      "source": "8009dc6fa6d73b25",
+      "hash": "dd279f95590cbb2d",
+      "source": "d3ffb253652b7371",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Next sound mode 👻": "Reprodutor de mídia: Próximo modo de som 👻",
@@ -275,13 +275,13 @@
         "template": "template",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "8e847f83cc4dd957",
-      "source": "b07403bfd0eb5197",
+      "hash": "9d123931278b5b6d",
+      "source": "be578a5897b99b6b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media player: Seek forward 👻": "Reprodutor de mídia: Avançar 👻",
@@ -303,7 +303,7 @@
         "template": "template",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

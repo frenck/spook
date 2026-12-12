@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "4ffd40351b9d2be5",
-      "source": "2bf320871ff80aae",
+      "hash": "e51be175f1c29f8e",
+      "source": "cd16107f5204fbd0",
       "glossary": {
         "Add action": "Añadir acción",
         "To-do list: Add items 👻": "Lista de tareas pendientes: Añadir elementos 👻",
@@ -84,8 +84,8 @@
     },
     {
       "id": "set-items-status",
-      "hash": "3b0abe47cc637985",
-      "source": "734aa7b0f58f66fe",
+      "hash": "2bb5cc3c8e7756b0",
+      "source": "d982ce02d15fe53c",
       "glossary": {
         "Add action": "Añadir acción",
         "To-do list: Set items status 👻": "Lista de tareas pendientes: Establecer el estado de los elementos 👻",
@@ -167,8 +167,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "4602876246e8ad7a",
-      "source": "ef135762e4a1e765",
+      "hash": "3f78af5cfe15e8da",
+      "source": "ba6f8165eb61de15",
       "glossary": {
         "Add action": "Añadir acción",
         "To-do list: Copy items 👻": "Lista de tareas pendientes: Copiar elementos 👻",
@@ -212,8 +212,8 @@
     },
     {
       "id": "move-items",
-      "hash": "4c77b4d45cd680ae",
-      "source": "208446ddd248c67c",
+      "hash": "4c85a29dbeba0a71",
+      "source": "644382de55692a7d",
       "glossary": {
         "Add action": "Añadir acción",
         "To-do list: Move items 👻": "Lista de tareas pendientes: Mover elementos 👻",
@@ -254,8 +254,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "a9d5d2656ddbd4a0",
-      "source": "71c33b2f658ae9a9",
+      "hash": "815f33edd8bc4fcb",
+      "source": "4c9fc5ca6b79541a",
       "glossary": {
         "Add action": "Añadir acción",
         "To-do list: Shift due 👻": "Lista de tareas pendientes: Desplazar el vencimiento 👻",

@@ -41,8 +41,8 @@
     },
     {
       "id": "set-units",
-      "hash": "eb640776d0dbbf5b",
-      "source": "d74c79a363e59bb0",
+      "hash": "904fabdce378bc0a",
+      "source": "e12bfee9ac244631",
       "glossary": {
         "Add action": "アクションを追加",
         "units": "単位",
@@ -79,7 +79,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -43,8 +43,8 @@
     },
     {
       "id": "set-default-code",
-      "hash": "244e1d0e4ad5eff4",
-      "source": "d9f624fb1a6a6700",
+      "hash": "4d7d59326ed5da38",
+      "source": "6eff573176498b7d",
       "glossary": {
         "Default code": "默认密码",
         "Add action": "添加动作",
@@ -80,7 +80,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

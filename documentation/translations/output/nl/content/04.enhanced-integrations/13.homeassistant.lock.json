@@ -85,8 +85,8 @@
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "f3ff93d54fe1a786",
-      "source": "406590303221f1ae",
+      "hash": "3795d301a31fda6f",
+      "source": "71cc0a454fbb731e",
       "glossary": {
         "Clear the setting": "Instelling wissen",
         "Let me fix it myself": "Ik los het zelf op",
@@ -106,8 +106,8 @@
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "0725a5c00ab63ea9",
-      "source": "44284c389382bbb6",
+      "hash": "9e86f58d66b62208",
+      "source": "c49e7bf0525a4b41",
       "glossary": {
         "Location & customizations": "Locatie & aanpassingen",
         "Settings": "Instellingen",
@@ -121,8 +121,8 @@
         "repair": "reparatie",
         "restart": "herstarten"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-helper-sources",
@@ -145,8 +145,8 @@
     },
     {
       "id": "unknown-yaml-helper-sources",
-      "hash": "8d33809e4e20843f",
-      "source": "14e424c7f4de435a",
+      "hash": "5bca038af566b50a",
+      "source": "1003068b5c3898e0",
       "glossary": {
         "entity": "entiteit",
         "helper": "helper",
@@ -156,13 +156,13 @@
         "repair": "reparatie",
         "restart": "herstarten"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "d5d5df4f27a9944d",
-      "source": "8cb69605c35beee5",
+      "hash": "fe04d8fd1fd73de3",
+      "source": "1c5c667be693efdd",
       "glossary": {
         "Remove the deleted members": "Verwijder de verwijderde leden",
         "Let me fix it myself": "Ik los het zelf op",
@@ -262,8 +262,8 @@
     },
     {
       "id": "empty-floors",
-      "hash": "8663f7219b2ae8c3",
-      "source": "61acf7f97685263d",
+      "hash": "3a7ca5cb3c742e71",
+      "source": "eadac0e7cf364d9d",
       "glossary": {
         "Remove this empty floor": "Verwijder deze lege verdieping",
         "Let me fix it myself": "Ik los het zelf op",
@@ -275,13 +275,13 @@
         "repair": "reparatie",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-labels",
-      "hash": "16ca35172a872601",
-      "source": "9d14c410ac535e10",
+      "hash": "8376d55d1079d95e",
+      "source": "2796106f78374545",
       "glossary": {
         "Remove this unused label": "Verwijder dit ongebruikte label",
         "Let me fix it myself": "Ik los het zelf op",
@@ -317,8 +317,8 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "c4d1abf382bb4bb1",
-      "source": "db4eabc835f123a3",
+      "hash": "6c8a51929195a141",
+      "source": "d59e103352d474e9",
       "glossary": {
         "Remove it through the Marketplace": "Verwijderen via de Marketplace",
         "Remove this folder": "Deze map verwijderen",

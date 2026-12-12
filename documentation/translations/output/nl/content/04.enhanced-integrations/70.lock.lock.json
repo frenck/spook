@@ -43,8 +43,8 @@
     },
     {
       "id": "set-default-code",
-      "hash": "012d31bae37fdf26",
-      "source": "d9f624fb1a6a6700",
+      "hash": "cd838a40b2351097",
+      "source": "6eff573176498b7d",
       "glossary": {
         "Default code": "Standaardcode",
         "Add action": "Actie toevoegen",
@@ -63,7 +63,7 @@
         "logs": "logboeken",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

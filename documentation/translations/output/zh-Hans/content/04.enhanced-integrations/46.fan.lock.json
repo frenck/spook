@@ -38,8 +38,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "4c9a137d7f11e069",
-      "source": "a017d2c307bc3db1",
+      "hash": "5dcd769dacf1a0bd",
+      "source": "8103c0345986d5cd",
       "glossary": {
         "Add action": "添加动作",
         "Fan: Turn on for 👻": "风扇: 开启一段时间 👻",
@@ -80,8 +80,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "e659117ba673688b",
-      "source": "b2d0067b4e9ff8cf",
+      "hash": "7ef04a537a924c88",
+      "source": "ac7e126eb5d509b3",
       "glossary": {
         "Add action": "添加动作",
         "Fan: Turn off for 👻": "风扇: 关闭一段时间 👻",
@@ -122,8 +122,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "b705b264517e6a2b",
-      "source": "1e4ace88b7f34e48",
+      "hash": "7275f9178b26b522",
+      "source": "fd0558c7eb4fa33c",
       "glossary": {
         "Add action": "添加动作",
         "Fan: Next preset mode 👻": "风扇: 下一个预设模式 👻",

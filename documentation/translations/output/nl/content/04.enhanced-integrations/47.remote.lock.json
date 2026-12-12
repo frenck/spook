@@ -39,8 +39,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "6d03e58994d05fe0",
-      "source": "0595b36d133441a7",
+      "hash": "33c5c4feabc91adf",
+      "source": "35511680723a71b4",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Remote: Turn on for 👻": "Afstandsbediening: Aanzetten voor 👻",
@@ -65,8 +65,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "c76d9071493326c7",
-      "source": "f2ee83f848c629fb",
+      "hash": "f7404b0bba7e07db",
+      "source": "64cbbfcffcdda537",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Remote: Turn off for 👻": "Afstandsbediening: Uitzetten voor 👻",
@@ -91,8 +91,8 @@
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "9082ac07c0c33edd",
-      "source": "0aad7ca27721b9dc",
+      "hash": "5b82907c7efbec1e",
+      "source": "12f050cf91e8d634",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Remote: Next activity 👻": "Afstandsbediening: Volgende activiteit 👻",

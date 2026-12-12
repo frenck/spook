@@ -44,8 +44,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "739bbaa2c0c0a070",
-      "source": "2e68401fe5fb81b6",
+      "hash": "935423bd95bf6ac3",
+      "source": "fd0fbeece3661ea5",
       "glossary": {
         "Add action": "Añadir acción",
         "backups": "copias de seguridad",
@@ -82,8 +82,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "1498848b063b8f7a",
-      "source": "f367942d62ed9f86",
+      "hash": "bfa8ba5b5d467a4f",
+      "source": "1c97537577e7c771",
       "glossary": {
         "Add action": "Añadir acción",
         "backups": "copias de seguridad",
@@ -124,8 +124,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "ab156db4c2c333a4",
-      "source": "069fdb6a998a589d",
+      "hash": "afd02f3d6cb4a23e",
+      "source": "1d81af14e121ded6",
       "glossary": {
         "Keep": "Conservar",
         "Older than": "Más antiguos que",
@@ -169,8 +169,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "6c69bf2c20e46c31",
-      "source": "b2062530e4231eea",
+      "hash": "0600b60a52166ca3",
+      "source": "5899193d53845670",
       "glossary": {
         "Locations": "Ubicaciones",
         "Encrypted": "Cifrada",

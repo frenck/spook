@@ -48,8 +48,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "79602a02d7a8144f",
-      "source": "438cac2e9bcda394",
+      "hash": "a4b86f2c25e81d4a",
+      "source": "bd064679a00878b1",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Persistent notification: List notifications 👻": "Persistent notification: Elenca le notifiche 👻",
@@ -87,7 +87,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

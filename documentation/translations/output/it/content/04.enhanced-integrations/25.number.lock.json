@@ -187,8 +187,8 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "b02d0dd2fcac8cde",
-      "source": "c2f7df42b70ea3af",
+      "hash": "1247fbbd7717219b",
+      "source": "d71af270787cdc9e",
       "glossary": {
         "Unit of measurement": "Unità di misura",
         "Add action": "Aggiungi azione",
@@ -225,7 +225,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

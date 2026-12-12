@@ -80,8 +80,8 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "9190872b4cde1778",
-      "source": "a366be8776186b97",
+      "hash": "e8530bd9ff9f4d56",
+      "source": "c27decbe0dfd1011",
       "glossary": {
         "Unit of measurement": "计量单位",
         "Add action": "添加动作",
@@ -117,7 +117,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

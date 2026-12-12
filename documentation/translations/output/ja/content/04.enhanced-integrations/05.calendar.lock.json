@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "6fb91e20160dce57",
-      "source": "c408bed0c83755dd",
+      "hash": "4848b0cfe1489b29",
+      "source": "3e2807ab41af6586",
       "glossary": {
         "Add action": "アクションを追加",
         "Calendar: Find events 👻": "カレンダー: イベントを検索 👻",
@@ -80,7 +80,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

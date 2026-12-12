@@ -78,8 +78,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "25c7ffe595dff675",
-      "source": "56a513bf8e9ac2d3",
+      "hash": "8c122fa015ba6167",
+      "source": "4fb093d0310cfa75",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Turn on for 👻": "Home Assistant Core Integration: Encender durante 👻",
@@ -123,8 +123,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "46b42ce004cffe84",
-      "source": "8d57a245d9b8f80b",
+      "hash": "f726e66bd146731b",
+      "source": "05298b3aca9c5144",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Turn off for 👻": "Home Assistant Core Integration: Apagar durante 👻",
@@ -165,8 +165,8 @@
     },
     {
       "id": "set-time-zone",
-      "hash": "96af3d7df2084a54",
-      "source": "8a0bad0a7c203fdb",
+      "hash": "109c6be6e01f7461",
+      "source": "79e8adea5b68c115",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Set time zone 👻": "Home Assistant Core Integration: Establecer zona horaria 👻",
@@ -210,8 +210,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "9eedcacebb1826cd",
-      "source": "2e052e85a618210d",
+      "hash": "2acd0d542efbed85",
+      "source": "54f11df925ba249d",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: List devices and entities 👻": "Home Assistant Core Integration: Enumerar dispositivos y entidades 👻",

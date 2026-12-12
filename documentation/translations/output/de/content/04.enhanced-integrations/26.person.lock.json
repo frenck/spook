@@ -87,8 +87,8 @@
     },
     {
       "id": "create-a-person",
-      "hash": "f838eeae087ca837",
-      "source": "2ab20826aa54a53b",
+      "hash": "51687dbc1c9359d3",
+      "source": "9ec13e02f9ce21eb",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Person: Create a person 👻": "Person: Person anlegen 👻",
@@ -117,8 +117,8 @@
     },
     {
       "id": "delete-a-person",
-      "hash": "7faeefcbaa3381f8",
-      "source": "40bbf2a04cacb04d",
+      "hash": "c14e44b3292e78ca",
+      "source": "b61bcb2f34a2219c",
       "glossary": {
         "Users": "Benutzer",
         "Add action": "Aktion hinzufügen",
@@ -142,8 +142,8 @@
     },
     {
       "id": "update-a-person",
-      "hash": "5930ba43ea124dd1",
-      "source": "5de33a718d0248d3",
+      "hash": "dd7833be752e165c",
+      "source": "985adbc05286b1f6",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Person: Update a person 👻": "Person: Person aktualisieren 👻",

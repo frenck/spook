@@ -329,8 +329,8 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "3e8cf86d6e016e79",
-      "source": "380a2891acae2bd9",
+      "hash": "cf77aacef8142a76",
+      "source": "e5fd7e8ee2525b25",
       "glossary": {
         "Show as": "Anzeigen als",
         "Add action": "Aktion hinzufügen",
@@ -352,7 +352,7 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -431,8 +431,8 @@
     },
     {
       "id": "search-entities",
-      "hash": "e762b426755b64ba",
-      "source": "97940004e85f0b8f",
+      "hash": "0a40f754bc855fdd",
+      "source": "3c186d57a133d70f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "search entities": "Entitäten suchen",
@@ -466,13 +466,13 @@
         "template": "Template",
         "user": "Benutzer"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "40da90411f0bcc92",
-      "source": "57291d45b7f5eeb9",
+      "hash": "bf75e2886627c3c9",
+      "source": "1df13ac5e291206d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Einstellungen einer Entität abrufen 👻",
@@ -499,7 +499,7 @@
         "template": "Template",
         "user": "Benutzer"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

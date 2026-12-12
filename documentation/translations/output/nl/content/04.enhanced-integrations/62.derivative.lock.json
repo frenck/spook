@@ -40,8 +40,8 @@
     },
     {
       "id": "set-time-window",
-      "hash": "25f267d1b82aa420",
-      "source": "0057172b4b905f91",
+      "hash": "2f06be219773fe42",
+      "source": "7b55ab0eda1fce22",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Derivative: Set time window 👻": "Derivative: Tijdvenster instellen 👻",
@@ -60,7 +60,7 @@
         "state": "status",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

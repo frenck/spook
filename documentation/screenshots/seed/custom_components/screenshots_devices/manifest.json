@@ -1,0 +1,9 @@
+{
+  "domain": "screenshots_devices",
+  "name": "Devices for the screenshots",
+  "codeowners": [],
+  "documentation": "https://spook.boo",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "version": "1.0.0"
+}

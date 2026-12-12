@@ -40,8 +40,8 @@
     },
     {
       "id": "list-media",
-      "hash": "c2c5c99065941aa8",
-      "source": "20318a29267ccbcb",
+      "hash": "6bb74abb98f8eb7c",
+      "source": "80a66451fd300d0d",
       "glossary": {
         "Recursive": "Recursivo",
         "Older than": "Mais antigos que",
@@ -62,13 +62,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "add9662b743df38c",
-      "source": "696662bb0a45025a",
+      "hash": "4b260fb771334e19",
+      "source": "fffe320794582022",
       "glossary": {
         "Add action": "Adicionar ação",
         "Media source: Delete media 👻": "Media source: Excluir mídia 👻",
@@ -88,7 +88,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

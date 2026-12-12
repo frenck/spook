@@ -44,8 +44,8 @@
     },
     {
       "id": "unknown-watched-entity",
-      "hash": "dc7130403ace3d22",
-      "source": "b5a76f388b1d4cc2",
+      "hash": "83b8a4b3dcaa3c2b",
+      "source": "397586f9f51243cf",
       "glossary": {
         "alert": "アラート",
         "entity": "エンティティ",
@@ -55,13 +55,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-notifiers",
-      "hash": "65333b5a4fdfcfc1",
-      "source": "55f364add25af91b",
+      "hash": "1b6d49c8b1ad3112",
+      "source": "8806322f41023528",
       "glossary": {
         "action": "アクション",
         "alert": "アラート",
@@ -73,8 +73,8 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

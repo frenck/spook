@@ -46,8 +46,8 @@
     },
     {
       "id": "enable-preview-feature",
-      "hash": "aaf353a666fb59fa",
-      "source": "9920e37488088378",
+      "hash": "deff724178300a4c",
+      "source": "a1b7bcd58f1a6fad",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Labs: Enable preview feature 👻": "Home Assistant Labs: Attiva una funzione in anteprima 👻",
@@ -87,13 +87,13 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "disable-preview-feature",
-      "hash": "817a2bde88c04cc8",
-      "source": "14a1212519c2b30b",
+      "hash": "996e00338e7285f4",
+      "source": "cae0a485fdd13f65",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Labs: Disable preview feature 👻": "Home Assistant Labs: Disattiva una funzione in anteprima 👻",
@@ -125,7 +125,7 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

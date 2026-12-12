@@ -31,6 +31,9 @@ template:
         unique_id: living_room_lamp
         default_entity_id: light.living_room_lamp
         state: "{{ is_state('input_boolean.living_room_lamp', 'on') }}"
+        effect_list: "{{ ['Colorloop', 'Rainbow', 'Fireworks'] }}"
+        effect: "Colorloop"
+        set_effect: []
         turn_on:
           - action: input_boolean.turn_on
             target:
@@ -128,6 +131,14 @@ template:
         default_entity_id: climate.bedroom_thermostat
         hvac_modes: "{{ ['heat', 'off'] }}"
         hvac_mode: "heat"
+        preset_modes: "{{ ['eco', 'comfort', 'boost'] }}"
+        preset_mode: "comfort"
+        fan_modes: "{{ ['low', 'medium', 'high'] }}"
+        fan_mode: "low"
+        swing_modes: "{{ ['off', 'on'] }}"
+        swing_mode: "off"
+        swing_horizontal_modes: "{{ ['off', 'on'] }}"
+        swing_horizontal_mode: "off"
         current_temperature: "18.5"
         target_temperature: "{{ states('input_number.bedroom_temperature') }}"
         min_temperature: 15
@@ -137,6 +148,10 @@ template:
         min_humidity: 30
         max_humidity: 70
         set_hvac_mode: []
+        set_preset_mode: []
+        set_fan_mode: []
+        set_swing_mode: []
+        set_swing_horizontal_mode: []
         set_humidity: []
         set_temperature:
           - action: input_number.set_value
@@ -160,14 +175,6 @@ template:
         set_operation_mode: []
         set_temperature: []
 
-  - media_player:
-      - name: "${media_player.kitchen_speaker}"
-        unique_id: kitchen_speaker
-        default_entity_id: media_player.kitchen_speaker
-        state: "idle"
-        volume_level: "0.3"
-        volume_set: []
-
   - cover:
       - name: "${cover.living_room_blinds}"
         unique_id: living_room_blinds
@@ -179,6 +186,65 @@ template:
         close_cover: []
         set_cover_position: []
         set_cover_tilt_position: []
+
+  # More for Spook's actions to point at. An empty action is enough here too.
+  - fan:
+      - name: "${fan.bedroom_fan}"
+        unique_id: bedroom_fan
+        default_entity_id: fan.bedroom_fan
+        state: "on"
+        preset_modes: ["sleep", "natural", "turbo"]
+        preset_mode: "sleep"
+        turn_on: []
+        turn_off: []
+        set_preset_mode: []
+  - vacuum:
+      - name: "${vacuum.robot_vacuum}"
+        unique_id: robot_vacuum
+        default_entity_id: vacuum.robot_vacuum
+        state: "docked"
+        fan_speeds: ["quiet", "balanced", "turbo"]
+        fan_speed: "balanced"
+        start: []
+        set_fan_speed: []
+  - lock:
+      - name: "${lock.front_door}"
+        unique_id: front_door_lock
+        default_entity_id: lock.front_door
+        state: "locked"
+        code_format: "'^[0-9]{4}$'"
+        lock: []
+        unlock: []
+  - alarm_control_panel:
+      - name: "${alarm_control_panel.home_alarm}"
+        unique_id: home_alarm
+        default_entity_id: alarm_control_panel.home_alarm
+        state: "disarmed"
+        arm_away: []
+        disarm: []
+  - switch:
+      - name: "${switch.coffee_machine}"
+        unique_id: coffee_machine
+        default_entity_id: switch.coffee_machine
+        state: "off"
+        turn_on: []
+        turn_off: []
+  # A washing machine that measures itself, for the energy actions.
+  - sensor:
+      - name: "${sensor.washing_machine_energy}"
+        unique_id: washing_machine_energy
+        default_entity_id: sensor.washing_machine_energy
+        state: "42.7"
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+      - name: "${sensor.washing_machine_power}"
+        unique_id: washing_machine_power
+        default_entity_id: sensor.washing_machine_power
+        state: "0"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
 
   # A number to turn up and down, for the number actions.
   - number:
@@ -240,6 +306,7 @@ generic_hygrostat:
     target_sensor: sensor.basement_humidity
     device_class: dehumidifier
     target_humidity: 55
+    away_humidity: 65
     min_humidity: 30
     max_humidity: 80
 
@@ -248,11 +315,21 @@ generic_hygrostat:
 # own, in custom_components/, and named by the setup.
 screenshots_leftovers:
 
-# No YAML valve in Home Assistant has a position, so this one comes from a
+# No YAML valve in Home Assistant has a position, no YAML speaker has media to
+# browse, and there is no siren or remote in YAML at all, so these come from a
 # small integration of our own, in custom_components/. Named by the setup too.
 valve:
-  - platform: screenshots_valve
+  - platform: screenshots_devices
     name: "${valve.garden_tap}"
+media_player:
+  - platform: screenshots_devices
+    name: "${media_player.kitchen_speaker}"
+siren:
+  - platform: screenshots_devices
+    name: "${siren.hallway_siren}"
+remote:
+  - platform: screenshots_devices
+    name: "${remote.living_room_remote}"
 
 # A TV the home finds on its network and nobody set up, for the guide on
 # discovered devices. Our own small integration, in custom_components/.

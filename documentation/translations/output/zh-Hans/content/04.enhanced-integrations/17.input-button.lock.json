@@ -132,8 +132,8 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "a264f771f4c73440",
-      "source": "dfef32295c861d44",
+      "hash": "99fbcb71ef22ccea",
+      "source": "8cccd3d124016bfe",
       "glossary": {
         "Add action": "添加动作",
         "Input button: Update an input button 👻": "输入按钮: 更新输入按钮 👻",
@@ -172,7 +172,7 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

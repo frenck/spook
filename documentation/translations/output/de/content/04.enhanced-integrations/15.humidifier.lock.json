@@ -81,8 +81,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "2e97cf48b7a3d619",
-      "source": "6e63c1bd36c48b6d",
+      "hash": "20b0a837cd7ae783",
+      "source": "319cd5155855a236",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Humidifier: Turn on for 👻": "Luftbefeuchter: Einschalten für 👻",
@@ -107,8 +107,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "f620715f556f6ddd",
-      "source": "ffee09448f203468",
+      "hash": "4f28b119076943d1",
+      "source": "1653d854c86f979e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Humidifier: Turn off for 👻": "Luftbefeuchter: Ausschalten für 👻",
@@ -133,8 +133,8 @@
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "7228f57ca69d2221",
-      "source": "966304d37d472891",
+      "hash": "f45479618b03524e",
+      "source": "5dfbcf026b9620f9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Humidifier: Next mode 👻": "Luftbefeuchter: Nächster Modus 👻",

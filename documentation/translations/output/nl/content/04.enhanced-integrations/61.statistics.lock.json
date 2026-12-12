@@ -40,8 +40,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "c92e82b7ec87c216",
-      "source": "7ced2d085c1421e4",
+      "hash": "db31e8738984c786",
+      "source": "0f3d14eaefd583de",
       "glossary": {
         "Sampling size": "Steekproefgrootte",
         "Maximum age": "Maximale leeftijd",
@@ -64,7 +64,7 @@
         "state": "status",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -59,8 +59,8 @@
     },
     {
       "id": "add-an-individual-device",
-      "hash": "3c7f0707e60c97a0",
-      "source": "03a53909fb2acd3a",
+      "hash": "9a727fec27f6ac9c",
+      "source": "a61b837d76f46867",
       "glossary": {
         "Add device": "Ajouter un appareil",
         "Add action": "Ajouter une action",
@@ -110,8 +110,8 @@
     },
     {
       "id": "remove-an-individual-device",
-      "hash": "048ddfdac1afe592",
-      "source": "099fdff7bfb7fe61",
+      "hash": "345b3a0b43648dc6",
+      "source": "cebe445f669b0856",
       "glossary": {
         "Add action": "Ajouter une action",
         "Energy: Remove an individual device 👻": "Énergie: Retirer un appareil individuel 👻",
@@ -194,8 +194,8 @@
     },
     {
       "id": "unknown-solar-forecasts",
-      "hash": "0c06c69ece2f4552",
-      "source": "fd9b3f097739542f",
+      "hash": "8026e453e05f8fbb",
+      "source": "ca93bcd3cfdd4a5b",
       "glossary": {
         "Take them out of the energy configuration": "Les retirer de la configuration énergie",
         "Let me do it myself": "Je m'en occupe moi-même",
@@ -212,7 +212,7 @@
         "how Spook checks this": "comment Spook le vérifie",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

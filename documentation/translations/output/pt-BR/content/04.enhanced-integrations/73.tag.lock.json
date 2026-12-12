@@ -45,8 +45,8 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "5c44fc29a9f04a48",
-      "source": "c95210d14e5c4dec",
+      "hash": "b3f88a246268635f",
+      "source": "862eeb311a812d86",
       "glossary": {
         "Add action": "Adicionar ação",
         "Tag: Create a tag 👻": "Tag: Criar uma tag 👻",
@@ -68,13 +68,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "c2802bdfdcfbcc75",
-      "source": "85595f949932c958",
+      "hash": "793fc3a862976756",
+      "source": "c6e5cd56c9738a5d",
       "glossary": {
         "Add action": "Adicionar ação",
         "Tag: Delete a tag 👻": "Tag: Excluir uma tag 👻",
@@ -95,13 +95,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "cc391e44189dc6b9",
-      "source": "6d7f2cab03641e57",
+      "hash": "01f903e4bae00b05",
+      "source": "7b15dbd84edfdcaa",
       "glossary": {
         "Add action": "Adicionar ação",
         "Tag: Update a tag 👻": "Tag: Atualizar uma tag 👻",
@@ -124,7 +124,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

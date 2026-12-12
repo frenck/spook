@@ -112,8 +112,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "ec00cd813616b039",
-      "source": "6e63c1bd36c48b6d",
+      "hash": "e36839b8763fa1ae",
+      "source": "319cd5155855a236",
       "glossary": {
         "Add action": "添加动作",
         "Humidifier: Turn on for 👻": "加湿器: 开启一段时间 👻",
@@ -149,13 +149,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "1688aebb2979c428",
-      "source": "ffee09448f203468",
+      "hash": "99fd7cf6dd89f289",
+      "source": "1653d854c86f979e",
       "glossary": {
         "Add action": "添加动作",
         "Humidifier: Turn off for 👻": "加湿器: 关闭一段时间 👻",
@@ -191,13 +191,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "c00911b0c52d33f4",
-      "source": "966304d37d472891",
+      "hash": "203923847b453fcc",
+      "source": "5dfbcf026b9620f9",
       "glossary": {
         "Add action": "添加动作",
         "Humidifier: Next mode 👻": "加湿器: 下一个模式 👻",
@@ -235,7 +235,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "93f7601e51d58a30",
-      "source": "2e41117532427d74",
+      "hash": "9ac1dbfaad502005",
+      "source": "ae1351e096e6a6ef",
       "glossary": {
         "Minimum gradient": "Gradient minimal",
         "Sample duration": "Durée des échantillons",
@@ -104,8 +104,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "8a90f2daffd2e280",
-      "source": "d7e3a5da801aabaa",
+      "hash": "a4b7d27e2794a1a0",
+      "source": "5df1473a8dcc02ef",
       "glossary": {
         "Remove this helper": "Supprimer l'entrée",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -120,9 +120,10 @@
         "label": "étiquette",
         "repair": "correction",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

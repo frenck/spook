@@ -39,8 +39,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "2c3929939e409389",
-      "source": "0595b36d133441a7",
+      "hash": "fe4daa0677b38fd2",
+      "source": "35511680723a71b4",
       "glossary": {
         "Add action": "Añadir acción",
         "Remote: Turn on for 👻": "Mando a distancia: Encender durante 👻",
@@ -80,8 +80,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "25c4c277871dc040",
-      "source": "f2ee83f848c629fb",
+      "hash": "f5d199b8eba94e76",
+      "source": "64cbbfcffcdda537",
       "glossary": {
         "Add action": "Añadir acción",
         "Remote: Turn off for 👻": "Mando a distancia: Apagar durante 👻",
@@ -121,8 +121,8 @@
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "b4caf2b2cfdd7123",
-      "source": "0aad7ca27721b9dc",
+      "hash": "87088594f81056c4",
+      "source": "12f050cf91e8d634",
       "glossary": {
         "Add action": "Añadir acción",
         "Remote: Next activity 👻": "Mando a distancia: Siguiente actividad 👻",

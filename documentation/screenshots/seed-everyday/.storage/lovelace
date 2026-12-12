@@ -279,6 +279,386 @@
               "content": "{{ user }}"
             }
           ]
+        },
+        {
+          "title": "${everyday.morning_routine}",
+          "path": "automations",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "tile",
+                  "entity": "automation.movie_night",
+                  "features": [
+                    {
+                      "type": "custom:spook-automation-actions-feature",
+                      "durations": [
+                        "01:00:00",
+                        "04:00:00",
+                        "24:00:00"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.morning_routine",
+                  "features": [
+                    {
+                      "type": "custom:spook-automation-actions-feature",
+                      "durations": [
+                        "01:00:00",
+                        "04:00:00",
+                        "24:00:00"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${xray.area.living_room}",
+          "path": "buttons",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "tile",
+                  "entity": "lock.front_door",
+                  "features": [
+                    {
+                      "type": "custom:spook-action-buttons-feature",
+                      "buttons": [
+                        {
+                          "label": "${xray.device.floor_lamp}",
+                          "icon": "mdi:floor-lamp",
+                          "entity": "light.floor_lamp",
+                          "tap_action": {
+                            "action": "toggle"
+                          }
+                        },
+                        {
+                          "label": "${xray.device.light_strip}",
+                          "icon": "mdi:led-strip-variant",
+                          "entity": "light.light_strip",
+                          "tap_action": {
+                            "action": "toggle"
+                          }
+                        },
+                        {
+                          "label": "${xray.automation.movie_night}",
+                          "icon": "mdi:movie-open",
+                          "tap_action": {
+                            "action": "perform-action",
+                            "perform_action": "automation.trigger",
+                            "target": {
+                              "entity_id": "automation.movie_night"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${xray.area.living_room}",
+          "path": "dimmer",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "area",
+                  "area": "living_room",
+                  "features": [
+                    {
+                      "type": "custom:spook-area-dimmer-feature"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.reading_lamp",
+                  "features": [
+                    {
+                      "type": "custom:spook-area-dimmer-feature"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${everyday.home}",
+          "path": "text",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "tile",
+                  "entity": "todo.shopping_list",
+                  "features": [
+                    {
+                      "type": "custom:spook-text-send-feature"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${everyday.front_door}",
+          "path": "state-badges",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.front_door"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.kitchen_window"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.living_room_temperature"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.outside_temperature"
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "custom:spook-state-badge",
+              "entity": "binary_sensor.front_door",
+              "show_name": true,
+              "rules": [
+                {
+                  "state": "on",
+                  "icon": "mdi:door-open",
+                  "color": "red"
+                },
+                {
+                  "state": "off",
+                  "icon": "mdi:door-closed-lock",
+                  "color": "green"
+                }
+              ]
+            },
+            {
+              "type": "custom:spook-state-badge",
+              "entity": "binary_sensor.kitchen_window",
+              "show_name": true,
+              "rules": [
+                {
+                  "state": "on",
+                  "icon": "mdi:window-open-variant",
+                  "color": "red"
+                }
+              ]
+            },
+            {
+              "type": "custom:spook-state-badge",
+              "entity": "sensor.outside_temperature",
+              "show_name": true,
+              "rules": [
+                {
+                  "above": 25,
+                  "icon": "mdi:thermometer-alert",
+                  "color": "red"
+                },
+                {
+                  "below": 18,
+                  "icon": "mdi:snowflake-thermometer",
+                  "color": "blue"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${everyday.home}",
+          "path": "repairs",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:spook-repairs-card",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sun.sun"
+            },
+            {
+              "type": "custom:spook-repairs-badge"
+            }
+          ]
+        },
+        {
+          "title": "${everyday.home}",
+          "path": "held",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:spook-held-automations-card",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sun.sun"
+            },
+            {
+              "type": "custom:spook-held-automations-badge"
+            }
+          ]
+        },
+        {
+          "title": "${everyday.home}",
+          "path": "batteries",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:spook-batteries-card",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sun.sun"
+            },
+            {
+              "type": "custom:spook-batteries-badge"
+            }
+          ]
+        },
+        {
+          "title": "${everyday.home}",
+          "path": "unavailable",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:spook-unavailable-devices-card",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sun.sun"
+            },
+            {
+              "type": "custom:spook-unavailable-devices-badge"
+            }
+          ]
+        },
+        {
+          "title": "${everyday.home}",
+          "path": "failed",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:spook-failed-integrations-card",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sun.sun"
+            },
+            {
+              "type": "custom:spook-failed-integrations-badge"
+            }
+          ]
         }
       ]
     }

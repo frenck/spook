@@ -97,8 +97,8 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "572c60709dfa7821",
-      "source": "a88aac4edd33d6ed",
+      "hash": "921b2c2b73e3a461",
+      "source": "a634e3de880b83e5",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input boolean: Update an input boolean 👻": "Boolean invoer: Een invoerboolean bijwerken 👻",
@@ -121,13 +121,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "dbb62ae9c1a22284",
-      "source": "d31fdc62bc4baa75",
+      "hash": "ac0d9161e86911fe",
+      "source": "fe7bce3b726f79f9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input boolean: Turn on for 👻": "Boolean invoer: Aanzetten voor 👻",
@@ -147,13 +147,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "c3fe85ba44233a72",
-      "source": "d69dd0bc48c933cf",
+      "hash": "c44038a8cbf2479f",
+      "source": "948a23896d9891ba",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input boolean: Turn off for 👻": "Boolean invoer: Uitzetten voor 👻",
@@ -173,7 +173,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

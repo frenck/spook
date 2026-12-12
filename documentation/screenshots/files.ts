@@ -42,7 +42,12 @@ export function shotsOnDisk(language: string, mode: Mode): string[] {
   return namesIn(join(SCREENSHOTS, language, mode), `.${formatOf(language)}`);
 }
 
-/** The small WebP copies for the share cards, see `savePicture` in shot.ts. */
+/** The screenshots of a language that are still WebP. */
+export function webpOnDisk(language: string, mode: Mode): string[] {
+  return namesIn(join(SCREENSHOTS, language, mode), ".webp");
+}
+
+/** The small WebP copies for the share cards, see `savePicture` in pictures.ts. */
 export function shareCopiesOnDisk(language: string): string[] {
   return namesIn(join(SCREENSHOTS, language, "share"), ".webp");
 }

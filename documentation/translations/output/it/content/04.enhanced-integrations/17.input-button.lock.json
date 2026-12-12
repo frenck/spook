@@ -134,8 +134,8 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "9ba7837e5e76a69b",
-      "source": "dfef32295c861d44",
+      "hash": "53a34bd44860f4e9",
+      "source": "8cccd3d124016bfe",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input button: Update an input button 👻": "Pulsante di input: Aggiorna un input pulsante 👻",
@@ -175,7 +175,7 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

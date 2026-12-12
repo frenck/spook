@@ -45,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "c9c5ab54fde65f68",
-      "source": "c20c3d16811c5403",
+      "hash": "0bc2df86ac223994",
+      "source": "e096a814a38263d1",
       "glossary": {
         "Backup": "Backup",
         "Add action": "Aktion hinzufügen",
@@ -76,8 +76,8 @@
     },
     {
       "id": "get-release-notes",
-      "hash": "51bd8b55acef9b94",
-      "source": "1f7571cf89a161a3",
+      "hash": "3cdf70e7590a25e0",
+      "source": "b049f5b7877eaa33",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Update: Get release notes 👻": "Update: Versionshinweise abrufen 👻",

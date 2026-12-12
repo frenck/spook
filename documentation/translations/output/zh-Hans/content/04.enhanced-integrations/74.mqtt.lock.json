@@ -43,8 +43,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "346fd81dff195fce",
-      "source": "ca3fba451347c28c",
+      "hash": "8ce0da55fceb94a7",
+      "source": "879b29a13f57be39",
       "glossary": {
         "Wait": "等待",
         "Dry run": "试运行",
@@ -89,7 +89,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

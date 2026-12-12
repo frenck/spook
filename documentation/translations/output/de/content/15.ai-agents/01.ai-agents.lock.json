@@ -54,8 +54,8 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "081b9f690f75470a",
-      "source": "732580ff3ae3ea67",
+      "hash": "c3aa64879f0460d2",
+      "source": "a8d54295b2419ffd",
       "glossary": {
         "Settings": "Einstellungen",
         "AI agents": "KI-Agenten",
@@ -63,7 +63,7 @@
         "AI agent": "KI-Agent",
         "integration": "Integration"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -87,8 +87,8 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "e204c83b6ef66b17",
-      "source": "87a81ce46f81e833",
+      "hash": "fdcf5491d1d2f73e",
+      "source": "de25266489d66cce",
       "glossary": {
         "Only let AI agents look, never change": "KI-Agenten nur schauen lassen, nie ändern",
         "Read-only": "Schreibgeschützt",
@@ -391,8 +391,8 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "ff64287b4d53e33a",
-      "source": "16987457345e0630",
+      "hash": "9a1ce88b69b31409",
+      "source": "2537aada3d3a336d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "Problem",

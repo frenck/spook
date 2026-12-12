@@ -113,8 +113,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "892db1ff25c3df1c",
-      "source": "f3d6415ed2fd08b6",
+      "hash": "218a6ce194da2c6b",
+      "source": "980a47269cedf2e7",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Fade volume 👻": "Lettore multimediale: Sfuma il volume 👻",
@@ -156,13 +156,13 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "6575d1ffea4383f3",
-      "source": "445286ef8de4188e",
+      "hash": "7111976881867029",
+      "source": "624708d72291c8a9",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Stop fade volume 👻": "Lettore multimediale: Ferma la sfumatura del volume 👻",
@@ -188,13 +188,13 @@
         "newly added action": "nuova azione aggiunta",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "eb49268fb005ab12",
-      "source": "372cdb34155de54b",
+      "hash": "a68701d39c9e01d4",
+      "source": "655912901d08a498",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Announce 👻": "Lettore multimediale: Annuncia 👻",
@@ -236,13 +236,13 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "e2e45a3010426b55",
-      "source": "9ce9eedfede93d4f",
+      "hash": "5e2bed621119b0e5",
+      "source": "a3e0caa6700f0361",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Turn on for 👻": "Lettore multimediale: Accendi per 👻",
@@ -278,13 +278,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "75249b4a47ac19d0",
-      "source": "c5e7902abb34aff4",
+      "hash": "9a4ff650fb51e201",
+      "source": "edc11bdfc68fd08f",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Turn off for 👻": "Lettore multimediale: Spegni per 👻",
@@ -320,13 +320,13 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "f3c8de1897fda06b",
-      "source": "5fb69ebdd24c2e6c",
+      "hash": "adad55d0ddaa34c2",
+      "source": "6b2642711c625d86",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Next source 👻": "Lettore multimediale: Sorgente successiva 👻",
@@ -365,13 +365,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "da4e3d5dcd349802",
-      "source": "8009dc6fa6d73b25",
+      "hash": "1ea7bbdc852c3aab",
+      "source": "d3ffb253652b7371",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Next sound mode 👻": "Lettore multimediale: Modalità audio successiva 👻",
@@ -410,13 +410,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "87cd890cb9bfb0b1",
-      "source": "b07403bfd0eb5197",
+      "hash": "01b84438feedb1f8",
+      "source": "be578a5897b99b6b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media player: Seek forward 👻": "Lettore multimediale: Vai avanti 👻",
@@ -454,7 +454,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

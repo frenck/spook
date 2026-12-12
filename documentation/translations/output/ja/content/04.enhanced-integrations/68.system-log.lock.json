@@ -48,8 +48,8 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "155c64229efd4916",
-      "source": "34ed795e6240a5a6",
+      "hash": "7b9ecc5dfe7e8434",
+      "source": "ee785827005d9382",
       "glossary": {
         "Add action": "アクションを追加",
         "System log: List errors and warnings 👻": "System log: エラーと警告を一覧表示 👻",
@@ -91,7 +91,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -43,8 +43,8 @@
     },
     {
       "id": "set-preferred-pipeline",
-      "hash": "e3b6a0d5c6737246",
-      "source": "d8d2ff13dc5daf47",
+      "hash": "affe61f29f2f8020",
+      "source": "4a33b5645f6e1130",
       "glossary": {
         "Assistant": "アシスタント",
         "Preferred": "優先",
@@ -85,7 +85,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -103,8 +103,8 @@
     },
     {
       "id": "unknown-engines",
-      "hash": "eb7de970b0dd99b4",
-      "source": "106e6c136958adfd",
+      "hash": "7da4b9b9eee2aac9",
+      "source": "68ef116987b31e65",
       "glossary": {
         "Settings": "設定",
         "Voice assistants": "音声アシスタント",
@@ -116,8 +116,8 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

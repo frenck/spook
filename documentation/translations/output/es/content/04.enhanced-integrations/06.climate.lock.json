@@ -202,8 +202,8 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "22ce0a03b2087655",
-      "source": "197078263db9d296",
+      "hash": "906b2c0f4b6a04d6",
+      "source": "0ad5a684076800ab",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Set HVAC mode for 👻": "Climatización: Establecer modo HVAC durante 👻",
@@ -244,8 +244,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "5c8d78af6761f6b7",
-      "source": "f7d3fc1fbcbe9ebf",
+      "hash": "8076eb22b603ff4b",
+      "source": "0e648faa0240a236",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Turn on for 👻": "Climatización: Encender durante 👻",
@@ -285,8 +285,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "88f51901c5ba7c15",
-      "source": "651385aa3d335192",
+      "hash": "6658bb2f93ca2842",
+      "source": "0afed51143398505",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Turn off for 👻": "Climatización: Apagar durante 👻",
@@ -326,8 +326,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "d6e0c5a9eb090376",
-      "source": "b0c3a86ce1e8ed9b",
+      "hash": "f8fa2516355c800d",
+      "source": "4bf34660e2031292",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Next preset mode 👻": "Climatización: Siguiente modo preestablecido 👻",
@@ -370,8 +370,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "4d47211dd6771f3d",
-      "source": "1034b51725e4a9c8",
+      "hash": "d9f2075645704bc6",
+      "source": "aa21c3cb747cdbda",
       "glossary": {
         "Options": "Opciones",
         "Add action": "Añadir acción",
@@ -410,8 +410,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "3fda9e2eee392c89",
-      "source": "3f0ec1ce5bd44dea",
+      "hash": "cb713c43ebbe84f0",
+      "source": "9b912fb625f8f635",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Next fan mode 👻": "Climatización: Siguiente modo de ventilador 👻",
@@ -454,8 +454,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "7f967ac5ee6fcb38",
-      "source": "a3c96216acc8c77a",
+      "hash": "c1d472e5d35b745b",
+      "source": "3a894c342a8cb2bc",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Next swing mode 👻": "Climatización: Siguiente modo de oscilación 👻",
@@ -499,8 +499,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "4c81ca94973ca428",
-      "source": "837d3a73dfd1b64d",
+      "hash": "9564bbdcb02c4769",
+      "source": "13ca4031260fcbfe",
       "glossary": {
         "Add action": "Añadir acción",
         "Climate: Next horizontal swing mode 👻": "Climatización: Siguiente modo de oscilación horizontal 👻",

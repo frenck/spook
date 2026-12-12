@@ -45,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "182cbefb93d53478",
-      "source": "c20c3d16811c5403",
+      "hash": "2fabcb1dddcf01ee",
+      "source": "e096a814a38263d1",
       "glossary": {
         "Backup": "Backup",
         "Add action": "Adicionar ação",
@@ -73,13 +73,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "46919bb1d0cf010f",
-      "source": "1f7571cf89a161a3",
+      "hash": "c1b9680b90a8e7b7",
+      "source": "b049f5b7877eaa33",
       "glossary": {
         "Add action": "Adicionar ação",
         "Update: Get release notes 👻": "Atualização: Obter notas de versão 👻",
@@ -100,7 +100,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

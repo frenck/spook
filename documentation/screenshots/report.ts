@@ -140,10 +140,19 @@ list(
 );
 
 const onPurpose = withoutShot();
-const bare = sections().filter(
-  ({ file, heading, hasShot }) => !hasShot && !onPurpose[file]?.[heading],
-);
-for (const chapter of ["Actions", "Triggers", "Conditions", "Repairs"]) {
+const chapters = ["Actions", "Triggers", "Conditions", "Repairs"];
+const bare = sections().filter(({ file, heading, chapter, hasShot }) => {
+  const reasons = onPurpose[file] ?? {};
+  // The rest of a page has one reason, its actions and repairs do not.
+  const isRest = !chapters.includes(chapter ?? "");
+  return !(
+    hasShot ||
+    reasons[heading] ||
+    onPurpose["*"]?.[heading] ||
+    (isRest && reasons["*"])
+  );
+});
+for (const chapter of chapters) {
   list(
     `${chapter} without a screenshot`,
     bare
@@ -152,7 +161,19 @@ for (const chapter of ["Actions", "Triggers", "Conditions", "Repairs"]) {
   );
 }
 
+// The rest of the pages that do have one. A page without any is below, as a
+// whole.
 const withShot = new Set([...used.values()].flatMap((files) => [...files]));
+list(
+  "Other sections without a screenshot",
+  bare
+    .filter(
+      ({ file, heading, chapter }) =>
+        withShot.has(file) && !chapters.includes(chapter ?? heading),
+    )
+    .map(({ file, heading }) => `${file}: ${heading}`),
+);
+
 list(
   "Pages without a single screenshot",
   pages().filter((file) => !withShot.has(file) && !onPurpose[file]),

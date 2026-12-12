@@ -54,8 +54,8 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "9da4a1d994fbf444",
-      "source": "732580ff3ae3ea67",
+      "hash": "ec27c8246a28f167",
+      "source": "a8d54295b2419ffd",
       "glossary": {
         "Settings": "Configurações",
         "AI agents": "Agentes de IA",
@@ -63,7 +63,7 @@
         "AI agent": "agente de IA",
         "integration": "integração"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -88,8 +88,8 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "11664a2fc1447398",
-      "source": "87a81ce46f81e833",
+      "hash": "422f5258034fbbcd",
+      "source": "de25266489d66cce",
       "glossary": {
         "Only let AI agents look, never change": "Deixar os agentes de IA só olharem, nunca mudarem",
         "Read-only": "Somente leitura",
@@ -392,8 +392,8 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "2797ce0c23eba9d5",
-      "source": "16987457345e0630",
+      "hash": "5bf85ffbba9422d6",
+      "source": "2537aada3d3a336d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "problema",

@@ -40,8 +40,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "2232ac0157fe8a5a",
-      "source": "2e68401fe5fb81b6",
+      "hash": "46ac1d18abe1df3c",
+      "source": "fd0fbeece3661ea5",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "backups": "Backups",
@@ -62,8 +62,8 @@
     },
     {
       "id": "delete-backups",
-      "hash": "54d092f0825f291a",
-      "source": "f367942d62ed9f86",
+      "hash": "8b07c15c900d0568",
+      "source": "1c97537577e7c771",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "backups": "Backups",
@@ -86,8 +86,8 @@
     },
     {
       "id": "purge-backups",
-      "hash": "b10ec4534ca7dca5",
-      "source": "069fdb6a998a589d",
+      "hash": "15b721d0c5bf4af8",
+      "source": "1d81af14e121ded6",
       "glossary": {
         "Keep": "Behalten",
         "Older than": "Älter als",
@@ -111,8 +111,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "b648c9b7eb05d0a2",
-      "source": "b2062530e4231eea",
+      "hash": "c52fcdc3059be5f4",
+      "source": "5899193d53845670",
       "glossary": {
         "Locations": "Speicherorte",
         "Encrypted": "Verschlüsselt",

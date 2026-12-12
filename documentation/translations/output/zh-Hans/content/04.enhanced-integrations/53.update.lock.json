@@ -45,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "7abad3f71db238f2",
-      "source": "c20c3d16811c5403",
+      "hash": "461cc17d61b9c2b1",
+      "source": "e096a814a38263d1",
       "glossary": {
         "Backup": "备份",
         "Add action": "添加动作",
@@ -89,13 +89,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "893d4710131d1432",
-      "source": "1f7571cf89a161a3",
+      "hash": "5c93456aea79b1b2",
+      "source": "b049f5b7877eaa33",
       "glossary": {
         "Add action": "添加动作",
         "Update: Get release notes 👻": "更新: 获取发行说明 👻",
@@ -127,7 +127,7 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

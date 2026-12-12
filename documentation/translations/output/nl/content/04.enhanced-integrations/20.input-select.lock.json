@@ -95,8 +95,8 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "f0a6f2c004d3e899",
-      "source": "8f943fa9606c5d08",
+      "hash": "15735a4351fd959f",
+      "source": "7d75bd37999108f3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Update an input select 👻": "Invoer selecteren: Een invoerselectie bijwerken 👻",
@@ -120,13 +120,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "3a5a3e3066adc998",
-      "source": "3071cdf73fdf3a00",
+      "hash": "e0cfa55770c45581",
+      "source": "03e3cbcea4187e2a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Add options 👻": "Invoer selecteren: Opties toevoegen 👻",
@@ -144,13 +144,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "c31e3e626778cdd1",
-      "source": "edfdee5695c685b9",
+      "hash": "e23906849666a3a5",
+      "source": "5d3cb6cf66830f21",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Remove options 👻": "Invoer selecteren: Opties verwijderen 👻",
@@ -168,7 +168,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

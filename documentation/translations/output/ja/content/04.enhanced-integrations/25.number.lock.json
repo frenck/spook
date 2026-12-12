@@ -180,8 +180,8 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "1ba4ea219cf8a2b6",
-      "source": "c2f7df42b70ea3af",
+      "hash": "200f2229ae813afc",
+      "source": "d71af270787cdc9e",
       "glossary": {
         "Unit of measurement": "測定単位",
         "Add action": "アクションを追加",
@@ -217,7 +217,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

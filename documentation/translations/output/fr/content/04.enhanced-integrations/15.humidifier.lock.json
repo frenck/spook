@@ -114,8 +114,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "1c8ed1324eb1b303",
-      "source": "6e63c1bd36c48b6d",
+      "hash": "21d8a2fa7162fd50",
+      "source": "319cd5155855a236",
       "glossary": {
         "Add action": "Ajouter une action",
         "Humidifier: Turn on for 👻": "Humidificateur: Allumer pendant 👻",
@@ -156,8 +156,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "b0a5ba675863757d",
-      "source": "ffee09448f203468",
+      "hash": "d5ad378101f14e14",
+      "source": "1653d854c86f979e",
       "glossary": {
         "Add action": "Ajouter une action",
         "Humidifier: Turn off for 👻": "Humidificateur: Éteindre pendant 👻",
@@ -198,8 +198,8 @@
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "a8fe62b06e70b215",
-      "source": "966304d37d472891",
+      "hash": "7884ad216d861b4b",
+      "source": "5dfbcf026b9620f9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Humidifier: Next mode 👻": "Humidificateur: Mode suivant 👻",

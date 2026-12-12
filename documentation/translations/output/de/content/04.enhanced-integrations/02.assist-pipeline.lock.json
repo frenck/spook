@@ -41,8 +41,8 @@
     },
     {
       "id": "set-preferred-pipeline",
-      "hash": "88aee0d2fa0c6af5",
-      "source": "d8d2ff13dc5daf47",
+      "hash": "db5870dfc22ffd07",
+      "source": "4a33b5645f6e1130",
       "glossary": {
         "Assistant": "Assistent",
         "Preferred": "Bevorzugt",
@@ -80,8 +80,8 @@
     },
     {
       "id": "unknown-engines",
-      "hash": "4fd58e7664ae0bb6",
-      "source": "106e6c136958adfd",
+      "hash": "ca573a0b8b9601d7",
+      "source": "68ef116987b31e65",
       "glossary": {
         "Settings": "Einstellungen",
         "Voice assistants": "Sprachassistenten",
@@ -90,8 +90,8 @@
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

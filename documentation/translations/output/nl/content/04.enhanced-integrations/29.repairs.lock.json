@@ -229,8 +229,8 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "73361e9a82d6f930",
-      "source": "2e4e58b46a3a210c",
+      "hash": "df68b86ebef938f8",
+      "source": "95794cf33780a0b7",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: Problemen opsommen 👻",
         "Add action": "Actie toevoegen",
@@ -258,7 +258,7 @@
         "snooze": "snoozen",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

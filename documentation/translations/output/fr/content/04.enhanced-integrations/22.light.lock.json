@@ -352,8 +352,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "d85b9010db9f88b0",
-      "source": "d81a300e062ef79a",
+      "hash": "48e59e62d55c378c",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "Options",
         "Add action": "Ajouter une action",
@@ -395,8 +395,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "01fdffc4cc8fd779",
-      "source": "3e3172b45570d5c6",
+      "hash": "d60b0695f3adf357",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Turn on for 👻": "Lumière: Allumer pendant 👻",
@@ -437,8 +437,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "06e92d3378e41a55",
-      "source": "9dc80b7c1a80981b",
+      "hash": "e644ba560a94a277",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Turn off for 👻": "Lumière: Éteindre pendant 👻",
@@ -479,8 +479,8 @@
     },
     {
       "id": "fade",
-      "hash": "826d3ac1a4d3a35f",
-      "source": "263e77266b694cfd",
+      "hash": "fc0fb2e99012c027",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Fade 👻": "Lumière: Variation progressive 👻",
@@ -526,8 +526,8 @@
     },
     {
       "id": "stop-fade",
-      "hash": "536dff815bd4d45f",
-      "source": "0bef09725ed055fd",
+      "hash": "d68a3fb17e302af0",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Light: Stop fade 👻": "Lumière: Arrêter la variation 👻",

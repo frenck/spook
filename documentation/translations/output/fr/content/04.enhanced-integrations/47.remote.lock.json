@@ -39,8 +39,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "c12801f592c2ede3",
-      "source": "0595b36d133441a7",
+      "hash": "6708611dca100da0",
+      "source": "35511680723a71b4",
       "glossary": {
         "Add action": "Ajouter une action",
         "Remote: Turn on for 👻": "Télécommande: Allumer pendant 👻",
@@ -81,8 +81,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "060a6e8d964d7814",
-      "source": "f2ee83f848c629fb",
+      "hash": "c393ab3e30c15e13",
+      "source": "64cbbfcffcdda537",
       "glossary": {
         "Add action": "Ajouter une action",
         "Remote: Turn off for 👻": "Télécommande: Éteindre pendant 👻",
@@ -123,8 +123,8 @@
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "6fb5d83e923c1537",
-      "source": "0aad7ca27721b9dc",
+      "hash": "5d324fc42bd78435",
+      "source": "12f050cf91e8d634",
       "glossary": {
         "Add action": "Ajouter une action",
         "Remote: Next activity 👻": "Télécommande: Activité suivante 👻",

@@ -41,8 +41,8 @@
     },
     {
       "id": "set-units",
-      "hash": "d864433fa7110139",
-      "source": "d74c79a363e59bb0",
+      "hash": "4d58fe75228bb3dc",
+      "source": "e12bfee9ac244631",
       "glossary": {
         "Add action": "Actie toevoegen",
         "units": "eenheden",
@@ -62,7 +62,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

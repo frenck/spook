@@ -358,8 +358,8 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "15f8be99c6290642",
-      "source": "380a2891acae2bd9",
+      "hash": "ac34c1712ad82f09",
+      "source": "e5fd7e8ee2525b25",
       "glossary": {
         "Show as": "Mostrar como",
         "Add action": "Adicionar ação",
@@ -385,7 +385,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -473,8 +473,8 @@
     },
     {
       "id": "search-entities",
-      "hash": "57ee6b6da6ece6d4",
-      "source": "97940004e85f0b8f",
+      "hash": "f62f53c942df50ea",
+      "source": "3c186d57a133d70f",
       "glossary": {
         "Add action": "Adicionar ação",
         "search entities": "pesquisar entidades",
@@ -511,13 +511,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "d6d174b240f71393",
-      "source": "57291d45b7f5eeb9",
+      "hash": "7826dcd6bf05138d",
+      "source": "1df13ac5e291206d",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Obter as configurações de uma entidade 👻",
@@ -546,7 +546,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

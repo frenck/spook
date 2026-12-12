@@ -75,6 +75,12 @@ sensor:
   basement_humidity: Basement humidity
   garage_temperature: Garage temperature
   garage_sensor_battery: Garage sensor battery
+  washing_machine_energy: Washing machine energy
+  washing_machine_power: Washing machine power
+  basement_humidity_average: Basement humidity, average
+  power_use: Power use
+  hallway_light_today: Hallway light on today
+  living_room_temperature_smoothed: Living room temperature, smoothed
 
 select:
   ghost_mood:
@@ -169,6 +175,14 @@ automation:
     name: New user
     description: Tells me when a user is added to Home Assistant.
     message: A new user was added.
+  new_sign_in:
+    name: New sign-in
+    description: Tells me when somebody signs in to Home Assistant.
+    message: Somebody signed in to Home Assistant.
+  laundry_reminder:
+    name: Laundry reminder
+    description: At ten, reminds whoever used Home Assistant in the last half hour.
+    message: The laundry is still in the machine.
   welcome_home:
     name: Welcome home
     description: Living room lamp on when the phone comes home and the front door opens, within five minutes.
@@ -232,9 +246,13 @@ user:
 binary_sensor:
   front_door: Front door
   garage_door_contact: Garage door contact
+  living_room_warming_up: Living room warming up
+  basement_humid: Basement too humid
+  quiet_hours: Quiet hours
 
 climate:
   bedroom_thermostat: Bedroom thermostat
+  living_room_thermostat: Living room thermostat
 
 water_heater:
   boiler: Boiler
@@ -250,6 +268,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: Basement dehumidifier
+
+fan:
+  bedroom_fan: Bedroom fan
+
+vacuum:
+  robot_vacuum: Robot vacuum
+
+lock:
+  front_door: Front door
+
+alarm_control_panel:
+  home_alarm: Home alarm
+
+switch:
+  coffee_machine: Coffee machine
+
+siren:
+  hallway_siren: Hallway siren
+
+remote:
+  living_room_remote: Living room remote
+
+tag:
+  laundry_basket: Laundry basket
 
 counter:
   coffee_cups: Coffee cups
@@ -274,6 +316,7 @@ calendar:
 
 todo:
   shopping_list: Shopping list
+  packing_list: Packing list
 
 # Found on the network, never set up: the discovery the guide ignores.
 discovered:
@@ -335,6 +378,18 @@ examples:
   todo_item: Milk
   calibration: Living room temperature, corrected
   time_in_state: Front door closed since
+  phone: Phone
+  guest_dashboard: Guests
+  other_todo_item: Eggs
+  packing_item: Passport
+  other_packing_item: Toothbrush
+  new_tag: Tea tin
+  new_person: Grandma
+  backup: Before the big update
+  question_title: Garage
+  question: The garage door is still open. Close it?
+  answer_yes: Close it
+  answer_no: Leave it
 
 # A word to search the Add action dialog for, the way somebody would type it
 # to find Spook's actions of a topic. It comes from Spook's own translations
@@ -458,3 +513,31 @@ everyday:
   morning_routine: Morning routine
   garden_hub: Garden hub
   hub_silent: The garden hub does not answer
+  cameras: Cameras
+  driveway: Driveway
+
+# The broken home, in seed-broken: one of everything Spook can find wrong.
+broken:
+  winter_evening: Winter evening
+  old_doorbell: Doorbell light
+  old_alarm: Light when the alarm is on
+  message: Winter evening has started.
+  freezer_door: Freezer door is open
+  phones: Phones
+  homekit: Apple Home
+  laundry: Laundry
+  average: Average temperature
+  pipeline: Kitchen voice
+  office: Office
+  trend: Getting colder outside
+  utility_meter: Energy this month
+  integration: Boiler energy
+  switch_as_x: Garden lantern
+  group: All lamps
+  min_max: Warmest room
+  harbour: Harbour
+  sailing: Sailing
+  shed_light: Shed light
+  basketball: Basketball hoop
+  living_room_heater: Living room heater
+  bathroom_heater: Bathroom heater

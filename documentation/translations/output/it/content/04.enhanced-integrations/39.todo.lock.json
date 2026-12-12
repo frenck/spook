@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "88fc86bf5f2d4305",
-      "source": "2bf320871ff80aae",
+      "hash": "83b083ec3c2187fa",
+      "source": "cd16107f5204fbd0",
       "glossary": {
         "Add action": "Aggiungi azione",
         "To-do list: Add items 👻": "Elenco delle attività: Aggiungi elementi 👻",
@@ -80,13 +80,13 @@
         "datetime": "data e ora",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "3f56e89efbd9014e",
-      "source": "734aa7b0f58f66fe",
+      "hash": "7ae698076eabce0e",
+      "source": "d982ce02d15fe53c",
       "glossary": {
         "Add action": "Aggiungi azione",
         "To-do list: Set items status 👻": "Elenco delle attività: Imposta lo stato degli elementi 👻",
@@ -122,7 +122,7 @@
         "list": "lista",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -170,8 +170,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "9fdee6827b29f3ff",
-      "source": "ef135762e4a1e765",
+      "hash": "e599174dbba3dc7a",
+      "source": "ba6f8165eb61de15",
       "glossary": {
         "Add action": "Aggiungi azione",
         "To-do list: Copy items 👻": "Elenco delle attività: Copia elementi 👻",
@@ -211,13 +211,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "6c96bceffcfd2d60",
-      "source": "208446ddd248c67c",
+      "hash": "dd9eac1ca3e2e736",
+      "source": "644382de55692a7d",
       "glossary": {
         "Add action": "Aggiungi azione",
         "To-do list: Move items 👻": "Elenco delle attività: Sposta elementi 👻",
@@ -254,13 +254,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "74787037bfaeb19c",
-      "source": "71c33b2f658ae9a9",
+      "hash": "214628d6e06993d1",
+      "source": "4c9fc5ca6b79541a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "To-do list: Shift due 👻": "Elenco delle attività: Sposta la scadenza 👻",
@@ -296,7 +296,7 @@
         "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

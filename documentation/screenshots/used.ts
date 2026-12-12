@@ -126,7 +126,7 @@ export function sections(): Section[] {
 
 /**
  * The sections that are better off without a screenshot, and why: by file,
- * then by heading.
+ * then by heading, with a `*` for every file or for the rest of one.
  */
 export function withoutShot(): Record<string, Record<string, string>> {
   return parse(read("screenshots/without-shot.yml")) ?? {};

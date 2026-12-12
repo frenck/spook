@@ -37,7 +37,7 @@ names Home Assistant translates itself. For each language it:
    is built to cause, and ignores any Home Assistant raised itself.
 5. Takes every shot in `shots.spec.ts`, in light and dark.
 6. Removes the container, and the config in it.
-7. Does the same for the two other homes, see below.
+7. Does the same for the three other homes, see below.
 
 A language takes about half an hour. A shot that fails in one language does not
 stop the others.
@@ -51,7 +51,8 @@ cannot read AVIF. Which ones those are, the tool reads from the website.
 
 All of them were WebP before. A language counts as AVIF as soon as one of its
 screenshots is, and the website then only looks at the AVIF ones. So make all
-of a language the first time, not a few.
+of a language the first time, not a few. The ones made by hand come along by
+themselves: a run ends with saving those as AVIF too.
 
 ## The look of Home Assistant
 
@@ -61,22 +62,37 @@ fails instead of making a picture in the wrong colors. Only a shot about
 another theme names it, with `theme: "Nord 👻"`, or `theme: "default"` for
 the look Home Assistant has by itself.
 
-## The three homes
+## The four homes
 
-One home cannot show everything, so there are three. A run goes through all
+One home cannot show everything, so there are four. A run goes through all
 of them, in every language, and skips a home none of the asked shots is from.
 
-- The small home, in `seed/`: broken on purpose, in every way Spook can find.
-  For the actions, the repairs, the triggers and the conditions.
-  Its shots are in `shots.spec.ts`.
+- The small home, in `seed/`: a few things in it are broken, the way they are
+  in most homes. For the actions, the triggers and the conditions, and what a
+  list of repairs looks like. Its shots are in `shots.spec.ts`.
 - The everyday home, in `seed-everyday/` on top of `seed-xray/`: doing fine.
   For Spook's panel, its cards and badges, and its helpers.
   Its shots are in `everyday.spec.ts`.
+- The broken home, in `seed-broken/`: one of everything Spook can find wrong.
+  For the picture of every other repair, in `broken.spec.ts`, and for the
+  pictures of icons, in `icons.spec.ts`.
 - The X-ray home, in `seed-xray/`: a house full of devices.
   Its shots are in `xray.spec.ts`.
 
 Spook says how it feels once every check has looked and the home is quiet,
 so the setup of the everyday home takes a few minutes of waiting.
+
+### The broken home
+
+Most of it is one automation and one dashboard with about everything in them
+that can go wrong quietly. A repair that is about something only a setup flow
+makes, like a helper or a HomeKit bridge, gets that from `broken-home.ts`. The
+setup waits until Spook raised every repair on its list there, so a new one
+goes on that list too.
+
+The icons somebody has of their own are in `seed-broken/spook/icons/`, with
+one Spook cannot use. The files somebody adds in the pictures are in
+`icons/`. Two pictures show a search on Iconify, and need the internet.
 
 ### The X-ray home
 
@@ -180,7 +196,8 @@ Spook finds: statistics of a gas meter that is gone, an energy dashboard
 counting a washing machine that is gone, a dashboard resource added twice,
 and a blueprint nothing uses, made to look two days old. The garden tap
 comes from a small integration of our own in `seed/custom_components/`: no
-valve in Home Assistant has a position in YAML.
+valve in Home Assistant has a position in YAML. The siren, the remote and the
+speaker come from it too.
 Three entities of a garage sensor integration that was removed long ago come
 from another one: it writes them into the entity registry, and nothing
 provides them, so Home Assistant shows them as not provided. The living room
@@ -203,7 +220,8 @@ Most shots come from a few builders, so a new one is often one line:
 - `action("homeassistant.create_area", { data: {...} })`: one of Spook's
   actions in the Actions tool, filled in, the way "Try this action" on the
   website opens it. Saved as `action-homeassistant-create-area`. Use the
-  areas, labels, lamps and helpers in `seed/` by their IDs. Text people read
+  areas, labels, lamps and helpers in `seed/` by their IDs. A field or an
+  action Spook does not have stops the shot, instead of showing an empty form. Text people read
   comes from `seed/names`: pass a function instead,
   `action("zone.create", (name) => ({ data: { name: name("examples.new_zone") } }))`.
   A device or an integration entry only gets its ID once Home Assistant runs,
@@ -238,7 +256,7 @@ npm run screenshots:sheet -- /tmp/nl-light.png public/images/screenshots/nl/ligh
 ## Using a shot on the website
 
 ```md
-::screenshot{name="repairs" alt="What the screenshot shows, for screen readers."}
+::screenshot{name="repairs-list" alt="What the screenshot shows, for screen readers."}
 An optional caption.
 
 ::
@@ -257,6 +275,7 @@ files no page uses, which ones the tool cannot make, and which sections have
 no shot at all. It fails when a page uses a shot that has no English one.
 
 Not every section is better with a picture. The ones that are not go in
-`without-shot.yml`, with the reason, and the report leaves them out.
+`without-shot.yml`, with the reason, and the report leaves them out: one
+section, the rest of a page, or a heading that is on many pages.
 
 The website shows the light or the dark one, to match the site.

@@ -136,8 +136,8 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "35b37e6fac5d021f",
-      "source": "a88aac4edd33d6ed",
+      "hash": "399b65c94b4f2a03",
+      "source": "a634e3de880b83e5",
       "glossary": {
         "Add action": "Añadir acción",
         "Input boolean: Update an input boolean 👻": "Entrada booleana: Actualizar una entrada booleana 👻",
@@ -181,8 +181,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "887ce09d2c7f0c27",
-      "source": "d31fdc62bc4baa75",
+      "hash": "fa42af04f2e23ec6",
+      "source": "fe7bce3b726f79f9",
       "glossary": {
         "Add action": "Añadir acción",
         "Input boolean: Turn on for 👻": "Entrada booleana: Encender durante 👻",
@@ -223,8 +223,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "d66b41ebdc817c70",
-      "source": "d69dd0bc48c933cf",
+      "hash": "5f2b662fb24af6a4",
+      "source": "948a23896d9891ba",
       "glossary": {
         "Add action": "Añadir acción",
         "Input boolean: Turn off for 👻": "Entrada booleana: Apagar durante 👻",
