@@ -1219,6 +1219,9 @@
         },
         "blueprint_not_imported": {
             "message": "沒有匯入任何藍圖，未儲存任何內容：{error}"
+        },
+        "restart_force_safe_mode": {
+            "message": "強制重啟無法在安全模式下啟動 Home Assistant。二者選其一，不要同時使用。"
         }
     },
     "issues": {
@@ -1409,8 +1412,8 @@
             }
         },
         "lovelace_missing_resources": {
-            "description": "Spook 在您的儀表板中發現了一個幽靈 👻\n\n以下儀表板資源指向了不存在的文件：\n\n{resources}\n\n\n\n這通常發生在自定義卡片或其文件已被移除，但資源仍保留在系統中。要修正此錯誤，請開啟 設定 > 儀表板 > 資源 並移除或修正這些資源。\n\nSpook 👻 您的好夥伴。",
-            "title": "儀表板資源指向缺失的文件"
+            "description": "下面的儀表板資源指向了我找不到的檔案。\n\n{resources}\n\n需要其中某個資源的卡片無法載入。通常是自訂卡片被移除了，而它的資源殘留了下來。\n\n開啟[資源頁面](/config/lovelace/resources)，修正或移除這些資源。它在儀表板頁面右上角的三個點後面。\n\nSpook 👻 您的好夥伴。",
+            "title": "儀表板資源指向了已不存在的檔案"
         },
         "lovelace_unknown_area_references": {
             "description": "Spook 在您的儀表板中發現了一個幽靈\n\n在四處漂浮時，Spook 遇見了以下儀表板：\n\n{dashboard}\n\n此儀表板引用了以下 Home Assistant 無法辨識的區域：\n\n{areas}\n\n\n\n這通常發生在區域被重新命名或移除。要修正此錯誤，請 [編輯儀表板]({edit}) 並移除這些不存在的區域。\n\nSpook 👻 您的好夥伴。",
@@ -1439,12 +1442,12 @@
             }
         },
         "orphaned_statistics": {
-            "title": "發現孤立的長期統計數據",
+            "title": "沒有實體的長期統計數據",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "發現孤立的長期統計數據",
-                        "description": "Spook 在您的記錄器中發現了一個幽靈 👻\n\nHome Assistant 仍在為以下項目保存長期統計數據，但已經沒有對應的實體了：\n\n{statistics}\n\n這通常發生在感測器被移除，但其統計數據被保留下來時。清除它們會永久丟棄這些歷史紀錄，因此 Spook 在清除前會再檢查一次，並保留在此期間已經回來的項目。\n\nSpook 👻 您的好夥伴。",
+                        "title": "沒有實體的長期統計數據",
+                        "description": "Home Assistant 為以下項目保留著長期統計數據，但已經沒有與之對應的實體了。\n\n{statistics}\n\n通常是某個感測器被移除，而它的歷史記錄保留下來。它們佔用您的資料庫空間，還會作為選項出現在圖表和能源儀表板中。\n\n我可以清除它們。這會永久丟棄歷史記錄，因此我會先再檢查一遍，並放過在此期間已經回來的任何項目。\n\nSpook 👻 您的好夥伴。",
                         "menu_options": {
                             "remove": "清除這些統計數據",
                             "manage": "讓我自己處理",
@@ -1453,11 +1456,11 @@
                     }
                 },
                 "abort": {
-                    "issue_ignored": "從現在起，Spook 將不再就這些統計數據發聲。",
+                    "issue_ignored": "我從現在起不會再提這些統計數據了。",
                     "manage": "您可以在 [統計數據頁面](/config/tools/statistics) 自行清除它們。",
                     "nothing_to_clear": "清單上已經沒有需要清除的項目，因此沒有丟棄任何東西。這些統計數據要不是又有了對應的實體，就是已經不存在了。",
-                    "clearing_took_too_long": "Spook 已要求清除這些統計數據，但記錄器尚未回報完成。這項工作已排入佇列，很可能會完成，因此在 Spook 再次檢查之前，此修復會繼續保留。",
-                    "recorder_did_not_answer": "記錄器沒有及時應答 Spook，因此 Spook 無法再次檢查，也沒有丟棄任何內容。請過一會兒再試。"
+                    "clearing_took_too_long": "我請記錄器清除統計數據，但它還沒有回覆說已完成。這項工作已佇列，很可能會執行，因此在我再次查看之前，這個修復會一直保留。",
+                    "recorder_did_not_answer": "記錄器沒有及時回覆，讓我無法再次檢查。沒有丟棄任何內容。請稍後重試。"
                 }
             }
         },
@@ -1582,12 +1585,12 @@
             "title": "以下通知群組中存在未知成員：{group}"
         },
         "lovelace_duplicate_resources": {
-            "title": "儀表板資源被重複列出：{resource}",
+            "title": "{resource} 作為儀表板資源出現了不止一次",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "儀表板資源被重複列出：{resource}",
-                        "description": "Spook 在您的儀表板中發現了一個幽靈 👻\n\n以下儀表板資源被列出了 {count} 次：\n\n{resources}\n\n這通常發生在更新自訂卡片時，為新版本新增了一個資源條目，而不是編輯已有的條目。瀏覽器會同時載入兩者，卡片嘗試註冊兩次，第二次失敗，看起來像是卡片壞了，而不是資源重複。\n\nSpook 可以清除多餘的副本，保留最近新增的那一個。\n\nSpook 👻 您的好夥伴。",
+                        "title": "{resource} 作為儀表板資源出現了不止一次",
+                        "description": "這個儀表板資源被列出了不止一次。列出次數：{count}\n\n{resources}\n\n瀏覽器會載入每一個副本。卡片在第一個副本上註冊，後續的都會失敗，看起來就像卡片損壞了。通常是為新版本新增的資源和舊版本放在了一起。\n\n我可以清除多餘的副本，保留最後新增的那一個。\n\nSpook 👻 您的好夥伴。",
                         "menu_options": {
                             "remove": "清除多餘副本，保留最新的",
                             "ignore": "保留，不要再提示我",
@@ -1596,15 +1599,15 @@
                     }
                 },
                 "abort": {
-                    "issue_ignored": "從現在起，Spook 將不再就此資源發聲。",
+                    "issue_ignored": "我從現在起不會再提這個了。",
                     "manage": "您可以在 [資源頁面](/config/lovelace/resources) 自行管理儀表板資源。",
-                    "yaml": "這些資源在 YAML 配置中列出，因此 Spook 無法為您修改。請編輯 Lovelace 配置中的 `resources:` 區段，移除不再需要的 `{resource}` 副本。"
+                    "yaml": "這些資源位於您的 YAML 設定中，因此我無法替您變更。請在儀表板設定的 `resources:` 部分，移除您不再需要的 `{resource}` 副本。"
                 }
             }
         },
         "lovelace_missing_resources_yaml": {
-            "description": "Spook 在您的儀表板中發現了一個幽靈 👻\n\n以下儀表板資源指向了不存在的檔案：\n\n{resources}\n\n\n\n這通常發生在自定義卡片或其檔案被移除，但資源條目仍保留在系統中的情況。\n\n這些資源列在您的 YAML 設定中，因此資源頁面無法修改它們。請編輯 Lovelace 設定中的 `resources:` 部分，移除或修正這些條目。\n\nSpook 👻 您的好夥伴。",
-            "title": "儀表板資源指向缺失的檔案"
+            "description": "下面的儀表板資源指向了我找不到的檔案。\n\n{resources}\n\n需要其中某個資源的卡片無法載入。通常是自訂卡片被移除了，而它的資源殘留了下來。\n\n這些資源位於您的 YAML 設定中。請在儀表板設定的 `resources:` 部分修正或移除它們。\n\nSpook 👻 您的好夥伴。",
+            "title": "儀表板資源指向了已不存在的檔案"
         },
         "lovelace_unknown_service_references": {
             "title": "儀表板 {dashboard} 中使用了未知動作",
@@ -1718,8 +1721,8 @@
             "title": "模板輔助項目 {helper} 中使用了未知屬性"
         },
         "automation_never_true_templates": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自動化包含以下模板，無論家裡發生什麼，它們都永遠無法透過：\n\n{templates}\n\n\n\n模板條件只有在渲染出 `true` 時才會透過，`wait_template` 也一樣，除非它稍後變成可被視為真的值。模板觸發條件在模板變成可被視為真的值時觸發，例如 `true`、`on`、`yes` 或 `1`。由於寫法的原因，這些模板總是渲染出別的東西。常見原因：\n\n- 模板外面加了引號。`>-` 塊會把引號當作文本，於是引號出現在結果中。\n- 完全沒有模板分隔符，所以文本被原樣使用。\n- 把 YAML 粘貼到了模板欄位中。\n- Jinja 中的 YAML `#` 注釋，Jinja 會把它當作文本輸出。\n- 條件渲染出 `on` 而不是 `true`。\n- 狀態觸發器的 `to`、`from`、`not_to` 或 `not_from` 中，或狀態條件的 `state` 中出現的模板。Home Assistant 從不會渲染這些內容：它直接把文本本身與狀態比較，而任何狀態都不會等於那段文本。帶模板的 `to`、`from` 或 `state` 永遠無法匹配，帶模板的 `not_to` 或 `not_from` 則什麼都不會排除。請改用模板觸發器或模板條件。狀態條件還會接受輸入輔助項目的實體 ID（如 `input_select.mode`），並與它的狀態比較。\n\n沒有任何提示：條件永遠不會透過，等待只會在超時後結束，觸發條件永遠不會觸發；如果 `not_to` 或 `not_from` 是模板，則每次變化都會觸發。要修復此問題，請[編輯此自動化]({edit})並讓模板在應該透過時渲染出 `true`。\n\nSpook 👻 您的好哥們。",
-            "title": "以下項目中有永遠無法通過的模板：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有一些範本，無論您家裡發生什麼，它們都永遠無法透過。\n\n{templates}\n\n由於寫法的原因，它們永遠不會渲染出 `true`。帶其中一個的條件永遠不會透過，觸發器永遠不會觸發，等待只會在超時後結束。在 `not_to` 或 `not_from` 中，它們什麼也不會跳過。\n\n通常是範本外面加了引號、缺少花括號，或者在條件需要 `true` 的地方寫成了 `on`。「了解更多」列出了所有原因。\n\n[編輯該自動化]({edit})，並讓每個範本在應該透過時給出 `true`。狀態觸發器或狀態條件從不會在其 `to`、`from`、`not_to`、`not_from` 或 `state` 中渲染範本：請在那裡改用範本觸發器或範本條件。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 有永遠無法透過的範本"
         },
         "automation_unknown_config_entry_references": {
             "description": "Spook 在您的自動化中發現了一個幽靈\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n此自動化向其動作傳遞了以下整合條目，但 Home Assistant 無法辨識它們，或者它們屬於與動作要求不同的整合：\n\n{config_entries}\n\nHome Assistant 會在該步驟執行時拒絕它們。這通常發生在某個整合被移除後又重新新增時：它得到了一個新的整合條目，以及新的 ID。\n\n要修復此錯誤，請 [編輯此自動化]({edit}) 並在這些動作中重新選擇整合條目。\n\nSpook 👻 您的好夥伴。",
@@ -1746,8 +1749,8 @@
             "title": "在以下儀表板中使用了未知主題：{dashboard}"
         },
         "script_never_true_templates": {
-            "description": "Spook 在您的腳本中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此腳本包含以下模板，無論家裡發生什麼，它們都永遠無法透過：\n\n{templates}\n\n\n\n模板條件只有在渲染出 `true` 時才會透過，`wait_template` 也一樣，除非它稍後變成可被視為真的值。`wait_for_trigger` 中的模板觸發條件在模板變成可被視為真的值時觸發，例如 `true`、`on`、`yes` 或 `1`。由於寫法的原因，這些模板總是渲染出別的東西。常見原因：\n\n- 模板外面加了引號。`>-` 塊會把引號當作文本，於是引號出現在結果中。\n- 完全沒有模板分隔符，所以文本被原樣使用。\n- 把 YAML 粘貼到了模板欄位中。\n- Jinja 中的 YAML `#` 注釋，Jinja 會把它當作文本輸出。\n- 條件渲染出 `on` 而不是 `true`。\n- 狀態觸發器的 `to`、`from`、`not_to` 或 `not_from` 中，或狀態條件的 `state` 中出現的模板。Home Assistant 從不會渲染這些內容：它直接把文本本身與狀態比較，而任何狀態都不會等於那段文本。帶模板的 `to`、`from` 或 `state` 永遠無法匹配，帶模板的 `not_to` 或 `not_from` 則什麼都不會排除。請改用模板觸發器或模板條件。狀態條件還會接受輸入輔助項目的實體 ID（如 `input_select.mode`），並與它的狀態比較。\n\n沒有任何提示：條件永遠不會透過，等待只會在超時後結束；如果 `not_to` 或 `not_from` 是模板，則任何變化都會結束等待。要修復此問題，請[編輯腳本]({edit})並讓模板在應該透過時渲染出 `true`。\n\nSpook 👻 您的好哥們。",
-            "title": "以下腳本中有永遠無法通過的模板：{script}"
+            "description": "[{script}]({edit}) (`{entity_id}`) 中有一些範本，無論您家裡發生什麼，它們都永遠無法透過。\n\n{templates}\n\n由於寫法的原因，它們永遠不會渲染出 `true`。帶其中一個的條件永遠不會透過，等待只會在超時後結束。在 `not_to` 或 `not_from` 中，任何變化都會結束等待。\n\n通常是範本外面加了引號、缺少花括號，或者在條件需要 `true` 的地方寫成了 `on`。「了解更多」列出了所有原因。\n\n[編輯該腳本]({edit})，並讓每個範本在應該透過時給出 `true`。狀態觸發器或狀態條件從不會在其 `to`、`from`、`not_to`、`not_from` 或 `state` 中渲染範本：請在那裡改用範本觸發器或範本條件。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 有永遠無法透過的範本"
         },
         "script_unknown_config_entry_references": {
             "description": "Spook 在您的腳本中發現了一個幽靈\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n此腳本向其動作傳遞了以下整合條目，但 Home Assistant 無法辨識它們，或者它們屬於與動作要求不同的整合：\n\n{config_entries}\n\nHome Assistant 會在該步驟執行時拒絕它們。這通常發生在某個整合被移除後又重新新增時：它得到了一個新的整合條目，以及新的 ID。\n\n要修復此錯誤，請 [編輯腳本]({edit}) 並在這些動作中重新選擇整合條目。\n\nSpook 👻 您的好夥伴。",
@@ -1778,44 +1781,44 @@
             "title": "您的設定中有未知圖示"
         },
         "automation_limited_template_functions": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化中的模板會被 Home Assistant 在其受限環境中渲染，而這些模板使用了以下不允許在那裡使用的內容：\n\n{limited_functions}\n\n\n\n有些模板會在設定自動化或創建條件時，在沒有 `states`、`is_state` 或 `now` 之類能查詢您家狀態的環境中被渲染：`trigger_variables`，事件觸發條件的 `event_type`、`event_data` 和 `context`，時間觸發條件的 `at`，MQTT 觸發條件的 `topic`，以及觸發條件或並非獨立步驟的條件的模板化 `enabled`。在那裡使用其中之一，每次都會失敗：\n\n- 在 `trigger_variables` 中，所有觸發條件都尚未設定，因此自動化永遠不會運行。\n- 在觸發條件中，該觸發條件不會被設定，也永遠不會觸發。\n- 在動作中某個條件的 `enabled` 裡，它所在的步驟每次都會失敗。\n- 在 `wait_for_trigger` 的觸發條件中，該觸發條件不會被設定，而當沒有任何觸發條件時，等待會立即結束。\n\n要修復這個問題，請[編輯該自動化]({edit})。觸發條件會在任何東西運行之前設定好，因此對於 `trigger_variables` 和觸發條件本身，請使用固定值，或者改為對發生變化的內容觸發。對於條件的 `enabled`，請改為在旁邊放一個模板條件。對於 `wait_for_trigger` 的觸發條件，請先在 `variables` 步驟中算出該值。\n\nSpook 👻 您的好哥們。",
-            "title": "受限模板無法使用的函數：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 在範本無法使用範本函式的位置使用了範本函式。\n\n{limited_functions}\n\n有些範本是在無法查詢您家中任何東西的環境中被計算的：`trigger_variables`、觸發器的某些部分（例如時間觸發器的 `at`）、範本化的 `enabled`，以及 `wait_for_trigger` 的觸發器。在那裡，它們每次都會失敗。在 `trigger_variables` 中，自動化永遠不會執行。在觸發器中，該觸發器永遠不會觸發。\n\n[編輯該自動化]({edit})。對於 `trigger_variables` 和觸發器，請使用固定值，或者改為對發生變化的內容觸發。對於條件的 `enabled`，請在它旁邊放一個範本條件。對於 `wait_for_trigger`，請先在它之前的 `variables` 步驟中算出該值。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 在範本無法運作的位置使用了範本函式"
         },
         "automation_split_device_event_triggers": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化中有一些事件觸發條件，它們在等待來自某臺裝置的事件，而這臺裝置已被 Home Assistant 按整合拆分成了多臺裝置：\n\n{split_device_event_triggers}\n\n\n\n從 Home Assistant 2026.8 起，屬於多個整合的裝置會按整合拆分，每臺都有自己的 ID。舊 ID 不再對應任何裝置。整合會使用新裝置的 ID 觸發事件，因此這些觸發條件永遠不會觸發，而且沒有任何提示。要修復這個問題，請[編輯該自動化]({edit})，並在每個此類觸發條件的事件資料中，把舊的 `device_id` 替換為上面列出的、發送該事件的裝置的 ID。對於動作中的任何 `wait_for_trigger` 也做同樣處理。\n\nSpook 👻 您的好哥們。",
-            "title": "拆分裝置上的事件觸發條件：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 的事件觸發器在等待一台被 Home Assistant 按整合拆分成每整合一台的裝置。\n\n{split_device_event_triggers}\n\n從 Home Assistant 2026.8 起，每個部分都有自己的 ID，事件也帶有新 ID。這些觸發器永遠不會觸發。\n\n[編輯該自動化]({edit})，並在每個觸發器的事件資料中，把舊的 `device_id` 替換為上面列出的新 ID。對動作中的任何 `wait_for_trigger` 也做同樣處理。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 在等待來自被拆分裝置的事件"
         },
         "automation_split_device_references": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化使用了被 Home Assistant 按整合拆分的裝置：\n\n{split_devices}\n\n\n\n從 Home Assistant 2026.8 起，屬於多個整合的裝置會按整合拆分，每臺都有自己的 ID。舊 ID 不再對應任何裝置。目前，Home Assistant 仍會把舊 ID 傳給取代它的裝置，因此這還能繼續工作。但到 Home Assistant 2027.8 就會停止，從那以後，使用這些舊 ID 的東西什麼也不會做。要修復這個問題，請[編輯該自動化]({edit})並重新選擇裝置：編輯器會提供取代舊裝置的那臺裝置。\n\nSpook 👻 您的好哥們。",
-            "title": "使用了拆分裝置的自動化：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 使用了被 Home Assistant 按整合拆分成每整合一台的裝置。\n\n{split_devices}\n\n從 Home Assistant 2026.8 起，原本屬於多個整合的裝置會變成每個整合一台，各有自己的 ID。目前舊 ID 仍能到達新裝置，因此在 Home Assistant 2027.8 之前這都還能繼續工作。\n\n[編輯該自動化]({edit})並重新選擇裝置：編輯器會提供取代它的那一台。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 使用了被拆分的裝置"
         },
         "automation_state_compared_with_number": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化中的模板把實體的狀態按原樣與數字，或與 `true` 或 `false` 進行比較：\n\n{states_compared}\n\n\n\n狀態始終是文本，即使它看起來像數字，因此它永遠不會等於數字，也不會等於 `true` 或 `false`。檢查結果始終為假，或者在 `!=` 或 `not in` 時始終為真，而且沒有任何提示。因此它所在的觸發條件、條件或步驟永遠不會按字面意思工作。要修復這個問題，請[編輯該自動化]({edit})並改為與文本比較，例如 `states('sensor.people_home') == '2'` 或 `is_state('switch.kitchen', 'on')`，或者先把狀態轉換為數字：`states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 您的好哥們。",
-            "title": "狀態與數字比較：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有範本把狀態與數字，或與 `true` 或 `false` 進行比較。\n\n{states_compared}\n\n狀態始終是文字，即使它看起來像數字。因此檢查結果永遠一樣，它所在的觸發器、條件或步驟永遠不會按字面意思工作。\n\n[編輯該自動化]({edit})，改為與文字比較，例如 `is_state('switch.kitchen', 'on')`，或者先把狀態轉換成數字：`states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 把狀態與數字比較"
         },
         "automation_state_used_as_number": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化中的模板把實體的狀態按原樣當作數字使用：\n\n{states_as_numbers}\n\n\n\n狀態始終是文本，即使它看起來像數字，而文本不能與數字比較，也不能與數字進行運算。Jinja 每次執行到那裡都會停止，因此它所在的觸發條件、條件或步驟每次都會失敗。要修復這個問題，請[編輯該自動化]({edit})並先把狀態轉換為數字，同時為不是數字的情況提供預設值，例如 `unknown`：`states('sensor.temperature') | float(0) > 20`，整數則用 `| int(0)`。\n\nSpook 👻 您的好哥們。",
-            "title": "狀態被當作數字使用：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有範本把狀態按原樣當作數字做運算。\n\n{states_as_numbers}\n\n狀態始終是文字，即使它看起來像數字。範本會在這裡停止，因此它所在的觸發器、條件或步驟每次都會失敗。\n\n[編輯該自動化]({edit})，先把狀態轉換成數字，並為它不是數字時提供預設值：`states('sensor.temperature') | float(0) > 20`，整數則用 `| int(0)`。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 把狀態當作數字使用"
         },
         "automation_unknown_template_functions": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化中的模板調用了以下內容，而 Home Assistant 沒有它們：\n\n{functions}\n\n\n\nJinja 每次執行到這種調用都會停止，因此它所在的觸發條件、條件或步驟每次都會失敗。這通常是筆誤，例如本意是 `states()` 卻寫成了 `state()`，或者來自其他模板語言、或來自已不再安裝的整合的函數。要修復這個問題，請[編輯該自動化]({edit})並使用 Home Assistant 具有的函數，或者安裝提供該函數的整合。\n\nSpook 👻 您的好哥們。",
-            "title": "使用了未知模板函數：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有範本呼叫了 Home Assistant 沒有的函式。\n\n{functions}\n\n範本遇到其中一個就會停止，因此它所在的觸發器、條件或步驟每次都會失敗。\n\n通常是筆誤，例如本意是 `states()` 卻寫成了 `state()`，或者是某個已不再安裝的整合提供的函式。\n\n[編輯該自動化]({edit})，使用 Home Assistant 具有的函式，或者重新安裝提供該函式的整合。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 呼叫了 Home Assistant 沒有的範本函式"
         },
         "automation_unknown_template_variables": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化中的模板讀取了以下名稱，而沒有任何東西給它們賦值：\n\n{variables}\n\n\n\nHome Assistant 會把這樣的名稱渲染為空並繼續，因此用它查找什麼都找不到，用它比較則每次自動化運行時結果都一樣。再深入讀取一層，例如 `sensor.temperature`，則會因錯誤而停止。這通常是沒加引號的文本，例如本意是 `'off'` 卻寫成了 `off`，或者自動化從未設定的變量。要修復這個問題，請[編輯該自動化]({edit})並給文本加上引號，或者在 `variables` 下給該變量賦值。\n\nSpook 👻 您的好哥們。",
-            "title": "使用了未知模板變量：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 中有範本讀取了沒有任何東西賦值的名稱。\n\n{variables}\n\n這樣的名稱會渲染為空，因此與它比較的結果每次都一樣。再往裡讀取一層，例如 `sensor.temperature`，範本就會停止。\n\n通常是沒加引號的文字，例如本意是 `'off'` 卻寫成了 `off`，或者是自動化從未設定的變數。\n\n[編輯該自動化]({edit})，給文字加上引號，或者在 `variables` 下給該變數賦值。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 讀取了從未賦值的範本變數"
         },
         "automation_wrong_domain_targets": {
-            "description": "Spook 在您的自動化中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下自動化：\n\n[{automation}]({edit}) (`{entity_id}`)\n\n這個自動化把實體交給了只對另一種實體生效的動作：\n\n{targets}\n\n\n\n像 `input_number.set_value` 這樣的動作只作用於 `input_number` 實體。交給它一個 `number` 實體，它什麼也不做。Home Assistant 只會記錄該實體不存在或當前不可用，而自動化會像成功了一樣繼續。要修復這個問題，請[編輯該自動化]({edit})並使用該實體自身類型的動作，例如對 `number` 實體使用 `number.set_value`，或者把動作原本想要的實體交給它。\n\nSpook 👻 您的好哥們。",
-            "title": "使用了錯誤類型的實體：{automation}"
+            "description": "[{automation}]({edit}) (`{entity_id}`) 把實體交給了只對另一種實體生效的動作。\n\n{targets}\n\n像 `input_number.set_value` 這樣的動作只作用於 `input_number` 實體。交給它一個 `number` 實體，它什麼也不做，而自動化會像成功了一樣繼續。\n\n[編輯該自動化]({edit})，使用該實體自身類型的動作，例如對 `number` 實體使用 `number.set_value`，或者選擇該動作原本針對的實體。\n\nSpook 👻 您的好夥伴。",
+            "title": "{automation} 把錯誤類型的實體交給動作"
         },
         "energy_unknown_solar_forecasts": {
-            "title": "能源儀錶盤中使用了未知的太陽能預報",
+            "title": "您的能源儀表板使用了已不存在的太陽能預報",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "能源儀錶盤中使用了未知的太陽能預報",
-                        "description": "Spook 在您的能源儀錶盤中發現了一個幽靈 👻\n\n您的太陽能發電從以下整合條目獲取預報，而這些條目已不存在：\n\n{config_entries}\n\n當某個太陽能預報整合（例如 Forecast.Solar）被移除時，就會發生這種情況。Home Assistant 在能源設定中留下了它的 ID，而能源儀錶盤會悄悄地為它顯示沒有預報。能源設定只列出仍然存在的預報，因此您在那裡沒有什麼可以取消勾選的。\n\n又新增了該整合？它獲得了新的整合條目和新 ID。請在[設定 > 儀錶盤 > 能源](/config/energy)中的太陽能電池板下選擇它。\n\nSpook 可以替您從能源設定中移除那些已消失的條目。您的太陽能電池板及其歷史記錄會保留。\n\nSpook 👻 您的好哥們。",
+                        "title": "您的能源儀表板使用了已不存在的太陽能預報",
+                        "description": "您的太陽能板從一些已不存在的整合取得預報。\n\n{config_entries}\n\n能源儀表板不會為它們顯示預報。能源設定中只列出現存的預報，因此那裡沒有需要取消勾選的內容。\n\n重新新增了該整合？在[能源設定](/config/energy)中您的太陽能板下選擇它。或者我來幫您移除舊的。您的太陽能板及其歷史記錄都會保留。\n\nSpook 👻 您的好夥伴。",
                         "menu_options": {
                             "remove": "從能源設定中移除它們",
                             "manage": "讓我自己來",
@@ -1824,63 +1827,63 @@
                     }
                 },
                 "abort": {
-                    "issue_ignored": "Spook 從現在起不會再提這些太陽能預報了。",
-                    "manage": "您可以在[能源設定](/config/energy)中選擇另一個太陽能預報。已消失的那些不會列在那裡，所以只有 Spook 能把它們移除。",
-                    "nothing_to_remove": "這些條目中已經沒有哪個仍在能源設定裡卻沒有整合條目了，因此沒有移除任何內容。可能已經有人更改了能源設定。"
+                    "issue_ignored": "我從現在起不會再提這些太陽能預報了。",
+                    "manage": "您可以在[能源設定](/config/energy)中選擇另一個太陽能預報。已不存在的預報不會列在那裡，因此只有我能把它們移除。",
+                    "nothing_to_remove": "這些預報在能源設定中已沒有不帶其整合的，因此沒有移除任何內容。該整合可能已經回來，或者有人已經變更了設定。"
                 }
             }
         },
         "lovelace_public_www_files": {
-            "title": "任何人都能下載的檔案：{folder}",
-            "description": "Spook 在你的 `www` 資料夾中發現了一個幽靈 👻\n\nHome Assistant 會在 `/local/` 下提供 `www` 資料夾中的所有內容，不要求任何人登入。資料夾 `{folder}` 中有 {count} 個檔案不是儀表板程式碼，Spook 也沒有找到任何指向它們的連結：\n\n{files}\n\n\n\nSpook 查看了你的儀表板和主題、實體圖片與其他狀態屬性、自動化與腳本，以及你的整合和輔助元素的設定。這些範圍之外的東西仍可能在使用這些檔案。\n\n這通常是因為某個整合把檔案存放在這裡，以便在儀表板上顯示，例如攝影機快照或 3D 列印預覽。任何能存取你的 Home Assistant、並且知道或猜到檔案名稱的人，都可以下載這些檔案。\n\n要修復此問題，請找出是哪個整合在寫入此資料夾，以及它能否把檔案存放到其他地方。這些檔案是否在 Spook 未查看的地方使用，或者公開也沒關係？忽略此修復，Spook 就不再管這個資料夾。\n\nSpook 👻 你的好夥伴。"
+            "title": "任何人都可以下載 {folder} 中的檔案",
+            "description": "`{folder}` 檔案夾中存放的不是儀表板程式碼的檔案，而且我沒有找到指向它們的連結。檔案數：{count}\n\n{files}\n\nHome Assistant 無需登入就在 `/local/` 下提供 `www` 檔案夾。任何能存取您的 Home Assistant、並且知道或猜到檔名的人，都可以下載它。通常是某個整合為儀表板把檔案存在這裡，比如攝影機快照。\n\n請查明是哪個整合寫到這裡，以及它能否把檔案存到別處。這些檔案在我沒查看的地方被使用，或者本就適合公開？忽略此修復，我就不會再碰這個檔案夾。「了解更多」說明了我查看了哪些地方。\n\nSpook 👻 您的好夥伴。"
         },
         "lovelace_unknown_device_references": {
-            "description": "Spook 在您的儀錶盤中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下儀錶盤：\n\n{dashboard}\n\n這個儀錶盤指向以下裝置，但 Home Assistant 不認識它們：\n\n{devices}\n\n\n\n指向 Home Assistant 不認識的裝置，什麼也觸達不到：動作對它什麼也不做，卡片也不會顯示它的任何內容。這通常發生在裝置被移除或被新裝置替換時。要修復這個錯誤，請[編輯該儀錶盤]({edit})並移除對這些不存在裝置的使用，或者重新選擇裝置。\n\nSpook 👻 您的好哥們。",
-            "title": "儀錶盤中使用了未知裝置：{dashboard}"
+            "description": "儀表板 [{dashboard}]({edit}) 使用了我在您家中找不到的裝置。\n\n{devices}\n\n針對它們的動作不會生效，卡片也不會顯示它們的任何內容。\n\n[編輯儀表板]({edit})，選擇取代它們的裝置，或者將它們移除。\n\nSpook 👻 您的好夥伴。",
+            "title": "{dashboard} 使用了已不存在的裝置"
         },
         "lovelace_unknown_floor_references": {
-            "description": "Spook 在您的儀錶盤中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下儀錶盤：\n\n{dashboard}\n\n這個儀錶盤指向以下樓層，但 Home Assistant 不認識它們：\n\n{floors}\n\n\n\n指向 Home Assistant 不認識的樓層，什麼也觸達不到：動作對它什麼也不做，卡片也不會顯示它的任何內容。這通常發生在樓層被重命名或移除時。要修復這個錯誤，請[編輯該儀錶盤]({edit})並移除對這些不存在樓層的使用，或者選擇一個存在的樓層。\n\nSpook 👻 您的好哥們。",
-            "title": "儀錶盤中使用了未知樓層：{dashboard}"
+            "description": "儀表板 [{dashboard}]({edit}) 使用了我在您家中找不到的樓層。\n\n{floors}\n\n針對它們的動作不會生效，卡片也不會顯示它們的任何內容。\n\n[編輯儀表板]({edit})，選擇您想要的樓層，或者將它們移除。\n\nSpook 👻 您的好夥伴。",
+            "title": "{dashboard} 使用了已不存在的樓層"
         },
         "lovelace_unknown_label_references": {
-            "description": "Spook 在您的儀錶盤中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下儀錶盤：\n\n{dashboard}\n\n這個儀錶盤指向以下標籤，但 Home Assistant 不認識它們：\n\n{labels}\n\n\n\n指向 Home Assistant 不認識的標籤，什麼也觸達不到：動作對它什麼也不做，卡片也不會顯示它的任何內容。這通常發生在標籤被重命名或移除時。要修復這個錯誤，請[編輯該儀錶盤]({edit})並移除對這些不存在標籤的使用，或者選擇一個存在的標籤。\n\nSpook 👻 您的好哥們。",
-            "title": "儀錶盤中使用了未知標籤：{dashboard}"
+            "description": "儀表板 [{dashboard}]({edit}) 使用了我在您家中找不到的標籤。\n\n{labels}\n\n針對它們的動作不會生效，卡片也不會顯示它們的任何內容。\n\n[編輯儀表板]({edit})，選擇您想要的標籤，或者將它們移除。\n\nSpook 👻 您的好夥伴。",
+            "title": "{dashboard} 使用了已不存在的標籤"
         },
         "script_limited_template_functions": {
-            "description": "Spook 在您的腳本中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n這個腳本中的模板會被 Home Assistant 在其受限環境中渲染，而這些模板使用了以下不允許在那裡使用的內容：\n\n{limited_functions}\n\n\n\n有些模板會在創建條件時，或 `wait_for_trigger` 設定其觸發條件時，在沒有 `states`、`is_state` 或 `now` 之類能查詢您家狀態的環境中被渲染：條件的模板化 `enabled`，以及在 `wait_for_trigger` 的觸發條件中，事件觸發條件的 `event_type`、`event_data` 和 `context`，時間觸發條件的 `at`，MQTT 觸發條件的 `topic`，以及模板化的 `enabled`。在那裡使用其中之一，每次都會失敗：\n\n- 在某個條件的 `enabled` 中，它所在的步驟每次都會失敗。\n- 在 `wait_for_trigger` 的觸發條件中，該觸發條件不會被設定，而當沒有任何觸發條件時，等待會立即結束。\n\n要修復這個問題，請[編輯該腳本]({edit})。對於條件的 `enabled`，請改為在旁邊放一個模板條件。對於 `wait_for_trigger` 的觸發條件，請先在 `variables` 步驟中算出該值。\n\nSpook 👻 您的好哥們。",
-            "title": "受限模板無法使用的函數：{script}"
+            "description": "[{script}]({edit}) (`{entity_id}`) 在範本無法使用範本函式的位置使用了範本函式。\n\n{limited_functions}\n\n條件中範本化的 `enabled`，以及 `wait_for_trigger` 的觸發器，是在無法查詢您家中任何東西之前被計算的。在那裡，它們每次都會失敗：該條件所在的步驟會失敗，或者該觸發器永遠不會被建立。\n\n[編輯該腳本]({edit})。對於條件的 `enabled`，請在它旁邊放一個範本條件。對於 `wait_for_trigger`，請先在它之前的 `variables` 步驟中算出該值。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 在範本無法運作的位置使用了範本函式"
         },
         "script_split_device_references": {
-            "description": "Spook 在您的腳本中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n這個腳本使用了被 Home Assistant 按整合拆分的裝置：\n\n{split_devices}\n\n\n\n從 Home Assistant 2026.8 起，屬於多個整合的裝置會按整合拆分，每臺都有自己的 ID。舊 ID 不再對應任何裝置。目前，Home Assistant 仍會把舊 ID 傳給取代它的裝置，因此這還能繼續工作。但到 Home Assistant 2027.8 就會停止，從那以後，使用這些舊 ID 的東西什麼也不會做。要修復這個問題，請[編輯該腳本]({edit})並重新選擇裝置：編輯器會提供取代舊裝置的那臺裝置。\n\nSpook 👻 您的好哥們。",
-            "title": "使用了拆分裝置的腳本：{script}"
+            "description": "[{script}]({edit}) (`{entity_id}`) 使用了被 Home Assistant 按整合拆分成每整合一台的裝置。\n\n{split_devices}\n\n從 Home Assistant 2026.8 起，原本屬於多個整合的裝置會變成每個整合一台，各有自己的 ID。目前舊 ID 仍能到達新裝置，因此在 Home Assistant 2027.8 之前這都還能繼續工作。\n\n[編輯該腳本]({edit})並重新選擇裝置：編輯器會提供取代它的那一台。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 使用了被拆分的裝置"
         },
         "script_state_compared_with_number": {
-            "description": "Spook 在您的腳本中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n這個腳本中的模板把實體的狀態按原樣與數字，或與 `true` 或 `false` 進行比較：\n\n{states_compared}\n\n\n\n狀態始終是文本，即使它看起來像數字，因此它永遠不會等於數字，也不會等於 `true` 或 `false`。檢查結果始終為假，或者在 `!=` 或 `not in` 時始終為真，而且沒有任何提示。因此它所在的步驟永遠不會按字面意思工作。要修復這個問題，請[編輯該腳本]({edit})並改為與文本比較，例如 `states('sensor.people_home') == '2'` 或 `is_state('switch.kitchen', 'on')`，或者先把狀態轉換為數字：`states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 您的好哥們。",
-            "title": "狀態與數字比較：{script}"
+            "description": "[{script}]({edit}) (`{entity_id}`) 中有範本把狀態與數字，或與 `true` 或 `false` 進行比較。\n\n{states_compared}\n\n狀態始終是文字，即使它看起來像數字。因此檢查結果永遠一樣，它所在的步驟永遠不會按字面意思工作。\n\n[編輯該腳本]({edit})，改為與文字比較，例如 `is_state('switch.kitchen', 'on')`，或者先把狀態轉換成數字：`states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 把狀態與數字比較"
         },
         "script_state_used_as_number": {
-            "description": "Spook 在您的腳本中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n這個腳本中的模板把實體的狀態按原樣當作數字使用：\n\n{states_as_numbers}\n\n\n\n狀態始終是文本，即使它看起來像數字，而文本不能與數字比較，也不能與數字進行運算。Jinja 每次執行到那裡都會停止，因此它所在的步驟每次都會失敗。要修復這個問題，請[編輯該腳本]({edit})並先把狀態轉換為數字，同時為不是數字的情況提供預設值，例如 `unknown`：`states('sensor.temperature') | float(0) > 20`，整數則用 `| int(0)`。\n\nSpook 👻 您的好哥們。",
-            "title": "狀態被當作數字使用：{script}"
+            "description": "[{script}]({edit}) (`{entity_id}`) 中有範本把狀態按原樣當作數字做運算。\n\n{states_as_numbers}\n\n狀態始終是文字，即使它看起來像數字。範本會在這裡停止，因此它所在的步驟每次都會失敗。\n\n[編輯該腳本]({edit})，先把狀態轉換成數字，並為它不是數字時提供預設值：`states('sensor.temperature') | float(0) > 20`，整數則用 `| int(0)`。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 把狀態當作數字使用"
         },
         "script_unknown_template_functions": {
-            "description": "Spook 在您的腳本中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n這個腳本中的模板調用了以下內容，而 Home Assistant 沒有它們：\n\n{functions}\n\n\n\nJinja 每次執行到這種調用都會停止，因此它所在的步驟每次都會失敗。這通常是筆誤，例如本意是 `states()` 卻寫成了 `state()`，或者來自其他模板語言、或來自已不再安裝的整合的函數。要修復這個問題，請[編輯該腳本]({edit})並使用 Home Assistant 具有的函數，或者安裝提供該函數的整合。\n\nSpook 👻 您的好哥們。",
-            "title": "使用了未知模板函數：{script}"
+            "description": "[{script}]({edit}) (`{entity_id}`) 中有範本呼叫了 Home Assistant 沒有的函式。\n\n{functions}\n\n範本遇到其中一個就會停止，因此它所在的步驟每次都會失敗。\n\n通常是筆誤，例如本意是 `states()` 卻寫成了 `state()`，或者是某個已不再安裝的整合提供的函式。\n\n[編輯該腳本]({edit})，使用 Home Assistant 具有的函式，或者重新安裝提供該函式的整合。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 呼叫了 Home Assistant 沒有的範本函式"
         },
         "script_wrong_domain_targets": {
-            "description": "Spook 在您的腳本中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下腳本：\n\n[{script}]({edit}) (`{entity_id}`)\n\n這個腳本把實體交給了只對另一種實體生效的動作：\n\n{targets}\n\n\n\n像 `input_number.set_value` 這樣的動作只作用於 `input_number` 實體。交給它一個 `number` 實體，它什麼也不做。Home Assistant 只會記錄該實體不存在或當前不可用，而腳本會像成功了一樣繼續。要修復這個問題，請[編輯該腳本]({edit})並使用該實體自身類型的動作，例如對 `number` 實體使用 `number.set_value`，或者把動作原本想要的實體交給它。\n\nSpook 👻 您的好哥們。",
-            "title": "使用了錯誤類型的實體：{script}"
+            "description": "[{script}]({edit}) (`{entity_id}`) 把實體交給了只對另一種實體生效的動作。\n\n{targets}\n\n像 `input_number.set_value` 這樣的動作只作用於 `input_number` 實體。交給它一個 `number` 實體，它什麼也不做，而腳本會像成功了一樣繼續。\n\n[編輯該腳本]({edit})，使用該實體自身類型的動作，例如對 `number` 實體使用 `number.set_value`，或者選擇該動作原本針對的實體。\n\nSpook 👻 您的好夥伴。",
+            "title": "{script} 把錯誤類型的實體交給動作"
         },
         "spook_tools_not_selected": {
-            "title": "Spook 的工具未選中：{name}",
-            "description": "Spook 在您的語音助手中發現了一個幽靈 👻\n\n在 {name} 中，以下項目選擇了 **Home Assistant** API，但沒有選擇 **Spook** API：\n\n{assistants}\n\nSpook 為語音助手提供的工具過去隨 Home Assistant 的管理員 API（**Home Assistant** API）一起提供。現在它們是獨立的 API，**Spook**，與 **Assist** 和 **Home Assistant** 並列，只有選中 **Spook** 後，語音助手才能獲得它們。\n\n要再次讓它們獲得 Spook 的工具，請[打開 {name}]({edit})，並在每個項目的設定中，在 **Home Assistant** 旁邊選中 **Spook** API。\n\n對那裡的 Spook 工具不感興趣？忽略這個問題即可。\n\nSpook 👻 您的好哥們。"
+            "title": "{name} 中有未獲得 Spook 工具的助手",
+            "description": "在 {name} 中，以下項目選擇了 **Home Assistant** API，但沒有選擇 **Spook** API。\n\n{assistants}\n\n我的工具過去隨 **Home Assistant** API 一起提供。現在它們是獨立的 API，**Spook**，只有選中它後，助手才能獲得這些工具。\n\n[開啟 {name}]({edit})，並在每個項目的設定中，在 **Home Assistant** 旁邊選中 **Spook** API。對那裡的我的工具不感興趣？忽略此修復。\n\nSpook 👻 您的好夥伴。"
         },
         "spook_unusable_icon_files": {
-            "title": "Spook 無法使用的圖示檔案：{file}",
+            "title": "我無法使用圖示檔案 {file}",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "Spook 無法使用的圖示檔案：{file}",
-                        "description": "Spook 在您的圖示中發現了一個幽靈 👻\n\n設定中 `{folder}` 檔案夾裡的每個 SVG 檔案都是一個圖示，用作 `{icon}`。Spook 無法按原樣使用這個檔案：\n\n`{folder}/{file}`：{reason}。\n\n在它能使用之前，無論在哪裡使用，`{icon}` 都會顯示為空缺。\n\nSpook 可以在他的面板裡替您清理它：把形狀和描邊轉為填充路徑、應用變換、去掉顏色、縮放到網格。在保存任何內容之前，您可以先看到他的處理結果。或者您自己變更檔案。它本來就不該是圖示？把它移出該檔案夾。\n\nSpook 👻 您的好哥們。",
+                        "title": "我無法使用圖示檔案 {file}",
+                        "description": "您設定的 `{folder}` 資料夾中的每個 SVG 檔案都是一個圖示，這個是 `{icon}`。我無法按原樣使用它。\n\n`{folder}/{file}`：{reason}。\n\n在我能使用它之前，無論在哪裡使用，`{icon}` 都會顯示為一個空缺。\n\n我可以在我的面板中清理它：把形狀和描邊轉為填充路徑、應用變換、去掉顏色、縮放到網格。在儲存任何內容之前，您可以先看到結果。或者您自己修改檔案。它本來就不該是圖示？把它移出該資料夾。\n\nSpook 👻 您的好夥伴。",
                         "menu_options": {
                             "clean_up": "在 Spook 面板中清理它",
                             "manage": "讓我自己變更檔案",
@@ -1889,80 +1892,80 @@
                     }
                 },
                 "abort": {
-                    "clean_up": "[在 Spook 面板中打開 {file} 的清理]({url})。您可以先看到 Spook 的處理結果。保存後，清理過的圖示會替換原檔案，而您的檔案會以 `{file}.original` 的名字保留在旁邊。",
-                    "manage": "在設定的 `spook/icons` 檔案夾中更改或替換該檔案。Spook 會在一分鐘內注意到，這個修復也會自動消失。",
-                    "issue_ignored": "Spook 從現在起不會再提這個檔案了。",
-                    "changed": "自從 Spook 查看後，這個檔案發生了變化。Spook 會自行再次檢查並更新這個修復。"
+                    "clean_up": "[在我的面板中開啟 {file} 的清理]({url})。您可以先看到我的處理結果。儲存後，清理過的圖示會替換原檔案，而您的檔案會以 `{file}.original` 的名字保留在旁邊。",
+                    "manage": "在您設定的 `spook/icons` 資料夾中更改或替換該檔案。我會在一分鐘內注意到，這個修復會自動消失。",
+                    "issue_ignored": "我從現在起不會再提這個檔案了。",
+                    "changed": "自從我查看後，這個檔案發生了變化。我會自行再次檢查並更新這個修復。"
                 }
             }
         },
         "template_never_true_templates": {
-            "description": "Spook 在您的模板輔助項目中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板輔助項目：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n這個模板輔助項目的動作中有以下模板，無論您家裡發生什麼，它們都永遠不會透過：\n\n{templates}\n\n\n\n模板條件只有在渲染為 `true` 時才會透過，`wait_template` 也是如此，除非它之後變為可讀作真的內容。`wait_for_trigger` 中的模板觸發條件會在其模板變為可讀作真的內容時觸發，例如 `true`、`on`、`yes` 或 `1`。由於寫法原因，這些模板總是渲染成其他內容。常見原因：\n\n- 模板被引號包圍。`>-` 塊會把引號當作文本，因此它們會出現在結果中。\n- 完全沒有模板定界符，因此文本被原樣採用。\n- 把 YAML 粘貼到了模板欄位中。\n- Jinja 中有 YAML 的 `#` 注釋，Jinja 會把它當作文本列印出來。\n- 條件渲染為 `on` 而不是 `true`。\n- 在狀態觸發條件的 `to`、`from`、`not_to` 或 `not_from` 中，或狀態條件的 `state` 中使用模板。Home Assistant 從不渲染這些內容：它會將文本本身與狀態比較，而任何狀態都不會是那段文本。模板化的 `to`、`from` 或 `state` 永遠不會匹配，而模板化的 `not_to` 或 `not_from` 則什麼也不會排除。請改用模板觸發條件或模板條件。狀態條件也可以接受輸入輔助項目的實體 ID（例如 `input_select.mode`），並與它的狀態比較。\n\n沒有任何提示：條件永遠不會透過，因此動作會就此停止，等待只會因超時結束，或者對於模板化的 `not_to` 或 `not_from`，會在任何變化時結束。要修復這個問題，請[編輯該模板輔助項目]({edit})，讓模板在應該透過時渲染為 `true`。\n\nSpook 👻 您的好哥們。",
-            "title": "模板輔助項目中永遠無法透過的模板：{helper}"
+            "description": "[{helper}]({edit}) (`{entity_id}`) 的動作中有一些範本，無論您家裡發生什麼，它們都永遠無法透過。\n\n{templates}\n\n由於寫法的原因，它們永遠不會渲染出 `true`。帶其中一個的條件會就此停止動作，等待只會在超時後結束。在 `not_to` 或 `not_from` 中，任何變化都會結束等待。\n\n通常是範本外面加了引號、缺少花括號，或者在條件需要 `true` 的地方寫成了 `on`。「了解更多」列出了所有原因。\n\n[編輯該範本輔助項目]({edit})，並讓每個範本在應該透過時給出 `true`。狀態觸發器或狀態條件從不會在其 `to`、`from`、`not_to`、`not_from` 或 `state` 中渲染範本：請在那裡改用範本觸發器或範本條件。\n\nSpook 👻 您的好夥伴。",
+            "title": "{helper} 有永遠無法透過的範本"
         },
         "template_never_true_templates_yaml": {
-            "description": "Spook 在您的模板實體中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板實體：\n\n{name} (`{entity_id}`)\n\n這個模板實體的觸發條件、條件或動作中有以下模板，無論您家裡發生什麼，它們都永遠不會透過：\n\n{templates}\n\n\n\n模板條件只有在渲染為 `true` 時才會透過，`wait_template` 也是如此，除非它之後變為可讀作真的內容。模板觸發條件會在其模板變為可讀作真的內容時觸發，例如 `true`、`on`、`yes` 或 `1`。由於寫法原因，這些模板總是渲染成其他內容。常見原因：\n\n- 模板被引號包圍。`>-` 塊會把引號當作文本，因此它們會出現在結果中。\n- 完全沒有模板定界符，因此文本被原樣採用。\n- 把 YAML 粘貼到了模板欄位中。\n- Jinja 中有 YAML 的 `#` 注釋，Jinja 會把它當作文本列印出來。\n- 條件渲染為 `on` 而不是 `true`。\n- 在狀態觸發條件的 `to`、`from`、`not_to` 或 `not_from` 中，或狀態條件的 `state` 中使用模板。Home Assistant 從不渲染這些內容：它會將文本本身與狀態比較，而任何狀態都不會是那段文本。模板化的 `to`、`from` 或 `state` 永遠不會匹配，而模板化的 `not_to` 或 `not_from` 則什麼也不會排除。請改用模板觸發條件或模板條件。狀態條件也可以接受輸入輔助項目的實體 ID（例如 `input_select.mode`），並與它的狀態比較。\n\n沒有任何提示：觸發條件永遠不會觸發，條件永遠不會透過，因此實體永遠不會更新，動作會就此停止，而等待只會因超時結束。模板化的 `not_to` 或 `not_from` 則相反，會在每次變化時觸發或結束等待。\n\n這個模板實體是在您的 YAML 設定中設定的。要修復這個問題，請在設定的 `template:` 部分編輯它，讓模板在應該透過時渲染為 `true`，然後重新載入您的模板實體。\n\nSpook 👻 您的好哥們。",
-            "title": "模板實體中永遠無法透過的模板：{name}"
+            "description": "{name} (`{entity_id}`) 的觸發器、條件或動作中有一些範本，無論您家裡發生什麼，它們都永遠無法透過。\n\n{templates}\n\n由於寫法的原因，它們永遠不會渲染出 `true`。帶其中一個的觸發器永遠不會觸發，因此實體永遠不會更新。條件永遠不會透過，等待只會在超時後結束。在 `not_to` 或 `not_from` 中，它們會在每次變化時觸發。\n\n通常是範本外面加了引號、缺少花括號，或者在條件需要 `true` 的地方寫成了 `on`。「了解更多」列出了所有原因。\n\n這個範本實體位於您的 YAML 設定中。請在其 `template:` 部分讓每個範本在應該透過時給出 `true`，然後重新載入您的範本實體。狀態觸發器或狀態條件從不會在其 `to`、`from`、`not_to`、`not_from` 或 `state` 中渲染範本：請在那裡改用範本觸發器或範本條件。\n\nSpook 👻 您的好夥伴。",
+            "title": "{name} 有永遠無法透過的範本"
         },
         "template_unknown_area_references": {
-            "description": "Spook 在您的模板輔助項目中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板輔助項目：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下區域，但 Home Assistant 不認識它們：\n\n{areas}\n\n\n\n查找不存在區域的模板什麼也得不到，而以它為目標的動作會跳過它。兩者都不會提示您。要修復這個問題，請[編輯該模板輔助項目]({edit})並移除對這些不存在區域的使用。\n\nSpook 👻 您的好哥們。",
-            "title": "模板輔助項目中使用了未知區域：{helper}"
+            "description": "[{helper}]({edit}) (`{entity_id}`) 使用了我在您家中找不到的區域。\n\n{areas}\n\n查詢某個區域的範本什麼也得不到，以某個區域為目標的動作會跳過它。\n\n[編輯該範本輔助項目]({edit})，選擇您想要的區域，或者移除舊的區域。\n\nSpook 👻 您的好夥伴。",
+            "title": "{helper} 使用了已不存在的區域"
         },
         "template_unknown_area_references_yaml": {
-            "description": "Spook 在您的模板實體中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板實體：\n\n{name} (`{entity_id}`)\n\n它引用了以下區域，但 Home Assistant 不認識它們：\n\n{areas}\n\n\n\n查找不存在區域的模板什麼也得不到，而以它為目標的動作會跳過它。兩者都不會提示您。\n\n這個模板實體是在您的 YAML 設定中設定的。要修復這個問題，請在設定的 `template:` 部分編輯它，移除對這些不存在區域的使用，然後重新載入您的模板實體。\n\nSpook 👻 您的好哥們。",
-            "title": "模板實體中使用了未知區域：{name}"
+            "description": "{name} (`{entity_id}`) 使用了我在您家中找不到的區域。\n\n{areas}\n\n查詢某個區域的範本什麼也得不到，以某個區域為目標的動作會跳過它。\n\n這個範本實體位於您的 YAML 設定中。請在其 `template:` 部分選擇您想要的區域，或者移除舊的區域，然後重新載入您的範本實體。\n\nSpook 👻 您的好夥伴。",
+            "title": "{name} 使用了已不存在的區域"
         },
         "template_unknown_device_references": {
-            "description": "Spook 在您的模板輔助項目中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板輔助項目：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下裝置，但 Home Assistant 不認識它們：\n\n{devices}\n\n\n\n這通常發生在裝置被移除時。查找不存在裝置的模板什麼也得不到，而以它為目標的動作會跳過它。連結到它的輔助項目會失去該連結。這些都不會提示您。要修復這個問題，請[編輯該模板輔助項目]({edit})並移除對這些不存在裝置的使用。\n\nSpook 👻 您的好哥們。",
-            "title": "模板輔助項目中使用了未知裝置：{helper}"
+            "description": "[{helper}]({edit}) (`{entity_id}`) 使用了我在您家中找不到的裝置。\n\n{devices}\n\n查詢某台裝置的範本什麼也得不到，以某台裝置為目標的動作會跳過它，連結到某台裝置的輔助項目會失去該連結。\n\n大多數情況是裝置被替換了。[編輯該範本輔助項目]({edit})，選擇新的裝置，或者移除舊的裝置。\n\nSpook 👻 您的好夥伴。",
+            "title": "{helper} 使用了已不存在的裝置"
         },
         "template_unknown_device_references_yaml": {
-            "description": "Spook 在您的模板實體中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板實體：\n\n{name} (`{entity_id}`)\n\n它引用了以下裝置，但 Home Assistant 不認識它們：\n\n{devices}\n\n\n\n這通常發生在裝置被移除時。查找不存在裝置的模板什麼也得不到，而以它為目標的動作會跳過它。兩者都不會提示您。\n\n命名不存在裝置的裝置觸發條件、條件或動作更糟。它目前仍能工作，但 Home Assistant 在載入您的模板實體會檢查這些。對於裝置動作，下一次重新載入或重啟會把該模板實體排除在外。對於裝置觸發條件或條件，下一次重新載入模板實體會整體失敗，重啟後它們都不會載入。\n\n這個模板實體是在您的 YAML 設定中設定的。要修復這個問題，請在設定的 `template:` 部分編輯它，移除對這些不存在裝置的使用，然後重新載入您的模板實體。\n\nSpook 👻 您的好哥們。",
-            "title": "模板實體中使用了未知裝置：{name}"
+            "description": "{name} (`{entity_id}`) 使用了我在您家中找不到的裝置。\n\n{devices}\n\n查詢某台裝置的範本什麼也得不到，以某台裝置為目標的動作會跳過它。裝置觸發器、條件或動作會在您的範本實體載入時被檢查：在下一次重新載入或重啟後，該實體（對於觸發器或條件，則是您所有的範本實體）可能無法載入。\n\n這個範本實體位於您的 YAML 設定中。請在其 `template:` 部分選擇取代它的裝置，或者移除舊的裝置，然後重新載入您的範本實體。\n\nSpook 👻 您的好夥伴。",
+            "title": "{name} 使用了已不存在的裝置"
         },
         "template_unknown_floor_references": {
-            "description": "Spook 在您的模板輔助項目中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板輔助項目：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下樓層，但 Home Assistant 不認識它們：\n\n{floors}\n\n\n\n查找不存在樓層的模板什麼也得不到，而以它為目標的動作會跳過它。兩者都不會提示您。要修復這個問題，請[編輯該模板輔助項目]({edit})並移除對這些不存在樓層的使用。\n\nSpook 👻 您的好哥們。",
-            "title": "模板輔助項目中使用了未知樓層：{helper}"
+            "description": "[{helper}]({edit}) (`{entity_id}`) 使用了我在您家中找不到的樓層。\n\n{floors}\n\n查詢某個樓層的範本什麼也得不到，以某個樓層為目標的動作會跳過它。\n\n[編輯該範本輔助項目]({edit})，選擇您想要的樓層，或者移除舊的樓層。\n\nSpook 👻 您的好夥伴。",
+            "title": "{helper} 使用了已不存在的樓層"
         },
         "template_unknown_floor_references_yaml": {
-            "description": "Spook 在您的模板實體中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板實體：\n\n{name} (`{entity_id}`)\n\n它引用了以下樓層，但 Home Assistant 不認識它們：\n\n{floors}\n\n\n\n查找不存在樓層的模板什麼也得不到，而以它為目標的動作會跳過它。兩者都不會提示您。\n\n這個模板實體是在您的 YAML 設定中設定的。要修復這個問題，請在設定的 `template:` 部分編輯它，移除對這些不存在樓層的使用，然後重新載入您的模板實體。\n\nSpook 👻 您的好哥們。",
-            "title": "模板實體中使用了未知樓層：{name}"
+            "description": "{name} (`{entity_id}`) 使用了我在您家中找不到的樓層。\n\n{floors}\n\n查詢某個樓層的範本什麼也得不到，以某個樓層為目標的動作會跳過它。\n\n這個範本實體位於您的 YAML 設定中。請在其 `template:` 部分選擇您想要的樓層，或者移除舊的樓層，然後重新載入您的範本實體。\n\nSpook 👻 您的好夥伴。",
+            "title": "{name} 使用了已不存在的樓層"
         },
         "template_unknown_label_references": {
-            "description": "Spook 在您的模板輔助項目中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板輔助項目：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n它引用了以下標籤，但 Home Assistant 不認識它們：\n\n{labels}\n\n\n\n查找不存在標籤的模板什麼也得不到，而以它為目標的動作會跳過它。兩者都不會提示您。要修復這個問題，請[編輯該模板輔助項目]({edit})並移除對這些不存在標籤的使用。\n\nSpook 👻 您的好哥們。",
-            "title": "模板輔助項目中使用了未知標籤：{helper}"
+            "description": "[{helper}]({edit}) (`{entity_id}`) 使用了我在您家中找不到的標籤。\n\n{labels}\n\n查詢某個標籤的範本什麼也得不到，以某個標籤為目標的動作會跳過它。\n\n[編輯該範本輔助項目]({edit})，選擇您想要的標籤，或者移除舊的標籤。\n\nSpook 👻 您的好夥伴。",
+            "title": "{helper} 使用了已不存在的標籤"
         },
         "template_unknown_label_references_yaml": {
-            "description": "Spook 在您的模板實體中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板實體：\n\n{name} (`{entity_id}`)\n\n它引用了以下標籤，但 Home Assistant 不認識它們：\n\n{labels}\n\n\n\n查找不存在標籤的模板什麼也得不到，而以它為目標的動作會跳過它。兩者都不會提示您。\n\n這個模板實體是在您的 YAML 設定中設定的。要修復這個問題，請在設定的 `template:` 部分編輯它，移除對這些不存在標籤的使用，然後重新載入您的模板實體。\n\nSpook 👻 您的好哥們。",
-            "title": "模板實體中使用了未知標籤：{name}"
+            "description": "{name} (`{entity_id}`) 使用了我在您家中找不到的標籤。\n\n{labels}\n\n查詢某個標籤的範本什麼也得不到，以某個標籤為目標的動作會跳過它。\n\n這個範本實體位於您的 YAML 設定中。請在其 `template:` 部分選擇您想要的標籤，或者移除舊的標籤，然後重新載入您的範本實體。\n\nSpook 👻 您的好夥伴。",
+            "title": "{name} 使用了已不存在的標籤"
         },
         "template_unknown_state_references": {
-            "description": "Spook 在您的模板輔助項目中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板輔助項目：\n\n[{helper}]({edit}) (`{entity_id}`)\n\n這個模板輔助項目在等待或檢查以下狀態，而它們的實體永遠不會處於這些狀態。無論作為該類實體可能具有的狀態、實體提供的選項，還是記錄器記得的其歷史記錄中的任何地方，都不存在：\n\n{states}\n\n\n\n把實體保持在它永遠不會處於的狀態的模板永遠不為真，其動作中檢查這種狀態的條件永遠不會透過。兩者都不會提示您。狀態區分大小寫：`On` 不是 `on`。要修復這個問題，請[編輯該模板輔助項目]({edit})並使用實體可能處於的狀態。\n\nSpook 👻 您的好哥們。",
-            "title": "模板輔助項目中使用了未知狀態：{helper}"
+            "description": "[{helper}]({edit}) (`{entity_id}`) 在檢查我從未見過的狀態。\n\n{states}\n\n把實體保持為這些狀態之一的範本永遠不為真，其動作中查詢這些狀態的條件永遠不會透過。\n\n[編輯該範本輔助項目]({edit})，對照實體的實際狀態檢查拼寫。`On` 和 `on` 是不同的。\n\nSpook 👻 您的好夥伴。",
+            "title": "{helper} 在檢查我從未見過的狀態"
         },
         "template_unknown_state_references_yaml": {
-            "description": "Spook 在您的模板實體中發現了一個幽靈 👻\n\n在四處漂浮時，Spook 遇到了以下模板實體：\n\n{name} (`{entity_id}`)\n\n這個模板實體在等待或檢查以下狀態，而它們的實體永遠不會處於這些狀態。無論作為該類實體可能具有的狀態、實體提供的選項，還是記錄器記得的其歷史記錄中的任何地方，都不存在：\n\n{states}\n\n\n\n把實體保持在它永遠不會處於的狀態的模板永遠不為真，等待這種狀態的觸發條件永遠不會觸發，檢查這種狀態的條件永遠不會透過。它們都不會提示您。狀態區分大小寫：`On` 不是 `on`。\n\n這個模板實體是在您的 YAML 設定中設定的。要修復這個問題，請在設定的 `template:` 部分編輯它，使用實體可能處於的狀態，然後重新載入您的模板實體。\n\nSpook 👻 您的好哥們。",
-            "title": "模板實體中使用了未知狀態：{name}"
+            "description": "{name} (`{entity_id}`) 在檢查我從未見過的狀態。\n\n{states}\n\n把實體保持為這些狀態之一的範本永遠不為真，等待這些狀態的觸發器永遠不會觸發，查詢這些狀態的條件永遠不會透過。\n\n這個範本實體位於您的 YAML 設定中。請在其 `template:` 部分對照實體的實際狀態檢查拼寫，然後重新載入您的範本實體。`On` 和 `on` 是不同的。\n\nSpook 👻 您的好夥伴。",
+            "title": "{name} 在檢查我從未見過的狀態"
         },
         "unknown_integration_entities": {
-            "title": "未知整合的實體：{domain}",
-            "description": "Spook 在您的實體中發現了一個幽靈 👻\n\nHome Assistant 找不到整合 `{domain}`，但仍然保留著它的以下實體：\n\n{entities}\n\n已經沒有任何東西提供這些實體了，而 Home Assistant 會保留它們，直到您移除它們。原因可能是以下之一：\n\n- 它已從 `custom_components` 中移除。\n- Home Assistant 屏蔽了它的版本。\n- 它的清單檔案無法讀取。\n\n對於後兩種，Home Assistant 每次啟動都會記錄一個錯誤。\n\n仍在使用它？請重新安裝它，或安裝 Home Assistant 未屏蔽的版本，然後重啟 Home Assistant。已經不用了？請在[實體頁面](/config/entities)上移除這些實體：選中它，打開它的設定，然後選擇 **刪除**。\n\nSpook 👻 您的好哥們。"
+            "title": "{domain} 遺留的實體",
+            "description": "Home Assistant 找不到整合 `{domain}`，但仍保留著它的以下實體。\n\n{entities}\n\n已經沒有任何東西更新它們了。通常是該整合已從 `custom_components` 中移除、其版本被封鎖，或者它的資訊清單無法讀取。對於後兩種情況，Home Assistant 每次啟動都會記錄一個錯誤。\n\n還在使用它？請重新安裝它，或安裝一個未被封鎖的版本，然後重啟 Home Assistant。已經不用了？請在[實體頁面](/config/entities)上刪除每個實體：選中它，打開它的設定，然後選擇 **刪除**。\n\nSpook 👻 您的好夥伴。"
         },
         "unknown_integration_option_references": {
-            "title": "整合選項中存在未知實體：{title}",
-            "description": "Spook 在您的整合中發現了一個幽靈 👻\n\n{title}（{integration}）的選項中列有以下實體，但它們已經不存在：\n\n{entities}\n\n當選項中的某個實體被刪除或重命名時，整合不會收到任何通知。因此它會繼續使用一個已不存在的實體，而且對此隻字不提。\n\n要修復這個問題，請打開[{integration} 整合](/config/integrations/integration/{domain})，在 {title} 上選擇 **設定**，然後選擇它現在應該使用的實體。Spook 不會更改其他整合的選項。\n\nSpook 只會在 Home Assistant 刪除了某個實體，或者 Spook 看到它被重命名時，才在這裡回報它。僅僅是暫時缺失的實體，可能還在路上，或者根本不是實體。\n\nSpook 👻 您的好哥們。"
+            "title": "{title} 的選項中使用了已不存在的實體",
+            "description": "{title}（{integration}）的選項中使用了已不存在的實體。\n\n{entities}\n\n整合不會獲知其選項中某個實體被刪除或重新命名。它會繼續使用一個已不存在的實體。\n\n開啟[{integration} 整合](/config/integrations/integration/{domain})，在 {title} 上選擇 **設定**，然後選擇它現在應該使用的實體。我不會變更其他整合的選項。\n\nSpook 👻 您的好夥伴。"
         },
         "unknown_yaml_helper_sources": {
-            "title": "YAML 輔助項目中使用了未知源實體：{helper}",
-            "description": "Spook 在您的輔助項目中發現了一個幽靈 👻\n\n輔助項目 {helper}（`{domain}`，`{entity_id}`）是在 YAML 中設定的，並依賴於以下源實體，而 Home Assistant 不認識它們：\n\n{sources}\n\n沒有源實體，這個輔助項目就無法工作。只是尚未出現的源實體（例如仍在啟動的整合中的傳感器）看起來完全一樣。如果是這種情況，等源實體出現後，這個修復會自動消失。\n\n要修復這個問題，請在 YAML 設定中更改該輔助項目：讓它指向一個存在的實體，或者移除該輔助項目。然後重啟 Home Assistant，或者在該輔助項目可以重新載入時重新載入它。\n\nSpook 👻 您的好哥們。"
+            "title": "{helper} 使用了我找不到的源實體",
+            "description": "輔助項目 {helper}（`{domain}`，`{entity_id}`）使用了我找不到的源實體。\n\n{sources}\n\n沒有源實體，這個輔助項目就無法運作。仍在啟動中的整合的源實體看起來也一樣：如果是這種情況，這個修復會自動消失。\n\n請在您的 YAML 設定中，讓該輔助項目指向取代它的實體，或者移除該輔助項目。然後重啟 Home Assistant，或者在該輔助項目可以重新載入時重新載入它。\n\nSpook 👻 您的好夥伴。"
         },
         "unused_custom_integrations": {
-            "title": "未使用的自定義整合：{integration}",
+            "title": "{integration} 已安裝，卻沒有任何東西使用它",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "未使用的自定義整合：{integration}",
-                        "description": "Spook 在您的自定義整合中發現了一個幽靈 👻\n\n自定義整合 {integration}（`{domain}`）自 {since} 起就已安裝，甚至更久，但沒有任何東西使用它。它沒有被新增到整合頁面，沒有在您的 YAML 設定中設定，也沒有其他整合需要它。\n\n您是從市場安裝它的。不再需要它？選擇 **透過市場移除它**。Spook 會再檢查一次沒有東西使用它，然後讓市場卸載它，與[它在市場中的頁面](/marketplace/repository/{repository_id})上的卸載操作相同。\n\n仍計劃使用它？保留它，Spook 就不會再打擾這個整合。\n\nSpook 👻 您的好哥們。",
+                        "title": "{integration} 已安裝，卻沒有任何東西使用它",
+                        "description": "自定義整合 {integration}（`{domain}`）自 {since} 起就已安裝，甚至更久，卻沒有任何東西使用它。它沒有被新增到整合頁面，沒有出現在您的 YAML 設定中，也沒有其他整合需要它。\n\n您是從市場安裝它的。不再需要它了？選擇 **透過市場移除它**。我會再檢查一次沒有東西使用它，然後讓市場卸載它，與[它在市場中的頁面](/marketplace/repository/{repository_id})上的操作相同。\n\n仍打算使用它？保留它，我就不會再碰它。\n\nSpook 👻 您的好夥伴。",
                         "menu_options": {
                             "remove": "透過市場移除它",
                             "ignore": "保留它，不要再提示我",
@@ -1971,11 +1974,11 @@
                     }
                 },
                 "abort": {
-                    "issue_ignored": "Spook 從現在起不會再提 {integration} 了。",
+                    "issue_ignored": "我從現在起不會再提 {integration} 了。",
                     "manage": "您可以在[它在市場中的頁面](/marketplace/repository/{repository_id})上自行卸載 {integration}。",
-                    "changed": "自從 Spook 查看後，{integration} 又已在使用了，或者市場已不再將它列為已安裝。因此它沒有被處理。Spook 會自行再次檢查並更新這個修復。",
-                    "gone": "{integration} 的檔案夾已經不在了，因此沒有可移除的內容。Spook 會自行再次檢查並移除這個修復。",
-                    "marketplace": "Spook 無法讓市場卸載 {integration}。市場未載入、正在忙於它，或者沒有卸載它。請改為在[它在市場中的頁面](/marketplace/repository/{repository_id})上卸載它。",
+                    "changed": "自從我查看後，{integration} 又已在使用，或者市場已不再將它列為已安裝。因此沒有處理它。我會自行再次檢查並更新這個修復。",
+                    "gone": "{integration} 的檔案夾已經不在了，因此沒有可移除的內容。我會自行再次檢查並移除這個修復。",
+                    "marketplace": "我無法讓市場卸載 {integration}。市場未載入、正忙於處理它，或者沒有卸載它。請改為在[它在市場中的頁面](/marketplace/repository/{repository_id})上卸載它。",
                     "ignored_entry": "{integration} 在[整合頁面](/config/integrations/dashboard)上仍有一個被忽略的條目，而市場會保留任何有此類條目的整合。請先刪除那個被忽略的條目，然後重試。"
                 },
                 "create_entry": {
@@ -1984,12 +1987,12 @@
             }
         },
         "unused_custom_integrations_by_hand": {
-            "title": "未使用的自定義整合：{integration}",
+            "title": "{integration} 已安裝，卻沒有任何東西使用它",
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "未使用的自定義整合：{integration}",
-                        "description": "Spook 在您的自定義整合中發現了一個幽靈 👻\n\n自定義整合 {integration}（`{domain}`）自 {since} 起就已安裝，甚至更久，但沒有任何東西使用它。它沒有被新增到整合頁面，沒有在您的 YAML 設定中設定，也沒有其他整合需要它。\n\n它位於您設定的 `{folder}` 檔案夾中。不再需要它？選擇 **移除此檔案夾**。Spook 會再檢查一次沒有東西使用它，然後移除該檔案夾。重啟 Home Assistant 即可完成。\n\n仍計劃使用它？保留它，Spook 就不會再打擾這個整合。\n\nSpook 👻 您的好哥們。",
+                        "title": "{integration} 已安裝，卻沒有任何東西使用它",
+                        "description": "自定義整合 {integration}（`{domain}`）自 {since} 起就已安裝，甚至更久，卻沒有任何東西使用它。它沒有被新增到整合頁面，沒有出現在您的 YAML 設定中，也沒有其他整合需要它。\n\n它位於您設定的 `{folder}` 檔案夾中。不再需要它了？選擇 **移除此檔案夾**。我會再檢查一次沒有東西使用它，然後移除該檔案夾。重啟 Home Assistant 即可完成。\n\n仍打算使用它？保留它，我就不會再碰它。\n\nSpook 👻 您的好夥伴。",
                         "menu_options": {
                             "remove": "移除此檔案夾",
                             "ignore": "保留它，不要再提示我",
@@ -1998,18 +2001,33 @@
                     }
                 },
                 "abort": {
-                    "issue_ignored": "Spook 從現在起不會再提 {integration} 了。",
+                    "issue_ignored": "我從現在起不會再提 {integration} 了。",
                     "manage": "您可以自行移除設定中的 `{folder}` 檔案夾。之後重啟 Home Assistant。",
-                    "changed": "自從 Spook 查看後，{integration} 又已在使用了，或者它現在是從市場安裝的。因此它沒有被處理。Spook 會自行再次檢查並更新這個修復。",
-                    "gone": "{integration} 的檔案夾已經不在了，因此沒有可移除的內容。Spook 會自行再次檢查並移除這個修復。",
-                    "marketplace": "Spook 無法讀取市場安裝了什麼，而市場可能擁有 `{folder}` 檔案夾。因此 Spook 不會碰它。請在[市場頁面](/marketplace)上查找 {integration}，或者自行移除該檔案夾。",
-                    "not_removable": "Spook 不會移除 `{folder}`：它不是直接位於您設定的 `custom_components` 下的檔案夾，或者它屬於 Spook。如果必須移除，請自行處理。",
-                    "failed": "Spook 無法移除 `{folder}` 檔案夾。日誌會說明原因。請自行移除，然後重啟 Home Assistant。"
+                    "changed": "自從我查看後，{integration} 又已在使用，或者它現在是從市場安裝的。因此沒有處理它。我會自行再次檢查並更新這個修復。",
+                    "gone": "{integration} 的檔案夾已經不在了，因此沒有可移除的內容。我會自行再次檢查並移除這個修復。",
+                    "marketplace": "我無法讀取市場安裝了什麼，而市場可能擁有 `{folder}` 檔案夾。因此我不會碰它。請在[市場頁面](/marketplace)上查找 {integration}，或者自行移除該檔案夾。",
+                    "not_removable": "我不會移除 `{folder}`：它不是直接位於您設定的 `custom_components` 下的檔案夾，或者它屬於 Spook。如果必須移除，請自行處理。",
+                    "failed": "我無法移除 `{folder}` 檔案夾。日誌會說明原因。請自行移除，然後重啟 Home Assistant。"
                 },
                 "create_entry": {
-                    "removed": "Spook 已移除 `{folder}` 檔案夾。重啟 Home Assistant 以完成：在那之前，Home Assistant 仍會將 {integration} 列為已安裝。\n\nSpook 👻 您的好哥們。"
+                    "removed": "我已移除 `{folder}` 檔案夾。重啟 Home Assistant 以完成：在那之前，Home Assistant 仍會將 {integration} 列為已安裝。\n\nSpook 👻 您的好夥伴。"
                 }
             }
+        },
+        "welcome": {
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "description": "我正在您家裡第一次四處看看。發現的問題會顯示在這裡的修復中，就在這條提示的正下方。\n\n這些都是我來之前就有的。今天沒有東西損壞，也沒有一件是緊急的。慢慢來。\n\n目前待處理：{count}\n\n最省事的辦法是打開[我的面板](/spook/repairs)：一份清單，說明每條是什麼意思，還能跳過您不關心的內容。或者就在這裡一條一條處理。\n\n選擇**知道了**收起這條提示，一週後它會自動消失。\n\nSpook 👻 您的好夥伴。",
+                        "submit": "知道了",
+                        "title": "Spook 搬來了 👻"
+                    }
+                },
+                "create_entry": {
+                    "default": "提示已收起。您發現的問題仍在這裡的修復中，以及[我的面板](/spook/repairs)裡。\n\nSpook 👻 您的好夥伴。"
+                }
+            },
+            "title": "Spook 搬來了：從這裡開始"
         }
     },
     "services": {
@@ -2685,7 +2703,7 @@
                 },
                 "force": {
                     "name": "強制重啟",
-                    "description": "強制重啟。警告！這不會優雅地關閉 Home Assistant，它會跳過設定檢查並忽略正在進行的資料庫遷移。僅在您知道自己在做什麼時使用。"
+                    "description": "強制重啟。Home Assistant 不會正常關閉，會跳過設定檢查，並忽略仍在進行的資料庫遷移。僅在正常重啟無效時使用。不能與安全模式同時使用。"
                 }
             }
         },
@@ -6718,6 +6736,14 @@
                 "delay": {
                     "name": "延遲",
                     "description": "無論期間發生什麼，都等待這麼久再觸發。類似於在動作開頭放一個延遲。"
+                },
+                "entity_category": {
+                    "name": "實體類別",
+                    "description": "僅限這些類別的實體，例如「診斷」。透過裝置、區域或樓層指定時，預設只計入主要實體，除非在此列出其他類別。"
+                },
+                "exclude_entity_category": {
+                    "name": "排除實體類別",
+                    "description": "排除這些類別的實體，例如「診斷」。"
                 }
             }
         },
@@ -6865,6 +6891,13 @@
                 "error": "錯誤",
                 "warning": "警告"
             }
+        },
+        "entity_category": {
+            "options": {
+                "primary": "主要",
+                "config": "設定",
+                "diagnostic": "診斷"
+            }
         }
     },
     "system_health": {
@@ -6925,7 +6958,7 @@
         "repairs": {
             "empty": {
                 "title": "目前沒有東西纏著您",
-                "text": "我會一直飄來飄去，發現了什麼就告訴您。"
+                "text": "我到處都看過了。該打個盹了：有變化時我會醒來。"
             },
             "open_in_repairs": "在修復中處理",
             "ignore": "忽略",
@@ -6934,11 +6967,32 @@
             "ignored_text": "您讓我別管這些。在您收回之前，它們會一直這樣。",
             "ignored_toast": "已忽略：{title}",
             "failed": "沒成功。稍後再試一次。",
-            "keep_out": "將「{name}」排除在外",
-            "kept_out": "已排除。我再檢查一次後它就會消失。",
-            "kept_out_toast": "已排除：{name}",
+            "keep_out": "跳過「{name}」",
+            "kept_out": "已跳過。我下次查看後就會消失。",
+            "kept_out_toast": "已跳過：{name}",
             "www_root": "直接放在 www 裡的檔案",
-            "show_in_xray": "在 X 光中顯示"
+            "show_in_xray": "在 X 光中顯示",
+            "summary": {
+                "findings": "發現：{count}",
+                "things": "事項：{count}"
+            },
+            "needs_you_soon": "即將需要您處理：{count}",
+            "welcome": "這些都是我來之前就有的，沒有一件是緊急的。一件一件來就好。",
+            "view": {
+                "label": "發現的顯示方式",
+                "thing": "按事項",
+                "room": "按房間",
+                "urgent": "最緊急"
+            },
+            "across_home": "整個家",
+            "findings_count": "發現：{count}",
+            "fix": "修復",
+            "more": "更多",
+            "ignore_all": "全部忽略",
+            "ignored_count": "已忽略：{count}",
+            "show": "顯示",
+            "hide": "隱藏",
+            "ignored_all_toast": "已忽略的發現：{count}"
         },
         "automation_actions_feature": {
             "run": "運行",
@@ -7510,7 +7564,8 @@
                 "setup_error": "設定失敗",
                 "setup_retry": "尚未就緒，正在不斷重試",
                 "migration_error": "無法遷移其設定",
-                "failed_unload": "卸載失敗，需要重啟"
+                "failed_unload": "卸載失敗，需要重啟",
+                "not_loaded": "未載入，原因請見日誌"
             },
             "trying": "正在重試…",
             "reload": "重新載入",
@@ -7771,8 +7826,13 @@
                 "adjustments": {
                     "name": "按鈕",
                     "description": "計時器運行期間可增加或減少的時間。"
+                },
+                "show_end_time": {
+                    "name": "顯示結束時間",
+                    "description": "計時器執行時，在按鈕旁顯示其結束時間。"
                 }
-            }
+            },
+            "ends_at": "結束於 {time}"
         },
         "happiness_card": {
             "name": "Spook 的幸福感",
@@ -7814,7 +7874,9 @@
                     "title": "還沒有可以評分的內容",
                     "text": "目前在我的檢查中，沒有一項會在您家裡計入。下面的視角會說明原因。"
                 },
-                "learn_more": "我是怎麼算出這個數字的"
+                "learn_more": "我是怎麼算出這個數字的",
+                "first_round": "已完成首次查看的檢查：{done} / {total}",
+                "almost": "每項檢查都已查看過。等您的家安靜一分鐘後，就會顯示數字。"
             },
             "confidence": {
                 "based_on": "基於 {checks} 項檢查中的 {counted} 項",
@@ -7872,11 +7934,12 @@
                 "gain": "我的數字 +{gain}",
                 "gain_title": "這項透過後會給數字加多少",
                 "more": "同類的還有：{count}",
-                "show_fewer": "顯示更少"
+                "show_fewer": "顯示更少",
+                "show_more": "還能讓我更開心的：{count}"
             },
             "noticed": {
                 "title": "我注意到的事情",
-                "text": "值得一看，但從不計入數字。"
+                "text": "值得一看。尚未計入的，持續下來便會計入；其餘的永遠不會。"
             },
             "ways": {
                 "issues": "查看問題",
@@ -8090,6 +8153,14 @@
                     "name": "時間未同步",
                     "description": "系統時間沒有同步。"
                 }
+            },
+            "waiting": {
+                "badge": "尚未計入",
+                "title": "在影響我的幸福值之前，我會給它一點時間。時長在設定頁的「經過多久才計算」中設定。",
+                "found": "發現：{count}",
+                "counts_from": "自 {when} 起計入",
+                "alone_badge": "不計入",
+                "alone_title": "少於五個中的一個不會單獨影響我的幸福值，兩個才會。"
             }
         },
         "spook_dashboard": {
@@ -8180,6 +8251,10 @@
                 "code_editor": {
                     "title": "程式碼編輯器",
                     "intro": "我在 Home Assistant 的程式碼編輯器中如何幫你，只對你生效。其他登入的人各自保留自己的設定。"
+                },
+                "outside": {
+                    "title": "室外",
+                    "intro": "你家中屬於室外的樓層和區域，比如花園、門廊或工具棚。我會為所有使用這個家的人記住它們。"
                 }
             },
             "refused": "我沒能確認這個開關。開關顯示的是當前的實際狀態。",
@@ -8280,6 +8355,83 @@
                     "same": "與 Home Assistant 相同",
                     "light": "淺色",
                     "dark": "深色"
+                },
+                "groups": {
+                    "names": {
+                        "title": "ID 背後的名稱",
+                        "description": "Home Assistant 顯示的名稱，悄悄跟在 ID 後面，讓您知道它是什麼。僅在我確定那段文字就是 ID、且名稱比 ID 包含更多資訊時才顯示。"
+                    },
+                    "previews": {
+                        "title": "預覽",
+                        "description": "在需要靠想像的內容前，給出一張小圖。"
+                    },
+                    "checks": {
+                        "title": "檢查",
+                        "description": "我對範本的評價，在編輯器中以底線標出。"
+                    },
+                    "live": {
+                        "title": "即時",
+                        "description": "家裡發生的事，直接顯示在 YAML 中。"
+                    }
+                },
+                "parts": {
+                    "entity_names": {
+                        "name": "實體",
+                        "description": "跟在實體 ID 後面，例如 light.kitchen。"
+                    },
+                    "area_names": {
+                        "name": "區域",
+                        "description": "跟在區域 ID 後面，即 area_id。"
+                    },
+                    "device_names": {
+                        "name": "裝置",
+                        "description": "跟在裝置 ID 後面，即 device_id。"
+                    },
+                    "floor_names": {
+                        "name": "樓層",
+                        "description": "跟在樓層 ID 後面，即 floor_id。"
+                    },
+                    "label_names": {
+                        "name": "標籤",
+                        "description": "跟在標籤 ID 後面，即 label_id。"
+                    },
+                    "icon_previews": {
+                        "name": "圖示",
+                        "description": "圖示本身，顯示在 mdi:lightbulb 這類名稱前。"
+                    },
+                    "color_previews": {
+                        "name": "顏色",
+                        "description": "顏色前的色塊，點擊可開啟 Home Assistant 的取色器。"
+                    },
+                    "template_checks": {
+                        "name": "範本檢查",
+                        "description": "範本中可以寫得更好的地方，並提供一鍵修正按鈕。"
+                    },
+                    "live_triggers": {
+                        "name": "觸發器與條件",
+                        "description": "在自動化的 YAML 中，觸發器觸發時會閃爍，條件變化時會顯示對勾或叉號。",
+                        "note": "僅在自動化編輯器中可用：預覽區沒有自動化可追蹤。"
+                    }
+                },
+                "preview": {
+                    "name": "預覽",
+                    "description": "在這裡試試：您切換或選擇的內容會立即顯示。隨意輸入，不會儲存任何內容。",
+                    "reset": "重設",
+                    "alias": "傍晚燈光"
+                }
+            },
+            "outside": {
+                "floor": "室外",
+                "floor_label": "{floor} 在室外",
+                "area_label": "{area} 在室外",
+                "by_floor": "室外，按樓層",
+                "no_floor": "不屬於任何樓層",
+                "no_areas": "這一層還沒有區域。",
+                "empty": "你的家還沒有樓層或區域。請在 Home Assistant 的「設定」中的「區域、標籤和區域」裡建立。",
+                "problems": {
+                    "not_set_up": "Home Assistant 仍在啟動。它執行後我會顯示你的樓層和區域。",
+                    "not_loaded": "Spook 目前未載入。它恢復後我會再次顯示你的樓層和區域。",
+                    "failed": "我無法向 Home Assistant 詢問你的樓層和區域。請重新整理頁面再試。"
                 }
             }
         },
@@ -8701,7 +8853,7 @@
             "lenses": {
                 "label": "X 光查看的內容",
                 "rooms": "房間",
-                "who_uses": "誰在使用",
+                "who_uses": "什麼在使用它",
                 "problems": "問題",
                 "connections": "連接",
                 "energy": "能源"
@@ -8839,7 +8991,13 @@
                     "twins_one": "{device} 是 {count} 個整合都能看到的同一個事物。我只畫一次。",
                     "twins_many": "被多個整合看到的事物：{count}。每個我只畫一次。",
                     "loose": "這裡沒有對應裝置的實體：{count}。它們的裝置在另一個房間，或者根本沒有裝置，比如輔助項目。",
-                    "services": "這裡的服務：{count}。比如天氣預報，它們不屬於任何地方，所以我不把它們畫進圖中。"
+                    "services": "這裡的服務：{count}。比如天氣預報，它們不屬於任何地方，所以我不把它們畫進圖中。",
+                    "outside": {
+                        "title": "室外",
+                        "name": "這個房間在室外",
+                        "description": "比如花園、門廊或工具棚。我會為所有使用這個家的人記住它。",
+                        "by_floor": "室外，按樓層"
+                    }
                 },
                 "empty": {
                     "title": "這裡還什麼都沒有",
@@ -9050,7 +9208,8 @@
                     "role": {
                         "access_point": "在這條路徑上，{device} 是一個存取點。",
                         "switch": "在這條路徑上，{device} 是一個交換器。"
-                    }
+                    },
+                    "stops": "{device} 回家路上的各站"
                 },
                 "power": {
                     "title": "它的用電",
@@ -9133,7 +9292,10 @@
                 "at_level": "{device}，{level}%",
                 "list": "{list}。",
                 "list_more": "{list}，還有 {count} 個。",
-                "services_text": "服務：{count}。和天氣預報一樣，它們不住在任何地方，所以我把它們留在圖外。"
+                "services_text": "服務：{count}。和天氣預報一樣，它們不住在任何地方，所以我把它們留在圖外。",
+                "unreachable_link": "無法存取：{count}。在問題中顯示",
+                "low_link": "電量低：{count}。在問題中顯示",
+                "off_link": "已關閉：{count}。在清單中顯示"
             },
             "list": {
                 "title": "您家的清單。",
@@ -9169,6 +9331,11 @@
                     "low": "低",
                     "level": "{level}%",
                     "off": "關閉"
+                },
+                "marked": {
+                    "off": "已關閉：{count}",
+                    "off_text": "只顯示這些，按房間排列。",
+                    "everything": "顯示全部"
                 }
             },
             "loading": "我正在透過您的牆壁看。",
@@ -9238,7 +9405,18 @@
                     "passes_on": "幫別人轉發",
                     "passes_on_text": "中樞、路由器、代理或 USB 棒",
                     "weak": "弱鏈路",
-                    "sleeps": "休眠"
+                    "sleeps": "休眠",
+                    "probably": "可能路徑",
+                    "strong": "強",
+                    "medium": "普通",
+                    "weak_line": "弱",
+                    "none": "太弱或失敗",
+                    "hub": "經由集線器",
+                    "hub_weak": "集線器，弱",
+                    "unreachable": "未到達",
+                    "issue": "有問題",
+                    "one_way": "單向",
+                    "other": "其他：我只知道其集線器的網路"
                 },
                 "tile": {
                     "zigbee": "Zigbee：{count}。",
@@ -9255,8 +9433,8 @@
                 "side": {
                     "title": "您家是怎麼說話的",
                     "lead": "裝置：{devices}。我讀到的網路：{networks}。",
-                    "say": "我畫的是每個網路的主幹：每個幫別人轉發的裝置的進路，而不是每一條鏈路。我看不出它們有誰的進路很弱。",
-                    "say_weak": "我畫的是每個網路的主幹：每個幫別人轉發的裝置的進路，而不是每一條鏈路。進路很弱的裝置：{count}。",
+                    "say": "我畫出了我所知道的每一條線：每個裝置的進路，或通往其集線器的線路。在我看來，它們沒有誰的進路很弱。",
+                    "say_weak": "我畫出了我所知道的每一條線：每個裝置的進路，或通往其集線器的線路。進路很弱的裝置：{count}。",
                     "per_network": "按網路",
                     "devices": "裝置：{count}",
                     "weak": "弱：{count}",
@@ -9275,7 +9453,16 @@
                     "unread": "我讀到的資訊都沒說這些是怎麼通信的：{count}",
                     "unread_text": "比如您網路裡的裝置，或者在雲端的裝置。它們畫得很樸素，沒有連線。",
                     "pick": "選一個網路",
-                    "pick_text": "在圖的上方，就能只看到它的裝置和連線。"
+                    "pick_text": "在圖的上方，就能只看到它的裝置和連線。",
+                    "show_weak": "弱鏈路：{count}，顯示 {network} 的弱鏈路",
+                    "weak_of": "{network} 的弱鏈路：{count}",
+                    "all_networks": "返回所有網路",
+                    "hub_text_list": "其後的裝置如何連到它，細節儲存在集線器內部。其後的裝置：{count}。",
+                    "hub_text_unlined": "我沒有畫這個集線器，因此其後的裝置沒有連線。它們如何連到它的細節儲存在集線器內部。沒有連線的裝置：{count}。",
+                    "no_routes_text_ask": "它說明每條最後的消息到達得多好，而不是經過的路徑。它的裝置帶有訊號強度，沒有連線。你可以向 Zigbee2MQTT 請求路由。",
+                    "no_routes_text_list": "它只說明每條上一則訊息的到達情況，不說明所走的路徑。",
+                    "no_routes_text_ask_list": "它只說明每條上一則訊息的到達情況，不說明所走的路徑。您可以向 Zigbee2MQTT 詢問其路由。",
+                    "reach_only_text_list": "它只按裝置說明是否能連到，不說明連線品質，也不說明經由誰。裝置：{count}。"
                 },
                 "weak": {
                     "title": "弱鏈路",
@@ -9381,7 +9568,8 @@
                     "empty": {
                         "title": "此樓層還是空的",
                         "text": "此樓層上沒有任何房間有裝置。給某臺裝置分配這裡的房間，它就會出現。"
-                    }
+                    },
+                    "lines_there": "這裡的連線與那裡的裝置相連。"
                 },
                 "network": {
                     "passing_title": "存取點、交換器和路由器",
@@ -9395,6 +9583,43 @@
                     "on_network_text": "有資訊表明它在你的網路上有一個位址。",
                     "router_node": "以路由器給它的名稱為準。我從不按名稱匹配裝置，所以它沒有房間。",
                     "failed": "我無法詢問你的網路對它的描述。"
+                },
+                "intro": "我所知道的每條連線：從每個裝置到它通訊的對象；如果我不知道中間的躍點，則連到它的集線器。",
+                "line": {
+                    "group": "每條連線逐一查看。方向鍵在連線間切換，Esc 鬆開目前選取的連線並返回畫面。",
+                    "title": "{from} 到 {to}",
+                    "over": "經由 {network}。",
+                    "over_other": "經由一個我只知道其集線器的網路。",
+                    "by_cable": "透過纜線。",
+                    "strength": {
+                        "strong": "訊號強。",
+                        "medium": "訊號普通。",
+                        "weak": "訊號弱。",
+                        "none": "幾乎沒有訊號。",
+                        "failed": "訊息未能送達。",
+                        "unsure": "太弱，或訊息未能送達。",
+                        "unknown": "我沒有訊號強度的讀數。"
+                    },
+                    "probably": "可能路徑：根據誰能聽到誰推算得出。",
+                    "hub": "經由其集線器。我不知道中間的躍點。",
+                    "hub_weak": "這個弱訊號是該裝置自身連結的讀數。我不知道它與集線器之間的躍點。",
+                    "hub_weak_folded": "這是這條連線上所有裝置自身連結中最弱的一條。我不知道中間的躍點。",
+                    "reached": "{hub} 表示它能連到 {device}。",
+                    "issue": "{hub} 表示它連 {device} 有困難。在牆上關掉電源看起來也是一樣。",
+                    "one_way": "{hub} 能聽到 {device}，但 {device} 聽不到回覆。",
+                    "unreachable": "{hub} 表示它連不到 {device}。在牆上關掉電源看起來和已移除一樣。",
+                    "folded_reached": "在 {hub} 回報的這條連線上的裝置中，沒有一個連不上。",
+                    "folded_issue": "{hub} 連這條連線上的至少一個裝置有困難。",
+                    "folded_one_way": "{hub} 對這條連線上的至少一個裝置只能單向聽到。",
+                    "folded_unreachable": "{hub} 連不到這條連線上的至少一個裝置。",
+                    "folded_tried": "發往這條連線上至少一個裝置的訊息沒有送達。",
+                    "folded_unsaid": "這條連線上至少有一個裝置連不到。我無法從這裡判斷是哪一個，也不知道是誰回報的。",
+                    "folded_floor": "各自的樓層會顯示每個裝置自己的連線。",
+                    "folded_home": "整個家會顯示每個裝置自己的連線。",
+                    "tried": "未到達：發往 {device} 的訊息沒有送達。",
+                    "here": "這裡是第 {index} / {count} 條連線。再次選擇查看下一條。",
+                    "here_last": "這裡是第 {index} / {count} 條連線。再次選擇以鬆開。",
+                    "let_go": "鬆開"
                 }
             },
             "energy": {
@@ -9687,6 +9912,23 @@
                         "legend_cannot_tell": "我還看不出來",
                         "legend_nothing": "不測量任何東西"
                     }
+                },
+                "floor": {
+                    "open": "{floor}：各房間的用電",
+                    "lead_now": "各房間目前使用的電量。",
+                    "lead_today": "各房間從午夜起使用的電量。",
+                    "lead_always_on": "各房間過去七天從未低於的電量。",
+                    "share_now": "佔你家目前的 {share}%",
+                    "share_today": "佔你家今天的 {share}%",
+                    "share_always_on": "佔你家從不低於的量的 {share}%",
+                    "under_one_now": "佔你家目前不足 1%",
+                    "under_one_today": "佔你家今天不足 1%",
+                    "under_one_always_on": "佔你家從不低於的量不足 1%",
+                    "added_up": "我把這一層各房間相加。樓層本身沒有電表。",
+                    "nothing": "這一層沒有測量任何東西的房間：{count}。",
+                    "every_room": "這一層每個房間都有測量。",
+                    "missing_title": "沒有這個樓層",
+                    "missing_text": "我查遍了每一層，沒有這個樓層。它可能已被移除。"
                 }
             },
             "uses": {
@@ -9697,11 +9939,15 @@
                     "nowhere": "哪裡都沒找到：{count} 臺"
                 },
                 "legend": {
-                    "label": "「誰用了它」視角顯示的內容",
-                    "nowhere_text": "據我所讀"
+                    "label": "「什麼在使用它」的標記含義",
+                    "nowhere_text": "據我所讀",
+                    "lots_rule": "實心的表示在 {count} 處或更多地方被使用",
+                    "used_count": "被某物使用：{count}",
+                    "nowhere_count": "哪裡都找不到：{count}",
+                    "behind_count": "僅透過其後方裝置才被發現的集線器：{count}"
                 },
                 "side": {
-                    "title": "誰用了什麼",
+                    "title": "什麼在使用您的裝置",
                     "lead": "裝置：{devices} 臺。被我能讀到的東西使用：{used} 臺。",
                     "say_most": "{device} 被使用得最多。",
                     "say_nothing": "我還沒找到任何使用您裝置的東西。",
@@ -9728,10 +9974,13 @@
                     "not_loaded": "無法讀取：{count} 臺",
                     "disabled": "已停用的自動化和腳本：{count} 個",
                     "dashboards": "無法載入的儀錶盤：{count} 個",
-                    "drawn": "Home Assistant 自行繪製的儀錶盤：{count} 個"
+                    "drawn": "Home Assistant 自行繪製的儀錶盤：{count} 個",
+                    "behind_short": "自身未被直接發現。提及其後裝置的位置：{count}。",
+                    "count_behind": "對於集線器，我單獨統計在其自身網路中提及其後裝置或其某個實體的位置，絕不透過房間或標籤統計。",
+                    "nowhere_behind": "其中，透過其後方裝置發現的集線器：{count}"
                 },
                 "list": {
-                    "label": "房間，以及其中誰用了什麼",
+                    "label": "房間，以及其中什麼在使用什麼",
                     "thing": "{device}：{said}",
                     "loose": "不在任何樓層上",
                     "rooms": "房間"
@@ -9998,6 +10247,44 @@
                     "faded": "淡化的房間",
                     "faded_text": "它不會到這裡",
                     "legend_label": "圖中所展示的內容"
+                },
+                "floor": {
+                    "open": "{floor}：哪些對象使用了它的裝置",
+                    "lead": "這一層各房間的裝置被誰使用。",
+                    "used": "被我讀到的某物使用：{total} 個中的 {used} 個",
+                    "nowhere": "哪裡都找不到：{count}",
+                    "places": "使用這裡某物的位置：{count}",
+                    "apart": "這裡計入的位置也可能使用其他樓層的裝置，所以各樓層相加不等於全屋。",
+                    "home_lead": "關於整個家，而不是這一層。",
+                    "say_nothing": "我還沒有找到使用這一層裝置的東西。",
+                    "say_every": "這一層每臺裝置都被我讀到的某物使用。",
+                    "missing_title": "沒有這個樓層",
+                    "missing_text": "我查遍了每一層，沒有這個樓層。它可能已被移除。"
+                },
+                "room": {
+                    "lead": "這個房間的裝置被誰使用。",
+                    "used": "被我讀到的某物使用：{total} 個中的 {used} 個",
+                    "nowhere": "哪裡都找不到：{count}",
+                    "places": "使用這裡某物的位置：{count}",
+                    "loose": "這裡沒有隨裝置的實體，因此沒有標記：{count}",
+                    "apart": "這裡計入的位置也可能使用其他房間的裝置，所以各房間相加不等於全屋。",
+                    "apart_loose": "這裡沒有隨裝置的實體也計入。",
+                    "say_nothing": "我還沒有找到使用這個房間裝置的東西。",
+                    "say_every": "這個房間每臺裝置都被我讀到的某物使用。",
+                    "home_lead": "關於整個家，而不是這個房間。",
+                    "tile": {
+                        "used": "被使用：{count}",
+                        "nowhere": "哪裡都找不到",
+                        "behind": "在其後發現：{count}"
+                    },
+                    "device": {
+                        "used": "使用它的位置：{count}。",
+                        "nowhere": "我讀到的內容裡哪裡都找不到。",
+                        "behind": "自身未被直接發現。提及其後裝置的位置：{count}。",
+                        "behind_also": "提及其後裝置的位置：{count}。",
+                        "behind_of": "其中，透過其後裝置發現的：{count}",
+                        "side": "使用它的全部內容"
+                    }
                 }
             },
             "look": {
@@ -10015,7 +10302,8 @@
                     "more": "更多：{count}",
                     "fine": "正常：{count}",
                     "all_fine": "一切正常",
-                    "repairs": "此處列出的修復：{count}。"
+                    "repairs": "此處列出的修復：{count}。",
+                    "other": "其他問題：{count}"
                 },
                 "legend": {
                     "label": "線條的含義",
@@ -10024,7 +10312,8 @@
                     "spook_repair": "Spook 的修復",
                     "repair": "一項修復",
                     "fine": "淡色：一切正常",
-                    "fine_device": "淡色：正常"
+                    "fine_device": "淡色：正常",
+                    "not_this_kind": "變淡：沒有此類內容"
                 },
                 "side": {
                     "title": "需要查看的內容",
@@ -10060,13 +10349,18 @@
                     "all": "全部：{count}",
                     "unreachable": "無法訪問：{count}",
                     "low": "電量不足：{count}",
-                    "repairs": "修復：{count}"
+                    "repairs": "修復：{count}",
+                    "fell_back": "這裡沒有此類內容，因此我顯示全部。"
                 },
                 "more_below": "下方還有：{count}",
                 "more_right": "右側還有：{count}",
                 "list": {
                     "on_floor": "在 {floor}。",
                     "fine": "一切正常：{rooms}。"
+                },
+                "floor": {
+                    "open": "{floor}：那裡有待查看的內容",
+                    "apart": "一個修復可能涉及多個樓層，而不在任何房間、也不在任何樓層的修復則不計入樓層，因此各樓層加起來不等於您的家。"
                 }
             },
             "from_repair": {
@@ -10085,6 +10379,61 @@
                 "only_here": "修復操作在你進入的那項修復裡。",
                 "failed": "我無法讀取你進入時所在的修復。",
                 "paths_failed": "我無法讀取「在 X 光中顯示」所指的位置。全部修復都在這裡。"
+            },
+            "zigbee2mqtt_routes": {
+                "title": "來自 Zigbee2MQTT 的路由",
+                "on_topic": "在 {topic} 上",
+                "never": "還沒有請求過路由",
+                "never_device": "Zigbee2MQTT 只在你請求時才給出路徑",
+                "asking_since": "自 {moment} 起請求中",
+                "taken": "來自 {moment} 的路由",
+                "unanswered": "未回應的路由器：{count}",
+                "failed": "我剛才無法讀取 Zigbee2MQTT 的路由。",
+                "ask": "請求路由",
+                "ask_again": "再次請求",
+                "asking": "正在請求",
+                "failure": {
+                    "timeout": "Zigbee2MQTT 在 {minutes} 分鐘內沒有回應。它可能仍在忙，請稍等一會兒再請求。",
+                    "error": "Zigbee2MQTT 傳回了錯誤：{error}",
+                    "unreadable": "Zigbee2MQTT 有回應，但內容不是我能讀取的路由。"
+                },
+                "refused": {
+                    "not_found": "這個 Zigbee2MQTT 橋接器已不存在，所以我沒有傳送任何內容。",
+                    "not_connected": "Home Assistant 未連接到 MQTT 代理，所以我沒有傳送任何內容。",
+                    "offline": "Zigbee2MQTT 處於離線狀態，所以我沒有傳送任何內容。",
+                    "no_topic": "我找不到這個 Zigbee2MQTT 的 MQTT 主題，所以我沒有傳送任何內容。",
+                    "unsent": "我剛才無法請求 Zigbee2MQTT。請稍後再試。"
+                },
+                "confirm": {
+                    "title": "向 {network} 請求路由？",
+                    "body": "Zigbee2MQTT 會逐個讀取每台路由器的表。在大型網路中這需要幾分鐘，執行期間網路會更繁忙。我只在你點擊時請求，絕不自行發起。",
+                    "not_now": "暫不",
+                    "ask_now": "現在請求"
+                }
+            },
+            "outside": {
+                "title": "室外",
+                "text": "您標記為室外的區域不在屋內。可在我的設定中的「室外」下修改。",
+                "nothing_inside": "這裡的一切都在室外。",
+                "label": "屋外的區域"
+            },
+            "floor": {
+                "open": "{floor}：其房間及房間內的裝置",
+                "missing": {
+                    "title": "沒有這個樓層",
+                    "text": "我翻遍了每一層，都沒有這個樓層，它可能已被刪除。"
+                },
+                "empty": {
+                    "title": "這一層還沒有房間",
+                    "text": "我把樓層畫成它的房間，每個裝置一個方塊。在 Home Assistant 中給某個區域分配這一層，我就會把它畫在這裡。"
+                },
+                "side": {
+                    "outside": {
+                        "title": "室外",
+                        "name": "這一層在室外",
+                        "description": "其上的所有區域也都是室外。我會為每個使用這個家的人記住這一點。"
+                    }
+                }
             }
         },
         "template_badge": {
@@ -10247,7 +10596,55 @@
                 "never_rendered": "Home Assistant 在這裡不會渲染模板：它會自己把這段文本與狀態比較，而沒有任何狀態是這段文本。請改用模板觸發條件或條件。",
                 "unknown_area_id": "沒有區域的 ID 是 {value}。",
                 "unknown_floor_id": "沒有樓層的 ID 是 {value}。",
-                "unknown_label_id": "沒有標籤的 ID 是 {value}。"
+                "unknown_label_id": "沒有標籤的 ID 是 {value}。",
+                "unknown_entity_renamed_to": "{entity_id} 已不存在。它在 {renamed_on} 被重新命名為 {renamed_to}。"
+            },
+            "quick_fix": {
+                "replace": "取代為 {value}"
+            },
+            "color_picker": {
+                "label": "選擇顏色"
+            },
+            "action_help": {
+                "required": "必填",
+                "example": "範例：{example}"
+            },
+            "live": {
+                "passes": "目前通過",
+                "fails": "目前未通過"
+            },
+            "template_hover": {
+                "now": "目前渲染結果：",
+                "blank": "目前渲染為空文本。",
+                "shortened": "此處已截斷，字元總數：{count}",
+                "context": "它只在執行處渲染：{name} 來自那裡。",
+                "error": "無法渲染：{error}"
+            },
+            "navigate": {
+                "open": "按 {key} 選擇開啟",
+                "used_by": "被 {kinds} 使用",
+                "found_nowhere": "我讀到的內容裡哪裡都找不到。這並不等於沒有使用。",
+                "show_in_xray": "在 X 光中顯示",
+                "kinds": {
+                    "automation": "自動化：{count}",
+                    "script": "腳本：{count}",
+                    "scene": "場景：{count}",
+                    "group": "群組：{count}",
+                    "helper": "輔助元素：{count}",
+                    "template": "模板：{count}",
+                    "dashboard": "儀表板：{count}"
+                }
+            },
+            "variables": {
+                "trigger": "觸發自動化的原因",
+                "this_automation": "這條自動化本身",
+                "this_script": "這個腳本本身",
+                "repeat": "包住這裡的重複",
+                "wait": "這裡之前的最後一次等待",
+                "variable": "變數",
+                "response": "某個動作的傳回值",
+                "field": "腳本的欄位",
+                "every_trigger": "所有觸發條件"
             }
         },
         "agents_page": {
@@ -10539,7 +10936,9 @@
                 "thread_network": "說明 Thread 網路的狀態",
                 "thread_set_preferred_network": "選擇主要的 Thread 網路",
                 "mqtt_listen": "監聽 MQTT 消息",
-                "mqtt_clear_retained": "清除已儲存的 MQTT 消息"
+                "mqtt_clear_retained": "清除已儲存的 MQTT 消息",
+                "xray_uses": "展示什麼在什麼位置被使用",
+                "set_outside": "把位置標記為室外"
             }
         }
     }
