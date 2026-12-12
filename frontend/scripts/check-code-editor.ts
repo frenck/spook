@@ -150,6 +150,19 @@ const CONDITION_LIVE_TEST =
   "src/components/automation/ha-automation-condition-live-test.ts";
 const ROW_LIVE_TEST =
   "src/components/automation/ha-automation-row-live-test.ts";
+// Where the visual editors keep the draft, and what their side panel edits.
+const MANUAL_AUTOMATION_EDITOR =
+  "src/panels/config/automation/manual-automation-editor.ts";
+const MANUAL_SCRIPT_EDITOR = "src/panels/config/script/manual-script-editor.ts";
+const MANUAL_EDITOR_MIXIN =
+  "src/panels/config/automation/ha-manual-editor-mixin.ts";
+const AUTOMATION_PATH = "src/panels/config/automation/automation-path.ts";
+const CONFIG_PATH = "src/common/util/config-path.ts";
+const ACTION_ROW =
+  "src/panels/config/automation/action/ha-automation-action-row.ts";
+const SIDE_PANELS = "src/panels/config/automation/sidebar";
+const WAIT_TEMPLATE =
+  "src/panels/config/automation/action/types/ha-automation-action-wait_template.ts";
 const EDITOR_MIXIN =
   "src/panels/config/automation/ha-automation-script-editor-mixin.ts";
 const CORE_WEBSOCKET = "components/websocket_api/commands.py";
@@ -2305,6 +2318,158 @@ const CHECKS: Check[] = [
         ) && /_preprocessYaml\(\) \{\s*return this\.config;/.test(script),
         "the script editor's YAML mode no longer holds its config",
       );
+    },
+  },
+  {
+    what: "The visual automation and script editors hold the draft, around the side panel",
+    why: "In a template field of the visual editor, Spook reads the draft from the `config` of the editor around it, and which step it is from the side panel and the rows. One of them gone, and the variables are no longer offered there.",
+    async check() {
+      const found: string[] = [];
+      const holds = async (path: string, pattern: RegExp, failure: string) => {
+        if (!pattern.test(await frontendFile(path))) {
+          found.push(failure);
+        }
+      };
+
+      for (const [kind, path, list] of [
+        ["automation", MANUAL_AUTOMATION_EDITOR, "actions"],
+        ["script", MANUAL_SCRIPT_EDITOR, "sequence"],
+      ]) {
+        await holds(
+          path,
+          new RegExp(
+            `@customElement\\("manual-${kind}-editor"\\)\\s*export class \\w+ extends ManualEditorMixin<`,
+          ),
+          `no manual-${kind}-editor on the shared mixin`,
+        );
+        await holds(
+          path,
+          new RegExp(`path-key="${list}"`),
+          `manual-${kind}-editor gives its ${list} no path`,
+        );
+        await holds(
+          kind === "automation" ? AUTOMATION_EDITOR : SCRIPT_EDITOR,
+          new RegExp(
+            `<manual-${kind}-editor[^]*?\\.config=\\$\\{this\\.config\\}[^]*?</manual-${kind}-editor>`,
+          ),
+          `manual-${kind}-editor no longer gets the draft as its config`,
+        );
+      }
+
+      await holds(
+        MANUAL_EDITOR_MIXIN,
+        /public config!: TConfig;/,
+        "the mixin has no config",
+      );
+      await holds(
+        MANUAL_EDITOR_MIXIN,
+        /rowRegistry = new AutomationRowRegistry\(\)/,
+        "the mixin has no rowRegistry",
+      );
+      await holds(
+        MANUAL_EDITOR_MIXIN,
+        /<ha-automation-sidebar\s[^>]*\.config=\$\{this\.sidebarConfig\}/,
+        "the mixin hands ha-automation-sidebar no config",
+      );
+      await holds(
+        AUTOMATION_PATH,
+        /public selectedPath\(\): ConfigPath \| undefined/,
+        "the rows no longer say which one is open",
+      );
+      await holds(
+        CONFIG_PATH,
+        /export type ConfigPath = \(string \| number\)\[\]/,
+        "a path of the draft is no longer a list of keys and indexes",
+      );
+
+      // What the panel holds of the step it edits, per kind of step.
+      await holds(
+        ACTION_ROW,
+        /type: "action",[^]*?\n {6}config: \{\s*action: sidebarAction,\s*\},/,
+        "the panel of an action holds it somewhere else",
+      );
+      await holds(
+        CONDITION_ROW,
+        /type: "condition",[^]*?\n {6}config: sidebarCondition,/,
+        "the panel of a condition holds it somewhere else",
+      );
+      await holds(
+        TRIGGER_ROW,
+        /type: "trigger",[^]*?\n {6}config: trigger,/,
+        "the panel of a trigger holds it somewhere else",
+      );
+
+      // While typing, the same object goes into the draft and the panel.
+      for (const [kind, held] of [
+        ["action", "config: \\{\\s*action: ev\\.detail\\.value,"],
+        ["condition", "config: ev\\.detail\\.value,"],
+        ["trigger", "config: ev\\.detail\\.value,"],
+      ]) {
+        await holds(
+          `${SIDE_PANELS}/ha-automation-sidebar-${kind}.ts`,
+          new RegExp(
+            `_valueChangedSidebar\\([^]*?save\\?\\.\\(ev\\.detail\\.value\\)[^]*?${held}`,
+          ),
+          `the panel of a ${kind} no longer keeps the object it saves`,
+        );
+      }
+
+      expect(!found.length, found.join("\n   "));
+    },
+  },
+  {
+    what: "The elements around an editor in the side panel say what it holds",
+    why: "Spook tells the YAML of a whole step from a field of one by the first element around the editor, and the template of a wait from its timeout by the name of the field.",
+    async check() {
+      const found: string[] = [];
+      for (const kind of ["action", "condition", "trigger"]) {
+        const source = await frontendFile(
+          `src/panels/config/automation/${kind}/ha-automation-${kind}-editor.ts`,
+        );
+        if (
+          !source.includes(`@customElement("ha-automation-${kind}-editor")`) ||
+          !/<ha-yaml-editor\s/.test(source)
+        ) {
+          found.push(`ha-automation-${kind}-editor holds no YAML of its step`);
+        }
+        const panel = await frontendFile(
+          `${SIDE_PANELS}/ha-automation-sidebar-${kind}.ts`,
+        );
+        if (!panel.includes(`<ha-automation-${kind}-editor`)) {
+          found.push(`the panel of a ${kind} has another editor`);
+        }
+      }
+
+      const option = await frontendFile(
+        `${SIDE_PANELS}/ha-automation-sidebar-option.ts`,
+      );
+      if (
+        !/<ha-yaml-editor\s/.test(option) ||
+        !option.includes("<ha-automation-sidebar-card")
+      ) {
+        found.push("the panel of an option holds no YAML of it, in its card");
+      }
+
+      const wait = await frontendFile(WAIT_TEMPLATE);
+      if (
+        !wait.includes(
+          '@customElement("ha-automation-action-wait_template")',
+        ) ||
+        !wait.includes('name: "wait_template"')
+      ) {
+        found.push("the template of a wait is in another field");
+      }
+
+      for (const kind of ["action", "condition", "trigger"]) {
+        const selector = await frontendFile(
+          `src/components/ha-selector/ha-selector-${kind}.ts`,
+        );
+        if (!selector.includes(`@customElement("ha-selector-${kind}")`)) {
+          found.push(`no ha-selector-${kind}`);
+        }
+      }
+
+      expect(!found.length, found.join("\n   "));
     },
   },
   {
