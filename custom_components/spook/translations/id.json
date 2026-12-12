@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Saya sudah masuk 👻\n\nBeri saya beberapa menit untuk melihat-lihat. Mungkin saya akan menemukan beberapa hal. Semuanya memang sudah ada sebelumnya. Tidak ada yang rusak hari ini. Anda bisa menemukannya di [Perbaikan](/config/repairs).\n\nIngin tahu bagaimana kondisi rumah Anda, lengkap dengan angka? [Buka panel saya](/spook). Nanti, Anda bisa menemukannya di **Pengaturan** > **Perangkat & layanan** > **Spook**: pilih **Pengaturan Spook**.\n\nBaru mengenal saya? [Sepuluh menit pertama Anda]({documentation_url}/usage) mengajak Anda berkeliling."
+            "welcome": "Saya sudah masuk 👻\n\nBeri saya beberapa menit untuk melihat-lihat. Mungkin saya akan menemukan beberapa hal. Semuanya memang sudah ada sebelumnya. Tidak ada yang rusak hari ini. Anda bisa menemukannya di [Perbaikan](/config/repairs).\n\nIngin tahu bagaimana kondisi rumah Anda, lengkap dengan angka? [Buka panel saya](/spook). Nanti, Anda bisa menemukannya sebagai **Spook** di bilah samping. Tidak ada di sana? Buka **Pengaturan** > **Perangkat & layanan** > **Spook**, lalu pilih **Pengaturan Spook**.\n\nBaru mengenal saya? [Sepuluh menit pertama Anda]({documentation_url}/usage) mengajak Anda berkeliling."
         },
         "error": {
             "not_installed": "{name} belum terinstal. Instal dulu di Marketplace, lalu pilih Lanjutkan."
