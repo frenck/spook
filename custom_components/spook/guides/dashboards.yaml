@@ -164,9 +164,12 @@ lines:
     docs: https://www.home-assistant.io/dashboards/actions/#limitations
   - write: >-
       Built-in first. A custom card only when it adds something no built-in
-      card or feature does, and say what that is. Before writing one, check
-      it is there: spook__marketplace_installed for what is installed,
-      spook__list_resources for what the dashboards load.
+      card or feature does, and say what that is. Then Spook's own first, the
+      types that start with custom:spook. They come with Spook: nothing to
+      install, and no resource to add. Before writing one from somebody else,
+      check it is there: spook__marketplace_installed for what is installed,
+      spook__list_resources for what the dashboards load. Spook's own are in
+      neither list.
     not: >-
       A custom: card because another home has it. And installing one the
       person did not ask for.
