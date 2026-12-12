@@ -271,7 +271,10 @@ export async function connect(accessToken: string) {
       } else if (message.type === "auth_invalid") {
         reject(new Error(message.message));
       } else if (message.type === "event") {
-        listeners.get(message.id)?.(message.event);
+        const listener = listeners.get(message.id);
+        if (typeof listener === "function") {
+          listener(message.event);
+        }
       } else if (message.type === "result") {
         const call = pending.get(message.id);
         pending.delete(message.id);
