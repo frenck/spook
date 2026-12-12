@@ -255,8 +255,8 @@
     },
     {
       "id": "list-integrations",
-      "hash": "eefd047c8cf0f5ec",
-      "source": "edf225a537e745e4",
+      "hash": "d6b6a55bdb9187a9",
+      "source": "bc391441f592a47a",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -303,13 +303,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-an-integration",
-      "hash": "121e21839306e536",
-      "source": "505e7afaffab7abc",
+      "hash": "2ac9e5748c8bf01e",
+      "source": "8b161d9e54f147cb",
       "glossary": {
         "Enable newly added entities": "新しく追加されたエンティティを有効にする",
         "Add action": "アクションを追加",
@@ -349,7 +349,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

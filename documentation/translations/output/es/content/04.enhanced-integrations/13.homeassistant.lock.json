@@ -89,8 +89,8 @@
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "59b88b42a0981256",
-      "source": "406590303221f1ae",
+      "hash": "9882b5d749b105cb",
+      "source": "71cc0a454fbb731e",
       "glossary": {
         "Clear the setting": "Borrar el ajuste",
         "Let me fix it myself": "Lo arreglo yo mismo",
@@ -105,15 +105,16 @@
         "repair": "reparación",
         "state": "estado",
         "how to fix it": "cómo arreglarlo",
-        "how spook checks this": "cómo lo comprueba Spook"
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "6dcf85b02149bc4b",
-      "source": "44284c389382bbb6",
+      "hash": "90d6cdb05c25e955",
+      "source": "c49e7bf0525a4b41",
       "glossary": {
         "Location & customizations": "Ubicación y personalizaciones",
         "Settings": "Configuración",
@@ -128,10 +129,11 @@
         "restart": "reiniciar",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
-        "tools": "herramientas"
+        "tools": "herramientas",
+        "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-helper-sources",
@@ -157,8 +159,8 @@
     },
     {
       "id": "unknown-yaml-helper-sources",
-      "hash": "ac791f38567042ec",
-      "source": "14e424c7f4de435a",
+      "hash": "5effd9502bab2c53",
+      "source": "1003068b5c3898e0",
       "glossary": {
         "entity": "entidad",
         "helper": "ayudante",
@@ -168,15 +170,16 @@
         "repair": "reparación",
         "restart": "reiniciar",
         "how to fix it": "cómo arreglarlo",
-        "how spook checks this": "cómo lo comprueba Spook"
+        "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "535dd766e2889a8c",
-      "source": "8cb69605c35beee5",
+      "hash": "0e20d5f82f9de34e",
+      "source": "1c5c667be693efdd",
       "glossary": {
         "Remove the deleted members": "Quitar los miembros eliminados",
         "Let me fix it myself": "Lo arreglo yo mismo",
@@ -189,6 +192,7 @@
         "state": "estado",
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook",
+        "list": "lista",
         "number": "número"
       },
       "model": "claude-opus-5-5",
@@ -292,8 +296,8 @@
     },
     {
       "id": "empty-floors",
-      "hash": "7ee3ebe28bb5fcad",
-      "source": "61acf7f97685263d",
+      "hash": "41e9aff0232ab6f8",
+      "source": "eadac0e7cf364d9d",
       "glossary": {
         "Remove this empty floor": "Quitar esta planta vacía",
         "Let me fix it myself": "Lo arreglo yo mismo",
@@ -312,8 +316,8 @@
     },
     {
       "id": "unused-labels",
-      "hash": "721b8465ba52aaf5",
-      "source": "9d14c410ac535e10",
+      "hash": "7f8960b3e78e97c5",
+      "source": "2796106f78374545",
       "glossary": {
         "Remove this unused label": "Quitar esta etiqueta sin usar",
         "Let me fix it myself": "Lo arreglo yo mismo",
@@ -353,8 +357,8 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "846a38be708161ad",
-      "source": "db4eabc835f123a3",
+      "hash": "8caf68ce39b4529f",
+      "source": "d59e103352d474e9",
       "glossary": {
         "Remove it through the Marketplace": "Quitarla a través del Marketplace",
         "Remove this folder": "Quitar esta carpeta",

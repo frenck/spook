@@ -39,8 +39,8 @@
     },
     {
       "id": "list-media",
-      "hash": "ba26f6af2c18ebfe",
-      "source": "20318a29267ccbcb",
+      "hash": "0027d777eaedad7a",
+      "source": "80a66451fd300d0d",
       "glossary": {
         "Recursive": "Recursief",
         "Older than": "Ouder dan",
@@ -59,13 +59,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "e139fcc1d94a3ccb",
-      "source": "696662bb0a45025a",
+      "hash": "e92bb84bed4f417a",
+      "source": "fffe320794582022",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Media source: Delete media 👻": "Media source: Media verwijderen 👻",
@@ -82,7 +82,7 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

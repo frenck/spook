@@ -214,8 +214,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "305a3b0a8902ebf3",
-      "source": "eb42ba268a1f728e",
+      "hash": "0107fb4ddb07eae1",
+      "source": "a793b851f77f7329",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Counter: Update a counter 👻": "Contatore: Aggiorna un contatore 👻",
@@ -261,7 +261,7 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

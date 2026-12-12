@@ -100,8 +100,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "507f9b88d32bf0a3",
-      "source": "a2b927187fa3b7ab",
+      "hash": "3d058c4fffde3f3a",
+      "source": "62af925ffb230eaf",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input datetime: Update an input datetime 👻": "Datum en tijd invoeren: Een invoerdatum/-tijd bijwerken 👻",
@@ -127,7 +127,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

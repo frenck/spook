@@ -227,8 +227,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "c716da4e5ba7fe69",
-      "source": "d81a300e062ef79a",
+      "hash": "f0a8c58d7725dc99",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "Optionen",
         "Add action": "Aktion hinzufügen",
@@ -253,8 +253,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "1cbd36a8538f14d7",
-      "source": "3e3172b45570d5c6",
+      "hash": "c5969ca8220b11e2",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Turn on for 👻": "Leuchte: Einschalten für 👻",
@@ -279,8 +279,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "fa2ff3548a3fe85f",
-      "source": "9dc80b7c1a80981b",
+      "hash": "95e485fdfe273138",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Turn off for 👻": "Leuchte: Ausschalten für 👻",
@@ -305,8 +305,8 @@
     },
     {
       "id": "fade",
-      "hash": "1d730dc4e15a092d",
-      "source": "263e77266b694cfd",
+      "hash": "13af1edda8005705",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Fade 👻": "Leuchte: Dimmen 👻",
@@ -335,8 +335,8 @@
     },
     {
       "id": "stop-fade",
-      "hash": "5947377ea5c1a261",
-      "source": "0bef09725ed055fd",
+      "hash": "73273ebe59b6910d",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Light: Stop fade 👻": "Leuchte: Dimmen stoppen 👻",

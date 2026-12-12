@@ -44,8 +44,8 @@
     },
     {
       "id": "welcome-note",
-      "hash": "16b5da75da5f55b2",
-      "source": "c4453b475664bddb",
+      "hash": "4fa13e2b121a9aa0",
+      "source": "9c6e1548b613ec53",
       "glossary": {
         "Spook moved in: start here": "Spook 搬来了：从这里开始",
         "Got it": "知道了",
@@ -53,7 +53,7 @@
         "repair": "修复",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -93,8 +93,8 @@
     },
     {
       "id": "panel",
-      "hash": "0b254a7fd34dd63c",
-      "source": "a7d8c7c76e102805",
+      "hash": "95c1b59d19c92622",
+      "source": "ef42aaf26baca3aa",
       "glossary": {
         "Home": "首页",
         "Repairs": "修复",
@@ -108,7 +108,7 @@
         "repair": "修复",
         "sidebar": "侧边栏"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

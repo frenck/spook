@@ -141,8 +141,8 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "eeaa66a974a34477",
-      "source": "0071fc2de85e4a96",
+      "hash": "2d3a06fc40182577",
+      "source": "f8047386e78bc004",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input text: Update an input text 👻": "Input di testo: Aggiorna un input di testo 👻",
@@ -189,7 +189,7 @@
         "integer": "intero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

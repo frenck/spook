@@ -38,8 +38,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "d26307252330b60d",
-      "source": "a017d2c307bc3db1",
+      "hash": "79fe9af17b8fd1c3",
+      "source": "8103c0345986d5cd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Fan: Turn on for 👻": "Ventilator: Aanzetten voor 👻",
@@ -64,8 +64,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "4768f5382499d7bf",
-      "source": "b2d0067b4e9ff8cf",
+      "hash": "49ab2fdfb8880617",
+      "source": "ac7e126eb5d509b3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Fan: Turn off for 👻": "Ventilator: Uitzetten voor 👻",
@@ -90,8 +90,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "65398ddd9b967764",
-      "source": "1e4ace88b7f34e48",
+      "hash": "8a6c59dbcf0cf38b",
+      "source": "fd0558c7eb4fa33c",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Fan: Next preset mode 👻": "Ventilator: Volgende voorinstelling 👻",

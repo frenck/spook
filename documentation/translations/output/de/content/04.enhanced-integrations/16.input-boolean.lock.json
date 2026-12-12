@@ -97,8 +97,8 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "bc47380ddd53efcb",
-      "source": "a88aac4edd33d6ed",
+      "hash": "8579f949ca14f23b",
+      "source": "a634e3de880b83e5",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input boolean: Update an input boolean 👻": "Boolesche Eingabe: Schalter-Helfer aktualisieren 👻",
@@ -126,8 +126,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "e0e6db2a4efbd733",
-      "source": "d31fdc62bc4baa75",
+      "hash": "af125523baaed8c8",
+      "source": "fe7bce3b726f79f9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input boolean: Turn on for 👻": "Boolesche Eingabe: Einschalten für 👻",
@@ -152,8 +152,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "55c2c44245972d46",
-      "source": "d69dd0bc48c933cf",
+      "hash": "8fde535c2c516237",
+      "source": "948a23896d9891ba",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input boolean: Turn off for 👻": "Boolesche Eingabe: Ausschalten für 👻",

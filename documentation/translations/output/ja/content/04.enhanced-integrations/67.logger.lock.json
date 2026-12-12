@@ -45,8 +45,8 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "5d0cd6efabd9075a",
-      "source": "1e7230eb754824e2",
+      "hash": "6c489a305a2c7126",
+      "source": "467d01d297e18d3a",
       "glossary": {
         "Enable debug logging": "デバッグログを有効にする",
         "Disable debug logging": "デバッグログを無効にする",
@@ -93,7 +93,7 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

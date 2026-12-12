@@ -18,14 +18,15 @@
     },
     {
       "id": "intro",
-      "hash": "c69c8623204a2711",
-      "source": "18bb5dd2087ff8ac",
+      "hash": "008395bbb233181b",
+      "source": "f7245ee7e35f3a5e",
       "glossary": {
         "label": "etichetta",
         "entity": "entità",
         "action": "azione",
         "area": "area",
         "dashboard": "plancia",
+        "floor": "piano",
         "icon": "icona",
         "script": "script",
         "state": "stato",

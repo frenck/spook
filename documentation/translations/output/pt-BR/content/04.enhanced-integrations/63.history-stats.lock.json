@@ -42,8 +42,8 @@
     },
     {
       "id": "set-period",
-      "hash": "88c1a1d89431cf8d",
-      "source": "7b3f160fd4c5ee51",
+      "hash": "5f7720c9ded83e31",
+      "source": "a180ca2715680368",
       "glossary": {
         "Start": "Início",
         "End": "Fim",
@@ -69,7 +69,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

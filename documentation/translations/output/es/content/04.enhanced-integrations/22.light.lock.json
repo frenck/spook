@@ -344,8 +344,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "906d220bf919976e",
-      "source": "d81a300e062ef79a",
+      "hash": "db811eed88469dd9",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "Opciones",
         "Add action": "Añadir acción",
@@ -386,8 +386,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "76db29ea9c2d78d4",
-      "source": "3e3172b45570d5c6",
+      "hash": "8d1c483091fad869",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Turn on for 👻": "Luz: Encender durante 👻",
@@ -427,8 +427,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "9d9e3fc993cdf70c",
-      "source": "9dc80b7c1a80981b",
+      "hash": "339d858b8f9e70a5",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Turn off for 👻": "Luz: Apagar durante 👻",
@@ -468,8 +468,8 @@
     },
     {
       "id": "fade",
-      "hash": "ecd423801973b777",
-      "source": "263e77266b694cfd",
+      "hash": "2221c95b6f8f4042",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Fade 👻": "Luz: Transición gradual 👻",
@@ -514,8 +514,8 @@
     },
     {
       "id": "stop-fade",
-      "hash": "b487d21b89b159ce",
-      "source": "0bef09725ed055fd",
+      "hash": "a0040fea45831d18",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "Añadir acción",
         "Light: Stop fade 👻": "Luz: Detener transición gradual 👻",

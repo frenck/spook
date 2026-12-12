@@ -43,8 +43,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "b3b0d4dbb84bf805",
-      "source": "ca3fba451347c28c",
+      "hash": "89fa9f6841377668",
+      "source": "879b29a13f57be39",
       "glossary": {
         "Wait": "Attente",
         "Dry run": "Simulation",

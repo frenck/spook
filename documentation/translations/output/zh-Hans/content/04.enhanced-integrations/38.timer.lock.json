@@ -131,8 +131,8 @@
     },
     {
       "id": "update-a-timer",
-      "hash": "8cf3ff5716aad7d8",
-      "source": "6523d02582f83ab3",
+      "hash": "4a4ad2d274c6250d",
+      "source": "503771ffd39f065c",
       "glossary": {
         "Add action": "添加动作",
         "Timer: Update a timer 👻": "计时器: 更新计时器 👻",
@@ -218,8 +218,8 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "b3943bb3ad30a3f0",
-      "source": "fddb4c336e359ca1",
+      "hash": "cc105fafc6f5729c",
+      "source": "11d64153608d6c30",
       "glossary": {
         "Add action": "添加动作",
         "Timer: Set remaining time 👻": "计时器: 设置剩余时间 👻",

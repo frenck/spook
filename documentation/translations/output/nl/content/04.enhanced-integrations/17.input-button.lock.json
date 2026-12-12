@@ -97,8 +97,8 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "8dcd76e5527f4ef0",
-      "source": "dfef32295c861d44",
+      "hash": "9ff7f64b5fd2c227",
+      "source": "8cccd3d124016bfe",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input button: Update an input button 👻": "Invoerknop: Een invoerknop bijwerken 👻",
@@ -121,7 +121,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -128,8 +128,8 @@
     },
     {
       "id": "create-a-person",
-      "hash": "91af922c384246e9",
-      "source": "2ab20826aa54a53b",
+      "hash": "9338cb02533e62ae",
+      "source": "9ec13e02f9ce21eb",
       "glossary": {
         "Add action": "アクションを追加",
         "Person: Create a person 👻": "人: 人を作成 👻",
@@ -178,8 +178,8 @@
     },
     {
       "id": "delete-a-person",
-      "hash": "2634c43024c248d3",
-      "source": "40bbf2a04cacb04d",
+      "hash": "f90cc82ef4a55a23",
+      "source": "b61bcb2f34a2219c",
       "glossary": {
         "Users": "ユーザー",
         "Add action": "アクションを追加",
@@ -223,8 +223,8 @@
     },
     {
       "id": "update-a-person",
-      "hash": "767e3432f2c3bced",
-      "source": "5de33a718d0248d3",
+      "hash": "240c2234ede23b0f",
+      "source": "985adbc05286b1f6",
       "glossary": {
         "Add action": "アクションを追加",
         "Person: Update a person 👻": "人: 人を更新 👻",

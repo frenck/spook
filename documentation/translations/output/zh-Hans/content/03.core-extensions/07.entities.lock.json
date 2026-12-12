@@ -515,8 +515,8 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "8ae0aa8903f09f57",
-      "source": "380a2891acae2bd9",
+      "hash": "322e47a9b9ef2b4f",
+      "source": "e5fd7e8ee2525b25",
       "glossary": {
         "Show as": "显示为",
         "Add action": "添加动作",
@@ -557,7 +557,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -687,8 +687,8 @@
     },
     {
       "id": "search-entities",
-      "hash": "c8f362b037a78fe4",
-      "source": "97940004e85f0b8f",
+      "hash": "d2d2903faa15a0fb",
+      "source": "3c186d57a133d70f",
       "glossary": {
         "Add action": "添加动作",
         "search entities": "搜索实体",
@@ -739,13 +739,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "c0c6130ff76b7f5a",
-      "source": "57291d45b7f5eeb9",
+      "hash": "69f5f0d53dff1449",
+      "source": "1df13ac5e291206d",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: 获取实体的设置 👻",
@@ -788,7 +788,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

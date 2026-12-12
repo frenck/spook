@@ -102,8 +102,8 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "d945ef8e81dc23e8",
-      "source": "0071fc2de85e4a96",
+      "hash": "8d533fc24944ee20",
+      "source": "f8047386e78bc004",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input text: Update an input text 👻": "Tekstinvoer: Een invoertekst bijwerken 👻",
@@ -132,7 +132,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

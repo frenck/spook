@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "73e25085539aad20",
-      "source": "08a9051c8daa6f51",
+      "hash": "89f20e37ee20bb9f",
+      "source": "a03d0df7a7427a55",
       "glossary": {
         "Rebuild routes": "Reconstruir rutas",
         "Add action": "Añadir acción",
@@ -86,8 +86,8 @@
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "0fae18a399c488ed",
-      "source": "8a2a7707f8cd6fcf",
+      "hash": "472cfd38e11d88cb",
+      "source": "45acbcb267065306",
       "glossary": {
         "Rebuild": "Reconstruir",
         "Network": "Red",
@@ -126,8 +126,8 @@
     },
     {
       "id": "re-interview-devices",
-      "hash": "a0f4b95f84996bba",
-      "source": "c742ccf13c064141",
+      "hash": "742eea53c4fdb587",
+      "source": "2ec5bbc58fe4b7a4",
       "glossary": {
         "Re-interview": "Volver a entrevistar",
         "Add action": "Añadir acción",

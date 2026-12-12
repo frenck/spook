@@ -18,14 +18,15 @@
     },
     {
       "id": "intro",
-      "hash": "5f8fd6247f6cbe72",
-      "source": "18bb5dd2087ff8ac",
+      "hash": "95b10bc523d48ef3",
+      "source": "f7245ee7e35f3a5e",
       "glossary": {
         "label": "label",
         "entity": "entiteit",
         "action": "actie",
         "area": "ruimte",
         "dashboard": "dashboard",
+        "floor": "verdieping",
         "icon": "icoon",
         "script": "script",
         "state": "status"

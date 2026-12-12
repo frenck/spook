@@ -42,8 +42,8 @@
     },
     {
       "id": "set-preset-temperature",
-      "hash": "8ddb0734537dad90",
-      "source": "39a0279d677350a3",
+      "hash": "76db7775d75d95fd",
+      "source": "e5e6a7ec92f4575c",
       "glossary": {
         "Add action": "Ajouter une action",
         "Generic thermostat: Set preset temperature 👻": "Thermostat générique: Définir la température d'un préréglage 👻",

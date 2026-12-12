@@ -142,8 +142,8 @@
     },
     {
       "id": "list-users",
-      "hash": "fb1f4f2b0c0d2c7b",
-      "source": "29f7837a6e143cad",
+      "hash": "7edee8b1be949725",
+      "source": "be031bf4e218b69c",
       "glossary": {
         "Users": "Utenti",
         "Settings": "Impostazioni",
@@ -182,13 +182,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "292eb0e18f5fef7d",
-      "source": "e374cd740d195afc",
+      "hash": "67be7fd06fc96338",
+      "source": "3bd8178c6ed843be",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: Elenca le sessioni 👻",
@@ -230,8 +230,8 @@
     },
     {
       "id": "sign-out-a-session",
-      "hash": "2fff7aba35f698e0",
-      "source": "6a60319800c5d482",
+      "hash": "28bd83eb7a87a4f6",
+      "source": "8d463054e4cac21a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: Disconnetti una sessione 👻",
@@ -267,13 +267,13 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "29296740bb8d4adb",
-      "source": "614467ba9b90ec65",
+      "hash": "d6ef977828eaebf1",
+      "source": "351efcf7cda4a2c6",
       "glossary": {
         "Include long-lived access tokens": "Includi i token di accesso a lungo termine",
         "Add action": "Aggiungi azione",
@@ -311,13 +311,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "f0a87fe2b3cf95e5",
-      "source": "b66b2e5d64c3ff5c",
+      "hash": "7e4acab2ad226801",
+      "source": "1eb705d68b0df20a",
       "glossary": {
         "Settings": "Impostazioni",
         "People": "Persone",
@@ -359,13 +359,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "fd19a518a6fc9329",
-      "source": "34fa6f879ccb4b06",
+      "hash": "295455c395790adc",
+      "source": "8127976050c01b8a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: Imposta la lingua di un utente 👻",
@@ -412,7 +412,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

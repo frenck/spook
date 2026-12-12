@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "d07b711f40c84ba7",
-      "source": "5b9b93d7e8f647bc",
+      "hash": "1eeca95bc974624a",
+      "source": "a64eb364fa69c487",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -58,7 +58,7 @@
         "known limitations": "已知限制",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

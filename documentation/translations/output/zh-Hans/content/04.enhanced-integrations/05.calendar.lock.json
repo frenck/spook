@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "b2e462ce6e81fdbd",
-      "source": "c408bed0c83755dd",
+      "hash": "2b5fe9f6071f277f",
+      "source": "3e2807ab41af6586",
       "glossary": {
         "Add action": "添加动作",
         "Calendar: Find events 👻": "日历: 查找事件 👻",
@@ -81,7 +81,7 @@
         "datetime": "日期时间",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

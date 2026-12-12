@@ -352,8 +352,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "4985e2c720cf55d9",
-      "source": "d81a300e062ef79a",
+      "hash": "e9c9f361b891011f",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "オプション",
         "Add action": "アクションを追加",
@@ -390,13 +390,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "ee82ae0fa9bbfd74",
-      "source": "3e3172b45570d5c6",
+      "hash": "2e9befb6a9107977",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Turn on for 👻": "照明: 一定時間オンにする 👻",
@@ -432,13 +432,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "a9dbdab534ff1398",
-      "source": "9dc80b7c1a80981b",
+      "hash": "181806f40aed6612",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Turn off for 👻": "照明: 一定時間オフにする 👻",
@@ -474,13 +474,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "d32a9ae2b2ce2578",
-      "source": "263e77266b694cfd",
+      "hash": "a8eef9fbe7ade9ad",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Fade 👻": "照明: フェード 👻",
@@ -521,13 +521,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "8057cb5ba4eb596b",
-      "source": "0bef09725ed055fd",
+      "hash": "be4bb889bbeb7227",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "アクションを追加",
         "Light: Stop fade 👻": "照明: フェードを停止 👻",
@@ -553,7 +553,7 @@
         "no response": "レスポンスなし",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -101,8 +101,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "5560d537af229a56",
-      "source": "43c290a70ba357ba",
+      "hash": "b2b64e7dfd018960",
+      "source": "133094283e5a6a80",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input number: Update an input number 👻": "Numerieke invoer: Een numerieke invoer bijwerken 👻",
@@ -130,7 +130,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

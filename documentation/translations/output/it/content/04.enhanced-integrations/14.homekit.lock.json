@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "eef11f81e5ad97af",
-      "source": "5b9b93d7e8f647bc",
+      "hash": "98fe583679d1a1ff",
+      "source": "a64eb364fa69c487",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -58,8 +58,8 @@
         "known limitations": "limiti noti",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -329,8 +329,8 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "9bf1ac8af4d4ff6a",
-      "source": "380a2891acae2bd9",
+      "hash": "487f397a7fa56336",
+      "source": "e5fd7e8ee2525b25",
       "glossary": {
         "Show as": "Tonen als",
         "Add action": "Actie toevoegen",
@@ -353,7 +353,7 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -432,8 +432,8 @@
     },
     {
       "id": "search-entities",
-      "hash": "e067d55963347638",
-      "source": "97940004e85f0b8f",
+      "hash": "d6e6abc4b66133aa",
+      "source": "3c186d57a133d70f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "search entities": "entiteiten zoeken",
@@ -467,13 +467,13 @@
         "template": "template",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "999e454ed91408ac",
-      "source": "57291d45b7f5eeb9",
+      "hash": "0ee1d0e12c3a6bef",
+      "source": "1df13ac5e291206d",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Instellingen van een entiteit ophalen 👻",
@@ -500,7 +500,7 @@
         "template": "template",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

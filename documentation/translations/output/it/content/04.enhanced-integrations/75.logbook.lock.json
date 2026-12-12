@@ -42,8 +42,8 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "322ebe0ecb6547b5",
-      "source": "ba915de450149913",
+      "hash": "62f9b077a6b96619",
+      "source": "4aff45032b4b25a0",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Logbook: Get logbook entries 👻": "Logbook: Ottieni le voci del registro 👻",
@@ -88,7 +88,7 @@
         "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

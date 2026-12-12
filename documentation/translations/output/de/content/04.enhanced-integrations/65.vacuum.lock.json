@@ -41,8 +41,8 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "bb0e4f38109e4f2d",
-      "source": "a97b479c2189997a",
+      "hash": "ab0fb389f61693a2",
+      "source": "63cd3b99c097b573",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Vacuum: Next fan speed 👻": "Staubsauger: Nächste Saugkraft 👻",
@@ -70,8 +70,8 @@
     },
     {
       "id": "get-segments",
-      "hash": "15c486b104477550",
-      "source": "d99f35fffe70b7dc",
+      "hash": "5679bbf6c7c54f82",
+      "source": "121956c27a722513",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Vacuum: Get segments 👻": "Staubsauger: Segmente abrufen 👻",

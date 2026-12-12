@@ -140,8 +140,8 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "7698d8301f171e1d",
-      "source": "197078263db9d296",
+      "hash": "12dea74e139bd08c",
+      "source": "0ad5a684076800ab",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Set HVAC mode for 👻": "Klimaat: HVAC-modus instellen voor 👻",
@@ -162,13 +162,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "a6b98588009902eb",
-      "source": "f7d3fc1fbcbe9ebf",
+      "hash": "75e3f0058499e960",
+      "source": "0e648faa0240a236",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Turn on for 👻": "Klimaat: Aanzetten voor 👻",
@@ -188,13 +188,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "d7f349a4947a7717",
-      "source": "651385aa3d335192",
+      "hash": "4e2e5c569344c582",
+      "source": "0afed51143398505",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Turn off for 👻": "Klimaat: Uitzetten voor 👻",
@@ -214,13 +214,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "4ea3d626171205ed",
-      "source": "b0c3a86ce1e8ed9b",
+      "hash": "cc16454e2c11635b",
+      "source": "4bf34660e2031292",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Next preset mode 👻": "Klimaat: Volgende voorinstelling 👻",
@@ -242,13 +242,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "bac1559476678e8a",
-      "source": "1034b51725e4a9c8",
+      "hash": "e1637ff66771025e",
+      "source": "aa21c3cb747cdbda",
       "glossary": {
         "Options": "Opties",
         "Add action": "Actie toevoegen",
@@ -266,13 +266,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "7877e3c56412026a",
-      "source": "3f0ec1ce5bd44dea",
+      "hash": "2bc44e73d28b81cb",
+      "source": "9b912fb625f8f635",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Next fan mode 👻": "Klimaat: Volgende ventilatormodus 👻",
@@ -294,13 +294,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "1e7d3de92e7ef618",
-      "source": "a3c96216acc8c77a",
+      "hash": "8c403a1f367ba700",
+      "source": "3a894c342a8cb2bc",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Next swing mode 👻": "Klimaat: Volgende swingmodus 👻",
@@ -323,13 +323,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "10d8a120659a3d91",
-      "source": "837d3a73dfd1b64d",
+      "hash": "38071efd47411255",
+      "source": "13ca4031260fcbfe",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Next horizontal swing mode 👻": "Klimaat: Volgende horizontale zwenkmodus 👻",
@@ -350,7 +350,7 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -41,8 +41,8 @@
     },
     {
       "id": "set-units",
-      "hash": "2b65e12225e67c8d",
-      "source": "d74c79a363e59bb0",
+      "hash": "eab5d28ce404dc0f",
+      "source": "e12bfee9ac244631",
       "glossary": {
         "Add action": "Adicionar ação",
         "units": "unidades",
@@ -64,7 +64,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

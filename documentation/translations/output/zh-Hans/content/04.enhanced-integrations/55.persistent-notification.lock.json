@@ -48,8 +48,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "2db7c9db275269f3",
-      "source": "438cac2e9bcda394",
+      "hash": "850f7d34c25507ff",
+      "source": "bd064679a00878b1",
       "glossary": {
         "Add action": "添加动作",
         "Persistent notification: List notifications 👻": "Persistent notification: 列出通知 👻",
@@ -86,7 +86,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

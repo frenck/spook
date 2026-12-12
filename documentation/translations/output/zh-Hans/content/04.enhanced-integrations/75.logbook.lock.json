@@ -42,8 +42,8 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "d582c71bd66cec98",
-      "source": "ba915de450149913",
+      "hash": "5ad9421b78165912",
+      "source": "4aff45032b4b25a0",
       "glossary": {
         "Add action": "添加动作",
         "Logbook: Get logbook entries 👻": "Logbook: 获取日志条目 👻",
@@ -87,7 +87,7 @@
         "datetime": "日期时间",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -112,8 +112,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "51a3df571c405c87",
-      "source": "6e63c1bd36c48b6d",
+      "hash": "1d23000b22d6d34d",
+      "source": "319cd5155855a236",
       "glossary": {
         "Add action": "アクションを追加",
         "Humidifier: Turn on for 👻": "加湿器: 一定時間オンにする 👻",
@@ -149,13 +149,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "49ca672d838f1bf7",
-      "source": "ffee09448f203468",
+      "hash": "aef13e23bb9ffd0a",
+      "source": "1653d854c86f979e",
       "glossary": {
         "Add action": "アクションを追加",
         "Humidifier: Turn off for 👻": "加湿器: 一定時間オフにする 👻",
@@ -191,13 +191,13 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "c576b0db69723006",
-      "source": "966304d37d472891",
+      "hash": "e8ac32ab01a51f1c",
+      "source": "5dfbcf026b9620f9",
       "glossary": {
         "Add action": "アクションを追加",
         "Humidifier: Next mode 👻": "加湿器: 次のモード 👻",
@@ -235,7 +235,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

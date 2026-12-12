@@ -43,8 +43,8 @@
     },
     {
       "id": "set-default-code",
-      "hash": "caad9ae37f093caf",
-      "source": "d9f624fb1a6a6700",
+      "hash": "a0bd42d4a909d93a",
+      "source": "6eff573176498b7d",
       "glossary": {
         "Default code": "Código padrão",
         "Add action": "Adicionar ação",
@@ -65,7 +65,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

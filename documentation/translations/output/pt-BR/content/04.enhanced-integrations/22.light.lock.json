@@ -236,8 +236,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "be2f235597a08c8d",
-      "source": "d81a300e062ef79a",
+      "hash": "246d1b07b312c55f",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "Opções",
         "Add action": "Adicionar ação",
@@ -258,13 +258,13 @@
         "state": "estado",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "e120f10da85b9813",
-      "source": "3e3172b45570d5c6",
+      "hash": "b99244dd1011101d",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Turn on for 👻": "Luz: Ligar por 👻",
@@ -286,13 +286,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "3a8f0b8c92e0f73a",
-      "source": "9dc80b7c1a80981b",
+      "hash": "7ef58005f6bc90f2",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Turn off for 👻": "Luz: Desligar por 👻",
@@ -314,13 +314,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "672b67793e72e3c0",
-      "source": "263e77266b694cfd",
+      "hash": "f266b11b17c4f28c",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Fade 👻": "Luz: Transição lenta 👻",
@@ -346,13 +346,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "362466b0ae654e03",
-      "source": "0bef09725ed055fd",
+      "hash": "d03bc97c9064b67a",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Stop fade 👻": "Luz: Parar transição lenta 👻",
@@ -366,7 +366,7 @@
         "snooze": "adiar",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -45,8 +45,8 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "d38cc666dba63e01",
-      "source": "1e7230eb754824e2",
+      "hash": "bbd1121bc6ffd1a2",
+      "source": "467d01d297e18d3a",
       "glossary": {
         "Enable debug logging": "Schakel debug-logging in",
         "Disable debug logging": "Schakel debug-logging uit",
@@ -75,7 +75,7 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

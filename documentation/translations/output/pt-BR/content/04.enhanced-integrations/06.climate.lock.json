@@ -144,8 +144,8 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "a12c7d7dcde91a6f",
-      "source": "197078263db9d296",
+      "hash": "7095131451fdb6a5",
+      "source": "0ad5a684076800ab",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Set HVAC mode for 👻": "Climatização: Definir modo HVAC por 👻",
@@ -168,13 +168,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "9fd1820c2fda3edc",
-      "source": "f7d3fc1fbcbe9ebf",
+      "hash": "c555ebf684aa2b26",
+      "source": "0e648faa0240a236",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Turn on for 👻": "Climatização: Ligar por 👻",
@@ -196,13 +196,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "c910a2141953f2c3",
-      "source": "651385aa3d335192",
+      "hash": "19ad611f91bd6916",
+      "source": "0afed51143398505",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Turn off for 👻": "Climatização: Desligar por 👻",
@@ -224,13 +224,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "fba6f31224ae8f0c",
-      "source": "b0c3a86ce1e8ed9b",
+      "hash": "6e37e4a4f2effd25",
+      "source": "4bf34660e2031292",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Next preset mode 👻": "Climatização: Próximo modo predefinido 👻",
@@ -253,13 +253,13 @@
         "template": "template",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "ea4c560a60bd1088",
-      "source": "1034b51725e4a9c8",
+      "hash": "6f1ac3db86ccb398",
+      "source": "aa21c3cb747cdbda",
       "glossary": {
         "Options": "Opções",
         "Add action": "Adicionar ação",
@@ -278,13 +278,13 @@
         "script": "script",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "cebcfd2d3a1b10bf",
-      "source": "3f0ec1ce5bd44dea",
+      "hash": "77faabc39a0155d2",
+      "source": "9b912fb625f8f635",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Next fan mode 👻": "Climatização: Próximo modo do ventilador 👻",
@@ -307,13 +307,13 @@
         "script": "script",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "f12db0bfc5ab0202",
-      "source": "a3c96216acc8c77a",
+      "hash": "a4fe5f7fc62e7a8e",
+      "source": "3a894c342a8cb2bc",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Next swing mode 👻": "Climatização: Próximo modo de oscilação 👻",
@@ -337,13 +337,13 @@
         "script": "script",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "2817277ab9953136",
-      "source": "837d3a73dfd1b64d",
+      "hash": "e248b4b9f0651f82",
+      "source": "13ca4031260fcbfe",
       "glossary": {
         "Add action": "Adicionar ação",
         "Climate: Next horizontal swing mode 👻": "Climatização: Próximo modo de oscilação horizontal 👻",
@@ -365,7 +365,7 @@
         "script": "script",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -78,8 +78,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "4da8c5d0830d3ca4",
-      "source": "56a513bf8e9ac2d3",
+      "hash": "404da6b00f4f9539",
+      "source": "4fb093d0310cfa75",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -123,8 +123,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "609fdb6accf27fed",
-      "source": "8d57a245d9b8f80b",
+      "hash": "0d6d3a51a3c93900",
+      "source": "05298b3aca9c5144",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -165,8 +165,8 @@
     },
     {
       "id": "set-time-zone",
-      "hash": "8874dfad8bfe1903",
-      "source": "8a0bad0a7c203fdb",
+      "hash": "32e4f1716209499f",
+      "source": "79e8adea5b68c115",
       "glossary": {
         "Add action": "Ajouter une action",
         "Home Assistant Core Integration: Set time zone 👻": "Home Assistant Core Integration: Définir le fuseau horaire 👻",
@@ -210,8 +210,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "721f01cc618712eb",
-      "source": "2e052e85a618210d",
+      "hash": "5385546d238bdaf5",
+      "source": "54f11df925ba249d",
       "glossary": {
         "Add action": "Ajouter une action",
         "Home Assistant Core Integration: List devices and entities 👻": "Home Assistant Core Integration: Lister les appareils et entités 👻",

@@ -45,8 +45,8 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "4b5078d8d16e8787",
-      "source": "1e7230eb754824e2",
+      "hash": "14a0db07d5dc5431",
+      "source": "467d01d297e18d3a",
       "glossary": {
         "Enable debug logging": "Habilitar el registro de depuración",
         "Disable debug logging": "Deshabilitar el registro de depuración",

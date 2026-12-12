@@ -771,8 +771,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "04acfe3b088c24a7",
-      "source": "34cc69c058db00f7",
+      "hash": "95f33a43ba93bfed",
+      "source": "d6915834a7024fad",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -785,6 +785,7 @@
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
+        "automation editor": "editor di automazione",
         "label": "etichetta",
         "script": "script",
         "trigger": "attivazione",
@@ -804,7 +805,7 @@
         "list": "lista",
         "list of strings": "lista di stringhe"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -1185,8 +1186,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "716cb03538ab246d",
-      "source": "e77fe5b51abbedf6",
+      "hash": "3d83d4dadb8522ed",
+      "source": "e398ea6604fb55ab",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1199,6 +1200,7 @@
         "Required": "Obbligatorio",
         "attribute": "attributo",
         "automation": "automazione",
+        "automation editor": "editor di automazione",
         "condition": "condizione",
         "dashboard": "plancia",
         "label": "etichetta",

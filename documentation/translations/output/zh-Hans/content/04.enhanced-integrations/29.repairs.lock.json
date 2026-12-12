@@ -306,8 +306,8 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "18b743c11eaad67c",
-      "source": "2e4e58b46a3a210c",
+      "hash": "060aa26d6403a782",
+      "source": "95794cf33780a0b7",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: 列出问题 👻",
         "Add action": "添加动作",
@@ -354,7 +354,7 @@
         "datetime": "日期时间",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

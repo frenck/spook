@@ -41,8 +41,8 @@
     },
     {
       "id": "set-times",
-      "hash": "5fbc7bfc110d530e",
-      "source": "0203cb9d58577794",
+      "hash": "25787da6a0a3257c",
+      "source": "cd12e82fd8c0aa64",
       "glossary": {
         "Add action": "添加动作",
         "Times of the Day: Set times 👻": "Times of the Day: 设置时间 👻",
@@ -79,7 +79,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

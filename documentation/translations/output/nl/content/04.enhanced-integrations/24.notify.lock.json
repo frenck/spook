@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-group-members",
-      "hash": "79023b0c8c86b33b",
-      "source": "e0175a2590b2c6d0",
+      "hash": "e5ae911fd6135ac6",
+      "source": "39c40f2598fdb1a7",
       "glossary": {
         "Groups, group entities, and notify services": "Groepen, groepsentiteiten en notificatiediensten",
         "Settings": "Instellingen",
@@ -54,8 +54,8 @@
         "repair": "reparatie",
         "restart": "herstarten"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

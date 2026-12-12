@@ -55,8 +55,8 @@
     },
     {
       "id": "unknown-zone",
-      "hash": "431bdbd61a762ba9",
-      "source": "80a0d4e0d2e48b9d",
+      "hash": "a11c2db6f8299c4e",
+      "source": "3a2e2635c561d3cf",
       "glossary": {
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
@@ -67,13 +67,13 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "fb3d2da31a484b20",
-      "source": "cc48870815918541",
+      "hash": "4cb569aafc43e640",
+      "source": "ffb98985ac5fdc13",
       "glossary": {
         "Configure": "設定",
         "device": "デバイス",
@@ -83,15 +83,16 @@
         "person": "人",
         "repair": "修復",
         "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法"
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "26a6d21555edd7c4",
-      "source": "2940c021c6035d3d",
+      "hash": "e9400f2dd2261475",
+      "source": "547c89d6f4099e19",
       "glossary": {
         "Configure": "設定",
         "entity": "エンティティ",
@@ -100,10 +101,11 @@
         "repair": "修復",
         "zone": "ゾーン",
         "how to fix it": "直し方",
-        "how Spook checks this": "Spookのチェック方法"
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

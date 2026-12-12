@@ -45,8 +45,8 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "64530bcbada751f4",
-      "source": "c20c3d16811c5403",
+      "hash": "aa7d0856364b8685",
+      "source": "e096a814a38263d1",
       "glossary": {
         "Backup": "Copia de seguridad",
         "Add action": "Añadir acción",
@@ -92,8 +92,8 @@
     },
     {
       "id": "get-release-notes",
-      "hash": "6a6c5d878daa1ed6",
-      "source": "1f7571cf89a161a3",
+      "hash": "acdd2158d20d70e3",
+      "source": "b049f5b7877eaa33",
       "glossary": {
         "Add action": "Añadir acción",
         "Update: Get release notes 👻": "Actualizar: Obtener notas de la versión 👻",

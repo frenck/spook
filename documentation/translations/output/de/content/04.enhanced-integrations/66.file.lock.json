@@ -45,8 +45,8 @@
     },
     {
       "id": "list-files",
-      "hash": "8e8c0b36041e6eff",
-      "source": "76100b3465e8bd35",
+      "hash": "2f5bb1f4a6a140ad",
+      "source": "bf56afd6accc4de2",
       "glossary": {
         "Recursive": "Rekursiv",
         "Name pattern": "Namensmuster",
@@ -72,8 +72,8 @@
     },
     {
       "id": "delete-files",
-      "hash": "177b6ef281fd0a03",
-      "source": "6848090371e6b9cd",
+      "hash": "574f49c6f8523db4",
+      "source": "69913192f3f4fd48",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "File: Delete files 👻": "File: Dateien löschen 👻",

@@ -142,8 +142,8 @@
     },
     {
       "id": "list-users",
-      "hash": "a0794d5c377e4292",
-      "source": "29f7837a6e143cad",
+      "hash": "99c79bfcb4def728",
+      "source": "be031bf4e218b69c",
       "glossary": {
         "Users": "用户",
         "Settings": "设置",
@@ -182,13 +182,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "ae8978260f62b647",
-      "source": "e374cd740d195afc",
+      "hash": "5e4671c70cfdad9c",
+      "source": "3bd8178c6ed843be",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: 列出会话 👻",
@@ -225,13 +225,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-session",
-      "hash": "049bfda4824c268c",
-      "source": "6a60319800c5d482",
+      "hash": "987c0bf65baccad3",
+      "source": "8d463054e4cac21a",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: 注销会话 👻",
@@ -267,13 +267,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "ef21ba57429e6ff1",
-      "source": "614467ba9b90ec65",
+      "hash": "0ca4ea3108883146",
+      "source": "351efcf7cda4a2c6",
       "glossary": {
         "Include long-lived access tokens": "包括长期访问令牌",
         "Add action": "添加动作",
@@ -311,13 +311,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "19b26e80f0abf478",
-      "source": "b66b2e5d64c3ff5c",
+      "hash": "8e02edd22759a20d",
+      "source": "1eb705d68b0df20a",
       "glossary": {
         "Settings": "设置",
         "People": "人员",
@@ -359,13 +359,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "1401ad376fae6ce8",
-      "source": "34fa6f879ccb4b06",
+      "hash": "dd7afdab50477dbc",
+      "source": "8127976050c01b8a",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: 设置用户的语言 👻",
@@ -411,7 +411,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

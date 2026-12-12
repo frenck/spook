@@ -42,8 +42,8 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "850c1f11bb05084d",
-      "source": "ba915de450149913",
+      "hash": "1094239eeded0242",
+      "source": "4aff45032b4b25a0",
       "glossary": {
         "Add action": "Añadir acción",
         "Logbook: Get logbook entries 👻": "Logbook: Obtener entradas del registro 👻",

@@ -45,8 +45,8 @@
     },
     {
       "id": "list-files",
-      "hash": "29867cf2bf89b7a3",
-      "source": "76100b3465e8bd35",
+      "hash": "5f3870e6fde12210",
+      "source": "bf56afd6accc4de2",
       "glossary": {
         "Recursive": "Recursief",
         "Name pattern": "Naampatroon",
@@ -67,13 +67,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "b5f5a015ee2df3c6",
-      "source": "6848090371e6b9cd",
+      "hash": "72ac40c8d713a67f",
+      "source": "69913192f3f4fd48",
       "glossary": {
         "Add action": "Actie toevoegen",
         "File: Delete files 👻": "File: Bestanden verwijderen 👻",
@@ -90,7 +90,7 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

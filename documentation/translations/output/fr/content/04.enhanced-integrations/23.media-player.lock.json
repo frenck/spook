@@ -113,8 +113,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "b33be78ab9624f2a",
-      "source": "f3d6415ed2fd08b6",
+      "hash": "4556f5845e973695",
+      "source": "980a47269cedf2e7",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Fade volume 👻": "Lecteur multimédia: Variation du volume 👻",
@@ -160,8 +160,8 @@
     },
     {
       "id": "stop-fade-volume",
-      "hash": "ae103c601bb96e41",
-      "source": "445286ef8de4188e",
+      "hash": "930afaac1e324d74",
+      "source": "624708d72291c8a9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Stop fade volume 👻": "Lecteur multimédia: Arrêter la variation du volume 👻",
@@ -192,8 +192,8 @@
     },
     {
       "id": "announce",
-      "hash": "03271e307ef6f9e8",
-      "source": "372cdb34155de54b",
+      "hash": "60fe60f45d8764f0",
+      "source": "655912901d08a498",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Announce 👻": "Lecteur multimédia: Annoncer 👻",
@@ -239,8 +239,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "630b71cd3a08e255",
-      "source": "9ce9eedfede93d4f",
+      "hash": "d176c3817eac0df8",
+      "source": "a3e0caa6700f0361",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Turn on for 👻": "Lecteur multimédia: Allumer pendant 👻",
@@ -281,8 +281,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "966eadef716f60c4",
-      "source": "c5e7902abb34aff4",
+      "hash": "2e9074d278bc5513",
+      "source": "edc11bdfc68fd08f",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Turn off for 👻": "Lecteur multimédia: Éteindre pendant 👻",
@@ -323,8 +323,8 @@
     },
     {
       "id": "next-and-previous-source",
-      "hash": "585e1aa3b54e2495",
-      "source": "5fb69ebdd24c2e6c",
+      "hash": "0e958de716ca4be9",
+      "source": "6b2642711c625d86",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Next source 👻": "Lecteur multimédia: Source suivante 👻",
@@ -368,8 +368,8 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "19a9e74e99707c67",
-      "source": "8009dc6fa6d73b25",
+      "hash": "fa713bac5f1042f8",
+      "source": "d3ffb253652b7371",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Next sound mode 👻": "Lecteur multimédia: Mode sonore suivant 👻",
@@ -413,8 +413,8 @@
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "49ad8a06f3bb2d4d",
-      "source": "b07403bfd0eb5197",
+      "hash": "f7b2a628f4f9b779",
+      "source": "be578a5897b99b6b",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media player: Seek forward 👻": "Lecteur multimédia: Avancer 👻",

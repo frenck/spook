@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "98e5e1a3d69355c4",
-      "source": "5b9b93d7e8f647bc",
+      "hash": "1726fd44c224ae49",
+      "source": "a64eb364fa69c487",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -54,8 +54,8 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

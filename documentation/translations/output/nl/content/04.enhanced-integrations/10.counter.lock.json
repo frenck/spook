@@ -143,8 +143,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "0c3e1b3f7298a799",
-      "source": "eb42ba268a1f728e",
+      "hash": "bf7bc6437925c89a",
+      "source": "a793b851f77f7329",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Counter: Update a counter 👻": "Teller: Een teller bijwerken 👻",
@@ -172,7 +172,7 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -44,8 +44,8 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "8643a066daa26513",
-      "source": "a97b479c2189997a",
+      "hash": "f8f65956d06c4b65",
+      "source": "63cd3b99c097b573",
       "glossary": {
         "Add action": "アクションを追加",
         "Vacuum: Next fan speed 👻": "掃除機: 次のファン速度 👻",
@@ -85,13 +85,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "0b3220a410627490",
-      "source": "d99f35fffe70b7dc",
+      "hash": "60526c86c1a5d58b",
+      "source": "121956c27a722513",
       "glossary": {
         "Add action": "アクションを追加",
         "Vacuum: Get segments 👻": "掃除機: セグメントを取得 👻",
@@ -129,7 +129,7 @@
         "mapping": "マッピング",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

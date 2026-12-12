@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "b4995ecf7550e9a1",
-      "source": "09ef1b736543b692",
+      "hash": "40871d245a89dccf",
+      "source": "b5ddaeb6339e11ac",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Scene: Snapshot 👻": "Szene: Schnappschuss 👻",
@@ -79,8 +79,8 @@
     },
     {
       "id": "restore",
-      "hash": "f0f3fa5cd98dfe3c",
-      "source": "2269a8a32d9f3bc8",
+      "hash": "74d61c4cc0cf8c49",
+      "source": "2905ca2d40ff5838",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Scene: Restore 👻": "Szene: Wiederherstellen 👻",
@@ -105,8 +105,8 @@
     },
     {
       "id": "forget",
-      "hash": "195e35886dd12f66",
-      "source": "11a2479e2dfee351",
+      "hash": "86eeea1771bdc04f",
+      "source": "497cae403a4dc833",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Scene: Forget 👻": "Szene: Vergessen 👻",

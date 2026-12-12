@@ -41,8 +41,8 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "761b29b21ad4fd07",
-      "source": "ba915de450149913",
+      "hash": "00d62123acd9a6fa",
+      "source": "4aff45032b4b25a0",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Logbook: Get logbook entries 👻": "Logbook: Logboekitems ophalen 👻",
@@ -65,7 +65,7 @@
         "trigger": "trigger",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

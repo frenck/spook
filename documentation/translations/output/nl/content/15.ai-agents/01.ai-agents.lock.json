@@ -54,8 +54,8 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "58cd4d910544ee95",
-      "source": "732580ff3ae3ea67",
+      "hash": "55730d01d4ae0ced",
+      "source": "a8d54295b2419ffd",
       "glossary": {
         "Settings": "Instellingen",
         "AI agents": "AI-agents",
@@ -63,7 +63,7 @@
         "AI agent": "AI-agent",
         "integration": "integratie"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -87,8 +87,8 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "752b33cf577c648f",
-      "source": "87a81ce46f81e833",
+      "hash": "2a79008cfba305d2",
+      "source": "de25266489d66cce",
       "glossary": {
         "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
         "Read-only": "Alleen-lezen",
@@ -391,8 +391,8 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "b501a2cf9ecf5fc6",
-      "source": "16987457345e0630",
+      "hash": "44155cf33660764e",
+      "source": "2537aada3d3a336d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "probleem",

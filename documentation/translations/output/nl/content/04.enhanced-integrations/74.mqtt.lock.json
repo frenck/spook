@@ -42,8 +42,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "10c5ed30c50ac89a",
-      "source": "ca3fba451347c28c",
+      "hash": "f2416b8d2997c815",
+      "source": "879b29a13f57be39",
       "glossary": {
         "Wait": "Wachten",
         "Dry run": "Proefdraaien",
@@ -68,7 +68,7 @@
         "state": "status",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

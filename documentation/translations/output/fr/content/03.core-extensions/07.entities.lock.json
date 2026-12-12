@@ -516,8 +516,8 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "5640f78ebbdca186",
-      "source": "380a2891acae2bd9",
+      "hash": "966d8299535646a0",
+      "source": "e5fd7e8ee2525b25",
       "glossary": {
         "Show as": "Afficher en tant que",
         "Add action": "Ajouter une action",
@@ -688,8 +688,8 @@
     },
     {
       "id": "search-entities",
-      "hash": "af486cb87ed78851",
-      "source": "97940004e85f0b8f",
+      "hash": "c494567c136a722e",
+      "source": "3c186d57a133d70f",
       "glossary": {
         "Add action": "Ajouter une action",
         "search entities": "rechercher des entités",
@@ -740,13 +740,13 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "ad6fff599c854c3c",
-      "source": "57291d45b7f5eeb9",
+      "hash": "555e5fafc2246f94",
+      "source": "1df13ac5e291206d",
       "glossary": {
         "Add action": "Ajouter une action",
         "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Obtenir les paramètres d'une entité 👻",
@@ -789,7 +789,7 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

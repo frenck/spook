@@ -95,8 +95,8 @@
     },
     {
       "id": "update-a-timer",
-      "hash": "bc023baa46b4dd12",
-      "source": "6523d02582f83ab3",
+      "hash": "8eba839abb8206c1",
+      "source": "503771ffd39f065c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Timer: Update a timer 👻": "Timer: Timer aktualisieren 👻",
@@ -149,8 +149,8 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "0000c9f5d90fc03b",
-      "source": "fddb4c336e359ca1",
+      "hash": "91e70565a557cb2c",
+      "source": "11d64153608d6c30",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Timer: Set remaining time 👻": "Timer: Verbleibende Zeit setzen 👻",

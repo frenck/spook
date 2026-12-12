@@ -18,14 +18,15 @@
     },
     {
       "id": "intro",
-      "hash": "c96d4ac3d4aa384c",
-      "source": "18bb5dd2087ff8ac",
+      "hash": "2bb220440ee6a89a",
+      "source": "f7245ee7e35f3a5e",
       "glossary": {
         "label": "标签",
         "entity": "实体",
         "action": "动作",
         "area": "区域",
         "dashboard": "仪表盘",
+        "floor": "楼层",
         "icon": "图标",
         "script": "脚本",
         "state": "状态",

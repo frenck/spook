@@ -44,8 +44,8 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "b3368bfdcb853289",
-      "source": "a97b479c2189997a",
+      "hash": "f5aef65e475f51e3",
+      "source": "63cd3b99c097b573",
       "glossary": {
         "Add action": "Añadir acción",
         "Vacuum: Next fan speed 👻": "Aspiradora: Siguiente velocidad del ventilador 👻",
@@ -89,8 +89,8 @@
     },
     {
       "id": "get-segments",
-      "hash": "3b52fed2c68a3fde",
-      "source": "d99f35fffe70b7dc",
+      "hash": "d45208f0e4822106",
+      "source": "121956c27a722513",
       "glossary": {
         "Add action": "Añadir acción",
         "Vacuum: Get segments 👻": "Aspiradora: Obtener segmentos 👻",

@@ -41,8 +41,8 @@
     },
     {
       "id": "set-sampling",
-      "hash": "30f14f2da202f727",
-      "source": "2e41117532427d74",
+      "hash": "29bd35ff65f575d8",
+      "source": "ae1351e096e6a6ef",
       "glossary": {
         "Minimum gradient": "最小梯度",
         "Sample duration": "采样持续时间",
@@ -84,7 +84,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -103,8 +103,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "9f48ca020c64c87c",
-      "source": "d7e3a5da801aabaa",
+      "hash": "e136717ed3b14073",
+      "source": "5df1473a8dcc02ef",
       "glossary": {
         "Remove this helper": "移除此辅助元素",
         "Let me fix it myself": "让我自己处理",
@@ -119,9 +119,10 @@
         "label": "标签",
         "repair": "修复",
         "how to fix it": "怎么修复",
-        "how Spook checks this": "Spook 怎么检查"
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

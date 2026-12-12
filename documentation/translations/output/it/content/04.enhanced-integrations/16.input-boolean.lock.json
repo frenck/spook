@@ -139,8 +139,8 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "d4ee349c8944fe3b",
-      "source": "a88aac4edd33d6ed",
+      "hash": "18ca334860996a13",
+      "source": "a634e3de880b83e5",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input boolean: Update an input boolean 👻": "Input booleano: Aggiorna un input booleano 👻",
@@ -181,13 +181,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "19c8c2ad46b721a2",
-      "source": "d31fdc62bc4baa75",
+      "hash": "cd334ce7ddd9e426",
+      "source": "fe7bce3b726f79f9",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input boolean: Turn on for 👻": "Input booleano: Accendi per 👻",
@@ -224,13 +224,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "a5c5cac827c926ce",
-      "source": "d69dd0bc48c933cf",
+      "hash": "2c3e5cf6aded8c52",
+      "source": "948a23896d9891ba",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input boolean: Turn off for 👻": "Input booleano: Spegni per 👻",
@@ -267,7 +267,7 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

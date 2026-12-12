@@ -134,8 +134,8 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "418681a8d7b1e8b0",
-      "source": "8f943fa9606c5d08",
+      "hash": "fb03759dd3887cb2",
+      "source": "7d75bd37999108f3",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Update an input select 👻": "输入选择表: 更新输入选择 👻",
@@ -177,13 +177,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "07efc421752eb9b1",
-      "source": "3071cdf73fdf3a00",
+      "hash": "daa1ee81b0d251d1",
+      "source": "03e3cbcea4187e2a",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Add options 👻": "输入选择表: 添加选项 👻",
@@ -219,13 +219,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "2f88e6bc8bea8f44",
-      "source": "edfdee5695c685b9",
+      "hash": "2e7825bcaed63ebf",
+      "source": "5d3cb6cf66830f21",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Remove options 👻": "输入选择表: 移除选项 👻",
@@ -261,7 +261,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

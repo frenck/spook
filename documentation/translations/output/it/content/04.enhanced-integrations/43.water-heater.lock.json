@@ -116,8 +116,8 @@
     },
     {
       "id": "next-and-previous-operation-mode",
-      "hash": "e9079dd1ffbf0fc2",
-      "source": "9832599f2e73b5c4",
+      "hash": "33d669c90fda153e",
+      "source": "0e9243df91253d3b",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
@@ -155,7 +155,7 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -554,8 +554,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "b3ea0c8e8ba206c1",
-      "source": "34cc69c058db00f7",
+      "hash": "9bc0689404808383",
+      "source": "d6915834a7024fad",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -568,12 +568,13 @@
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
         "label": "label",
         "script": "script",
         "trigger": "trigger",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -847,8 +848,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "0b27ed4604b61b17",
-      "source": "e77fe5b51abbedf6",
+      "hash": "2bcf8cf5c3096a49",
+      "source": "e398ea6604fb55ab",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -861,12 +862,13 @@
         "Required": "Verplicht",
         "attribute": "attribuut",
         "automation": "automatisering",
+        "automation editor": "automatiseringseditor",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
         "label": "label",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "90f8cd363ad719f3",
-      "source": "d3d2027ebb72964a",
+      "hash": "a69741e26916de2e",
+      "source": "078d816a15587bca",
       "glossary": {
         "Let me fix it myself": "Lo sistemo da solo",
         "Remove this helper": "Rimuovi questo aiutante",
@@ -53,10 +53,11 @@
         "label": "etichetta",
         "repair": "riparazione",
         "how to fix it": "come risolverlo",
-        "how spook checks this": "come lo controlla Spook"
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

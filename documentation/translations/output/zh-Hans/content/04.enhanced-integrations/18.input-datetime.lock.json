@@ -141,8 +141,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "a739a054860d336d",
-      "source": "a2b927187fa3b7ab",
+      "hash": "bd3e618f42d06c18",
+      "source": "62af925ffb230eaf",
       "glossary": {
         "Add action": "添加动作",
         "Input datetime: Update an input datetime 👻": "输入日期时间值: 更新输入日期和时间 👻",
@@ -185,7 +185,7 @@
         "datetime": "日期时间",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

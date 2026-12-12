@@ -152,8 +152,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "a58a30aa560ff907",
-      "source": "eb42ba268a1f728e",
+      "hash": "a00bd5d938d207cd",
+      "source": "a793b851f77f7329",
       "glossary": {
         "Add action": "Adicionar ação",
         "Counter: Update a counter 👻": "Contador: Atualizar um contador 👻",
@@ -184,7 +184,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

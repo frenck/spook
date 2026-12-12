@@ -210,8 +210,8 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "2c01137210b8353c",
-      "source": "eb42ba268a1f728e",
+      "hash": "89261573643a0808",
+      "source": "a793b851f77f7329",
       "glossary": {
         "Add action": "アクションを追加",
         "Counter: Update a counter 👻": "カウンター: カウンターを更新 👻",
@@ -256,7 +256,7 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -40,8 +40,8 @@
     },
     {
       "id": "set-time-window",
-      "hash": "a8b01432ec2f17e7",
-      "source": "0057172b4b905f91",
+      "hash": "7db84e3e64a133cb",
+      "source": "7b55ab0eda1fce22",
       "glossary": {
         "Add action": "Adicionar ação",
         "Derivative: Set time window 👻": "Derivative: Definir janela de tempo 👻",
@@ -63,7 +63,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

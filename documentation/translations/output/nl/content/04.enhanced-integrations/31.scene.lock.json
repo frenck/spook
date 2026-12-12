@@ -48,8 +48,8 @@
     },
     {
       "id": "snapshot",
-      "hash": "4113b512cb460012",
-      "source": "09ef1b736543b692",
+      "hash": "5228b6e0d7e1bf19",
+      "source": "b5ddaeb6339e11ac",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Scene: Snapshot 👻": "Scène: Snapshot 👻",
@@ -74,13 +74,13 @@
         "script": "script",
         "state": "status"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "7f56e389823c3e37",
-      "source": "2269a8a32d9f3bc8",
+      "hash": "51d86d850cdc673e",
+      "source": "2905ca2d40ff5838",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Scene: Restore 👻": "Scène: Herstellen 👻",
@@ -100,13 +100,13 @@
         "script": "script",
         "state": "status"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "78f0165b2adf57ad",
-      "source": "11a2479e2dfee351",
+      "hash": "1532b965947a1fdf",
+      "source": "497cae403a4dc833",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Scene: Forget 👻": "Scène: Vergeten 👻",
@@ -122,7 +122,7 @@
         "scene": "scène",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -44,8 +44,8 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "078cfdc91c8fe5b6",
-      "source": "a97b479c2189997a",
+      "hash": "7a7c11ceb9c7a6dd",
+      "source": "63cd3b99c097b573",
       "glossary": {
         "Add action": "添加动作",
         "Vacuum: Next fan speed 👻": "扫地机: 下一个风速 👻",
@@ -85,13 +85,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "d5d2e2eecca79a99",
-      "source": "d99f35fffe70b7dc",
+      "hash": "d94cb39b5d332ce3",
+      "source": "121956c27a722513",
       "glossary": {
         "Add action": "添加动作",
         "Vacuum: Get segments 👻": "扫地机: 获取分区 👻",
@@ -129,7 +129,7 @@
         "mapping": "映射",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

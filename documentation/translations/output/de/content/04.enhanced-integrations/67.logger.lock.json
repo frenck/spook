@@ -45,8 +45,8 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "67e670f4be46e7c5",
-      "source": "1e7230eb754824e2",
+      "hash": "967d21649d29c41e",
+      "source": "467d01d297e18d3a",
       "glossary": {
         "Enable debug logging": "Debug-Protokoll aktivieren",
         "Disable debug logging": "Debug-Protokoll deaktivieren",

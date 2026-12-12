@@ -41,8 +41,8 @@
     },
     {
       "id": "set-times",
-      "hash": "18d27e4a2b7665f9",
-      "source": "0203cb9d58577794",
+      "hash": "cb16f1c1112fc77e",
+      "source": "cd12e82fd8c0aa64",
       "glossary": {
         "Add action": "Adicionar ação",
         "Times of the Day: Set times 👻": "Times of the Day: Definir horários 👻",
@@ -65,7 +65,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

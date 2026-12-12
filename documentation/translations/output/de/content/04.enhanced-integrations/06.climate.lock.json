@@ -140,8 +140,8 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "68e85fd5eaa5f038",
-      "source": "197078263db9d296",
+      "hash": "13ae161160b7cae3",
+      "source": "0ad5a684076800ab",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Set HVAC mode for 👻": "Klima: HLK-Betriebsart setzen für 👻",
@@ -167,8 +167,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "ca6c81a762d5b9d8",
-      "source": "f7d3fc1fbcbe9ebf",
+      "hash": "ab96deb2e32f6136",
+      "source": "0e648faa0240a236",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Turn on for 👻": "Klima: Einschalten für 👻",
@@ -193,8 +193,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "aef5f9365a0314f7",
-      "source": "651385aa3d335192",
+      "hash": "6578656545c6a35d",
+      "source": "0afed51143398505",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Turn off for 👻": "Klima: Ausschalten für 👻",
@@ -219,8 +219,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "c843665ae370b594",
-      "source": "b0c3a86ce1e8ed9b",
+      "hash": "94998dffdf0ad775",
+      "source": "4bf34660e2031292",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Next preset mode 👻": "Klima: Nächste Voreinstellung 👻",
@@ -247,8 +247,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "9d64156d9b7d6171",
-      "source": "1034b51725e4a9c8",
+      "hash": "a76811ce285a647f",
+      "source": "aa21c3cb747cdbda",
       "glossary": {
         "Options": "Optionen",
         "Add action": "Aktion hinzufügen",
@@ -271,8 +271,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "6d00f1f8d673580a",
-      "source": "3f0ec1ce5bd44dea",
+      "hash": "ff80721335183b5a",
+      "source": "9b912fb625f8f635",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Next fan mode 👻": "Klima: Nächster Lüftermodus 👻",
@@ -299,8 +299,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "3afbb97b604d9ae3",
-      "source": "a3c96216acc8c77a",
+      "hash": "27837d10880bd3b6",
+      "source": "3a894c342a8cb2bc",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Next swing mode 👻": "Klima: Nächste Oszillationsart 👻",
@@ -328,8 +328,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "47075e854c370990",
-      "source": "837d3a73dfd1b64d",
+      "hash": "768e4952ca9fe1fd",
+      "source": "13ca4031260fcbfe",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Climate: Next horizontal swing mode 👻": "Klima: Nächste horizontale Oszillationsart 👻",

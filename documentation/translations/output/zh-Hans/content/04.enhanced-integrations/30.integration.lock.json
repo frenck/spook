@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "27f774f0fa5433b0",
-      "source": "d3d2027ebb72964a",
+      "hash": "06ee325ec205c66b",
+      "source": "078d816a15587bca",
       "glossary": {
         "Let me fix it myself": "让我自己处理",
         "Remove this helper": "移除此辅助元素",
@@ -53,9 +53,10 @@
         "label": "标签",
         "repair": "修复",
         "how to fix it": "怎么修复",
-        "how Spook checks this": "Spook 怎么检查"
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

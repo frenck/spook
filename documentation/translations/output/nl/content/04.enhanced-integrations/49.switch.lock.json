@@ -37,8 +37,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "360cfc6ae9766181",
-      "source": "2027bb9f50e28517",
+      "hash": "4855d54e28937503",
+      "source": "1f89384a625fd76b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Switch: Turn on for 👻": "Schakelaar: Aanzetten voor 👻",
@@ -63,8 +63,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "ac1a71bd5990fd3f",
-      "source": "b4484c9f4fb07cc2",
+      "hash": "f3bfd588ad317c79",
+      "source": "f11ac086a20d87f5",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Switch: Turn off for 👻": "Schakelaar: Uitzetten voor 👻",

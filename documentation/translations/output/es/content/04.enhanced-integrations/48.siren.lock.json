@@ -38,8 +38,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "c76ac61900dafe36",
-      "source": "3b42812ab691dde8",
+      "hash": "f2abb90bdf75a221",
+      "source": "76d2a23d92e009af",
       "glossary": {
         "Add action": "Añadir acción",
         "Siren: Turn on for 👻": "Sirena: Encender durante 👻",
@@ -79,8 +79,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "753f9c62cb7a24d1",
-      "source": "43d7a4b735743ad8",
+      "hash": "2cd04ddbf2a48f7d",
+      "source": "d25326d6efa9bdde",
       "glossary": {
         "Add action": "Añadir acción",
         "Siren: Turn off for 👻": "Sirena: Apagar durante 👻",

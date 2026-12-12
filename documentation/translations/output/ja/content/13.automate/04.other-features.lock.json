@@ -774,8 +774,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "764e8780a6d1ee53",
-      "source": "34cc69c058db00f7",
+      "hash": "a19f5705a2a6cd5e",
+      "source": "d6915834a7024fad",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -788,6 +788,7 @@
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
         "label": "ラベル",
         "person": "人",
         "script": "スクリプト",
@@ -809,7 +810,7 @@
         "list of strings": "文字列のリスト",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -1197,8 +1198,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "a2b5874815a831e6",
-      "source": "e77fe5b51abbedf6",
+      "hash": "8210d399d36697f7",
+      "source": "e398ea6604fb55ab",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1211,6 +1212,7 @@
         "Required": "必須",
         "attribute": "属性",
         "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "label": "ラベル",
@@ -1231,7 +1233,7 @@
         "list of strings": "文字列のリスト",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

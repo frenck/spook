@@ -64,8 +64,8 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "390116a6901f599b",
-      "source": "a366be8776186b97",
+      "hash": "8e4c0f7abb7e8422",
+      "source": "c27decbe0dfd1011",
       "glossary": {
         "Unit of measurement": "Unidade de medida",
         "Add action": "Adicionar ação",
@@ -86,7 +86,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

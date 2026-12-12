@@ -43,8 +43,8 @@
     },
     {
       "id": "list-backups",
-      "hash": "0913181d44b533c9",
-      "source": "2e68401fe5fb81b6",
+      "hash": "6a0db97f67e5ae40",
+      "source": "fd0fbeece3661ea5",
       "glossary": {
         "Add action": "アクションを追加",
         "backups": "バックアップ",
@@ -77,13 +77,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "267d5a04ba2dc6c9",
-      "source": "f367942d62ed9f86",
+      "hash": "8e88b1810333203d",
+      "source": "1c97537577e7c771",
       "glossary": {
         "Add action": "アクションを追加",
         "backups": "バックアップ",
@@ -120,13 +120,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "62cb588ff7e1b376",
-      "source": "069fdb6a998a589d",
+      "hash": "753c1608def285ba",
+      "source": "1d81af14e121ded6",
       "glossary": {
         "Keep": "残す数",
         "Older than": "これより古い",
@@ -165,13 +165,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "69809d45090ce063",
-      "source": "b2062530e4231eea",
+      "hash": "064bd9331c14a658",
+      "source": "5899193d53845670",
       "glossary": {
         "Locations": "保存先",
         "Encrypted": "暗号化",
@@ -209,7 +209,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

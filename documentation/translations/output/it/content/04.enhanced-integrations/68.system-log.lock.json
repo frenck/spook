@@ -48,8 +48,8 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "2d033b7659be19ee",
-      "source": "34ed795e6240a5a6",
+      "hash": "f6c50f6a63f74e13",
+      "source": "ee785827005d9382",
       "glossary": {
         "Add action": "Aggiungi azione",
         "System log: List errors and warnings 👻": "System log: Elenca errori e avvisi 👻",
@@ -92,7 +92,7 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

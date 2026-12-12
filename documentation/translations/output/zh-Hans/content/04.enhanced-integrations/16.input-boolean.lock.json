@@ -137,8 +137,8 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "1bb4ecce9fe212bb",
-      "source": "a88aac4edd33d6ed",
+      "hash": "4072130533c367ed",
+      "source": "a634e3de880b83e5",
       "glossary": {
         "Add action": "添加动作",
         "Input boolean: Update an input boolean 👻": "输入布尔值: 更新输入布尔值 👻",
@@ -178,13 +178,13 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "c96e2bdd6420aca6",
-      "source": "d31fdc62bc4baa75",
+      "hash": "a8d20c9b674ca146",
+      "source": "fe7bce3b726f79f9",
       "glossary": {
         "Add action": "添加动作",
         "Input boolean: Turn on for 👻": "输入布尔值: 开启一段时间 👻",
@@ -221,13 +221,13 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "9ad08f547148f273",
-      "source": "d69dd0bc48c933cf",
+      "hash": "f7260c2e2ff3be9a",
+      "source": "948a23896d9891ba",
       "glossary": {
         "Add action": "添加动作",
         "Input boolean: Turn off for 👻": "输入布尔值: 关闭一段时间 👻",
@@ -264,7 +264,7 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

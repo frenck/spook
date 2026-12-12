@@ -108,8 +108,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "2729f401588c56b8",
-      "source": "43c290a70ba357ba",
+      "hash": "877e9f7a22f02e6c",
+      "source": "133094283e5a6a80",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input number: Update an input number 👻": "Entrada numérica: Atualizar uma entrada numérica 👻",
@@ -140,7 +140,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

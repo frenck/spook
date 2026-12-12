@@ -43,8 +43,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "3441481ad239aa52",
-      "source": "ca3fba451347c28c",
+      "hash": "93bb3374039de4c1",
+      "source": "879b29a13f57be39",
       "glossary": {
         "Wait": "Attesa",
         "Dry run": "Prova a vuoto",
@@ -89,7 +89,7 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

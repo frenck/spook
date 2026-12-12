@@ -46,8 +46,8 @@
     },
     {
       "id": "enable-preview-feature",
-      "hash": "366276145cac7620",
-      "source": "9920e37488088378",
+      "hash": "5e1b436ec64a0c25",
+      "source": "a1b7bcd58f1a6fad",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Labs: Enable preview feature 👻": "Home Assistant Labs: Activar una función en vista previa 👻",
@@ -91,8 +91,8 @@
     },
     {
       "id": "disable-preview-feature",
-      "hash": "51a64438e3cbccb5",
-      "source": "14a1212519c2b30b",
+      "hash": "174db219531be17f",
+      "source": "cae0a485fdd13f65",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Labs: Disable preview feature 👻": "Home Assistant Labs: Desactivar una función en vista previa 👻",

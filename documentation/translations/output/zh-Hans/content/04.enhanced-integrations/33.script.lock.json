@@ -61,8 +61,8 @@
     },
     {
       "id": "run-in",
-      "hash": "866a4e116b5f253f",
-      "source": "4acddaaf9de75cbe",
+      "hash": "14cf422267c05cb7",
+      "source": "c4367716fd405a05",
       "glossary": {
         "Add action": "添加动作",
         "Script: Run in 👻": "脚本: 延迟运行 👻",
@@ -103,13 +103,13 @@
         "mapping": "映射",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "3c380e3a5cb564cd",
-      "source": "4f4412a67a00dcd8",
+      "hash": "1dc8e7a2b0ed8be8",
+      "source": "cd2bbd51419136f8",
       "glossary": {
         "Add action": "添加动作",
         "Script: Run at 👻": "脚本: 定时运行 👻",
@@ -145,13 +145,13 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "20c9ea16251fdee8",
-      "source": "86bcf8f0c279fb7f",
+      "hash": "1d93de9d7a2d6ca2",
+      "source": "726e82aeaa7f026a",
       "glossary": {
         "Add action": "添加动作",
         "Script: Cancel scheduled run 👻": "脚本: 取消已计划的运行 👻",
@@ -175,13 +175,13 @@
         "optional": "可选",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "e064157ac2efbbb1",
-      "source": "a85c9bffe8c101a8",
+      "hash": "5802014a94eee8d3",
+      "source": "e6a05f5f7c760964",
       "glossary": {
         "Add action": "添加动作",
         "Script: List scheduled runs 👻": "脚本: 列出已计划的运行 👻",
@@ -205,13 +205,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "c0fe2775d21b36fe",
-      "source": "0ba4c1f2ddf4e6ff",
+      "hash": "fb6e265953529aef",
+      "source": "868674630c4e397e",
       "glossary": {
         "Add action": "添加动作",
         "Script: Get traces 👻": "脚本: 获取跟踪记录 👻",
@@ -244,7 +244,7 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

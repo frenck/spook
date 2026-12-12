@@ -41,8 +41,8 @@
     },
     {
       "id": "list-ip-bans",
-      "hash": "387dc920abcecd55",
-      "source": "0be6967d2530f77c",
+      "hash": "8e6cd9e755b1931f",
+      "source": "05afba0fa32b33d9",
       "glossary": {
         "Add action": "添加动作",
         "HTTP: List IP bans 👻": "HTTP: 列出 IP 封禁 👻",
@@ -72,13 +72,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "unban-ip-address",
-      "hash": "6c58cf1b991dfa3c",
-      "source": "5ef0e8a1d5c6b2df",
+      "hash": "5558d0903682db75",
+      "source": "0a378368b0aac8b0",
       "glossary": {
         "Add action": "添加动作",
         "HTTP: Unban IP address 👻": "HTTP: 解除 IP 地址封禁 👻",
@@ -115,7 +115,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

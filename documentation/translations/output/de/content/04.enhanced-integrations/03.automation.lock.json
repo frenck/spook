@@ -104,8 +104,8 @@
     },
     {
       "id": "run",
-      "hash": "8e16734972c47f8d",
-      "source": "9c4464da66bb26ca",
+      "hash": "8c8025dbfea2e6b4",
+      "source": "5427526e867d5351",
       "glossary": {
         "Variables": "Variablen",
         "Trigger data": "Auslöserdaten",
@@ -134,8 +134,8 @@
     },
     {
       "id": "get-traces",
-      "hash": "a827dd4b880f7d51",
-      "source": "1d91093e8e69d71a",
+      "hash": "d3896df531bfb337",
+      "source": "2889a507774a5511",
       "glossary": {
         "Only failed runs": "Nur fehlgeschlagene Ausführungen",
         "Limit": "Limit",
@@ -201,8 +201,8 @@
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "136e37a84ea03fc6",
-      "source": "b5fa830b4954d20a",
+      "hash": "62805826fa6b9685",
+      "source": "39fc5872db31e45e",
       "glossary": {
         "attribute": "Attribut",
         "automation": "Automation",
@@ -216,12 +216,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "7d50898ac918aa12",
-      "source": "934cfa3375ef8015",
+      "hash": "eb9c5012b314a136",
+      "source": "ea5ed2b9d03bdeb8",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -296,8 +296,8 @@
     },
     {
       "id": "unknown-referenced-integration-entries",
-      "hash": "fd9f7d139534802e",
-      "source": "019b27a76909053e",
+      "hash": "027838bdec00dba5",
+      "source": "18861c425b445c4b",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -309,7 +309,7 @@
         "template": "Template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-entities",
@@ -333,8 +333,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "214aabf3706aacca",
-      "source": "8c83f66ea89e1701",
+      "hash": "4292e66f54a2364c",
+      "source": "b6e0d290170841d4",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -343,12 +343,12 @@
         "repair": "Reparatur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-icons",
-      "hash": "9f945ef1bafa0dc1",
-      "source": "0cba4ecab4ff0437",
+      "hash": "817fd57a726b1def",
+      "source": "e3afb73c88c94e89",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -360,12 +360,12 @@
         "template": "Template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "a01ba96865840dc7",
-      "source": "71767744c9c7081a",
+      "hash": "2801b44c1eb25ea4",
+      "source": "ebe884b055a3e860",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -378,12 +378,12 @@
         "template": "Template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-labels",
-      "hash": "0e7bcf0f4f74bc14",
-      "source": "b74ae59a06a7fbad",
+      "hash": "ac8232e6d6fb1998",
+      "source": "3c1c0cc023cda980",
       "glossary": {
         "area": "Bereich",
         "automation": "Automation",
@@ -392,12 +392,12 @@
         "template": "Template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-conditions",
-      "hash": "c717754ce9f66e64",
-      "source": "d0eb73df1433b1a0",
+      "hash": "de079105618d6be5",
+      "source": "80d43c1a9bb4ac1d",
       "glossary": {
         "automation": "Automation",
         "condition": "Bedingung",
@@ -407,12 +407,12 @@
         "repair": "Reparatur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-triggers",
-      "hash": "c5fc13c4aca861a0",
-      "source": "f477c12ec073c35e",
+      "hash": "4331159cebf89f49",
+      "source": "570e584bf56c0e2c",
       "glossary": {
         "automation": "Automation",
         "condition": "Bedingung",
@@ -423,12 +423,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-trigger-ids",
-      "hash": "2f5384e3ecb0a600",
-      "source": "5e4d11a202e4aac7",
+      "hash": "8aa7f147da33a639",
+      "source": "34114dad1deddde9",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -441,12 +441,12 @@
         "trigger ID": "Auslöser-ID"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "e8bfaadf58956a63",
-      "source": "fc1121035cae3fa0",
+      "hash": "d1b259cf7007d94b",
+      "source": "8fc538a0c3be9fd3",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -464,12 +464,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-template-functions",
-      "hash": "a3adc5a0be77c359",
-      "source": "9747dc44b704028f",
+      "hash": "f7109772a4e6a290",
+      "source": "a2813b4143538b1f",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -483,12 +483,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-template-variables",
-      "hash": "4e9e9275df90b739",
-      "source": "cb0a7e4fd6e05ed0",
+      "hash": "41721ff160c01d8d",
+      "source": "bae02c5602f6e75a",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -502,12 +502,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "functions-limited-templates-cannot-use",
-      "hash": "83f4b4c9613ea379",
-      "source": "b8a5c74b07f1ba2e",
+      "hash": "ebcd07018ae0e0c3",
+      "source": "38ecc4c41f11634d",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -521,12 +521,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "states-used-as-numbers",
-      "hash": "8ff659e4d7357f38",
-      "source": "b505985003dad85b",
+      "hash": "c7a70f5addbd6f7c",
+      "source": "f60bc4d10b874f9d",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -540,12 +540,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "states-compared-with-numbers",
-      "hash": "99dbbeaa415d62e6",
-      "source": "849455faf6a4126c",
+      "hash": "a7cea8de8207e6dc",
+      "source": "a7709bf90f113571",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -559,12 +559,12 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "wrong-kind-of-entity",
-      "hash": "29eca56fc41a47e8",
-      "source": "2827b363353cf1c1",
+      "hash": "d13b9adf895a2050",
+      "source": "11c79ea5d5a9d1ce",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -582,12 +582,12 @@
         "template": "Template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "removed-users",
-      "hash": "68653d963e521e7d",
-      "source": "64f6f39cba01d561",
+      "hash": "1f804bc76b53129c",
+      "source": "331312391890c2ae",
       "glossary": {
         "attribute": "Attribut",
         "automation": "Automation",
@@ -598,7 +598,7 @@
         "user": "Benutzer"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

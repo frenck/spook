@@ -112,8 +112,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "608b1d0aaa1ba295",
-      "source": "f3d6415ed2fd08b6",
+      "hash": "2f21de5dbf984c29",
+      "source": "980a47269cedf2e7",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Fade volume 👻": "媒体播放器: 音量渐变 👻",
@@ -154,13 +154,13 @@
         "float": "浮点数",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "567a4eca18b3e9a4",
-      "source": "445286ef8de4188e",
+      "hash": "51adad716504e965",
+      "source": "624708d72291c8a9",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Stop fade volume 👻": "媒体播放器: 停止音量渐变 👻",
@@ -186,13 +186,13 @@
         "no response": "无响应",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "7b784205e2fdeda2",
-      "source": "372cdb34155de54b",
+      "hash": "085142d8f5340bf0",
+      "source": "655912901d08a498",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Announce 👻": "媒体播放器: 播报 👻",
@@ -233,13 +233,13 @@
         "float": "浮点数",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "ab7abe6dff46086b",
-      "source": "9ce9eedfede93d4f",
+      "hash": "6e5dc5e4536f27b7",
+      "source": "a3e0caa6700f0361",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Turn on for 👻": "媒体播放器: 开启一段时间 👻",
@@ -275,13 +275,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "d61e6ae4b35c6d75",
-      "source": "c5e7902abb34aff4",
+      "hash": "b4bb10af4b40f606",
+      "source": "edc11bdfc68fd08f",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Turn off for 👻": "媒体播放器: 关闭一段时间 👻",
@@ -317,13 +317,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "38f450ba9740bee6",
-      "source": "5fb69ebdd24c2e6c",
+      "hash": "91b9e5f7831214a2",
+      "source": "6b2642711c625d86",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Next source 👻": "媒体播放器: 下一个音源 👻",
@@ -362,13 +362,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "92b1289b649f4e3e",
-      "source": "8009dc6fa6d73b25",
+      "hash": "0ebf163ad1a4c5a1",
+      "source": "d3ffb253652b7371",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Next sound mode 👻": "媒体播放器: 下一个声音模式 👻",
@@ -407,13 +407,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "1e7f0f3b6c3948c0",
-      "source": "b07403bfd0eb5197",
+      "hash": "e3945a927f459108",
+      "source": "be578a5897b99b6b",
       "glossary": {
         "Add action": "添加动作",
         "Media player: Seek forward 👻": "媒体播放器: 向前快进 👻",
@@ -450,7 +450,7 @@
         "float": "浮点数",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

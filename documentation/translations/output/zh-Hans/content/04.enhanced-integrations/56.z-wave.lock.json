@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "4b80507b38f20ccf",
-      "source": "08a9051c8daa6f51",
+      "hash": "e72fba4d465ca03c",
+      "source": "a03d0df7a7427a55",
       "glossary": {
         "Rebuild routes": "重建路由",
         "Add action": "添加动作",
@@ -82,13 +82,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "c385c9844d19a98d",
-      "source": "8a2a7707f8cd6fcf",
+      "hash": "0aadbf412581dfe1",
+      "source": "45acbcb267065306",
       "glossary": {
         "Rebuild": "重建",
         "Network": "网络",
@@ -123,13 +123,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "36d761556fd0d63f",
-      "source": "c742ccf13c064141",
+      "hash": "317f7fc97e80579f",
+      "source": "2ec5bbc58fe4b7a4",
       "glossary": {
         "Re-interview": "重新问询",
         "Add action": "添加动作",
@@ -166,7 +166,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

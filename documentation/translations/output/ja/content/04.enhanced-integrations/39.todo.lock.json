@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "6cf99634cdd42c7f",
-      "source": "2bf320871ff80aae",
+      "hash": "09d441e9e9c52709",
+      "source": "cd16107f5204fbd0",
       "glossary": {
         "Add action": "アクションを追加",
         "To-do list: Add items 👻": "To-Doリスト: アイテムを追加 👻",
@@ -79,13 +79,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "77ec29e0451f9f3b",
-      "source": "734aa7b0f58f66fe",
+      "hash": "f828c56b9c4e8df7",
+      "source": "d982ce02d15fe53c",
       "glossary": {
         "Add action": "アクションを追加",
         "To-do list: Set items status 👻": "To-Doリスト: アイテムのステータスを設定 👻",
@@ -121,7 +121,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -169,8 +169,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "8059ee4b629f6c41",
-      "source": "ef135762e4a1e765",
+      "hash": "afa1eb17b8b0a8d8",
+      "source": "ba6f8165eb61de15",
       "glossary": {
         "Add action": "アクションを追加",
         "To-do list: Copy items 👻": "To-Doリスト: アイテムをコピー 👻",
@@ -211,13 +211,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "07d61aa8a683f809",
-      "source": "208446ddd248c67c",
+      "hash": "d9e08d4d41e7fadf",
+      "source": "644382de55692a7d",
       "glossary": {
         "Add action": "アクションを追加",
         "To-do list: Move items 👻": "To-Doリスト: アイテムを移動 👻",
@@ -254,13 +254,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "9b31b0186c91da3c",
-      "source": "71c33b2f658ae9a9",
+      "hash": "0857ca664ee4f8b5",
+      "source": "4c9fc5ca6b79541a",
       "glossary": {
         "Add action": "アクションを追加",
         "To-do list: Shift due 👻": "To-Doリスト: 期日をずらす 👻",
@@ -295,7 +295,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

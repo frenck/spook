@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "6b7acbf980509d2f",
-      "source": "cdc2943e40a8c1dc",
+      "hash": "5e71c3fbbac8b4cc",
+      "source": "d3038e736adccd46",
       "glossary": {
         "Remove this helper": "Supprimer l'entrée",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -57,9 +57,10 @@
         "label": "étiquette",
         "repair": "correction",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

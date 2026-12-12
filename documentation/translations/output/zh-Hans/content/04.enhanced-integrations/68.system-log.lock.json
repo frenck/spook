@@ -48,8 +48,8 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "993cfc2350729e3c",
-      "source": "34ed795e6240a5a6",
+      "hash": "6dbd9d9043cffa7a",
+      "source": "ee785827005d9382",
       "glossary": {
         "Add action": "添加动作",
         "System log: List errors and warnings 👻": "System log: 列出错误和警告 👻",
@@ -91,7 +91,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

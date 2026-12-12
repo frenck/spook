@@ -132,8 +132,8 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "35eda09d5b509188",
-      "source": "dfef32295c861d44",
+      "hash": "bf31b8422ef9a6f4",
+      "source": "8cccd3d124016bfe",
       "glossary": {
         "Add action": "アクションを追加",
         "Input button: Update an input button 👻": "ボタン入力: ボタン入力を更新 👻",
@@ -172,7 +172,7 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

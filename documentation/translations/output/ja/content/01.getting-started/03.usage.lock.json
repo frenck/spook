@@ -44,8 +44,8 @@
     },
     {
       "id": "welcome-note",
-      "hash": "37c9acf3d194203b",
-      "source": "c4453b475664bddb",
+      "hash": "fb8bd2b40e888756",
+      "source": "9c6e1548b613ec53",
       "glossary": {
         "Spook moved in: start here": "Spook が引っ越してきました: ここから始めましょう",
         "Got it": "わかった",
@@ -53,7 +53,7 @@
         "repair": "修復",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -93,8 +93,8 @@
     },
     {
       "id": "panel",
-      "hash": "3c07f5b4ec608e2a",
-      "source": "a7d8c7c76e102805",
+      "hash": "4f4e74d58fa401fa",
+      "source": "ef42aaf26baca3aa",
       "glossary": {
         "Home": "ホーム",
         "Repairs": "修復",
@@ -108,7 +108,7 @@
         "repair": "修復",
         "sidebar": "サイドバー"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

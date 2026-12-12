@@ -43,8 +43,8 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "1574e5e09a483f18",
-      "source": "ba915de450149913",
+      "hash": "b4ec1c8680123728",
+      "source": "4aff45032b4b25a0",
       "glossary": {
         "Add action": "アクションを追加",
         "Logbook: Get logbook entries 👻": "Logbook: ログブックのエントリを取得 👻",
@@ -89,7 +89,7 @@
         "mapping": "マッピング",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

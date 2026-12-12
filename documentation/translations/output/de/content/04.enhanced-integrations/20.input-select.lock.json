@@ -95,8 +95,8 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "7a8c2f0464cd3623",
-      "source": "8f943fa9606c5d08",
+      "hash": "5812db4d3f46ca5c",
+      "source": "7d75bd37999108f3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Update an input select 👻": "Auswahl-Eingabe: Dropdown-Helfer aktualisieren 👻",
@@ -125,8 +125,8 @@
     },
     {
       "id": "add-options",
-      "hash": "9f64b813473051f0",
-      "source": "3071cdf73fdf3a00",
+      "hash": "5aa0b97c29266419",
+      "source": "03e3cbcea4187e2a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Add options 👻": "Auswahl-Eingabe: Optionen hinzufügen 👻",
@@ -149,8 +149,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "2c2f073a7b70d480",
-      "source": "edfdee5695c685b9",
+      "hash": "25e0cb6e0d8f284f",
+      "source": "5d3cb6cf66830f21",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Remove options 👻": "Auswahl-Eingabe: Optionen entfernen 👻",

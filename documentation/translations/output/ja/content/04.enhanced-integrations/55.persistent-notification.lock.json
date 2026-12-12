@@ -48,8 +48,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "d9309a0ebec9fa46",
-      "source": "438cac2e9bcda394",
+      "hash": "5870f76a852ab82a",
+      "source": "bd064679a00878b1",
       "glossary": {
         "Add action": "アクションを追加",
         "Persistent notification: List notifications 👻": "Persistent notification: 通知を一覧表示 👻",
@@ -86,7 +86,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

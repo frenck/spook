@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "5225d9c5a47d8a91",
-      "source": "cdc2943e40a8c1dc",
+      "hash": "a31af7bdf7ca93cb",
+      "source": "d3038e736adccd46",
       "glossary": {
         "Remove this helper": "Remover este helper",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -57,7 +57,7 @@
         "label": "etiqueta",
         "repair": "reparo"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

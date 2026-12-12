@@ -204,8 +204,8 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "0e69f8d0f5718be3",
-      "source": "197078263db9d296",
+      "hash": "23cd89b1d756ed61",
+      "source": "0ad5a684076800ab",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Set HVAC mode for 👻": "空调: 设置 HVAC 模式一段时间 👻",
@@ -242,13 +242,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "c8b3b7ff767d7144",
-      "source": "f7d3fc1fbcbe9ebf",
+      "hash": "8e179f2e9b709e34",
+      "source": "0e648faa0240a236",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Turn on for 👻": "空调: 开启一段时间 👻",
@@ -284,13 +284,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "f5cf703183becc05",
-      "source": "651385aa3d335192",
+      "hash": "7928ba00a152b6eb",
+      "source": "0afed51143398505",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Turn off for 👻": "空调: 关闭一段时间 👻",
@@ -326,13 +326,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "6fa3b697cb057f41",
-      "source": "b0c3a86ce1e8ed9b",
+      "hash": "61f2b6ad5b5e8099",
+      "source": "4bf34660e2031292",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Next preset mode 👻": "空调: 下一个预设模式 👻",
@@ -371,13 +371,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "f30fea818a9b5187",
-      "source": "1034b51725e4a9c8",
+      "hash": "140e80ebe0946d4f",
+      "source": "aa21c3cb747cdbda",
       "glossary": {
         "Options": "选项",
         "Add action": "添加动作",
@@ -412,13 +412,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "637415b621d1f276",
-      "source": "3f0ec1ce5bd44dea",
+      "hash": "409f2c74a8c9ff85",
+      "source": "9b912fb625f8f635",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Next fan mode 👻": "空调: 下一个风扇模式 👻",
@@ -457,13 +457,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "852a719cbc1ac518",
-      "source": "a3c96216acc8c77a",
+      "hash": "7f580f38fce62633",
+      "source": "3a894c342a8cb2bc",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Next swing mode 👻": "空调: 下一个摆风模式 👻",
@@ -503,13 +503,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "cd1ad5af31b9a1ac",
-      "source": "837d3a73dfd1b64d",
+      "hash": "42341e674dc04860",
+      "source": "13ca4031260fcbfe",
       "glossary": {
         "Add action": "添加动作",
         "Climate: Next horizontal swing mode 👻": "空调: 下一个水平摆风模式 👻",
@@ -547,7 +547,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

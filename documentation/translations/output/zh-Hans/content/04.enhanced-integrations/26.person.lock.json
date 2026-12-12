@@ -123,8 +123,8 @@
     },
     {
       "id": "create-a-person",
-      "hash": "e5e8dba144a507de",
-      "source": "2ab20826aa54a53b",
+      "hash": "193a6e455d00418d",
+      "source": "9ec13e02f9ce21eb",
       "glossary": {
         "Add action": "添加动作",
         "Person: Create a person 👻": "人员: 创建人员 👻",
@@ -172,8 +172,8 @@
     },
     {
       "id": "delete-a-person",
-      "hash": "fb52710fb3bfe148",
-      "source": "40bbf2a04cacb04d",
+      "hash": "4b6b1c4ac670277e",
+      "source": "b61bcb2f34a2219c",
       "glossary": {
         "Users": "用户",
         "Add action": "添加动作",
@@ -216,8 +216,8 @@
     },
     {
       "id": "update-a-person",
-      "hash": "667ee268b4dd011e",
-      "source": "5de33a718d0248d3",
+      "hash": "dcd5e57ddc29abb6",
+      "source": "985adbc05286b1f6",
       "glossary": {
         "Add action": "添加动作",
         "Person: Update a person 👻": "人员: 更新人员 👻",

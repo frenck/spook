@@ -40,8 +40,8 @@
     },
     {
       "id": "add-items",
-      "hash": "1e189c27a1950b8d",
-      "source": "2bf320871ff80aae",
+      "hash": "ee84c49f7ce282c8",
+      "source": "cd16107f5204fbd0",
       "glossary": {
         "Add action": "Ajouter une action",
         "To-do list: Add items 👻": "Liste de tâches: Ajouter des éléments 👻",
@@ -84,8 +84,8 @@
     },
     {
       "id": "set-items-status",
-      "hash": "5ecb4eeccfd2fd90",
-      "source": "734aa7b0f58f66fe",
+      "hash": "c0c44b71c639de6d",
+      "source": "d982ce02d15fe53c",
       "glossary": {
         "Add action": "Ajouter une action",
         "To-do list: Set items status 👻": "Liste de tâches: Définir le statut des éléments 👻",
@@ -168,8 +168,8 @@
     },
     {
       "id": "copy-items",
-      "hash": "b773ef903735775b",
-      "source": "ef135762e4a1e765",
+      "hash": "7b49775e390c4651",
+      "source": "ba6f8165eb61de15",
       "glossary": {
         "Add action": "Ajouter une action",
         "To-do list: Copy items 👻": "Liste de tâches: Copier des éléments 👻",
@@ -213,8 +213,8 @@
     },
     {
       "id": "move-items",
-      "hash": "280fa1123d07abf0",
-      "source": "208446ddd248c67c",
+      "hash": "5a19c2f80697d53c",
+      "source": "644382de55692a7d",
       "glossary": {
         "Add action": "Ajouter une action",
         "To-do list: Move items 👻": "Liste de tâches: Déplacer des éléments 👻",
@@ -255,8 +255,8 @@
     },
     {
       "id": "shift-due",
-      "hash": "e5192723f633644e",
-      "source": "71c33b2f658ae9a9",
+      "hash": "b3313ea06738e59a",
+      "source": "4c9fc5ca6b79541a",
       "glossary": {
         "Add action": "Ajouter une action",
         "To-do list: Shift due 👻": "Liste de tâches: Décaler l'échéance 👻",

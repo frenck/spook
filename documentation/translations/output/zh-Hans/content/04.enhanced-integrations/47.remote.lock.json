@@ -39,8 +39,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "61fd0f6c6f720c90",
-      "source": "0595b36d133441a7",
+      "hash": "1b300ebc43f9e7ed",
+      "source": "35511680723a71b4",
       "glossary": {
         "Add action": "添加动作",
         "Remote: Turn on for 👻": "遥控: 开启一段时间 👻",
@@ -81,8 +81,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "c16b4f0e5a6a58c2",
-      "source": "f2ee83f848c629fb",
+      "hash": "c4d58bf8bfacdb8b",
+      "source": "64cbbfcffcdda537",
       "glossary": {
         "Add action": "添加动作",
         "Remote: Turn off for 👻": "遥控: 关闭一段时间 👻",
@@ -123,8 +123,8 @@
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "569b71165fe9ec2b",
-      "source": "0aad7ca27721b9dc",
+      "hash": "438ddf50a3774b85",
+      "source": "12f050cf91e8d634",
       "glossary": {
         "Add action": "添加动作",
         "Remote: Next activity 👻": "遥控: 下一个活动 👻",

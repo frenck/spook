@@ -18,14 +18,15 @@
     },
     {
       "id": "intro",
-      "hash": "d4547d6eda867178",
-      "source": "18bb5dd2087ff8ac",
+      "hash": "d14b56fe0d2e9bef",
+      "source": "f7245ee7e35f3a5e",
       "glossary": {
         "label": "étiquette",
         "entity": "entité",
         "action": "action",
         "area": "pièce",
         "dashboard": "tableau de bord",
+        "floor": "étage",
         "icon": "icône",
         "script": "script",
         "state": "état"

@@ -41,8 +41,8 @@
     },
     {
       "id": "list-media",
-      "hash": "319c5836e52aaf4c",
-      "source": "20318a29267ccbcb",
+      "hash": "577183dd07f72377",
+      "source": "80a66451fd300d0d",
       "glossary": {
         "Recursive": "Récursif",
         "Older than": "Plus anciens que",
@@ -85,8 +85,8 @@
     },
     {
       "id": "delete-media",
-      "hash": "547a4d227b127120",
-      "source": "696662bb0a45025a",
+      "hash": "015374334c9be1b4",
+      "source": "fffe320794582022",
       "glossary": {
         "Add action": "Ajouter une action",
         "Media source: Delete media 👻": "Media source: Supprimer des médias 👻",

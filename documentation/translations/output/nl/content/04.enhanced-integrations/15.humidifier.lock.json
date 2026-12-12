@@ -81,8 +81,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "a38277576ea2662e",
-      "source": "6e63c1bd36c48b6d",
+      "hash": "f0f63f83a0cf55e8",
+      "source": "319cd5155855a236",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Humidifier: Turn on for 👻": "Luchtbevochtiger: Aanzetten voor 👻",
@@ -102,13 +102,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "2e88d941a80364e8",
-      "source": "ffee09448f203468",
+      "hash": "2aaacf572c072b32",
+      "source": "1653d854c86f979e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Humidifier: Turn off for 👻": "Luchtbevochtiger: Uitzetten voor 👻",
@@ -128,13 +128,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "e2483fafd0112031",
-      "source": "966304d37d472891",
+      "hash": "37e5a257cbd0b4c4",
+      "source": "5dfbcf026b9620f9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Humidifier: Next mode 👻": "Luchtbevochtiger: Volgende modus 👻",
@@ -155,7 +155,7 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

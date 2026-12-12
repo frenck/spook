@@ -40,8 +40,8 @@
     },
     {
       "id": "set-time-window",
-      "hash": "7c45652e8cef3e87",
-      "source": "0057172b4b905f91",
+      "hash": "24db35fe97c02991",
+      "source": "7b55ab0eda1fce22",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Derivative: Set time window 👻": "Derivative: Imposta la finestra temporale 👻",
@@ -79,7 +79,7 @@
         "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

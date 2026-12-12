@@ -744,8 +744,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "b4c4c53f2215c464",
-      "source": "34cc69c058db00f7",
+      "hash": "f1f965605c2ec735",
+      "source": "d6915834a7024fad",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -758,6 +758,7 @@
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
+        "automation editor": "editor de automatización",
         "label": "etiqueta",
         "script": "script",
         "trigger": "disparador",
@@ -775,7 +776,7 @@
         "list of strings": "lista de cadenas",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -1145,8 +1146,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "49deb64d6c48ec34",
-      "source": "e77fe5b51abbedf6",
+      "hash": "c8732e8af3bb1e87",
+      "source": "e398ea6604fb55ab",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1159,6 +1160,7 @@
         "Required": "Obligatorio",
         "attribute": "atributo",
         "automation": "automatización",
+        "automation editor": "editor de automatización",
         "condition": "condición",
         "dashboard": "panel de control",
         "label": "etiqueta",

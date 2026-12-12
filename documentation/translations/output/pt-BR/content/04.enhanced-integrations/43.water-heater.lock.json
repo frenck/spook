@@ -85,8 +85,8 @@
     },
     {
       "id": "next-and-previous-operation-mode",
-      "hash": "10dae93f23a393f9",
-      "source": "9832599f2e73b5c4",
+      "hash": "a8d8ecc10fbbcfc2",
+      "source": "0e9243df91253d3b",
       "glossary": {
         "Options": "Opções",
         "Add action": "Adicionar ação",
@@ -108,7 +108,7 @@
         "script": "script",
         "search for": "pesquise por"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

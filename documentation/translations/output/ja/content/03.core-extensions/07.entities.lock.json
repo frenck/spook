@@ -516,8 +516,8 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "e82b54afd61791ad",
-      "source": "380a2891acae2bd9",
+      "hash": "9914828ce4243742",
+      "source": "e5fd7e8ee2525b25",
       "glossary": {
         "Show as": "表示形式",
         "Add action": "アクションを追加",
@@ -558,7 +558,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -688,8 +688,8 @@
     },
     {
       "id": "search-entities",
-      "hash": "bf869b741a6df447",
-      "source": "97940004e85f0b8f",
+      "hash": "43a9d923f05eaa71",
+      "source": "3c186d57a133d70f",
       "glossary": {
         "Add action": "アクションを追加",
         "search entities": "エンティティを検索",
@@ -740,13 +740,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "d1afa49e65f0fb6c",
-      "source": "57291d45b7f5eeb9",
+      "hash": "2d11ef82dc1babce",
+      "source": "1df13ac5e291206d",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: エンティティの設定を取得 👻",
@@ -789,7 +789,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

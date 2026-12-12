@@ -770,8 +770,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "08a99dd480df42be",
-      "source": "34cc69c058db00f7",
+      "hash": "fa8f4b6d2b50fe68",
+      "source": "d6915834a7024fad",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -784,6 +784,7 @@
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
+        "automation editor": "自动化编辑器",
         "label": "标签",
         "script": "脚本",
         "trigger": "触发条件",
@@ -803,7 +804,7 @@
         "list of strings": "字符串列表",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -1184,8 +1185,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "dccdade525fb5e3b",
-      "source": "e77fe5b51abbedf6",
+      "hash": "290f8fb08c91fbe2",
+      "source": "e398ea6604fb55ab",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1198,6 +1199,7 @@
         "Required": "必填",
         "attribute": "属性",
         "automation": "自动化",
+        "automation editor": "自动化编辑器",
         "condition": "条件",
         "dashboard": "仪表盘",
         "label": "标签",
@@ -1217,7 +1219,7 @@
         "list of strings": "字符串列表",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

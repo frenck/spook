@@ -44,8 +44,8 @@
     },
     {
       "id": "welcome-note",
-      "hash": "1c9823af41c291ef",
-      "source": "c4453b475664bddb",
+      "hash": "e6f433bddf98a810",
+      "source": "9c6e1548b613ec53",
       "glossary": {
         "Spook moved in: start here": "Spook a emménagé : commencez ici",
         "Got it": "Compris",
@@ -53,7 +53,7 @@
         "repair": "correction",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -93,8 +93,8 @@
     },
     {
       "id": "panel",
-      "hash": "befb045220478abb",
-      "source": "a7d8c7c76e102805",
+      "hash": "18e06fee85deef0f",
+      "source": "ef42aaf26baca3aa",
       "glossary": {
         "Home": "Accueil",
         "Repairs": "Corrections",
@@ -109,7 +109,7 @@
         "sidebar": "barre latérale",
         "number": "nombre"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -42,8 +42,8 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "8950b5915d314cff",
-      "source": "08a9051c8daa6f51",
+      "hash": "027336faaa709f00",
+      "source": "a03d0df7a7427a55",
       "glossary": {
         "Rebuild routes": "Routes opnieuw opbouwen",
         "Add action": "Actie toevoegen",
@@ -64,13 +64,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "9bcf54f0eac664cd",
-      "source": "8a2a7707f8cd6fcf",
+      "hash": "631f30d151047745",
+      "source": "45acbcb267065306",
       "glossary": {
         "Rebuild": "Opnieuw bouwen",
         "Network": "Netwerk",
@@ -89,13 +89,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "7e995bb966999f91",
-      "source": "c742ccf13c064141",
+      "hash": "26345f653f17cf37",
+      "source": "2ec5bbc58fe4b7a4",
       "glossary": {
         "Re-interview": "Apparaat herinterviewen",
         "Add action": "Actie toevoegen",
@@ -115,7 +115,7 @@
         "repair": "reparatie",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

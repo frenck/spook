@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "b2a2a217987b227f",
-      "source": "c408bed0c83755dd",
+      "hash": "3eee26da94e2f23f",
+      "source": "3e2807ab41af6586",
       "glossary": {
         "Add action": "Adicionar ação",
         "Calendar: Find events 👻": "Calendário: Encontrar eventos 👻",
@@ -65,7 +65,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

@@ -186,8 +186,8 @@
     },
     {
       "id": "list-integrations",
-      "hash": "6a2ce106b6a0634e",
-      "source": "edf225a537e745e4",
+      "hash": "0bb6938297bbdb5c",
+      "source": "bc391441f592a47a",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -219,13 +219,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-an-integration",
-      "hash": "2bbcf57a4f944e50",
-      "source": "505e7afaffab7abc",
+      "hash": "3da6bc45f4d93707",
+      "source": "8b161d9e54f147cb",
       "glossary": {
         "Enable newly added entities": "Habilitar entidades recém-adicionadas",
         "Add action": "Adicionar ação",
@@ -250,7 +250,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

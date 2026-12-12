@@ -46,8 +46,8 @@
     },
     {
       "id": "enable-preview-feature",
-      "hash": "dfccd715508cabe2",
-      "source": "9920e37488088378",
+      "hash": "b6cbfb74afc8d387",
+      "source": "a1b7bcd58f1a6fad",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Labs: Enable preview feature 👻": "Home Assistant Labs: 启用预览功能 👻",
@@ -86,13 +86,13 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "disable-preview-feature",
-      "hash": "4082d893724847c0",
-      "source": "14a1212519c2b30b",
+      "hash": "2a6ee9762e9212d9",
+      "source": "cae0a485fdd13f65",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Labs: Disable preview feature 👻": "Home Assistant Labs: 停用预览功能 👻",
@@ -124,7 +124,7 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

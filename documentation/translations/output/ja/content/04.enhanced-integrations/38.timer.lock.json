@@ -131,8 +131,8 @@
     },
     {
       "id": "update-a-timer",
-      "hash": "cf7f758912d67826",
-      "source": "6523d02582f83ab3",
+      "hash": "eb8649ecc88d987c",
+      "source": "503771ffd39f065c",
       "glossary": {
         "Add action": "アクションを追加",
         "Timer: Update a timer 👻": "タイマー: タイマーを更新 👻",
@@ -218,8 +218,8 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "08f12d688d8251e4",
-      "source": "fddb4c336e359ca1",
+      "hash": "d77782dbab8afb5e",
+      "source": "11d64153608d6c30",
       "glossary": {
         "Add action": "アクションを追加",
         "Timer: Set remaining time 👻": "タイマー: 残り時間を設定 👻",

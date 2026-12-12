@@ -62,8 +62,8 @@
     },
     {
       "id": "run-in",
-      "hash": "331420532111ecb0",
-      "source": "4acddaaf9de75cbe",
+      "hash": "3a21576646b5b687",
+      "source": "c4367716fd405a05",
       "glossary": {
         "Add action": "アクションを追加",
         "Script: Run in 👻": "スクリプト: 一定時間後に実行 👻",
@@ -104,13 +104,13 @@
         "mapping": "マッピング",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "c4b325037b7facfb",
-      "source": "4f4412a67a00dcd8",
+      "hash": "6fab12ced1cd056f",
+      "source": "cd2bbd51419136f8",
       "glossary": {
         "Add action": "アクションを追加",
         "Script: Run at 👻": "スクリプト: 指定時刻に実行 👻",
@@ -147,13 +147,13 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "ff1620cc1329c599",
-      "source": "86bcf8f0c279fb7f",
+      "hash": "ba34caff8208849f",
+      "source": "726e82aeaa7f026a",
       "glossary": {
         "Add action": "アクションを追加",
         "Script: Cancel scheduled run 👻": "スクリプト: スケジュールした実行をキャンセル 👻",
@@ -177,13 +177,13 @@
         "optional": "任意",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "b257d1b1077561ac",
-      "source": "a85c9bffe8c101a8",
+      "hash": "5d77da404334ee63",
+      "source": "e6a05f5f7c760964",
       "glossary": {
         "Add action": "アクションを追加",
         "Script: List scheduled runs 👻": "スクリプト: スケジュールした実行を一覧表示 👻",
@@ -207,13 +207,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "6cd1017f94007898",
-      "source": "0ba4c1f2ddf4e6ff",
+      "hash": "f525de45f5912f32",
+      "source": "868674630c4e397e",
       "glossary": {
         "Add action": "アクションを追加",
         "Script: Get traces 👻": "スクリプト: トレースを取得 👻",
@@ -247,7 +247,7 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

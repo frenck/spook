@@ -41,8 +41,8 @@
     },
     {
       "id": "list-media",
-      "hash": "317badb7103c3c09",
-      "source": "20318a29267ccbcb",
+      "hash": "5b10b63b61b89901",
+      "source": "80a66451fd300d0d",
       "glossary": {
         "Recursive": "Ricorsivo",
         "Older than": "Più vecchi di",
@@ -80,13 +80,13 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "212eefed3f01cadd",
-      "source": "696662bb0a45025a",
+      "hash": "468d1deef34ffabc",
+      "source": "fffe320794582022",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Media source: Delete media 👻": "Media source: Elimina media 👻",
@@ -122,7 +122,7 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

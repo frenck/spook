@@ -37,8 +37,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "27a104b9ffb8134b",
-      "source": "2027bb9f50e28517",
+      "hash": "b7484952539e5a2c",
+      "source": "1f89384a625fd76b",
       "glossary": {
         "Add action": "添加动作",
         "Switch: Turn on for 👻": "开关: 开启一段时间 👻",
@@ -79,8 +79,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "95970a414625adc3",
-      "source": "b4484c9f4fb07cc2",
+      "hash": "b24598d40f265342",
+      "source": "f11ac086a20d87f5",
       "glossary": {
         "Add action": "添加动作",
         "Switch: Turn off for 👻": "开关: 关闭一段时间 👻",

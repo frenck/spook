@@ -40,8 +40,8 @@
     },
     {
       "id": "set-options",
-      "hash": "4df1b8b7058de5b3",
-      "source": "6279d22a2a855234",
+      "hash": "63766ba6779b591c",
+      "source": "9eaff5ba78ca9309",
       "glossary": {
         "Window size": "ウィンドウサイズ",
         "Radius": "半径",
@@ -83,7 +83,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

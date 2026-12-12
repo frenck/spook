@@ -43,8 +43,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "ed52f3fa0626c4ee",
-      "source": "ca3fba451347c28c",
+      "hash": "e57f2cef3f88a1e3",
+      "source": "879b29a13f57be39",
       "glossary": {
         "Wait": "待機",
         "Dry run": "ドライラン",
@@ -89,7 +89,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

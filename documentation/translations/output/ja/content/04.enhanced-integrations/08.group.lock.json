@@ -197,8 +197,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "9ab470d4d871cc48",
-      "source": "737564e3e46633fd",
+      "hash": "0108f1c3b6a0591e",
+      "source": "6566afe5c18af00a",
       "glossary": {
         "Replace the renamed members": "名前が変更されたメンバーを置き換える",
         "Remove the deleted members": "削除済みのメンバーを削除する",

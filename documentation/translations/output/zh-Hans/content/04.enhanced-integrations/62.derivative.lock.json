@@ -40,8 +40,8 @@
     },
     {
       "id": "set-time-window",
-      "hash": "5906c8e2d369562d",
-      "source": "0057172b4b905f91",
+      "hash": "f6a52ada5695b3b6",
+      "source": "7b55ab0eda1fce22",
       "glossary": {
         "Add action": "添加动作",
         "Derivative: Set time window 👻": "Derivative: 设置时间窗口 👻",
@@ -77,7 +77,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

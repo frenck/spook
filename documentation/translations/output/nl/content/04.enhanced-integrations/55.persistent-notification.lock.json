@@ -46,8 +46,8 @@
     },
     {
       "id": "list-notifications",
-      "hash": "18ffba80f5743f97",
-      "source": "438cac2e9bcda394",
+      "hash": "5844833c2970b3c4",
+      "source": "bd064679a00878b1",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Persistent notification: List notifications 👻": "Persistent notification: Meldingen opsommen 👻",
@@ -69,7 +69,7 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

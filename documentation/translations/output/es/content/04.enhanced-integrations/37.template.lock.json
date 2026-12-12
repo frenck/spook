@@ -53,8 +53,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "17728429fc2c0357",
-      "source": "0d2131d5f45f9618",
+      "hash": "c4c33389486a7dc2",
+      "source": "ab90e70f900064e1",
       "glossary": {
         "action": "acción",
         "attribute": "atributo",
@@ -72,8 +72,8 @@
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-actions",

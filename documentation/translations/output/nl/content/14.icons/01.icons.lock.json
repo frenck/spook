@@ -313,8 +313,8 @@
     },
     {
       "id": "the-icon-picker",
-      "hash": "2b96a047ba81b2c6",
-      "source": "840aec1a8114055a",
+      "hash": "1405db9f6deda054",
+      "source": "07cd83e042bd428d",
       "glossary": {
         "entity": "entiteit",
         "icon": "icoon"
@@ -344,8 +344,8 @@
     },
     {
       "id": "where-an-icon-is-used",
-      "hash": "27009c092715ca93",
-      "source": "8089528c0827b3ef",
+      "hash": "f2f000456abad6ac",
+      "source": "c07763272eacd941",
       "glossary": {
         "Settings": "Instellingen",
         "Sidebar": "Zijbalk",
@@ -382,8 +382,8 @@
     },
     {
       "id": "your-own-icons",
-      "hash": "1c2f607af383f844",
-      "source": "201616c0228eba9c",
+      "hash": "78ec96cdf41fe695",
+      "source": "eaf833ba3d67b041",
       "glossary": {
         "Icons": "Iconen",
         "attribute": "attribuut",
@@ -392,8 +392,7 @@
         "icon": "icoon",
         "logs": "logboeken",
         "repair": "reparatie",
-        "script": "script",
-        "sidebar": "zijbalk"
+        "script": "script"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"

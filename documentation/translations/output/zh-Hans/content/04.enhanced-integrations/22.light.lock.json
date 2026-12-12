@@ -352,8 +352,8 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "122051052fe7016e",
-      "source": "d81a300e062ef79a",
+      "hash": "48406d1a1081f848",
+      "source": "c6ac6f062665b8ca",
       "glossary": {
         "Options": "选项",
         "Add action": "添加动作",
@@ -390,13 +390,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "c5ce785f72947820",
-      "source": "3e3172b45570d5c6",
+      "hash": "6ae1fd75dc6ac76a",
+      "source": "cb16387567d64cc0",
       "glossary": {
         "Add action": "添加动作",
         "Light: Turn on for 👻": "灯光: 开启一段时间 👻",
@@ -432,13 +432,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "a24644e976163150",
-      "source": "9dc80b7c1a80981b",
+      "hash": "33c700e3b9245ba5",
+      "source": "08b6f7494fea7ece",
       "glossary": {
         "Add action": "添加动作",
         "Light: Turn off for 👻": "灯光: 关闭一段时间 👻",
@@ -474,13 +474,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "fa44452e4a80f81d",
-      "source": "263e77266b694cfd",
+      "hash": "b1014c392a51fd8d",
+      "source": "da506e7b91e85003",
       "glossary": {
         "Add action": "添加动作",
         "Light: Fade 👻": "灯光: 渐变 👻",
@@ -521,13 +521,13 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "4f9824363d7d8635",
-      "source": "0bef09725ed055fd",
+      "hash": "5accef38e0bd81b6",
+      "source": "911630daf3169c4a",
       "glossary": {
         "Add action": "添加动作",
         "Light: Stop fade 👻": "灯光: 停止渐变 👻",
@@ -553,7 +553,7 @@
         "no response": "无响应",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

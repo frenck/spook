@@ -39,8 +39,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "e87140df2127b0bd",
-      "source": "0595b36d133441a7",
+      "hash": "615b219f021ec7ef",
+      "source": "35511680723a71b4",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Remote: Turn on for 👻": "Telecomando: Accendi per 👻",
@@ -81,8 +81,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "f77d5471c3271ac5",
-      "source": "f2ee83f848c629fb",
+      "hash": "8d00619d44a7677c",
+      "source": "64cbbfcffcdda537",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Remote: Turn off for 👻": "Telecomando: Spegni per 👻",
@@ -123,8 +123,8 @@
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "9575576113e1ea06",
-      "source": "0aad7ca27721b9dc",
+      "hash": "868b8981f8268965",
+      "source": "12f050cf91e8d634",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Remote: Next activity 👻": "Telecomando: Attività successiva 👻",

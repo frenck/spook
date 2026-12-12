@@ -137,8 +137,8 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "07f240c08ab35f5b",
-      "source": "43c290a70ba357ba",
+      "hash": "03ebf903eec5f4b6",
+      "source": "133094283e5a6a80",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Update an input number 👻": "输入数值: 更新输入数字 👻",
@@ -183,7 +183,7 @@
         "float": "浮点数",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

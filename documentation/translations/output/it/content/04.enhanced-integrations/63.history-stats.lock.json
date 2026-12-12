@@ -42,8 +42,8 @@
     },
     {
       "id": "set-period",
-      "hash": "e674a06510237da2",
-      "source": "7b3f160fd4c5ee51",
+      "hash": "8a572ccdcca44ff7",
+      "source": "a180ca2715680368",
       "glossary": {
         "Start": "Inizio",
         "End": "Fine",
@@ -84,7 +84,7 @@
         "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -85,8 +85,8 @@
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "66c2a6d86b7dfb8a",
-      "source": "406590303221f1ae",
+      "hash": "73bde3f5916b2399",
+      "source": "71cc0a454fbb731e",
       "glossary": {
         "Clear the setting": "Einstellung leeren",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -106,8 +106,8 @@
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "aa726dae61ed18f2",
-      "source": "44284c389382bbb6",
+      "hash": "54d54dc66d207b43",
+      "source": "c49e7bf0525a4b41",
       "glossary": {
         "Location & customizations": "Standort & Anpassungen",
         "Settings": "Einstellungen",
@@ -121,8 +121,8 @@
         "repair": "Reparatur",
         "restart": "neu starten"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-helper-sources",
@@ -144,8 +144,8 @@
     },
     {
       "id": "unknown-yaml-helper-sources",
-      "hash": "c50e1cc44e9acc69",
-      "source": "14e424c7f4de435a",
+      "hash": "b58f1faffc2e5759",
+      "source": "1003068b5c3898e0",
       "glossary": {
         "entity": "Entität",
         "helper": "Helfer",
@@ -155,13 +155,13 @@
         "repair": "Reparatur",
         "restart": "neu starten"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "6a98db169c6e67b4",
-      "source": "8cb69605c35beee5",
+      "hash": "4e88492c15bc7e93",
+      "source": "1c5c667be693efdd",
       "glossary": {
         "Remove the deleted members": "Gelöschte Mitglieder entfernen",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -260,8 +260,8 @@
     },
     {
       "id": "empty-floors",
-      "hash": "c462085dee294653",
-      "source": "61acf7f97685263d",
+      "hash": "b55e50e98f821d0a",
+      "source": "eadac0e7cf364d9d",
       "glossary": {
         "Remove this empty floor": "Entferne diese leere Etage",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -273,13 +273,13 @@
         "repair": "Reparatur",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-labels",
-      "hash": "19467188ecbec826",
-      "source": "9d14c410ac535e10",
+      "hash": "4573940a6d7a5c24",
+      "source": "2796106f78374545",
       "glossary": {
         "Remove this unused label": "Entferne dieses unbenutzte Label",
         "Let me fix it myself": "Lass es mich selbst beheben",
@@ -315,8 +315,8 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "6c723341ef935763",
-      "source": "db4eabc835f123a3",
+      "hash": "cc4b17c2e427479d",
+      "source": "d59e103352d474e9",
       "glossary": {
         "Remove it through the Marketplace": "Über den Marketplace entfernen",
         "Remove this folder": "Diesen Ordner entfernen",

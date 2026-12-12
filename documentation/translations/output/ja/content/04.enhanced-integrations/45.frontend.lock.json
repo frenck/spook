@@ -40,8 +40,8 @@
     },
     {
       "id": "update-panel",
-      "hash": "64fe7024d3f9089a",
-      "source": "306879ba5d591b9d",
+      "hash": "ec33b5d1f55aa0af",
+      "source": "dc375b53e7c61d45",
       "glossary": {
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
@@ -86,7 +86,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

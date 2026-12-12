@@ -49,8 +49,8 @@
     },
     {
       "id": "unknown-zone",
-      "hash": "b57f6df283f93f54",
-      "source": "80a0d4e0d2e48b9d",
+      "hash": "bbaa69127e048ff3",
+      "source": "3a2e2635c561d3cf",
       "glossary": {
         "entity": "entité",
         "entity ID": "ID d'entité",
@@ -60,13 +60,13 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-tracked-devices-or-persons",
-      "hash": "926c350fd5c7f73f",
-      "source": "cc48870815918541",
+      "hash": "eb44703deb2774d2",
+      "source": "ffb98985ac5fdc13",
       "glossary": {
         "Configure": "Configurer",
         "device": "appareil",
@@ -75,15 +75,16 @@
         "label": "étiquette",
         "repair": "correction",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-ignored-zones",
-      "hash": "4d27afc0ffaafe4a",
-      "source": "2940c021c6035d3d",
+      "hash": "9d3d67cd0fa8eccb",
+      "source": "547c89d6f4099e19",
       "glossary": {
         "Configure": "Configurer",
         "entity": "entité",
@@ -91,10 +92,11 @@
         "label": "étiquette",
         "repair": "correction",
         "how to fix it": "comment le régler",
-        "how Spook checks this": "comment Spook le vérifie"
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

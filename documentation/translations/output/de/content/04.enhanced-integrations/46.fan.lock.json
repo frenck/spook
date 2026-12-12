@@ -38,8 +38,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "300f4d9f6c12ed15",
-      "source": "a017d2c307bc3db1",
+      "hash": "d3f0e955bc8e5532",
+      "source": "8103c0345986d5cd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Fan: Turn on for 👻": "Ventilator: Einschalten für 👻",
@@ -64,8 +64,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "a252a4a0d5d3ec3a",
-      "source": "b2d0067b4e9ff8cf",
+      "hash": "17a1ab42a945f82b",
+      "source": "ac7e126eb5d509b3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Fan: Turn off for 👻": "Ventilator: Ausschalten für 👻",
@@ -90,8 +90,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "7887e8b20fead18a",
-      "source": "1e4ace88b7f34e48",
+      "hash": "cf2d6515207699e2",
+      "source": "fd0558c7eb4fa33c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Fan: Next preset mode 👻": "Ventilator: Nächste Voreinstellung 👻",

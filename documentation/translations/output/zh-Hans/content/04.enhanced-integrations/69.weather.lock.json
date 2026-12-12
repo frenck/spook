@@ -41,8 +41,8 @@
     },
     {
       "id": "set-units",
-      "hash": "0ee89e25be47e926",
-      "source": "d74c79a363e59bb0",
+      "hash": "069c75b1b5e92083",
+      "source": "e12bfee9ac244631",
       "glossary": {
         "Add action": "添加动作",
         "units": "单位",
@@ -79,7 +79,7 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

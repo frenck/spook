@@ -38,8 +38,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "8d5ade50c855d7ff",
-      "source": "a017d2c307bc3db1",
+      "hash": "e684d84d049551c4",
+      "source": "8103c0345986d5cd",
       "glossary": {
         "Add action": "アクションを追加",
         "Fan: Turn on for 👻": "ファン: 一定時間オンにする 👻",
@@ -80,8 +80,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "abf666189369ad39",
-      "source": "b2d0067b4e9ff8cf",
+      "hash": "874b4ac5c204d21f",
+      "source": "ac7e126eb5d509b3",
       "glossary": {
         "Add action": "アクションを追加",
         "Fan: Turn off for 👻": "ファン: 一定時間オフにする 👻",
@@ -122,8 +122,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "7d46e7a887aff0af",
-      "source": "1e4ace88b7f34e48",
+      "hash": "e825b2959bef7c3d",
+      "source": "fd0558c7eb4fa33c",
       "glossary": {
         "Add action": "アクションを追加",
         "Fan: Next preset mode 👻": "ファン: 次のプリセットモード 👻",

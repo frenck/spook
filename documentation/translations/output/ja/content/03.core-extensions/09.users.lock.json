@@ -143,8 +143,8 @@
     },
     {
       "id": "list-users",
-      "hash": "987f475c205eb79e",
-      "source": "29f7837a6e143cad",
+      "hash": "5db6e9c1014fc033",
+      "source": "be031bf4e218b69c",
       "glossary": {
         "Users": "ユーザー",
         "Settings": "設定",
@@ -183,13 +183,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "1833eebb8bb634ec",
-      "source": "e374cd740d195afc",
+      "hash": "4c5854316e9ee672",
+      "source": "3bd8178c6ed843be",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: セッションを一覧表示 👻",
@@ -226,13 +226,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-session",
-      "hash": "d57ff8f71480d619",
-      "source": "6a60319800c5d482",
+      "hash": "634628aa698b7ad8",
+      "source": "8d463054e4cac21a",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: セッションをサインアウト 👻",
@@ -268,13 +268,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "28eb9d59bd53219d",
-      "source": "614467ba9b90ec65",
+      "hash": "215bdb677a922941",
+      "source": "351efcf7cda4a2c6",
       "glossary": {
         "Include long-lived access tokens": "長期間有効なアクセストークンを含める",
         "Add action": "アクションを追加",
@@ -312,13 +312,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "ae4f63705525e999",
-      "source": "b66b2e5d64c3ff5c",
+      "hash": "ad9f917948875bca",
+      "source": "1eb705d68b0df20a",
       "glossary": {
         "Settings": "設定",
         "People": "人",
@@ -361,13 +361,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "41cc1c2b966fa177",
-      "source": "34fa6f879ccb4b06",
+      "hash": "02c023139ae1f62e",
+      "source": "8127976050c01b8a",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: ユーザーの言語を設定 👻",
@@ -413,7 +413,7 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

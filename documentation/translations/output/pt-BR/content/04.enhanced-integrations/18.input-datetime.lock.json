@@ -107,8 +107,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "db25d0d7452b1a02",
-      "source": "a2b927187fa3b7ab",
+      "hash": "abe8d96884bf43cd",
+      "source": "62af925ffb230eaf",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input datetime: Update an input datetime 👻": "Entrada de data e hora: Atualizar uma entrada de data e hora 👻",
@@ -136,7 +136,7 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

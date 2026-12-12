@@ -41,8 +41,8 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "68a1ccd5feb8424c",
-      "source": "a97b479c2189997a",
+      "hash": "a8d4aa25619f569a",
+      "source": "63cd3b99c097b573",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Vacuum: Next fan speed 👻": "Stofzuiger: Volgende ventilatorsnelheid 👻",
@@ -65,13 +65,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "e91b71ad561fe48f",
-      "source": "d99f35fffe70b7dc",
+      "hash": "e6cb107a8c8e65de",
+      "source": "121956c27a722513",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Vacuum: Get segments 👻": "Stofzuiger: Segmenten ophalen 👻",
@@ -95,7 +95,7 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

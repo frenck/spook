@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "7b357eeceddfe093",
-      "source": "cd8b78655b4d822a",
+      "hash": "baa427dd6ad407b5",
+      "source": "b7f502e36933edf0",
       "glossary": {
         "Settings": "Configuración",
         "System": "Sistema",
@@ -24,7 +24,8 @@
         "dashboard": "panel de control",
         "integration": "integración",
         "repair": "reparación",
-        "list": "lista"
+        "list": "lista",
+        "number": "número"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"

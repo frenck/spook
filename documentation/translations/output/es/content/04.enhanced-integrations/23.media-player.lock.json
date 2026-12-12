@@ -111,8 +111,8 @@
     },
     {
       "id": "fade-volume",
-      "hash": "325b1507518a88aa",
-      "source": "f3d6415ed2fd08b6",
+      "hash": "9a8dbb730ed84128",
+      "source": "980a47269cedf2e7",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Fade volume 👻": "Reproductor multimedia: Transición gradual de volumen 👻",
@@ -157,8 +157,8 @@
     },
     {
       "id": "stop-fade-volume",
-      "hash": "dc6c659e7c3d5c84",
-      "source": "445286ef8de4188e",
+      "hash": "b78972afde417de1",
+      "source": "624708d72291c8a9",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Stop fade volume 👻": "Reproductor multimedia: Detener transición gradual de volumen 👻",
@@ -188,8 +188,8 @@
     },
     {
       "id": "announce",
-      "hash": "3d6e618e12009bab",
-      "source": "372cdb34155de54b",
+      "hash": "1050e9b9f1231884",
+      "source": "655912901d08a498",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Announce 👻": "Reproductor multimedia: Anunciar 👻",
@@ -234,8 +234,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "2785b9e4bd832b0e",
-      "source": "9ce9eedfede93d4f",
+      "hash": "da9773042eb7fc8c",
+      "source": "a3e0caa6700f0361",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Turn on for 👻": "Reproductor multimedia: Encender durante 👻",
@@ -275,8 +275,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "4a41bc6628edd714",
-      "source": "c5e7902abb34aff4",
+      "hash": "785b47aee8d35f4d",
+      "source": "edc11bdfc68fd08f",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Turn off for 👻": "Reproductor multimedia: Apagar durante 👻",
@@ -316,8 +316,8 @@
     },
     {
       "id": "next-and-previous-source",
-      "hash": "17e0667b6e535ba7",
-      "source": "5fb69ebdd24c2e6c",
+      "hash": "5215106f40e7dac9",
+      "source": "6b2642711c625d86",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Next source 👻": "Reproductor multimedia: Siguiente fuente 👻",
@@ -360,8 +360,8 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "bb8d3d01051211b2",
-      "source": "8009dc6fa6d73b25",
+      "hash": "ad7cd88b64d1ce42",
+      "source": "d3ffb253652b7371",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Next sound mode 👻": "Reproductor multimedia: Siguiente modo de sonido 👻",
@@ -404,8 +404,8 @@
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "5755562e063d6fac",
-      "source": "b07403bfd0eb5197",
+      "hash": "f030de6fbbf4b814",
+      "source": "be578a5897b99b6b",
       "glossary": {
         "Add action": "Añadir acción",
         "Media player: Seek forward 👻": "Reproductor multimedia: Avanzar 👻",
@@ -442,8 +442,8 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }
