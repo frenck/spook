@@ -1,0 +1,565 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/14.icons/01.icons.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/14.icons/01.icons.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "da364a0ee04b892b",
+      "source": "79762461306fab66",
+      "glossary": {
+        "icon": "icono",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "3545e1de57b16a2a",
+      "source": "5f9090eec915a053",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "icon": "icono",
+        "sidebar": "panel lateral",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icons",
+      "hash": "a6d6c8c56901d9ff",
+      "source": "b4484cd6b980c732",
+      "glossary": {
+        "icon": "icono",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons-material-design-icons-misses",
+      "hash": "851276d19b2f7779",
+      "source": "803cc9e5f9045a87",
+      "glossary": {
+        "area": "área",
+        "cover": "persiana",
+        "icon": "icono",
+        "state": "estado",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cleaning",
+      "hash": "58d860aa7b2daefa",
+      "source": "fc8d0386f5f321bf",
+      "glossary": {
+        "icon": "icono",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sensors",
+      "hash": "1ce9a6585d088283",
+      "source": "12cc817a4797f98c",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "air-and-heat",
+      "hash": "bf019de4773bd8f8",
+      "source": "80b5d6b5cbb08dd1",
+      "glossary": {
+        "condition": "condición",
+        "icon": "icono",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "measurements",
+      "hash": "84a9b18ac6f48dbd",
+      "source": "8d4e410e2e572201",
+      "glossary": {
+        "dashboard": "panel de control",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "covers",
+      "hash": "94951ef561273b5b",
+      "source": "cb5b53334c2b5c1a",
+      "glossary": {
+        "cover": "persiana",
+        "icon": "icono",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lights",
+      "hash": "fe078695f96b4f8d",
+      "source": "1e1b0e8a9d6cc66c",
+      "glossary": {
+        "icon": "icono",
+        "string": "cadena"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switches-and-buttons",
+      "hash": "c3ff762ba5dfbedd",
+      "source": "6a6b54615c5e55ae",
+      "glossary": {
+        "icon": "icono",
+        "scene": "escena"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "locks-cameras-and-alarms",
+      "hash": "ae46d1a438df83eb",
+      "source": "141fd967f5b8df6a",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "rooms",
+      "hash": "c1dc530841d42956",
+      "source": "23b8897d65e1e986",
+      "glossary": {
+        "area": "área",
+        "floor": "planta",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "furniture",
+      "hash": "359bf6afc8210453",
+      "source": "32a98a5a8f610ea3",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "water",
+      "hash": "5a8cc26924676416",
+      "source": "673ab39d956941c6",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "garden-and-pool",
+      "hash": "38403966bdcc22ce",
+      "source": "ec69529ee08b5b17",
+      "glossary": {
+        "cover": "persiana",
+        "icon": "icono",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "pets-and-animals",
+      "hash": "d56fa0fa332a5052",
+      "source": "3fd0300447108c56",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cars-and-bikes",
+      "hash": "6cc0bdc3fafad98a",
+      "source": "9af243466edbb35d",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "power",
+      "hash": "590e7e92f11c78a5",
+      "source": "5390822215d5edf3",
+      "glossary": {
+        "automation": "automatización",
+        "icon": "icono",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "appliances",
+      "hash": "2b3dda38d521275a",
+      "source": "b192352650bc17dc",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "media-and-music",
+      "hash": "cfe662d38fe5a86d",
+      "source": "cde811b3b38978ff",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "computers-and-network",
+      "hash": "03c04063bafd8659",
+      "source": "543ae3bbba27e94a",
+      "glossary": {
+        "icon": "icono",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "weather-and-sky",
+      "hash": "238df084208d6ecd",
+      "source": "939b5d04f7285c2c",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "health-and-care",
+      "hash": "43ea92a97ad3216d",
+      "source": "25eed23e94c6f46d",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "workshop-and-hobbies",
+      "hash": "cc7d8f5426a43a19",
+      "source": "f48a7e4c10f54ee5",
+      "glossary": {
+        "icon": "icono",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "scenes-and-seasons",
+      "hash": "bba62a69659f9c53",
+      "source": "ffef02a5c58e1111",
+      "glossary": {
+        "icon": "icono",
+        "scene": "escena"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home-assistant",
+      "hash": "019cc3348ac8a909",
+      "source": "34d2e967f2ef2b12",
+      "glossary": {
+        "automation": "automatización",
+        "blueprint": "plano",
+        "dashboard": "panel de control",
+        "icon": "icono",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "protocols-and-projects",
+      "hash": "167a0052572e22bb",
+      "source": "5e902c28f588de35",
+      "glossary": {
+        "device": "dispositivo",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icon-picker",
+      "hash": "a3b85bc3c76f3e3a",
+      "source": "840aec1a8114055a",
+      "glossary": {
+        "entity": "entidad",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "every-icon-in-one-place",
+      "hash": "005bc00417fd90c5",
+      "source": "a285435eac7bc326",
+      "glossary": {
+        "Search": "Buscar",
+        "Used in your home": "Usados en tu casa",
+        "Copy name": "Copiar el nombre",
+        "Clean it up": "Limpiarlo",
+        "Save": "Guardar",
+        "area": "área",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "icon": "icono",
+        "repair": "reparación",
+        "script": "script",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-an-icon-is-used",
+      "hash": "73223a472921bbd4",
+      "source": "8089528c0827b3ef",
+      "glossary": {
+        "Settings": "Ajustes",
+        "Sidebar": "Panel lateral",
+        "action": "acción",
+        "area": "área",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "floor": "planta",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "script": "script",
+        "sidebar": "panel lateral",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-name-that-does-not-exist",
+      "hash": "3e70fb3c59ac708c",
+      "source": "16b7bcceaf3cfaee",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "icon": "icono",
+        "repair": "reparación",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "your-own-icons",
+      "hash": "9f605d81ff723d0b",
+      "source": "201616c0228eba9c",
+      "glossary": {
+        "Icons": "Iconos",
+        "attribute": "atributo",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "icon": "icono",
+        "logs": "registros",
+        "repair": "reparación",
+        "script": "script",
+        "sidebar": "panel lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "add-an-icon-from-a-file",
+      "hash": "1afbb871f68952ee",
+      "source": "985c783cf2d43f0f",
+      "glossary": {
+        "Icons": "Iconos",
+        "Pick files": "Elegir archivos",
+        "Your file": "Tu archivo",
+        "Save": "Guardar",
+        "Replace it": "Sustituirlo",
+        "Fit into the live area": "Ajustar al área útil",
+        "area": "área",
+        "icon": "icono",
+        "label": "etiqueta",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-cleans-up",
+      "hash": "dba9f7bd7c9726fc",
+      "source": "98320e7a496f0e6d",
+      "glossary": {
+        "area": "área",
+        "cover": "persiana",
+        "icon": "icono",
+        "script": "script",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-refuses",
+      "hash": "2d86f2e17b6f02e6",
+      "source": "6bb6deab0457d2f0",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "trace-an-icon-from-a-picture",
+      "hash": "abf3012a95dff837",
+      "source": "e448a8d418d09391",
+      "glossary": {
+        "Tools": "Herramientas",
+        "Icons": "Iconos",
+        "Save": "Guardar",
+        "Fit into the live area": "Ajustar al área útil",
+        "Invert": "Invertir",
+        "area": "área",
+        "dashboard": "panel de control",
+        "icon": "icono",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "take-one-from-iconify",
+      "hash": "0f83d8b8a3d5bfb0",
+      "source": "deef50360969d8d2",
+      "glossary": {
+        "Icons": "Iconos",
+        "Take one from Iconify": "Coger uno de Iconify",
+        "Search": "Buscar",
+        "Save": "Guardar",
+        "Where it came from": "De dónde viene",
+        "dashboard": "panel de control",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "compose-one-from-another",
+      "hash": "08095538a8e13930",
+      "source": "c5846e6ace7e714d",
+      "glossary": {
+        "Icons": "Iconos",
+        "Compose": "Componer",
+        "Compose from this": "Componer a partir de este",
+        "Off": "Apagado",
+        "Badge": "Distintivo",
+        "Turn": "Girar",
+        "Mirror": "Reflejar",
+        "Flip": "Voltear",
+        "Combine": "Combinar",
+        "Light layer": "Capa clara",
+        "On the light layer": "En la capa clara",
+        "Save": "Guardar",
+        "Change it in Compose": "Cambiarlo en Componer",
+        "Make it mine": "Hacerlo mío",
+        "AI agent": "agente de IA",
+        "alert": "alerta",
+        "icon": "icono",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard-that-is-open",
+      "hash": "c60edecf04fcc61a",
+      "source": "62fabca2a5c85ed2",
+      "glossary": {
+        "Tools": "Herramientas",
+        "Icons": "Iconos",
+        "dashboard": "panel de control",
+        "icon": "icono",
+        "restart": "reiniciar",
+        "user": "usuario",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-they-do-not-show",
+      "hash": "5d1a4b7052c3501b",
+      "source": "db7560e76bd1e0e3",
+      "glossary": {
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "7ef0ae962aefdc6f",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icon-files-spook-cannot-use",
+      "hash": "89e8b87ec3d8d0c0",
+      "source": "e1d81385a8e6426c",
+      "glossary": {
+        "icon": "icono",
+        "repair": "reparación",
+        "how to fix it": "cómo arreglarlo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

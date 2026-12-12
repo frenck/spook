@@ -349,6 +349,7 @@ pages:
   10.dashboards/17.camera-wall.md:
     Picture: 映像
   12.find-and-fix/05.xray.md:
+    Other devices: ほかのデバイス
     All: すべて
     Other problems: その他の問題
     Picture: 図
@@ -364,6 +365,7 @@ pages:
   12.find-and-fix/03.panel.md:
     Remove: 削除
   "12.find-and-fix/03.panel.md#checks":
+    Could not look: 確認できませんでした
     Off: オフ
     On: オン
   "12.find-and-fix/05.xray.md#the-way-home-as-measured":

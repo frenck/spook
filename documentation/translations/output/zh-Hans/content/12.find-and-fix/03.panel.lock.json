@@ -1,0 +1,426 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/03.panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/03.panel.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8f90e1ea3097e8ab",
+      "source": "f21298c6ffc28135",
+      "glossary": {
+        "sidebar": "侧边栏"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "39008c2391783f41",
+      "source": "0b1c5888febdfdcb",
+      "glossary": {
+        "repair": "修复",
+        "sidebar": "侧边栏",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-on",
+      "hash": "e97d4542add94816",
+      "source": "bf28d2fa8e9e7e5b",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "System": "系统",
+        "Labs": "实验室",
+        "device": "设备",
+        "sidebar": "侧边栏"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home",
+      "hash": "bcd541d6678d42a3",
+      "source": "ac71908134fbc343",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "overview",
+      "hash": "5f337269405178d5",
+      "source": "336b24a85f1e74eb",
+      "glossary": {
+        "Look again now": "立即重新检查",
+        "What would cheer me up most": "什么最能让我开心起来",
+        "How I see your home": "我是怎么看你的家的",
+        "Reliable": "可靠",
+        "Recoverable": "可恢复",
+        "Things I noticed": "我注意到的事情",
+        "What I found": "我发现了什么",
+        "No thanks": "不用了",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "timeline",
+      "hash": "328261383c8907ef",
+      "source": "f08a13afe0ee8e92",
+      "glossary": {
+        "Timeline": "时间线"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "a2f1120132ab8d4d",
+      "source": "f2c6c899b85135a5",
+      "glossary": {
+        "issue": "问题",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "findings",
+      "hash": "666a4061cacb6263",
+      "source": "58ef3fcb21b4d850",
+      "glossary": {
+        "By thing": "按事项",
+        "Findings": "发现",
+        "Nothing haunting you right now": "目前没有东西缠着你",
+        "Across the home": "整个家",
+        "Fix": "修复",
+        "Ignore": "忽略",
+        "Learn more": "了解更多信息",
+        "Skip": "跳过",
+        "Ignore all": "全部忽略",
+        "By room": "按房间",
+        "Most urgent": "最紧急",
+        "Show in X-ray": "在 X 光中显示",
+        "Back to the repair": "返回此修复",
+        "area": "区域",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "repair": "修复",
+        "script": "脚本",
+        "how to fix it": "怎么修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "things",
+      "hash": "e593db5873fde3fd",
+      "source": "0fa4533f4c8ec8b8",
+      "glossary": {
+        "By room": "按房间",
+        "area": "区域",
+        "automation": "自动化",
+        "device": "设备"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "checks",
+      "hash": "bdd71bb1d967f93e",
+      "source": "8ec48edf0dc7f1e4",
+      "glossary": {
+        "Automations": "自动化",
+        "Dashboards": "仪表盘",
+        "On": "开",
+        "Off": "关",
+        "With open issues": "有未解决的问题",
+        "Need attention": "需要关注",
+        "Switch all off": "全部关闭",
+        "Switch all on": "全部开启",
+        "Look again now": "立即重新检查",
+        "Look again at all of these": "重新检查全部",
+        "Looked fine": "检查正常",
+        "Nothing to look at": "没有可检查的内容",
+        "Not looked yet": "尚未检查",
+        "Could not look": "无法检查",
+        "The look failed": "检查失败",
+        "Did not set up, so it does not look": "未完成设置，因此不检查",
+        "Copy the key": "复制键",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "issue": "问题",
+        "repair": "修复",
+        "restart": "重启",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "x-ray",
+      "hash": "f04ef312225b2a51",
+      "source": "dbd03055b8e0b1f1",
+      "glossary": {
+        "X-ray": "X 光",
+        "device": "设备",
+        "floor": "楼层",
+        "sidebar": "侧边栏"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "tools",
+      "hash": "d0543ebf1aa04266",
+      "source": "c9ba82c64769c81f",
+      "glossary": {
+        "icon": "图标",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons",
+      "hash": "d44658d562ea3a11",
+      "source": "541a82bdad705c9f",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signed-in",
+      "hash": "60c7020dae5b0be0",
+      "source": "5cb5e8e13461818a",
+      "glossary": {
+        "Tools": "工具",
+        "Signed in": "已登录",
+        "This session": "当前会话",
+        "No use on record": "没有使用记录",
+        "Remove": "移除",
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "integration": "集成",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "user": "用户",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "export",
+      "hash": "7ed9c73c77ff8727",
+      "source": "3371802efdfacee0",
+      "glossary": {
+        "Tools": "工具",
+        "Export": "导出",
+        "Everything you have": "你拥有的全部",
+        "Entities as CSV": "实体（CSV）",
+        "Devices as CSV": "设备（CSV）",
+        "Both as JSON": "两者（JSON）",
+        "Column": "列",
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "state": "状态",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "settings",
+      "hash": "9fffeac453945742",
+      "source": "7c04d1035c622b5c",
+      "glossary": {
+        "What I skip": "我跳过的东西",
+        "sidebar": "侧边栏"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "my-settings",
+      "hash": "52bd1fc927a02b21",
+      "source": "f1803667a6c40f8d",
+      "glossary": {
+        "Batteries": "电池",
+        "Settings": "设置",
+        "24 hours": "24 小时",
+        "Happiness": "幸福值",
+        "Things I noticed": "我注意到的事情",
+        "1 day": "1 天",
+        "15 minutes": "15 分钟",
+        "Integrations": "集成",
+        "Repairs": "修复",
+        "Discovery": "发现",
+        "on": "开",
+        "Browser tab": "浏览器标签页",
+        "Title": "标题",
+        "Icon": "图标",
+        "AI agent": "AI 智能体",
+        "area": "区域",
+        "blueprint": "蓝图",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "floor": "楼层",
+        "icon": "图标",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "restart": "重启",
+        "sidebar": "侧边栏",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-i-skip",
+      "hash": "bb3de26db333bd9d",
+      "source": "629ccb6dfa618b47",
+      "glossary": {
+        "Skip something": "跳过某个东西",
+        "Take off": "移出",
+        "Excluded from Spook": "从 Spook 中排除",
+        "via label": "通过标签",
+        "Make my label again": "重新创建我的标签",
+        "area": "区域",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "cover": "卷帘",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "outside",
+      "hash": "39c8bae2b1a5fc6b",
+      "source": "ca3b2d41a596faec",
+      "glossary": {
+        "Outside, by its floor": "室外，按楼层",
+        "area": "区域",
+        "floor": "楼层"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sidebar",
+      "hash": "64d5451cdc32ca9e",
+      "source": "72a4bae3b5d8e4e1",
+      "glossary": {
+        "Settings": "设置",
+        "Sidebar": "侧边栏",
+        "Edit sidebar": "编辑侧边栏",
+        "My items": "我的项目",
+        "Show me in the sidebar": "在侧边栏中显示我",
+        "on": "开",
+        "Devices & services": "设备与服务",
+        "Show X-ray in the sidebar": "在侧边栏中显示 X 光",
+        "off": "关",
+        "Tools": "工具",
+        "Add shortcut": "添加快捷方式",
+        "Logs": "日志",
+        "Automations": "自动化",
+        "Page": "页面",
+        "Admin only": "仅管理员",
+        "Not in the sidebar": "不在侧边栏中",
+        "Name": "名称",
+        "Marketplace": "Marketplace",
+        "Icon": "图标",
+        "Show in the sidebar": "在侧边栏中显示",
+        "Back to default": "恢复默认",
+        "History": "历史",
+        "Activity": "活动",
+        "Map": "地图",
+        "Media": "媒体",
+        "To-do lists": "待办事项清单",
+        "Energy": "能源",
+        "Notifications": "通知",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "icon": "图标",
+        "integration": "集成",
+        "logs": "日志",
+        "restart": "重启",
+        "sidebar": "侧边栏",
+        "template": "模板",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "code-editor",
+      "hash": "33dc04f5629d0a92",
+      "source": "f5fa4c6bdcf800c0",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "this-browser",
+      "hash": "d1b6b77c27f1fb51",
+      "source": "635d08dc147135ba",
+      "glossary": {
+        "This browser": "此浏览器",
+        "Settings": "设置",
+        "Opens on": "打开时显示",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ai-agents",
+      "hash": "dab26a8f9d421965",
+      "source": "75f58ea44749a9ac",
+      "glossary": {
+        "AI agents": "AI 智能体",
+        "Settings": "设置",
+        "AI agent": "AI 智能体",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -3354,7 +3354,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "user-sign-out-a-session",
@@ -3366,7 +3366,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "user-sign-out-everywhere",
@@ -3378,7 +3378,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "user-update",

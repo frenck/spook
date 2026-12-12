@@ -347,11 +347,11 @@ tools:
   spook__update_user:
     description: "Cambia un utente: il nome, se è amministratore, se può accedere solo dalla rete di casa, e la lingua in cui vede Home Assistant. Mai per i diritti di amministratore del proprietario o l'ultimo amministratore, e mai per chiudere fuori chi lo chiede."
   spook__list_sessions:
-    description: Elenca dove tutti hanno effettuato l'accesso, e i token di accesso a lunga durata, come la [pagina Accessi del pannello di Spook](/panel#signed-in).
+    description: Elenca dove tutti hanno effettuato l'accesso, e i token di accesso a lungo termine, come la [pagina Accessi del pannello di Spook](/panel#signed-in).
   spook__sign_out:
-    description: Disconnette una sessione, o un utente ovunque, o rimuove un token di accesso a lunga durata. Solo quando lo chiedi tu. Prima mostra cosa disconnette.
+    description: Disconnette una sessione, o un utente ovunque, o rimuove un token di accesso a lungo termine. Solo quando lo chiedi tu. Prima mostra cosa disconnette.
   spook__access_audit:
-    description: "Come si può raggiungere la tua casa da fuori, e da chi: l'indirizzo esterno, l'accesso remoto di Home Assistant Cloud, gli indirizzi bloccati, i webhook aperti su internet, gli utenti senza autenticazione a due fattori, e i token di accesso a lunga durata dimenticati, e cosa apre Google Assistant senza il PIN. Prima i rischi più grandi. Non cambia niente."
+    description: "Come si può raggiungere la tua casa da fuori, e da chi: l'indirizzo esterno, l'accesso remoto di Home Assistant Cloud, gli indirizzi bloccati, i webhook aperti su internet, gli utenti senza autenticazione a due fattori, e i token di accesso a lungo termine dimenticati, e cosa apre Google Assistant senza il PIN. Prima i rischi più grandi. Non cambia niente."
   spook__list_zones:
     description: Elenca le zone, e chi c'è in ciascuna.
   spook__create_zone:

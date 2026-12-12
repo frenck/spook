@@ -1,0 +1,565 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/14.icons/01.icons.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/14.icons/01.icons.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "64e07f5b21927f5e",
+      "source": "79762461306fab66",
+      "glossary": {
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "98e53c076158bdd2",
+      "source": "5f9090eec915a053",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "sidebar": "サイドバー",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icons",
+      "hash": "04beb239c6f05bfc",
+      "source": "b4484cd6b980c732",
+      "glossary": {
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons-material-design-icons-misses",
+      "hash": "d490bf375101a8f5",
+      "source": "803cc9e5f9045a87",
+      "glossary": {
+        "area": "エリア",
+        "cover": "カバー",
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cleaning",
+      "hash": "eece56d0ff84be0e",
+      "source": "fc8d0386f5f321bf",
+      "glossary": {
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sensors",
+      "hash": "145bfae799668a88",
+      "source": "12cc817a4797f98c",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "air-and-heat",
+      "hash": "3a51a5532e4ff30c",
+      "source": "80b5d6b5cbb08dd1",
+      "glossary": {
+        "condition": "条件",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "measurements",
+      "hash": "fcfb8ece759efa04",
+      "source": "8d4e410e2e572201",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "covers",
+      "hash": "1b010dbdc0f163d9",
+      "source": "cb5b53334c2b5c1a",
+      "glossary": {
+        "cover": "カバー",
+        "icon": "アイコン",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lights",
+      "hash": "c5c0dfc360a2face",
+      "source": "1e1b0e8a9d6cc66c",
+      "glossary": {
+        "icon": "アイコン",
+        "string": "文字列"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switches-and-buttons",
+      "hash": "931419188406a576",
+      "source": "6a6b54615c5e55ae",
+      "glossary": {
+        "icon": "アイコン",
+        "scene": "シーン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "locks-cameras-and-alarms",
+      "hash": "52b2eeb283e79ee5",
+      "source": "141fd967f5b8df6a",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "rooms",
+      "hash": "a0dab554a7aaa286",
+      "source": "23b8897d65e1e986",
+      "glossary": {
+        "area": "エリア",
+        "floor": "フロア",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "furniture",
+      "hash": "de19bbf088328653",
+      "source": "32a98a5a8f610ea3",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "water",
+      "hash": "279dfff23afec7ef",
+      "source": "673ab39d956941c6",
+      "glossary": {
+        "icon": "アイコン",
+        "zone": "ゾーン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "garden-and-pool",
+      "hash": "ba608da6d0116380",
+      "source": "ec69529ee08b5b17",
+      "glossary": {
+        "cover": "カバー",
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "pets-and-animals",
+      "hash": "e7b9332c930a6a5a",
+      "source": "3fd0300447108c56",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cars-and-bikes",
+      "hash": "edcd27b58d856d95",
+      "source": "9af243466edbb35d",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "power",
+      "hash": "509613167364c206",
+      "source": "5390822215d5edf3",
+      "glossary": {
+        "automation": "オートメーション",
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "appliances",
+      "hash": "d91e6871d572fe7a",
+      "source": "b192352650bc17dc",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "media-and-music",
+      "hash": "d790480fd47d072b",
+      "source": "cde811b3b38978ff",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "computers-and-network",
+      "hash": "c611bbe241c07abb",
+      "source": "543ae3bbba27e94a",
+      "glossary": {
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "weather-and-sky",
+      "hash": "f0e3cb05d8ba4b10",
+      "source": "939b5d04f7285c2c",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "health-and-care",
+      "hash": "1a083b6a38a75480",
+      "source": "25eed23e94c6f46d",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "workshop-and-hobbies",
+      "hash": "1cb8c17790bc211d",
+      "source": "f48a7e4c10f54ee5",
+      "glossary": {
+        "icon": "アイコン",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "scenes-and-seasons",
+      "hash": "5d4d5359ea34f664",
+      "source": "ffef02a5c58e1111",
+      "glossary": {
+        "icon": "アイコン",
+        "scene": "シーン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home-assistant",
+      "hash": "4167d7f4da45c4fe",
+      "source": "34d2e967f2ef2b12",
+      "glossary": {
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "protocols-and-projects",
+      "hash": "959b1324322c5a1e",
+      "source": "5e902c28f588de35",
+      "glossary": {
+        "device": "デバイス",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icon-picker",
+      "hash": "4988ed3882f8542a",
+      "source": "840aec1a8114055a",
+      "glossary": {
+        "entity": "エンティティ",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "every-icon-in-one-place",
+      "hash": "47b087fb3a865623",
+      "source": "a285435eac7bc326",
+      "glossary": {
+        "Search": "検索",
+        "Used in your home": "家の中で使用中",
+        "Copy name": "名前をコピー",
+        "Clean it up": "整える",
+        "Save": "保存",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "repair": "修復",
+        "script": "スクリプト",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-an-icon-is-used",
+      "hash": "2964a04265aeca5d",
+      "source": "8089528c0827b3ef",
+      "glossary": {
+        "Settings": "設定",
+        "Sidebar": "サイドバー",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "template": "テンプレート",
+        "zone": "ゾーン",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-name-that-does-not-exist",
+      "hash": "76379c1f5350e83f",
+      "source": "16b7bcceaf3cfaee",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "repair": "修復",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "your-own-icons",
+      "hash": "7cfaa71afe772e12",
+      "source": "201616c0228eba9c",
+      "glossary": {
+        "Icons": "アイコン",
+        "attribute": "属性",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "logs": "ログ",
+        "repair": "修復",
+        "script": "スクリプト",
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "add-an-icon-from-a-file",
+      "hash": "2778b3e2c150aafa",
+      "source": "985c783cf2d43f0f",
+      "glossary": {
+        "Icons": "アイコン",
+        "Pick files": "ファイルを選ぶ",
+        "Your file": "元のファイル",
+        "Save": "保存",
+        "Replace it": "置き換える",
+        "Fit into the live area": "ライブエリアに収める",
+        "area": "エリア",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-cleans-up",
+      "hash": "cb35a8931be2ce19",
+      "source": "98320e7a496f0e6d",
+      "glossary": {
+        "area": "エリア",
+        "cover": "カバー",
+        "icon": "アイコン",
+        "script": "スクリプト",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-refuses",
+      "hash": "bd40b5a5c63f6f81",
+      "source": "6bb6deab0457d2f0",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "trace-an-icon-from-a-picture",
+      "hash": "56b1972ca7ec60e7",
+      "source": "e448a8d418d09391",
+      "glossary": {
+        "Tools": "ツール",
+        "Icons": "アイコン",
+        "Save": "保存",
+        "Fit into the live area": "ライブエリアに収める",
+        "Invert": "反転",
+        "area": "エリア",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "take-one-from-iconify",
+      "hash": "18aadcc36cdddbae",
+      "source": "deef50360969d8d2",
+      "glossary": {
+        "Icons": "アイコン",
+        "Take one from Iconify": "Iconifyから取り込む",
+        "Search": "検索",
+        "Save": "保存",
+        "Where it came from": "出どころ",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "compose-one-from-another",
+      "hash": "2696b7e2cdf43168",
+      "source": "c5846e6ace7e714d",
+      "glossary": {
+        "Icons": "アイコン",
+        "Compose": "作成",
+        "Compose from this": "これから作成",
+        "Off": "オフ",
+        "Badge": "バッジ",
+        "Turn": "回転",
+        "Mirror": "左右反転",
+        "Flip": "上下反転",
+        "Combine": "組み合わせ",
+        "Light layer": "ライトレイヤー",
+        "On the light layer": "ライトレイヤー上",
+        "Save": "保存",
+        "Change it in Compose": "作成画面で変更",
+        "Make it mine": "自分のものにする",
+        "AI agent": "AIエージェント",
+        "alert": "アラート",
+        "icon": "アイコン",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard-that-is-open",
+      "hash": "6ea91146ddc6352f",
+      "source": "62fabca2a5c85ed2",
+      "glossary": {
+        "Tools": "ツール",
+        "Icons": "アイコン",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "restart": "再起動",
+        "user": "ユーザー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-they-do-not-show",
+      "hash": "2f2c1939043ad2b9",
+      "source": "db7560e76bd1e0e3",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "b966e03a6f61225d",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icon-files-spook-cannot-use",
+      "hash": "967080510a563c99",
+      "source": "e1d81385a8e6426c",
+      "glossary": {
+        "icon": "アイコン",
+        "repair": "修復",
+        "how to fix it": "直し方"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,352 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/04.discovery.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/04.discovery.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "aae94bb286c76aa7",
+      "source": "1ac277b22b31de30",
+      "glossary": {
+        "custom integration": "integração personalizada",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "dcf5434f72ec2ed2",
+      "source": "5867e60715f332cc",
+      "glossary": {
+        "Settings": "Configurações",
+        "Devices & services": "Dispositivos e serviços",
+        "Add": "Adicionar",
+        "Install": "Instalar",
+        "condition": "condição",
+        "custom integration": "integração personalizada",
+        "device": "dispositivo",
+        "integration": "integração",
+        "by hand": "à mão"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "devices-spook-knows",
+      "hash": "53e0f9edff011abd",
+      "source": "490a81e6445838d7",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-on",
+      "hash": "1876c46302e18f0a",
+      "source": "0ef7f0aeda3869e0",
+      "glossary": {
+        "Settings": "Configurações",
+        "Devices & services": "Dispositivos e serviços",
+        "Discovery": "Descoberta",
+        "Find devices": "Encontrar dispositivos",
+        "System": "Sistema",
+        "Labs": "Labs",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-happens-when-you-select-add",
+      "hash": "fe28abd6f31940eb",
+      "source": "65820af1eec46467",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-more-than-one-integration-fits",
+      "hash": "57322042f20fa1fd",
+      "source": "e5e86f8a2d48441a",
+      "glossary": {
+        "Install": "Instalar",
+        "device": "dispositivo",
+        "integration": "integração",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-card-for-a-whole-system",
+      "hash": "3c1c88414d1c3d99",
+      "source": "9e2ab38a188da152",
+      "glossary": {
+        "Ignore": "Ignorar",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-the-marketplace-asks-first",
+      "hash": "4eeaf2e91eb8cf12",
+      "source": "ae2b922ee64600a0",
+      "glossary": {
+        "Continue": "Continuar",
+        "custom integration": "integração personalizada",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-remote-control-home-assistant-has-an-integration-for",
+      "hash": "9d84c1952c24c9ba",
+      "source": "5e863b46dd0310cc",
+      "glossary": {
+        "Set up": "Configurar",
+        "condition": "condição",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "not-interested",
+      "hash": "2cdb6b10713b36c9",
+      "source": "fa4440e40247c313",
+      "glossary": {
+        "Ignore": "Ignorar",
+        "action": "ação",
+        "automation": "automação",
+        "device": "dispositivo",
+        "integration": "integração",
+        "restart": "reiniciar",
+        "by hand": "à mão"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-automations-and-for-ai-agents",
+      "hash": "ae1c26b1bae8f339",
+      "source": "e75777724ba47172",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "automation": "automação",
+        "device": "dispositivo",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-promises",
+      "hash": "0e7f424519c95224",
+      "source": "30ff24c905c3ab59",
+      "glossary": {
+        "cover": "cobertura",
+        "custom integration": "integração personalizada",
+        "device": "dispositivo",
+        "integration": "integração",
+        "restart": "reiniciar",
+        "by hand": "à mão"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-spook-listens",
+      "hash": "994251d7360ca050",
+      "source": "187a812323a50404",
+      "glossary": {
+        "device": "dispositivo",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "zeroconf",
+      "hash": "43f4cae27406e284",
+      "source": "eff6daaf2e5cb3ce",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ssdp",
+      "hash": "e56139df022a09ee",
+      "source": "71a8661082bdf243",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "bluetooth",
+      "hash": "3313fb9d50e29a8e",
+      "source": "0507093d540f8bd8",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "dhcp",
+      "hash": "8bd14aafb8ab7678",
+      "source": "987464eb763a876f",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "apps",
+      "hash": "e334eb4065768b46",
+      "source": "50caea973f2319d0",
+      "glossary": {
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "infrared",
+      "hash": "5d06452ae43b921d",
+      "source": "fc80d780c6858e52",
+      "glossary": {
+        "condition": "condição",
+        "cover": "cobertura",
+        "device": "dispositivo",
+        "integration": "integração",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-a-device-to-the-list",
+      "hash": "89c8a26915c6f637",
+      "source": "c3a476412df6ced0",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração",
+        "label": "etiqueta",
+        "by hand": "à mão"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-makes-a-rule",
+      "hash": "50b0480763caef2c",
+      "source": "329ba282d12e30b0",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "checks",
+      "hash": "a8c08309e4213290",
+      "source": "11bef447d121a49e",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-another-entry-takes-the-same-device",
+      "hash": "2617d0cb3cbcb854",
+      "source": "a255afb82889aa4d",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-card-for-the-integration",
+      "hash": "2b7af981655b0aef",
+      "source": "9630a31b3880737e",
+      "glossary": {
+        "cover": "cobertura",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-trust-bar",
+      "hash": "8c16a040ce2e520b",
+      "source": "a8e0cae8d37ef9ed",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "evidence-and-fixtures",
+      "hash": "d4b92d6d24a0740d",
+      "source": "2a4cc5426f4650b6",
+      "glossary": {
+        "device": "dispositivo",
+        "helper": "helper",
+        "integration": "integração",
+        "issue": "problema"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-remote-control",
+      "hash": "289579ddc0fe8d7e",
+      "source": "4d3a63bb3b57d08c",
+      "glossary": {
+        "condition": "condição",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "opening-the-pull-request",
+      "hash": "f6666c54cbd336ab",
+      "source": "0c101b2e11effa70",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

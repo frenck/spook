@@ -1,0 +1,604 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/05.xray.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/05.xray.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "2a441ffd298f80e4",
+      "source": "853466e4542df1d1",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "device": "dispositivo",
+        "floor": "andar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "741bd929f4a70098",
+      "source": "c05eed5c35d28ff9",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-to-find-it",
+      "hash": "2630e6334852ca16",
+      "source": "3f03e14d33831a76",
+      "glossary": {
+        "X-ray": "X-ray",
+        "Show X-ray in the sidebar": "Mostrar o X-ray na barra lateral",
+        "My items": "Meus itens",
+        "Settings": "Configurações",
+        "Sidebar": "Barra lateral",
+        "Edit sidebar": "Editar barra lateral",
+        "Open Spook": "Abrir o Spook",
+        "Repairs": "Reparos",
+        "Tools": "Ferramentas",
+        "repair": "reparo",
+        "sidebar": "barra lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-whole-home",
+      "hash": "c9e926ac7a340147",
+      "source": "ef8f84071b4ea8aa",
+      "glossary": {
+        "Settings": "Configurações",
+        "Areas, labels & zones": "Áreas, etiquetas e zonas",
+        "Not on a floor": "Sem andar",
+        "Outside": "Lado de fora",
+        "No room yet": "Ainda sem cômodo",
+        "More below": "Mais abaixo",
+        "Show everything": "Mostrar tudo",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-the-squares-mean",
+      "hash": "f4d6e96c83abc196",
+      "source": "c67bcb5a5edc3842",
+      "glossary": {
+        "A device": "Um dispositivo",
+        "A hub": "Um hub",
+        "Not reachable": "Não acessível",
+        "Battery low": "Bateria fraca",
+        "Switched off": "Desligado",
+        "dashboard": "dashboard",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-thing-drawn-once",
+      "hash": "88eecec8716fe006",
+      "source": "9c59446452645709",
+      "glossary": {
+        "device": "dispositivo",
+        "icon": "ícone",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-floor-of-the-house",
+      "hash": "094e0cb0966ad83d",
+      "source": "3a2b5d3529b68740",
+      "glossary": {
+        "Outside": "Lado de fora",
+        "Picture": "Imagem",
+        "List": "Lista",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "picture-or-list",
+      "hash": "bb694cdd56da0bb3",
+      "source": "bbd6f222b925a45a",
+      "glossary": {
+        "Picture": "Imagem",
+        "List": "Lista",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lenses",
+      "hash": "941af7ba0d80ff2d",
+      "source": "bdcda423f09a350a",
+      "glossary": {
+        "Rooms": "Cômodos",
+        "What uses it": "O que usa isso",
+        "Problems": "Problemas",
+        "Connections": "Conexões",
+        "Energy": "Energia",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-uses-it",
+      "hash": "07a32cd8e476eb08",
+      "source": "b73b67285b8e4ce9",
+      "glossary": {
+        "What uses it": "O que usa isso",
+        "More below": "Mais abaixo",
+        "What I am not sure of": "Do que não tenho certeza",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-uses-one-device",
+      "hash": "99e60251eda0139e",
+      "source": "618e5625ce30f099",
+      "glossary": {
+        "What uses it": "O que usa isso",
+        "Starts": "Dispara",
+        "Checks": "Verifica",
+        "Acts on it": "Age sobre ele",
+        "Shows it": "Mostra ele",
+        "Builds on it": "Constrói sobre ele",
+        "Names it": "Cita ele",
+        "Rooms": "Cômodos",
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "helper": "helper",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "if-a-hub-went-away",
+      "hash": "5688ba6a9a58e93a",
+      "source": "85735b1f047771fe",
+      "glossary": {
+        "What uses it": "O que usa isso",
+        "Lose a trigger": "Perdem um gatilho",
+        "Lose a check": "Perdem uma verificação",
+        "Lose something they change": "Perdem algo que mudam",
+        "Show some of them": "Mostram alguns deles",
+        "Build on some of them": "Constroem sobre alguns deles",
+        "Name some of them": "Citam alguns deles",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-automation-or-script",
+      "hash": "a31222ca09693f21",
+      "source": "b0be61665fb6999a",
+      "glossary": {
+        "What uses it": "O que usa isso",
+        "More below": "Mais abaixo",
+        "More to the right": "Mais à direita",
+        "If a hub went away": "Se um hub sumisse",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "problems",
+      "hash": "e61d3f481392065f",
+      "source": "830fcfb3404116c6",
+      "glossary": {
+        "More": "Mais",
+        "All fine": "Tudo bem",
+        "More below": "Mais abaixo",
+        "All": "Tudo",
+        "Not reachable": "Não acessível",
+        "Running low": "Acabando",
+        "Repairs": "Reparos",
+        "Other problems": "Outros problemas",
+        "No room yet": "Ainda sem cômodo",
+        "Picture": "Imagem",
+        "List": "Lista",
+        "Show in X-ray": "Mostrar no X-ray",
+        "Back to the repair": "Voltar ao reparo",
+        "What is gone": "O que sumiu",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "restart": "reiniciar",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connections",
+      "hash": "a65a6e8d0d47337b",
+      "source": "db561ae6c603a721",
+      "glossary": {
+        "probably": "provavelmente",
+        "What the picture means": "O que a imagem significa",
+        "More below": "Mais abaixo",
+        "More to the right": "Mais à direita",
+        "Only on the network": "Só na rede",
+        "Back to all networks": "Voltar para todas as redes",
+        "What I cannot see": "O que eu não consigo ver",
+        "Access points, switches and routers": "Pontos de acesso, switches e roteadores",
+        "Ask for routes": "Pedir rotas",
+        "Ask now": "Pedir agora",
+        "Not now": "Agora não",
+        "Ask again": "Pedir de novo",
+        "More to the left": "Mais à esquerda",
+        "Connections": "Conexões",
+        "AI agent": "agente de IA",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar",
+        "icon": "ícone",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "energy",
+      "hash": "4475d55343fdf48d",
+      "source": "812d8ab918f0d11c",
+      "glossary": {
+        "Now": "Agora",
+        "Today": "Hoje",
+        "Always on": "Sempre ligado",
+        "More below": "Mais abaixo",
+        "Not on your energy dashboard": "Fora do seu dashboard de energia",
+        "Measured and counted": "Medidos e contados",
+        "Where your energy comes from": "De onde vem a sua energia",
+        "Measures nothing": "Não mede nada",
+        "Meant to be on": "Feitos para ficar ligados",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "state": "estado",
+        "string": "texto"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "inside-a-room",
+      "hash": "2791f1c117c788df",
+      "source": "902b9f1f9025d1d5",
+      "glossary": {
+        "Lights": "Luzes",
+        "Media": "Mídia",
+        "Climate": "Clima",
+        "Covers and valves": "Coberturas e válvulas",
+        "Security": "Segurança",
+        "Appliances": "Eletrodomésticos",
+        "Switches": "Interruptores",
+        "Sensors": "Sensores",
+        "Hubs": "Hubs",
+        "Other": "Outros",
+        "More to the right": "Mais à direita",
+        "What I know": "O que eu sei",
+        "Show its way home": "Mostrar o caminho para casa",
+        "Open in Home Assistant": "Abrir no Home Assistant",
+        "automation": "automação",
+        "cover": "cobertura",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "icon": "ícone",
+        "integration": "integração",
+        "script": "script",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "doors",
+      "hash": "2e88eb8c6a426c85",
+      "source": "3ce4470fc1cbbd9e",
+      "glossary": {
+        "Step in": "Entrar",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "entities-here-without-their-device",
+      "hash": "bcfb59ed3f4904c5",
+      "source": "415b8fb0d625250c",
+      "glossary": {
+        "Here without their device": "Aqui sem o dispositivo delas",
+        "Nothing in here yet": "Ainda não há nada aqui",
+        "Open Devices": "Abrir Dispositivos",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "no-room-yet",
+      "hash": "9323c558ac0e9064",
+      "source": "0d3a03dc8a82cfe5",
+      "glossary": {
+        "No room yet": "Ainda sem cômodo",
+        "Give them a room": "Dar um cômodo a eles",
+        "Everything else": "Todo o resto",
+        "Give it a room": "Dar um cômodo",
+        "area": "área",
+        "automation": "automação",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-most-of-your-home-has-no-room",
+      "hash": "f9741fbab3541a25",
+      "source": "1531d706c80dee41",
+      "glossary": {
+        "Areas in Home Assistant": "Áreas no Home Assistant",
+        "Your home has no rooms yet": "A sua casa ainda não tem cômodos",
+        "Open Areas": "Abrir Áreas",
+        "See what has no room yet": "Ver o que ainda não tem cômodo",
+        "area": "área",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "outside",
+      "hash": "4e1d3e11b86d1ceb",
+      "source": "4d47fa643f01ab3d",
+      "glossary": {
+        "Outside": "Lado de fora",
+        "Not on a floor": "Sem andar",
+        "AI agent": "agente de IA",
+        "area": "área",
+        "automation": "automação",
+        "floor": "andar",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-device-and-its-way-home",
+      "hash": "d15964fe4144b4b8",
+      "source": "b272a363b6f70445",
+      "glossary": {
+        "Zigbee Home Automation": "Zigbee Home Automation",
+        "Show its way home": "Mostrar o caminho para casa",
+        "No room yet": "Ainda sem cômodo",
+        "Open in Home Assistant": "Abrir no Home Assistant",
+        "automation": "automação",
+        "device": "dispositivo",
+        "diagnostics": "diagnósticos",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-entity",
+      "hash": "5f62133a24518802",
+      "source": "bf5599325eab376b",
+      "glossary": {
+        "Show in X-ray": "Mostrar no X-ray",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-way-home-as-measured",
+      "hash": "d84e811b15764b13",
+      "source": "4e7f63d88f14ae0f",
+      "glossary": {
+        "Strong": "Forte",
+        "Okay": "Razoável",
+        "Weak": "Fraco",
+        "Too weak": "Fraco demais",
+        "Did not get there": "Não chegou",
+        "No reading": "Sem leitura",
+        "probably": "provavelmente",
+        "What Home Assistant says": "O que o Home Assistant diz",
+        "Bluetooth": "Bluetooth",
+        "By cable": "Por cabo",
+        "Force scanning using DHCP": "Forçar varredura usando DHCP",
+        "What I know": "O que eu sei",
+        "On your network": "Na sua rede",
+        "Other devices": "Outros dispositivos",
+        "AI agent": "agente de IA",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "icon": "ícone",
+        "integration": "integração",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-the-way-changes-network",
+      "hash": "707fcc99b9fbdc70",
+      "source": "3e594a53ca5b4498",
+      "glossary": {
+        "Then another network": "Depois, outra rede",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub",
+      "hash": "89bea34196101cc2",
+      "source": "42ccdbadf5c21a79",
+      "glossary": {
+        "Seen by": "Visto por",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "not-reachable",
+      "hash": "b4f3fa4a4af65950",
+      "source": "09b87c7815a83e35",
+      "glossary": {
+        "device": "dispositivo",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "its-power",
+      "hash": "21f49f5c397b9d06",
+      "source": "56d2e49c7f0daf9d",
+      "glossary": {
+        "Its power": "A potência dele",
+        "Now": "Agora",
+        "Today": "Hoje",
+        "Highest today": "Maior hoje",
+        "It is meant to be on": "Deve ficar ligado",
+        "Meant to be on": "Feitos para ficar ligados",
+        "What I know": "O que eu sei",
+        "Open the energy dashboard": "Abrir o dashboard de energia",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "with-a-keyboard-or-a-screen-reader",
+      "hash": "bca8a96f81e4bdd4",
+      "source": "e1cd1656b4bb362d",
+      "glossary": {
+        "device": "dispositivo",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "find-a-device-or-room",
+      "hash": "0165edd50088a3e9",
+      "source": "2a65e4a333b81ad8",
+      "glossary": {
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "integration": "integração",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-follows-your-home",
+      "hash": "f7d5f77d10ec03bb",
+      "source": "79eba595cdc7d1b8",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "for-assistants",
+      "hash": "002778531fe9d74c",
+      "source": "6a72b32802045eac",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "area": "área",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "repair": "reparo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

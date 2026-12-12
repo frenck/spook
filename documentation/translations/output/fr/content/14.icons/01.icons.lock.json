@@ -1,0 +1,565 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/14.icons/01.icons.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/14.icons/01.icons.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fc1e0f4212e3d787",
+      "source": "79762461306fab66",
+      "glossary": {
+        "icon": "icône",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "b20cb520746991ab",
+      "source": "5f9090eec915a053",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "icon": "icône",
+        "sidebar": "barre latérale",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icons",
+      "hash": "cc391997070ea4cb",
+      "source": "b4484cd6b980c732",
+      "glossary": {
+        "icon": "icône",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons-material-design-icons-misses",
+      "hash": "de2ca46ffc1e87a0",
+      "source": "803cc9e5f9045a87",
+      "glossary": {
+        "area": "pièce",
+        "cover": "ouverture",
+        "icon": "icône",
+        "state": "état",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cleaning",
+      "hash": "89755b117d5a10fd",
+      "source": "fc8d0386f5f321bf",
+      "glossary": {
+        "icon": "icône",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sensors",
+      "hash": "56c0d4f6a2e61782",
+      "source": "12cc817a4797f98c",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "air-and-heat",
+      "hash": "836a5ffd4c51b6e3",
+      "source": "80b5d6b5cbb08dd1",
+      "glossary": {
+        "condition": "condition",
+        "icon": "icône",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "measurements",
+      "hash": "5aa84972c2a67f3d",
+      "source": "8d4e410e2e572201",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "covers",
+      "hash": "4059c736c8cd0c33",
+      "source": "cb5b53334c2b5c1a",
+      "glossary": {
+        "cover": "ouverture",
+        "icon": "icône",
+        "template": "modèle"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lights",
+      "hash": "d6811bbccc4e401e",
+      "source": "1e1b0e8a9d6cc66c",
+      "glossary": {
+        "icon": "icône",
+        "string": "chaîne"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switches-and-buttons",
+      "hash": "84d510e7061085c5",
+      "source": "6a6b54615c5e55ae",
+      "glossary": {
+        "icon": "icône",
+        "scene": "scène"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "locks-cameras-and-alarms",
+      "hash": "28331b58f67d0636",
+      "source": "141fd967f5b8df6a",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "rooms",
+      "hash": "47edd8ec6dab6d79",
+      "source": "23b8897d65e1e986",
+      "glossary": {
+        "area": "pièce",
+        "floor": "étage",
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "furniture",
+      "hash": "bcefa64bdfde7008",
+      "source": "32a98a5a8f610ea3",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "water",
+      "hash": "019b1b7ce3931535",
+      "source": "673ab39d956941c6",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "garden-and-pool",
+      "hash": "3ddd4f083eb6fd21",
+      "source": "ec69529ee08b5b17",
+      "glossary": {
+        "cover": "ouverture",
+        "icon": "icône",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "pets-and-animals",
+      "hash": "e46df6c5e58c2f87",
+      "source": "3fd0300447108c56",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cars-and-bikes",
+      "hash": "2bbb8c45d477da7b",
+      "source": "9af243466edbb35d",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "power",
+      "hash": "6b32bb9fd7608ccd",
+      "source": "5390822215d5edf3",
+      "glossary": {
+        "automation": "automatisation",
+        "icon": "icône",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "appliances",
+      "hash": "bcc00ccfbe767e24",
+      "source": "b192352650bc17dc",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "media-and-music",
+      "hash": "77710ae9ac6b8f9a",
+      "source": "cde811b3b38978ff",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "computers-and-network",
+      "hash": "dbfe7b397071810b",
+      "source": "543ae3bbba27e94a",
+      "glossary": {
+        "icon": "icône",
+        "state": "état"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "weather-and-sky",
+      "hash": "40a87898a26f6f41",
+      "source": "939b5d04f7285c2c",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "health-and-care",
+      "hash": "b3c310aed613a4a6",
+      "source": "25eed23e94c6f46d",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "workshop-and-hobbies",
+      "hash": "21d99a227da57a99",
+      "source": "f48a7e4c10f54ee5",
+      "glossary": {
+        "icon": "icône",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "scenes-and-seasons",
+      "hash": "2183961b1e32aa6a",
+      "source": "ffef02a5c58e1111",
+      "glossary": {
+        "icon": "icône",
+        "scene": "scène"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home-assistant",
+      "hash": "a9d57da35bef2d33",
+      "source": "34d2e967f2ef2b12",
+      "glossary": {
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "protocols-and-projects",
+      "hash": "89a41a0a86e41cc9",
+      "source": "5e902c28f588de35",
+      "glossary": {
+        "device": "appareil",
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icon-picker",
+      "hash": "1da7f7144303eddd",
+      "source": "840aec1a8114055a",
+      "glossary": {
+        "entity": "entité",
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "every-icon-in-one-place",
+      "hash": "02b02f532c8ade95",
+      "source": "a285435eac7bc326",
+      "glossary": {
+        "Search": "Chercher",
+        "Used in your home": "Utilisées dans votre maison",
+        "Copy name": "Copier le nom",
+        "Clean it up": "Le nettoyer",
+        "Save": "Enregistrer",
+        "area": "pièce",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "repair": "correction",
+        "script": "script",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-an-icon-is-used",
+      "hash": "fb1518ba653c73d1",
+      "source": "8089528c0827b3ef",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Sidebar": "Barre latérale",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "floor": "étage",
+        "helper": "entrée",
+        "icon": "icône",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-name-that-does-not-exist",
+      "hash": "d6f07277bc75e46a",
+      "source": "16b7bcceaf3cfaee",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "repair": "correction",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "your-own-icons",
+      "hash": "7b42e0952c731713",
+      "source": "201616c0228eba9c",
+      "glossary": {
+        "Icons": "Icônes",
+        "attribute": "attribut",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "icon": "icône",
+        "logs": "journaux",
+        "repair": "correction",
+        "script": "script",
+        "sidebar": "barre latérale"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "add-an-icon-from-a-file",
+      "hash": "c02618464185611b",
+      "source": "985c783cf2d43f0f",
+      "glossary": {
+        "Icons": "Icônes",
+        "Pick files": "Choisir des fichiers",
+        "Your file": "Votre fichier",
+        "Save": "Enregistrer",
+        "Replace it": "La remplacer",
+        "Fit into the live area": "Ajuster à la zone utile",
+        "area": "pièce",
+        "icon": "icône",
+        "label": "étiquette",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-cleans-up",
+      "hash": "04232c118a6ea5be",
+      "source": "98320e7a496f0e6d",
+      "glossary": {
+        "area": "pièce",
+        "cover": "ouverture",
+        "icon": "icône",
+        "script": "script",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-refuses",
+      "hash": "58c6a67c1dfa9022",
+      "source": "6bb6deab0457d2f0",
+      "glossary": {
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "trace-an-icon-from-a-picture",
+      "hash": "41f01b6bc2a2e725",
+      "source": "e448a8d418d09391",
+      "glossary": {
+        "Tools": "Outils",
+        "Icons": "Icônes",
+        "Save": "Enregistrer",
+        "Fit into the live area": "Ajuster à la zone utile",
+        "Invert": "Inverser",
+        "area": "pièce",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "take-one-from-iconify",
+      "hash": "86c8b1fec1d06258",
+      "source": "deef50360969d8d2",
+      "glossary": {
+        "Icons": "Icônes",
+        "Take one from Iconify": "En prendre une sur Iconify",
+        "Search": "Chercher",
+        "Save": "Enregistrer",
+        "Where it came from": "D'où elle vient",
+        "dashboard": "tableau de bord",
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "compose-one-from-another",
+      "hash": "41d0d8cbf70c9d75",
+      "source": "c5846e6ace7e714d",
+      "glossary": {
+        "Icons": "Icônes",
+        "Compose": "Composer",
+        "Compose from this": "Composer à partir de celle-ci",
+        "Off": "Barrée",
+        "Badge": "Badge",
+        "Turn": "Tourner",
+        "Mirror": "Miroir",
+        "Flip": "Retourner",
+        "Combine": "Combiner",
+        "Light layer": "Calque clair",
+        "On the light layer": "Sur le calque clair",
+        "Save": "Enregistrer",
+        "Change it in Compose": "La modifier dans Composer",
+        "Make it mine": "En faire la mienne",
+        "AI agent": "agent IA",
+        "alert": "alerte",
+        "icon": "icône",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard-that-is-open",
+      "hash": "ff04f7a904c4d2ed",
+      "source": "62fabca2a5c85ed2",
+      "glossary": {
+        "Tools": "Outils",
+        "Icons": "Icônes",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "restart": "redémarrer",
+        "user": "utilisateur",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-they-do-not-show",
+      "hash": "c35eeb068b0dd251",
+      "source": "db7560e76bd1e0e3",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "26ce4e8a13bfe599",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icon-files-spook-cannot-use",
+      "hash": "16f5c7a348452e63",
+      "source": "e1d81385a8e6426c",
+      "glossary": {
+        "icon": "icône",
+        "repair": "correction",
+        "how to fix it": "comment le régler"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

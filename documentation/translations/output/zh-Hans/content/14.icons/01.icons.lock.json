@@ -1,0 +1,563 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/14.icons/01.icons.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/14.icons/01.icons.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "1d8d1cf72ab69abc",
+      "source": "79762461306fab66",
+      "glossary": {
+        "icon": "图标",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "5007c9cc6a58a99a",
+      "source": "5f9090eec915a053",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "icon": "图标",
+        "sidebar": "侧边栏",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icons",
+      "hash": "ddc7bbdbd988ff5f",
+      "source": "b4484cd6b980c732",
+      "glossary": {
+        "icon": "图标",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons-material-design-icons-misses",
+      "hash": "78d0b00dd034fe9e",
+      "source": "803cc9e5f9045a87",
+      "glossary": {
+        "area": "区域",
+        "cover": "卷帘",
+        "icon": "图标",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cleaning",
+      "hash": "9845be1c796848f3",
+      "source": "fc8d0386f5f321bf",
+      "glossary": {
+        "icon": "图标",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sensors",
+      "hash": "0874212d6606df62",
+      "source": "12cc817a4797f98c",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "air-and-heat",
+      "hash": "e0117c0687e298b3",
+      "source": "80b5d6b5cbb08dd1",
+      "glossary": {
+        "condition": "条件",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "measurements",
+      "hash": "0103a17f9e838a80",
+      "source": "8d4e410e2e572201",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "covers",
+      "hash": "5cf45cbb9dc560ae",
+      "source": "cb5b53334c2b5c1a",
+      "glossary": {
+        "cover": "卷帘",
+        "icon": "图标",
+        "template": "模板"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lights",
+      "hash": "35b5dfc911ba876b",
+      "source": "1e1b0e8a9d6cc66c",
+      "glossary": {
+        "icon": "图标",
+        "string": "字符串"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switches-and-buttons",
+      "hash": "35632b3d89f6a6a1",
+      "source": "6a6b54615c5e55ae",
+      "glossary": {
+        "icon": "图标",
+        "scene": "场景"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "locks-cameras-and-alarms",
+      "hash": "7e9c6a6b4103018a",
+      "source": "141fd967f5b8df6a",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "rooms",
+      "hash": "7d34d8ae7e26579f",
+      "source": "23b8897d65e1e986",
+      "glossary": {
+        "area": "区域",
+        "floor": "楼层",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "furniture",
+      "hash": "334190da2731850a",
+      "source": "32a98a5a8f610ea3",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "water",
+      "hash": "8e60d36e7ba30701",
+      "source": "673ab39d956941c6",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "garden-and-pool",
+      "hash": "4b9e7a065632b6e7",
+      "source": "ec69529ee08b5b17",
+      "glossary": {
+        "cover": "卷帘",
+        "icon": "图标",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "pets-and-animals",
+      "hash": "4d3a907c1fa2210d",
+      "source": "3fd0300447108c56",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "cars-and-bikes",
+      "hash": "7b3c8ed5ab609576",
+      "source": "9af243466edbb35d",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "power",
+      "hash": "7d596a8435bc2c2a",
+      "source": "5390822215d5edf3",
+      "glossary": {
+        "automation": "自动化",
+        "icon": "图标",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "appliances",
+      "hash": "6e6b8335cb1e8235",
+      "source": "b192352650bc17dc",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "media-and-music",
+      "hash": "dbe10fff8a5a565b",
+      "source": "cde811b3b38978ff",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "computers-and-network",
+      "hash": "455a45d0cd17046f",
+      "source": "543ae3bbba27e94a",
+      "glossary": {
+        "icon": "图标",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "weather-and-sky",
+      "hash": "6ff79f280b0be10b",
+      "source": "939b5d04f7285c2c",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "health-and-care",
+      "hash": "bfb2995d3b366204",
+      "source": "25eed23e94c6f46d",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "workshop-and-hobbies",
+      "hash": "60f0c6e7cd13ad89",
+      "source": "f48a7e4c10f54ee5",
+      "glossary": {
+        "icon": "图标",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "scenes-and-seasons",
+      "hash": "06febb0e53b938b0",
+      "source": "ffef02a5c58e1111",
+      "glossary": {
+        "icon": "图标",
+        "scene": "场景"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home-assistant",
+      "hash": "801ed8256653b0cf",
+      "source": "34d2e967f2ef2b12",
+      "glossary": {
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "protocols-and-projects",
+      "hash": "49f37568334f76ab",
+      "source": "5e902c28f588de35",
+      "glossary": {
+        "device": "设备",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-icon-picker",
+      "hash": "cb17f8006b871b36",
+      "source": "840aec1a8114055a",
+      "glossary": {
+        "entity": "实体",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "every-icon-in-one-place",
+      "hash": "064362db0784aaa9",
+      "source": "a285435eac7bc326",
+      "glossary": {
+        "Search": "搜索",
+        "Used in your home": "你家中已使用",
+        "Copy name": "复制名称",
+        "Clean it up": "清理它",
+        "Save": "保存",
+        "area": "区域",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "repair": "修复",
+        "script": "脚本",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-an-icon-is-used",
+      "hash": "a0155e4cdf93239a",
+      "source": "8089528c0827b3ef",
+      "glossary": {
+        "Settings": "设置",
+        "Sidebar": "侧边栏",
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-name-that-does-not-exist",
+      "hash": "1ecb22831e156177",
+      "source": "16b7bcceaf3cfaee",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "repair": "修复",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "your-own-icons",
+      "hash": "07607295c1ecd65a",
+      "source": "201616c0228eba9c",
+      "glossary": {
+        "Icons": "图标",
+        "attribute": "属性",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "icon": "图标",
+        "logs": "日志",
+        "repair": "修复",
+        "script": "脚本",
+        "sidebar": "侧边栏"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "add-an-icon-from-a-file",
+      "hash": "d4d5fad075b5e603",
+      "source": "985c783cf2d43f0f",
+      "glossary": {
+        "Icons": "图标",
+        "Pick files": "选择文件",
+        "Your file": "你的文件",
+        "Save": "保存",
+        "Replace it": "替换它",
+        "Fit into the live area": "适配到活动区域",
+        "area": "区域",
+        "icon": "图标",
+        "label": "标签",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-cleans-up",
+      "hash": "5aa782591a6183c7",
+      "source": "98320e7a496f0e6d",
+      "glossary": {
+        "area": "区域",
+        "cover": "卷帘",
+        "icon": "图标",
+        "script": "脚本",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-refuses",
+      "hash": "d913030ec16d351b",
+      "source": "6bb6deab0457d2f0",
+      "glossary": {
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "trace-an-icon-from-a-picture",
+      "hash": "ae7143a855f59e0e",
+      "source": "e448a8d418d09391",
+      "glossary": {
+        "Tools": "工具",
+        "Icons": "图标",
+        "Save": "保存",
+        "Fit into the live area": "适配到活动区域",
+        "Invert": "反色",
+        "area": "区域",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "take-one-from-iconify",
+      "hash": "9f7095223333fe61",
+      "source": "deef50360969d8d2",
+      "glossary": {
+        "Icons": "图标",
+        "Take one from Iconify": "从 Iconify 取一个图标",
+        "Search": "搜索",
+        "Save": "保存",
+        "Where it came from": "来源",
+        "dashboard": "仪表盘",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "compose-one-from-another",
+      "hash": "a0b4a8f20f1b565e",
+      "source": "c5846e6ace7e714d",
+      "glossary": {
+        "Icons": "图标",
+        "Compose": "创作",
+        "Compose from this": "以此为素材创作",
+        "Off": "无",
+        "Badge": "角标",
+        "Turn": "旋转",
+        "Mirror": "镜像",
+        "Flip": "翻转",
+        "Combine": "组合",
+        "Light layer": "浅色层",
+        "On the light layer": "放在浅色层上",
+        "Save": "保存",
+        "Change it in Compose": "在创作中修改",
+        "Make it mine": "设为我的图标",
+        "AI agent": "AI 智能体",
+        "alert": "警报",
+        "icon": "图标",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard-that-is-open",
+      "hash": "f7f06a07dddbd7ff",
+      "source": "62fabca2a5c85ed2",
+      "glossary": {
+        "Tools": "工具",
+        "Icons": "图标",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "restart": "重启",
+        "user": "用户",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-they-do-not-show",
+      "hash": "d4bc7bc0a1e6304c",
+      "source": "db7560e76bd1e0e3",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "c7669fd47255ef5f",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icon-files-spook-cannot-use",
+      "hash": "401fc4c4133b83e9",
+      "source": "e1d81385a8e6426c",
+      "glossary": {
+        "icon": "图标",
+        "repair": "修复",
+        "how to fix it": "怎么修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

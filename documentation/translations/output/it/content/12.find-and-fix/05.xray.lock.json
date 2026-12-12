@@ -1,0 +1,633 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/05.xray.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/05.xray.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b584042aef5640ed",
+      "source": "853466e4542df1d1",
+      "glossary": {
+        "AI agent": "agente IA",
+        "device": "dispositivo",
+        "floor": "piano",
+        "tools": "strumenti",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "d8411fac5cfe33ec",
+      "source": "c05eed5c35d28ff9",
+      "glossary": {
+        "area": "area",
+        "device": "dispositivo",
+        "floor": "piano"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-to-find-it",
+      "hash": "e23040f6d866f276",
+      "source": "3f03e14d33831a76",
+      "glossary": {
+        "X-ray": "X-ray",
+        "Show X-ray in the sidebar": "Mostra X-ray nella barra laterale",
+        "My items": "Le mie voci",
+        "Settings": "Impostazioni",
+        "Sidebar": "Barra laterale",
+        "Edit sidebar": "Modifica barra laterale",
+        "Open Spook": "Apri Spook",
+        "Repairs": "Riparazioni",
+        "Tools": "Strumenti",
+        "repair": "riparazione",
+        "sidebar": "barra laterale",
+        "tools": "strumenti"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-whole-home",
+      "hash": "e01b3f7d7a41b0dd",
+      "source": "ef8f84071b4ea8aa",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Areas, labels & zones": "Aree, etichette e zone",
+        "Not on a floor": "Non su un piano",
+        "Outside": "Esterno",
+        "No room yet": "Ancora nessuna stanza",
+        "More below": "Altri sotto",
+        "Show everything": "Mostra tutto",
+        "area": "area",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-the-squares-mean",
+      "hash": "1b49247eed9f7e0f",
+      "source": "c67bcb5a5edc3842",
+      "glossary": {
+        "A device": "Un dispositivo",
+        "A hub": "Un hub",
+        "Not reachable": "Non raggiungibile",
+        "Battery low": "Batteria scarica",
+        "Switched off": "Spento",
+        "dashboard": "plancia",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-thing-drawn-once",
+      "hash": "61cac2c3b828be5e",
+      "source": "9c59446452645709",
+      "glossary": {
+        "device": "dispositivo",
+        "icon": "icona",
+        "integration": "integrazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-floor-of-the-house",
+      "hash": "70513249f476a23b",
+      "source": "3a2b5d3529b68740",
+      "glossary": {
+        "Outside": "Esterno",
+        "Picture": "Immagine",
+        "List": "Elenco",
+        "area": "area",
+        "device": "dispositivo",
+        "floor": "piano",
+        "integration": "integrazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "picture-or-list",
+      "hash": "3f937ac2e15e6009",
+      "source": "bbd6f222b925a45a",
+      "glossary": {
+        "Picture": "Immagine",
+        "List": "Elenco",
+        "area": "area",
+        "device": "dispositivo",
+        "floor": "piano",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lenses",
+      "hash": "90d06b3a2b6c26f5",
+      "source": "bdcda423f09a350a",
+      "glossary": {
+        "Rooms": "Stanze",
+        "What uses it": "Cosa lo usa",
+        "Problems": "Problemi",
+        "Connections": "Collegamenti",
+        "Energy": "Energia",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-uses-it",
+      "hash": "72fb80916dec171b",
+      "source": "b73b67285b8e4ce9",
+      "glossary": {
+        "What uses it": "Cosa lo usa",
+        "More below": "Altri sotto",
+        "What I am not sure of": "Di cosa non sono sicuro",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "floor": "piano",
+        "helper": "aiutante",
+        "icon": "icona",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "template": "modello",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-uses-one-device",
+      "hash": "a2c79066cf21b14f",
+      "source": "618e5625ce30f099",
+      "glossary": {
+        "What uses it": "Cosa lo usa",
+        "Starts": "Avviano",
+        "Checks": "Controllano",
+        "Acts on it": "Agiscono su di esso",
+        "Shows it": "Lo mostrano",
+        "Builds on it": "Si basano su di esso",
+        "Names it": "Lo nominano",
+        "Rooms": "Stanze",
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "floor": "piano",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "if-a-hub-went-away",
+      "hash": "85cc70e6481c1c27",
+      "source": "85735b1f047771fe",
+      "glossary": {
+        "What uses it": "Cosa lo usa",
+        "Lose a trigger": "Perdono un'attivazione",
+        "Lose a check": "Perdono un controllo",
+        "Lose something they change": "Perdono qualcosa che cambiano",
+        "Show some of them": "Ne mostrano alcuni",
+        "Build on some of them": "Si basano su alcuni di essi",
+        "Name some of them": "Ne nominano alcuni",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-automation-or-script",
+      "hash": "3f12e3845bec1d3c",
+      "source": "b0be61665fb6999a",
+      "glossary": {
+        "What uses it": "Cosa lo usa",
+        "More below": "Altri sotto",
+        "More to the right": "Altri a destra",
+        "If a hub went away": "Se un hub sparisse",
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "script": "script",
+        "template": "modello",
+        "trigger": "attivazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "problems",
+      "hash": "702bcbae5d4f1fbf",
+      "source": "830fcfb3404116c6",
+      "glossary": {
+        "More": "Altri",
+        "All fine": "Tutto a posto",
+        "More below": "Altri sotto",
+        "All": "Tutti",
+        "Not reachable": "Non raggiungibile",
+        "Running low": "Quasi scarica",
+        "Repairs": "Riparazioni",
+        "Other problems": "Altri problemi",
+        "No room yet": "Ancora nessuna stanza",
+        "Picture": "Immagine",
+        "List": "Elenco",
+        "Show in X-ray": "Mostra in X-ray",
+        "Back to the repair": "Torna alla riparazione",
+        "What is gone": "Cosa non c'è più",
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "floor": "piano",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "script": "script",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connections",
+      "hash": "d847874972391863",
+      "source": "db561ae6c603a721",
+      "glossary": {
+        "probably": "probabilmente",
+        "What the picture means": "Cosa significa l'immagine",
+        "More below": "Altri sotto",
+        "More to the right": "Altri a destra",
+        "Only on the network": "Solo sulla rete",
+        "Back to all networks": "Torna a tutte le reti",
+        "What I cannot see": "Cosa non riesco a vedere",
+        "Access points, switches and routers": "Access point, switch e router",
+        "Ask for routes": "Chiedi i percorsi",
+        "Ask now": "Chiedi ora",
+        "Not now": "Non ora",
+        "Ask again": "Chiedi di nuovo",
+        "More to the left": "Altri a sinistra",
+        "Connections": "Collegamenti",
+        "AI agent": "agente IA",
+        "area": "area",
+        "device": "dispositivo",
+        "floor": "piano",
+        "icon": "icona",
+        "restart": "riavviare",
+        "list": "lista",
+        "float": "decimale",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "energy",
+      "hash": "845ef8ef6a8db54b",
+      "source": "812d8ab918f0d11c",
+      "glossary": {
+        "Now": "Ora",
+        "Today": "Oggi",
+        "Always on": "Sempre acceso",
+        "More below": "Altri sotto",
+        "Not on your energy dashboard": "Non nella tua plancia energia",
+        "Measured and counted": "Misurati e contati",
+        "Where your energy comes from": "Da dove viene la tua energia",
+        "Measures nothing": "Non misura nulla",
+        "Meant to be on": "Deve stare acceso",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "state": "stato",
+        "string": "stringa",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "inside-a-room",
+      "hash": "fceec99ffb4f318d",
+      "source": "902b9f1f9025d1d5",
+      "glossary": {
+        "Lights": "Luci",
+        "Media": "Media",
+        "Climate": "Clima",
+        "Covers and valves": "Coperture e valvole",
+        "Security": "Sicurezza",
+        "Appliances": "Elettrodomestici",
+        "Switches": "Interruttori",
+        "Sensors": "Sensori",
+        "Hubs": "Hub",
+        "Other": "Altro",
+        "More to the right": "Altri a destra",
+        "What I know": "Cosa so",
+        "Show its way home": "Mostra la sua strada verso casa",
+        "Open in Home Assistant": "Apri in Home Assistant",
+        "automation": "automazione",
+        "cover": "copertura",
+        "device": "dispositivo",
+        "entity": "entità",
+        "icon": "icona",
+        "integration": "integrazione",
+        "script": "script",
+        "state": "stato",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "doors",
+      "hash": "7bf4ec3c3d75cae7",
+      "source": "3ce4470fc1cbbd9e",
+      "glossary": {
+        "Step in": "Entra",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "entities-here-without-their-device",
+      "hash": "4f38c63de07399ce",
+      "source": "415b8fb0d625250c",
+      "glossary": {
+        "Here without their device": "Qui senza il loro dispositivo",
+        "Nothing in here yet": "Ancora niente qui dentro",
+        "Open Devices": "Apri Dispositivi",
+        "device": "dispositivo",
+        "entity": "entità",
+        "helper": "aiutante",
+        "state": "stato"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "no-room-yet",
+      "hash": "3b9943544c62c7d1",
+      "source": "0d3a03dc8a82cfe5",
+      "glossary": {
+        "No room yet": "Ancora nessuna stanza",
+        "Give them a room": "Dagli una stanza",
+        "Everything else": "Tutto il resto",
+        "Give it a room": "Assegnagli una stanza",
+        "area": "area",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-most-of-your-home-has-no-room",
+      "hash": "84090131b87369a2",
+      "source": "1531d706c80dee41",
+      "glossary": {
+        "Areas in Home Assistant": "Aree in Home Assistant",
+        "Your home has no rooms yet": "La tua casa non ha ancora stanze",
+        "Open Areas": "Apri Aree",
+        "See what has no room yet": "Guarda cosa non ha ancora una stanza",
+        "area": "area",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "outside",
+      "hash": "43640f59ab3c17f3",
+      "source": "4d47fa643f01ab3d",
+      "glossary": {
+        "Outside": "Esterno",
+        "Not on a floor": "Non su un piano",
+        "AI agent": "agente IA",
+        "area": "area",
+        "automation": "automazione",
+        "floor": "piano",
+        "script": "script",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-device-and-its-way-home",
+      "hash": "2179d018b7a1c09a",
+      "source": "b272a363b6f70445",
+      "glossary": {
+        "Show its way home": "Mostra la sua strada verso casa",
+        "No room yet": "Ancora nessuna stanza",
+        "Open in Home Assistant": "Apri in Home Assistant",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "diagnostics": "diagnostica",
+        "state": "stato",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-entity",
+      "hash": "83f78a8062bca3ce",
+      "source": "bf5599325eab376b",
+      "glossary": {
+        "Show in X-ray": "Mostra in X-ray",
+        "device": "dispositivo",
+        "entity": "entità",
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-way-home-as-measured",
+      "hash": "b9b45774753dd45a",
+      "source": "4e7f63d88f14ae0f",
+      "glossary": {
+        "Strong": "Forte",
+        "Okay": "Discreto",
+        "Weak": "Debole",
+        "Too weak": "Troppo debole",
+        "Did not get there": "Non arrivato",
+        "No reading": "Nessuna lettura",
+        "probably": "probabilmente",
+        "What Home Assistant says": "Cosa dice Home Assistant",
+        "Bluetooth": "Bluetooth",
+        "By cable": "Via cavo",
+        "Force scanning using DHCP": "Scansione forzata con DHCP",
+        "What I know": "Cosa so",
+        "On your network": "Sulla tua rete",
+        "Other devices": "Altri dispositivi",
+        "AI agent": "agente IA",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "icon": "icona",
+        "integration": "integrazione",
+        "restart": "riavviare",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-the-way-changes-network",
+      "hash": "f6d91428809b684e",
+      "source": "3e594a53ca5b4498",
+      "glossary": {
+        "Then another network": "Poi un'altra rete",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub",
+      "hash": "f2deb8efda9d7448",
+      "source": "42ccdbadf5c21a79",
+      "glossary": {
+        "Seen by": "Visto da",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "not-reachable",
+      "hash": "e824ef43e2b8e287",
+      "source": "09b87c7815a83e35",
+      "glossary": {
+        "device": "dispositivo",
+        "restart": "riavviare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "its-power",
+      "hash": "ae08865754ddca10",
+      "source": "56d2e49c7f0daf9d",
+      "glossary": {
+        "Its power": "La sua potenza",
+        "Now": "Ora",
+        "Today": "Oggi",
+        "Highest today": "Il più alto oggi",
+        "It is meant to be on": "Deve restare acceso",
+        "Meant to be on": "Deve stare acceso",
+        "What I know": "Cosa so",
+        "Open the energy dashboard": "Apri la plancia energia",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "label": "etichetta",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "with-a-keyboard-or-a-screen-reader",
+      "hash": "5f5cb52812a80de8",
+      "source": "e1cd1656b4bb362d",
+      "glossary": {
+        "device": "dispositivo",
+        "icon": "icona",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "find-a-device-or-room",
+      "hash": "01b6942064e106d2",
+      "source": "2a65e4a333b81ad8",
+      "glossary": {
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "integration": "integrazione",
+        "script": "script",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-follows-your-home",
+      "hash": "eaf7cfeba96d05f5",
+      "source": "79eba595cdc7d1b8",
+      "glossary": {
+        "area": "area",
+        "device": "dispositivo",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "for-assistants",
+      "hash": "1329dce9c2557717",
+      "source": "6a72b32802045eac",
+      "glossary": {
+        "AI agent": "agente IA",
+        "area": "area",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "repair": "riparazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

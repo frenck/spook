@@ -1,0 +1,413 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/03.panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/03.panel.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b43ea2609a9db7ad",
+      "source": "f21298c6ffc28135",
+      "glossary": {
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "1eb3e957736f30ba",
+      "source": "0b1c5888febdfdcb",
+      "glossary": {
+        "repair": "reparatie",
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-on",
+      "hash": "59e9a75b020021ea",
+      "source": "bf28d2fa8e9e7e5b",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "System": "Systeem",
+        "Labs": "Labs",
+        "device": "apparaat",
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home",
+      "hash": "bcd541d6678d42a3",
+      "source": "ac71908134fbc343",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "overview",
+      "hash": "e4bfe55beab17986",
+      "source": "336b24a85f1e74eb",
+      "glossary": {
+        "Look again now": "Nu opnieuw kijken",
+        "What would cheer me up most": "Wat mij het meest zou opvrolijken",
+        "More that would cheer me up": "Meer wat me zou opvrolijken",
+        "How I see your home": "Hoe ik je huis zie",
+        "Reliable": "Betrouwbaar",
+        "Recoverable": "Herstelbaar",
+        "Things I noticed": "Dingen die me opvielen",
+        "What I found": "Wat ik heb gevonden",
+        "No thanks": "Nee, bedankt",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "timeline",
+      "hash": "3279bdc22d85ed5e",
+      "source": "f08a13afe0ee8e92",
+      "glossary": {
+        "Timeline": "Tijdlijn"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "e7776cd738e20369",
+      "source": "f2c6c899b85135a5",
+      "glossary": {
+        "issue": "probleem",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "findings",
+      "hash": "486bc744c163bb7d",
+      "source": "58ef3fcb21b4d850",
+      "glossary": {
+        "By thing": "Per ding",
+        "Findings": "Vondsten",
+        "Things": "Dingen",
+        "Nothing haunting you right now": "Er spookt nu niets bij je",
+        "Across the home": "In het hele huis",
+        "Fix": "Repareren",
+        "Ignore": "Negeer",
+        "Learn more": "Meer informatie",
+        "Skip": "Overslaan",
+        "Ignore all": "Alles negeren",
+        "By room": "Per ruimte",
+        "Most urgent": "Meest dringend",
+        "Show in X-ray": "Tonen in X-ray",
+        "Back to the repair": "Terug naar de reparatie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "repair": "reparatie",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "things",
+      "hash": "ce34473776a469ff",
+      "source": "0fa4533f4c8ec8b8",
+      "glossary": {
+        "By room": "Per ruimte",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "device": "apparaat"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "checks",
+      "hash": "fb84f9b620e12c94",
+      "source": "8ec48edf0dc7f1e4",
+      "glossary": {
+        "Automations": "Automatiseringen",
+        "Dashboards": "Dashboards",
+        "On": "Aan",
+        "Off": "Uit",
+        "With open issues": "Met open problemen",
+        "Need attention": "Aandacht nodig",
+        "Switch all off": "Alles uitzetten",
+        "Switch all on": "Alles aanzetten",
+        "Look again now": "Nu opnieuw kijken",
+        "Look again at all of these": "Al deze opnieuw bekijken",
+        "Looked fine": "Gekeken, in orde",
+        "Nothing to look at": "Niets om naar te kijken",
+        "Not looked yet": "Nog niet gekeken",
+        "Could not look": "Kon niet kijken",
+        "The look failed": "Het kijken is mislukt",
+        "Did not set up, so it does not look": "Niet ingesteld, dus kijkt niet",
+        "Copy the key": "De sleutel kopiëren",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "integration": "integratie",
+        "issue": "probleem",
+        "repair": "reparatie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "x-ray",
+      "hash": "0a0988420169a390",
+      "source": "dbd03055b8e0b1f1",
+      "glossary": {
+        "X-ray": "X-ray",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "tools",
+      "hash": "d53023284bfd9e89",
+      "source": "c9ba82c64769c81f",
+      "glossary": {
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons",
+      "hash": "288876824fc6c999",
+      "source": "541a82bdad705c9f",
+      "glossary": {
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signed-in",
+      "hash": "c775e9d52fa73570",
+      "source": "5cb5e8e13461818a",
+      "glossary": {
+        "Tools": "Hulpmiddelen",
+        "Signed in": "Ingelogd",
+        "This session": "Deze sessie",
+        "No use on record": "Geen gebruik geregistreerd",
+        "Remove": "Verwijderen",
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "integration": "integratie",
+        "script": "script",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "export",
+      "hash": "5bb8df94e2a8a2c7",
+      "source": "3371802efdfacee0",
+      "glossary": {
+        "Tools": "Hulpmiddelen",
+        "Export": "Exporteren",
+        "Everything you have": "Alles wat je hebt",
+        "Entities as CSV": "Entiteiten als CSV",
+        "Devices as CSV": "Apparaten als CSV",
+        "Both as JSON": "Allebei als JSON",
+        "Column": "Kolom",
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "settings",
+      "hash": "12d9216d1b1ead54",
+      "source": "7c04d1035c622b5c",
+      "glossary": {
+        "What I skip": "Wat ik oversla",
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "my-settings",
+      "hash": "9d5e1f48c09161f8",
+      "source": "f1803667a6c40f8d",
+      "glossary": {
+        "Batteries": "Batterijen",
+        "Settings": "Instellingen",
+        "24 hours": "24 uur",
+        "Happiness": "Geluk",
+        "Things I noticed": "Dingen die me opvielen",
+        "1 day": "1 dag",
+        "15 minutes": "15 minuten",
+        "Integrations": "Integraties",
+        "7 days": "7 dagen",
+        "Repairs": "Reparaties",
+        "Discovery": "Ontdekken",
+        "on": "aan",
+        "Browser tab": "Browsertabblad",
+        "Title": "Titel",
+        "Icon": "Icoon",
+        "AI agent": "AI-agent",
+        "area": "ruimte",
+        "blueprint": "blueprint",
+        "custom integration": "aangepaste integratie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "sidebar": "zijbalk"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-i-skip",
+      "hash": "3885a826989641b5",
+      "source": "629ccb6dfa618b47",
+      "glossary": {
+        "Skip something": "Iets overslaan",
+        "Take off": "Eraf halen",
+        "Excluded from Spook": "Uitgesloten van Spook",
+        "via label": "via label",
+        "Make my label again": "Mijn label opnieuw maken",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "cover": "bedekking",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "outside",
+      "hash": "5caa9e6da1206638",
+      "source": "ca3b2d41a596faec",
+      "glossary": {
+        "Outside, by its floor": "Buiten, door de verdieping",
+        "area": "ruimte",
+        "floor": "verdieping"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sidebar",
+      "hash": "0f06e256ca723155",
+      "source": "72a4bae3b5d8e4e1",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Sidebar": "Zijbalk",
+        "Edit sidebar": "Wijzig zijbalk",
+        "My items": "Mijn items",
+        "Show me in the sidebar": "Toon mij in de zijbalk",
+        "on": "aan",
+        "Devices & services": "Apparaten en diensten",
+        "Show X-ray in the sidebar": "X-ray tonen in de zijbalk",
+        "off": "uit",
+        "Tools": "Hulpmiddelen",
+        "Add shortcut": "Snelkoppeling toevoegen",
+        "Logs": "Logboeken",
+        "Automations": "Automatiseringen",
+        "Page": "Pagina",
+        "Admin only": "Alleen beheerders",
+        "Not in the sidebar": "Niet in de zijbalk",
+        "Name": "Naam",
+        "Marketplace": "Marketplace",
+        "Icon": "Icoon",
+        "Show in the sidebar": "Tonen in de zijbalk",
+        "Back to default": "Terug naar standaard",
+        "History": "Geschiedenis",
+        "Activity": "Activiteit",
+        "Map": "Kaart",
+        "Media": "Media",
+        "To-do lists": "Takenlijsten",
+        "Energy": "Energie",
+        "Notifications": "Meldingen",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "icon": "icoon",
+        "integration": "integratie",
+        "logs": "logboeken",
+        "restart": "herstarten",
+        "sidebar": "zijbalk",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "code-editor",
+      "hash": "33dc04f5629d0a92",
+      "source": "f5fa4c6bdcf800c0",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "this-browser",
+      "hash": "61525a31b97b084e",
+      "source": "635d08dc147135ba",
+      "glossary": {
+        "This browser": "Deze browser",
+        "Settings": "Instellingen",
+        "Opens on": "Opent op",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ai-agents",
+      "hash": "6c0ca9ad49b13e73",
+      "source": "75f58ea44749a9ac",
+      "glossary": {
+        "AI agents": "AI-agents",
+        "Settings": "Instellingen",
+        "AI agent": "AI-agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

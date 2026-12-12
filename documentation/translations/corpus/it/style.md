@@ -39,6 +39,7 @@ Sentences that come back on every action page, written one way. Chosen for consi
 
 - "Just want to see it work?" is "Vuoi solo vederla funzionare?".
 - "New to repairs?" is "Nuovo con le riparazioni?".
+- A long-lived access token is a "token di accesso a lungo termine", as Home Assistant and Spook write it on the screen. Not "a lunga durata".
 
 ## Words of Spook's panel
 

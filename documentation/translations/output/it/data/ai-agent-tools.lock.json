@@ -836,17 +836,17 @@
     "tools.spook__list_sessions.description": {
       "hash": "0bd7139c115b8e3a",
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "tools.spook__sign_out.description": {
       "hash": "2c3acf5b61fae54d",
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "tools.spook__access_audit.description": {
       "hash": "f1948dfacb5e0fb2",
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "tools.spook__list_zones.description": {
       "hash": "50cf0d6df2ad81d2",

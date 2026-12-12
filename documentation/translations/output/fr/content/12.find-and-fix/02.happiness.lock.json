@@ -1,0 +1,429 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/02.happiness.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/02.happiness.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "39f7c70b862a2869",
+      "source": "9f81eb21d907b281",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "c35aed561d1a441a",
+      "source": "25b2398382c74034",
+      "glossary": {
+        "Happiness": "Bonheur",
+        "Home": "Accueil",
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "automation": "automatisation",
+        "device": "appareil",
+        "integration": "intégration",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-number",
+      "hash": "4cc94628e6c6f911",
+      "source": "1367fd1662db6d5d",
+      "glossary": {
+        "automation": "automatisation",
+        "cover": "ouverture",
+        "dashboard": "tableau de bord",
+        "helper": "entrée",
+        "script": "script",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "mood",
+      "hash": "16d603e436ef4212",
+      "source": "2b98d01884afc5b9",
+      "glossary": {
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-to-use-it",
+      "hash": "31b76bf5de4d5c73",
+      "source": "cc58ccf2abf5000b",
+      "glossary": {
+        "how to use it": "comment l'utiliser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-spooks-panel",
+      "hash": "211bfce9f1298600",
+      "source": "d6ad9a47c8bf6598",
+      "glossary": {
+        "What would cheer me up most": "Ce qui me remonterait le plus le moral",
+        "Repairs": "Corrections",
+        "Checks": "Vérifications",
+        "Backups": "Sauvegardes",
+        "Updates": "Mises à jour",
+        "More that would cheer me up": "D'autres choses qui me remonteraient le moral",
+        "Things I noticed": "Ce que j'ai remarqué",
+        "Not counted yet": "Pas encore compté",
+        "Not counted": "Non compté",
+        "area": "pièce",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "issue": "problème",
+        "repair": "correction",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard",
+      "hash": "5cd433c0b58fcfed",
+      "source": "3033ba98cc2fd9e3",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "state": "état",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-an-automation",
+      "hash": "15d3a4ab8057aeef",
+      "source": "ae4c6a146cc549c0",
+      "glossary": {
+        "automation": "automatisation"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "timeline",
+      "hash": "8e9916f20d8f6d68",
+      "source": "29465f754787081f",
+      "glossary": {
+        "restart": "redémarrer",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "things",
+      "hash": "a667f962b2049a01",
+      "source": "6776b39a83998171",
+      "glossary": {
+        "Overview": "Vue d'ensemble",
+        "area": "pièce",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "integration": "intégration",
+        "issue": "problème",
+        "repair": "correction",
+        "script": "script",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sensors",
+      "hash": "ac4e37d66f0c78b4",
+      "source": "0552898f482eaf69",
+      "glossary": {
+        "Happiness": "Bonheur",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-sensor",
+      "hash": "11935e09c088dbe1",
+      "source": "9469a25e4ae9833c",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-mood-sensor",
+      "hash": "ca03b4d6717a3ad5",
+      "source": "4b39e1a3c3257d8b",
+      "glossary": {
+        "attribute": "attribut",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "icon": "icône",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-lens-sensors",
+      "hash": "368cf3a087935960",
+      "source": "b7d5a9c923ef0970",
+      "glossary": {
+        "Configuration": "Configuration",
+        "Reliable": "Fiable",
+        "Up to date": "À jour",
+        "Recoverable": "Récupérable",
+        "Secure": "Sécurisé",
+        "System": "Système"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "f93629e8ba98a363",
+      "source": "587ae2df9b4400bb",
+      "glossary": {
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "label": "étiquette",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "weights",
+      "hash": "2c3a1595cbb1f525",
+      "source": "01cb8bda330ec33c",
+      "glossary": {
+        "AI agent": "agent IA",
+        "area": "pièce",
+        "blueprint": "blueprint",
+        "custom integration": "intégration personnalisée",
+        "entity": "entité",
+        "floor": "étage",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lenses",
+      "hash": "8f5a751bdf97f032",
+      "source": "b00a8b5cc6e8f2da",
+      "glossary": {
+        "restart": "redémarrer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "configuration",
+      "hash": "d7b9df231e87b07d",
+      "source": "c32716cfa56fe285",
+      "glossary": {
+        "Automations and scripts": "Automatisations et scripts",
+        "Dashboards": "Tableaux de bord",
+        "Helpers and entities": "Entrées et entités",
+        "action": "action",
+        "AI agent": "agent IA",
+        "alert": "alerte",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "helper": "entrée",
+        "icon": "icône",
+        "integration": "intégration",
+        "label": "étiquette",
+        "notifier": "notificateur",
+        "repair": "correction",
+        "scene": "scène",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "trigger ID": "ID du déclencheur",
+        "user": "utilisateur",
+        "tools": "outils",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "reliable",
+      "hash": "dd48ca01a6f077aa",
+      "source": "1bede48a14cd70b7",
+      "glossary": {
+        "Counts after": "Compte après",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "up-to-date",
+      "hash": "99a15dd1d7c8fb54",
+      "source": "2d7e32e23197732c",
+      "glossary": {
+        "integration": "intégration",
+        "restart": "redémarrer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "recoverable",
+      "hash": "f2c4ea64ca31f932",
+      "source": "bfe69ddb46d623af",
+      "glossary": {
+        "restart": "redémarrer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "secure",
+      "hash": "c632dcc0e26280d0",
+      "source": "a6912b422219c7f3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "system",
+      "hash": "c56e78f7213b7243",
+      "source": "b994f13a1e25df7f",
+      "glossary": {
+        "custom integration": "intégration personnalisée",
+        "integration": "intégration",
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "caps",
+      "hash": "25b7d4e2c87fb66b",
+      "source": "60096768616221d4",
+      "glossary": {
+        "repair": "correction",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "check-states",
+      "hash": "0361b0b7264c3230",
+      "source": "c963cee898d7949a",
+      "glossary": {
+        "Repairs": "Corrections",
+        "Checks": "Vérifications",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "restart": "redémarrer",
+        "script": "script",
+        "state": "état",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ignored-is-not-passed",
+      "hash": "5b9a933bdf37988f",
+      "source": "0098e1082af80f35",
+      "glossary": {
+        "repair": "correction",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-spook-could-not-look",
+      "hash": "db259625874e4a3e",
+      "source": "d2d3cc3bc3b242c5",
+      "glossary": {
+        "integration": "intégration",
+        "repair": "correction",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "after-a-start",
+      "hash": "8c8fdd9eaf54e7a0",
+      "source": "dbda8c1004417cc3",
+      "glossary": {
+        "entity": "entité",
+        "integration": "intégration",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "state": "état",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "model-versions",
+      "hash": "15cd9707078de141",
+      "source": "ee33cd7ef31db330",
+      "glossary": {
+        "repair": "correction",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}
