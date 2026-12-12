@@ -52,14 +52,14 @@
     },
     {
       "id": "the-whole-home",
-      "hash": "b21aeba0eb790e1c",
+      "hash": "21ccbc750d47d4bf",
       "source": "ef8f84071b4ea8aa",
       "glossary": {
         "Settings": "Configuración",
         "Areas, labels & zones": "Áreas, etiquetas y zonas",
         "Not on a floor": "Sin planta",
         "Outside": "Exterior",
-        "No room yet": "Aún sin habitación",
+        "No room yet": "Todavía sin habitación",
         "More below": "Más abajo",
         "Show everything": "Mostrar todo",
         "area": "área",
@@ -254,7 +254,7 @@
     },
     {
       "id": "problems",
-      "hash": "47535aa37ef8950f",
+      "hash": "362e66fc34bd9cc4",
       "source": "830fcfb3404116c6",
       "glossary": {
         "More": "Más",
@@ -265,7 +265,7 @@
         "Running low": "Batería baja",
         "Repairs": "Reparaciones",
         "Other problems": "Otros problemas",
-        "No room yet": "Aún sin habitación",
+        "No room yet": "Todavía sin habitación",
         "Picture": "Dibujo",
         "List": "Lista",
         "Show in X-ray": "Mostrar en X-ray",
@@ -407,10 +407,10 @@
     },
     {
       "id": "no-room-yet",
-      "hash": "9cf1d4d70a955356",
+      "hash": "39bba748378aab67",
       "source": "0d3a03dc8a82cfe5",
       "glossary": {
-        "No room yet": "Aún sin habitación",
+        "No room yet": "Todavía sin habitación",
         "Give them a room": "Dales una habitación",
         "Everything else": "Todo lo demás",
         "Give it a room": "Dale una habitación",
@@ -459,12 +459,12 @@
     },
     {
       "id": "one-device-and-its-way-home",
-      "hash": "9e6fd48b80d058f0",
+      "hash": "cb88e679e942e789",
       "source": "b272a363b6f70445",
       "glossary": {
         "Zigbee Home Automation": "Zigbee Home Automation",
         "Show its way home": "Mostrar su camino a casa",
-        "No room yet": "Aún sin habitación",
+        "No room yet": "Todavía sin habitación",
         "Open in Home Assistant": "Abrir en Home Assistant",
         "automation": "automatización",
         "device": "dispositivo",

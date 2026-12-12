@@ -438,10 +438,10 @@
     },
     {
       "id": "one-device-and-its-way-home",
-      "hash": "add5fdd457187b02",
+      "hash": "b72f31b1a1c211b9",
       "source": "b272a363b6f70445",
       "glossary": {
-        "Zigbee Home Automation": "Zigbee 家庭自动化",
+        "Zigbee Home Automation": "Zigbee Home Automation",
         "Show its way home": "显示它的回家之路",
         "No room yet": "还没有房间",
         "Open in Home Assistant": "在 Home Assistant 中打开",

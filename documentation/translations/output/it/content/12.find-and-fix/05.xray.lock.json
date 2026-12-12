@@ -52,14 +52,14 @@
     },
     {
       "id": "the-whole-home",
-      "hash": "e01b3f7d7a41b0dd",
+      "hash": "2f48e084dcc415fe",
       "source": "ef8f84071b4ea8aa",
       "glossary": {
         "Settings": "Impostazioni",
         "Areas, labels & zones": "Aree, etichette e zone",
         "Not on a floor": "Non su un piano",
         "Outside": "Esterno",
-        "No room yet": "Ancora nessuna stanza",
+        "No room yet": "Ancora senza stanza",
         "More below": "Altri sotto",
         "Show everything": "Mostra tutto",
         "area": "area",
@@ -254,7 +254,7 @@
     },
     {
       "id": "problems",
-      "hash": "702bcbae5d4f1fbf",
+      "hash": "94d02111de538cd3",
       "source": "830fcfb3404116c6",
       "glossary": {
         "More": "Altri",
@@ -265,7 +265,7 @@
         "Running low": "Quasi scarica",
         "Repairs": "Riparazioni",
         "Other problems": "Altri problemi",
-        "No room yet": "Ancora nessuna stanza",
+        "No room yet": "Ancora senza stanza",
         "Picture": "Immagine",
         "List": "Elenco",
         "Show in X-ray": "Mostra in X-ray",
@@ -406,10 +406,10 @@
     },
     {
       "id": "no-room-yet",
-      "hash": "3b9943544c62c7d1",
+      "hash": "6117571ac26c9c03",
       "source": "0d3a03dc8a82cfe5",
       "glossary": {
-        "No room yet": "Ancora nessuna stanza",
+        "No room yet": "Ancora senza stanza",
         "Give them a room": "Dagli una stanza",
         "Everything else": "Tutto il resto",
         "Give it a room": "Assegnagli una stanza",
@@ -458,11 +458,11 @@
     },
     {
       "id": "one-device-and-its-way-home",
-      "hash": "2179d018b7a1c09a",
+      "hash": "4e460bef67902218",
       "source": "b272a363b6f70445",
       "glossary": {
         "Show its way home": "Mostra la sua strada verso casa",
-        "No room yet": "Ancora nessuna stanza",
+        "No room yet": "Ancora senza stanza",
         "Open in Home Assistant": "Apri in Home Assistant",
         "automation": "automazione",
         "device": "dispositivo",

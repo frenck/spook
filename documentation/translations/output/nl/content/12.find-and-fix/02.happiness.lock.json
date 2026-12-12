@@ -16,10 +16,10 @@
     },
     {
       "id": "intro",
-      "hash": "39d0a9220cee490d",
+      "hash": "792348688ff6f527",
       "source": "25b2398382c74034",
       "glossary": {
-        "Happiness": "Geluk",
+        "Happiness": "Happiness",
         "Home": "Home",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -139,10 +139,10 @@
     },
     {
       "id": "sensors",
-      "hash": "f7fa45e13bc609cc",
+      "hash": "1b134e121439650e",
       "source": "0552898f482eaf69",
       "glossary": {
-        "Happiness": "Geluk",
+        "Happiness": "Happiness",
         "device": "apparaat",
         "entity": "entiteit",
         "entity ID": "entiteit-ID"

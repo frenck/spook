@@ -45,6 +45,7 @@ Feedback from a native speaker from Spain, 2026-11-26. It holds over the rest of
 
 Sentences that come back on many pages, written one way. Chosen for consistency on 2026-11-25 by an agent, not by a native speaker: three translators worked in parallel, and the wording drifted. Each is the variant most pages used, unless the note says otherwise. Not yet read by a native speaker.
 
+- Commands in somebody else's program, like **Object to Path** in Inkscape or **Create Outlines** in Illustrator, stay English, on every page.
 - "How to use it" follows the gender of what it is about: "Cómo usarla" for an action or a condition, "Cómo usarlo" for a trigger or an entity.
 - "Just want to see it work?" is "¿Solo quieres verla funcionar?".
 - "New to repairs?" is "¿Nuevo con las reparaciones?", and "New to this?" is "¿Nuevo con esto?": "con", not "en", so the two match.

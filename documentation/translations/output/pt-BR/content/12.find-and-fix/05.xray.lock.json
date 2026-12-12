@@ -49,14 +49,14 @@
     },
     {
       "id": "the-whole-home",
-      "hash": "c9e926ac7a340147",
+      "hash": "9293d0f8c477b826",
       "source": "ef8f84071b4ea8aa",
       "glossary": {
         "Settings": "Configurações",
         "Areas, labels & zones": "Áreas, etiquetas e zonas",
         "Not on a floor": "Sem andar",
         "Outside": "Lado de fora",
-        "No room yet": "Ainda sem cômodo",
+        "No room yet": "Sem cômodo ainda",
         "More below": "Mais abaixo",
         "Show everything": "Mostrar tudo",
         "area": "área",
@@ -242,7 +242,7 @@
     },
     {
       "id": "problems",
-      "hash": "e61d3f481392065f",
+      "hash": "2d4e75acdbccda29",
       "source": "830fcfb3404116c6",
       "glossary": {
         "More": "Mais",
@@ -253,7 +253,7 @@
         "Running low": "Acabando",
         "Repairs": "Reparos",
         "Other problems": "Outros problemas",
-        "No room yet": "Ainda sem cômodo",
+        "No room yet": "Sem cômodo ainda",
         "Picture": "Imagem",
         "List": "Lista",
         "Show in X-ray": "Mostrar no X-ray",
@@ -387,10 +387,10 @@
     },
     {
       "id": "no-room-yet",
-      "hash": "9323c558ac0e9064",
+      "hash": "065d2105863b5642",
       "source": "0d3a03dc8a82cfe5",
       "glossary": {
-        "No room yet": "Ainda sem cômodo",
+        "No room yet": "Sem cômodo ainda",
         "Give them a room": "Dar um cômodo a eles",
         "Everything else": "Todo o resto",
         "Give it a room": "Dar um cômodo",
@@ -436,12 +436,12 @@
     },
     {
       "id": "one-device-and-its-way-home",
-      "hash": "d15964fe4144b4b8",
+      "hash": "9a5616c21a6a9d1a",
       "source": "b272a363b6f70445",
       "glossary": {
         "Zigbee Home Automation": "Zigbee Home Automation",
         "Show its way home": "Mostrar o caminho para casa",
-        "No room yet": "Ainda sem cômodo",
+        "No room yet": "Sem cômodo ainda",
         "Open in Home Assistant": "Abrir no Home Assistant",
         "automation": "automação",
         "device": "dispositivo",

@@ -41,6 +41,7 @@ Decided by Frenck, 2026-11-25: "vous", the way Home Assistant does in French.
 
 Sentences that come back on every action page, written one way. Chosen for consistency on 2026-11-25 by an agent, not by a native speaker: the variant most pages used, unless the note says otherwise.
 
+- Commands in somebody else's program, like **Object to Path** in Inkscape or **Create Outlines** in Illustrator, stay English, on every page.
 - "Just want to see it work?" is "Vous voulez juste la voir marcher ?". "La", because it is the action. "Le" was used on almost as many pages.
 - "Run" for an action is "lancer", not "exécuter": one verb for "run". "Ready to run once" is "prête à être lancée une fois".
 - "New to repairs?" is "Les corrections, c'est nouveau pour vous ?".

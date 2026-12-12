@@ -16,10 +16,10 @@
     },
     {
       "id": "intro",
-      "hash": "eb9b4de3057828c7",
+      "hash": "e479dd4695b89505",
       "source": "25b2398382c74034",
       "glossary": {
-        "Happiness": "幸福值",
+        "Happiness": "Happiness",
         "Home": "首页",
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -141,10 +141,10 @@
     },
     {
       "id": "sensors",
-      "hash": "61b09cae9562d63f",
+      "hash": "6f2ae043ddbd1257",
       "source": "0552898f482eaf69",
       "glossary": {
-        "Happiness": "幸福值",
+        "Happiness": "Happiness",
         "device": "设备",
         "entity": "实体",
         "entity ID": "实体标识符"

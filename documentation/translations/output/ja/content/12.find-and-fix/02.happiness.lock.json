@@ -16,10 +16,10 @@
     },
     {
       "id": "intro",
-      "hash": "b0158d0eb034957f",
+      "hash": "28c4837f6b43a99b",
       "source": "25b2398382c74034",
       "glossary": {
-        "Happiness": "満足度",
+        "Happiness": "Happiness",
         "Home": "ホーム",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -141,10 +141,10 @@
     },
     {
       "id": "sensors",
-      "hash": "c66bdde6027cb649",
+      "hash": "88828a80835ba211",
       "source": "0552898f482eaf69",
       "glossary": {
-        "Happiness": "満足度",
+        "Happiness": "Happiness",
         "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID"

@@ -16,10 +16,10 @@
     },
     {
       "id": "intro",
-      "hash": "83722b787980464d",
+      "hash": "135752dbc2733b89",
       "source": "25b2398382c74034",
       "glossary": {
-        "Happiness": "Zufriedenheit",
+        "Happiness": "Happiness",
         "Home": "Start",
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -138,10 +138,10 @@
     },
     {
       "id": "sensors",
-      "hash": "d2f1a69c5db07829",
+      "hash": "6b6c666ea74b2756",
       "source": "0552898f482eaf69",
       "glossary": {
-        "Happiness": "Zufriedenheit",
+        "Happiness": "Happiness",
         "device": "Gerät",
         "entity": "Entität",
         "entity ID": "Entitäts-ID"

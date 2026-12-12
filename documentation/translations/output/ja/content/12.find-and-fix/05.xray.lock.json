@@ -53,14 +53,14 @@
     },
     {
       "id": "the-whole-home",
-      "hash": "d0661d170fcb4bfa",
+      "hash": "0802212632b66b23",
       "source": "ef8f84071b4ea8aa",
       "glossary": {
         "Settings": "設定",
         "Areas, labels & zones": "エリア、ラベル、ゾーン",
         "Not on a floor": "フロアなし",
         "Outside": "屋外",
-        "No room yet": "まだ部屋なし",
+        "No room yet": "まだ部屋がありません",
         "More below": "下にさらに",
         "Show everything": "すべて表示",
         "area": "エリア",
@@ -254,7 +254,7 @@
     },
     {
       "id": "problems",
-      "hash": "42a8560984abfb12",
+      "hash": "ad3c0c03db6fbdee",
       "source": "830fcfb3404116c6",
       "glossary": {
         "More": "さらに",
@@ -265,7 +265,7 @@
         "Running low": "残量低下",
         "Repairs": "修復",
         "Other problems": "その他の問題",
-        "No room yet": "まだ部屋なし",
+        "No room yet": "まだ部屋がありません",
         "Picture": "図",
         "List": "リスト",
         "Show in X-ray": "X-rayで表示",
@@ -406,10 +406,10 @@
     },
     {
       "id": "no-room-yet",
-      "hash": "ce547ae2af005417",
+      "hash": "7df43b10c4c4a265",
       "source": "0d3a03dc8a82cfe5",
       "glossary": {
-        "No room yet": "まだ部屋なし",
+        "No room yet": "まだ部屋がありません",
         "Give them a room": "部屋を割り当てる",
         "Everything else": "その他すべて",
         "Give it a room": "部屋を設定する",
@@ -458,12 +458,12 @@
     },
     {
       "id": "one-device-and-its-way-home",
-      "hash": "7ec06da6a6863517",
+      "hash": "72d695d113b35587",
       "source": "b272a363b6f70445",
       "glossary": {
-        "Zigbee Home Automation": "Zigbeeホームオートメーション",
+        "Zigbee Home Automation": "Zigbee Home Automation",
         "Show its way home": "帰り道を表示",
-        "No room yet": "まだ部屋なし",
+        "No room yet": "まだ部屋がありません",
         "Open in Home Assistant": "Home Assistant で開く",
         "automation": "オートメーション",
         "device": "デバイス",

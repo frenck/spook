@@ -45,6 +45,7 @@ Chosen by an agent on 2026-11-25, for Frenck to confirm: polite form (です・�
 
 Sentences that come back on many pages, written one way. Chosen for consistency on 2026-11-25 by an agent, not by a native speaker: the three first translators already wrote each of these the same way on every page.
 
+- Commands in somebody else's program, like **Object to Path** in Inkscape or **Create Outlines** in Illustrator, stay English, on every page.
 - "Just want to see it work? Open this action in your Home Assistant with Try this action, and run it once." is "動くところを見たいだけですか？[このアクションを試す](…)から、Home Assistantでこのアクションを開いて、そのまま一度実行できます。"
 - "New to repairs? Start with Fix your first repair." is "修復は初めてですか？[最初の修復を直す](…)を見てください。" The link text is the title of that page.
 - "How to fix it:" is a bold run-in label with the colon outside the bold: "**直し方**：".

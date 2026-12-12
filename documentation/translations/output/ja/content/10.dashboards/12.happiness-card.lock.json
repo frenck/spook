@@ -105,10 +105,10 @@
     },
     {
       "id": "the-sensors-behind-it",
-      "hash": "3d0f40244d0f2f6a",
+      "hash": "0a0cf2b14a3ea7f1",
       "source": "5dfe121d5bb1d3e8",
       "glossary": {
-        "Happiness": "満足度",
+        "Happiness": "Happiness",
         "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID"
