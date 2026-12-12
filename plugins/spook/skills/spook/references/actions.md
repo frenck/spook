@@ -951,7 +951,7 @@ Creates a new label, to hand out to areas, devices, entities, automations and mo
 Data:
 
 - `name` (required, text): The name of the label to create.
-- `description` (required, text): Description for the label.
+- `description` (optional, text): Description for the label.
 - `icon` (optional, icon): Icon to use for the label.
 - `color` (optional, one of `primary`, `accent`, `disabled`, `red`, `pink`, `purple`, `deep-purple`, `indigo`, `blue`, `light-blue`, `cyan`, `teal`, `green`, `light-green`, `lime`, `yellow`, `amber`, `orange`, `deep-orange`, `brown`, `light-grey`, `grey`, `dark-grey`, `blue-grey`, `black`, `white`): Color to use for the label. Can be a color name from the list, or a hex color code (like #FF0000).
 

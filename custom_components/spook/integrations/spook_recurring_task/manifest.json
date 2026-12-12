@@ -3,7 +3,7 @@
   "name": "Recurring task 👻",
   "codeowners": ["@frenck"],
   "config_flow": true,
-  "documentation": "https://spook.boo",
+  "documentation": "https://spook.boo/recurring-task",
   "integration_type": "helper",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/frenck/spook/issues",
