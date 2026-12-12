@@ -131,6 +131,10 @@ function fillSeed(
  * never again after.
  */
 export function startContainer(language: string, seeds = [SEED]): void {
+  // A turn a stopped run never gave back, see `takesTurns` in shot.ts. Every
+  // home starts here, so none of them waits for it forever.
+  rmSync(join(here, ".state", "turn"), { recursive: true, force: true });
+
   docker("rm", "--force", CONTAINER);
   docker("pull", "--quiet", IMAGE);
   docker(
