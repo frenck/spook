@@ -66,7 +66,7 @@
             "start": "Avvio della configurazione di {name}."
         },
         "create_entry": {
-            "welcome": "Sono dentro 👻\n\nDammi qualche minuto per guardarmi intorno. Probabilmente troverò qualcosa. Era già lì. Oggi non si è rotto niente. Lo trovi in [Riparazioni](/config/repairs).\n\nVuoi vedere come sta la tua casa, con un numero? [Apri il mio pannello](/spook). Più avanti lo trovi in **Impostazioni** > **Dispositivi e servizi** > **Spook**: seleziona **Impostazioni di Spook**.\n\nSei nuovo? [I tuoi primi dieci minuti]({documentation_url}/usage) ti fa fare un giro."
+            "welcome": "Sono dentro 👻\n\nDammi qualche minuto per guardarmi intorno. Probabilmente troverò qualcosa. Era già lì. Oggi non si è rotto niente. Lo trovi in [Riparazioni](/config/repairs).\n\nVuoi vedere come sta la tua casa, con un numero? [Apri il mio pannello](/spook). Più avanti lo trovi come **Spook** nella barra laterale. Non c'è? Vai in **Impostazioni** > **Dispositivi e servizi** > **Spook** e seleziona **Impostazioni di Spook**.\n\nSei nuovo? [I tuoi primi dieci minuti]({documentation_url}/usage) ti fa fare un giro."
         }
     },
     "entity": {
