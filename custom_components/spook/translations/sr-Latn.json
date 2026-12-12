@@ -8132,6 +8132,9 @@
                 "alone_badge": "Nije uračunato",
                 "badge": "Još nije uračunato",
                 "alone_title": "Jedan od manje od pet ne umanjuje moje zadovoljstvo sam po sebi. Dva umanjuju."
+            },
+            "found": {
+                "at_least": "najmanje {duration}"
             }
         },
         "spook_dashboard": {
@@ -10587,7 +10590,8 @@
                 "unknown_area_id": "Nijedna prostorija nema ID {value}.",
                 "unknown_floor_id": "Nijedan sprat nema ID {value}.",
                 "unknown_label_id": "Nijedna oznaka nema ID {value}.",
-                "unknown_entity_renamed_to": "{entity_id} više ne postoji. Preimenovan je u {renamed_to} dana {renamed_on}."
+                "unknown_entity_renamed_to": "{entity_id} više ne postoji. Preimenovan je u {renamed_to} dana {renamed_on}.",
+                "unknown_state_always_a_number": "{entity_id} je uvek broj, tako da nikada nema stanje {state}."
             },
             "format": {
                 "label": "👻 Formatiraj šablon"
