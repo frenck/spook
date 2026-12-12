@@ -344,7 +344,7 @@ def async_listen_for_awaited_states(
 
         # Asked of the entity as it is now, not of what changed: the look that
         # follows no longer reports it, and then it is no longer waited on.
-        if _stopped_being_a_number(hass, new_state):
+        if _stopped_being_a_number(hass, event_data.get("old_state"), new_state):
             return True
 
         return bool(_possible(new_state) - _possible(event_data.get("old_state")))
@@ -447,20 +447,59 @@ def _contradicts_a_number(domain: str, state: str) -> bool:
     return state not in _ALWAYS_VALID and not _reads_as_a_number(domain, state)
 
 
-def _stopped_being_a_number(hass: HomeAssistant, state: State) -> bool:
+def _stopped_being_a_number(
+    hass: HomeAssistant, old_state: State | None, state: State
+) -> bool:
     """Return whether an entity that can be held to a number is not, as it is now.
 
-    One that offers options is judged by those. One its domain does not hold
-    right now, like halfway through a reload, says nothing either way.
+    One that offers options is judged by those, so it only counts in the
+    update it starts to. One its domain does not hold right now, like halfway
+    through a reload, says nothing either way.
     """
     domain = split_entity_id(state.entity_id)[0]
-    if domain not in _NUMBER_KEPT_BY or _offered(domain, state):
+    if domain not in _NUMBER_KEPT_BY:
         return False
+    if _offered(domain, state):
+        return old_state is None or not _offered(domain, old_state)
     if (entity := entity_object(hass, state.entity_id)) is None:
         return False
     return not _is_held_to_a_number(domain, entity) or _contradicts_a_number(
         domain, state.state
     )
+
+
+@callback
+def _async_note_text_of_numbers(
+    hass: HomeAssistant, entity_ids: Iterable[str]
+) -> Callable[[], None]:
+    """Note any text these entities show, until told to stop.
+
+    For the entities that can be held to a number, while they are looked at.
+    Text written over one and gone again before the second look is not in the
+    recorder yet either, so nothing else would tell.
+    """
+    numbers = {
+        entity_id
+        for entity_id in entity_ids
+        if split_entity_id(entity_id)[0] in _NUMBER_KEPT_BY
+    }
+
+    @callback
+    def _is_text(event_data: Mapping[str, Any]) -> bool:
+        """Return whether one of the entities shows text now."""
+        entity_id = event_data["entity_id"]
+        return (
+            entity_id in numbers
+            and (new_state := event_data.get("new_state")) is not None
+            and _contradicts_a_number(split_entity_id(entity_id)[0], new_state.state)
+        )
+
+    @callback
+    def _note(event: Event) -> None:
+        """Note the text."""
+        _knowledge(hass, event.data["entity_id"]).see(event.data["new_state"].state)
+
+    return hass.bus.async_listen(EVENT_STATE_CHANGED, _note, event_filter=_is_text)
 
 
 def _knowledge(hass: HomeAssistant, entity_id: str) -> _Knowledge:
@@ -701,7 +740,8 @@ async def async_unknown_states(
     history is all there is to say what it has been.
 
     An entity core holds to a number is kept to that the same way. Text that
-    is no number is reported, unless its history has any.
+    is no number is reported, unless its history has any. Always with the
+    whole history, a case slip too.
 
     A state compared as what it must not be, or as one of a list, can be
     one the entity is never in, and work fine all the same: see
@@ -714,6 +754,19 @@ async def async_unknown_states(
         states_by_entity[entity_id].add(_state_of(named))
         named_by_entity[entity_id].add(named)
 
+    stop_noting = _async_note_text_of_numbers(hass, states_by_entity)
+    try:
+        return await _async_look_and_ask(hass, states_by_entity, named_by_entity)
+    finally:
+        stop_noting()
+
+
+async def _async_look_and_ask(
+    hass: HomeAssistant,
+    states_by_entity: Mapping[str, set[str]],
+    named_by_entity: Mapping[str, set[str | ComparedState]],
+) -> set[UnknownState]:
+    """Return what is unknown, from memory first and then from the recorder."""
     # Worked out from memory first: the fixed states, the options, and every
     # state ever seen. In a normal house that settles all of it.
     suspects: dict[str, _Look] = {}
@@ -775,6 +828,9 @@ def _is_reported(
     if not case_slip and _works_anyway(named, look):
         return False
 
+    # Any text in its history would show it is no number after all.
+    if look.always_a_number:
+        return whole
     if look.kept:
         return case_slip or whole
     return case_slip and whole
@@ -802,7 +858,8 @@ async def _async_findings(
         # through something the recorder has not written yet. Its history is
         # not whole this round; the next one reads what came since. A number
         # that became another number is what a sensor does all day, and no
-        # reason to wait: a busy one would never get its turn.
+        # reason to wait: a busy one would never get its turn. Text it showed
+        # in between is noted, see `_async_note_text_of_numbers`.
         history_is_whole = (
             entity_id in with_history
             and answer is not None

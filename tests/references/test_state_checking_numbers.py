@@ -351,7 +351,7 @@ async def test_without_a_recorder_nothing_is_said(hass: HomeAssistant) -> None:
     """Test text is not reported when there is no history to agree."""
     await _add(hass, _Fans(state_class=SensorStateClass.TOTAL))
 
-    assert not await async_unknown_states(hass, {(FANS, "Henk")})
+    assert not await async_unknown_states(hass, {(FANS, "Henk"), (FANS, "Unknown")})
 
 
 @pytest.mark.usefixtures("recorder_mock")
@@ -424,6 +424,25 @@ async def test_busy_sensor_gets_its_turn(
     assert [since[FANS] is None for since in asked] == [True, False]
 
 
+async def test_text_shown_while_the_recorder_is_asked_counts(
+    recorder_mock: Recorder, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test text that came and went between the two looks is not missed."""
+    _ = recorder_mock
+    await _add_total(hass)
+    original = state_checking.async_ask_in_time
+
+    async def _ask(*args: Any) -> object:
+        answer = await original(*args)
+        hass.states.async_set(FANS, "Henk")
+        hass.states.async_set(FANS, "5")
+        return answer
+
+    monkeypatch.setattr(state_checking, "async_ask_in_time", _ask)
+
+    assert not await async_unknown_states(hass, {(FANS, "Henk")})
+
+
 # Looking again once it is no longer a number.
 
 
@@ -450,6 +469,17 @@ async def test_looks_again_once_a_sensor_is_no_longer_a_number(
     sensor._attr_state_class = None  # noqa: SLF001
 
     assert await _looks(hass, sensor, 7) == 1
+
+
+async def test_looks_again_once_a_number_offers_options(hass: HomeAssistant) -> None:
+    """Test a sensor turning into an enum brings one look, not one per update."""
+    sensor = await _add(hass, _Fans("5", state_class=SensorStateClass.TOTAL))
+    sensor._attr_state_class = None  # noqa: SLF001
+    sensor._attr_device_class = SensorDeviceClass.ENUM  # noqa: SLF001
+    sensor._attr_options = ["5", "6"]  # noqa: SLF001
+
+    assert await _looks(hass, sensor, "6") == 1
+    assert not await _looks(hass, sensor, "5")
 
 
 async def test_looks_again_once_a_number_is_text(hass: HomeAssistant) -> None:
