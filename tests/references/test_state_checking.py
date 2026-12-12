@@ -656,9 +656,10 @@ async def test_a_change_while_asking_counts(
     await _record(hass, "light.tv", "on")
     asking = state_checking._async_ask_the_recorder  # noqa: SLF001
 
-    async def _changes_while_asking(hass: HomeAssistant, entity_ids: object) -> None:
-        await asking(hass, entity_ids)
+    async def _changes_while_asking(*args: Any) -> bool:
+        answered = await asking(*args)
         hass.states.async_set("light.tv", "dimmed")
+        return answered
 
     monkeypatch.setattr(
         state_checking, "_async_ask_the_recorder", _changes_while_asking
@@ -679,10 +680,11 @@ async def test_a_change_while_asking_leaves_the_history_short(
     await _record(hass, "light.tv", "on")
     asking = state_checking._async_ask_the_recorder  # noqa: SLF001
 
-    async def _passes_through(hass: HomeAssistant, entity_ids: object) -> None:
-        await asking(hass, entity_ids)
+    async def _passes_through(*args: Any) -> bool:
+        answered = await asking(*args)
         hass.states.async_set("light.tv", "off")
         hass.states.async_set("light.tv", "on")
+        return answered
 
     monkeypatch.setattr(state_checking, "_async_ask_the_recorder", _passes_through)
 
@@ -770,9 +772,9 @@ async def test_answer_dropped_while_reading_news_is_not_continued(
     assert await async_unknown_states(hass, {("light.tv", "dimmed")})
     asking = state_checking._async_ask_the_recorder  # noqa: SLF001
 
-    async def _new_state_meanwhile(hass: HomeAssistant, previous: dict) -> None:
+    async def _new_state_meanwhile(*args: Any) -> bool:
         state_checking._knowledge(hass, "light.tv").see("off")  # noqa: SLF001
-        await asking(hass, previous)
+        return await asking(*args)
 
     monkeypatch.setattr(state_checking, "_async_ask_the_recorder", _new_state_meanwhile)
     await async_unknown_states(hass, {("light.tv", "dimmed")})

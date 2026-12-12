@@ -425,6 +425,25 @@ async def test_busy_sensor_gets_its_turn(
     assert [since[FANS] is None for since in asked] == [True, False]
 
 
+@pytest.mark.usefixtures("recorder_mock")
+async def test_numbers_of_the_history_are_not_kept(hass: HomeAssistant) -> None:
+    """Test only text is remembered, not every number a sensor ever was."""
+    sensor = await _add_total(hass)
+    for value in range(6, 12):
+        sensor.show(value)
+    await async_wait_recording_done(hass)
+
+    assert await async_unknown_states(hass, {(FANS, "Henk")}) == {NEVER_HENK}
+    assert hass.data[state_checking.DATA_STATE_KNOWLEDGE][FANS].seen == set()
+
+    hass.states.async_set(FANS, "Ingrid")
+    sensor.show(12)
+    await async_wait_recording_done(hass)
+
+    assert not await async_unknown_states(hass, {(FANS, "Henk")})
+    assert hass.data[state_checking.DATA_STATE_KNOWLEDGE][FANS].seen == {"Ingrid"}
+
+
 async def test_text_shown_while_the_recorder_is_asked_counts(
     recorder_mock: Recorder, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -568,10 +568,34 @@ def _read_recorded_states(
         }
 
 
+def _read_what_counts(
+    hass: HomeAssistant,
+    since_by_entity: Mapping[str, float | None],
+    numbers: frozenset[str],
+) -> dict[str, tuple[set[str], bool]]:
+    """Return the states the recorder has seen, of a number only the text.
+
+    Runs on the recorder's executor too. An entity that is always a number has
+    a new one all day: tens of thousands, that would be kept and gone through
+    on the event loop by every look, only to find there is no text among them.
+    """
+    recorded = _read_recorded_states(hass, since_by_entity)
+    for entity_id in numbers & recorded.keys():
+        states, complete = recorded[entity_id]
+        domain = split_entity_id(entity_id)[0]
+        text = {state for state in states if _contradicts_a_number(domain, state)}
+        recorded[entity_id] = (text, complete)
+    return recorded
+
+
 async def _async_ask_the_recorder(
-    hass: HomeAssistant, previous_answers: dict[str, HistoryAnswer | None]
+    hass: HomeAssistant,
+    previous_answers: dict[str, HistoryAnswer | None],
+    numbers: frozenset[str],
 ) -> bool:
     """Ask the recorder about these entities, in one go, and remember it.
+
+    ``numbers`` are the ones among them that are always a number.
 
     An entity without a previous answer has its whole history read. One
     with an answer has only what was written since, which is added to it.
@@ -590,7 +614,7 @@ async def _async_ask_the_recorder(
     }
     try:
         recorded = await async_ask_in_time(
-            hass, _read_recorded_states, hass, since_by_entity
+            hass, _read_what_counts, hass, since_by_entity, numbers
         )
     # A database error is logged by the recorder already, and a recorder that
     # did not answer in time says so itself. Without an answer only what is
@@ -794,7 +818,10 @@ async def _async_look_and_ask(
         {entity_id: _knowledge(hass, entity_id).answer for entity_id in with_history},
         now,
     ):
-        if not await _async_ask_the_recorder(hass, to_ask):
+        numbers = frozenset(
+            entity_id for entity_id in to_ask if suspects[entity_id].always_a_number
+        )
+        if not await _async_ask_the_recorder(hass, to_ask, numbers):
             # What it said before stops where it was read, and what the
             # entity went through since is unread. Going by it as the whole
             # history would report something the entity may well have had.
