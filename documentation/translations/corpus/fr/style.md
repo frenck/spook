@@ -25,6 +25,7 @@ Decided by Frenck, 2026-11-25: "vous", the way Home Assistant does in French.
 - English words French Home Assistant users use stay English: blueprint, script, bug, YAML.
 - "Spook" is masculine and takes no article: "Spook signale", "Spook est installé". Never "le Spook", and never "le fantôme" for the product.
 - "Home Assistant" is masculine and takes no article: "Home Assistant redémarre", "la version de Home Assistant". Never "le Home Assistant", never "HA".
+- "Marketplace" is masculine: "le Marketplace", "il installe". It stays in English, the way Home Assistant shows it. Never "la Marketplace", and no "elle" left over from "la boutique".
 - No em-dashes and no en-dashes. Use a full stop, a colon, a comma or brackets.
 
 ## Typography

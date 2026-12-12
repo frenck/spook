@@ -33,7 +33,7 @@
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "what-the-version-numbers-mean",
@@ -114,7 +114,7 @@
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "after-a-home-assistant-update",
