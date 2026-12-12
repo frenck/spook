@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Ik bin binnen 👻\n\nJou my in pear minuten om om my hinne te sjen. Ik fyn grif in pear dingen. Dy wiene der al. Der is hjoed neat stikken gien. Do fynst se ûnder [Reparaasjes](/config/repairs).\n\nWolst sjen hoe't it mei dyn hûs giet, mei in sifer? [Iepenje myn paniel](/spook). Letter fynst it ûnder **Ynstellingen** > **Apparaten & tsjinsten** > **Spook**: selektearje **Spook-ynstellingen**.\n\nNij mei my? [Dyn earste tsien minuten]({documentation_url}/usage) lit dy de wei sjen."
+            "welcome": "Ik bin binnen 👻\n\nJou my in pear minuten om om my hinne te sjen. Ik fyn grif in pear dingen. Dy wiene der al. Der is hjoed neat stikken gien. Do fynst se ûnder [Reparaasjes](/config/repairs).\n\nWolst sjen hoe't it mei dyn hûs giet, mei in sifer? [Iepenje myn paniel](/spook). Letter fynst it as **Spook** yn de sydbalke. Stiet it dêr net? Gean nei **Ynstellingen** > **Apparaten & tsjinsten** > **Spook** en selektearje **Spook-ynstellingen**.\n\nNij mei my? [Dyn earste tsien minuten]({documentation_url}/usage) lit dy de wei sjen."
         },
         "error": {
             "not_installed": "{name} is noch net ynstallearre. Ynstallearje it earst yn de Marketplace, en selektearje dan Trochgean."
