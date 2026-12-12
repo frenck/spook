@@ -9,4 +9,9 @@
 #       section: snooze
 #       source: Turn the automation back on yourself, and the snooze is cancelled.
 #       translation: The sentence as it has to be.
-corrections: []
+corrections:
+  # "Descargar" alone reads as downloading.
+  - page: 12.find-and-fix/02.happiness.md
+    section: reliable
+    source: "An integration failed to unload."
+    translation: "Una integración no se ha podido descargar de la memoria."

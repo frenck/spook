@@ -16,3 +16,8 @@ corrections:
     section: frontmatter
     source: Turn it up, just a little.
     translation: "Alza, ma solo un pochino."
+  # "Scaricarsi" alone reads as downloading, or as a battery.
+  - page: 12.find-and-fix/02.happiness.md
+    section: reliable
+    source: "An integration failed to unload."
+    translation: "Non è stato possibile scaricare un'integrazione dalla memoria."
