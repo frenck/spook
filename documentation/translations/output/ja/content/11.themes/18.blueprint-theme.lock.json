@@ -16,15 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "dbceb00d73b42d37",
-      "source": "2b019e8ab701a58d",
+      "hash": "c06b1ea1829c364a",
+      "source": "86afb47622b88eab",
       "glossary": {
         "blueprint": "ブループリント",
         "dashboard": "ダッシュボード",
         "template": "テンプレート"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

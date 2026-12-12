@@ -79,8 +79,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "daa727b16d10f580",
-      "source": "50aa3326aa92f843",
+      "hash": "10244ad1ad64724e",
+      "source": "69a6328e2b14707d",
       "glossary": {
         "Add action": "Adicionar ação",
         "Blueprint: Import blueprint 👻": "Blueprint: Importar um blueprint 👻",
@@ -89,6 +89,7 @@
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
+        "Description": "Descrição",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -102,8 +103,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -39,17 +39,19 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "c1121eb2a8a3e2e1",
-      "source": "0faa47ea01d628ca",
+      "hash": "bd4ffc87a61e9797",
+      "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "Einstellungen",
         "System": "System",
         "Logs": "Protokolle",
-        "issue": "Problem",
+        "Devices & services": "Geräte & Dienste",
+        "device": "Gerät",
+        "diagnostics": "Diagnosedaten",
         "logs": "Protokolle"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "i-have-a-feature-request",

@@ -15,16 +15,16 @@
     },
     {
       "id": "intro",
-      "hash": "b2da1f6f5752aeda",
-      "source": "39f9e308e3d20fa6",
+      "hash": "73c3f36e6151a2fc",
+      "source": "6acd5813a14890a1",
       "glossary": {
         "dashboard": "ダッシュボード",
         "scene": "シーン",
         "template": "テンプレート",
         "string": "文字列"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -18,13 +18,14 @@
     },
     {
       "id": "intro",
-      "hash": "755e74204ae4890f",
-      "source": "968535e40bcd6c50",
+      "hash": "fc26d7bea8bf9fe2",
+      "source": "9efd9a5dfc28b7c6",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Helpers": "辅助元素",
         "+ Create helper": "+ 创建辅助元素",
+        "AI agent": "AI 智能体",
         "area": "区域",
         "attribute": "属性",
         "cover": "卷帘",
@@ -37,10 +38,11 @@
         "restart": "重启",
         "state": "状态",
         "template": "模板",
+        "tools": "工具",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

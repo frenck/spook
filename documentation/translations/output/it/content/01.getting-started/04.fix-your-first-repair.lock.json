@@ -43,8 +43,8 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "6cdbbb9342095f4d",
-      "source": "983708e1d3a857e7",
+      "hash": "6e413fafbebaaef3",
+      "source": "51bede829d8c4c6e",
       "glossary": {
         "Settings": "Impostazioni",
         "Repairs": "Riparazioni",
@@ -52,10 +52,11 @@
         "dashboard": "plancia",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni",
+        "sidebar": "barra laterale",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "step-2-read-what-spook-found",
@@ -110,21 +111,24 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "f3214dba1119e35a",
-      "source": "c4876f6e1a06ec03",
+      "hash": "c4e45c49a7644de0",
+      "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "Ignora",
+        "action": "azione",
         "area": "area",
         "automation": "automazione",
         "dashboard": "plancia",
         "device": "dispositivo",
         "entity": "entità",
+        "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
+        "snooze": "rimandare",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "whats-next",

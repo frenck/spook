@@ -15,16 +15,16 @@
     },
     {
       "id": "intro",
-      "hash": "bca2403e2b60d51f",
-      "source": "39f9e308e3d20fa6",
+      "hash": "97d03a94c5d38c71",
+      "source": "6acd5813a14890a1",
       "glossary": {
         "dashboard": "仪表盘",
         "scene": "场景",
         "template": "模板",
         "string": "字符串"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

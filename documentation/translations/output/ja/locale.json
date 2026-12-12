@@ -163,6 +163,8 @@
     "triggersConditions": "トリガーと条件",
     "triggersConditionsCount": "トリガー{triggers}個、条件{conditions}個",
     "triggersConditionsText": "Home Assistantではうまく表現できないオートメーションのために。cronスケジュールや、いくつかのことが同時に起きる場合など。それに、ほとんど遊びのようなものもいくつか。",
+    "codeEditor": "コードエディタ",
+    "codeEditorText": "YAMLやテンプレートを書くとき、Spookが一緒に読みます。IDの裏にある名前、保存前のチェック、そして今家で起きていること。",
     "assistants": "AIエージェント",
     "assistantsCount": "管理者向け",
     "assistantsText": "AIエージェントからSpookに、家の中で何がおかしいのか、何がどこで使われているのか、オートメーションの下書きが通用するのかを聞けるようにします。",

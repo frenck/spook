@@ -19,18 +19,20 @@
     },
     {
       "id": "intro",
-      "hash": "2d8b79937ba364f2",
-      "source": "a938845dd42f5090",
+      "hash": "af04e65c72678bd0",
+      "source": "bf1c7e5ddc00dc61",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "automation editor": "Automations-Editor",
         "condition": "Bedingung",
         "integration": "Integration",
+        "script": "Skript",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",

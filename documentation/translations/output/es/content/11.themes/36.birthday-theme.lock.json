@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "6dba5ef0bf5fee3f",
-      "source": "36953cd08fcdc17d",
+      "hash": "ff3e985d1ccbf621",
+      "source": "b750016661101db3",
       "glossary": {
         "dashboard": "panel de control",
         "floor": "planta",
@@ -24,7 +24,7 @@
         "template": "plantilla"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

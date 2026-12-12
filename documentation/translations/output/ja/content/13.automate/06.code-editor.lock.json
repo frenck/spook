@@ -75,16 +75,18 @@
     },
     {
       "id": "template-checks",
-      "hash": "7ad8bfbd1a893726",
-      "source": "843a6e3a81a5e5b1",
+      "hash": "e1ff9be7e01b6455",
+      "source": "d416f2a61f190afc",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
         "attribute": "属性",
         "automation": "オートメーション",
+        "condition": "条件",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "floor": "フロア",
         "label": "ラベル",
         "repair": "修復",
@@ -94,7 +96,7 @@
         "trigger": "トリガー"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "format-and-problems",
@@ -131,8 +133,8 @@
     },
     {
       "id": "going-there",
-      "hash": "6c8e5eeda380be22",
-      "source": "dd03e80d15531cae",
+      "hash": "9327434d7ccd3b97",
+      "source": "84db50a546df403a",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -140,10 +142,11 @@
         "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
         "scene": "シーン",
-        "script": "スクリプト"
+        "script": "スクリプト",
+        "template": "テンプレート"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "live-triggers-and-conditions",
@@ -161,8 +164,8 @@
     },
     {
       "id": "settings",
-      "hash": "87481c2704b5f31a",
-      "source": "c249d1aa5f8d43aa",
+      "hash": "287adb191fd98353",
+      "source": "56b77065b4c8e321",
       "glossary": {
         "Settings": "設定",
         "area": "エリア",
@@ -176,21 +179,24 @@
         "trigger": "トリガー"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "what-it-never-does",
-      "hash": "6fb06fa1f02d57ac",
-      "source": "fe4a028ed81daadf",
+      "hash": "fe5b399f9d5f5e61",
+      "source": "6083f21ddff10fa8",
       "glossary": {
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "automation editor": "オートメーションエディタ",
         "condition": "条件",
+        "template": "テンプレート",
         "trigger": "トリガー",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

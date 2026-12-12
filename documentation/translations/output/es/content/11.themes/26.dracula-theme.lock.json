@@ -13,14 +13,14 @@
     },
     {
       "id": "intro",
-      "hash": "c5ea77547717ef7f",
-      "source": "395e260502edf39d",
+      "hash": "2706a6e24c54841c",
+      "source": "0796f5ac29564abd",
       "glossary": {
         "dashboard": "panel de control",
         "template": "plantilla"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

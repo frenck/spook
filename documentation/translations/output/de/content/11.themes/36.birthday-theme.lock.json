@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "2170608e93e8d730",
-      "source": "36953cd08fcdc17d",
+      "hash": "21b9e74ffc3f23c2",
+      "source": "b750016661101db3",
       "glossary": {
         "dashboard": "Dashboard",
         "floor": "Etage",
@@ -24,7 +24,7 @@
         "template": "Template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

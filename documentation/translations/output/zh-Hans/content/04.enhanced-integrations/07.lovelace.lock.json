@@ -266,8 +266,8 @@
     },
     {
       "id": "remove-a-resource",
-      "hash": "10c1e861e1b72b4b",
-      "source": "92a29eb9bd9a08e4",
+      "hash": "acd3f80da07e47ff",
+      "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "资源",
         "Settings": "设置",
@@ -288,6 +288,7 @@
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
         "action name": "动作名称",
@@ -304,8 +305,8 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

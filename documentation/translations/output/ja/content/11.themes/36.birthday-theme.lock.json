@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "847af711198b1a69",
-      "source": "36953cd08fcdc17d",
+      "hash": "c0239065e078c4c3",
+      "source": "b750016661101db3",
       "glossary": {
         "dashboard": "ダッシュボード",
         "floor": "フロア",
@@ -24,7 +24,7 @@
         "template": "テンプレート"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

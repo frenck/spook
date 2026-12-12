@@ -44,15 +44,18 @@
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "783cd8ca7c4e552f",
-      "source": "450f2aa2f9013bc0",
+      "hash": "3881d2daa5370698",
+      "source": "9aeb27f691a8f145",
       "glossary": {
         "Submit": "Invia",
+        "Repairs": "Riparazioni",
         "Finish": "Finito",
-        "integration": "integrazione"
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "sidebar": "barra laterale"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     }
   ]
 }

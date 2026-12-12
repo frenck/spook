@@ -163,6 +163,8 @@
     "triggersConditions": "Auslöser und Bedingungen",
     "triggersConditionsCount": "{triggers} Auslöser, {conditions} Bedingungen",
     "triggersConditionsText": "Für die Automationen, die Home Assistant nicht ganz ausdrücken kann, wie einen Cron-Zeitplan oder mehrere Dinge, die zusammen passieren. Dazu ein paar Dinge, die vor allem Spaß machen.",
+    "codeEditor": "Code-Editor",
+    "codeEditorText": "Spook liest mit, wenn du YAML oder ein Template schreibst: Namen hinter IDs, Prüfungen vor dem Speichern und was gerade in deinem Zuhause passiert.",
     "assistants": "KI-Agenten",
     "assistantsCount": "Für Administratoren",
     "assistantsText": "Lass einen KI-Agenten Spook fragen, was in deinem Zuhause nicht stimmt, wo etwas verwendet wird und ob ein Entwurf einer Automation hält.",

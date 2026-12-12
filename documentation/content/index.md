@@ -38,7 +38,7 @@ Teach your automations new tricks.
 - Dim the lights slowly, over half an hour: `light.fade`.
 - Run on the last Friday of every month: `spook.cron`.
 
-You pick them in the automation editor you already know, fill them in, and save. Rather write YAML? That works too.
+You pick them in the automation editor you already know, fill them in, and save. Rather write YAML? That works too, with [Spook reading along](/code-editor).
 
 Little helpers for little annoyances.
 

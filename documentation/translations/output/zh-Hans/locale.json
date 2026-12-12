@@ -163,6 +163,8 @@
     "triggersConditions": "触发条件和条件",
     "triggersConditionsCount": "{triggers} 个触发条件，{conditions} 个条件",
     "triggersConditionsText": "用于 Home Assistant 不太能表达的自动化，比如 cron 计划，或者几件事同时发生。外加几个主要是好玩的东西。",
+    "codeEditor": "代码编辑器",
+    "codeEditorText": "你写 YAML 或模板时，Spook 会跟着读：标识符背后的名称、保存前的检查，以及你家里此刻正在发生的事。",
     "assistants": "AI 智能体",
     "assistantsCount": "面向管理员",
     "assistantsText": "让 AI 智能体问 Spook：你家里哪里出了问题，某样东西在哪里被用到，以及一个自动化草稿是否站得住脚。",

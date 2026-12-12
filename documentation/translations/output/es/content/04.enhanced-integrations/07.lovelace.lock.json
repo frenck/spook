@@ -261,8 +261,8 @@
     },
     {
       "id": "remove-a-resource",
-      "hash": "3ce807de21bde7f8",
-      "source": "92a29eb9bd9a08e4",
+      "hash": "edb6e63c1a893972",
+      "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "Recursos",
         "Settings": "Configuración",
@@ -282,6 +282,7 @@
         "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
         "default / example": "predeterminado / ejemplo",
@@ -298,8 +299,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

@@ -43,8 +43,8 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "56a0e9013ccfc398",
-      "source": "983708e1d3a857e7",
+      "hash": "4e7133b0a3bb0144",
+      "source": "51bede829d8c4c6e",
       "glossary": {
         "Settings": "设置",
         "Repairs": "修复",
@@ -52,10 +52,11 @@
         "dashboard": "仪表盘",
         "repair": "修复",
         "repairs dashboard": "修复页面",
+        "sidebar": "侧边栏",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "step-2-read-what-spook-found",
@@ -110,21 +111,24 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "f0cc64ee613fd8b8",
-      "source": "c4876f6e1a06ec03",
+      "hash": "be8478859a755292",
+      "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "忽略",
+        "action": "动作",
         "area": "区域",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
+        "issue": "问题",
         "label": "标签",
         "repair": "修复",
+        "snooze": "打盹",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "whats-next",

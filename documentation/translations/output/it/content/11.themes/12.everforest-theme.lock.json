@@ -13,14 +13,14 @@
     },
     {
       "id": "intro",
-      "hash": "7916a806ebb345eb",
-      "source": "ad557c5010c5ecbb",
+      "hash": "fad4e4ce68f47cc7",
+      "source": "2d5309b8628d97e0",
       "glossary": {
         "dashboard": "plancia",
         "template": "modello"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

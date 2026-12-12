@@ -15,15 +15,15 @@
     },
     {
       "id": "intro",
-      "hash": "3dd20c3a8e0615f8",
-      "source": "e190d551b5c062b3",
+      "hash": "38ae380f49ffa59a",
+      "source": "0fc0fdc9538e993d",
       "glossary": {
         "dashboard": "plancia",
         "scene": "scena",
         "template": "modello"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

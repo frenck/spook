@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "01382410f33bc0a3",
-      "source": "d9d3540b66692dd4",
+      "hash": "6bebc19c058317de",
+      "source": "20cb252a6848288c",
       "glossary": {
         "dashboard": "仪表盘",
         "device": "设备",
@@ -22,8 +22,8 @@
         "template": "模板",
         "string": "字符串"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

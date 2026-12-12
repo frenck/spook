@@ -39,17 +39,19 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "013c390eb1c1db90",
-      "source": "0faa47ea01d628ca",
+      "hash": "c49d563d71fd4061",
+      "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
         "Logs": "Logboeken",
-        "issue": "probleem",
+        "Devices & services": "Apparaten en diensten",
+        "device": "apparaat",
+        "diagnostics": "diagnostische gegevens",
         "logs": "logboeken"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "i-have-a-feature-request",
