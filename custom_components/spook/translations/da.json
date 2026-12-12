@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Jeg er inde 👻\n\nGiv mig et par minutter til at se mig omkring. Jeg finder nok et par ting. De var der allerede. Intet gik i stykker i dag. Du finder dem under [Reparationer](/config/repairs).\n\nVil du se, hvordan dit hjem har det, med et tal? [Åbn mit panel](/spook). Senere finder du det under **Indstillinger** > **Enheder & tjenester** > **Spook**: vælg **Spook-indstillinger**.\n\nNy her? [Dine første ti minutter]({documentation_url}/usage) viser dig rundt."
+            "welcome": "Jeg er inde 👻\n\nGiv mig et par minutter til at se mig omkring. Jeg finder nok et par ting. De var der allerede. Intet gik i stykker i dag. Du finder dem under [Reparationer](/config/repairs).\n\nVil du se, hvordan dit hjem har det, med et tal? [Åbn mit panel](/spook). Senere finder du det som **Spook** i sidebjælken. Er det der ikke? Gå til **Indstillinger** > **Enheder & tjenester** > **Spook**, og vælg **Spook-indstillinger**.\n\nNy her? [Dine første ti minutter]({documentation_url}/usage) viser dig rundt."
         },
         "error": {
             "not_installed": "{name} er ikke installeret endnu. Installér den i Marketplace først, og vælg så Fortsæt."
