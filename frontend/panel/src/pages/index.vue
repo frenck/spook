@@ -57,16 +57,23 @@ const {
   loaded: happinessLoaded,
   problem: happinessProblem,
 } = useSpookHappiness();
-// Which devices and integrations are behind a check. Only a hint: without
-// it, like when it cannot be read, a check leads to the page they are on.
-const { answer: foundAnswer } = useAskedWithHappiness(
-  fetchHappinessFound,
-  happiness,
-  happinessProblem,
+// Which devices and integrations are behind a check. Only a hint: when it
+// cannot be read, a check leads to the page they are on. Not with the names
+// from before either, as other things can be behind it by now.
+const {
+  answer: foundAnswer,
+  problem: foundProblem,
+  refresh: refreshFound,
+} = useAskedWithHappiness(fetchHappinessFound, happiness, happinessProblem);
+const found = computed(() =>
+  foundProblem.value ? {} : (foundAnswer.value?.found ?? {}),
 );
-const found = computed(() => foundAnswer.value?.found ?? {});
 const toast = useToast();
 const now = useNow();
+
+// A new name, another area or another reason to retry changes nothing about
+// the happiness, so no event says so. Asked for with the clock instead.
+watch(now, () => void refreshFound());
 
 // Only for the repairs button: the mood is the happiness's.
 const state = computed(() => stateOf(counts.value));

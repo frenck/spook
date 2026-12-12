@@ -1,4 +1,5 @@
 import {
+  enableAutoUnmount,
   flushPromises,
   type DOMWrapper,
   type VueWrapper,
@@ -7,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RepairsIssue } from "@spook/shared/repairs";
 import type { HappinessFound } from "@spook/shared/websocket/happiness-list-found";
 import type { SpookHappiness } from "@spook/shared/websocket/happiness-subscribe";
+import { TICK } from "../src/composables/now";
 import { RETRY_AFTER } from "../src/composables/rules";
 import {
   check,
@@ -21,6 +23,11 @@ afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
 });
+
+// The clock is one for the whole panel. A panel left mounted keeps it running
+// on the timer of its own test. Last, so it runs first: before the page is
+// emptied above.
+enableAutoUnmount(afterEach);
 
 const ghostOf = (wrapper: VueWrapper) =>
   wrapper.find("svg.spook-ghost").attributes("data-mood");
@@ -1187,6 +1194,40 @@ describe("the things a check found, by name", () => {
     );
     expect(row.find("[data-found-things]").exists()).toBe(false);
     expect(row.find("[data-way-page]").exists()).toBe(true);
+  });
+
+  it("drops the names when they cannot be read again", async () => {
+    const { wrapper, state, fireHappiness } = await mounted(OFFLINE, {
+      mesh_devices_offline: [device("motion")],
+    });
+    const row = () =>
+      wrapper.find('[data-cheer] [data-check="mesh_devices_offline"]');
+    expect(texts(row())).toHaveLength(1);
+
+    state.refuseFound = { code: "unknown_error", message: "Nope" };
+    fireHappiness({ happiness: structuredClone(OFFLINE) });
+    await flushPromises();
+
+    // Another device can be behind it by now.
+    expect(row().find("[data-found-things]").exists()).toBe(false);
+    expect(row().find("[data-way-page]").exists()).toBe(true);
+  });
+
+  it("keeps up with a new name, which is no change of the happiness", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { wrapper, state } = await mounted(OFFLINE, {
+      mesh_devices_offline: [device("motion")],
+    });
+
+    state.found = {
+      mesh_devices_offline: [device("motion", { name: "Hallway sensor" })],
+    };
+    vi.advanceTimersByTime(TICK);
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-cheer] [data-found-thing="motion"] a').text(),
+    ).toBe("Hallway sensor");
   });
 
   it("names what does not count yet only where that is listed", async () => {
