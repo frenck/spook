@@ -3,6 +3,7 @@
 # pylint: disable=protected-access
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -504,6 +505,57 @@ async def test_options_offered_while_the_recorder_is_asked_count(
     monkeypatch.setattr(state_checking, "async_ask_in_time", _ask)
 
     assert not await async_unknown_states(hass, {(FANS, "Henk")})
+
+
+def _turn_into_an_enum(sensor: _Fans) -> None:
+    """Have a sensor offer options, one of them a number in other letters."""
+    sensor._attr_state_class = None  # noqa: SLF001
+    sensor._attr_device_class = SensorDeviceClass.ENUM  # noqa: SLF001
+    sensor._attr_options = ["5", "1E3"]  # noqa: SLF001
+    sensor.show("5")
+
+
+async def test_enum_while_the_recorder_is_asked_reads_the_numbers_after_all(
+    recorder_mock: Recorder, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test numbers left out of the history count once the sensor is an enum."""
+    _ = recorder_mock
+    # As if the recorder was asked a while after the last `1e3`.
+    monkeypatch.setattr(state_checking, "NEWS_OVERLAP", timedelta(0))
+    sensor = await _add_total(hass, "1e3")
+    sensor.show("5")
+    await async_wait_recording_done(hass)
+    original = state_checking.async_ask_in_time
+
+    async def _ask(*args: Any) -> object:
+        _turn_into_an_enum(sensor)
+        return await original(*args)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(state_checking, "async_ask_in_time", _ask)
+        await async_unknown_states(hass, {(FANS, "Henk")})
+
+    await async_wait_recording_done(hass)
+
+    assert not await async_unknown_states(hass, {(FANS, "1e3")})
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_enum_again_reads_the_numbers_after_all(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test the same for a state it was seen in before, which is no news."""
+    monkeypatch.setattr(state_checking, "NEWS_OVERLAP", timedelta(0))
+    sensor = await _add_total(hass, "1e3")
+    sensor.show("5")
+    await async_wait_recording_done(hass)
+    assert await async_unknown_states(hass, {(FANS, "Henk")}) == {NEVER_HENK}
+    hass.data[state_checking.DATA_STATE_KNOWLEDGE][FANS].seen.add("5")
+
+    _turn_into_an_enum(sensor)
+    await async_wait_recording_done(hass)
+
+    assert not await async_unknown_states(hass, {(FANS, "1e3")})
 
 
 # Looking again once it is no longer a number.

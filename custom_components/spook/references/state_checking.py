@@ -239,6 +239,9 @@ class _Knowledge:
     # go, like a source list, and one gone now may well come back.
     offered: set[str] = field(default_factory=set)
     answer: HistoryAnswer | None = None
+    # Whether the answer left numbers out, read while the entity was always
+    # one. See `_read_what_counts`.
+    only_text: bool = False
 
     def see(self, state: str) -> None:
         """Note the state the entity is in right now.
@@ -650,12 +653,14 @@ async def _async_ask_the_recorder(
             knowledge.answer = HistoryAnswer(
                 complete=complete, asked_at=started, read_until=started
             )
+            knowledge.only_text = entity_id in numbers
         # Only added to the answer it continues. One dropped meanwhile,
         # because the entity showed something new, is read in full next time.
         elif knowledge.answer is previous:
             knowledge.answer = replace(
                 previous, complete=previous.complete and complete, read_until=started
             )
+            knowledge.only_text |= entity_id in numbers
 
     return True
 
@@ -724,6 +729,13 @@ async def _async_look(
     knowledge = _knowledge(hass, entity_id)
     knowledge.see(state.state)
     knowledge.offered |= offered
+
+    # It was a number when the recorder was asked, and is not now. The numbers
+    # left out then count as much as any other state, so all of it is read
+    # again.
+    if knowledge.only_text:
+        knowledge.answer = None
+        knowledge.only_text = False
 
     known = {*_ALWAYS_VALID, *(fixed or ()), *knowledge.offered, *knowledge.seen}
     return _Look(
