@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? [Open my panel](/spook). Later, you find it under **Settings** > **Devices & services** > **Spook**: select **Spook settings**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
+            "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? [Open my panel](/spook). Later, you find it as **Spook** in the sidebar. Not there? Go to **Settings** > **Devices & services** > **Spook**, and select **Spook settings**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
         },
         "error": {
             "not_installed": "{name} is not installed yet. Install it in the Marketplace first, then select Continue."
