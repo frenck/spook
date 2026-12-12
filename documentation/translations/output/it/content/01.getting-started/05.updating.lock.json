@@ -49,6 +49,61 @@
       "date": "2026-11-25"
     },
     {
+      "id": "from-spook-5-to-6",
+      "hash": "8fd368d10c554974",
+      "source": "0353e84d98f749ce",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "condition": "condizione",
+        "helper": "aiutante",
+        "trigger": "attivazione"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home-assistant-2026-11-or-newer",
+      "hash": "0d14089a67a5f04d",
+      "source": "fcfbc7fc3473d962",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ai-agents-select-spook",
+      "hash": "b71df978f4cae18e",
+      "source": "7a93172e2eb775ef",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "Settings": "Impostazioni",
+        "System": "Sistema",
+        "Configure": "Configura",
+        "AI agent": "agente IA",
+        "repair": "riparazione",
+        "tools": "strumenti"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-looks-different",
+      "hash": "12d05c1b000728e7",
+      "source": "a720bc712047cd9c",
+      "glossary": {
+        "automation": "automazione",
+        "device": "dispositivo",
+        "icon": "icona",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "sidebar": "barra laterale",
+        "user": "utente"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "when-spook-needs-a-newer-home-assistant",
       "hash": "919c5daf0b0e9a52",
       "source": "531ba3fb12a6b2ca",
