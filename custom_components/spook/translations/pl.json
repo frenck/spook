@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Jestem w środku 👻\n\nDaj mi kilka minut, żebym się rozejrzał. Pewnie znajdę kilka rzeczy. Były tu już wcześniej. Dziś nic się nie zepsuło. Znajdziesz je w sekcji [Problemy](/config/repairs).\n\nChcesz zobaczyć, jak się miewa twój dom, w liczbach? [Otwórz mój panel](/spook). Później znajdziesz go w **Ustawienia** > **Urządzenia oraz usługi** > **Spook**: wybierz **Ustawienia Spooka**.\n\nNie znasz mnie jeszcze? [Twoje pierwsze dziesięć minut]({documentation_url}/usage) pokaże ci, co i jak."
+            "welcome": "Jestem w środku 👻\n\nDaj mi kilka minut, żebym się rozejrzał. Pewnie znajdę kilka rzeczy. Były tu już wcześniej. Dziś nic się nie zepsuło. Znajdziesz je w sekcji [Problemy](/config/repairs).\n\nChcesz zobaczyć, jak się miewa twój dom, w liczbach? [Otwórz mój panel](/spook). Później znajdziesz go jako **Spook** na pasku bocznym. Nie ma go tam? Przejdź do **Ustawienia** > **Urządzenia oraz usługi** > **Spook** i wybierz **Ustawienia Spooka**.\n\nNie znasz mnie jeszcze? [Twoje pierwsze dziesięć minut]({documentation_url}/usage) pokaże ci, co i jak."
         },
         "error": {
             "not_installed": "{name} nie jest jeszcze zainstalowana. Najpierw zainstaluj ją w Marketplace, a potem wybierz Kontynuuj."
