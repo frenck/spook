@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "4e4d62171d857369",
-      "source": "61b635009031f874",
+      "hash": "52cdec9092b87cd8",
+      "source": "62c25232c111a744",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -24,7 +24,7 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-housekeeper-does",
@@ -51,8 +51,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "fc72605b6d619375",
-      "source": "65a56615841e96e3",
+      "hash": "c35a297c3626fb56",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -69,18 +69,19 @@
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "script": "スクリプト",
         "template": "テンプレート",
         "trigger": "トリガー",
         "user": "ユーザー",
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "53867a623e9be19b",
-      "source": "edfe23b213eabcfd",
+      "hash": "2fc79b03fac5ae1b",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "無視",
         "action": "アクション",
@@ -99,48 +100,56 @@
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "script": "スクリプト",
         "template": "テンプレート",
         "trigger": "トリガー",
+        "tools": "ツール",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",
-      "hash": "b32e5487f6cec670",
-      "source": "9f4615cd2b413551",
+      "hash": "33eabbb25d50314b",
+      "source": "b9dc18e61800b44f",
       "glossary": {
         "automation": "オートメーション",
         "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
+        "integration": "統合",
         "repair": "修復",
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "b82327f45b717e0f",
-      "source": "47aa90c3a7d9eaa2",
+      "hash": "926f9eda9506d362",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
+        "device": "デバイス",
         "entity": "エンティティ",
         "helper": "ヘルパー",
         "icon": "アイコン",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "script": "スクリプト",
         "state": "状態",
         "template": "テンプレート",
-        "trigger": "トリガー"
+        "trigger": "トリガー",
+        "tools": "ツール",
+        "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

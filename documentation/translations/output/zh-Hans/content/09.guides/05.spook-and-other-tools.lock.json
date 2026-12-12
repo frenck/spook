@@ -5,13 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "7eac3c14b27f7edf",
-      "source": "e85994eccc141df9",
+      "hash": "3039d09e0a68dee7",
+      "source": "b22e713751dc1a64",
       "glossary": {
         "tools": "工具"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
@@ -23,24 +23,25 @@
     },
     {
       "id": "which-one-fits",
-      "hash": "1c7c566e25737abd",
-      "source": "00a0d641a603d45e",
+      "hash": "f8a10539b16dced4",
+      "source": "fd3cfbcb7bc32831",
       "glossary": {
         "action": "动作",
+        "AI agent": "AI 智能体",
         "condition": "条件",
         "dashboard": "仪表盘",
         "helper": "辅助元素",
         "repair": "修复",
-        "repairs dashboard": "修复页面",
-        "trigger": "触发条件"
+        "trigger": "触发条件",
+        "tools": "工具"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-watchman",
-      "hash": "5705764af928c44d",
-      "source": "a270fd9893e196fc",
+      "hash": "b9db96ac25dd245f",
+      "source": "ae3046f2b0cfb3c9",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -48,10 +49,11 @@
         "floor": "楼层",
         "label": "标签",
         "repair": "修复",
-        "template": "模板"
+        "template": "模板",
+        "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-haghs",
@@ -63,14 +65,26 @@
     },
     {
       "id": "spook-vs-ha-housekeeper",
-      "hash": "8fd55d165c2b1bfd",
-      "source": "ccd4de1d9f837087",
+      "hash": "c209d3c90291de1f",
+      "source": "15803ef953875115",
       "glossary": {
         "repair": "修复",
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "spook-vs-ha-mcp",
+      "hash": "edbc984a355e61ae",
+      "source": "34f0d2554b287613",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "cover": "卷帘",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "missing-a-tool",

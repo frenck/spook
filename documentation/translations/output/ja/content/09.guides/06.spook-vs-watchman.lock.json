@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "3d3a083f321525be",
-      "source": "e1d35f61a0e6a0c0",
+      "hash": "3ce7c0e641a8ee72",
+      "source": "9f56e499e130ce6e",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
@@ -25,7 +25,7 @@
         "repairs dashboard": "修復ページ"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-watchman-does",
@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "14c5749dcc6ecc7c",
-      "source": "432d0fc9bb21cfd8",
+      "hash": "b5c806fd91b93fd0",
+      "source": "b3ca702ee7c7cf1d",
       "glossary": {
         "action": "アクション",
         "alert": "アラート",
@@ -75,15 +75,16 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "925f3ba731e1e249",
-      "source": "5623eb7711051ca5",
+      "hash": "0ab6b8c10d22da94",
+      "source": "550e4ce184f1f4d4",
       "glossary": {
         "Ignore": "無視",
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "area": "エリア",
         "automation": "オートメーション",
         "condition": "条件",
@@ -100,15 +101,16 @@
         "trigger": "トリガー",
         "user": "ユーザー",
         "action response": "アクションのレスポンス",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "73ed36ebd4b849c2",
-      "source": "63cbc478a64ff75e",
+      "hash": "b24f4f6026513006",
+      "source": "f7cbccfd0f43e016",
       "glossary": {
         "action": "アクション",
         "device": "デバイス",
@@ -119,12 +121,12 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "eea2cf2f6e8812f2",
-      "source": "a7a48ca7762ae9f2",
+      "hash": "fb7e28d2725ed7f7",
+      "source": "cc3002050675dcab",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -139,7 +141,7 @@
         "how to fix it": "直し方"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

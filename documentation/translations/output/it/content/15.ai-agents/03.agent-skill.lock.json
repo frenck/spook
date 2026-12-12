@@ -37,8 +37,8 @@
     },
     {
       "id": "what-it-is",
-      "hash": "7fd4f97e6e4d58a1",
-      "source": "33e4cddcaf8b5590",
+      "hash": "d5733c94f95dd856",
+      "source": "b69a2cdac92866f2",
       "glossary": {
         "action": "azione",
         "AI agent": "agente IA",
@@ -52,8 +52,8 @@
         "template": "modello",
         "trigger": "attivazione"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "who-it-is-for",

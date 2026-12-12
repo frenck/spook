@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "ae1e557590a23305",
-      "source": "e1d35f61a0e6a0c0",
+      "hash": "9f075d6a372bf429",
+      "source": "9f56e499e130ce6e",
       "glossary": {
         "action": "azione",
         "dashboard": "plancia",
@@ -26,7 +26,7 @@
         "number": "numero"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-watchman-does",
@@ -53,8 +53,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "78cb40386dc643c8",
-      "source": "432d0fc9bb21cfd8",
+      "hash": "ab8a1f75bd39ab1e",
+      "source": "b3ca702ee7c7cf1d",
       "glossary": {
         "action": "azione",
         "alert": "allarme",
@@ -79,15 +79,16 @@
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "be83f3e078eedf03",
-      "source": "5623eb7711051ca5",
+      "hash": "e1b3361b39f3faee",
+      "source": "550e4ce184f1f4d4",
       "glossary": {
         "Ignore": "Ignora",
         "action": "azione",
+        "AI agent": "agente IA",
         "area": "area",
         "automation": "automazione",
         "condition": "condizione",
@@ -104,16 +105,17 @@
         "trigger": "attivazione",
         "user": "utente",
         "action response": "risposta dell'azione",
+        "tools": "strumenti",
         "list": "lista",
         "number": "numero"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "41d08f365c2e79aa",
-      "source": "63cbc478a64ff75e",
+      "hash": "b9fdd37aea1a89cc",
+      "source": "f7cbccfd0f43e016",
       "glossary": {
         "action": "azione",
         "device": "dispositivo",
@@ -124,12 +126,12 @@
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "7c73fc9fa3d94ba2",
-      "source": "a7a48ca7762ae9f2",
+      "hash": "129598e0aaf6114e",
+      "source": "cc3002050675dcab",
       "glossary": {
         "area": "area",
         "automation": "automazione",
@@ -145,7 +147,7 @@
         "made in the UI": "creato nell'interfaccia"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

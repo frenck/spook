@@ -37,8 +37,8 @@
     },
     {
       "id": "what-it-is",
-      "hash": "a09a7e2b0baeeebb",
-      "source": "33e4cddcaf8b5590",
+      "hash": "79f44bdaca4f68d0",
+      "source": "b69a2cdac92866f2",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
@@ -52,8 +52,8 @@
         "template": "模板",
         "trigger": "触发条件"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "who-it-is-for",

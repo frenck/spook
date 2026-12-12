@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "2361a1dadb092766",
-      "source": "61b635009031f874",
+      "hash": "8bda972097e4df0e",
+      "source": "62c25232c111a744",
       "glossary": {
         "automation": "automatisation",
         "dashboard": "tableau de bord",
@@ -24,7 +24,7 @@
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-housekeeper-does",
@@ -51,8 +51,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "516c223720a239e7",
-      "source": "65a56615841e96e3",
+      "hash": "0a620f6a04079249",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -69,18 +69,19 @@
         "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections",
+        "script": "script",
         "template": "modèle",
         "trigger": "déclencheur",
         "user": "utilisateur",
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "ed3d82e2c88a13fb",
-      "source": "edfe23b213eabcfd",
+      "hash": "f7f0dee7dbd92ec7",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Ignorer",
         "action": "action",
@@ -99,48 +100,56 @@
         "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections",
+        "script": "script",
         "template": "modèle",
         "trigger": "déclencheur",
+        "tools": "outils",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",
-      "hash": "013c7a66605a12ec",
-      "source": "9f4615cd2b413551",
+      "hash": "0470b8b01a45ce2f",
+      "source": "b9dc18e61800b44f",
       "glossary": {
         "automation": "automatisation",
         "device": "appareil",
         "entity": "entité",
         "entity ID": "ID d'entité",
+        "integration": "intégration",
         "repair": "correction",
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "f0728575ae27fcd7",
-      "source": "47aa90c3a7d9eaa2",
+      "hash": "296fcd1f94f6d916",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "action",
+        "AI agent": "agent IA",
         "automation": "automatisation",
         "condition": "condition",
         "dashboard": "tableau de bord",
+        "device": "appareil",
         "entity": "entité",
         "helper": "entrée",
         "icon": "icône",
         "repair": "correction",
         "repairs dashboard": "page des corrections",
+        "script": "script",
         "state": "état",
         "template": "modèle",
-        "trigger": "déclencheur"
+        "trigger": "déclencheur",
+        "tools": "outils",
+        "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

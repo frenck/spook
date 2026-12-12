@@ -41,8 +41,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "a9671119d8a43e20",
-      "source": "20f2e3aefe3cfdbb",
+      "hash": "606a1a7c4c3c50e0",
+      "source": "33027bdde1af196e",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -58,14 +58,15 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "586dcdee6bc2b9bd",
-      "source": "d71a561d0751113f",
+      "hash": "b19046fb4df01b38",
+      "source": "3f934c825091c4a4",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "attribute": "Attribut",
         "automation": "Automation",
         "condition": "Bedingung",
@@ -73,6 +74,7 @@
         "device": "Gerät",
         "entity": "Entität",
         "helper": "Helfer",
+        "icon": "Symbol",
         "integration": "Integration",
         "label": "Label",
         "repair": "Reparatur",
@@ -80,19 +82,19 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "5efb5f5c8ea1d78a",
-      "source": "3ab421537297669c",
+      "hash": "4362d906c1f7db31",
+      "source": "6a5d3600bd0b4ac7",
       "glossary": {
         "device": "Gerät",
         "entity": "Entität",
         "integration": "Integration"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",

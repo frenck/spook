@@ -1,0 +1,181 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/09.spook-vs-ha-mcp.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/09.spook-vs-ha-mcp.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c0d59eb8e2882b6f",
+      "source": "53cf62372e5f7822",
+      "glossary": {
+        "AI agent": "agent IA",
+        "cover": "ouverture",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "8556823a2b90651c",
+      "source": "d4ad667540be98f1",
+      "glossary": {
+        "AI agent": "agent IA",
+        "automation": "automatisation",
+        "cover": "ouverture",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "helper": "entrée",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-ha-mcp-does",
+      "hash": "88ce930c8c7e64fa",
+      "source": "75ad490d1892b68d",
+      "glossary": {
+        "area": "pièce",
+        "automation": "automatisation",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "helper": "entrée",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "scene": "scène",
+        "script": "script",
+        "state": "état",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "d3e1709b5c127ffc",
+      "source": "a56cf8008c440049",
+      "glossary": {
+        "action": "action",
+        "AI agent": "agent IA",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "diagnostics": "diagnostics",
+        "entity": "entité",
+        "floor": "étage",
+        "helper": "entrée",
+        "icon": "icône",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "repair": "correction",
+        "scene": "scène",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "state": "état",
+        "trigger": "déclencheur",
+        "user": "utilisateur",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "spook-and-ha-mcp-compared",
+      "hash": "ac0f8404df989c74",
+      "source": "c9f7ce44f42e0c6c",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "floor": "étage",
+        "helper": "entrée",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "repair": "correction",
+        "scene": "scène",
+        "script": "script",
+        "state": "état",
+        "trigger": "déclencheur",
+        "tools": "outils",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-ha-mcp-is-the-better-pick",
+      "hash": "f3367f50c35bdd68",
+      "source": "c1ab8b8236afce96",
+      "glossary": {
+        "automation": "automatisation",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "helper": "entrée",
+        "integration": "intégration",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "8108af4b2a004bd2",
+      "source": "892ccf9db5536d52",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "device": "appareil",
+        "entity": "entité",
+        "helper": "entrée",
+        "repair": "correction",
+        "trigger": "déclencheur",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "running-both",
+      "hash": "6e558c745944bd84",
+      "source": "089cab31b2994ff5",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "repair": "correction",
+        "trigger": "déclencheur",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sources",
+      "hash": "d17347d318918339",
+      "source": "a49b64acf3dfecc9",
+      "glossary": {
+        "AI agent": "agent IA",
+        "integration": "intégration",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}
