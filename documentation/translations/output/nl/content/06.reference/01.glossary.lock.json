@@ -135,6 +135,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "term-check",
+      "hash": "a192287d68c37226",
+      "source": "95883d11114fb5dd",
+      "glossary": {
+        "Repairs": "Reparaties",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "term-condition",
       "hash": "22ff941bc6414ead",
       "source": "ca5b560046c5518e",
@@ -208,6 +221,31 @@
       "date": "2026-11-25"
     },
     {
+      "id": "term-excluded-from-spook",
+      "hash": "ac8ce2d33419251c",
+      "source": "1f0d01581aeb9a47",
+      "glossary": {
+        "area": "ruimte",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "term-finding",
+      "hash": "505fb25eb1f846b6",
+      "source": "078a4f52dae51309",
+      "glossary": {
+        "Repairs": "Reparaties",
+        "automation": "automatisering",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "term-float",
       "hash": "24d4af5cc38eb570",
       "source": "3c69535c4fad4612",
@@ -237,6 +275,14 @@
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-05"
+    },
+    {
+      "id": "term-happiness",
+      "hash": "2c9d4bdc24277341",
+      "source": "7d7ccb6bf040085c",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-helper",
@@ -274,6 +320,17 @@
       "glossary": {},
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-ignore",
+      "hash": "e2f1a652b32d9706",
+      "source": "e6b7f448640b26fb",
+      "glossary": {
+        "Ignore": "Negeer",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-influence-of-spook",
@@ -366,6 +423,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "term-panel",
+      "hash": "bb5e5c6ac4f24a47",
+      "source": "bb231091c8cef6aa",
+      "glossary": {
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "term-performing-actions",
       "hash": "f000263311c4a08a",
       "source": "421c16eeca69e5ca",
@@ -454,6 +521,22 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-skip",
+      "hash": "0726dd306e08fa4b",
+      "source": "836d530dba29c0cc",
+      "glossary": {
+        "Repairs": "Reparaties",
+        "Settings": "Instellingen",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "label": "label",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-state",
@@ -580,6 +663,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-x-ray",
+      "hash": "02dca5de8752d19c",
+      "source": "0155018d77d0ac18",
+      "glossary": {
+        "device": "apparaat",
+        "floor": "verdieping"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-yaml",

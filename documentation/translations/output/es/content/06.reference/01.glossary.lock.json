@@ -142,6 +142,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "term-check",
+      "hash": "56ab36dde6932d5c",
+      "source": "95883d11114fb5dd",
+      "glossary": {
+        "Repairs": "Reparaciones",
+        "automation": "automatización",
+        "entity": "entidad",
+        "repair": "reparación"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "term-condition",
       "hash": "2f12787e3a7db1e6",
       "source": "ca5b560046c5518e",
@@ -215,6 +228,32 @@
       "date": "2026-11-25"
     },
     {
+      "id": "term-excluded-from-spook",
+      "hash": "f3a34499a863fece",
+      "source": "1f0d01581aeb9a47",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "label": "etiqueta",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "term-finding",
+      "hash": "de3cfac25bece0b2",
+      "source": "078a4f52dae51309",
+      "glossary": {
+        "Repairs": "Reparaciones",
+        "automation": "automatización",
+        "repair": "reparación"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "term-float",
       "hash": "9959ec40bc59d96e",
       "source": "3c69535c4fad4612",
@@ -249,6 +288,16 @@
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-05"
+    },
+    {
+      "id": "term-happiness",
+      "hash": "0ea437faec1c7da6",
+      "source": "7d7ccb6bf040085c",
+      "glossary": {
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-helper",
@@ -288,6 +337,17 @@
       "glossary": {},
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-ignore",
+      "hash": "8e0b29c39bc188b1",
+      "source": "e6b7f448640b26fb",
+      "glossary": {
+        "Ignore": "Ignorar",
+        "repair": "reparación"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-influence-of-spook",
@@ -386,6 +446,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "term-panel",
+      "hash": "a2516651b72f566c",
+      "source": "bb231091c8cef6aa",
+      "glossary": {
+        "sidebar": "panel lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "term-performing-actions",
       "hash": "f98237662ef503db",
       "source": "421c16eeca69e5ca",
@@ -477,6 +547,23 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-skip",
+      "hash": "e238c2ce128e1ed4",
+      "source": "836d530dba29c0cc",
+      "glossary": {
+        "Repairs": "Reparaciones",
+        "Settings": "Configuración",
+        "area": "área",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-state",
@@ -610,6 +697,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "term-x-ray",
+      "hash": "615278ac15eb7f05",
+      "source": "0155018d77d0ac18",
+      "glossary": {
+        "device": "dispositivo",
+        "floor": "planta"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "term-yaml",
