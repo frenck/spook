@@ -3,10 +3,11 @@ import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import type { XrayBehindPlace } from "@spook/shared/websocket/xray-impact";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
 enableAutoUnmount(afterEach);
@@ -310,5 +311,70 @@ describe("a hub under the What uses it lens", () => {
       .find((link) => link.attributes("href")?.includes("/xray/area/landing"));
     expect(room!.attributes("href")).toContain("view=list");
     expect(room!.attributes("href")).toContain("lens=who_uses");
+  });
+});
+
+describe("the picture of a hub, taller than its room", () => {
+  // Three cards of 200, 24 apart, beside a Behind card of 300, in a room
+  // 520 high: the second card ends at 448, the third goes on to 672.
+  const ROOM = 520;
+  const TOPS = [24, 248, 472];
+
+  /** Happy DOM lays nothing out: what the page measures stands in for it. */
+  const laidOut = () => {
+    const sizeOf = (name: "clientWidth" | "offsetWidth", value: number) =>
+      vi.spyOn(HTMLElement.prototype, name, "get").mockReturnValue(value);
+    sizeOf("clientWidth", 1100);
+    sizeOf("offsetWidth", 1000);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+      ROOM,
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(700);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.matches("[data-xray-hub-card]")) {
+          const cards = [
+            ...this.parentElement!.querySelectorAll("[data-xray-hub-card]"),
+          ];
+          return new DOMRect(600, TOPS[cards.indexOf(this)], 380, 200);
+        }
+        return this.matches("[data-xray-hub-behind]")
+          ? new DOMRect(200, 24, 320, 300)
+          : new DOMRect(0, 0, 0, 0);
+      },
+    );
+  };
+  const shownOf = (
+    wrapper: Awaited<ReturnType<typeof mountPanel>>["wrapper"],
+  ) =>
+    Number.parseFloat(
+      (wrapper.find("[data-xray-cut]").element as HTMLElement).style.height,
+    );
+
+  it("ends under a whole card at rest, and takes all its room once moved", async () => {
+    laidOut();
+    const { hass } = home();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/stick?view=picture&lens=who_uses",
+    );
+    await flushPromises();
+    const canvas = wrapper.find("[data-xray-hub-canvas]");
+
+    expect(wrapper.findAll("[data-xray-hub-card]")).toHaveLength(3);
+    const cut = shownOf(wrapper);
+    expect(cut).toBeLessThan(ROOM);
+    // The box keeps its room, so the zoom on it stays where it is.
+    expect((canvas.element as HTMLElement).style.height).toBe("");
+
+    canvas.element.dispatchEvent(new WheelEvent("wheel", { deltaY: 10 }));
+    await flushPromises();
+    expect(shownOf(wrapper)).toBe(ROOM);
+    expect(
+      (wrapper.find("[data-xray-cut]").element as HTMLElement).dataset.runsOn,
+    ).toBe("");
+    expect(wrapper.find("[data-xray-hub-more-below]").text()).toContain(
+      '{"count":1}',
+    );
   });
 });

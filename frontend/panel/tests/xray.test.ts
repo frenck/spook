@@ -730,6 +730,74 @@ const placeOnScreen = (wrapper: VueWrapper) => {
   }
 };
 
+describe("the whole home, moved", () => {
+  /** How many rooms, and No room yet, end under the picture. */
+  const endBelow = (wrapper: VueWrapper) => {
+    const corner = wrapper.find("[data-xray-corner]").element as HTMLElement;
+    const { y, scale } = transformOf(wrapper.find("[data-xray-world]").element);
+    const cornerEnds =
+      y +
+      (Number.parseFloat(corner.style.top) +
+        Number.parseFloat(corner.style.height)) *
+        scale;
+    return [
+      ...roomsOnScreen(wrapper).map((room) => room.bottom),
+      cornerEnds,
+    ].filter((bottom) => bottom > cutOf(wrapper) + 0.5).length;
+  };
+  const moreOf = (wrapper: VueWrapper) =>
+    wrapper.find("[data-xray-picture-more-below]");
+
+  it.each([
+    ["the wheel", new WheelEvent("wheel", { deltaY: 40 }), -40],
+    ["the keyboard", new KeyboardEvent("keydown", { key: "ArrowDown" }), -60],
+  ])(
+    "runs on to the frame after %s, without a jump",
+    async (_name, event, by) => {
+      const { wrapper } = await onAPhone(threeFloors());
+      const canvas = wrapper.find(".xray-canvas").element as HTMLElement;
+      const world = wrapper.find("[data-xray-world]").element;
+      const rest = transformOf(world);
+      const cut = cutOf(wrapper);
+      expect(cut).toBeLessThan(600);
+
+      canvas.dispatchEvent(event);
+      await flushPromises();
+
+      // Only what the hand asked for: filling in moves nothing.
+      expect(transformOf(world)).toEqual({ ...rest, y: rest.y + by });
+      expect(cutOf(wrapper)).toBe(600);
+      expect(moreOf(wrapper).text()).toContain(
+        `{"count":${endBelow(wrapper)}}`,
+      );
+
+      // Fit takes it back to where it rests, cut clean again.
+      await wrapper.find("[data-xray-frame-fit]").trigger("click");
+      await flushPromises();
+      expect(transformOf(world)).toEqual(rest);
+      expect(cutOf(wrapper)).toBe(cut);
+    },
+  );
+
+  it("shows the next row whole on every More below, to the last", async () => {
+    const { wrapper } = await onAPhone(threeFloors());
+    let left = endBelow(wrapper);
+    expect(left).toBeGreaterThan(0);
+
+    while (left > 0) {
+      expect(moreOf(wrapper).text()).toContain(`{"count":${left}}`);
+      await moreOf(wrapper).trigger("click");
+      await flushPromises();
+
+      expect(cutOf(wrapper)).toBe(600);
+      const now = endBelow(wrapper);
+      expect(now).toBeLessThan(left);
+      left = now;
+    }
+    expect(moreOf(wrapper).exists()).toBe(false);
+  });
+});
+
 describe("the whole home on request", () => {
   it("shows whole on Fit, with all the room, and the next Fit takes it back", async () => {
     // A tall phone: 26 rooms, one under the other, fit at the smallest zoom.
@@ -847,7 +915,9 @@ describe("tabbing to a room under the cut", () => {
       (room) => room.element === under.element,
     )!;
     expect(shown.top).toBeGreaterThanOrEqual(0);
-    expect(shown.bottom).toBeLessThanOrEqual(height);
+    // Moved, the picture has all the room: the room is whole in that.
+    expect(cutOf(wrapper)).toBe(600);
+    expect(shown.bottom).toBeLessThanOrEqual(600);
     // Where More below would have taken it: the same pan.
     expect(wrapper.find("[data-xray-picture-more-below]").exists()).toBe(true);
   });

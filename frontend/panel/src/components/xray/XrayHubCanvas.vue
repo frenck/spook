@@ -39,8 +39,10 @@ import { deviceIconOf } from "../../xray-area-icons";
 import {
   type Block,
   blocksBelow,
+  cutsThrough,
   hubLineY,
   hubOnlyLine,
+  panPastCut,
   panToNext,
   wholeCut,
   type HubReading,
@@ -229,9 +231,9 @@ const restView = (picture: Size, space: Size): View => {
 };
 
 /**
- * Where the box ends, when the picture is taller than the room at rest:
- * under the last card that shows whole, never through one, see
- * `wholeCut`.
+ * Where the picture ends, when it is taller than the room at rest: under
+ * the last card that shows whole, where that leaves little of the room
+ * empty, see `wholeCut`.
  */
 const cut = computed(() => {
   const space = roomSize.value;
@@ -261,17 +263,21 @@ const {
   panBy,
   canZoomIn,
   canZoomOut,
+  moved,
   handlers,
   onClickCapture,
 } = usePanZoom(box, size, {
-  // By the room, not the box: the box is cut to whole cards.
   fit: (picture) => restView(picture, roomSize.value),
 });
 
-/** How high the box is now: cut to whole cards, or the whole room. */
-const boxHeight = computed(() => cut.value ?? roomSize.value.height);
+/**
+ * How high the picture shows now: cut to whole cards at rest, the whole
+ * room once moved. The box around it keeps its room, so the zoom stays put.
+ */
+const shownHeight = computed(() =>
+  moved.value ? roomSize.value.height : (cut.value ?? roomSize.value.height),
+);
 
-/** The cards below the box, not whole in view. */
 /**
  * Every block, by where it ends, top first: the cards and the Behind card,
  * which can be the one that runs past the cut.
@@ -282,12 +288,26 @@ const blocks = computed(() =>
   ),
 );
 
-/** The blocks below the box, not whole in view. */
+/** The blocks below where the picture ends, not whole in view. */
 const below = computed(() =>
-  boxHeight.value === 0
+  shownHeight.value === 0
     ? []
-    : blocksBelow(blocks.value, view.value, boxHeight.value),
+    : blocksBelow(blocks.value, view.value, shownHeight.value),
 );
+
+/** Whether the picture runs on past where it ends, through a card. */
+const runsOn = computed(
+  () =>
+    shownHeight.value > 0 &&
+    cutsThrough(blocks.value, view.value, shownHeight.value),
+);
+
+/** The cut never scrolls, like the box: the picture pans instead. */
+const toTheTop = (event: Event) => {
+  const shown = event.currentTarget as HTMLElement;
+  shown.scrollTop = 0;
+  shown.scrollLeft = 0;
+};
 
 /** Moves the picture up just far enough to show the next block whole. */
 const showNext = () => {
@@ -297,7 +317,11 @@ const showNext = () => {
   }
   panBy(
     0,
-    panToNext(blocks.value[next]!, view.value, boxHeight.value, CUT_ROOM),
+    panPastCut(
+      (height) => panToNext(blocks.value[next]!, view.value, height, CUT_ROOM),
+      roomSize.value.height,
+      shownHeight.value,
+    ),
   );
 };
 
@@ -422,145 +446,155 @@ watch(
       tabindex="0"
       role="group"
       :aria-label="t('xray.uses.hub.canvas_label', { device: hub.name })"
-      :style="cut === undefined ? undefined : { height: `${cut}px` }"
       data-xray-hub-canvas
       v-on="handlers"
       @click.capture="onClickCapture"
     >
+      <!-- The cut, like the one of the whole home: see `XrayPicture`. -->
       <div
-        ref="world"
-        class="xray-world xray-hub-world absolute top-0 left-0 flex items-start gap-10 p-6"
-        :class="{ gliding }"
-        :style="{ transform }"
-        data-xray-world
+        class="absolute inset-x-0 top-0 overflow-hidden"
+        :style="{ height: shownHeight > 0 ? `${shownHeight}px` : '100%' }"
+        data-xray-cut
+        :data-runs-on="runsOn ? '' : undefined"
+        @scroll="toTheTop"
       >
-        <svg
-          class="pointer-events-none absolute inset-0 overflow-visible"
-          :width="size.width"
-          :height="size.height"
-          aria-hidden="true"
-        >
-          <path
-            v-for="line in lines"
-            :key="line.key"
-            :d="line.path"
-            class="xray-impact-line"
-            :data-group="line.line"
-          />
-        </svg>
-        <span
-          v-if="badge"
-          class="xray-hub-badge"
-          :style="{ left: `${badge.x}px`, top: `${badge.y}px` }"
-          aria-hidden="true"
-        >
-          {{ reading.behind }}
-        </span>
-
         <div
-          class="flex w-32 shrink-0 flex-col items-center gap-1.5 text-center"
+          ref="world"
+          class="xray-world xray-hub-world absolute top-0 left-0 flex items-start gap-10 p-6"
+          :class="{ gliding }"
+          :style="{ transform }"
+          data-xray-world
         >
-          <span ref="hubNode" class="xray-impact-device" data-xray-hub-node>
-            <UIcon :name="hub.icon" class="size-6" />
-          </span>
-          <span class="text-[14px] font-semibold text-(--xray-highlighted)">
-            {{ hub.name }}
-          </span>
-          <span class="text-[13px] text-(--xray-muted)">{{ where }}</span>
-        </div>
-
-        <section
-          ref="behindCard"
-          class="xray-impact-room w-80 shrink-0"
-          :aria-label="
-            t('xray.uses.hub.behind_title', { count: reading.behind })
-          "
-          data-xray-hub-behind
-        >
-          <h3 class="text-[17px] font-semibold text-(--xray-highlighted)">
-            {{ t("xray.uses.hub.behind_title", { count: reading.behind }) }}
-          </h3>
-          <p class="mt-1 text-[13px] text-(--xray-muted)">
-            {{ t("xray.uses.hub.behind_text", { device: hub.name }) }}
-          </p>
-          <div
-            v-for="floor in reading.floors"
-            :key="floor.id ?? floorName(floor)"
-            class="mt-5"
-            data-xray-hub-floor
+          <svg
+            class="pointer-events-none absolute inset-0 overflow-visible"
+            :width="size.width"
+            :height="size.height"
+            aria-hidden="true"
           >
-            <p class="mb-2 text-[13px] font-semibold text-(--xray-text)">
-              {{
-                t("xray.uses.hub.floor_line", {
-                  floor: floorName(floor),
-                  count: floor.devices,
-                })
-              }}
+            <path
+              v-for="line in lines"
+              :key="line.key"
+              :d="line.path"
+              class="xray-impact-line"
+              :data-group="line.line"
+            />
+          </svg>
+          <span
+            v-if="badge"
+            class="xray-hub-badge"
+            :style="{ left: `${badge.x}px`, top: `${badge.y}px` }"
+            aria-hidden="true"
+          >
+            {{ reading.behind }}
+          </span>
+
+          <div
+            class="flex w-32 shrink-0 flex-col items-center gap-1.5 text-center"
+          >
+            <span ref="hubNode" class="xray-impact-device" data-xray-hub-node>
+              <UIcon :name="hub.icon" class="size-6" />
+            </span>
+            <span class="text-[14px] font-semibold text-(--xray-highlighted)">
+              {{ hub.name }}
+            </span>
+            <span class="text-[13px] text-(--xray-muted)">{{ where }}</span>
+          </div>
+
+          <section
+            ref="behindCard"
+            class="xray-impact-room w-80 shrink-0"
+            :aria-label="
+              t('xray.uses.hub.behind_title', { count: reading.behind })
+            "
+            data-xray-hub-behind
+          >
+            <h3 class="text-[17px] font-semibold text-(--xray-highlighted)">
+              {{ t("xray.uses.hub.behind_title", { count: reading.behind }) }}
+            </h3>
+            <p class="mt-1 text-[13px] text-(--xray-muted)">
+              {{ t("xray.uses.hub.behind_text", { device: hub.name }) }}
             </p>
-            <ul class="flex flex-wrap gap-1.5">
-              <li
-                v-for="device in shownOf(floor)"
-                :key="device.id"
-                class="xray-impact-neighbour-icon"
-                :title="device.name"
-                :aria-label="device.name"
-                data-xray-hub-tile
-              >
-                <UIcon
-                  :name="deviceIconOf(device)"
-                  class="size-4"
-                  aria-hidden="true"
-                />
-              </li>
-              <li
-                v-if="floor.devices > FLOOR_SHOWN"
-                class="self-center text-[13px] text-(--xray-muted)"
-              >
+            <div
+              v-for="floor in reading.floors"
+              :key="floor.id ?? floorName(floor)"
+              class="mt-5"
+              data-xray-hub-floor
+            >
+              <p class="mb-2 text-[13px] font-semibold text-(--xray-text)">
                 {{
-                  t("xray.uses.hub.more", {
-                    count: floor.devices - FLOOR_SHOWN,
+                  t("xray.uses.hub.floor_line", {
+                    floor: floorName(floor),
+                    count: floor.devices,
                   })
                 }}
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <div class="ml-14 flex w-96 shrink-0 flex-col gap-6">
-          <p
-            v-if="cards.length === 0"
-            class="text-[13px] text-(--xray-muted)"
-            data-xray-hub-nothing
-          >
-            {{ t("xray.uses.hub.nothing") }}
-          </p>
-          <article
-            v-for="card in cards"
-            :key="card.key"
-            class="xray-impact-card xray-hub-card"
-            :class="{ 'xray-hub-card-unsure': card.dashed }"
-            :data-xray-hub-card="card.key"
-            :data-line="card.line"
-          >
-            <div class="flex items-start gap-3 p-4">
-              <span class="xray-impact-row-icon" aria-hidden="true">
-                <UIcon :name="card.icon" class="size-4" />
-              </span>
-              <div class="min-w-0">
-                <h3 class="text-[15px] font-semibold text-(--xray-highlighted)">
-                  {{ card.title }}
-                </h3>
-                <p class="mt-0.5 text-[13px] text-(--xray-muted)">
-                  {{ card.text }}
-                  <template v-if="card.like">{{ card.like }}</template>
-                </p>
-              </div>
+              </p>
+              <ul class="flex flex-wrap gap-1.5">
+                <li
+                  v-for="device in shownOf(floor)"
+                  :key="device.id"
+                  class="xray-impact-neighbour-icon"
+                  :title="device.name"
+                  :aria-label="device.name"
+                  data-xray-hub-tile
+                >
+                  <UIcon
+                    :name="deviceIconOf(device)"
+                    class="size-4"
+                    aria-hidden="true"
+                  />
+                </li>
+                <li
+                  v-if="floor.devices > FLOOR_SHOWN"
+                  class="self-center text-[13px] text-(--xray-muted)"
+                >
+                  {{
+                    t("xray.uses.hub.more", {
+                      count: floor.devices - FLOOR_SHOWN,
+                    })
+                  }}
+                </li>
+              </ul>
             </div>
-          </article>
+          </section>
+
+          <div class="ml-14 flex w-96 shrink-0 flex-col gap-6">
+            <p
+              v-if="cards.length === 0"
+              class="text-[13px] text-(--xray-muted)"
+              data-xray-hub-nothing
+            >
+              {{ t("xray.uses.hub.nothing") }}
+            </p>
+            <article
+              v-for="card in cards"
+              :key="card.key"
+              class="xray-impact-card xray-hub-card"
+              :class="{ 'xray-hub-card-unsure': card.dashed }"
+              :data-xray-hub-card="card.key"
+              :data-line="card.line"
+            >
+              <div class="flex items-start gap-3 p-4">
+                <span class="xray-impact-row-icon" aria-hidden="true">
+                  <UIcon :name="card.icon" class="size-4" />
+                </span>
+                <div class="min-w-0">
+                  <h3
+                    class="text-[15px] font-semibold text-(--xray-highlighted)"
+                  >
+                    {{ card.title }}
+                  </h3>
+                  <p class="mt-0.5 text-[13px] text-(--xray-muted)">
+                    {{ card.text }}
+                    <template v-if="card.like">{{ card.like }}</template>
+                  </p>
+                </div>
+              </div>
+            </article>
+          </div>
         </div>
       </div>
 
-      <!-- In the frame, not in the picture: it stays at the cut. -->
+      <!-- On the box, not in the picture: it stays at the bottom. -->
       <UButton
         v-if="below.length > 0"
         class="xray-float absolute bottom-4 left-1/2 -translate-x-1/2"

@@ -12,8 +12,9 @@
  * them, the squares of Rooms.
  *
  * With `readable`, it opens from the top instead of whole: never so small
- * that its smallest text is under 12 px on the screen, and every room in
- * view whole or not at all, like a hub's page. Its zoom and "More below"
+ * that its smallest text is under 12 px on the screen, and ending under a
+ * whole room where that costs no more than about a row, like a hub's page.
+ * Once moved, it runs on to the frame. Its zoom and "More below"
  * are then the page's to put in a frame under it, see `defineExpose`:
  * nothing floats over a room at rest. Fit shows it whole on request, also
  * when the text gets small, and the next Fit takes it back.
@@ -55,6 +56,8 @@ import {
 } from "../../xray";
 import {
   blocksBelow,
+  cutsThrough,
+  panPastCut,
   panToNext,
   restingHeight,
   revealCard,
@@ -104,8 +107,9 @@ const props = defineProps<{
   /**
    * Opens from the top, `top` down the box under what floats there, never
    * so small that `smallestText`, in pixels, reads under 12 on the screen.
-   * `room` and `width` are how much room the page has for it: the box ends
-   * under and beside the last rooms whole in view, never through one.
+   * `room` and `width` are how much room the page has for it: at rest the
+   * picture ends under and beside the last rooms whole in view, where that
+   * leaves little of the room empty.
    */
   readable?: {
     top: number;
@@ -307,17 +311,17 @@ const wholeView = (picture: Size, box: Size): View | undefined => {
   return whole.restsWhole || !whole.fits ? undefined : whole.view;
 };
 
-/**
- * How far to pan to a room the keyboard went to, with `readable`: like
- * More below, with what shares its row, and its flags in view. Anything
- * else, just far enough to show it whole.
- */
-/** The box as it is cut, under the last whole room. */
+/** The box as it is cut now. */
 const shownOf = (box: Size): Size => ({
   ...box,
   height: cutHeight.value || box.height,
 });
 
+/**
+ * How far to pan to a room the keyboard went to, with `readable`: like
+ * More below, with what shares its row, and its flags in view. Anything
+ * else, just far enough to show it whole.
+ */
 const revealRoom = (spot: Spot, at: View, box: Size, top: number) => {
   const middle = { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 };
   const card = cards.value.find(
@@ -327,10 +331,22 @@ const revealRoom = (spot: Spot, at: View, box: Size, top: number) => {
       one.top <= middle.y &&
       middle.y <= one.bottom,
   );
-  const shown = shownOf(box);
-  return card
-    ? revealCard(spot, card, blocks.value, at, shown, CUT_ROOM, top)
-    : revealSpot(spot, at, shown, top);
+  const reveal = (height: number) => {
+    const shown = { ...box, height };
+    return card
+      ? revealCard(spot, card, blocks.value, at, shown, CUT_ROOM, top)
+      : revealSpot(spot, at, shown, top);
+  };
+
+  const cut = shownOf(box).height;
+  return {
+    dx: reveal(cut).dx,
+    dy: panPastCut(
+      (height) => reveal(height).dy,
+      props.readable?.room || box.height,
+      cut,
+    ),
+  };
 };
 
 const {
@@ -346,6 +362,7 @@ const {
   showingWhole,
   fitShowsWhole,
   canShowWhole,
+  moved,
   handlers,
   onClickCapture,
 } = usePanZoom(
@@ -494,28 +511,27 @@ const whatSaysSo = computed((): Box[] => [
 /**
  * Where the picture ends with `readable`: all the room there is when it
  * fits at rest, nothing cut. Taller than the room: cut under the last room
- * that shows whole, see `restingHeight`, and More below leads on. The box
- * itself always runs on to the frame under it, so the frame stays put.
+ * that shows whole, where that leaves little empty, see `restingHeight`,
+ * and More below leads on. The box itself always runs on to the frame under
+ * it, so the frame stays put.
  */
 const cutHeight = computed(() => {
-  // Whole, it has all the room, also once moved: only Fit takes it back.
-  if (!atRest.value || showingWhole.value) {
+  // Whole or moved, it has all the room, until Fit takes it back: the cut
+  // is clean where the picture rests, and goes through a room anywhere else.
+  if (!atRest.value || showingWhole.value || moved.value) {
     return props.readable?.room ?? 0;
   }
   const { room, width, rest } = atRest.value;
-  // The ground line is drawn, the air under it is not: it may go.
-  const cutKeeping = (heads: boolean) =>
-    restingHeight(
-      size.value.height - AIR_UNDER + GROUND_LINE,
-      blocksShown(rest, cutInTwo(rest, width), heads),
-      rest,
-      room,
-      CUT_ROOM,
-    );
-  // The head of Outside whole too, where a cut can. Where none can, the
-  // rooms come first: a cut under a whole room, through the head.
-  const withHead = cutKeeping(true);
-  return withHead < room ? withHead : cutKeeping(false);
+  // The head of Outside whole too. Where no cut keeps all of it whole, the
+  // picture has all the room: a clean edge is no reason to show less.
+  return restingHeight(
+    // The ground line is drawn, the air under it is not: it may go.
+    size.value.height - AIR_UNDER + GROUND_LINE,
+    blocksShown(rest, cutInTwo(rest, width), true),
+    rest,
+    room,
+    CUT_ROOM,
+  );
 });
 
 /**
@@ -530,6 +546,21 @@ const toTheTop = (event: Event) => {
 
 /** What the box shows across now. */
 const blocks = computed(() => blocksShown(view.value, beyond.value));
+
+/**
+ * Whether the picture runs on past where it ends, through a room or the
+ * words of Outside: it fades out there.
+ */
+const runsOn = computed(
+  () =>
+    props.readable !== undefined &&
+    cutHeight.value > 0 &&
+    cutsThrough(
+      blocksShown(view.value, beyond.value, true),
+      view.value,
+      cutHeight.value,
+    ),
+);
 
 /** The rooms below the box, not whole in view. Only with `readable`. */
 const below = computed(() =>
@@ -582,21 +613,21 @@ const showNext = () => {
   }
 
   const { scale } = view.value;
-  const row = rowOf(
-    blocks.value[next]!,
-    blocks.value,
-    (cutHeight.value - 2 * CUT_ROOM) / scale,
-  );
-  panBy(
-    0,
-    panToNext(
+  const panIn = (height: number) => {
+    const row = rowOf(
+      blocks.value[next]!,
+      blocks.value,
+      (height - 2 * CUT_ROOM) / scale,
+    );
+    return panToNext(
       row,
       view.value,
-      cutHeight.value,
+      height,
       roomUnder(row, blocks.value, view.value, CUT_ROOM),
       CUT_ROOM + (row.rise ?? 0) * scale,
-    ),
-  );
+    );
+  };
+  panBy(0, panPastCut(panIn, props.readable!.room, cutHeight.value));
 };
 
 /** For the page to put in its frame under the picture, with `readable`. */
@@ -811,13 +842,15 @@ const place = (box: {
     @click.capture="onClickCapture"
   >
     <!--
-      The cut: the picture ends under the last whole room, the box goes on
-      to the frame. What is under the cut is the same canvas, so no edge.
+      The cut: at rest the picture ends under the last whole room, the box
+      goes on to the frame. What is under the cut is the same canvas, so no
+      edge. Where it goes through a room, the picture fades out.
     -->
     <div
       class="absolute inset-x-0 top-0 overflow-hidden"
       :style="{ height: cutHeight > 0 ? `${cutHeight}px` : '100%' }"
       data-xray-cut
+      :data-runs-on="runsOn ? '' : undefined"
       @scroll="toTheTop"
     >
       <div

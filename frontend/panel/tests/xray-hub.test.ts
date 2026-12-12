@@ -15,9 +15,11 @@ import { describe, expect, it } from "vitest";
 import { FIT_MARGIN } from "../src/composables/pan-zoom";
 import {
   blocksBelow,
+  cutsThrough,
   hasBehind,
   hubLineY,
   hubOnlyLine,
+  panPastCut,
   panToNext,
   readHub,
   restingHeight,
@@ -496,7 +498,7 @@ describe("the picture's geometry", () => {
     expect(cut).toBeCloseTo(300 * (12 / 13) + 16);
     expect(cut).toBeLessThanOrEqual(324 * (12 / 13));
 
-    // A cut that would leave a sliver of the box is no cut: the box keeps
+    // A cut that would leave much of the box empty is no cut: the box keeps
     // its room and More below leads on.
     expect(
       wholeCut(at(24, 520), [at(24, 144), at(168, 528)], rest, 448, 16),
@@ -506,6 +508,54 @@ describe("the picture's geometry", () => {
     expect(
       wholeCut(at(24, 280), [at(24, 300), at(324, 600)], rest, 448, 16),
     ).toBeCloseTo(300 * (12 / 13) + 16);
+  });
+
+  it("leaves about a row empty for a clean cut, never half the box", () => {
+    const rest = { scale: 1, y: 0 };
+    // Rows of 130, 17 apart, and a column beside them that lines up with
+    // nothing but the first three: the only clean cut is under those.
+    const rows = Array.from({ length: 8 }, (_, index) => ({
+      top: index * 147,
+      bottom: index * 147 + 130,
+    }));
+    const column = { top: 441, bottom: 1400 };
+    const blocks = [...rows, column];
+
+    // Halfway down a box of 800: no cut.
+    expect(restingHeight(1400, blocks, rest, 800, 10)).toBe(800);
+    expect(restingHeight(1400, blocks, rest, 590, 10)).toBe(424 + 10);
+    // Without the column, the row that does not fit is all it costs.
+    expect(restingHeight(1400, rows, rest, 994, 10)).toBe(865 + 10);
+
+    // A row that ends right at the edge shows whole: nothing is hidden.
+    expect(restingHeight(1400, rows, rest, 868, 10)).toBe(868);
+  });
+
+  it("pans for all the room, or to the cut for what only the cut hides", () => {
+    const rest = { scale: 1, y: 0 };
+    const pan = (bottom: number) =>
+      panPastCut(
+        (height) => panToNext({ top: bottom - 100, bottom }, rest, height, 10),
+        600,
+        450,
+      );
+
+    expect(pan(700)).toBe(600 - 10 - 700);
+    // In the room already, under the cut: never a press that does nothing.
+    expect(pan(560)).toBe(450 - 10 - 560);
+  });
+
+  it("says when the edge goes through a block, its flags too", () => {
+    const rest = { scale: 1, y: 0 };
+    const blocks = [
+      { top: 0, bottom: 100 },
+      { top: 120, bottom: 220, rise: 9 },
+    ];
+
+    expect(cutsThrough(blocks, rest, 50)).toBe(true);
+    expect(cutsThrough(blocks, rest, 105)).toBe(false);
+    expect(cutsThrough(blocks, rest, 115)).toBe(true);
+    expect(cutsThrough(blocks, rest, 220)).toBe(false);
   });
 
   it("keeps what rises above the next room out of the cut, at rest and after More below", () => {
