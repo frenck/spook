@@ -1,0 +1,182 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/09.unavailable-devices-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/09.unavailable-devices-card.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e72537767ba28110",
+      "source": "3246ebd8e90607e2",
+      "glossary": {
+        "device": "设备",
+        "label": "标签",
+        "restart": "重启"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "5b30532ed97eee22",
+      "source": "a3d2d61e56f5ae5c",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-card",
+      "hash": "b19879796c2613ed",
+      "source": "2a7e08f512d13603",
+      "glossary": {
+        "integration": "集成",
+        "area": "区域",
+        "device": "设备",
+        "entity": "实体",
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-as-gone",
+      "hash": "192ffd8d2bc6f989",
+      "source": "90d238ea7bf5a2d4",
+      "glossary": {
+        "device": "设备",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "template": "模板"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-does-not",
+      "hash": "d98eb83a4211dc24",
+      "source": "99eee52f3d647187",
+      "glossary": {
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "restart": "重启",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub-and-a-whole-integration",
+      "hash": "cab739b1bf037400",
+      "source": "69e69e5256fffd32",
+      "glossary": {
+        "device": "设备",
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "off-on-purpose",
+      "hash": "dd00909339fc7b77",
+      "source": "8ac1046c3811503a",
+      "glossary": {
+        "Excluded from Spook": "从 Spook 中排除",
+        "area": "区域",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "since-when",
+      "hash": "edf541cb132cb0f9",
+      "source": "863fed7ebdb2faec",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "restart": "重启"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "c9e53fd1be443b95",
+      "source": "67236b6519644ada",
+      "glossary": {
+        "Add card": "添加卡片",
+        "Save": "保存",
+        "dashboard": "仪表盘",
+        "device": "设备"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "28ab835926b5c1ef",
+      "source": "6ad97b22ff2d934c",
+      "glossary": {
+        "Title": "标题",
+        "Gone for at least": "离线至少",
+        "At most": "最多",
+        "Stay when every device is there": "所有设备都在时也保留",
+        "device": "设备",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ecf7e063ab51623d",
+      "source": "9d86ecf4fc46e638",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-badge",
+      "hash": "a338654b947ee663",
+      "source": "28ebf4a1618b7be4",
+      "glossary": {
+        "Add badge": "添加徽章",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "472cbe424dc021df",
+      "source": "0d2cfdd8fbb4661f",
+      "glossary": {
+        "Visibility": "可见性",
+        "device": "设备",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "bbabaff593f9203a",
+      "source": "08114bf07f39bf76",
+      "glossary": {
+        "device": "设备",
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.camera-wall.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.camera-wall.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "54c146d88dfe5df6",
+      "source": "628557d23ecac7d1",
+      "glossary": {
+        "area": "área",
+        "dashboard": "dashboard",
+        "floor": "andar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "2c1cbcddcde46077",
+      "source": "757cbb53b350b672",
+      "glossary": {
+        "area": "área",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it",
+      "hash": "380c5d9037a64c81",
+      "source": "ccaedee8a6fbc76c",
+      "glossary": {
+        "Settings": "Configurações",
+        "Dashboards": "Dashboards",
+        "Add dashboard": "Adicionar dashboard",
+        "Community dashboards": "Dashboards da comunidade",
+        "Camera wall": "Camera wall",
+        "Create": "Criar",
+        "dashboard": "dashboard",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-on-it",
+      "hash": "4b065ac8c7cf9e20",
+      "source": "cc461f7ca6746278",
+      "glossary": {
+        "Other cameras": "Outras câmeras",
+        "area": "área",
+        "device": "dispositivo",
+        "icon": "ícone",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "settings",
+      "hash": "45f7709dd641e0f2",
+      "source": "08107fb4310ccfcf",
+      "glossary": {
+        "Cameras": "Câmeras",
+        "Group by": "Agrupar por",
+        "Columns": "Colunas",
+        "Picture": "Imagem",
+        "Sensors that mark activity": "Sensores que marcam atividade",
+        "Activity at the top": "Atividade no topo",
+        "Events": "Eventos",
+        "Hide unavailable cameras": "Esconder câmeras indisponíveis",
+        "area": "área",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "7566071843c75d5b",
+      "source": "30a4638012a9b642",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-keeps-up",
+      "hash": "4c47fb7e135ba7c6",
+      "source": "ea1d929425ba18bb",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-it-your-own",
+      "hash": "ade43337a2ffc715",
+      "source": "6658a82b9cc8c6e8",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off",
+      "hash": "65d3a28f571707d2",
+      "source": "924c19818a787859",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

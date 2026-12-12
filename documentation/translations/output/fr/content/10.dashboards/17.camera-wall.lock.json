@@ -1,0 +1,127 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.camera-wall.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.camera-wall.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d6a484cd63efbf65",
+      "source": "628557d23ecac7d1",
+      "glossary": {
+        "area": "pièce",
+        "dashboard": "tableau de bord",
+        "floor": "étage"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "8d088c9dd29137ff",
+      "source": "757cbb53b350b672",
+      "glossary": {
+        "area": "pièce",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "floor": "étage",
+        "icon": "icône",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it",
+      "hash": "2d9683eb1eb2185b",
+      "source": "ccaedee8a6fbc76c",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Dashboards": "Tableaux de bord",
+        "Add dashboard": "Ajouter un tableau de bord",
+        "Community dashboards": "Tableaux de bord communautaires",
+        "Camera wall": "Camera wall",
+        "Create": "Créer",
+        "dashboard": "tableau de bord",
+        "icon": "icône"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-on-it",
+      "hash": "e64073ee9e623dbc",
+      "source": "cc461f7ca6746278",
+      "glossary": {
+        "Other cameras": "Autres caméras",
+        "area": "pièce",
+        "device": "appareil",
+        "icon": "icône",
+        "integration": "intégration"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "settings",
+      "hash": "6545e46da41a6964",
+      "source": "08107fb4310ccfcf",
+      "glossary": {
+        "Cameras": "Caméras",
+        "Group by": "Grouper par",
+        "Columns": "Colonnes",
+        "Picture": "Image",
+        "Sensors that mark activity": "Capteurs qui signalent une activité",
+        "Activity at the top": "Activité en haut",
+        "Events": "Événements",
+        "Hide unavailable cameras": "Masquer les caméras indisponibles",
+        "area": "pièce",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "floor": "étage",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "7566071843c75d5b",
+      "source": "30a4638012a9b642",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-keeps-up",
+      "hash": "0b9283c3fa202da0",
+      "source": "ea1d929425ba18bb",
+      "glossary": {
+        "area": "pièce",
+        "device": "appareil",
+        "floor": "étage"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-it-your-own",
+      "hash": "c2a031af8678e52a",
+      "source": "6658a82b9cc8c6e8",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off",
+      "hash": "572abef58c1ea565",
+      "source": "924c19818a787859",
+      "glossary": {
+        "dashboard": "tableau de bord"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

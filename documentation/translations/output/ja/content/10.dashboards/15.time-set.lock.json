@@ -1,0 +1,109 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/15.time-set.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/15.time-set.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a25f5b7048dfcace",
+      "source": "d9360d39b9e6cae2",
+      "glossary": {
+        "entity": "エンティティ",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "75469f85ab8d1657",
+      "source": "cd778eb6756eda00",
+      "glossary": {
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "zone": "ゾーン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "9b8ec6d2e8759f0e",
+      "source": "97db58a2adc74492",
+      "glossary": {
+        "Features": "特徴",
+        "Add feature": "機能を追加",
+        "Save": "保存",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "changing-the-time",
+      "hash": "6550c9f6c2bb7c06",
+      "source": "38ad448b5be8a2b8",
+      "glossary": {
+        "Up": "上",
+        "Down": "下",
+        "Backspace": "Backspace",
+        "Enter": "Enter",
+        "Escape": "Esc",
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "id-12-or-24-hours",
+      "hash": "6b623d00e779dd11",
+      "source": "4315b49d4fc5b70a",
+      "glossary": {
+        "A": "A"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "seconds",
+      "hash": "3fc62b7fa4c0a059",
+      "source": "a38290c6051c108f",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "time-zones",
+      "hash": "43754d90fee20ff7",
+      "source": "88975c7df9ed8e1d",
+      "glossary": {
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "zone": "ゾーン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-use-it",
+      "hash": "9a0d408cc9dcfd8c",
+      "source": "806842ca0cad2838",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "user": "ユーザー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "1152c352859180d0",
+      "source": "b6af66f2a27643c6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

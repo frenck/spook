@@ -60,3 +60,13 @@ One word for each, the one the panel itself shows in this language. The docs and
 - badge: "badge".
 - on hold (an automation that is snoozed): "in pausa".
 - light layer (of an icon): "livello leggero".
+
+## Words of the dashboards
+
+One translation each, on every page. Where Home Assistant's dashboard editor has its own word in this language, it is that one.
+
+- tile card: "scheda mosaico", the name in the card picker. One tile on a dashboard, without the word card: "riquadro".
+- card feature (the controls on a tile): "funzionalità per le schede".
+- heading card: "scheda intestazione".
+- to take control (of a dashboard that fills itself): "assumere il controllo".
+- camera wall: "parete di videocamere" in a sentence. The name in the list of dashboards, **Camera wall**, is English on the screen, so it stays English.

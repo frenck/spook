@@ -1,0 +1,121 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/06.held-automations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/06.held-automations-card.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b845c81cee05463c",
+      "source": "4e4455e75cb2a727",
+      "glossary": {
+        "automation": "automatisation",
+        "snooze": "mettre en veille"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "8f095a5a5824e175",
+      "source": "a35cb65dff5d717f",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "snooze": "mettre en veille",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-card",
+      "hash": "1f20af6aaa7f6a4b",
+      "source": "70c53953ee98b85b",
+      "glossary": {
+        "Wake": "Réveiller",
+        "Turn off": "Désactiver",
+        "action": "action",
+        "automation": "automatisation",
+        "snooze": "mettre en veille"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "87ce39c0a8032a72",
+      "source": "3016adac72346f82",
+      "glossary": {
+        "Add card": "Ajouter une carte",
+        "Save": "Enregistrer",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "f20e2590b8e08346",
+      "source": "03e0dbdab4dad5fc",
+      "glossary": {
+        "Title": "Titre",
+        "Stay when nothing is on hold": "Rester quand rien n'est en attente",
+        "automation": "automatisation",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ac6eec100f300d13",
+      "source": "25d28996c9cf0965",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-badge",
+      "hash": "d77f84a2be18c9c8",
+      "source": "5e021b71205efbd8",
+      "glossary": {
+        "Add badge": "Ajouter un badge",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "snooze": "mettre en veille",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "a7e9c83cba0168c6",
+      "source": "9e97a008e40394be",
+      "glossary": {
+        "Wake": "Réveiller",
+        "Turn off": "Désactiver",
+        "Visibility": "Visibilité",
+        "automation": "automatisation",
+        "user": "utilisateur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "2f85c6373d370037",
+      "source": "9e055b3875e62220",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "restart": "redémarrer",
+        "snooze": "mettre en veille"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

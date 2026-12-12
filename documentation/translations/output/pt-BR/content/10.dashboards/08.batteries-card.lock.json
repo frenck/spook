@@ -1,0 +1,147 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/08.batteries-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/08.batteries-card.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7244a531ee85e00f",
+      "source": "b005851fd7f22212",
+      "glossary": {
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "ac169f8cd81779fb",
+      "source": "1f4c920e65caedd0",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-card",
+      "hash": "822347bde77dfcf6",
+      "source": "406679cbb4acac17",
+      "glossary": {
+        "area": "área",
+        "Low": "Baixa",
+        "device": "dispositivo",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "which-batteries-need-attention",
+      "hash": "1be9ecf090e7ddde",
+      "source": "75d0880f8c9552f9",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-left-out",
+      "hash": "0efa056a84fb0f1e",
+      "source": "c6b830cde1d72cf2",
+      "glossary": {
+        "Excluded from Spook": "Excluído do Spook",
+        "area": "área",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-battery-that-went-silent",
+      "hash": "9e964493c894aef6",
+      "source": "f09381479e67adef",
+      "glossary": {
+        "No reading": "Sem leitura",
+        "device": "dispositivo",
+        "integration": "integração",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "7a523dcba8fa78cf",
+      "source": "e53e95aca01ff76f",
+      "glossary": {
+        "Add card": "Adicionar cartão",
+        "Save": "Salvar",
+        "dashboard": "dashboard",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "442a14493534ba69",
+      "source": "444fb3afc197014f",
+      "glossary": {
+        "Title": "Título",
+        "Low at": "Baixa em",
+        "At most": "No máximo",
+        "Stay when every battery is fine": "Ficar quando todas as baterias estão bem"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "dbe1e645160de59c",
+      "source": "d22e3f6e29a6ccb2",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-badge",
+      "hash": "463f8f2e63c967d8",
+      "source": "014d1bd8e2fd3d6e",
+      "glossary": {
+        "Add badge": "Adicionar emblema",
+        "dashboard": "dashboard",
+        "icon": "ícone",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "27dd4ad75c435d5f",
+      "source": "7779d20e200facda",
+      "glossary": {
+        "Visibility": "Visibilidade",
+        "user": "usuário"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "1d09bd71e2767c8e",
+      "source": "7a8f56444b2757c0",
+      "glossary": {
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

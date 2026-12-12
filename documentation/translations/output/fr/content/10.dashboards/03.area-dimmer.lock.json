@@ -1,0 +1,83 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/03.area-dimmer.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/03.area-dimmer.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fa0e184867f0d71e",
+      "source": "d27246f3155c0f32",
+      "glossary": {
+        "area": "pièce"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "761cf236f4f0554b",
+      "source": "32460135c8b851a6",
+      "glossary": {
+        "area": "pièce"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "ab1b294057c39834",
+      "source": "2124092ddd6c673a",
+      "glossary": {
+        "Features": "Fonctionnalités",
+        "Add feature": "Ajouter une fonctionnalité",
+        "Save": "Enregistrer",
+        "area": "pièce",
+        "dashboard": "tableau de bord"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-it-shows",
+      "hash": "00d898642effc339",
+      "source": "f5f1aeaf7005ae73",
+      "glossary": {
+        "area": "pièce",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "dragging-it",
+      "hash": "c6510a98c65611d4",
+      "source": "7c13dad377e18321",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "which-lights-are-in-an-area",
+      "hash": "4d0e257b0bb0e807",
+      "source": "f9efd3952db96c8f",
+      "glossary": {
+        "area": "pièce",
+        "device": "appareil"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "c65976db90d212f2",
+      "source": "73c9b4ea5da0692a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/15.time-set.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/15.time-set.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f6a32b6a0dea3764",
+      "source": "d9360d39b9e6cae2",
+      "glossary": {
+        "entity": "实体",
+        "helper": "辅助元素",
+        "datetime": "日期时间"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "6a9561ddbb9279e4",
+      "source": "cd778eb6756eda00",
+      "glossary": {
+        "entity": "实体",
+        "helper": "辅助元素",
+        "datetime": "日期时间"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "2201dd37f05ea4dd",
+      "source": "97db58a2adc74492",
+      "glossary": {
+        "Features": "功能",
+        "Add feature": "添加功能",
+        "Save": "保存",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "changing-the-time",
+      "hash": "d51af50b1ec3a116",
+      "source": "38ad448b5be8a2b8",
+      "glossary": {
+        "Up": "上",
+        "Down": "下",
+        "Backspace": "Backspace",
+        "Enter": "Enter",
+        "Escape": "Escape",
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "id-12-or-24-hours",
+      "hash": "6b623d00e779dd11",
+      "source": "4315b49d4fc5b70a",
+      "glossary": {
+        "A": "A"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "seconds",
+      "hash": "3fc62b7fa4c0a059",
+      "source": "a38290c6051c108f",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "time-zones",
+      "hash": "f88413f441771359",
+      "source": "88975c7df9ed8e1d",
+      "glossary": {
+        "entity": "实体",
+        "helper": "辅助元素",
+        "datetime": "日期时间"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-use-it",
+      "hash": "511f432c255fb58d",
+      "source": "806842ca0cad2838",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "1152c352859180d0",
+      "source": "b6af66f2a27643c6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.template-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.template-badge.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e6efe9271f0ac16c",
+      "source": "3ea1039baec8360a",
+      "glossary": {
+        "icon": "Symbol",
+        "label": "Label",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "f7d53344b17624eb",
+      "source": "645649934f7ff52a",
+      "glossary": {
+        "entity": "Entität",
+        "icon": "Symbol",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-takes-a-template",
+      "hash": "852600f29d3a1eac",
+      "source": "6db8297de8e8b1e6",
+      "glossary": {
+        "Text": "Text",
+        "Label": "Beschriftung",
+        "Icon": "Symbol",
+        "Color": "Farbe",
+        "Picture": "Bild",
+        "Visible": "Sichtbar",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "icon": "Symbol",
+        "label": "Label",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "d5efd277ecfb73df",
+      "source": "2f8e3f55209b073e",
+      "glossary": {
+        "Add badge": "Badge hinzufügen",
+        "Save": "Speichern",
+        "Entity": "Entität",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "e886a02f199439f7",
+      "source": "e328e1786c71302d",
+      "glossary": {
+        "Entity": "Entität",
+        "Area": "Bereich",
+        "Tap behavior": "Verhalten bei Antippen",
+        "Hold behavior": "Verhalten bei Festhalten",
+        "action": "Aktion",
+        "area": "Bereich",
+        "entity": "Entität",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "63b0d74d0d3090a2",
+      "source": "5c871ee70d517678",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "icon": "Symbol",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "coming-from-mushroom",
+      "hash": "19fc9138b6cabf49",
+      "source": "ba83743abe8bf2af",
+      "glossary": {
+        "Tap behavior": "Verhalten bei Antippen",
+        "entity": "Entität",
+        "icon": "Symbol",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-template-fails",
+      "hash": "475d2cb80227931b",
+      "source": "b24ccff4d175abef",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "a835f2dd28fefc7d",
+      "source": "467563cd26898e62",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "template": "Template",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/11.timer-adjust.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/11.timer-adjust.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "1b93b8823985eeb2",
+      "source": "de0806e1beed2bd3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "b4d58f6b4a4279d5",
+      "source": "6ce15b43a9ba2551",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "76c96d5739422b61",
+      "source": "5f2f659584f9c81e",
+      "glossary": {
+        "Features": "Caratteristiche",
+        "Add feature": "Aggiungi funzionalità",
+        "Save": "Salva",
+        "dashboard": "plancia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-buttons",
+      "hash": "ae3b3eec5968dac6",
+      "source": "03f193a8ba61670c",
+      "glossary": {
+        "Show the end time": "Mostra l'ora di fine",
+        "Timer actions": "Azioni del timer",
+        "action": "azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-is-off",
+      "hash": "59a1520fedeadb6d",
+      "source": "eaeeda9a216f09ca",
+      "glossary": {
+        "automation": "automazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-use-it",
+      "hash": "12e23d2596b0dfe1",
+      "source": "39bb92d0fbf2011f",
+      "glossary": {
+        "dashboard": "plancia",
+        "user": "utente"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "0f90d773600aa96d",
+      "source": "140ffff23aee7a85",
+      "glossary": {
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/08.batteries-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/08.batteries-card.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7244a531ee85e00f",
+      "source": "b005851fd7f22212",
+      "glossary": {
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "daab0bd843c1fdc8",
+      "source": "1f4c920e65caedd0",
+      "glossary": {
+        "dashboard": "panel de control",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-card",
+      "hash": "e967926534abcf64",
+      "source": "406679cbb4acac17",
+      "glossary": {
+        "area": "área",
+        "Low": "Baja",
+        "device": "dispositivo",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "which-batteries-need-attention",
+      "hash": "12ff309882ab9a5b",
+      "source": "75d0880f8c9552f9",
+      "glossary": {
+        "dashboard": "panel de control",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-left-out",
+      "hash": "e07c4e24d0a20f5f",
+      "source": "c6b830cde1d72cf2",
+      "glossary": {
+        "Excluded from Spook": "Excluido de Spook",
+        "area": "área",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-battery-that-went-silent",
+      "hash": "c025b7d49b980c8a",
+      "source": "f09381479e67adef",
+      "glossary": {
+        "No reading": "Sin lectura",
+        "device": "dispositivo",
+        "integration": "integración",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "65989e9e84b3867f",
+      "source": "e53e95aca01ff76f",
+      "glossary": {
+        "Add card": "Añadir tarjeta",
+        "Save": "Guardar",
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "dcf1edf7393fbe44",
+      "source": "444fb3afc197014f",
+      "glossary": {
+        "Title": "Título",
+        "Low at": "Baja a partir de",
+        "At most": "Como máximo",
+        "Stay when every battery is fine": "Mantener cuando todas las baterías están bien",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "dc6aa11d430de8ac",
+      "source": "d22e3f6e29a6ccb2",
+      "glossary": {
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-badge",
+      "hash": "af76ce7b2c5ce921",
+      "source": "014d1bd8e2fd3d6e",
+      "glossary": {
+        "Add badge": "Añadir insignia",
+        "dashboard": "panel de control",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "f8161a831c838f8f",
+      "source": "7779d20e200facda",
+      "glossary": {
+        "Visibility": "Visibilidad",
+        "user": "usuario"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "1d09bd71e2767c8e",
+      "source": "7a8f56444b2757c0",
+      "glossary": {
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

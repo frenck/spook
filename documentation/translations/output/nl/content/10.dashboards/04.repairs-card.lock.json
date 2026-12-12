@@ -1,0 +1,124 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/04.repairs-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/04.repairs-card.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c28d1a1d439cbfc4",
+      "source": "1102384ad05d87b6",
+      "glossary": {
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "95009888bc8c2992",
+      "source": "cd8b78655b4d822a",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem",
+        "Repairs": "Reparaties",
+        "dashboard": "dashboard",
+        "integration": "integratie",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-card",
+      "hash": "30520ddf54528e76",
+      "source": "28fdbad9f02c1647",
+      "glossary": {
+        "Critical": "Kritiek",
+        "Error": "Fout",
+        "Warning": "Waarschuwing",
+        "Ignore": "Negeer",
+        "integration": "integratie",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "96994bd1ec854017",
+      "source": "a09856c7e1e137af",
+      "glossary": {
+        "Add card": "Kaart toevoegen",
+        "Save": "Opslaan",
+        "dashboard": "dashboard",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "f189940dfc60bc28",
+      "source": "fb067a1c0ec4172b",
+      "glossary": {
+        "Title": "Titel",
+        "Repairs": "Reparaties",
+        "All repairs": "Alle reparaties",
+        "Only Spook's": "Alleen die van Spook",
+        "At most": "Maximaal",
+        "Stay when all is well": "Blijven als alles in orde is",
+        "action": "actie",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "63383e91253bd109",
+      "source": "4618adf760e96634",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-badge",
+      "hash": "525ee0fcb4b7d64f",
+      "source": "fa0832a322ec543a",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "All repairs": "Alle reparaties",
+        "Only Spook's": "Alleen die van Spook",
+        "dashboard": "dashboard",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "3de7793802c9001e",
+      "source": "f03eb586251b1bd4",
+      "glossary": {
+        "Ignore": "Negeer",
+        "Visibility": "Zichtbaarheid",
+        "dashboard": "dashboard",
+        "repair": "reparatie",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "bf5d30ca854a0b47",
+      "source": "1bb7243dc34c723e",
+      "glossary": {
+        "dashboard": "dashboard",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

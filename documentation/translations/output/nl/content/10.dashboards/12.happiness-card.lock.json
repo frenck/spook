@@ -1,0 +1,135 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/12.happiness-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/12.happiness-card.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b008863d4da5278e",
+      "source": "64cf4df01ca4d49f",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "2e13b8c136796aff",
+      "source": "f04cc8208982ebff",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-card",
+      "hash": "65d8b7bde73d934a",
+      "source": "92b5f4023252cfc1",
+      "glossary": {
+        "Configuration": "Configuratie",
+        "Reliable": "Betrouwbaar",
+        "Up to date": "Up-to-date",
+        "Recoverable": "Herstelbaar",
+        "Secure": "Veilig",
+        "System": "Systeem",
+        "Not scored": "Geen score",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "right-after-a-start",
+      "hash": "04575d0b46cfe3b3",
+      "source": "3aa79f3a2163adb5",
+      "glossary": {
+        "Not scored": "Geen score"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-ghost",
+      "hash": "d0e02c1daa9eb812",
+      "source": "a811df9eb13547f3",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "a25a15b3513ac521",
+      "source": "651d2bce2510d422",
+      "glossary": {
+        "Add card": "Kaart toevoegen",
+        "Save": "Opslaan",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "e1425866a2d2e62f",
+      "source": "1a276e948b78fca2",
+      "glossary": {
+        "Title": "Titel"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "3ea89c4ed3050b0d",
+      "source": "3ab0be23966ecbd6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-badge",
+      "hash": "f9aaa09cdddf1837",
+      "source": "70ba8a6bc9f198fa",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-sensors-behind-it",
+      "hash": "82cf02a2b3190dcc",
+      "source": "5dfe121d5bb1d3e8",
+      "glossary": {
+        "Happiness": "Geluk",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "09b53618402ae5d8",
+      "source": "66db2e1f232e2627",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "7691bc64233218ed",
+      "source": "60fa16e6c8c04171",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

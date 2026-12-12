@@ -1,0 +1,103 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/01.automation-actions.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/01.automation-actions.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "81f836d14211da29",
+      "source": "6a10b7f0acdedb37",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "snooze": "snoozen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "e9d2f09baf4c4ae1",
+      "source": "43efa0d84b084d3e",
+      "glossary": {
+        "Run": "Uitvoeren",
+        "action": "actie",
+        "automation": "automatisering",
+        "snooze": "snoozen",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "back-at-14-30",
+      "hash": "69100a2d06cdefea",
+      "source": "b4c11bb21701b773",
+      "glossary": {
+        "Run": "Uitvoeren",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "restart": "herstarten",
+        "snooze": "snoozen",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-tile",
+      "hash": "01fd7d8ff203a21b",
+      "source": "c70e41b092dd0a9e",
+      "glossary": {
+        "Features": "Functies",
+        "Add feature": "Functie toevoegen",
+        "Save": "Opslaan",
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "fd02d5a392656b61",
+      "source": "22b218a0fc17d992",
+      "glossary": {
+        "Durations": "Duur",
+        "Trigger to run by": "Trigger om mee uit te voeren",
+        "Run": "Uitvoeren",
+        "Skip the conditions": "Voorwaarden overslaan",
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "snooze": "snoozen",
+        "trigger": "trigger",
+        "trigger ID": "trigger-ID"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "822c3fe31d16ea9e",
+      "source": "5fd4be9ee96e2693",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "29d5f3ce09539d3e",
+      "source": "1ccd0358f83179de",
+      "glossary": {
+        "Run": "Uitvoeren",
+        "Trigger to run by": "Trigger om mee uit te voeren",
+        "automation": "automatisering",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

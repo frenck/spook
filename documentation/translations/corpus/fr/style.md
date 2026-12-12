@@ -65,3 +65,13 @@ One word for each, the one the panel itself shows in this language. The docs and
 - badge: "badge".
 - on hold (an automation that is snoozed): "en attente".
 - light layer (of an icon): "calque clair".
+
+## Words of the dashboards
+
+One translation each, on every page. Where Home Assistant's dashboard editor has its own word in this language, it is that one.
+
+- tile (the card, and one on a dashboard): "tuile".
+- card feature (the controls on a tile): "fonctionnalité de carte".
+- heading card: "carte d'en-tête".
+- to take control (of a dashboard that fills itself): "prendre le contrôle".
+- camera wall: "mur de caméras" in a sentence. The name in the list of dashboards, **Camera wall**, is English on the screen, so it stays English.

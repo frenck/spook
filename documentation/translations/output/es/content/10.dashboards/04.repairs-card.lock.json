@@ -1,0 +1,131 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/04.repairs-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/04.repairs-card.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0a238001e8b9d6c2",
+      "source": "1102384ad05d87b6",
+      "glossary": {
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "7b357eeceddfe093",
+      "source": "cd8b78655b4d822a",
+      "glossary": {
+        "Settings": "Configuración",
+        "System": "Sistema",
+        "Repairs": "Reparaciones",
+        "dashboard": "panel de control",
+        "integration": "integración",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-card",
+      "hash": "1b6e50484eb7b7ee",
+      "source": "28fdbad9f02c1647",
+      "glossary": {
+        "Critical": "Crítico",
+        "Error": "Error",
+        "Warning": "Advertencia",
+        "Ignore": "Ignorar",
+        "integration": "integración",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "160c94f7df01cfe4",
+      "source": "a09856c7e1e137af",
+      "glossary": {
+        "Add card": "Añadir tarjeta",
+        "Save": "Guardar",
+        "dashboard": "panel de control",
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "8db0428578e597e5",
+      "source": "fb067a1c0ec4172b",
+      "glossary": {
+        "Title": "Título",
+        "Repairs": "Reparaciones",
+        "All repairs": "Todas las reparaciones",
+        "Only Spook's": "Solo las de Spook",
+        "At most": "Como máximo",
+        "Stay when all is well": "Mantener cuando todo va bien",
+        "action": "acción",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "c72c92ae46d671a9",
+      "source": "4618adf760e96634",
+      "glossary": {
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-badge",
+      "hash": "26c83cf388b9b968",
+      "source": "fa0832a322ec543a",
+      "glossary": {
+        "Add badge": "Añadir insignia",
+        "All repairs": "Todas las reparaciones",
+        "Only Spook's": "Solo las de Spook",
+        "dashboard": "panel de control",
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "60799063fa96decf",
+      "source": "f03eb586251b1bd4",
+      "glossary": {
+        "Ignore": "Ignorar",
+        "Visibility": "Visibilidad",
+        "dashboard": "panel de control",
+        "repair": "reparación",
+        "user": "usuario",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "09de3a84b6ad8b34",
+      "source": "1bb7243dc34c723e",
+      "glossary": {
+        "dashboard": "panel de control",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

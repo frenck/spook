@@ -1,0 +1,88 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/00.dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/00.dashboards.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c5819b77e589a7b5",
+      "source": "360cd22cd66888cf",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "icon": "Symbol"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "713db19e17531189",
+      "source": "3c497cd1854cd530",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-on",
+      "hash": "e76bb1da9b5ee256",
+      "source": "e04b76e7320f31e1",
+      "glossary": {
+        "device": "Gerät",
+        "restart": "neu starten",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-off",
+      "hash": "783301012baa0281",
+      "source": "be3f2b58b9770a89",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "System": "System",
+        "Labs": "Labs",
+        "dashboard": "Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-there-is",
+      "hash": "15d5622002053a16",
+      "source": "1d4e827e4f8f4121",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "snooze": "schlummern",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-it-does-not-show-up",
+      "hash": "9a5fac36af44035c",
+      "source": "db88deaeea89c8ee",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "icon": "Symbol"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

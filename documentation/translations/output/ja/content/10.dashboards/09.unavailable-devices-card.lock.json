@@ -1,0 +1,182 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/09.unavailable-devices-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/09.unavailable-devices-card.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ccd164f7ba392cf9",
+      "source": "3246ebd8e90607e2",
+      "glossary": {
+        "device": "デバイス",
+        "label": "ラベル",
+        "restart": "再起動"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "96c252165c385dc0",
+      "source": "a3d2d61e56f5ae5c",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-card",
+      "hash": "d954a7d838e02c37",
+      "source": "2a7e08f512d13603",
+      "glossary": {
+        "integration": "統合",
+        "area": "エリア",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "label": "ラベル"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-as-gone",
+      "hash": "7d2fc5537ba3b698",
+      "source": "90d238ea7bf5a2d4",
+      "glossary": {
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-does-not",
+      "hash": "945a214e271eec6c",
+      "source": "99eee52f3d647187",
+      "glossary": {
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "restart": "再起動",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub-and-a-whole-integration",
+      "hash": "a1a61fddb4ef81cd",
+      "source": "69e69e5256fffd32",
+      "glossary": {
+        "device": "デバイス",
+        "integration": "統合"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "off-on-purpose",
+      "hash": "f8abfe24df728e48",
+      "source": "8ac1046c3811503a",
+      "glossary": {
+        "Excluded from Spook": "Spook から除外",
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "since-when",
+      "hash": "29c2b9b9bc21844f",
+      "source": "863fed7ebdb2faec",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "restart": "再起動"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "287f949dd3873ea5",
+      "source": "67236b6519644ada",
+      "glossary": {
+        "Add card": "カードを追加",
+        "Save": "保存",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "5df46c2990115eac",
+      "source": "6ad97b22ff2d934c",
+      "glossary": {
+        "Title": "タイトル",
+        "Gone for at least": "不在の最短時間",
+        "At most": "最大数",
+        "Stay when every device is there": "すべてのデバイスがそろっているときも表示",
+        "device": "デバイス",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ecf7e063ab51623d",
+      "source": "9d86ecf4fc46e638",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-badge",
+      "hash": "971a781117265353",
+      "source": "28ebf4a1618b7be4",
+      "glossary": {
+        "Add badge": "バッジを追加",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "bbd9bbf9de0f8412",
+      "source": "0d2cfdd8fbb4661f",
+      "glossary": {
+        "Visibility": "表示設定",
+        "device": "デバイス",
+        "user": "ユーザー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "623f4fa0f0b50cec",
+      "source": "08114bf07f39bf76",
+      "glossary": {
+        "device": "デバイス",
+        "label": "ラベル"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/06.held-automations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/06.held-automations-card.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a7e074da545ab604",
+      "source": "4e4455e75cb2a727",
+      "glossary": {
+        "automation": "automatisering",
+        "snooze": "snoozen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "3dcffbe7f57dc930",
+      "source": "a35cb65dff5d717f",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "snooze": "snoozen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-card",
+      "hash": "193cf0e9bcb6ab8d",
+      "source": "70c53953ee98b85b",
+      "glossary": {
+        "Wake": "Wekken",
+        "Turn off": "Uitzetten",
+        "action": "actie",
+        "automation": "automatisering",
+        "snooze": "snoozen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "e51be4c9dff21d90",
+      "source": "3016adac72346f82",
+      "glossary": {
+        "Add card": "Kaart toevoegen",
+        "Save": "Opslaan",
+        "automation": "automatisering",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "2700f059807c434a",
+      "source": "03e0dbdab4dad5fc",
+      "glossary": {
+        "Title": "Titel",
+        "Stay when nothing is on hold": "Blijven als niets in de wacht staat",
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ac6eec100f300d13",
+      "source": "25d28996c9cf0965",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-badge",
+      "hash": "38e75e5147a88bdb",
+      "source": "5e021b71205efbd8",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "icon": "icoon",
+        "snooze": "snoozen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "16220fbdda321a65",
+      "source": "9e97a008e40394be",
+      "glossary": {
+        "Wake": "Wekken",
+        "Turn off": "Uitzetten",
+        "Visibility": "Zichtbaarheid",
+        "automation": "automatisering",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "329ac331de708cc1",
+      "source": "9e055b3875e62220",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "restart": "herstarten",
+        "snooze": "snoozen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

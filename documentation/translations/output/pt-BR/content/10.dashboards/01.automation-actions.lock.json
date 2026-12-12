@@ -1,0 +1,104 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/01.automation-actions.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/01.automation-actions.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8c5575659fd9a9b7",
+      "source": "6a10b7f0acdedb37",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "snooze": "adiar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "1452fb1384acd745",
+      "source": "43efa0d84b084d3e",
+      "glossary": {
+        "Run": "Executar",
+        "action": "ação",
+        "automation": "automação",
+        "snooze": "adiar",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "back-at-14-30",
+      "hash": "c8cb4d0b0c979b4f",
+      "source": "b4c11bb21701b773",
+      "glossary": {
+        "Run": "Executar",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "restart": "reiniciar",
+        "snooze": "adiar",
+        "user": "usuário",
+        "by hand": "à mão"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-tile",
+      "hash": "8f317b0239a9ac9f",
+      "source": "c70e41b092dd0a9e",
+      "glossary": {
+        "Features": "Funcionalidades",
+        "Add feature": "Adicionar recurso",
+        "Save": "Salvar",
+        "action": "ação",
+        "automation": "automação",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "c9e2e62dc4de6de0",
+      "source": "22b218a0fc17d992",
+      "glossary": {
+        "Durations": "Durações",
+        "Trigger to run by": "Gatilho pelo qual executar",
+        "Run": "Executar",
+        "Skip the conditions": "Ignorar as condições",
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "snooze": "adiar",
+        "trigger": "gatilho",
+        "trigger ID": "ID do gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "822c3fe31d16ea9e",
+      "source": "5fd4be9ee96e2693",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "5599e5ddf8587e7e",
+      "source": "1ccd0358f83179de",
+      "glossary": {
+        "Run": "Executar",
+        "Trigger to run by": "Gatilho pelo qual executar",
+        "automation": "automação",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

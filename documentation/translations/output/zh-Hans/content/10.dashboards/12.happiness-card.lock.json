@@ -1,0 +1,136 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/12.happiness-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/12.happiness-card.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "5b12ca0076ce7996",
+      "source": "64cf4df01ca4d49f",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "a291340acb2e96f3",
+      "source": "f04cc8208982ebff",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-card",
+      "hash": "8daeda66a76d4598",
+      "source": "92b5f4023252cfc1",
+      "glossary": {
+        "Configuration": "配置",
+        "Reliable": "可靠",
+        "Up to date": "已是最新",
+        "Recoverable": "可恢复",
+        "Secure": "安全",
+        "System": "系统",
+        "Not scored": "未评分",
+        "restart": "重启"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "right-after-a-start",
+      "hash": "cf33bee45dd54731",
+      "source": "3aa79f3a2163adb5",
+      "glossary": {
+        "Not scored": "未评分"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-ghost",
+      "hash": "5d7e8e0a0829bb50",
+      "source": "a811df9eb13547f3",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "ef3aa76b74801b57",
+      "source": "651d2bce2510d422",
+      "glossary": {
+        "Add card": "添加卡片",
+        "Save": "保存",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "3b2aa7faaa38d78e",
+      "source": "1a276e948b78fca2",
+      "glossary": {
+        "Title": "标题"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "3ea89c4ed3050b0d",
+      "source": "3ab0be23966ecbd6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-badge",
+      "hash": "3ef2265adee1ec74",
+      "source": "70ba8a6bc9f198fa",
+      "glossary": {
+        "Add badge": "添加徽章",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-sensors-behind-it",
+      "hash": "ef7b186d8a52e4f4",
+      "source": "5dfe121d5bb1d3e8",
+      "glossary": {
+        "Happiness": "幸福值",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "09b53618402ae5d8",
+      "source": "66db2e1f232e2627",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "7691bc64233218ed",
+      "source": "60fa16e6c8c04171",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

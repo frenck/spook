@@ -1,0 +1,103 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/01.automation-actions.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/01.automation-actions.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c2dbee8dc3e40c47",
+      "source": "6a10b7f0acdedb37",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "snooze": "posponer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "75b31ed557e114bc",
+      "source": "43efa0d84b084d3e",
+      "glossary": {
+        "Run": "Ejecutar",
+        "action": "acción",
+        "automation": "automatización",
+        "snooze": "posponer",
+        "trigger": "disparador"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "back-at-14-30",
+      "hash": "8ae1f89f05b4c014",
+      "source": "b4c11bb21701b773",
+      "glossary": {
+        "Run": "Ejecutar",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "restart": "reiniciar",
+        "snooze": "posponer",
+        "user": "usuario"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-tile",
+      "hash": "8c8759edd8ef04f3",
+      "source": "c70e41b092dd0a9e",
+      "glossary": {
+        "Features": "Funcionalidades",
+        "Add feature": "Añadir función",
+        "Save": "Guardar",
+        "action": "acción",
+        "automation": "automatización",
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "f2ae389d214718e6",
+      "source": "22b218a0fc17d992",
+      "glossary": {
+        "Durations": "Duraciones",
+        "Trigger to run by": "Disparador con el que ejecutar",
+        "Run": "Ejecutar",
+        "Skip the conditions": "Saltar las condiciones",
+        "action": "acción",
+        "automation": "automatización",
+        "condition": "condición",
+        "snooze": "posponer",
+        "trigger": "disparador",
+        "trigger ID": "ID del disparador"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "822c3fe31d16ea9e",
+      "source": "5fd4be9ee96e2693",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "466161a84d91f18b",
+      "source": "1ccd0358f83179de",
+      "glossary": {
+        "Run": "Ejecutar",
+        "Trigger to run by": "Disparador con el que ejecutar",
+        "automation": "automatización",
+        "trigger": "disparador"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

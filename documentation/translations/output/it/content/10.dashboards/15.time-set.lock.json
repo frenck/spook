@@ -1,0 +1,107 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/15.time-set.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/15.time-set.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e5511cfa0c3c32c9",
+      "source": "d9360d39b9e6cae2",
+      "glossary": {
+        "entity": "entità",
+        "helper": "aiutante",
+        "datetime": "data e ora"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "5f5d1b3d49a1c59e",
+      "source": "cd778eb6756eda00",
+      "glossary": {
+        "entity": "entità",
+        "helper": "aiutante",
+        "datetime": "data e ora"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "92e6b1c8b5635eb8",
+      "source": "97db58a2adc74492",
+      "glossary": {
+        "Features": "Caratteristiche",
+        "Add feature": "Aggiungi funzionalità",
+        "Save": "Salva",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "changing-the-time",
+      "hash": "5883d9030526cfc0",
+      "source": "38ad448b5be8a2b8",
+      "glossary": {
+        "Up": "Su",
+        "Down": "Giù",
+        "Enter": "Invio",
+        "entity": "entità",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "id-12-or-24-hours",
+      "hash": "84628d33981cab83",
+      "source": "4315b49d4fc5b70a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "seconds",
+      "hash": "3fc62b7fa4c0a059",
+      "source": "a38290c6051c108f",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "time-zones",
+      "hash": "b82f7a8d61490479",
+      "source": "88975c7df9ed8e1d",
+      "glossary": {
+        "entity": "entità",
+        "helper": "aiutante",
+        "datetime": "data e ora"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-use-it",
+      "hash": "4f3a6c383cbdc0b5",
+      "source": "806842ca0cad2838",
+      "glossary": {
+        "dashboard": "plancia",
+        "user": "utente"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "1152c352859180d0",
+      "source": "b6af66f2a27643c6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/10.failed-integrations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/10.failed-integrations-card.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "234cd2dc504112b9",
+      "source": "d210bf384188806e",
+      "glossary": {
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "197915807a1e494f",
+      "source": "6e2f98a57cc50075",
+      "glossary": {
+        "Settings": "设置",
+        "dashboard": "仪表盘",
+        "integration": "集成",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-failed-integrations-card",
+      "hash": "449f3d7cfefd871e",
+      "source": "84edff78a9d74e14",
+      "glossary": {
+        "Settings": "设置",
+        "Reload": "重新加载",
+        "icon": "图标",
+        "integration": "集成",
+        "logs": "日志"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-shows-and-when",
+      "hash": "490279a21863c9eb",
+      "source": "f26a3a7d012cbba7",
+      "glossary": {
+        "Not ready, keeps retrying": "尚未就绪，正在不断重试",
+        "Failed to set up": "设置失败",
+        "Could not migrate its configuration": "无法迁移其配置",
+        "Reload": "重新加载",
+        "Failed after": "失败多久后显示",
+        "Integrations": "集成",
+        "Settings": "设置",
+        "Failed to unload": "卸载失败",
+        "disabled": "已禁用",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "logs": "日志",
+        "repair": "修复",
+        "restart": "重启"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "reload",
+      "hash": "b57b20bb3c1d219d",
+      "source": "3741f17c86ea28e5",
+      "glossary": {
+        "Reload": "重新加载",
+        "Settings": "设置",
+        "integration": "集成",
+        "restart": "重启"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "6edff4e1c4b85aeb",
+      "source": "4dbedd49f90097ca",
+      "glossary": {
+        "Add card": "添加卡片",
+        "Save": "保存",
+        "dashboard": "仪表盘",
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "4bafe941f75e1da6",
+      "source": "c77545da7391f2e3",
+      "glossary": {
+        "Title": "标题",
+        "Stay when all is well": "一切正常时也保留",
+        "integration": "集成",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "0bc75247577ce871",
+      "source": "cc0757de596d0960",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-failed-integrations-badge",
+      "hash": "cbf51a5c99c06747",
+      "source": "a9026c40acb6502a",
+      "glossary": {
+        "Add badge": "添加徽章",
+        "dashboard": "仪表盘",
+        "integration": "集成"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "4defbd6a1ab071a6",
+      "source": "8f4d9e868143f113",
+      "glossary": {
+        "Reload": "重新加载",
+        "Settings": "设置",
+        "Visibility": "可见性",
+        "integration": "集成",
+        "state": "状态",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "9ee0db186f87b186",
+      "source": "7b9be1a3f3edc4a7",
+      "glossary": {
+        "integration": "集成",
+        "restart": "重启"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

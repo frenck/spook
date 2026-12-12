@@ -1,0 +1,120 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/06.held-automations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/06.held-automations-card.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "3b5b79b9f79fafbc",
+      "source": "4e4455e75cb2a727",
+      "glossary": {
+        "automation": "automação",
+        "snooze": "adiar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "be51ac31381a3e8d",
+      "source": "a35cb65dff5d717f",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "snooze": "adiar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-card",
+      "hash": "594a6a2635da222e",
+      "source": "70c53953ee98b85b",
+      "glossary": {
+        "Wake": "Acordar",
+        "Turn off": "Desligar",
+        "action": "ação",
+        "automation": "automação",
+        "snooze": "adiar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "d583662f89e461a2",
+      "source": "3016adac72346f82",
+      "glossary": {
+        "Add card": "Adicionar cartão",
+        "Save": "Salvar",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "04405cbdcbcc9d1f",
+      "source": "03e0dbdab4dad5fc",
+      "glossary": {
+        "Title": "Título",
+        "Stay when nothing is on hold": "Ficar quando nada está em espera",
+        "automation": "automação"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ac6eec100f300d13",
+      "source": "25d28996c9cf0965",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-badge",
+      "hash": "9c3f11e506b686bd",
+      "source": "5e021b71205efbd8",
+      "glossary": {
+        "Add badge": "Adicionar emblema",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "icon": "ícone",
+        "snooze": "adiar",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "72ee4474b03617f9",
+      "source": "9e97a008e40394be",
+      "glossary": {
+        "Wake": "Acordar",
+        "Turn off": "Desligar",
+        "Visibility": "Visibilidade",
+        "automation": "automação",
+        "user": "usuário"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "752bbd7cef15a506",
+      "source": "9e055b3875e62220",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "restart": "reiniciar",
+        "snooze": "adiar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

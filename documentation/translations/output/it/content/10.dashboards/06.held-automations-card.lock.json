@@ -1,0 +1,121 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/06.held-automations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/06.held-automations-card.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7fc8540e559533b0",
+      "source": "4e4455e75cb2a727",
+      "glossary": {
+        "automation": "automazione",
+        "snooze": "rimandare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "07b1f400f61cfb2d",
+      "source": "a35cb65dff5d717f",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "snooze": "rimandare",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-card",
+      "hash": "baac2f046e35f735",
+      "source": "70c53953ee98b85b",
+      "glossary": {
+        "Wake": "Riattiva",
+        "Turn off": "Spegni",
+        "action": "azione",
+        "automation": "automazione",
+        "snooze": "rimandare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "d3d9e69da6dc0724",
+      "source": "3016adac72346f82",
+      "glossary": {
+        "Add card": "Aggiungi scheda",
+        "Save": "Salva",
+        "automation": "automazione",
+        "dashboard": "plancia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "fc0150db04c4a071",
+      "source": "03e0dbdab4dad5fc",
+      "glossary": {
+        "Title": "Titolo",
+        "Stay when nothing is on hold": "Resta quando niente è in pausa",
+        "automation": "automazione",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ac6eec100f300d13",
+      "source": "25d28996c9cf0965",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-badge",
+      "hash": "08920e7a365f7fc5",
+      "source": "5e021b71205efbd8",
+      "glossary": {
+        "Add badge": "Aggiungi distintivo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "icon": "icona",
+        "snooze": "rimandare",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "f68a5ec140067883",
+      "source": "9e97a008e40394be",
+      "glossary": {
+        "Wake": "Riattiva",
+        "Turn off": "Spegni",
+        "Visibility": "Visibilità",
+        "automation": "automazione",
+        "user": "utente"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "e52dbc7252231cc1",
+      "source": "9e055b3875e62220",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "restart": "riavviare",
+        "snooze": "rimandare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

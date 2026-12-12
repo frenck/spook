@@ -1,0 +1,129 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/04.repairs-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/04.repairs-card.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f887fbef858a734d",
+      "source": "1102384ad05d87b6",
+      "glossary": {
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "8f88c6a958366b08",
+      "source": "cd8b78655b4d822a",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "Repairs": "修复",
+        "dashboard": "仪表盘",
+        "integration": "集成",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-card",
+      "hash": "6657bc690d4fd118",
+      "source": "28fdbad9f02c1647",
+      "glossary": {
+        "Critical": "严重",
+        "Error": "错误",
+        "Warning": "警告",
+        "Ignore": "忽略",
+        "integration": "集成",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "a0af2487438822a9",
+      "source": "a09856c7e1e137af",
+      "glossary": {
+        "Add card": "添加卡片",
+        "Save": "保存",
+        "dashboard": "仪表盘",
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "036adf26212ca8da",
+      "source": "fb067a1c0ec4172b",
+      "glossary": {
+        "Title": "标题",
+        "Repairs": "修复",
+        "All repairs": "全部修复",
+        "Only Spook's": "仅 Spook 的",
+        "At most": "最多",
+        "Stay when all is well": "一切正常时也保留",
+        "action": "动作",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "63383e91253bd109",
+      "source": "4618adf760e96634",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-badge",
+      "hash": "019f3f42f0127f28",
+      "source": "fa0832a322ec543a",
+      "glossary": {
+        "Add badge": "添加徽章",
+        "All repairs": "全部修复",
+        "Only Spook's": "仅 Spook 的",
+        "dashboard": "仪表盘",
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "219269baa9a03a45",
+      "source": "f03eb586251b1bd4",
+      "glossary": {
+        "Ignore": "忽略",
+        "Visibility": "可见性",
+        "dashboard": "仪表盘",
+        "repair": "修复",
+        "user": "用户",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "3280685f46ec5fd3",
+      "source": "1bb7243dc34c723e",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

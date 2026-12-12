@@ -1,0 +1,129 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/04.repairs-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/04.repairs-card.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a70f8d7c784e8298",
+      "source": "1102384ad05d87b6",
+      "glossary": {
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "2eaa3169232847f4",
+      "source": "cd8b78655b4d822a",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Repairs": "修復",
+        "dashboard": "ダッシュボード",
+        "integration": "統合",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-card",
+      "hash": "272b5f11052661dd",
+      "source": "28fdbad9f02c1647",
+      "glossary": {
+        "Critical": "重大",
+        "Error": "エラー",
+        "Warning": "警告",
+        "Ignore": "無視",
+        "integration": "統合",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "ee02af175497b092",
+      "source": "a09856c7e1e137af",
+      "glossary": {
+        "Add card": "カードを追加",
+        "Save": "保存",
+        "dashboard": "ダッシュボード",
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "70be6ab4f58159b6",
+      "source": "fb067a1c0ec4172b",
+      "glossary": {
+        "Title": "タイトル",
+        "Repairs": "修復",
+        "All repairs": "すべての修復",
+        "Only Spook's": "Spook のものだけ",
+        "At most": "最大数",
+        "Stay when all is well": "すべて順調なときも表示",
+        "action": "アクション",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "63383e91253bd109",
+      "source": "4618adf760e96634",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-repairs-badge",
+      "hash": "82c98cf10b8ff37a",
+      "source": "fa0832a322ec543a",
+      "glossary": {
+        "Add badge": "バッジを追加",
+        "All repairs": "すべての修復",
+        "Only Spook's": "Spook のものだけ",
+        "dashboard": "ダッシュボード",
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "e6f142758449e5dc",
+      "source": "f03eb586251b1bd4",
+      "glossary": {
+        "Ignore": "無視",
+        "Visibility": "表示設定",
+        "dashboard": "ダッシュボード",
+        "repair": "修復",
+        "user": "ユーザー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "5d1d8cc371e2e276",
+      "source": "1bb7243dc34c723e",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

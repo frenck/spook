@@ -1,0 +1,104 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/01.automation-actions.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/01.automation-actions.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "926a05fe1aea20e8",
+      "source": "6a10b7f0acdedb37",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "snooze": "スヌーズ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "799db65c41e98759",
+      "source": "43efa0d84b084d3e",
+      "glossary": {
+        "Run": "実行",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "snooze": "スヌーズ",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "back-at-14-30",
+      "hash": "42311e5df0c385ab",
+      "source": "b4c11bb21701b773",
+      "glossary": {
+        "Run": "実行",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "restart": "再起動",
+        "snooze": "スヌーズ",
+        "user": "ユーザー",
+        "zone": "ゾーン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-tile",
+      "hash": "3cb6ca86624e293b",
+      "source": "c70e41b092dd0a9e",
+      "glossary": {
+        "Features": "特徴",
+        "Add feature": "機能を追加",
+        "Save": "保存",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "d4d4cfe0bbd968a3",
+      "source": "22b218a0fc17d992",
+      "glossary": {
+        "Durations": "時間",
+        "Trigger to run by": "実行に使うトリガー",
+        "Run": "実行",
+        "Skip the conditions": "条件をスキップ",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "snooze": "スヌーズ",
+        "trigger": "トリガー",
+        "trigger ID": "トリガー ID"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "822c3fe31d16ea9e",
+      "source": "5fd4be9ee96e2693",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "39b6eacc15de13ee",
+      "source": "1ccd0358f83179de",
+      "glossary": {
+        "Run": "実行",
+        "Trigger to run by": "実行に使うトリガー",
+        "automation": "オートメーション",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

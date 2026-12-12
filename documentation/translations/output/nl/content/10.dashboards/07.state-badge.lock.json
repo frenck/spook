@@ -1,0 +1,125 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/07.state-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/07.state-badge.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "92861265e7721642",
+      "source": "d3dfdfb49ea60989",
+      "glossary": {
+        "entity": "entiteit",
+        "icon": "icoon",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "80505c111ec3ebe9",
+      "source": "5afb2746f09c4863",
+      "glossary": {
+        "entity": "entiteit",
+        "icon": "icoon",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "rules",
+      "hash": "2fdd6ae521bfabbb",
+      "source": "a1cd4ded9948e8f6",
+      "glossary": {
+        "State is": "Status is",
+        "Unavailable": "Niet beschikbaar",
+        "Unknown": "Onbekend",
+        "State is not": "Status is niet",
+        "Above": "Boven",
+        "Below": "Onder",
+        "Open": "Open",
+        "Settings": "Instellingen",
+        "Tools": "Hulpmiddelen",
+        "States": "Statussen",
+        "Icon": "Icoon",
+        "Color": "Kleur",
+        "Text": "Tekst",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "edbf6d0e4fc009a1",
+      "source": "d749900a1998b230",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "Rules": "Regels",
+        "Add": "Toevoegen",
+        "Save": "Opslaan",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "7ed188de80693abd",
+      "source": "944d22e827fb4b7f",
+      "glossary": {
+        "Entity": "Entiteit",
+        "Name": "Naam",
+        "Icon": "Icoon",
+        "Color": "Kleur",
+        "State": "Status",
+        "Show name": "Toon naam",
+        "Show state": "Toon status",
+        "Show icon": "Toon icoon",
+        "Tap behavior": "Gedrag bij tikken",
+        "Nothing": "Niets",
+        "action": "actie",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "30bc58cb1dfb0af5",
+      "source": "6cbbdc4a8b108a7a",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "icon": "icoon",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "showing-it-only-when-something-is-off",
+      "hash": "ffc1362b7746d5a2",
+      "source": "46753249ed339895",
+      "glossary": {
+        "Visibility": "Zichtbaarheid",
+        "Or": "Of",
+        "condition": "voorwaarde",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/06.held-automations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/06.held-automations-card.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f153523250824cf1",
+      "source": "4e4455e75cb2a727",
+      "glossary": {
+        "automation": "自动化",
+        "snooze": "打盹"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "f8cd0605b1d4e2e8",
+      "source": "a35cb65dff5d717f",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "snooze": "打盹",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-card",
+      "hash": "f195f9ea066d5ef2",
+      "source": "70c53953ee98b85b",
+      "glossary": {
+        "Wake": "唤醒",
+        "Turn off": "关闭",
+        "action": "动作",
+        "automation": "自动化",
+        "snooze": "打盹"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "4784e7cdbf5b55b2",
+      "source": "3016adac72346f82",
+      "glossary": {
+        "Add card": "添加卡片",
+        "Save": "保存",
+        "automation": "自动化",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "d13f1376ebd1fa69",
+      "source": "03e0dbdab4dad5fc",
+      "glossary": {
+        "Title": "标题",
+        "Stay when nothing is on hold": "没有暂停项时也保留",
+        "automation": "自动化",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ac6eec100f300d13",
+      "source": "25d28996c9cf0965",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-held-automations-badge",
+      "hash": "1efd3980f63d6e31",
+      "source": "5e021b71205efbd8",
+      "glossary": {
+        "Add badge": "添加徽章",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "snooze": "打盹",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "79b1e20a740270b1",
+      "source": "9e97a008e40394be",
+      "glossary": {
+        "Wake": "唤醒",
+        "Turn off": "关闭",
+        "Visibility": "可见性",
+        "automation": "自动化",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "aa0981a7f9db4b45",
+      "source": "9e055b3875e62220",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "restart": "重启",
+        "snooze": "打盹"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

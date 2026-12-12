@@ -50,3 +50,13 @@ One word for each, the one the panel itself shows in this language. The docs and
 - badge: "Badge".
 - on hold (an automation that is snoozed): "angehalten".
 - light layer (of an icon): "helle Ebene".
+
+## Words of the dashboards
+
+One translation each, on every page. Where Home Assistant's dashboard editor has its own word in this language, it is that one.
+
+- tile (the card, and one on a dashboard): "Kachel".
+- card feature (the controls on a tile): "Kartenfunktion".
+- heading card: "Überschrift-Karte".
+- to take control (of a dashboard that fills itself): "die Kontrolle übernehmen".
+- camera wall: "Kamerawand" in a sentence. The name in the list of dashboards, **Camera wall**, is English on the screen, so it stays English.
