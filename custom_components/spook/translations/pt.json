@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Entrei 👻\n\nDá-me uns minutos para dar uma volta. Provavelmente vou encontrar algumas coisas. Já lá estavam. Nada se estragou hoje. Encontras tudo em [Reparações](/config/repairs).\n\nQueres ver como está a tua casa, com um número? [Abre o meu painel](/spook). Mais tarde, encontra-lo em **Definições** > **Dispositivos e serviços** > **Spook**: seleciona **Definições do Spook**.\n\nÉs novo por aqui? [Os teus primeiros dez minutos]({documentation_url}/usage) mostram-te tudo."
+            "welcome": "Entrei 👻\n\nDá-me uns minutos para dar uma volta. Provavelmente vou encontrar algumas coisas. Já lá estavam. Nada se estragou hoje. Encontras tudo em [Reparações](/config/repairs).\n\nQueres ver como está a tua casa, com um número? [Abre o meu painel](/spook). Mais tarde, encontra-lo como **Spook** na barra lateral. Não está lá? Vai a **Definições** > **Dispositivos e serviços** > **Spook** e seleciona **Definições do Spook**.\n\nÉs novo por aqui? [Os teus primeiros dez minutos]({documentation_url}/usage) mostram-te tudo."
         },
         "error": {
             "not_installed": "O {name} ainda não está instalado. Instala-o primeiro no Marketplace e depois seleciona Continuar."
