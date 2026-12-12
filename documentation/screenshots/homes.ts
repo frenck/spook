@@ -1,9 +1,10 @@
 /**
  * The homes the shots come from, and which shots each of them makes.
  *
- * Three, each in a container of its own: the small home full of mistakes in
- * seed/, the everyday home that is doing fine in seed-everyday/, and the
- * house full of devices in seed-xray/. The first two take turns on one port.
+ * Four, each in a container of its own: the small home with a few mistakes in
+ * seed/, the everyday home that is doing fine in seed-everyday/, the broken
+ * home with all of them in seed-broken/, and the house full of devices in
+ * seed-xray/. The first three take turns on one port.
  */
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -20,6 +21,7 @@ export interface Home {
 export const homes: Home[] = [
   { name: "home", config: "playwright.config.ts" },
   { name: "everyday", config: "playwright.everyday.config.ts" },
+  { name: "broken", config: "playwright.broken.config.ts" },
   {
     name: "X-ray",
     config: "playwright.xray.config.ts",

@@ -5,16 +5,13 @@
  * opens a page, gets it into the state worth showing, and crops to what the
  * picture is about.
  */
-import { mkdirSync, rmdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 import { test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { SCREENSHOTS } from "./files";
 import { openPage } from "./frontend";
-import { THEME, type Tokens } from "./home-assistant";
-import { shareShots } from "./used";
-
-const onShareCards = shareShots();
+import { THEME, TURN, type Tokens } from "./home-assistant";
+import { savePicture } from "./pictures";
 
 export interface Shot {
   name: string;
@@ -58,10 +55,6 @@ const PADDING = 24;
 
 // How far below `until` a cut-out keeps going, to fade out in.
 const FADE = 48;
-
-// Held by the shot whose turn it is, see `takesTurns`. A folder, as making
-// one either works or fails, also between the workers of Playwright.
-const TURN = join(import.meta.dirname, ".state", "turn");
 
 async function takeTurn() {
   for (;;) {
@@ -227,38 +220,6 @@ async function takePicture(
   }
 
   await savePicture(picture, language, theme, shot.name);
-}
-
-/** Write a picture where the website finds it. */
-export async function savePicture(
-  picture: Buffer,
-  language: string,
-  theme: string,
-  name: string,
-): Promise<void> {
-  const folder = join(SCREENSHOTS, language, theme);
-  mkdirSync(folder, { recursive: true });
-
-  // AVIF, as there are thousands of them: half the size of lossless WebP,
-  // and no difference to see. With the colors at full resolution (4:4:4), or
-  // colored text and thin lines get a blur. It keeps the transparency of a
-  // cut-out.
-  await sharp(picture)
-    .avif({ quality: 65, chromaSubsampling: "4:4:4" })
-    .toFile(join(folder, `${name}.avif`));
-  // The one from before the tool made AVIF.
-  rmSync(join(folder, `${name}.webp`), { force: true });
-
-  // What draws the share cards cannot read AVIF. It shows them 560 wide, so
-  // this is twice that.
-  if (theme === "dark" && onShareCards.has(name)) {
-    const copies = join(SCREENSHOTS, language, "share");
-    mkdirSync(copies, { recursive: true });
-    await sharp(picture)
-      .resize({ width: 1120, withoutEnlargement: true })
-      .webp({ quality: 85, effort: 6, smartSubsample: true })
-      .toFile(join(copies, `${name}.webp`));
-  }
 }
 
 /**

@@ -57,6 +57,12 @@ sensor:
   basement_humidity: Umidità della cantina
   garage_temperature: Temperatura del garage
   garage_sensor_battery: Batteria del sensore del garage
+  washing_machine_energy: Energia della lavatrice
+  washing_machine_power: Potenza della lavatrice
+  basement_humidity_average: Umidità della cantina, media
+  power_use: Consumo elettrico
+  hallway_light_today: Luce del corridoio accesa oggi
+  living_room_temperature_smoothed: Temperatura del soggiorno, livellata
 
 select:
   ghost_mood:
@@ -151,6 +157,14 @@ automation:
     name: Nuovo utente
     description: Mi avvisa quando un utente viene aggiunto a Home Assistant.
     message: È stato aggiunto un nuovo utente.
+  new_sign_in:
+    name: Nuovo accesso
+    description: Mi avvisa quando qualcuno accede a Home Assistant.
+    message: Qualcuno ha effettuato l'accesso a Home Assistant.
+  laundry_reminder:
+    name: Promemoria bucato
+    description: Alle dieci, lo ricorda a chi ha usato Home Assistant nell'ultima mezz'ora.
+    message: Il bucato è ancora in lavatrice.
   welcome_home:
     name: Bentornato a casa
     description: Lampada del soggiorno accesa quando il telefono torna a casa e si apre la porta, entro cinque minuti.
@@ -214,9 +228,13 @@ user:
 binary_sensor:
   front_door: Porta d'ingresso
   garage_door_contact: Contatto della porta del garage
+  living_room_warming_up: Il soggiorno si scalda
+  basement_humid: Cantina troppo umida
+  quiet_hours: Ore di silenzio
 
 climate:
   bedroom_thermostat: Termostato della camera
+  living_room_thermostat: Termostato del soggiorno
 
 water_heater:
   boiler: Scaldabagno
@@ -232,6 +250,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: Deumidificatore della cantina
+
+fan:
+  bedroom_fan: Ventilatore della camera
+
+vacuum:
+  robot_vacuum: Robot aspirapolvere
+
+lock:
+  front_door: Porta d'ingresso
+
+alarm_control_panel:
+  home_alarm: Allarme di casa
+
+switch:
+  coffee_machine: Macchina del caffè
+
+siren:
+  hallway_siren: Sirena del corridoio
+
+remote:
+  living_room_remote: Telecomando del soggiorno
+
+tag:
+  laundry_basket: Cesto della biancheria
 
 counter:
   coffee_cups: Tazzine di caffè
@@ -256,6 +298,7 @@ calendar:
 
 todo:
   shopping_list: Lista della spesa
+  packing_list: Lista per la valigia
 
 discovered:
   living_room_tv: TV del soggiorno
@@ -313,6 +356,18 @@ examples:
   todo_item: Latte
   calibration: Temperatura del soggiorno, corretta
   time_in_state: Porta d'ingresso chiusa da
+  phone: Telefono
+  guest_dashboard: Ospiti
+  other_todo_item: Uova
+  packing_item: Passaporto
+  other_packing_item: Spazzolino
+  new_tag: Scatola del tè
+  new_person: Nonna
+  backup: Prima del grande aggiornamento
+  question_title: Garage
+  question: La porta del garage è ancora aperta. Chiuderla?
+  answer_yes: Chiudila
+  answer_no: Lasciala aperta
 
 search:
   area: area
@@ -429,3 +484,30 @@ everyday:
   morning_routine: Routine del mattino
   garden_hub: Hub del giardino
   hub_silent: L'hub del giardino non risponde
+  cameras: Telecamere
+  driveway: Vialetto
+
+broken:
+  winter_evening: Sera d'inverno
+  old_doorbell: Luce del campanello
+  old_alarm: Luce con allarme attivo
+  message: È iniziata la sera d'inverno.
+  freezer_door: Porta del congelatore aperta
+  phones: Telefoni
+  homekit: Apple Casa
+  laundry: Bucato
+  average: Temperatura media
+  pipeline: Voce della cucina
+  office: Ufficio
+  trend: Fuori si raffredda
+  utility_meter: Energia di questo mese
+  integration: Energia del boiler
+  switch_as_x: Lanterna del giardino
+  group: Tutte le lampade
+  min_max: Stanza più calda
+  harbour: Porto
+  sailing: Vela
+  shed_light: Luce del capanno
+  basketball: Canestro
+  living_room_heater: Stufa del soggiorno
+  bathroom_heater: Stufa del bagno

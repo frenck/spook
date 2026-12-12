@@ -57,6 +57,12 @@ sensor:
   basement_humidity: Luftfeuchtigkeit Keller
   garage_temperature: Temperatur Garage
   garage_sensor_battery: Batterie Garagensensor
+  washing_machine_energy: Energie Waschmaschine
+  washing_machine_power: Leistung Waschmaschine
+  basement_humidity_average: Luftfeuchtigkeit Keller, Durchschnitt
+  power_use: Stromverbrauch
+  hallway_light_today: Flurlicht heute an
+  living_room_temperature_smoothed: Temperatur Wohnzimmer, geglättet
 
 select:
   ghost_mood:
@@ -151,6 +157,14 @@ automation:
     name: Neuer Benutzer
     description: Sagt mir Bescheid, wenn in Home Assistant ein Benutzer dazukommt.
     message: Ein neuer Benutzer wurde hinzugefügt.
+  new_sign_in:
+    name: Neue Anmeldung
+    description: Sagt mir Bescheid, wenn sich jemand bei Home Assistant anmeldet.
+    message: Jemand hat sich bei Home Assistant angemeldet.
+  laundry_reminder:
+    name: Wäsche-Erinnerung
+    description: Erinnert um zehn alle, die Home Assistant in der letzten halben Stunde benutzt haben.
+    message: Die Wäsche ist noch in der Maschine.
   welcome_home:
     name: Willkommen zu Hause
     description: Wohnzimmerlampe an, wenn das Handy nach Hause kommt und die Haustür aufgeht, innerhalb von fünf Minuten.
@@ -214,9 +228,13 @@ user:
 binary_sensor:
   front_door: Haustür
   garage_door_contact: Kontakt Garagentor
+  living_room_warming_up: Wohnzimmer wird wärmer
+  basement_humid: Keller zu feucht
+  quiet_hours: Ruhezeit
 
 climate:
   bedroom_thermostat: Thermostat Schlafzimmer
+  living_room_thermostat: Thermostat Wohnzimmer
 
 water_heater:
   boiler: Warmwasserspeicher
@@ -232,6 +250,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: Luftentfeuchter Keller
+
+fan:
+  bedroom_fan: Ventilator Schlafzimmer
+
+vacuum:
+  robot_vacuum: Saugroboter
+
+lock:
+  front_door: Haustür
+
+alarm_control_panel:
+  home_alarm: Alarmanlage
+
+switch:
+  coffee_machine: Kaffeemaschine
+
+siren:
+  hallway_siren: Sirene Flur
+
+remote:
+  living_room_remote: Fernbedienung Wohnzimmer
+
+tag:
+  laundry_basket: Wäschekorb
 
 counter:
   coffee_cups: Tassen Kaffee
@@ -256,6 +298,7 @@ calendar:
 
 todo:
   shopping_list: Einkaufsliste
+  packing_list: Packliste
 
 discovered:
   living_room_tv: Wohnzimmer-TV
@@ -313,6 +356,18 @@ examples:
   todo_item: Milch
   calibration: Temperatur Wohnzimmer, korrigiert
   time_in_state: Haustür zu seit
+  phone: Handy
+  guest_dashboard: Gäste
+  other_todo_item: Eier
+  packing_item: Reisepass
+  other_packing_item: Zahnbürste
+  new_tag: Teedose
+  new_person: Oma
+  backup: Vor dem großen Update
+  question_title: Garage
+  question: Das Garagentor steht noch offen. Schließen?
+  answer_yes: Schließen
+  answer_no: Offen lassen
 
 search:
   area: Bereich
@@ -428,3 +483,30 @@ everyday:
   morning_routine: Morgenroutine
   garden_hub: Garten-Hub
   hub_silent: Der Garten-Hub antwortet nicht
+  cameras: Kameras
+  driveway: Einfahrt
+
+broken:
+  winter_evening: Winterabend
+  old_doorbell: Licht bei der Türklingel
+  old_alarm: Licht bei aktiver Alarmanlage
+  message: Der Winterabend hat begonnen.
+  freezer_door: Gefriertür ist offen
+  phones: Handys
+  homekit: Apple Home
+  laundry: Wäsche
+  average: Durchschnittstemperatur
+  pipeline: Stimme Küche
+  office: Büro
+  trend: Draußen wird es kälter
+  utility_meter: Energie diesen Monat
+  integration: Energie Boiler
+  switch_as_x: Gartenlaterne
+  group: Alle Lampen
+  min_max: Wärmster Raum
+  harbour: Hafen
+  sailing: Segeln
+  shed_light: Licht im Schuppen
+  basketball: Basketballkorb
+  living_room_heater: Heizung Wohnzimmer
+  bathroom_heater: Heizung Badezimmer

@@ -57,6 +57,12 @@ sensor:
   basement_humidity: 地下室の湿度
   garage_temperature: ガレージの温度
   garage_sensor_battery: ガレージセンサーのバッテリー
+  washing_machine_energy: 洗濯機の電力量
+  washing_machine_power: 洗濯機の消費電力
+  basement_humidity_average: 地下室の湿度（平均）
+  power_use: 消費電力
+  hallway_light_today: 廊下の照明の点灯時間（今日）
+  living_room_temperature_smoothed: リビングの温度（平滑化）
 
 select:
   ghost_mood:
@@ -151,6 +157,14 @@ automation:
     name: 新しいユーザー
     description: Home Assistant にユーザーが追加されたら知らせます。
     message: 新しいユーザーが追加されました。
+  new_sign_in:
+    name: 新しいサインイン
+    description: 誰かが Home Assistant にサインインしたら知らせます。
+    message: 誰かが Home Assistant にサインインしました。
+  laundry_reminder:
+    name: 洗濯物のリマインダー
+    description: 22時に、直近30分間に Home Assistant を使った人に知らせます。
+    message: 洗濯物がまだ洗濯機に入っています。
   welcome_home:
     name: おかえりなさい
     description: スマホが帰宅して玄関ドアが開いたら、5 分以内ならリビングのランプをつけます。
@@ -214,9 +228,13 @@ user:
 binary_sensor:
   front_door: 玄関ドア
   garage_door_contact: ガレージドアの接点
+  living_room_warming_up: リビングの温度上昇中
+  basement_humid: 地下室の湿度が高い
+  quiet_hours: 静かな時間帯
 
 climate:
   bedroom_thermostat: 寝室のサーモスタット
+  living_room_thermostat: リビングのサーモスタット
 
 water_heater:
   boiler: 給湯器
@@ -232,6 +250,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: 地下室の除湿機
+
+fan:
+  bedroom_fan: 寝室の扇風機
+
+vacuum:
+  robot_vacuum: ロボット掃除機
+
+lock:
+  front_door: 玄関ドア
+
+alarm_control_panel:
+  home_alarm: ホームアラーム
+
+switch:
+  coffee_machine: コーヒーメーカー
+
+siren:
+  hallway_siren: 廊下のサイレン
+
+remote:
+  living_room_remote: リビングのリモコン
+
+tag:
+  laundry_basket: 洗濯かご
 
 counter:
   coffee_cups: コーヒーの杯数
@@ -256,6 +298,7 @@ calendar:
 
 todo:
   shopping_list: 買い物リスト
+  packing_list: 荷造りリスト
 
 discovered:
   living_room_tv: リビングのテレビ
@@ -313,6 +356,18 @@ examples:
   todo_item: 牛乳
   calibration: リビングの温度（補正済み）
   time_in_state: 玄関ドアが閉まってから
+  phone: スマートフォン
+  guest_dashboard: ゲスト
+  other_todo_item: 卵
+  packing_item: パスポート
+  other_packing_item: 歯ブラシ
+  new_tag: お茶の缶
+  new_person: おばあちゃん
+  backup: 大きなアップデートの前
+  question_title: ガレージ
+  question: ガレージのドアが開いたままです。閉めますか？
+  answer_yes: 閉める
+  answer_no: そのままにする
 
 # From Spook's own Japanese action names, the way somebody types them.
 search:
@@ -429,3 +484,30 @@ everyday:
   morning_routine: 朝のルーティン
   garden_hub: 庭のハブ
   hub_silent: 庭のハブが応答しません
+  cameras: カメラ
+  driveway: 駐車スペース
+
+broken:
+  winter_evening: 冬の夜
+  old_doorbell: ドアベルの照明
+  old_alarm: 警戒中の照明
+  message: 冬の夜が始まりました。
+  freezer_door: 冷凍庫のドアが開いている
+  phones: スマートフォン
+  homekit: Apple ホーム
+  laundry: 洗濯物
+  average: 平均温度
+  pipeline: キッチンの音声
+  office: オフィス
+  trend: 外が冷えてきた
+  utility_meter: 今月の電力量
+  integration: 給湯器の電力量
+  switch_as_x: 庭のランタン
+  group: すべての照明
+  min_max: 一番暖かい部屋
+  harbour: ハーバー
+  sailing: セーリング
+  shed_light: 物置の照明
+  basketball: バスケットゴール
+  living_room_heater: リビングのヒーター
+  bathroom_heater: 浴室のヒーター

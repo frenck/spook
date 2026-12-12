@@ -484,6 +484,31 @@
       data:
         volume_level: 0.2
 
+- id: "1732000000038"
+  alias: "${automation.new_sign_in.name}"
+  description: "${automation.new_sign_in.description}"
+  triggers:
+    - trigger: spook.signed_in
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.new_sign_in.message}"
+
+- id: "1732000000039"
+  alias: "${automation.laundry_reminder.name}"
+  description: "${automation.laundry_reminder.description}"
+  triggers:
+    - trigger: time
+      at: "22:00:00"
+  conditions:
+    - condition: spook.is_signed_in
+      options:
+        within: "00:30:00"
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.laundry_reminder.message}"
+
 # An automation from the blueprint that has an update waiting.
 - id: "1732000000040"
   alias: "${automation.front_door_light.name}"

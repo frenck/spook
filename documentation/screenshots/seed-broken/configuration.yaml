@@ -1,0 +1,112 @@
+# The broken home of the screenshots on spook.boo: one of everything Spook can
+# find wrong, for the pictures of its repairs. For those only: the small home
+# in seed/ is the one that shows what a list of repairs looks like.
+#
+# The names are in seed/names/<language>.yml, under `broken`.
+default_config:
+
+homeassistant:
+  # Still customized, long gone.
+  customize:
+    sensor.old_gas_meter:
+      icon: mdi:meter-gas
+
+automation: !include automations.yaml
+
+# Watches a door that is gone, and tells a phone that is gone too.
+alert:
+  freezer_door:
+    name: "${broken.freezer_door}"
+    entity_id: binary_sensor.freezer_door
+    repeat: 30
+    notifiers:
+      - mobile_app_old_phone
+
+notify:
+  - platform: group
+    name: "${broken.phones}"
+    services:
+      - action: mobile_app_old_phone
+
+homekit:
+  - name: "${broken.homekit}"
+    port: 21099
+    filter:
+      include_entities:
+        - light.hallway_light
+        - light.porch_light
+
+template:
+  - light:
+      - name: "${light.hallway_light}"
+        unique_id: hallway_light
+        default_entity_id: light.hallway_light
+        state: "off"
+        turn_on: []
+        turn_off: []
+  - switch:
+      - name: "${switch.coffee_machine}"
+        unique_id: coffee_machine
+        default_entity_id: switch.coffee_machine
+        state: "off"
+        turn_on: []
+        turn_off: []
+      # The ones that wear an icon of somebody's own, from spook/icons.
+      - name: "${broken.sailing}"
+        unique_id: sailing
+        default_entity_id: switch.sailing
+        state: "off"
+        turn_on: []
+        turn_off: []
+      - name: "${broken.shed_light}"
+        unique_id: shed_light
+        default_entity_id: switch.shed_light
+        state: "off"
+        turn_on: []
+        turn_off: []
+      - name: "${broken.basketball}"
+        unique_id: basketball
+        default_entity_id: switch.basketball
+        state: "off"
+        turn_on: []
+        turn_off: []
+      - name: "${broken.living_room_heater}"
+        unique_id: living_room_heater
+        default_entity_id: switch.living_room_heater
+        state: "on"
+        turn_on: []
+        turn_off: []
+      - name: "${broken.bathroom_heater}"
+        unique_id: bathroom_heater
+        default_entity_id: switch.bathroom_heater
+        state: "off"
+        turn_on: []
+        turn_off: []
+  - binary_sensor:
+      - name: "${binary_sensor.front_door}"
+        unique_id: front_door
+        default_entity_id: binary_sensor.front_door
+        state: "off"
+        device_class: door
+  - sensor:
+      - name: "${sensor.living_room_thermometer}"
+        unique_id: living_room_thermometer
+        default_entity_id: sensor.living_room_thermometer
+        state: "21.3"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      # Reads the door of a dryer that is gone.
+      - name: "${broken.laundry}"
+        unique_id: laundry
+        default_entity_id: sensor.laundry
+        state: "{{ states('binary_sensor.dryer_door') }}"
+
+sensor:
+  # The average of a thermometer that is gone.
+  - platform: statistics
+    name: "${broken.average}"
+    unique_id: average
+    entity_id: sensor.old_thermometer
+    state_characteristic: mean
+    sampling_size: 20

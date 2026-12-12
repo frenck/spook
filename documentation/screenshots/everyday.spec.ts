@@ -3,8 +3,18 @@
  * and what Spook brings to dashboards and helpers.
  */
 import type { Locator, Page } from "@playwright/test";
-import { helperForm, openEntity, spookPanel } from "./builders";
-import { readEverydayState } from "./everyday-home";
+import { action } from "./actions";
+import {
+  fillStep,
+  flowDialog,
+  helperForm,
+  localize,
+  openEntity,
+  spookPanel,
+  startHelper,
+} from "./builders";
+import { readEverydayState, SETPOINT } from "./everyday-home";
+import { names } from "./names";
 import { takeShots, type Shot } from "./shot";
 
 /** Ask Home Assistant to do something, as the person in the pictures. */
@@ -40,7 +50,130 @@ function onDashboard(
   };
 }
 
+/** The first camera on the wall. What has nothing to show is there, hidden. */
+const aCamera = (page: Page) =>
+  page.locator("hui-grid-section").filter({ visible: true }).first();
+
+/** The camera wall, while some of the cameras see something. */
+function cameraWall(name: string, cameras: string[], height: number): Shot {
+  return {
+    name,
+    path: "/camera-wall",
+    // Every shot of it has the cameras see something else.
+    takesTurns: true,
+    async prepare(page) {
+      await act(page, "screenshots_cameras", "see", { cameras });
+      await aCamera(page).waitFor();
+      // The pictures come in one by one, and the activity fades in.
+      await page.waitForTimeout(4_000);
+    },
+    restore: (page) => act(page, "screenshots_cameras", "see", { cameras: [] }),
+    target: (page) => page.locator("hui-sections-view"),
+    padding: 0,
+    // As wide as the screen on a wall, to have all of it in one picture.
+    viewport: { width: 1900, height },
+  };
+}
+
+/** A card of Spook's and the badge that goes with it, above it. */
+function cardWithBadge(name: string, view: string, element: string): Shot {
+  return onDashboard(
+    name,
+    view,
+    (page) => [
+      page.locator("hui-view-badges").first(),
+      page.locator("hui-grid-section").first(),
+    ],
+    {
+      async prepare(page) {
+        await page.locator(`${element}-card ha-card`).first().waitFor();
+        await page.locator(`${element}-badge`).waitFor();
+        await page.waitForTimeout(1_000);
+      },
+      viewport: { width: 620, height: 900 },
+    },
+  );
+}
+
 const dashboard: Shot[] = [
+  onDashboard("automation-actions-feature", "automations", (page) =>
+    page.locator("hui-grid-section").first(),
+  ),
+  onDashboard("action-buttons-feature", "buttons", (page) =>
+    page.locator("hui-grid-section").first(),
+  ),
+  onDashboard("area-dimmer-feature", "dimmer", (page) =>
+    page.locator("hui-grid-section").first(),
+  ),
+  onDashboard(
+    "text-send-feature",
+    "text",
+    (page) => page.locator("hui-grid-section").first(),
+    {
+      async prepare(page, language) {
+        await page
+          .locator("spook-text-send-feature")
+          .getByRole("textbox")
+          .fill(names(language).name("examples.todo_item"));
+        await page.waitForTimeout(500);
+      },
+    },
+  ),
+  onDashboard("state-badge", "state-badges", (page) => [
+    page.locator("hui-view-badges").first(),
+    page.locator("hui-grid-section").first(),
+  ]),
+  {
+    ...onDashboard(
+      "badges-card-editor",
+      "living-room",
+      (page) => page.locator("hui-dialog-edit-card").getByRole("dialog"),
+      {
+        async prepare(page) {
+          await page.goto("/lovelace/living-room?edit=1");
+          const card = page
+            .locator("hui-card-edit-mode, hui-card-options")
+            .filter({ has: page.locator("spook-badges-card") });
+          await card.hover();
+          await card.locator(".edit-overlay, .control").first().click();
+          await page.locator("hui-card-element-editor").waitFor();
+          await page.waitForTimeout(1_500);
+        },
+        padding: 0,
+        cutout: true,
+        viewport: { width: 1280, height: 1000 },
+      },
+    ),
+  },
+  cameraWall("camera-wall", ["front_door"], 1130),
+  cameraWall("camera-wall-quiet", [], 800),
+  {
+    name: "camera-wall-editor",
+    path: "/camera-wall",
+    async prepare(page) {
+      await aCamera(page).waitFor();
+      // The pencil, last in the bar. It opens the form of the strategy.
+      await page.locator("hui-root [slot=actionItems]").last().click();
+      await page.locator("spook-camera-wall-editor ha-form").waitFor();
+      await page.waitForTimeout(1_000);
+    },
+    target: (page) => page.getByRole("dialog"),
+    cutout: true,
+    viewport: { width: 1200, height: 1300 },
+  },
+  cardWithBadge("repairs-card", "repairs", "spook-repairs"),
+  cardWithBadge("held-automations-card", "held", "spook-held-automations"),
+  cardWithBadge("batteries-card", "batteries", "spook-batteries"),
+  cardWithBadge(
+    "unavailable-devices-card",
+    "unavailable",
+    "spook-unavailable-devices",
+  ),
+  cardWithBadge(
+    "failed-integrations-card",
+    "failed",
+    "spook-failed-integrations",
+  ),
   onDashboard(
     "happiness-card",
     "happiness",
@@ -126,6 +259,46 @@ const dashboard: Shot[] = [
   },
 ];
 
+/** The dialog of an entity, as it opens from a dashboard. */
+function entityDialog(
+  name: string,
+  entityId: string,
+  prepare: (page: Page, dialog: Locator) => Promise<void> = async () => {},
+): Shot {
+  return {
+    name,
+    path: "/config/entities",
+    async prepare(page) {
+      await prepare(page, await openEntity(page, entityId));
+      await page.waitForTimeout(1_500);
+    },
+    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    cutout: true,
+    viewport: { width: 1000, height: 1000 },
+  };
+}
+
+/** Its details: the attributes, which the dialog itself does not show. */
+async function openDetails(page: Page, dialog: Locator) {
+  await dialog
+    .getByRole("button", {
+      name: await localize(page, "ui.dialogs.more_info_control.more_options"),
+    })
+    .or(
+      dialog.locator(
+        "ha-dropdown ha-icon-button, ha-button-menu ha-icon-button",
+      ),
+    )
+    .last()
+    .click();
+  await page
+    .getByRole("menuitem", {
+      name: await localize(page, "ui.dialogs.more_info_control.details"),
+      exact: true,
+    })
+    .click();
+}
+
 // The sensor, the lock and the device that come out of Spook's helpers.
 const helpers: Shot[] = [
   helperForm("spook_count", (name) => ({
@@ -152,17 +325,58 @@ const helpers: Shot[] = [
     interval: 90,
     repeat: "after_done",
   })),
+  // The copy of the lock: what it is, and nothing to turn.
+  entityDialog("read-only-copy-entity", "binary_sensor.front_door_lock_copy"),
+  entityDialog("count-sensor", "sensor.lights_on", openDetails),
+  entityDialog("attribute-as-sensor-sensor", "sensor.living_room_setpoint"),
   {
-    // The copy of the lock: what it is, and nothing to turn.
-    name: "read-only-copy-entity",
-    path: "/config/entities",
+    // Its second step: what the attribute is, and what it measures.
+    ...helperForm("spook_attribute_as_sensor", (name) => ({
+      name: name("everyday.setpoint"),
+      entity_id: "climate.living_room_thermostat",
+    })),
+    name: "helper-attribute-as-sensor-attribute",
+    async prepare(page, language) {
+      const helper = "spook_attribute_as_sensor";
+      await startHelper(page, language, helper);
+      await fillStep(page, {
+        name: names(language).name("everyday.setpoint"),
+        entity_id: "climate.living_room_thermostat",
+      });
+      // The buttons are in the dialog for who looks, not in its HTML.
+      await page
+        .locator("dialog-data-entry-flow")
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.panel.config.integrations.config_flow.next",
+          ),
+        })
+        .click();
+      await page.waitForTimeout(1_500);
+      await fillStep(page, SETPOINT);
+    },
+  },
+  {
+    // The options of Home Assistant's MCP server, with Spook's tools on.
+    name: "assistants-mcp-server",
+    path: "/config/integrations/integration/mcp_server",
     async prepare(page) {
-      await openEntity(page, "binary_sensor.front_door_lock_copy");
+      await page
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.panel.config.integrations.config_entry.configure",
+          ),
+        })
+        .first()
+        .click();
+      await flowDialog(page).waitFor();
       await page.waitForTimeout(1_000);
     },
-    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    target: flowDialog,
     cutout: true,
-    viewport: { width: 1000, height: 1000 },
+    viewport: { width: 1000, height: 1100 },
   },
   {
     name: "recurring-task-device",
@@ -209,8 +423,11 @@ function panelBlock(name: string, path: string, block: string): Shot {
     prepare: async (page) => {
       const found = spookPanel(page).locator(block).first();
       await found.waitFor();
-      // Below the fold of the window, for the last blocks of a page.
-      await found.scrollIntoViewIfNeeded();
+      // Below the fold of the window, for the last blocks of a page. In the
+      // middle, so there is room around it.
+      await found.evaluate((element) =>
+        element.scrollIntoView({ block: "center" }),
+      );
       await page.waitForTimeout(1_000);
     },
     target: (page) => spookPanel(page).locator(block).first(),
@@ -219,10 +436,23 @@ function panelBlock(name: string, path: string, block: string): Shot {
   });
 }
 
+// The actions of networks only this home has.
+const actions: Shot[] = [
+  action("zwave_js.rebuild_node_routes", { data: { area_id: "basement" } }),
+  action("zwave_js.rebuild_routes", {
+    data: { config_entry_id: { entry: "zwave_js" } },
+  }),
+  action("zwave_js.reinterview_node", { data: { area_id: "basement" } }),
+  action("mqtt.clear_retained", {
+    data: { topic: "zigbee2mqtt/old_sensor/#", dry_run: true },
+  }),
+];
+
 const panel: Shot[] = [
   panelPage("panel-guide-home", "", "[data-happiness]"),
   panelPage("panel-guide-timeline", "home/timeline", "[data-timeline]"),
   panelPage("panel-guide-repairs", "repairs/findings", "[data-findings]"),
+  panelPage("panel-findings-by-room", "repairs/things", "[data-thing]"),
   panelPage("panel-guide-checks", "repairs/checks", "[data-group]"),
   panelPage("panel-guide-tools", "tools/icons", "[data-icon]"),
   panelPage("panel-guide-sessions", "tools/sessions", "[data-user]"),
@@ -240,12 +470,29 @@ const panel: Shot[] = [
     cutout: true,
     viewport: { width: 1280, height: 900 },
   },
+  panelPage("panel-hero-ring", "", ".hero", {
+    target: (page) => spookPanel(page).locator("body"),
+    until: (page) => spookPanel(page).locator(".hero"),
+    padding: 0,
+    viewport: { width: 1280, height: 900 },
+  }),
+  {
+    // The lens with something to look at, opened.
+    ...panelBlock("panel-happiness-lens", "", "section:has([data-lens])"),
+    async prepare(page) {
+      const panel = spookPanel(page);
+      await panel.locator("[data-lens=recoverable]").click();
+      await panel.locator("[data-lens-detail]").waitFor();
+      await panel.locator("[data-lens-detail]").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1_000);
+    },
+  },
   panelBlock("panel-happiness-cheer", "", "[data-cheer]"),
+  panelBlock("panel-discovery", "settings", "[data-discovery]"),
   panelBlock("panel-browser", "settings", "[data-section=browser]"),
-  panelBlock("panel-sidebar-own-items", "settings", "[data-own-items]"),
 ];
 
 takeShots(
-  [...dashboard, ...helpers, ...panel],
+  [...dashboard, ...helpers, ...actions, ...panel],
   () => readEverydayState().tokens,
 );

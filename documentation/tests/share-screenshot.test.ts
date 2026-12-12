@@ -18,6 +18,8 @@ const CONTENT = new URL("../content/", import.meta.url);
 // the site is built, and it is only a hole in the card.
 test("every share screenshot is there, in the dark", () => {
   for (const { code } of LANGUAGES) {
+    // The website looks at the light ones to tell what a language has.
+    const light = new Set(shotsOnDisk(code, "light"));
     const dark = new Set(shotsOnDisk(code, "dark"));
     // Before its first run to AVIF a language has no copies, and the cards
     // show the screenshots themselves.
@@ -26,7 +28,7 @@ test("every share screenshot is there, in the dark", () => {
 
     for (const name of shareShots()) {
       // Not made in this language: the card shows the English one.
-      if (code !== DEFAULT_LANGUAGE && !dark.has(name)) {
+      if (code !== DEFAULT_LANGUAGE && !light.has(name)) {
         continue;
       }
       assert.ok(copies.has(name), `${code}: no share card copy of "${name}"`);

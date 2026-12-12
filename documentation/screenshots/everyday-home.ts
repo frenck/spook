@@ -10,6 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  add,
   addSpook,
   checkEmojiFont,
   connect,
@@ -17,9 +18,10 @@ import {
   nameAutomationsAfterTheirId,
   LANGUAGE,
   onboard,
-  post,
+  setOptions,
   setUpOwner,
   startContainer,
+  TIME_ZONE,
   waitFor,
   waitForRepairs,
   writeStorage,
@@ -32,37 +34,21 @@ const here = dirname(fileURLToPath(import.meta.url));
 // Handed from the setup to the screenshots, never committed.
 const STATE_FILE = join(here, ".state", "everyday.json");
 
+// The thermostat, and its setpoint as a sensor of its own.
+const LIVING_ROOM = "climate.living_room_thermostat";
+export const SETPOINT = {
+  attribute: "temperature",
+  device_class: "temperature",
+  state_class: "measurement",
+  unit_of_measurement: "°C",
+};
+
 type Connection = Awaited<ReturnType<typeof connect>>;
 
 export interface EverydayState {
   tokens: Tokens;
   // The device of the air filter task, for the shot of its page.
   airFilter: string;
-}
-
-/** Add an integration through its setup flow, and answer with its entry. */
-async function add(
-  tokens: Tokens,
-  handler: string,
-  input?: object,
-): Promise<string> {
-  const flow = await post(
-    "/api/config/config_entries/flow",
-    { handler, show_advanced_options: false },
-    tokens.access_token,
-  );
-  const result =
-    input === undefined
-      ? flow
-      : await post(
-          `/api/config/config_entries/flow/${flow.flow_id}`,
-          input,
-          tokens.access_token,
-        );
-  if (result.type !== "create_entry") {
-    throw new Error(`${handler} did not set up: ${JSON.stringify(result)}`);
-  }
-  return result.result.entry_id;
 }
 
 /**
@@ -91,9 +77,15 @@ async function giveId(
   }
 }
 
-/** A day from today, as Home Assistant writes one. */
+/**
+ * A day from today, as Home Assistant writes one. Today is the one in the
+ * time zone of the home: around midnight that is not the one in UTC.
+ */
 export function dayFromNow(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: TIME_ZONE });
+  const day = new Date(today);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
 }
 
 export default async function setUpEveryday(): Promise<void> {
@@ -121,6 +113,7 @@ export default async function setUpEveryday(): Promise<void> {
     "hue",
     "zwave_js",
     "screenshots_hub",
+    "screenshots_cameras",
   ]) {
     await add(tokens, handler);
   }
@@ -175,6 +168,48 @@ export default async function setUpEveryday(): Promise<void> {
     interval: 90,
     repeat: "after_done",
     last_done: dayFromNow(-30),
+  });
+
+  await giveId(
+    connection,
+    await add(
+      tokens,
+      "spook_attribute_as_sensor",
+      { name: name("everyday.setpoint"), entity_id: LIVING_ROOM },
+      SETPOINT,
+    ),
+    "sensor.living_room_setpoint",
+  );
+  // Somebody turns the heating up, for something to see in its history.
+  for (const temperature of [19, 20, 20.5, 21.5]) {
+    await act("climate", "set_temperature", {
+      entity_id: LIVING_ROOM,
+      temperature,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+
+  // Home Assistant's MCP server, with Spook's tools next to its own.
+  const server = await add(tokens, "mcp_server", {});
+  await setOptions(tokens, server, {
+    all_llm_apis: false,
+    llm_hass_api: ["homeassistant", "spook"],
+    require_admin: true,
+    read_only: false,
+  });
+
+  // The camera wall, the way somebody adds one.
+  await connection.call("lovelace/dashboards/create", {
+    url_path: "camera-wall",
+    title: name("everyday.cameras"),
+    icon: "mdi:cctv",
+    mode: "storage",
+    show_in_sidebar: true,
+    require_admin: false,
+  });
+  await connection.call("lovelace/config/save", {
+    url_path: "camera-wall",
+    config: { strategy: { type: "custom:spook-camera-wall" } },
   });
 
   // An automation somebody snoozed until tomorrow.

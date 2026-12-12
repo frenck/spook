@@ -16,7 +16,11 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
-from homeassistant.components.light import ColorMode, LightEntity
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ColorMode,
+    LightEntity,
+)
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -93,6 +97,9 @@ class Device:  # pylint: disable=too-many-instance-attributes
     port: int | None = None
     #: A Zigbee or Z-Wave device that passes others on.
     router: bool = False
+    #: How bright a light that dims is, from 1 to 255. None for one that only
+    #: switches.
+    brightness: int | None = None
 
 
 COORDINATOR = "zigbee_coordinator"
@@ -201,6 +208,7 @@ ZIGBEE = [
         via="hallway_plug",
         heard=162,
         router=True,
+        brightness=178,
     ),
     Device(
         key="tv_plug",
@@ -742,9 +750,19 @@ class _Light(_Part, LightEntity):
     _attr_supported_color_modes = {ColorMode.ONOFF}
     _attr_is_on = True
 
-    async def async_turn_on(self, **_kwargs: Any) -> None:
+    def __init__(self, device: Device, info: DeviceInfo, kind: str) -> None:
+        """Dim, when the device does."""
+        super().__init__(device, info, kind)
+        if device.brightness is not None:
+            self._attr_color_mode = ColorMode.BRIGHTNESS
+            self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
+            self._attr_brightness = device.brightness
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
         """Switch it on."""
         self._attr_is_on = True
+        if ATTR_BRIGHTNESS in kwargs:
+            self._attr_brightness = kwargs[ATTR_BRIGHTNESS]
         self.async_write_ha_state()
 
     async def async_turn_off(self, **_kwargs: Any) -> None:

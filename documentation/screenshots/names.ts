@@ -25,6 +25,7 @@ const NOT_ENTITIES = new Set([
   "blueprints",
   "discovered",
   "dashboard",
+  "broken",
   "examples",
   "search",
   // The X-ray home's own, in seed-xray, and the everyday home's, in

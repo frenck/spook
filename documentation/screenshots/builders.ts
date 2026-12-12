@@ -87,6 +87,19 @@ export async function startHelper(
 }
 
 /**
+ * Fill in the step of a setup flow that is open. With what a person would
+ * have typed and picked, handed to the form the way its fields hand it over.
+ */
+export async function fillStep(page: Page, data: Record<string, unknown>) {
+  const form = page.locator("dialog-data-entry-flow step-flow-form");
+  await form.locator("ha-form").waitFor();
+  await form.evaluate((element: any, data) => {
+    element._stepData = { ...element._stepData, ...data };
+  }, data);
+  await page.waitForTimeout(500);
+}
+
+/**
  * One of Spook's helpers that sets up in one step, its form filled in the
  * way the steps on its page say. Named after the helper, like
  * `helper-calibration`.
@@ -100,18 +113,7 @@ export function helperForm(
     path: "/config/helpers",
     async prepare(page, language) {
       await startHelper(page, language, helper);
-      const form = page.locator("dialog-data-entry-flow step-flow-form");
-      await form.locator("ha-form").waitFor();
-
-      // What a person would have typed and picked, handed to the form the
-      // way its fields hand it over.
-      await form.evaluate(
-        (element: any, data) => {
-          element._stepData = { ...element._stepData, ...data };
-        },
-        data(names(language).name),
-      );
-      await page.waitForTimeout(500);
+      await fillStep(page, data(names(language).name));
     },
     target: flowDialog,
     cutout: true,
@@ -139,6 +141,64 @@ export function helperTranslations(helper: string, language: string) {
     `${language}.json`,
   );
   return JSON.parse(readFileSync(file, "utf-8"));
+}
+
+/**
+ * Spook's text for a repair, to find it on the page. Several repairs start
+ * the same, like the unknown entities of an automation and of a script, so
+ * naming what it is about finds the one meant.
+ */
+export function repairTitle(
+  language: string,
+  key: string,
+  subject?: string,
+): string {
+  // A repair Weblate has not translated yet shows in English: Home Assistant
+  // falls back to it, so the shot looks for the English title too.
+  const issue = spook(language).issues[key] ?? spook("en").issues[key];
+  const title: string = issue.title;
+  if (subject) {
+    return title.replace(/\{[^}]+\}/, subject);
+  }
+
+  // The longest part that is the same whatever it is about.
+  const [longest] = title
+    .split(/\{[^}]+\}/)
+    .sort((one, other) => other.length - one.length);
+  return longest!.trim();
+}
+
+/**
+ * A repair Spook raised, opened. The subject is what it is
+ * about, by its place in seed/names, like `script.goodnight`. Something
+ * that is not just a name of the seed, like the address of a dashboard
+ * resource, is handed as a function, which gets the names to look in. A
+ * repair of which there is only ever one goes without.
+ */
+export function repair(
+  name: string,
+  key: string,
+  subject?: string | ((name: (path: string) => string) => string),
+): Shot {
+  return {
+    name: `repair-${name}`,
+    path: "/config/repairs",
+    async prepare(page, language) {
+      const { name } = names(language);
+      const about =
+        typeof subject === "function"
+          ? subject(name)
+          : subject && name(subject);
+      // The row is the button: the title inside it does not take a click.
+      await page
+        .getByRole("button", { name: repairTitle(language, key, about) })
+        .first()
+        .click();
+      await page.getByRole("dialog").waitFor();
+    },
+    target: (page) => page.getByRole("dialog"),
+    cutout: true,
+  };
 }
 
 /** What Spook's panel shows: it runs in an iframe of its own. */

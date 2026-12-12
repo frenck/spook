@@ -60,6 +60,12 @@ sensor:
   basement_humidity: Umidade do porão
   garage_temperature: Temperatura da garagem
   garage_sensor_battery: Bateria do sensor da garagem
+  washing_machine_energy: Energia da lavadora
+  washing_machine_power: Potência da lavadora
+  basement_humidity_average: Umidade do porão, média
+  power_use: Consumo elétrico
+  hallway_light_today: Luz do corredor acesa hoje
+  living_room_temperature_smoothed: Temperatura da sala, suavizada
 
 select:
   ghost_mood:
@@ -154,6 +160,14 @@ automation:
     name: Novo usuário
     description: Me avisa quando um usuário é adicionado ao Home Assistant.
     message: Um usuário novo foi adicionado.
+  new_sign_in:
+    name: Novo login
+    description: Me avisa quando alguém entra no Home Assistant.
+    message: Alguém entrou no Home Assistant.
+  laundry_reminder:
+    name: Lembrete da roupa
+    description: Às dez, lembra quem usou o Home Assistant na última meia hora.
+    message: A roupa ainda está na máquina.
   welcome_home:
     name: Bem-vindo em casa
     description: Luminária da sala acesa quando o celular chega em casa e a porta abre, em até cinco minutos.
@@ -217,9 +231,13 @@ user:
 binary_sensor:
   front_door: Porta da frente
   garage_door_contact: Contato do portão da garagem
+  living_room_warming_up: Sala esquentando
+  basement_humid: Porão úmido demais
+  quiet_hours: Horário de silêncio
 
 climate:
   bedroom_thermostat: Termostato do quarto
+  living_room_thermostat: Termostato da sala
 
 water_heater:
   boiler: Aquecedor de água
@@ -235,6 +253,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: Desumidificador do porão
+
+fan:
+  bedroom_fan: Ventilador do quarto
+
+vacuum:
+  robot_vacuum: Robô aspirador
+
+lock:
+  front_door: Porta da frente
+
+alarm_control_panel:
+  home_alarm: Alarme da casa
+
+switch:
+  coffee_machine: Cafeteira
+
+siren:
+  hallway_siren: Sirene do corredor
+
+remote:
+  living_room_remote: Controle remoto da sala
+
+tag:
+  laundry_basket: Cesto de roupa
 
 counter:
   coffee_cups: Xícaras de café
@@ -259,6 +301,7 @@ calendar:
 
 todo:
   shopping_list: Lista de compras
+  packing_list: Lista de bagagem
 
 discovered:
   living_room_tv: TV da sala
@@ -316,6 +359,18 @@ examples:
   todo_item: Leite
   calibration: Temperatura da sala, corrigida
   time_in_state: Porta da frente fechada desde
+  phone: Celular
+  guest_dashboard: Visitas
+  other_todo_item: Ovos
+  packing_item: Passaporte
+  other_packing_item: Escova de dentes
+  new_tag: Lata de chá
+  new_person: Vovó
+  backup: Antes da grande atualização
+  question_title: Garagem
+  question: A porta da garagem ainda está aberta. Fechar?
+  answer_yes: Fechar
+  answer_no: Deixar aberta
 
 search:
   # "Uma área", not "área": the floor actions say "área" too.
@@ -432,3 +487,30 @@ everyday:
   morning_routine: Rotina da manhã
   garden_hub: Hub do jardim
   hub_silent: O hub do jardim não responde
+  cameras: Câmeras
+  driveway: Garagem
+
+broken:
+  winter_evening: Noite de inverno
+  old_doorbell: Luz da campainha
+  old_alarm: Luz com o alarme ligado
+  message: A noite de inverno começou.
+  freezer_door: Porta do freezer aberta
+  phones: Celulares
+  homekit: Apple Casa
+  laundry: Roupa
+  average: Temperatura média
+  pipeline: Voz da cozinha
+  office: Escritório
+  trend: Esfriando lá fora
+  utility_meter: Energia deste mês
+  integration: Energia do boiler
+  switch_as_x: Lanterna do jardim
+  group: Todas as luzes
+  min_max: Cômodo mais quente
+  harbour: Porto
+  sailing: Velejar
+  shed_light: Luz do galpão
+  basketball: Cesta de basquete
+  living_room_heater: Aquecedor da sala
+  bathroom_heater: Aquecedor do banheiro

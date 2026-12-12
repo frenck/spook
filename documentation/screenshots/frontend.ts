@@ -44,14 +44,19 @@ function looksAsAsked(
     .waitForFunction(
       ({ language, theme, dark }) => {
         const hass = (document.querySelector("home-assistant") as any)?.hass;
+        // The frontend keeps the name of a theme it does not have, and draws
+        // its own colors. Only its own look has no definition.
+        const definition = hass?.themes?.themes[theme];
+        const hasTheme = theme === "default" || Boolean(definition);
         // A theme with only a dark mode is dark in a light shot too.
-        const modes = hass?.themes?.themes[theme]?.modes;
+        const modes = definition?.modes;
         const hasMode = !modes || (dark ? "dark" : "light") in modes;
         return (
           hass?.connected &&
           hass.localize &&
           hass.language === language &&
           hass.themes?.theme === theme &&
+          hasTheme &&
           (!hasMode || hass.themes.darkMode === dark)
         );
       },

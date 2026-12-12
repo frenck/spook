@@ -1,6 +1,353 @@
 # The sections of the documentation that are better off without a screenshot,
 # and why. `npm run screenshots:report` leaves them out of what still wants
-# one. By file, then by the English heading.
+# one. By file, then by the English heading. Two things are for more at once:
+#
+#   "*" instead of a file: a heading that is on many pages, on all of them.
+#   "*" instead of a heading: the rest of that page. Not its actions, triggers,
+#   conditions and repairs: those each get a picture, or a reason of their own.
 #
 #   content/04.enhanced-integrations/06.climate.md:
 #     Some heading: A picture of it would only repeat the one above.
+
+"*":
+  Use cases: Ideas in words, for things to make yourself.
+  Blueprints & tutorials: Links, and where to ask for more of them.
+  Feature requests, ideas, and support: Where to go, not what it looks like.
+  In YAML: Code, to copy.
+  Options: A table of what each option does.
+  Attributes: A table of what each attribute says.
+  Who sees what: About who may, not about what it looks like.
+  Who can use it: About who may, not about what it looks like.
+  Always up to date: About what happens over time. A picture stands still.
+  Adding it to a card: The steps of Home Assistant itself, the same for every feature.
+  Adding it to a dashboard: The steps of Home Assistant itself, the same for every card.
+  What to keep in mind: Advice, not something on a screen.
+
+content/01.getting-started/00.docs.md:
+  "*": An index. What it lists has its pictures on its own pages.
+
+content/01.getting-started/02.installation.md:
+  "*": What you need and where to select, with a picture at the steps of Spook itself.
+
+content/01.getting-started/03.usage.md:
+  Where to go from here: Links to other pages.
+
+content/01.getting-started/04.fix-your-first-repair.md:
+  "*": The steps with something new on the screen have a picture. These read what is on the one before, or have nothing left to show.
+
+content/01.getting-started/05.updating.md:
+  "*": About versions and what changed in them. What is new has its pictures on its own pages.
+
+content/01.getting-started/06.troubleshooting.md:
+  "*": Questions and answers. The places they point at have a picture on their own pages.
+
+content/01.getting-started/07.uninstalling.md:
+  "*": The steps of Home Assistant itself, and lists of what goes and what stays.
+
+content/01.getting-started/08.support.md:
+  "*": Where to ask for help, outside Home Assistant.
+
+content/03.core-extensions/00.core-extensions.md:
+  "*": An index. What it lists has its pictures on its own pages.
+
+content/03.core-extensions/08.devices-entities.md:
+  "*": All on the device page at the top. One button or sensor on its own says no more.
+
+content/04.enhanced-integrations/00.enhanced-integrations.md:
+  "*": An index. What it lists has its pictures on its own pages.
+
+content/04.enhanced-integrations/03.automation.md:
+  Event triggers on split devices: Looks like the other repairs of an automation, and needs a device Home Assistant split in two.
+  Split devices: Looks like the other repairs of an automation, and needs a device Home Assistant split in two.
+  Unknown referenced entities: The one at the start of the repairs on this page.
+
+content/04.enhanced-integrations/04.blueprint.md:
+  "*": Between the pictures of the update and its dialog, and about what both of them say.
+
+content/04.enhanced-integrations/09.cloud.md:
+  "*": All on the device page at the top. One switch on its own says no more.
+
+content/04.enhanced-integrations/13.homeassistant.md:
+  Devices & entities: Has a page of its own, with a picture.
+  Unknown helper sources: The same repair as on the pages of the helpers, which each have one.
+  Unknown entities in integration options: Looks like the repairs of the helpers, with the name of an integration.
+
+content/04.enhanced-integrations/29.repairs.md:
+  "*": All on the device page at the top. One button or sensor on its own says no more.
+
+content/04.enhanced-integrations/33.script.md:
+  Unknown referenced attributes: &script The same repair as the one of an automation, with the name of a script. That one has a picture.
+  Unknown referenced states: *script
+  Split devices: *script
+  Unknown referenced integration entries: *script
+  Unknown referenced entities: *script
+  Unknown referenced actions: *script
+  Unknown icons: *script
+  Unknown referenced floors: *script
+  Unknown referenced labels: *script
+  Unknown referenced conditions: *script
+  Unknown referenced triggers: *script
+  Templates that can never pass: *script
+  Unknown template functions: *script
+  Functions limited templates cannot use: *script
+  States used as numbers: *script
+  States compared with numbers: *script
+  Wrong kind of entity: *script
+  Removed users: *script
+
+content/04.enhanced-integrations/37.template.md:
+  Unknown referenced actions: &template The same as its unknown referenced entities, with another kind of thing in the list. That one has a picture.
+  Unknown referenced attributes: *template
+  Unknown referenced areas: *template
+  Unknown referenced floors: *template
+  Unknown referenced labels: *template
+  Unknown referenced devices: *template
+  Unknown referenced states: *template
+  Templates that can never pass: *template
+
+content/04.enhanced-integrations/72.labs.md:
+  "*": About what happens after the switch, not about the switch.
+
+content/05.helpers/01.calibration.md:
+  "*": About how the helper behaves. Making one, and what comes out, has a picture.
+
+content/05.helpers/02.inverse.md:
+  "*": About how the helper behaves. Making one, and what comes out, has a picture.
+
+content/05.helpers/03.time-in-state.md:
+  "*": About how the helper behaves. Making one, and what comes out, has a picture.
+
+content/05.helpers/04.read-only-copy.md:
+  "*": About how the helper behaves. Making one, and what comes out, has a picture.
+
+content/05.helpers/05.attribute-as-sensor.md:
+  "*": About how the helper behaves. Making one, and what comes out, has a picture.
+
+content/05.helpers/06.count.md:
+  "*": About how the helper behaves. Making one, and what comes out, has a picture.
+
+content/05.helpers/07.recurring-task.md:
+  "*": About how the helper behaves. Making one, and what comes out, has a picture.
+
+content/06.reference/01.glossary.md:
+  "*": Words, and what they mean.
+
+content/06.reference/02.whats-new.md:
+  "*": Short notes about each version, that link to the pages with the pictures.
+
+content/06.reference/03.previous-features.md:
+  "*": What Spook does not do anymore.
+
+content/07.about-the-project/00.about.md:
+  "*": The story of Spook, with pictures where there is something to see.
+
+content/07.about-the-project/02.background-and-history.md:
+  "*": The story of Spook, in words.
+
+content/07.about-the-project/03.media.md:
+  "*": Videos and articles of others.
+
+content/07.about-the-project/05.development.md:
+  "*": Commands, for people who work on Spook.
+
+content/07.about-the-project/06.security.md:
+  "*": How to report something, and what Spook promises.
+
+content/08.boring-stuff/01.disclaimers.md:
+  "*": Legal text.
+
+content/08.boring-stuff/02.code-of-conduct.md:
+  "*": Rules for people, not a screen.
+
+content/08.boring-stuff/03.license.md:
+  "*": Legal text.
+
+content/09.guides/01.remove-unavailable-entities.md:
+  "*": The main steps have a picture. These are variations on them, most of them in YAML to copy.
+
+content/09.guides/02.disable-integration-from-automation.md:
+  "*": The main steps have a picture. These are variations on them, most of them in YAML to copy.
+
+content/09.guides/03.disable-entity-from-automation.md:
+  "*": The main steps have a picture. These are variations on them, most of them in YAML to copy.
+
+content/09.guides/04.new-devices-discovered.md:
+  "*": The main steps have a picture. These are variations on them, most of them in YAML to copy.
+
+content/09.guides/05.spook-and-other-tools.md:
+  "*": A comparison, in words and a table.
+
+content/09.guides/06.spook-vs-watchman.md:
+  "*": A comparison, in words and a table.
+
+content/09.guides/07.spook-vs-haghs.md:
+  "*": A comparison, in words and a table.
+
+content/09.guides/08.spook-vs-housekeeper.md:
+  "*": A comparison, in words and a table.
+
+content/09.guides/09.spook-vs-ha-mcp.md:
+  "*": A comparison, in words and a table.
+
+content/10.dashboards/00.dashboards.md:
+  "*": An index. What it lists has its pictures on its own pages.
+
+content/10.dashboards/01.automation-actions.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/02.action-buttons.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/03.area-dimmer.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/04.repairs-card.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/05.text-send.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/06.held-automations-card.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/07.state-badge.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/08.batteries-card.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/09.unavailable-devices-card.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/10.failed-integrations-card.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/11.timer-adjust.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/12.happiness-card.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/14.spook-dashboard.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/15.time-set.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/16.count-badge.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/17.badges-card.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/17.camera-wall.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/10.dashboards/17.template-badge.md:
+  "*": About what the picture at the top shows, and how it behaves.
+
+content/11.themes/00.themes.md:
+  "*": Cards of the themes, each with a picture of its own.
+
+content/11.themes/37.theme-gallery.md:
+  "*": Pictures of the themes, or links to them.
+
+content/12.find-and-fix/01.all-repairs.md:
+  "*": An index. What it lists has its pictures on its own pages.
+
+content/12.find-and-fix/02.happiness.md:
+  "*": How Spook works out how it feels. The card, the panel and the sensors it ends up in have a picture.
+
+content/12.find-and-fix/03.panel.md:
+  Findings: The picture right above it, at Repairs, is of this.
+  "*": One setting or one column of a page of the panel. The page it is on has a picture.
+
+content/12.find-and-fix/04.discovery.md:
+  "*": Around the list of devices, which is on the page itself.
+
+content/12.find-and-fix/05.xray.md:
+  "*": What the pictures on this page show, in words.
+
+content/13.automate/01.actions.md:
+  "*": An index of the actions. Each has its picture on the page of its integration.
+
+content/13.automate/02.triggers.md:
+  "*": An index of the triggers. Each has its picture on the page of its integration.
+
+content/13.automate/03.conditions.md:
+  "*": An index of the conditions. Each has its picture on the page of its integration.
+
+content/13.automate/05.blueprints.md:
+  "*": Blueprints of others, with a link to where each is explained.
+
+content/13.automate/06.code-editor.md:
+  "*": Small things in the editor, that come and go while you type.
+
+content/14.icons/01.icons.md:
+  "*": The icons are on the page themselves, drawn for real.
+
+content/15.ai-agents/01.ai-agents.md:
+  "*": A chat with an AI agent is different every time, and the tools are a list. The settings have a picture.
+
+content/15.ai-agents/02.ai-agent-tools.md:
+  "*": A list of tools, with what each does.
+
+content/15.ai-agents/03.agent-skill.md:
+  "*": Files an AI agent reads, not something on a screen.
+
+content/15.ai-agents/04.connect-your-ai-app.md:
+  "*": Addresses and errors. The steps in Home Assistant have a picture.
+
+content/15.ai-agents/05.connect-antigravity.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/06.connect-chatgpt.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/07.connect-claude.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/08.connect-claude-code.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/09.connect-codex.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/10.connect-copilot-cli.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/11.connect-copilot-in-vscode.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/12.connect-grok-bot.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/13.connect-grok-build.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/14.connect-hermes-agent.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/15.connect-lm-studio.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/16.connect-muse-code.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/17.connect-open-webui.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/18.connect-openbot.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/19.connect-openclaw.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/15.ai-agents/20.connect-opencode.md:
+  "*": The steps are in the app of somebody else, which changes without telling us.
+
+content/data/snippets/weekday-morning.md:
+  "*": Code, shown on the pages that use it.
+
+content/index.md:
+  "*": The home page. Its pictures come from the components on it.

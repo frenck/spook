@@ -8,7 +8,7 @@
  * public/images/screenshots/<language>/<light|dark>/<name>.avif.
  */
 import { defineConfig } from "@playwright/test";
-import { BASE_URL, LANGUAGE } from "./home-assistant";
+import { BASE_URL, LANGUAGE, TIME_ZONE } from "./home-assistant";
 
 const themes = ["light", "dark"] as const;
 
@@ -33,7 +33,7 @@ export default defineConfig({
     deviceScaleFactor: 2,
     // The time zone of the home, so a time in an automation reads the way it
     // is written.
-    timezoneId: "Europe/Amsterdam",
+    timezoneId: TIME_ZONE,
     reducedMotion: "reduce",
   },
 

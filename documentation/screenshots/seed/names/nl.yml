@@ -55,6 +55,12 @@ sensor:
   basement_humidity: Luchtvochtigheid kelder
   garage_temperature: Temperatuur garage
   garage_sensor_battery: Batterij garagesensor
+  washing_machine_energy: Energie wasmachine
+  washing_machine_power: Vermogen wasmachine
+  basement_humidity_average: Luchtvochtigheid kelder, gemiddeld
+  power_use: Stroomverbruik
+  hallway_light_today: Ganglamp aan vandaag
+  living_room_temperature_smoothed: Temperatuur woonkamer, afgevlakt
 
 select:
   ghost_mood:
@@ -149,6 +155,14 @@ automation:
     name: Nieuwe gebruiker
     description: Laat het me weten als er een gebruiker bij komt in Home Assistant.
     message: Er is een nieuwe gebruiker toegevoegd.
+  new_sign_in:
+    name: Nieuwe aanmelding
+    description: Laat het me weten als er iemand inlogt bij Home Assistant.
+    message: Er heeft iemand ingelogd bij Home Assistant.
+  laundry_reminder:
+    name: Washerinnering
+    description: Herinnert om tien uur wie het laatste halfuur Home Assistant gebruikte.
+    message: De was zit nog in de machine.
   welcome_home:
     name: Welkom thuis
     description: Woonkamerlamp aan als de telefoon thuiskomt en de voordeur opengaat, binnen vijf minuten.
@@ -212,9 +226,13 @@ user:
 binary_sensor:
   front_door: Voordeur
   garage_door_contact: Contact garagedeur
+  living_room_warming_up: Woonkamer warmt op
+  basement_humid: Kelder te vochtig
+  quiet_hours: Stille uren
 
 climate:
   bedroom_thermostat: Thermostaat slaapkamer
+  living_room_thermostat: Thermostaat woonkamer
 
 water_heater:
   boiler: Boiler
@@ -230,6 +248,30 @@ valve:
 
 humidifier:
   basement_dehumidifier: Ontvochtiger kelder
+
+fan:
+  bedroom_fan: Ventilator slaapkamer
+
+vacuum:
+  robot_vacuum: Robotstofzuiger
+
+lock:
+  front_door: Voordeur
+
+alarm_control_panel:
+  home_alarm: Alarm
+
+switch:
+  coffee_machine: Koffiemachine
+
+siren:
+  hallway_siren: Sirene gang
+
+remote:
+  living_room_remote: Afstandsbediening woonkamer
+
+tag:
+  laundry_basket: Wasmand
 
 counter:
   coffee_cups: Koppen koffie
@@ -254,6 +296,7 @@ calendar:
 
 todo:
   shopping_list: Boodschappenlijst
+  packing_list: Paklijst
 
 discovered:
   living_room_tv: Tv woonkamer
@@ -311,6 +354,18 @@ examples:
   todo_item: Melk
   calibration: Temperatuur woonkamer, gecorrigeerd
   time_in_state: Voordeur dicht sinds
+  phone: Telefoon
+  guest_dashboard: Gasten
+  other_todo_item: Eieren
+  packing_item: Paspoort
+  other_packing_item: Tandenborstel
+  new_tag: Theeblik
+  new_person: Oma
+  backup: Voor de grote update
+  question_title: Garage
+  question: De garagedeur staat nog open. Sluiten?
+  answer_yes: Sluiten
+  answer_no: Laat maar
 
 search:
   area: ruimte
@@ -426,3 +481,30 @@ everyday:
   morning_routine: Ochtendroutine
   garden_hub: Tuinhub
   hub_silent: De tuinhub antwoordt niet
+  cameras: Camera's
+  driveway: Oprit
+
+broken:
+  winter_evening: Winteravond
+  old_doorbell: Lamp bij de deurbel
+  old_alarm: Lamp als het alarm aanstaat
+  message: De winteravond is begonnen.
+  freezer_door: Vriezerdeur staat open
+  phones: Telefoons
+  homekit: Apple Woning
+  laundry: Was
+  average: Gemiddelde temperatuur
+  pipeline: Stem keuken
+  office: Kantoor
+  trend: Buiten wordt het kouder
+  utility_meter: Energie deze maand
+  integration: Energie boiler
+  switch_as_x: Tuinlantaarn
+  group: Alle lampen
+  min_max: Warmste kamer
+  harbour: Haven
+  sailing: Zeilen
+  shed_light: Schuurlamp
+  basketball: Basket
+  living_room_heater: Kachel woonkamer
+  bathroom_heater: Kachel badkamer
