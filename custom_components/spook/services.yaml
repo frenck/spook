@@ -2036,7 +2036,7 @@ homeassistant_create_label:
     description:
       name: Description
       description: Description for the label.
-      required: true
+      required: false
       selector:
         text:
     icon:

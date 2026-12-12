@@ -1,0 +1,193 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/04.connect-your-ai-app.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/04.connect-your-ai-app.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "bd1f6be5e304176c",
+      "source": "8faf20c469a33e1a",
+      "glossary": {
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "3bc678e0ee50c027",
+      "source": "8ca16654fc261b81",
+      "glossary": {
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "386e0cd41b09b74a",
+      "source": "81c2e49763a71364",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "5607a127d6d8e6dd",
+      "source": "479ad06b86403b6b",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "Home Assistant": "Home Assistant",
+        "Configure": "配置",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "which-address",
+      "hash": "619814bb87ef896b",
+      "source": "99cce0061ba6f3b6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signing-in",
+      "hash": "9e20d284271dfe95",
+      "source": "9fb9a33643b56e40",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-a-token",
+      "hash": "fc7c9d18dc3a3f98",
+      "source": "8d163bf25c118ce4",
+      "glossary": {
+        "sidebar": "侧边栏"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "pick-your-app",
+      "hash": "b2a857aad6ba5872",
+      "source": "9fa089d6a2209cd3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "another-app",
+      "hash": "e26ff1ed71eae2a1",
+      "source": "4f9831627d8ac925",
+      "glossary": {
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "not-yet",
+      "hash": "55c3d8d1be1e89f5",
+      "source": "c3c19ea67f245e2a",
+      "glossary": {
+        "issue": "问题",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "f7bc5a853278a050",
+      "source": "0df7e9bb38f64ce1",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "63109a5b5ce53588",
+      "source": "f06e002a703b42f9",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-app-cannot-reach-your-home",
+      "hash": "971cd24385c29193",
+      "source": "651e1724ce389fc8",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signing-in-fails",
+      "hash": "c7ff5ef8683f8ad1",
+      "source": "4072a8845a717a4d",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-app-gets-a-400-or-403-error",
+      "hash": "d175cd319f1dbc6b",
+      "source": "4621ac7a7292614b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-connects-but-spooks-tools-are-not-there",
+      "hash": "2d1db22e8d0d2e9a",
+      "source": "00656de5f9f29129",
+      "glossary": {
+        "Configure": "配置",
+        "Settings": "设置",
+        "AI agent": "AI 智能体",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-app-complains-about-too-many-tools",
+      "hash": "9646cc2f2602dc06",
+      "source": "d6dcc33b6cdb295d",
+      "glossary": {
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "9ed62cbae253d837",
+      "source": "a481ca20dd75605f",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "Configure": "配置",
+        "AI agent": "AI 智能体",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

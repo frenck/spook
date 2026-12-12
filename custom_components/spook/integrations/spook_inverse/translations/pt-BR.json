@@ -43,7 +43,7 @@
                     "valve": "Inverter uma válvula"
                 },
                 "title": "Inverso 👻",
-                "description": "Este auxiliar permite que você inverta o comportamento de uma entidade. Por exemplo, inverter aberto/fechado ou ligado/desligado de sensores binários, coberturas, interruptores e válvulas."
+                "description": "Este helper permite que você inverta o comportamento de uma entidade. Por exemplo, inverter aberto/fechado ou ligado/desligado de sensores binários, coberturas, interruptores e válvulas."
             }
         }
     },

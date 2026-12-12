@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
+import { countChecks } from "./shared/utils/checks";
 import {
   DEFAULT_LANGUAGE,
   INDEX_TRANSLATIONS,
@@ -58,6 +59,26 @@ const ICON_COUNT = (
   ) as { icons: unknown[] }
 ).icons.length;
 
+// How many checks Spook does, and how many tools it has for an AI agent, for
+// the numbers on the home page. Both come from the integration itself.
+const CHECK_COUNT = countChecks(
+  readFileSync(
+    new URL(
+      "../custom_components/spook/happiness/catalogue.py",
+      import.meta.url,
+    ),
+    "utf-8",
+  ),
+);
+const AGENT_TOOL_COUNT = (
+  JSON.parse(
+    readFileSync(
+      new URL("./shared/data/ai-agent-tools.json", import.meta.url),
+      "utf-8",
+    ),
+  ) as { tools: unknown[] }
+).tools.length;
+
 // The site's own words (menus, buttons, notices). English is written by
 // hand; the others are translated from it by the pipeline, and may not be
 // there yet. English goes in first for every language, so a word without a
@@ -78,6 +99,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       iconCount: ICON_COUNT,
+      checkCount: CHECK_COUNT,
+      agentToolCount: AGENT_TOOL_COUNT,
     },
   },
 

@@ -5,7 +5,7 @@
 
 order: 6
 title: Demandez à votre agent IA ce qui ne va pas chez vous
-description: Connectez un agent IA à Spook, et il peut dire ce qui est cassé, où quelque chose est utilisé, et si un brouillon d'automatisation nomme des choses qui n'existent pas. Réservé aux administrateurs.
+description: Connectez l'application IA que vous utilisez déjà, comme ChatGPT, Claude ou Copilot, et elle peut dire ce qui est cassé, où quelque chose est utilisé, et si un brouillon d'automatisation nomme des choses qui n'existent pas. Réservé aux administrateurs.
 
 # Its card in the Tour menu of the header: a name, and one short line.
 menu:
@@ -15,14 +15,14 @@ menu:
 hero:
   headline: La chasse aux fantômes, avec un acolyte 🤖
   title: Demandez. Il cherche.
-  description: '« Comment va ma maison ? » « Où est utilisée la lumière de la cuisine ? » « Vérifie cette automatisation avant que je l''enregistre. » Sélectionnez Spook à côté de l''API Home Assistant, et votre agent IA reçoit les outils pour répondre. Dans Home Assistant avec un agent de conversation, ou depuis une application IA via le serveur MCP.'
+  description: '« Comment va ma maison ? » « Où est utilisée la lumière de la cuisine ? » « Vérifie cette automatisation avant que je l''enregistre. » Demandez à l''application IA que vous utilisez déjà, comme ChatGPT, Claude ou Copilot. Elle se connecte via le serveur MCP de Home Assistant, et les outils de Spook viennent avec.'
   screenshot: assistants-mcp-server
   alt: Les options du serveur MCP de Home Assistant, avec les API Home Assistant et Spook sélectionnées sous AI tools, et un compte administrateur requis.
 
 sections:
   - headline: Réservé aux administrateurs
     title: Personne ne règle une correction en parlant à l'enceinte de la cuisine.
-    description: Spook vérifie à chaque fois qui demande. Ses outils sont réservés aux administrateurs, donc un assistant vocal sans utilisateur n'obtient rien. Vous avez oublié de sélectionner Spook là où il l'était avant ? Spook crée une correction, et dit où.
+    description: Spook vérifie à chaque fois qui demande. Ses outils sont pour vous, dans votre application IA. Ils ne sont pas pour Assist, l'assistant vocal de Home Assistant. Vous avez oublié de sélectionner Spook dans le serveur MCP ? Spook crée une correction, et dit où.
     screenshot: repair-spook-tools-not-selected
     alt: Une correction de Spook. Le serveur MCP a l'API Home Assistant sélectionnée mais pas l'API Spook, avec l'endroit où la sélectionner.
     features:
@@ -68,10 +68,10 @@ conversations:
 more:
   title: Faites parler votre agent
   links:
-    - title: La configuration
-      description: L'agent de conversation ou le serveur MCP, étape par étape.
+    - title: Connecter votre application IA
+      description: ChatGPT, Claude, Copilot, Codex, Grok Bot et d'autres, étape par étape.
       icon: i-mdi-robot-outline
-      to: /ai-agents#using-them
+      to: /connect-your-ai-app
     - title: Les outils
       description: Chaque outil que Spook donne à votre agent, et ce qu'il fait.
       icon: i-mdi-toolbox-outline
@@ -81,7 +81,7 @@ more:
       icon: i-mdi-toggle-switch-outline
       to: /ai-agents#choose-what-ai-agents-may-do
     - title: Un skill d'agent, aussi
-      description: Chaque action, déclencheur, condition, entrée et correction de Spook, pour un agent qui travaille depuis l'extérieur.
+      description: Chaque action, déclencheur, condition, entrée et correction de Spook, pour les applications IA qui chargent des skills.
       icon: i-mdi-school-outline
       to: /ai-agents#an-agent-skill-too
     - title: Outils de Spook non sélectionnés

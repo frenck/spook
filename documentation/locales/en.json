@@ -166,7 +166,7 @@
     "codeEditorText": "Spook reads along when you write YAML or a template: names behind IDs, checks before you save, and what happens in your home right now.",
     "assistants": "AI agents",
     "assistantsCount": "For administrators",
-    "assistantsText": "Let an AI agent ask Spook what is wrong in your home, where something is used, and whether a draft automation holds up.",
+    "assistantsText": "Connect the AI app you already use, like ChatGPT, Claude or Copilot, and ask what is wrong in your home, where something is used, or whether a draft automation holds up.",
     "themes": "Themes",
     "themesText": "Over thirty themes for Home Assistant, in light and dark: for your eyes, for your screen, classics from your code editor, and some just for fun.",
     "open": "Open",
@@ -390,7 +390,11 @@
     "heroAlt": "Spook's panel in Home Assistant: the ghost in a ring that is almost full, saying “I am 88 percent happy with your home”.",
     "stats": {
       "installations": "Active installations",
-      "stars": "Stars on GitHub"
+      "stars": "Stars on GitHub",
+      "checks": "Checks on your home",
+      "actions": "Extra actions",
+      "agentTools": "Tools for your AI agent",
+      "icons": "Extra icons"
     },
     "madeBy": "Made by {frenck}, who also works on Home Assistant itself.",
     "estimate": "Estimated from Home Assistant's opt-in analytics: about one in four installations shares its data, so the count there is multiplied by four.",
@@ -467,10 +471,10 @@
     "agents": {
       "headline": "AI agents 🤖",
       "title": "Hey, what's wrong with my home?",
-      "description": "Using an AI agent with Home Assistant? I hand it what I know. It can ask me what is broken, where a light is used, and why an automation did not run.",
-      "admins": "For administrators only, and never through a voice assistant.",
+      "description": "Do you use ChatGPT, Claude, Copilot or another AI app? Connect it to your home, and I hand it what I know. It can ask me what is broken, where a light is used, and why an automation did not run.",
+      "admins": "For administrators only, and not for Assist, your voice assistant.",
       "wink": "Scary powerful. Still your homie.",
-      "more": "How it works with AI agents",
+      "more": "Connect your AI app",
       "question": "What's wrong with my home?",
       "answer": "Spook 👻 found two things. The Garden hub integration did not set up, and keeps retrying. And three batteries are low: the porch, outside temperature and shed sensors.",
       "sketch": "A sketch of a conversation, not a screenshot."

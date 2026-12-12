@@ -1,0 +1,114 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/18.connect-openbot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/18.connect-openbot.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "5c5ae7f9cbc4391f",
+      "source": "afdb2d23e15a9e1f",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "8d2b610983c17da1",
+      "source": "35d30336bccaeb28",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "86b60f490d474e8a",
+      "source": "53d4ea89c3512d2c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "1428b6b85067111b",
+      "source": "3a93a87e6f432b79",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-openbot",
+      "hash": "a72d19a7cc1ceef2",
+      "source": "fb43715d63ac246c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-talk-to-it",
+      "hash": "2561e25921570c8a",
+      "source": "722f4fff5df14244",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Configure": "設定",
+        "Marketplace": "マーケットプレイス",
+        "action": "アクション",
+        "AI agent": "AIエージェント",
+        "cover": "カバー",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "add-your-home",
+      "hash": "43151575be8bc09f",
+      "source": "f464589d09c5857e",
+      "glossary": {
+        "Marketplace": "マーケットプレイス",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "73190b5df95e4e77",
+      "source": "7992756e9446574d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "47d1b360ec264786",
+      "source": "79f4131c3593b88c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "5a706a164509930a",
+      "source": "e8e2890aef90886a",
+      "glossary": {
+        "AI agent": "AIエージェント"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "ed91a80241c202c1",
+      "source": "1357ba636d2eb93b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

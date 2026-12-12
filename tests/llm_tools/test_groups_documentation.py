@@ -48,13 +48,26 @@ def _tools() -> dict[str, dict[str, Any]]:
     return {tool["name"]: tool for tool in generated["tools"]}
 
 
-def test_generated_file_is_up_to_date() -> None:
-    """Regenerating changes nothing, so nobody forgot to run the generator."""
-    generator = _generator()
+def _without_other_languages(text: str) -> dict[str, Any]:
+    """Return the generated file with only the English names of the panel.
 
-    assert generator.OUTPUT.read_text(encoding="utf-8") == generator.render(), (
-        "out of date, run `python script/generate_agent_tools.py`"
-    )
+    Weblate owns the other languages and cannot run the generator, so a new
+    translation of a name must not fail its pull request. The website shows
+    that name after the next time somebody runs the generator.
+    """
+    data = json.loads(text)
+    data["panel"] = {"en": data["panel"]["en"]}
+    return data
+
+
+def test_generated_file_is_up_to_date() -> None:
+    """Regenerating changes no more than translations, so nobody forgot to run it."""
+    generator = _generator()
+    committed = generator.OUTPUT.read_text(encoding="utf-8")
+
+    assert _without_other_languages(committed) == _without_other_languages(
+        generator.render()
+    ), "out of date, run `python script/generate_agent_tools.py`"
 
 
 def test_every_tool_has_a_sentence() -> None:

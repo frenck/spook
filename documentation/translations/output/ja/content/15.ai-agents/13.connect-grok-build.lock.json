@@ -1,0 +1,122 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/13.connect-grok-build.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/13.connect-grok-build.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ae5070f2a31a881e",
+      "source": "dd73e374ac5a7f98",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "dd1b178cd573be8b",
+      "source": "3c41259364509f5a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "0d1c617d198d1d1c",
+      "source": "c55dbc66274290b3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "80eeec3ba24ef9ee",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-grok-build",
+      "hash": "4c6d3d05d4885bba",
+      "source": "1b2b8b84f6768b70",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-the-editor",
+      "hash": "fa445fcc342e47ac",
+      "source": "7cd0dfbd0b4a5cda",
+      "glossary": {
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-the-terminal",
+      "hash": "612677f24160f986",
+      "source": "91dccd16abd1f8fd",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-agent-skill",
+      "hash": "4b6b4e17974478ad",
+      "source": "15d9f401c3ca22bc",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件",
+        "helper": "ヘルパー",
+        "repair": "修復",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "85169b0848f86f56",
+      "source": "50799330a55d2268",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "31749188d2ff32c6",
+      "source": "d17b80a7312a8188",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "5a6fb44c5296657a",
+      "source": "17d0a2c3599e426f",
+      "glossary": {
+        "Settings": "設定",
+        "AI agent": "AIエージェント",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "c42c6ffd3a446528",
+      "source": "7f31e90b663a2efd",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

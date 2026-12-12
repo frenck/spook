@@ -1,0 +1,89 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/07.connect-claude.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/07.connect-claude.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e21cef5d12264350",
+      "source": "1472dc64e28232fe",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "1ca03bedcd772464",
+      "source": "04095a5f2ca9c83c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "d7fad5f70b43b2dc",
+      "source": "cde1db3982cb2287",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "6b28a8d9b4d1a664",
+      "source": "cc665cdc111ad7b2",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-claude",
+      "hash": "f40918c570a3d828",
+      "source": "3e22ff360d605db8",
+      "glossary": {
+        "Settings": "Instellingen"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "79460b97f84d8f85",
+      "source": "3dd0d2c26fa43b17",
+      "glossary": {
+        "Home Assistant": "Home Assistant"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "8b0c77056861bdd1",
+      "source": "5e425b55b347dd3b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "7a944fed5d1247aa",
+      "source": "569780457d307b58",
+      "glossary": {
+        "Settings": "Instellingen",
+        "AI agent": "AI-agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "b2ddba440358963d",
+      "source": "bdfb637026548929",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

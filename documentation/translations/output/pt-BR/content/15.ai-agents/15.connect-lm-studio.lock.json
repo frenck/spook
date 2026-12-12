@@ -1,0 +1,90 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/15.connect-lm-studio.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/15.connect-lm-studio.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d3d912cd65b934c2",
+      "source": "912f4eac39e3492b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "41507f32630dc612",
+      "source": "ea0d28e2fc4ca103",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "25d77b6573ef82b8",
+      "source": "887a7ef97a09131c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "7b6cb97565bcad4e",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "Configurações",
+        "System": "Sistema"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-lm-studio",
+      "hash": "25981aa7f3ea8c25",
+      "source": "6989d4b1f113e495",
+      "glossary": {
+        "Settings": "Configurações",
+        "Install": "Instalar",
+        "AI agent": "agente de IA",
+        "sidebar": "barra lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "6aaad52963e698b2",
+      "source": "bae91b610780e7a8",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "49cd7433631e8bc1",
+      "source": "18412bdba0aa988e",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "f3d96e62d18c8921",
+      "source": "4af821a567f3a85e",
+      "glossary": {
+        "Settings": "Configurações",
+        "AI agent": "agente de IA"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "78cdf3b78e783d35",
+      "source": "8cd8081f3396b15e",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

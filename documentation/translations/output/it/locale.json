@@ -167,7 +167,7 @@
     "codeEditorText": "Spook legge con te quando scrivi YAML o un modello: i nomi dietro gli ID, i controlli prima di salvare e quello che succede in casa tua in questo momento.",
     "assistants": "Agenti IA",
     "assistantsCount": "Per gli amministratori",
-    "assistantsText": "Lascia che un agente IA chieda a Spook cosa non va in casa tua, dove si usa qualcosa, e se una bozza di automazione sta in piedi.",
+    "assistantsText": "Collega l'app IA che usi già, come ChatGPT, Claude o Copilot, e chiedi cosa non va in casa tua, dove si usa qualcosa, o se una bozza di automazione sta in piedi.",
     "themes": "Temi",
     "themesText": "Più di trenta temi per Home Assistant, in chiaro e in scuro: per i tuoi occhi, per il tuo schermo, classici dal tuo editor di codice e alcuni solo per divertimento.",
     "open": "Apri",
@@ -391,7 +391,11 @@
     "heroAlt": "Il pannello di Spook in Home Assistant: il fantasma in un anello quasi pieno, che si dice felice all'88 per cento della tua casa.",
     "stats": {
       "installations": "Installazioni attive",
-      "stars": "Stelle su GitHub"
+      "stars": "Stelle su GitHub",
+      "checks": "Controlli sulla tua casa",
+      "actions": "Azioni in più",
+      "agentTools": "Strumenti per il tuo agente IA",
+      "icons": "Icone in più"
     },
     "madeBy": "Fatto da {frenck}, che lavora anche su Home Assistant stesso.",
     "estimate": "Stima dalle statistiche facoltative di Home Assistant: più o meno un'installazione su quattro condivide i suoi dati, quindi il numero che c'è lì viene moltiplicato per quattro.",
@@ -468,10 +472,10 @@
     "agents": {
       "headline": "Agenti IA 🤖",
       "title": "Ehi, cosa non va in casa mia?",
-      "description": "Usi un agente IA con Home Assistant? Gli passo quello che so. Può chiedermi cosa è rotto, dove è usata una luce e perché un'automazione non è partita.",
-      "admins": "Solo per gli amministratori, e mai tramite un assistente vocale.",
+      "description": "Usi ChatGPT, Claude, Copilot o un'altra app IA? Collegala alla tua casa, e le passo quello che so. Può chiedermi cosa è rotto, dove è usata una luce e perché un'automazione non è partita.",
+      "admins": "Solo per gli amministratori, e non per Assist, il tuo assistente vocale.",
       "wink": "Spaventosamente potente. Sempre il tuo compare.",
-      "more": "Come funziona con gli agenti IA",
+      "more": "Collega la tua app IA",
       "question": "Cosa non va in casa mia?",
       "answer": "Spook 👻 ha trovato due cose. L'integrazione Garden hub non si è configurata e continua a riprovare. E tre batterie sono scariche: i sensori del portico, della temperatura esterna e del capanno.",
       "sketch": "Uno schizzo di una conversazione, non uno screenshot."

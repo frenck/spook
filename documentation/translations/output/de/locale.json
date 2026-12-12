@@ -167,7 +167,7 @@
     "codeEditorText": "Spook liest mit, wenn du YAML oder ein Template schreibst: Namen hinter IDs, Prüfungen vor dem Speichern und was gerade in deinem Zuhause passiert.",
     "assistants": "KI-Agenten",
     "assistantsCount": "Für Administratoren",
-    "assistantsText": "Lass einen KI-Agenten Spook fragen, was in deinem Zuhause nicht stimmt, wo etwas verwendet wird und ob ein Entwurf einer Automation hält.",
+    "assistantsText": "Verbinde die KI-App, die du schon benutzt, wie ChatGPT, Claude oder Copilot, und frag, was in deinem Zuhause nicht stimmt, wo etwas verwendet wird oder ob ein Entwurf einer Automation hält.",
     "themes": "Themes",
     "themesText": "Über dreißig Themes für Home Assistant, hell und dunkel: für deine Augen, für deinen Bildschirm, Klassiker aus deinem Code-Editor und ein paar einfach zum Spaß.",
     "open": "Öffnen",
@@ -391,7 +391,11 @@
     "heroAlt": "Spooks Panel in Home Assistant: der Geist in einem fast vollen Ring, der sagt, dass er zu 88 Prozent mit deinem Zuhause zufrieden ist.",
     "stats": {
       "installations": "Aktive Installationen",
-      "stars": "Sterne auf GitHub"
+      "stars": "Sterne auf GitHub",
+      "checks": "Prüfungen für dein Zuhause",
+      "actions": "Zusätzliche Aktionen",
+      "agentTools": "Werkzeuge für deinen KI-Agenten",
+      "icons": "Zusätzliche Symbole"
     },
     "madeBy": "Gemacht von {frenck}, der auch an Home Assistant selbst arbeitet.",
     "estimate": "Geschätzt aus der freiwilligen Analyse von Home Assistant: Etwa jede vierte Installation teilt ihre Daten, also wird die Zahl dort mal vier genommen.",
@@ -468,10 +472,10 @@
     "agents": {
       "headline": "KI-Agenten 🤖",
       "title": "Hey, was ist los mit meinem Zuhause?",
-      "description": "Du nutzt einen KI-Agenten mit Home Assistant? Ich gebe ihm, was ich weiß. Er kann mich fragen, was kaputt ist, wo eine Lampe benutzt wird und warum eine Automation nicht gelaufen ist.",
-      "admins": "Nur für Administratoren, und nie über einen Sprachassistenten.",
+      "description": "Du nutzt ChatGPT, Claude, Copilot oder eine andere KI-App? Verbinde sie mit deinem Zuhause, und ich gebe ihr, was ich weiß. Sie kann mich fragen, was kaputt ist, wo eine Lampe benutzt wird und warum eine Automation nicht gelaufen ist.",
+      "admins": "Nur für Administratoren, und nicht für Assist, deinen Sprachassistenten.",
       "wink": "Unheimlich mächtig. Immer noch dein Kumpel.",
-      "more": "So funktioniert es mit KI-Agenten",
+      "more": "Verbinde deine KI-App",
       "question": "Was ist los mit meinem Zuhause?",
       "answer": "Spook 👻 hat zwei Dinge gefunden. Die Integration Garden hub ist nicht gestartet und versucht es immer wieder. Und drei Batterien sind schwach: die Sensoren an der Veranda, für die Außentemperatur und im Schuppen.",
       "sketch": "Eine Skizze eines Gesprächs, kein Screenshot."

@@ -1,0 +1,95 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/16.connect-muse-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/16.connect-muse-code.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "092ac9ca75c2e2bf",
+      "source": "c7074e486120f7b4",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "6d230544a12c283a",
+      "source": "1220ff6316907668",
+      "glossary": {
+        "AI agent": "AI-agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "1a90761dd7e5183f",
+      "source": "5332f01b209c32aa",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "6b386779882b73ca",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-muse-code",
+      "hash": "7a54b46718e70980",
+      "source": "e9fe36ee0de9d311",
+      "glossary": {
+        "action": "actie",
+        "condition": "voorwaarde",
+        "helper": "helper",
+        "repair": "reparatie",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "a014476749f3cfe4",
+      "source": "958a7e7fb79a1bf7",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "a8239eb42447a154",
+      "source": "a9b4b545a4b25d4f",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "ff0d30e1f76004fb",
+      "source": "109c4bb72c6ca102",
+      "glossary": {
+        "Settings": "Instellingen",
+        "AI agent": "AI-agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "027cda3cf2cdb550",
+      "source": "22e9978a9b706e23",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -17,8 +17,8 @@
     },
     {
       "id": "intro",
-      "hash": "5fe2b28a48daad3e",
-      "source": "d4ad667540be98f1",
+      "hash": "dd89295d97161d97",
+      "source": "efd6e2f31c63932f",
       "glossary": {
         "AI agent": "AI 智能体",
         "automation": "自动化",
@@ -33,8 +33,8 @@
     },
     {
       "id": "what-ha-mcp-does",
-      "hash": "0aafcc080881629d",
-      "source": "75ad490d1892b68d",
+      "hash": "b579a8fe43fc2d87",
+      "source": "71b32ea220809bb9",
       "glossary": {
         "area": "区域",
         "automation": "自动化",
@@ -56,8 +56,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "1f2da86ab5a2a4d6",
-      "source": "a56cf8008c440049",
+      "hash": "47802dee8dc3acf3",
+      "source": "fc45127e2aae7f85",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
@@ -90,8 +90,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "96b3e07d4dee93fe",
-      "source": "c9f7ce44f42e0c6c",
+      "hash": "d95975ac5a5088ac",
+      "source": "bed322d338b70d9c",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -117,14 +117,16 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "68a95d3206c0eac0",
-      "source": "c1ab8b8236afce96",
+      "hash": "cffb6f0f9e4539cb",
+      "source": "d1c848acb8131914",
       "glossary": {
         "automation": "自动化",
         "custom integration": "自定义集成",
         "dashboard": "仪表盘",
         "helper": "辅助元素",
+        "icon": "图标",
         "integration": "集成",
+        "logs": "日志",
         "scene": "场景",
         "script": "脚本"
       },

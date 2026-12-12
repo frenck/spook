@@ -694,9 +694,9 @@
       "date": "2026-11-25"
     },
     "hub.assistantsText": {
-      "hash": "45cd73a0992f5abe",
-      "model": "manual",
-      "date": "2026-12-05"
+      "hash": "db6d2f985ef52583",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "hub.themes": {
       "hash": "0a0fd6a1f21bf3a8",
@@ -1573,6 +1573,26 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "home.stats.checks": {
+      "hash": "7d4145fce0797d82",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    "home.stats.actions": {
+      "hash": "724d9d65d718c35e",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    "home.stats.agentTools": {
+      "hash": "213d3decbbe2870d",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    "home.stats.icons": {
+      "hash": "d3e9aced145ef5a8",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
     "home.madeBy": {
       "hash": "3d1e9f30334f1fa6",
       "model": "manual",
@@ -1874,14 +1894,14 @@
       "date": "2026-12-11"
     },
     "home.agents.description": {
-      "hash": "dbb4ad0d111398bc",
-      "model": "manual",
-      "date": "2026-12-11"
+      "hash": "9679d682d6dae7cc",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.agents.admins": {
-      "hash": "69b1bb4e001e30ae",
-      "model": "manual",
-      "date": "2026-12-11"
+      "hash": "301c98f5c6ff8703",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.agents.wink": {
       "hash": "6c885beaca30b513",
@@ -1889,9 +1909,9 @@
       "date": "2026-12-11"
     },
     "home.agents.more": {
-      "hash": "a5f44601eedfffa4",
-      "model": "manual",
-      "date": "2026-12-11"
+      "hash": "26405fb020e22f22",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.agents.question": {
       "hash": "8bd51d58fe7773a8",

@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "6ade5f23ff3ffa29",
-      "source": "d4ad667540be98f1",
+      "hash": "4ab29fad33346e0d",
+      "source": "efd6e2f31c63932f",
       "glossary": {
         "AI agent": "AI-agent",
         "automation": "automatisering",
@@ -31,8 +31,8 @@
     },
     {
       "id": "what-ha-mcp-does",
-      "hash": "ef391c437dd572af",
-      "source": "75ad490d1892b68d",
+      "hash": "d7f6a16a8c8827a1",
+      "source": "71b32ea220809bb9",
       "glossary": {
         "area": "ruimte",
         "automation": "automatisering",
@@ -52,8 +52,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "00ceeadf4778ee74",
-      "source": "a56cf8008c440049",
+      "hash": "57c0c94c76209c45",
+      "source": "fc45127e2aae7f85",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -84,8 +84,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "f1d9a83e839c6ea2",
-      "source": "c9f7ce44f42e0c6c",
+      "hash": "ad06d76573f05b62",
+      "source": "bed322d338b70d9c",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -109,14 +109,16 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "def4181b1c53179c",
-      "source": "c1ab8b8236afce96",
+      "hash": "2f945465c9839c27",
+      "source": "d1c848acb8131914",
       "glossary": {
         "automation": "automatisering",
         "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "helper": "helper",
+        "icon": "icoon",
         "integration": "integratie",
+        "logs": "logboeken",
         "scene": "scène",
         "script": "script"
       },

@@ -1,0 +1,97 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/11.connect-copilot-in-vscode.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/11.connect-copilot-in-vscode.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8b9c32a2a8eb1981",
+      "source": "627618dec59ef4fc",
+      "glossary": {
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "db4bd3b387a598d4",
+      "source": "935073f2360512ed",
+      "glossary": {
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "74596744a266701d",
+      "source": "7a71e8691d421512",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "d531ff7aff8150e9",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "Configuración",
+        "System": "Sistema"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-copilot-in-vs-code",
+      "hash": "9cae8c7e77d4ec1a",
+      "source": "6d63c55ee7066822",
+      "glossary": {
+        "User": "Usuario",
+        "action": "acción",
+        "condition": "condición",
+        "helper": "ayudante",
+        "repair": "reparación",
+        "trigger": "disparador",
+        "user": "usuario"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "43b3e164d81776a1",
+      "source": "debfb68b0ba32c6b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "02079d2a693af2dc",
+      "source": "b1af976ea6ca1f5e",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "cdb5d6b5e93a81ba",
+      "source": "cb422e1621676710",
+      "glossary": {
+        "Settings": "Configuración",
+        "AI agent": "agente de IA"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "02113e2dd8c1d56c",
+      "source": "e3eea8be59a795e6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

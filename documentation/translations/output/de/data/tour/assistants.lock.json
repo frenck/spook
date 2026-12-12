@@ -9,9 +9,9 @@
       "date": "2026-12-08"
     },
     "description": {
-      "hash": "c6e326dbfea08c3e",
-      "model": "manual",
-      "date": "2026-12-08"
+      "hash": "a0b3f7c67a47f90a",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "menu.title": {
       "hash": "d92b552f01cbc746",
@@ -34,9 +34,9 @@
       "date": "2026-12-08"
     },
     "hero.description": {
-      "hash": "d4517c050169f854",
-      "model": "manual",
-      "date": "2026-12-08"
+      "hash": "e324c73f8457557e",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "hero.alt": {
       "hash": "edf2c34547f92b2d",
@@ -54,9 +54,9 @@
       "date": "2026-12-08"
     },
     "sections.0.description": {
-      "hash": "276be7e80cb095f4",
-      "model": "manual",
-      "date": "2026-12-08"
+      "hash": "d5f7aabbf7a99bec",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "sections.0.alt": {
       "hash": "a0f7a72ac84274d8",
@@ -214,14 +214,14 @@
       "date": "2026-12-08"
     },
     "more.links.0.title": {
-      "hash": "7a96544aef0b3959",
-      "model": "manual",
-      "date": "2026-12-08"
+      "hash": "26405fb020e22f22",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "more.links.0.description": {
-      "hash": "50f1ccfde530a6cb",
-      "model": "manual",
-      "date": "2026-12-08"
+      "hash": "7ae27a9aaee5a62f",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "more.links.1.title": {
       "hash": "5710385be1963c21",
@@ -249,8 +249,8 @@
       "date": "2026-12-12"
     },
     "more.links.3.description": {
-      "hash": "55299e5d86b7b870",
-      "model": "manual",
+      "hash": "b01e8c49a6528dc1",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "more.links.4.title": {

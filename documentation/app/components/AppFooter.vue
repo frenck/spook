@@ -10,8 +10,9 @@ const { items } = useDocsNavigation();
 // them. A new chapter shows up here the moment its file lands.
 const chapters = await useTourMenu();
 
-// A comparison is named by its own page, which is translated: a name for it
-// in the footer would only be a second one to keep in step.
+// A comparison and the page to connect an AI app are named by the page itself,
+// which is translated: a name for it in the footer would only be a second one
+// to keep in step.
 function pageTitle(path: string): string {
   const page = items.value?.find((item) => item.path === path);
   const navigation =
@@ -40,6 +41,10 @@ const columns = computed<FooterColumn[]>(() =>
         { key: "installation", to: "/installation" },
         { key: "everything", to: "/docs" },
         { key: "firstRepair", to: "/fix-your-first-repair" },
+        {
+          label: pageTitle("/connect-your-ai-app"),
+          to: "/connect-your-ai-app",
+        },
         { key: "help", to: "/support" },
       ],
     },
