@@ -194,6 +194,9 @@ _NUMBER_KEPT_BY: Final = {
     "counter": ("homeassistant.components.counter", "Counter"),
 }
 
+# How a boolean reads once it is a state.
+_BOOLEANS: Final = frozenset({str(True), str(False)})
+
 #: Said of a state named for an entity that is always a number, in place of a
 #: suggestion: no state of it is close to what was written.
 ALWAYS_A_NUMBER_HINT: Final = "which is always a number"
@@ -428,9 +431,13 @@ def _reads_as_a_number(domain: str, state: str) -> bool:
     """Return whether an entity held to a number can have this state.
 
     Read the way core reads it, and generously: `" 5 "` and `"1e3"` are
-    numbers to core, and end up in the state as they are. Only a sensor is
-    refused `nan`. An input number takes it.
+    numbers to core, and end up in the state as they are. So does a boolean
+    an integration hands a sensor, which is a number to Python. Only a sensor
+    is refused `nan`. An input number takes it.
     """
+    if domain == "sensor" and state in _BOOLEANS:
+        return True
+
     try:
         number = float(state)
     except ValueError:

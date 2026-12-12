@@ -244,7 +244,7 @@ def test_number_entity_is_not_held_to_a_number() -> None:
 @pytest.mark.usefixtures("recorder_mock")
 @pytest.mark.parametrize(
     "state",
-    ["5", "12.0", " 5 ", "1e3", "-0.5", "+5", "unknown", "unavailable"],
+    ["5", "12.0", " 5 ", "1e3", "-0.5", "+5", "True", "unknown", "unavailable"],
 )
 async def test_what_reads_as_a_number_is_fine(hass: HomeAssistant, state: str) -> None:
     """Test anything core takes as a number is, also one it never showed."""
@@ -253,15 +253,16 @@ async def test_what_reads_as_a_number_is_fine(hass: HomeAssistant, state: str) -
     assert not await async_unknown_states(hass, {(FANS, state)})
 
 
-@pytest.mark.parametrize("state", [" 5 ", "1e3", "1_000"])
-async def test_core_shows_numbers_in_text_as_they_are(
-    hass: HomeAssistant, state: str
+@pytest.mark.parametrize("state", [" 5 ", "1e3", "1_000", True, False])
+async def test_core_shows_what_it_takes_as_a_number_as_it_is(
+    hass: HomeAssistant, state: object
 ) -> None:
-    """Test why numbers are read generously: core shows the text it got."""
+    """Test why numbers are read generously: core shows what it got."""
     await _add(hass, _Fans(state, state_class=SensorStateClass.TOTAL))
 
     assert (shown := hass.states.get(FANS))
-    assert shown.state == state
+    assert shown.state == str(state)
+    assert state_checking._reads_as_a_number("sensor", shown.state)  # noqa: SLF001
 
 
 @pytest.mark.usefixtures("recorder_mock")
