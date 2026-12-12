@@ -15,7 +15,7 @@ menu:
 hero:
   headline: Comment va la maison ? 👻
   title: Un nombre pour toute votre maison.
-  description: Plus de 90 vérifications regardent ce que vous avez construit, ce qui tourne, les mises à jour, les sauvegardes, la sécurité et la machine en dessous. Seul ce qui ne va pas coûte des points. Spook en fait un nombre de 0 à 100, avec son humeur par-dessus, et vous dit ce qui lui remonterait le plus le moral.
+  description: Plus de 120 vérifications regardent ce que vous avez construit, ce qui tourne, les mises à jour, les sauvegardes, la sécurité et la machine en dessous. Seul ce qui ne va pas coûte des points. Spook en fait un nombre de 0 à 100, avec son humeur au-dessus, et vous dit ce qui lui remonterait le plus le moral.
   screenshot: panel-guide-home
   alt: L'accueil du panneau de Spook. Le fantôme est content à 88 pour cent de la maison, et ce qui lui remonterait le plus le moral, c'est un planning de sauvegarde et une automatisation qui utilise des choses disparues.
 
@@ -40,9 +40,9 @@ sections:
     title: Voir à travers les murs.
     description: X-ray dessine votre maison telle que Home Assistant la connaît. Les étages, les pièces, et un carré pour chaque appareil. Quelle pièce est pleine, quel appareil n'a pas de pièce, ce qui est injoignable ou presque à plat. Il lit votre installation et ne change rien.
     screenshot: panel-xray
-    alt: X-ray. Une maison avec un premier étage et un rez-de-chaussée, un carré pour chaque appareil dans chaque pièce, et le jardin dehors. À côté, les chiffres de la maison et ce qui mérite un coup d'œil, comme un appareil injoignable et deux batteries faibles.
+    alt: X-ray. Une maison à trois étages, un carré pour chaque appareil dans chaque pièce, et le jardin sous la maison. À côté, les totaux de la maison et ce qui mérite un coup d'œil, comme les appareils injoignables et deux batteries faibles.
     features:
-      - title: Qui l'utilise
+      - title: Ce qui l'utilise
         description: Ouvrez un appareil, et voyez chaque automatisation, script, scène et tableau de bord qui l'utilise.
         icon: i-mdi-transit-connection-variant
       - title: Depuis une correction
@@ -64,7 +64,7 @@ more:
       icon: i-mdi-view-dashboard-variant-outline
       to: /panel
     - title: X-ray
-      description: Ce que veulent dire les carrés et les marques, les pièces, et les lentilles.
+      description: Ce que veulent dire les carrés et les marques, les pièces, et les angles.
       icon: i-mdi-floor-plan
       to: /xray
     - title: La carte du bonheur

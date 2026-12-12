@@ -239,14 +239,16 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "23c9e0ef9ce67bd8",
+      "hash": "8ed24547c223a33e",
       "source": "2e4e58b46a3a210c",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: Listar problemas 👻",
         "Add action": "Adicionar ação",
+        "Repairs: Snooze issue 👻": "Repairs: Adiar problema 👻",
         "Domain": "Domínio",
         "Issue ID": "ID do problema",
         "Duration": "Duração",
+        "Until": "Até",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -268,8 +270,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unignore-all-issues",

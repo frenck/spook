@@ -164,7 +164,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "ignore-all-issues",
@@ -210,8 +210,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "list-issues",
@@ -300,18 +300,20 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "snooze-issue",
-      "hash": "9bc84ffa46cea896",
+      "hash": "fa168f6259925097",
       "source": "2e4e58b46a3a210c",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: Lister les problèmes 👻",
         "Add action": "Ajouter une action",
+        "Repairs: Snooze issue 👻": "Repairs: Mettre le problème en veille 👻",
         "Domain": "Domaine",
         "Issue ID": "ID de correction",
         "Duration": "Durée",
+        "Until": "Jusqu'à",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -350,8 +352,8 @@
         "datetime": "date et heure",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unignore-all-issues",
@@ -396,8 +398,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

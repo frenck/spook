@@ -3,7 +3,14 @@ import { test } from "node:test";
 
 import { active } from "./config.ts";
 import type { Language } from "./config.ts";
-import { bold, build, isEmphasis, lookup, used } from "./glossary.ts";
+import {
+  bold,
+  build,
+  glossaryFor,
+  isEmphasis,
+  lookup,
+  used,
+} from "./glossary.ts";
 import type { Glossary } from "./glossary.ts";
 
 const GLOSSARY: Glossary = {
@@ -42,6 +49,25 @@ test("a section uses the labels and terms that are in it", () => {
   });
   assert.deepEqual(found.unknown, ["Something else"]);
   assert.deepEqual(found.terms, { automation: "automatisering" });
+});
+
+test("a page or a section can have its own word for a label", () => {
+  const from: Glossary = {
+    ...GLOSSARY,
+    pages: {
+      "panel.md": { Settings: "Voorkeuren" },
+      "panel.md#sidebar": { Settings: "Opties" },
+    },
+  };
+  const settings = (page: string, section: string): string =>
+    glossaryFor(from, page, section).labels["Settings"]!.translation;
+
+  assert.equal(settings("usage.md", "sidebar"), "Instellingen");
+  assert.equal(settings("panel.md", "intro"), "Voorkeuren");
+  assert.equal(settings("panel.md", "sidebar"), "Opties");
+
+  // The glossary itself stays as it was for the next page.
+  assert.equal(from.labels["Settings"]!.translation, "Instellingen");
 });
 
 test("a planned language is only touched when it is named", () => {

@@ -72,7 +72,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-datetime",
@@ -96,14 +96,15 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "f919c1ff642abd96",
+      "hash": "3927aea53e8bdc48",
       "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Input datetime: Update an input datetime 👻": "Zeitpunkt-Eingabe: Datum/Uhrzeit-Helfer aktualisieren 👻",
         "Targets": "Ziele",
         "Name": "Name",
         "Has a date": "Hat ein Datum",
@@ -114,6 +115,7 @@
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Example": "Beispiel",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -125,8 +127,8 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

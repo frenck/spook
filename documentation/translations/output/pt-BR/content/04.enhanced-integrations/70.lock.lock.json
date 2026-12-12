@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "bbe6e04b7daf6b3f",
+      "hash": "caad9ae37f093caf",
       "source": "d9f624fb1a6a6700",
       "glossary": {
+        "Default code": "Código padrão",
         "Add action": "Adicionar ação",
+        "Lock: Set default code 👻": "Fechadura: Definir código padrão 👻",
         "Entity": "Entidade",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -64,7 +66,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

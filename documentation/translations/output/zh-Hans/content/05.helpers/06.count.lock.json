@@ -1,0 +1,147 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/06.count.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/06.count.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "84481c487671de4b",
+      "source": "9b274892771bdd26",
+      "glossary": {
+        "area": "区域",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "d9b30d45b3fe5ee0",
+      "source": "633f55874097bdcd",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-count-helper",
+      "hash": "0ea7400b9b983a8b",
+      "source": "3e0737d99e7bcc82",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Helpers": "辅助元素",
+        "+ Create helper": "+ 创建辅助元素",
+        "Count 👻": "计数 👻",
+        "Name": "名称",
+        "What to count": "计数对象",
+        "Only these domains": "仅限这些域",
+        "Only these device classes": "仅限这些设备类别",
+        "Counts when it": "计数条件",
+        "Is one of these states": "处于这些状态之一",
+        "States": "状态",
+        "Is above a number": "高于某个数值",
+        "Is below a number": "低于某个数值",
+        "Number": "数值",
+        "Is unavailable": "不可用",
+        "Submit": "提交",
+        "area": "区域",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-few-to-start-with",
+      "hash": "c1318bde58b49f9c",
+      "source": "9edbe69b99f4a4d9",
+      "glossary": {
+        "area": "区域",
+        "device": "设备",
+        "label": "标签",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "8398119b49a0b960",
+      "source": "4d6c2d800a47f5df",
+      "glossary": {
+        "Is unavailable": "不可用",
+        "area": "区域",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "label": "标签",
+        "restart": "重启",
+        "state": "状态",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard",
+      "hash": "db861d1207872cde",
+      "source": "62f633970e112cdb",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-and-what-does-not",
+      "hash": "1cce6c3884355523",
+      "source": "b9105053b4df311a",
+      "glossary": {
+        "Excluded": "已排除",
+        "Exclude target": "排除目标",
+        "What to count": "计数对象",
+        "Disabled entities": "已禁用实体",
+        "action": "动作",
+        "area": "区域",
+        "device": "设备",
+        "entity": "实体",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "state": "状态",
+        "action targets": "动作目标",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "9cf9d415322c3d2b",
+      "source": "db877eef6a319b9d",
+      "glossary": {
+        "attribute": "属性"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

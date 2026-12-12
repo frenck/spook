@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "e66b34bf64b62326",
+      "hash": "b0e9f75dd485735f",
       "source": "e401ab135a8a626f",
       "glossary": {
+        "Default code": "Standardcode",
         "Add action": "Aktion hinzufügen",
+        "Alarm control panel: Set default code 👻": "Alarmzentrale: Standardcode festlegen 👻",
         "Entity": "Entität",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -61,8 +63,8 @@
         "logs": "Protokolle",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

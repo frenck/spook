@@ -132,10 +132,11 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "c6f432ea2251a0d6",
+      "hash": "35eda09d5b509188",
       "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input button: Update an input button 👻": "ボタン入力: ボタン入力を更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Icon": "アイコン",
@@ -172,7 +173,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

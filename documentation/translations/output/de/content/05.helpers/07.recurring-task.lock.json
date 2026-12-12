@@ -1,0 +1,143 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/07.recurring-task.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/07.recurring-task.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "4dc94af1eb96ac17",
+      "source": "5d394bd457f600e7",
+      "glossary": {
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "6a23b9cb5d26a58c",
+      "source": "d1eac9f52dedba88",
+      "glossary": {
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-recurring-task-helper",
+      "hash": "c672ca4e3a61f714",
+      "source": "689030975cbb6af1",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "Helpers": "Helfer",
+        "+ Create helper": "+ Helfer erstellen",
+        "Recurring task 👻": "Wiederkehrende Aufgabe 👻",
+        "Name": "Name",
+        "Interval": "Intervall",
+        "Repeat": "Wiederholen",
+        "Count with": "Zählen mit",
+        "Last done": "Zuletzt erledigt",
+        "Submit": "OK",
+        "device": "Gerät",
+        "helper": "Helfer",
+        "integration": "Integration"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "0ab57187070c952b",
+      "source": "dc1d6ba7b4a9040f",
+      "glossary": {
+        "Due": "Fällig",
+        "Done": "Erledigt",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "due-at-midnight",
+      "hash": "091e4f07a34f7998",
+      "source": "4ac567464d251565",
+      "glossary": {
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-new-task",
+      "hash": "7a85380ad779e39b",
+      "source": "8996f1e5de28db4f",
+      "glossary": {
+        "Done": "Erledigt",
+        "Last done": "Zuletzt erledigt",
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "forgot-to-press-done",
+      "hash": "3048bcbd174bae2b",
+      "source": "72c729670e4fd519",
+      "glossary": {
+        "Done on": "Erledigt am",
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "after-done-or-every-interval",
+      "hash": "d57e75ec499034b2",
+      "source": "62e90c90d0dc264b",
+      "glossary": {
+        "Interval": "Intervall",
+        "Repeat": "Wiederholen",
+        "Last done": "Zuletzt erledigt",
+        "Done": "Erledigt",
+        "Done on": "Erledigt am",
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "counting-hours-instead-of-days",
+      "hash": "a15a134c469cc044",
+      "source": "691aededc14044df",
+      "glossary": {
+        "Count with": "Zählen mit",
+        "Interval": "Intervall",
+        "Remaining": "Verbleibend",
+        "Next due": "Nächste Fälligkeit",
+        "Due": "Fällig",
+        "Done": "Erledigt",
+        "Done on": "Erledigt am",
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "7b0f529b95100274",
+      "source": "e0c1f0575d6c4ac4",
+      "glossary": {
+        "Next due": "Nächste Fälligkeit",
+        "Remaining": "Verbleibend",
+        "attribute": "Attribut"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

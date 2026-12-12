@@ -133,15 +133,19 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run",
-      "hash": "a28c7174e59f5ff4",
+      "hash": "9543591b6b145154",
       "source": "9c4464da66bb26ca",
       "glossary": {
+        "Variables": "Variables",
+        "Trigger data": "Données du déclencheur",
         "Add action": "Ajouter une action",
+        "Automation: Run 👻": "Automatisation: Lancer 👻",
         "Targets": "Cibles",
+        "Trigger": "Déclencheur",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -177,21 +181,24 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "05f4c56a136226f2",
+      "hash": "09a89bbb5ac9f0c2",
       "source": "1d91093e8e69d71a",
       "glossary": {
+        "Only failed runs": "Seulement les exécutions échouées",
         "Limit": "Limite",
         "Add action": "Ajouter une action",
+        "Automation: Get traces 👻": "Automatisation: Obtenir les traces 👻",
         "Targets": "Cibles",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
         "Required": "Obligatoire",
+        "Key": "Clé",
         "action": "action",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -219,13 +226,15 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "ea94fb2901b40018",
+      "hash": "6ad2714b6aba5afb",
       "source": "ccecf505588dc6f0",
       "glossary": {
+        "What I skip": "Ce que j'écarte",
+        "Excluded from Spook": "Exclu de Spook",
         "area": "pièce",
         "automation": "automatisation",
         "condition": "condition",
@@ -238,8 +247,8 @@
         "repairs dashboard": "page des corrections",
         "trigger": "déclencheur"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -284,8 +293,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "fc0c5f8bfaa20ab1",
-      "source": "8bbc40e183534c87",
+      "hash": "33321690eab7fc68",
+      "source": "934cfa3375ef8015",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -310,7 +319,7 @@
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",

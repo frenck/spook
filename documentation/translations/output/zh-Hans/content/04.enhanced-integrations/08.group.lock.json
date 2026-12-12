@@ -16,17 +16,16 @@
     },
     {
       "id": "intro",
-      "hash": "a9f74303e70838d0",
-      "source": "281d4b8adb51f15e",
+      "hash": "0ae1f95b9b9700d0",
+      "source": "4ec5d35e92fcf7d8",
       "glossary": {
-        "entity": "实体",
+        "automation": "自动化",
         "helper": "辅助元素",
-        "integration": "集成",
-        "issue": "问题",
-        "repair": "修复"
+        "repair": "修复",
+        "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -47,8 +46,8 @@
     },
     {
       "id": "add-members-to-a-group",
-      "hash": "e4d05e6f92f3418e",
-      "source": "c1226d3eb372c903",
+      "hash": "52a567da75a56dc5",
+      "source": "bd6fade11d6070cf",
       "glossary": {
         "Add action": "添加动作",
         "Group: Add members to a group 👻": "群组: 向群组添加成员 👻",
@@ -87,13 +86,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-members-from-a-group",
-      "hash": "c1fc9ba0ac9649f9",
-      "source": "c29a803af88b6e07",
+      "hash": "2b26e80642860e10",
+      "source": "cc7095939cf6d22e",
       "glossary": {
         "Add action": "添加动作",
         "Group: Remove members from a group 👻": "群组: 从群组移除成员 👻",
@@ -132,13 +131,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-members-of-a-group",
-      "hash": "c19a1dd0c32db15b",
-      "source": "02ca010b6758e57f",
+      "hash": "d1d57e06215327c1",
+      "source": "0850756682bdfdf8",
       "glossary": {
         "Add action": "添加动作",
         "Group: Set the members of a group 👻": "群组: 设置群组的成员 👻",
@@ -178,27 +177,30 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "53b09d1ad3460cf8",
+      "hash": "1457749de06e2f4d",
       "source": "63ef47c289c2a060",
       "glossary": {
+        "What I skip": "我跳过的东西",
+        "Excluded from Spook": "从 Spook 中排除",
         "dashboard": "仪表盘",
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "2d7bab12bc62e06a",
+      "hash": "0a2436c6c1add30c",
       "source": "737564e3e46633fd",
       "glossary": {
+        "Replace the renamed members": "替换已重命名的成员",
         "Remove the deleted members": "移除这些成员",
         "Let me fix it myself": "让我自己处理",
         "Settings": "设置",
@@ -217,8 +219,8 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

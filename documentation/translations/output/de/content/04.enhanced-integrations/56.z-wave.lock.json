@@ -42,10 +42,12 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "9114be90cec54022",
+      "hash": "8cbdc42f9c8acee9",
       "source": "08a9051c8daa6f51",
       "glossary": {
+        "Rebuild routes": "Routen neu aufbauen",
         "Add action": "Aktion hinzufügen",
+        "Z-Wave: Rebuild device routes 👻": "Z-Wave: Geräterouten neu aufbauen 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -62,15 +64,18 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "dad2e4884e8e41a9",
+      "hash": "daa4be89ca4eb27b",
       "source": "8a2a7707f8cd6fcf",
       "glossary": {
+        "Rebuild": "Neu aufbauen",
+        "Network": "Netzwerk",
         "Add action": "Aktion hinzufügen",
+        "Z-Wave: Rebuild network routes 👻": "Z-Wave: Netzwerkrouten neu aufbauen 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -84,15 +89,17 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "6ef9468e01012fcd",
+      "hash": "e2ab3244f5e6a5d6",
       "source": "c742ccf13c064141",
       "glossary": {
+        "Re-interview": "Erneut abfragen",
         "Add action": "Aktion hinzufügen",
+        "Z-Wave: Re-interview devices 👻": "Z-Wave: Geräte erneut abfragen 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -108,8 +115,8 @@
         "repair": "Reparatur",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "3c9603dce2ae51ff",
+      "hash": "6510aff0dc87bbc4",
       "source": "88ed8a9e76ae42c4",
       "glossary": {
+        "Read file": "Lire un fichier",
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
         "action": "action",
@@ -31,7 +32,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -46,10 +47,15 @@
     },
     {
       "id": "list-files",
-      "hash": "b38c5c01bf10e4dd",
+      "hash": "48f6d0cb92516585",
       "source": "76100b3465e8bd35",
       "glossary": {
+        "Recursive": "Récursif",
+        "Name pattern": "Motif de nom",
+        "Older than": "Plus anciens que",
         "Add action": "Ajouter une action",
+        "File: List files 👻": "File: Lister les fichiers 👻",
+        "Folder": "Dossier",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -82,15 +88,18 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "0649fbcb9493130d",
+      "hash": "525d0c8b36e4681c",
       "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Ajouter une action",
+        "File: Delete files 👻": "File: Supprimer des fichiers 👻",
+        "File": "Fichier",
+        "File: List files 👻": "File: Lister les fichiers 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -121,8 +130,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

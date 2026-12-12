@@ -17,9 +17,10 @@
     },
     {
       "id": "intro",
-      "hash": "95302cad3f066278",
+      "hash": "b5f6136d35ae14a0",
       "source": "88ed8a9e76ae42c4",
       "glossary": {
+        "Read file": "Ler arquivo",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "action": "ação",
@@ -29,7 +30,7 @@
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -44,10 +45,15 @@
     },
     {
       "id": "list-files",
-      "hash": "89b0cfd1131a3741",
+      "hash": "ecc402187d99c67c",
       "source": "76100b3465e8bd35",
       "glossary": {
+        "Recursive": "Recursivo",
+        "Name pattern": "Padrão do nome",
+        "Older than": "Mais antigos que",
         "Add action": "Adicionar ação",
+        "File: List files 👻": "File: Listar arquivos 👻",
+        "Folder": "Pasta",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -64,14 +70,17 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "a63dfc743d4657af",
+      "hash": "630a20c20a084ef4",
       "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Adicionar ação",
+        "File: Delete files 👻": "File: Excluir arquivos 👻",
+        "File": "Arquivo",
+        "File: List files 👻": "File: Listar arquivos 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -87,7 +96,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

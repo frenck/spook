@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "8a052257fa47f101",
+      "hash": "fd2a926b7a26fafa",
       "source": "d9f624fb1a6a6700",
       "glossary": {
+        "Default code": "Codice predefinito",
         "Add action": "Aggiungi azione",
+        "Lock: Set default code 👻": "Serratura: Imposta il codice predefinito 👻",
         "Entity": "Entità",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -80,7 +82,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

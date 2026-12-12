@@ -9,7 +9,7 @@
       "source": "6bb983fa571785d5",
       "glossary": {},
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
@@ -32,15 +32,15 @@
     },
     {
       "id": "installation",
-      "hash": "e8d121e3acf6f2fa",
+      "hash": "7734870ba6003b94",
       "source": "64c4a1fa2f2e2e2d",
       "glossary": {
         "Settings": "Instellingen",
-        "Marketplace": "Marktplaats",
+        "Marketplace": "Marketplace",
         "Install": "Installeren"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "activating-the-spook-integration",

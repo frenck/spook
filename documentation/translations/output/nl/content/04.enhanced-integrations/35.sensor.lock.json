@@ -36,7 +36,7 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "e9d3bd4832f5b1da",
+      "hash": "ecd3ba623614d4f1",
       "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "Weergaveprecisie",
@@ -47,6 +47,7 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Default": "Standaard",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -61,11 +62,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "89fae2c4a9ba0a06",
+      "hash": "7eb0fd3ec05d1635",
       "source": "a366be8776186b97",
       "glossary": {
         "Unit of measurement": "Meeteenheid",
         "Add action": "Actie toevoegen",
+        "Sensor: Set unit of measurement 👻": "Sensor: Meeteenheid instellen 👻",
         "Entity": "Entiteit",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -81,13 +83,14 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
-      "hash": "e4a91c3964dee0bb",
+      "hash": "56567ec01fc9b5a3",
       "source": "f81166d80ba574c3",
       "glossary": {
+        "Default": "Standaard",
         "action": "actie",
         "integration": "integratie"
       },

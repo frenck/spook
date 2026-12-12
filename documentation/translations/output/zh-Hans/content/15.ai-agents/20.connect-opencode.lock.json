@@ -33,11 +33,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "5e1bb1cc38e2c980",
+      "hash": "f7f3eee48a21e3ee",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "设置",
-        "System": "系统"
+        "System": "系统",
+        "AI": "AI",
+        "Main URL": "主网址"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -74,10 +76,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "8c2d03290a0dfe26",
+      "hash": "4325194e90240259",
       "source": "3756e532e558f953",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
         "AI agent": "AI 智能体"
       },
       "model": "claude-opus-5-5",

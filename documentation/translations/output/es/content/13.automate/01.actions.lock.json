@@ -174,7 +174,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "automation-get-traces",
@@ -240,7 +240,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "backup-delete-backups",
@@ -447,7 +447,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-preset-mode",
@@ -469,7 +469,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-hvac-mode",
@@ -491,7 +491,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-fan-mode",
@@ -513,7 +513,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-swing-mode",
@@ -535,7 +535,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-horizontal-swing-mode",
@@ -558,7 +558,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-turn-on-for",
@@ -628,7 +628,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "counter-increment-counter",
@@ -639,7 +639,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "cover-increase-position",
@@ -675,7 +675,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "cover-decrease-tilt-position",
@@ -687,7 +687,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-get-configuration",
@@ -772,7 +772,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "device-disable",
@@ -1071,7 +1071,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "fan-previous-preset-mode",
@@ -1118,7 +1118,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "file-delete-files",
@@ -1140,7 +1140,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "frontend-update-panel",
@@ -1265,7 +1265,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "generic-thermostat-set-preset-temperature",
@@ -1276,7 +1276,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "group-add-members",
@@ -1323,7 +1323,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "restart",
@@ -1371,7 +1371,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-list-devices-and-entities",
@@ -1390,7 +1390,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "http-list-ip-bans",
@@ -1402,7 +1402,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "http-unban-ip-address",
@@ -1447,7 +1447,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "humidifier-previous-mode",
@@ -2087,7 +2087,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "labs-disable-preview-feature",
@@ -2098,7 +2098,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "light-set-brightness",
@@ -2164,7 +2164,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "light-decrease-color-temperature",
@@ -2175,7 +2175,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "light-set-effect",
@@ -2197,7 +2197,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "light-previous-effect",
@@ -2243,7 +2243,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "light-stop-fade",
@@ -2254,7 +2254,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "lock-set-default-code",
@@ -2278,7 +2278,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "logger-set-integration-log-level",
@@ -2292,7 +2292,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-increase-volume",
@@ -2325,7 +2325,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-stop-fade-volume",
@@ -2336,7 +2336,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-announce",
@@ -2347,7 +2347,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-next-source",
@@ -2358,7 +2358,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-previous-source",
@@ -2380,7 +2380,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-previous-sound-mode",
@@ -2451,7 +2451,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "media-source-delete-media",
@@ -2563,7 +2563,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "person-create",
@@ -2647,7 +2647,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "remote-previous-activity",
@@ -2894,7 +2894,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "script-get-traces",
@@ -3015,7 +3015,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "switch-turn-on-for",
@@ -3054,7 +3054,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "tag-create",
@@ -3099,7 +3099,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "timer-create",
@@ -3158,7 +3158,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "times-of-the-day-set-times",
@@ -3170,7 +3170,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-add-items",
@@ -3255,7 +3255,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "update-install-all-updates",
@@ -3280,7 +3280,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "user-disable",
@@ -3331,7 +3331,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "user-sign-out-a-session",
@@ -3392,7 +3392,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "vacuum-previous-fan-speed",
@@ -3470,7 +3470,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "water-heater-previous-operation-mode",
@@ -3537,7 +3537,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "z-wave-rebuild-network-routes",
@@ -3549,7 +3549,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "z-wave-re-interview-devices",

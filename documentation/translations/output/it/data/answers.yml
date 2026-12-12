@@ -33,7 +33,7 @@ groups:
       - question: Rallenta Home Assistant?
         answer: "Spook lavora: legge le tue automazioni, plance e altro. I controlli più pesanti aspettano che Home Assistant abbia finito di avviarsi, e ripartono quando qualcosa cambia, non di continuo. Se lo noti comunque, è un bug, e vogliamo saperlo."
       - question: Sbaglierà mai?
-        answer: Sì, a volte. Spook ce la mette tutta per segnalare solo quello che è davvero rotto, e una riparazione che grida al lupo è un bug. Finché non è sistemato, ignora la riparazione, e Spook non dice più niente su quei risultati precisi.
+        answer: Sì, a volte. Spook ce la mette tutta per segnalare solo quello che è davvero rotto, e una riparazione che grida al lupo è un bug. Finché non è sistemato, ignora la riparazione, e Spook non dice più niente su quelle precise segnalazioni.
         link: { label: Segnalane uno, to: "https://github.com/frenck/spook/issues" }
       - question: Un aggiornamento di Home Assistant può romperlo?
         answer: Sì. Spook usa parti di Home Assistant che non sono pensate per chi sta fuori. È così che fa quello che fa, ed è anche il motivo per cui un aggiornamento può farlo inciampare. Quando succede, un aggiornamento di Spook lo sistema.

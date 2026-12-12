@@ -31,11 +31,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "78be9d28e8ed95bc",
+      "hash": "40d98b7ef6d9e6be",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Impostazioni",
-        "System": "Sistema"
+        "System": "Sistema",
+        "AI": "IA",
+        "Main URL": "URL principale"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -50,12 +52,17 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "66e9e8e6082119ac",
+      "hash": "42d03eecc964e64e",
       "source": "f3615333f74ddedb",
       "glossary": {
         "Settings": "Impostazioni",
+        "AI agents": "Agenti IA",
+        "Only let AI agents look, never change": "Lascia solo guardare gli agenti IA, mai cambiare",
+        "Read-only": "Sola lettura",
         "System": "Sistema",
+        "AI": "IA",
         "Configure": "Configura",
+        "Main URL": "URL principale",
         "action": "azione",
         "AI agent": "agente IA",
         "cover": "copertura",
@@ -101,9 +108,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "d4273334ad1355a4",
+      "hash": "26fa14b5164b6eab",
       "source": "4098140599490d7a",
       "glossary": {
+        "Only let AI agents look, never change": "Lascia solo guardare gli agenti IA, mai cambiare",
+        "Read-only": "Sola lettura",
         "AI agent": "agente IA"
       },
       "model": "claude-opus-5-5",

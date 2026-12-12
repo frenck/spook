@@ -18,9 +18,11 @@
     },
     {
       "id": "intro",
-      "hash": "9fdf8d601161bd4b",
+      "hash": "2a85e6dcb51bc653",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "Activer la journalisation de débogage",
+        "Disable debug logging": "Désactiver la journalisation de débogage",
         "action": "action",
         "automation": "automatisation",
         "debug logging": "journalisation de débogage",
@@ -28,7 +30,7 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "192ef8fb4f5d599c",
+      "hash": "d401e9c2c27f710b",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "Activer la journalisation de débogage",
+        "Disable debug logging": "Désactiver la journalisation de débogage",
+        "Default": "Par défaut",
+        "Until Home Assistant restarts": "Jusqu'au redémarrage de Home Assistant",
+        "Also through the next restart": "Aussi après le prochain redémarrage",
+        "Until you change it": "Jusqu'à ce que vous le changiez",
         "Add action": "Ajouter une action",
+        "Logger: Set integration log level 👻": "Logger: Définir le niveau de journalisation d'une intégration 👻",
         "Integration": "Intégration",
+        "Log level": "Niveau de journalisation",
+        "Keep": "Garder",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -81,8 +92,8 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

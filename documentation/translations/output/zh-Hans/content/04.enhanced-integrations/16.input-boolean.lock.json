@@ -89,7 +89,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-boolean",
@@ -133,14 +133,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "283013c1fc2346e2",
+      "hash": "1bb4ecce9fe212bb",
       "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "添加动作",
+        "Input boolean: Update an input boolean 👻": "输入布尔值: 更新输入布尔值 👻",
         "Targets": "目标",
         "Name": "名称",
         "Initial value": "初始值",
@@ -178,14 +179,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "74b4528a8a93acaa",
+      "hash": "c96e2bdd6420aca6",
       "source": "d31fdc62bc4baa75",
       "glossary": {
         "Add action": "添加动作",
+        "Input boolean: Turn on for 👻": "输入布尔值: 开启一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -220,14 +222,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "8828404aa4e0001f",
+      "hash": "9ad08f547148f273",
       "source": "d69dd0bc48c933cf",
       "glossary": {
         "Add action": "添加动作",
+        "Input boolean: Turn off for 👻": "输入布尔值: 关闭一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -262,7 +265,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

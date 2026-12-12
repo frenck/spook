@@ -62,10 +62,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "f06062a385b4b6c3",
+      "hash": "a3b5ed29214e443a",
       "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Turn on for 👻": "Home Assistant Core Integration: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -87,14 +88,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "38db0b96029344dd",
+      "hash": "2110efa7e5d6c24c",
       "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Turn off for 👻": "Home Assistant Core Integration: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -113,19 +115,21 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "set-time-zone",
-      "hash": "9d687e6acc8d727d",
+      "hash": "8a7645551759b062",
       "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Set time zone 👻": "Home Assistant Core Integration: Tijdzone instellen 👻",
+        "Time zone": "Tijdzone",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -140,19 +144,20 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "709168f9b3561fc3",
+      "hash": "8dc0f451b1d26dc1",
       "source": "2e052e85a618210d",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "Home Assistant Core Integration: List devices and entities 👻": "Home Assistant Core Integration: Apparaten en entiteiten opsommen 👻",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "AI agent": "AI-agent",
         "area": "ruimte",
@@ -170,7 +175,7 @@
         "user": "gebruiker"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

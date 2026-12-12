@@ -38,12 +38,15 @@
     },
     {
       "id": "ask",
-      "hash": "8de98df73863df1a",
+      "hash": "da736539720c3f81",
       "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "添加动作",
+        "Mobile App: Ask 👻": "移动应用: 提问 👻",
         "Devices": "设备",
+        "Message": "消息",
         "Title": "标题",
+        "Answers": "答案",
         "Timeout": "超时",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -79,7 +82,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

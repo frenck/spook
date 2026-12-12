@@ -43,10 +43,12 @@
     },
     {
       "id": "list-backups",
-      "hash": "29e90259fb69f938",
+      "hash": "84a4b88fe4f16bc2",
       "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "添加动作",
+        "backups": "备份",
+        "Backup: List backups 👻": "Backup: 列出备份 👻",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
@@ -76,14 +78,18 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "f9d37cfca9c70892",
+      "hash": "9e7b5911ce06cd42",
       "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "添加动作",
+        "backups": "备份",
+        "Backup: Delete backups 👻": "Backup: 删除备份 👻",
+        "Backup ID": "备份 ID",
+        "Backup: List backups 👻": "Backup: 列出备份 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -115,14 +121,19 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "8d8a8d407c9361c1",
+      "hash": "fddf11fa20fbab47",
       "source": "069fdb6a998a589d",
       "glossary": {
+        "Keep": "保留数量",
+        "Older than": "早于",
+        "Automatic backups": "自动备份",
+        "Dry run": "试运行",
         "Add action": "添加动作",
+        "Backup: Purge backups 👻": "Backup: 清理备份 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -155,14 +166,18 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "a06d34b5177fc4d3",
+      "hash": "d87cc537c44f7dfb",
       "source": "b2062530e4231eea",
       "glossary": {
+        "Locations": "位置",
+        "Encrypted": "加密",
         "Add action": "添加动作",
+        "backup": "备份",
+        "Backup: Create manual backup 👻": "Backup: 创建手动备份 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -195,7 +210,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -40,17 +40,22 @@
     },
     {
       "id": "update-panel",
-      "hash": "2b3292b441ff8857",
+      "hash": "09b8cef56a9b9a19",
       "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "Impostazioni",
         "Dashboards": "Plance",
         "Energy": "Energia",
+        "History": "Storico",
         "Add action": "Aggiungi azione",
+        "Frontend: Update panel 👻": "Frontend: Aggiorna un pannello 👻",
+        "Panel": "Pannello",
+        "Show in sidebar": "Mostra nella barra laterale",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Hide": "Nascondi",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -81,8 +86,8 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

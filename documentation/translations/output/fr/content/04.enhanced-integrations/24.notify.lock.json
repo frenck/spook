@@ -43,12 +43,13 @@
     },
     {
       "id": "unknown-group-members",
-      "hash": "7ae9e8f2c7e6564f",
+      "hash": "748df309ff88076f",
       "source": "e0175a2590b2c6d0",
       "glossary": {
         "Groups, group entities, and notify services": "Groupes, entités de groupe et services de notification",
         "Settings": "Paramètres",
         "Tools": "Outils",
+        "YAML": "YAML",
         "action": "action",
         "integration": "intégration",
         "label": "étiquette",

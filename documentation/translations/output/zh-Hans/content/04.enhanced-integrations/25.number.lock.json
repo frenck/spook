@@ -180,11 +180,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "2a52df2442d85df3",
+      "hash": "004e66a0da1ef4be",
       "source": "c2f7df42b70ea3af",
       "glossary": {
-        "Unit of measurement": "测量单位",
+        "Unit of measurement": "计量单位",
         "Add action": "添加动作",
+        "Number: Set unit of measurement 👻": "数值输入器: 设置计量单位 👻",
         "Entity": "实体",
         "Save": "保存",
         "Attribute": "属性",
@@ -217,7 +218,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

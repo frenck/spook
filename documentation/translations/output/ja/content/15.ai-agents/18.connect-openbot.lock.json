@@ -31,11 +31,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "1428b6b85067111b",
+      "hash": "9ae32994bd3d9e85",
       "source": "3a93a87e6f432b79",
       "glossary": {
         "Settings": "設定",
-        "System": "システム"
+        "System": "システム",
+        "AI": "AI",
+        "Main URL": "メインURL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -50,13 +52,21 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "2561e25921570c8a",
+      "hash": "4267003540280823",
       "source": "722f4fff5df14244",
       "glossary": {
         "Settings": "設定",
+        "AI agents": "AIエージェント",
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
         "System": "システム",
+        "AI": "AI",
         "Configure": "設定",
-        "Marketplace": "マーケットプレイス",
+        "Main URL": "メインURL",
+        "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Telegram": "Telegram",
+        "Full access": "Full access",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "cover": "カバー",
@@ -67,10 +77,14 @@
     },
     {
       "id": "add-your-home",
-      "hash": "43151575be8bc09f",
+      "hash": "ec302b4e12e72bf3",
       "source": "f464589d09c5857e",
       "glossary": {
-        "Marketplace": "マーケットプレイス",
+        "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Server URL": "Server URL",
+        "Sign in": "Sign in",
+        "Connected": "Connected",
         "tools": "ツール"
       },
       "model": "claude-opus-5-5",
@@ -86,17 +100,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "47d1b360ec264786",
+      "hash": "553d47e4e56c3aeb",
       "source": "79f4131c3593b88c",
-      "glossary": {},
+      "glossary": {
+        "Sign in": "Sign in"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "5a706a164509930a",
+      "hash": "b6e4bb04eb6cbefc",
       "source": "e8e2890aef90886a",
       "glossary": {
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
         "AI agent": "AIエージェント"
       },
       "model": "claude-opus-5-5",

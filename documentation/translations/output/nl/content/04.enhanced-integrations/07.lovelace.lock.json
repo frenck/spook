@@ -50,11 +50,13 @@
     },
     {
       "id": "get-configuration",
-      "hash": "bfb237c10857bebf",
+      "hash": "a745e9f7c92d7a78",
       "source": "5a50c1193a766e25",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "Dashboards: Get configuration 👻": "Dashboards: Configuratie ophalen 👻",
+        "Dashboard": "Dashboard",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -67,15 +69,17 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "save-configuration",
-      "hash": "9157aae371c42df8",
+      "hash": "5d1699e25ddff548",
       "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Dashboards: Save configuration 👻": "Dashboards: Configuratie opslaan 👻",
+        "Dashboard": "Dashboard",
         "Configuration": "Configuratie",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -95,14 +99,16 @@
         "user": "gebruiker"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-dashboard",
-      "hash": "710d073c30f79d31",
+      "hash": "5618f753ec7be5ad",
       "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Dashboards: Create a dashboard 👻": "Dashboards: Een dashboard maken 👻",
+        "URL path": "URL-pad",
         "Title": "Titel",
         "Icon": "Icoon",
         "Configuration": "Configuratie",
@@ -123,15 +129,17 @@
         "sidebar": "zijbalk",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "b0ad4df5d108d102",
+      "hash": "7dc38dc2c29a9d1a",
       "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Dashboards: Delete a dashboard 👻": "Dashboards: Een dashboard verwijderen 👻",
+        "Dashboard": "Dashboard",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -145,18 +153,19 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-a-resource",
-      "hash": "8270bbe48b2dd7c2",
+      "hash": "575b91aab5275afd",
       "source": "568082dbc9af434c",
       "glossary": {
         "Resources": "Bronnen",
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
         "Add action": "Actie toevoegen",
+        "Dashboards: Add a resource 👻": "Dashboards: Een bron toevoegen 👻",
         "URL": "URL",
         "Type": "Type",
         "Save": "Opslaan",
@@ -170,18 +179,19 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-resource",
-      "hash": "42825cd6b8df12f5",
+      "hash": "9d9f91147589d810",
       "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "Bronnen",
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
         "Add action": "Actie toevoegen",
+        "Dashboards: Remove a resource 👻": "Dashboards: Een bron verwijderen 👻",
         "URL": "URL",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -325,8 +335,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "3e7e2e6d064f2514",
-      "source": "89ad221c19085471",
+      "hash": "4f40f1b60de90f35",
+      "source": "218f36dfbf612e1e",
       "glossary": {
         "Save": "Opslaan",
         "attribute": "attribuut",
@@ -341,8 +351,8 @@
         "state": "status",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-actions",
@@ -396,7 +406,7 @@
         "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "removed-users",
@@ -485,7 +495,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     }
   ]
 }

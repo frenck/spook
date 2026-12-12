@@ -137,11 +137,15 @@
     },
     {
       "id": "run",
-      "hash": "97db72572a24a2ac",
+      "hash": "139ae7ddd0a7cd90",
       "source": "9c4464da66bb26ca",
       "glossary": {
+        "Variables": "Variabili",
+        "Trigger data": "Dati dell'attivazione",
         "Add action": "Aggiungi azione",
+        "Automation: Run 👻": "Automazione: Esegui 👻",
         "Targets": "Destinatari",
+        "Trigger": "Attivazione",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -178,21 +182,24 @@
         "try this action": "prova questa azione"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "d2b986ce1221b820",
+      "hash": "719a48f01ea1b72d",
       "source": "1d91093e8e69d71a",
       "glossary": {
+        "Only failed runs": "Solo esecuzioni fallite",
         "Limit": "Limite",
         "Add action": "Aggiungi azione",
+        "Automation: Get traces 👻": "Automazione: Ottieni le tracce 👻",
         "Targets": "Destinatari",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Key": "Chiave",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -220,13 +227,15 @@
         "try this action": "prova questa azione"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "1fe0d4985f174bc5",
+      "hash": "76caa0d839309d8a",
       "source": "ccecf505588dc6f0",
       "glossary": {
+        "What I skip": "Cosa salto",
+        "Excluded from Spook": "Escluso da Spook",
         "area": "area",
         "automation": "automazione",
         "condition": "condizione",
@@ -239,8 +248,8 @@
         "repairs dashboard": "pagina delle riparazioni",
         "trigger": "attivazione"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -285,8 +294,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "bac80ee7dbe63aa5",
-      "source": "8bbc40e183534c87",
+      "hash": "3eb88dad772b79d7",
+      "source": "934cfa3375ef8015",
       "glossary": {
         "action": "azione",
         "attribute": "attributo",
@@ -311,7 +320,7 @@
         "number": "numero"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",

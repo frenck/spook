@@ -34,12 +34,13 @@
     },
     {
       "id": "disable-an-integration-in-home-assistant",
-      "hash": "8ffe2280befa3707",
+      "hash": "0bed7352df71cf3b",
       "source": "0d7f98579d745dbc",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Disable": "無効",
+        "Enable": "有効",
         "area": "エリア",
         "device": "デバイス",
         "integration": "統合",
@@ -51,14 +52,16 @@
     },
     {
       "id": "disable-an-integration-from-an-automation",
-      "hash": "d72e52e198bdfc22",
+      "hash": "eac07d1a0382a71d",
       "source": "7d464e1da0c84743",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Disable an integration 👻": "Home Assistant Core Integration: 統合を無効化 👻",
         "Integration entry": "統合エントリ",
         "Save": "保存",
+        "Copy entry ID": "エントリIDをコピー",
         "Disable": "無効",
+        "Disable an integration": "統合を無効化",
         "action": "アクション",
         "automation": "オートメーション",
         "integration": "統合",
@@ -98,9 +101,11 @@
     },
     {
       "id": "stop-polling-instead",
-      "hash": "4360106c8f401cf8",
+      "hash": "9dcf5093f2f5a85d",
       "source": "d45d95061ed2343c",
       "glossary": {
+        "System options": "システムオプション",
+        "Enable polling for changes": "変更のポーリングを有効にする",
         "action": "アクション",
         "automation": "オートメーション",
         "device": "デバイス",

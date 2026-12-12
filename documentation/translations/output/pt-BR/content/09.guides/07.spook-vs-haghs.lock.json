@@ -62,9 +62,11 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "9a51201d8bc7f7f6",
+      "hash": "7c47b97666af90f6",
       "source": "3f934c825091c4a4",
       "glossary": {
+        "Excluded from Spook": "Excluído do Spook",
+        "What I skip": "O que eu pulo",
         "action": "ação",
         "AI agent": "agente de IA",
         "attribute": "atributo",

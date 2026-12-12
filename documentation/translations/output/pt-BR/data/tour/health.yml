@@ -15,9 +15,9 @@ menu:
 hero:
   headline: Como vai a casa? 👻
   title: Um número para a sua casa inteira.
-  description: Mais de 90 verificações olham o que você construiu, o que roda, atualizações, backups, segurança e a máquina por baixo. Só o que está errado custa pontos. O Spook transforma isso em um número de 0 a 100, com o humor dele por cima, e diz o que mais o deixaria contente.
+  description: Mais de 120 verificações olham o que você construiu, o que está rodando, as atualizações, os backups, a segurança e a máquina embaixo de tudo. Só o que está errado custa pontos. O Spook transforma isso em um número de 0 a 100, com o humor dele em cima, e diz o que mais o deixaria feliz.
   screenshot: panel-guide-home
-  alt: A página Home do painel do Spook. O fantasma está 88 por cento feliz com a casa, e o que mais o deixaria contente é um agendamento de backup e uma automação que usa coisas que não existem mais.
+  alt: A página Início do painel do Spook. O fantasma está 88 por cento feliz com a casa, e o que mais o deixaria contente é um agendamento de backup e uma automação que usa coisas que não existem mais.
 
 sections:
   - headline: Por que mudou
@@ -30,7 +30,7 @@ sections:
         description: Configuração, Confiável, Atualizado, Recuperável, Seguro e Sistema. Cada uma com um número próprio.
         icon: i-mdi-glasses
       - title: No seu dashboard
-        description: O card de felicidade coloca o fantasma e o número dele ao lado das suas luzes.
+        description: O cartão de felicidade coloca o fantasma e o número dele ao lado das suas luzes.
         icon: i-mdi-view-dashboard-outline
       - title: Em uma automação
         description: O número é um sensor. Receba uma mensagem quando o Spook levar um susto.
@@ -40,13 +40,13 @@ sections:
     title: Olhe através das paredes.
     description: O X-ray desenha sua casa do jeito que o Home Assistant a conhece. Andares, cômodos, e um quadrado para cada dispositivo. Qual cômodo está cheio, qual dispositivo não tem cômodo, o que não está acessível ou está com pouca bateria. Ele lê sua instalação e não muda nada.
     screenshot: panel-xray
-    alt: X-ray. Uma casa com um primeiro andar e um térreo, um quadrado para cada dispositivo em cada cômodo, e o jardim lá fora. Ao lado, as contagens da casa e o que vale uma olhada, como um dispositivo que não está acessível e duas baterias fracas.
+    alt: O X-ray. Uma casa com três andares, um quadrado para cada dispositivo em cada cômodo, e o jardim embaixo da casa. Ao lado, os números da casa e o que vale uma olhada, como os dispositivos que não estão acessíveis e duas baterias fracas.
     features:
-      - title: Quem usa
+      - title: O que usa isso
         description: Abra um dispositivo e veja cada automação, script, cena e dashboard que o usa.
         icon: i-mdi-transit-connection-variant
       - title: A partir de um reparo
-        description: Show in X-ray abre o assunto de um reparo. A automação, o dispositivo, ou o cômodo onde ele está.
+        description: Mostrar no X-ray abre o assunto de um reparo. A automação, o dispositivo, ou o cômodo onde ele está.
         icon: i-mdi-map-marker-question-outline
       - title: Também em lista
         description: A mesma casa como uma lista, para um celular ou um leitor de tela.
@@ -60,14 +60,14 @@ more:
       icon: i-mdi-emoticon-happy-outline
       to: /happiness
     - title: O painel do Spook
-      description: Home, reparos, X-ray, ferramentas e configurações, página por página.
+      description: Início, reparos, X-ray, ferramentas e configurações, página por página.
       icon: i-mdi-view-dashboard-variant-outline
       to: /panel
     - title: X-ray
       description: O que os quadrados e as marcas significam, os cômodos e as lentes.
       icon: i-mdi-floor-plan
       to: /xray
-    - title: O card de felicidade
-      description: O fantasma no humor dele no seu dashboard, como card ou badge.
+    - title: O cartão de felicidade
+      description: O fantasma no humor dele no seu dashboard, como cartão ou emblema.
       icon: i-mdi-card-outline
       to: /happiness-card

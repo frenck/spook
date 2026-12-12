@@ -114,10 +114,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "67bcc797fb52f5d3",
+      "hash": "9d0c1b6330363631",
       "source": "6e63c1bd36c48b6d",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Humidifier: Turn on for 👻": "Umidificatore: Accendi per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -151,14 +152,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "a33117dfaae3cda6",
+      "hash": "9250fdc1296d1785",
       "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Humidifier: Turn off for 👻": "Umidificatore: Spegni per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -192,14 +194,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "0aebe980b8b4768a",
+      "hash": "9872fb84de3b40e6",
       "source": "966304d37d472891",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Humidifier: Next mode 👻": "Umidificatore: Modalità successiva 👻",
+        "Humidifier: Previous mode 👻": "Umidificatore: Modalità precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -234,7 +238,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -429,7 +429,7 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "2a2bf23916ef3228",
+      "hash": "d0a4be485e1f3985",
       "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Nome",
@@ -440,6 +440,7 @@
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Restore default name": "Reimposta nome predefinito",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -468,7 +469,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -515,11 +516,14 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "fbf67441349e5d83",
+      "hash": "6b4f098f6c3643e6",
       "source": "380a2891acae2bd9",
       "glossary": {
+        "Show as": "Mostra come",
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: Set what an entity is shown as 👻": "Home Assistant Core Integration: Imposta come viene mostrata un'entità 👻",
         "Entity": "Entità",
+        "Outlet": "Presa",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -556,7 +560,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -685,15 +689,21 @@
     },
     {
       "id": "search-entities",
-      "hash": "521d25192ca58902",
+      "hash": "ebacabdd4d7c89dd",
       "source": "97940004e85f0b8f",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "search entities": "cerca entità",
+        "Home Assistant Core Integration: Search entities 👻": "Home Assistant Core Integration: Cerca entità 👻",
+        "Area": "Area",
+        "Device class": "Classe di dispositivo",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Floor": "Piano",
+        "Label": "Etichetta",
         "Device": "Dispositivo",
         "Domain": "Dominio",
         "Integration": "Integrazione",
@@ -732,14 +742,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "a0a05a7369e44853",
+      "hash": "e67106f72da86332",
       "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Leggi le impostazioni di un'entità 👻",
         "Entity": "Entità",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
@@ -780,7 +791,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

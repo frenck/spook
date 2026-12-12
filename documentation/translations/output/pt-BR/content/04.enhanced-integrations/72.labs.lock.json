@@ -16,11 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "13d03fb174abfdf1",
+      "hash": "5adfe09d4e24100c",
       "source": "aa7afb7d70e6ceec",
       "glossary": {
         "Settings": "Configurações",
         "System": "Sistema",
+        "Labs": "Labs",
         "action": "ação",
         "AI agent": "agente de IA",
         "automation": "automação",
@@ -44,10 +45,12 @@
     },
     {
       "id": "enable-preview-feature",
-      "hash": "107dce9433a7a0cf",
+      "hash": "669fed90ec318051",
       "source": "9920e37488088378",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Home Assistant Labs: Enable preview feature 👻": "Home Assistant Labs: Ativar recurso de prévia 👻",
+        "Preview feature": "Recurso de prévia",
         "Create backup": "Criar backup",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -55,6 +58,7 @@
         "Required": "Obrigatório",
         "Settings": "Configurações",
         "System": "Sistema",
+        "Backups": "Backups",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -66,14 +70,16 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "disable-preview-feature",
-      "hash": "538bdaff98fe2c53",
+      "hash": "984b4de3a36ba8df",
       "source": "14a1212519c2b30b",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Home Assistant Labs: Disable preview feature 👻": "Home Assistant Labs: Desativar recurso de prévia 👻",
+        "Preview feature": "Recurso de prévia",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -88,7 +94,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "when-a-preview-feature-is-switched",

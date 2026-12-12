@@ -101,10 +101,11 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "cb4cdc1582dcbc3f",
+      "hash": "5560d537af229a56",
       "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input number: Update an input number 👻": "Numerieke invoer: Een numerieke invoer bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Minimum": "Minimum",
@@ -130,7 +131,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-value",

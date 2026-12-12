@@ -45,10 +45,12 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "ed53d88489d31210",
+      "hash": "23691d6bc6554eec",
       "source": "c20c3d16811c5403",
       "glossary": {
+        "Backup": "バックアップ",
         "Add action": "アクションを追加",
+        "Update: Install all updates 👻": "アップデート: すべてのアップデートをインストール 👻",
         "Targets": "対象",
         "Save": "保存",
         "Attribute": "属性",
@@ -88,14 +90,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "645f0888c4850a99",
+      "hash": "d77f166ec967ef6c",
       "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "アクションを追加",
+        "Update: Get release notes 👻": "アップデート: リリースノートを取得 👻",
         "Targets": "対象",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -125,7 +128,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

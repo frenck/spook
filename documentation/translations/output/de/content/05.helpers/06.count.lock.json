@@ -1,0 +1,144 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/06.count.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/06.count.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0791412d5a21eb08",
+      "source": "9b274892771bdd26",
+      "glossary": {
+        "area": "Bereich",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "label": "Label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "ef2fd4b105fa46b7",
+      "source": "633f55874097bdcd",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "label": "Label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-count-helper",
+      "hash": "86b97ac17ad1a22f",
+      "source": "3e0737d99e7bcc82",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "Helpers": "Helfer",
+        "+ Create helper": "+ Helfer erstellen",
+        "Count 👻": "Anzahl 👻",
+        "Name": "Name",
+        "What to count": "Was gezählt wird",
+        "Only these domains": "Nur diese Domains",
+        "Only these device classes": "Nur diese Geräteklassen",
+        "Counts when it": "Zählt, wenn der Zustand",
+        "Is one of these states": "Einer dieser Zustände ist",
+        "States": "Zustände",
+        "Is above a number": "Über einer Zahl liegt",
+        "Is below a number": "Unter einer Zahl liegt",
+        "Number": "Zahl",
+        "Is unavailable": "Nicht verfügbar ist",
+        "Submit": "OK",
+        "area": "Bereich",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-few-to-start-with",
+      "hash": "6f489cdd67614dab",
+      "source": "9edbe69b99f4a4d9",
+      "glossary": {
+        "area": "Bereich",
+        "device": "Gerät",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "0d3761c9dc0d8d3d",
+      "source": "4d6c2d800a47f5df",
+      "glossary": {
+        "Is unavailable": "Nicht verfügbar ist",
+        "area": "Bereich",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "label": "Label",
+        "restart": "neu starten",
+        "state": "Zustand",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard",
+      "hash": "379f41f425c1e3eb",
+      "source": "62f633970e112cdb",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-and-what-does-not",
+      "hash": "454ec82876ffc914",
+      "source": "b9105053b4df311a",
+      "glossary": {
+        "Excluded": "Ausgenommen",
+        "Exclude target": "Ziel ausnehmen",
+        "What to count": "Was gezählt wird",
+        "Disabled entities": "Deaktivierte Entitäten",
+        "action": "Aktion",
+        "area": "Bereich",
+        "device": "Gerät",
+        "entity": "Entität",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "f35383c4eade29b8",
+      "source": "db877eef6a319b9d",
+      "glossary": {
+        "attribute": "Attribut"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

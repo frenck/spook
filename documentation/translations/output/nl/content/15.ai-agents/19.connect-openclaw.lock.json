@@ -29,11 +29,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "6b386779882b73ca",
+      "hash": "8f5896362ff6976d",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Instellingen",
-        "System": "Systeem"
+        "System": "Systeem",
+        "AI": "AI",
+        "Main URL": "Hoofd-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -48,12 +50,17 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "ba867013b5e1d659",
+      "hash": "0cacf13223d18bc2",
       "source": "f3615333f74ddedb",
       "glossary": {
         "Settings": "Instellingen",
+        "AI agents": "AI-agents",
+        "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
+        "Read-only": "Alleen-lezen",
         "System": "Systeem",
+        "AI": "AI",
         "Configure": "Configureren",
+        "Main URL": "Hoofd-URL",
         "action": "actie",
         "AI agent": "AI-agent",
         "cover": "bedekking"
@@ -97,9 +104,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "8d2f5ef4b63065d5",
+      "hash": "69b86bf45b6fae68",
       "source": "4098140599490d7a",
       "glossary": {
+        "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
+        "Read-only": "Alleen-lezen",
         "AI agent": "AI-agent"
       },
       "model": "claude-opus-5-5",

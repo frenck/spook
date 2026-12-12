@@ -25,6 +25,7 @@ Decided by Frenck, 2026-11-25: "vous", the way Home Assistant does in French.
 - English words French Home Assistant users use stay English: blueprint, script, bug, YAML.
 - "Spook" is masculine and takes no article: "Spook signale", "Spook est installé". Never "le Spook", and never "le fantôme" for the product.
 - "Home Assistant" is masculine and takes no article: "Home Assistant redémarre", "la version de Home Assistant". Never "le Home Assistant", never "HA".
+- "Marketplace" is masculine: "le Marketplace", "il installe". It stays in English, the way Home Assistant shows it. Never "la Marketplace", and no "elle" left over from "la boutique".
 - No em-dashes and no en-dashes. Use a full stop, a colon, a comma or brackets.
 
 ## Typography
@@ -43,3 +44,24 @@ Sentences that come back on every action page, written one way. Chosen for consi
 - "Just want to see it work?" is "Vous voulez juste la voir marcher ?". "La", because it is the action. "Le" was used on almost as many pages.
 - "Run" for an action is "lancer", not "exécuter": one verb for "run". "Ready to run once" is "prête à être lancée une fois".
 - "New to repairs?" is "Les corrections, c'est nouveau pour vous ?".
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "vérification".
+- finding (what a check comes up with): "constat".
+- to skip (Spook leaves a thing alone): "écarter".
+- to ignore (one finding): "ignorer".
+- Spook's happiness: "bonheur".
+- Spook's panel: "panneau".
+- lens (a way to look at X-ray or at the happiness): "angle".
+- twin (the same thing on two networks): "jumeau".
+- hub: "hub".
+- room: "pièce".
+- square (a device in X-ray): "carré".
+- hollow: "en creux".
+- card: "carte".
+- badge: "badge".
+- on hold (an automation that is snoozed): "en attente".
+- light layer (of an icon): "calque clair".

@@ -40,11 +40,16 @@
     },
     {
       "id": "set-options",
-      "hash": "9382289e32d4fe74",
+      "hash": "a0a80cec4138fda6",
       "source": "6279d22a2a855234",
       "glossary": {
+        "Window size": "窗口大小",
         "Radius": "半径",
+        "Time constant": "时间常数",
+        "Lower bound": "下限",
+        "Precision": "精度",
         "Add action": "添加动作",
+        "Filter: Set options 👻": "筛选: 设置选项 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -79,7 +84,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

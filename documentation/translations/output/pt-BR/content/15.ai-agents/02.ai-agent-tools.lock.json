@@ -15,9 +15,12 @@
     },
     {
       "id": "intro",
-      "hash": "8fef5403e8eb9081",
+      "hash": "43f61a838677eb38",
       "source": "5020328f48fc485e",
       "glossary": {
+        "Only looks": "Só olham",
+        "Can change things": "Podem mudar coisas",
+        "Can overwrite or remove things": "Podem sobrescrever ou remover coisas",
         "AI agent": "agente de IA",
         "integration": "integração"
       },

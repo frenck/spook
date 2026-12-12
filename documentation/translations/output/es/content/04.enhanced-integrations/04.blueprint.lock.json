@@ -81,11 +81,11 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "30a9e0c1da025c70",
+      "hash": "336a26712e152716",
       "source": "69a6328e2b14707d",
       "glossary": {
         "Add action": "Añadir acción",
-        "Blueprint: Import blueprint 👻": "Blueprint: Importar un blueprint 👻",
+        "Blueprint: Import blueprint 👻": "Blueprint: Importar un plano 👻",
         "URL": "URL",
         "Save": "Guardar",
         "Attribute": "Atributo",

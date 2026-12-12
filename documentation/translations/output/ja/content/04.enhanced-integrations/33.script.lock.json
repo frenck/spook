@@ -43,9 +43,10 @@
     },
     {
       "id": "actions",
-      "hash": "5bf02f78f2ef6f48",
+      "hash": "afdedc134c473dc2",
       "source": "fdbc220ce50e1f36",
       "glossary": {
+        "Skip if missed": "逃したらスキップ",
         "action": "アクション",
         "automation": "オートメーション",
         "label": "ラベル",
@@ -57,20 +58,23 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-in",
-      "hash": "1cf9fa3ce2db9c20",
+      "hash": "331420532111ecb0",
       "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "アクションを追加",
+        "Script: Run in 👻": "スクリプト: 一定時間後に実行 👻",
         "Targets": "対象",
         "Duration": "期間",
+        "Variables": "変数",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Skip if missed": "逃したらスキップ",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -101,15 +105,17 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "5fe1abd276869493",
+      "hash": "c4b325037b7facfb",
       "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "アクションを追加",
+        "Script: Run at 👻": "スクリプト: 指定時刻に実行 👻",
         "Targets": "対象",
+        "At": "時刻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -142,14 +148,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "dac1ad6af19c4d6e",
+      "hash": "ff1620cc1329c599",
       "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "アクションを追加",
+        "Script: Cancel scheduled run 👻": "スクリプト: スケジュールした実行をキャンセル 👻",
         "Targets": "対象",
         "Save": "保存",
         "action": "アクション",
@@ -171,14 +178,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "9cd46c5c46d0ff42",
+      "hash": "b257d1b1077561ac",
       "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "アクションを追加",
+        "Script: List scheduled runs 👻": "スクリプト: スケジュールした実行を一覧表示 👻",
         "Response variable": "応答変数",
         "Save": "保存",
         "action": "アクション",
@@ -200,20 +208,22 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "33a14436c9e71320",
+      "hash": "6cd1017f94007898",
       "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
         "Add action": "アクションを追加",
+        "Script: Get traces 👻": "スクリプト: トレースを取得 👻",
         "Targets": "対象",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Key": "キー",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -238,13 +248,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "d0ff899f62379f18",
+      "hash": "6a1a055328902e50",
       "source": "b8cdd3e08e1bdf15",
       "glossary": {
+        "What I skip": "スキップするもの",
+        "Excluded from Spook": "Spook から除外",
         "area": "エリア",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -256,7 +268,7 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",

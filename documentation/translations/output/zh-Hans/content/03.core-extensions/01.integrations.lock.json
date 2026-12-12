@@ -255,12 +255,15 @@
     },
     {
       "id": "list-integrations",
-      "hash": "98a56575d49c2d05",
+      "hash": "42cea80fcd369385",
       "source": "edf225a537e745e4",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Add action": "添加动作",
+        "Home Assistant Core Integration: List integrations 👻": "Home Assistant Core Integration: 列出集成 👻",
+        "State": "状态",
+        "Waiting to retry": "等待重试",
         "Integration": "集成",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -301,16 +304,19 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-integration",
-      "hash": "365f7ee55d1206aa",
+      "hash": "3c9f660b8179226f",
       "source": "505e7afaffab7abc",
       "glossary": {
+        "Enable newly added entities": "启用新增实体",
         "Add action": "添加动作",
+        "Home Assistant Core Integration: Update an integration 👻": "Home Assistant Core Integration: 更新集成 👻",
         "Integration entry": "集成条目",
         "Name": "名称",
+        "Disable new entities": "禁用新实体",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -344,7 +350,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

@@ -68,7 +68,7 @@
         "script": "Skript"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "enable-an-integration",
@@ -93,7 +93,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "disable-polling-for-updates",
@@ -141,7 +141,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "ignore-all-discovered-devices-services",
@@ -170,12 +170,15 @@
     },
     {
       "id": "list-integrations",
-      "hash": "4fd8515bbece4479",
+      "hash": "33eb9861b8c11639",
       "source": "edf225a537e745e4",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
         "Add action": "Aktion hinzufügen",
+        "Home Assistant Core Integration: List integrations 👻": "Home Assistant Core Integration: Integrationen auflisten 👻",
+        "State": "Zustand",
+        "Waiting to retry": "Wartet auf neuen Versuch",
         "Integration": "Integration",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
@@ -198,16 +201,19 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-integration",
-      "hash": "17744f9f75c396a3",
+      "hash": "0aad31a6f6d542bb",
       "source": "505e7afaffab7abc",
       "glossary": {
+        "Enable newly added entities": "Neu hinzugefügte Entitäten aktivieren",
         "Add action": "Aktion hinzufügen",
+        "Home Assistant Core Integration: Update an integration 👻": "Home Assistant Core Integration: Integration aktualisieren 👻",
         "Integration entry": "Integrationseintrag",
         "Name": "Name",
+        "Disable new entities": "Neue Entitäten deaktivieren",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -223,7 +229,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

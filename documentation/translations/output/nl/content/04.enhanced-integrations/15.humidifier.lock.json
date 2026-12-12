@@ -81,10 +81,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "667c35e7f65de095",
+      "hash": "a38277576ea2662e",
       "source": "6e63c1bd36c48b6d",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Humidifier: Turn on for 👻": "Luchtbevochtiger: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -102,14 +103,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "41abb80795630330",
+      "hash": "2e88d941a80364e8",
       "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Humidifier: Turn off for 👻": "Luchtbevochtiger: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -127,14 +129,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "aae5a269c09853af",
+      "hash": "e2483fafd0112031",
       "source": "966304d37d472891",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Humidifier: Next mode 👻": "Luchtbevochtiger: Volgende modus 👻",
+        "Humidifier: Previous mode 👻": "Luchtbevochtiger: Vorige modus 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -152,7 +156,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

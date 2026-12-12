@@ -31,21 +31,26 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "8028db1b298dd993",
+      "hash": "2f6d6007301d8a90",
       "source": "cc665cdc111ad7b2",
       "glossary": {
         "Settings": "Impostazioni",
-        "System": "Sistema"
+        "System": "Sistema",
+        "AI": "IA",
+        "Main URL": "URL principale"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-claude",
-      "hash": "38e11fdf55c120e3",
+      "hash": "8927c374212de1e8",
       "source": "3e22ff360d605db8",
       "glossary": {
-        "Settings": "Impostazioni"
+        "Settings": "Impostazioni",
+        "Add": "Add",
+        "Authentication": "Authentication",
+        "Connect": "Connect"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -70,10 +75,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "e85f0da3535bc447",
+      "hash": "226f89afd0cded2a",
       "source": "569780457d307b58",
       "glossary": {
         "Settings": "Impostazioni",
+        "AI agents": "Agenti IA",
         "AI agent": "agente IA",
         "tools": "strumenti"
       },

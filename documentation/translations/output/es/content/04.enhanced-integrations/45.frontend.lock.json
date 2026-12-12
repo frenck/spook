@@ -27,8 +27,8 @@
         "sidebar": "panel lateral",
         "frontend": "frontend"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,17 +43,22 @@
     },
     {
       "id": "update-panel",
-      "hash": "936db79bb86c86a8",
+      "hash": "8e9da0f4fd342bff",
       "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
         "Energy": "Energía",
+        "History": "Historial",
         "Add action": "Añadir acción",
+        "Frontend: Update panel 👻": "Frontend: Actualizar un panel 👻",
+        "Panel": "Panel",
+        "Show in sidebar": "Mostrar en el panel lateral",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obligatorio",
+        "Hide": "Ocultar",
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
@@ -84,8 +89,8 @@
         "try this action": "prueba esta acción",
         "frontend": "frontend"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

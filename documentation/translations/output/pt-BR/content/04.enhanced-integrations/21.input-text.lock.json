@@ -109,10 +109,11 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "ec3a374e382293d6",
+      "hash": "8e67edf8ce65fef5",
       "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input text: Update an input text 👻": "Entrada de texto: Atualizar uma entrada de texto 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Initial value": "Valor inicial",
@@ -141,7 +142,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

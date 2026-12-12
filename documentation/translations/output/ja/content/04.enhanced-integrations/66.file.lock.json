@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "9f95b38c9b52f83d",
+      "hash": "02b8baab151de97d",
       "source": "88ed8a9e76ae42c4",
       "glossary": {
+        "Read file": "ファイルを読む",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "action": "アクション",
@@ -31,7 +32,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -46,10 +47,15 @@
     },
     {
       "id": "list-files",
-      "hash": "0491fd56ed4615fc",
+      "hash": "825332803c99f078",
       "source": "76100b3465e8bd35",
       "glossary": {
+        "Recursive": "再帰的",
+        "Name pattern": "名前のパターン",
+        "Older than": "これより古い",
         "Add action": "アクションを追加",
+        "File: List files 👻": "File: ファイルを一覧表示 👻",
+        "Folder": "フォルダ",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
@@ -83,14 +89,17 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "9165ff3b9ef1be05",
+      "hash": "68f66052a7122e15",
       "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "アクションを追加",
+        "File: Delete files 👻": "File: ファイルを削除 👻",
+        "File": "ファイル",
+        "File: List files 👻": "File: ファイルを一覧表示 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -123,7 +132,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

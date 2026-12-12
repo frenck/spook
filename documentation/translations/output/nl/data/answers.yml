@@ -23,7 +23,7 @@ groups:
         answer: Niets. Spook is gratis en MIT-gelicenseerd, zonder pro-versie en zonder addertje. Wil je bedanken? Frenck sponsoren op GitHub houdt het spook gevoed.
         link: { label: Sponsor Frenck, to: "https://github.com/sponsors/frenck" }
       - question: Stuurt het ergens iets naartoe?
-        answer: Spook heeft zelf geen account, geen cloud en geen tracking. Hij gaat online voor dingen die je gebruikt. Hij controleert ongeveer één keer per dag de blueprints die je van een adres hebt geïmporteerd, en haalt er een op als je hem importeert of bijwerkt. Een zoekopdracht in Iconify stuurt wat je typte naar Iconify. Een integratie die je installeert voor een apparaat dat Spook ontdekte, komt uit de Marktplaats, net als elke andere installatie daar. En een AI-agent die je de tools van Spook geeft, krijgt wat die tools antwoorden. Gebruikt de agent een clouddienst, dan kunnen die antwoorden daar terechtkomen. Deel je de analytics van Home Assistant zelf, dan telt Spook daarin mee, net als elke andere integratie die je hebt.
+        answer: Spook heeft zelf geen account, geen cloud en geen tracking. Hij gaat online voor dingen die je gebruikt. Hij controleert ongeveer één keer per dag de blueprints die je van een adres hebt geïmporteerd, en haalt er een op als je hem importeert of bijwerkt. Een zoekopdracht in Iconify stuurt wat je typte naar Iconify. Een integratie die je installeert voor een apparaat dat Spook ontdekte, komt uit de Marketplace, net als elke andere installatie daar. En een AI-agent die je de tools van Spook geeft, krijgt wat die tools antwoorden. Gebruikt de agent een clouddienst, dan kunnen die antwoorden daar terechtkomen. Deel je de analytics van Home Assistant zelf, dan telt Spook daarin mee, net als elke andere integratie die je hebt.
 
   - title: Ermee leven
     icon: i-mdi-home-heart
@@ -33,7 +33,7 @@ groups:
       - question: Wordt Home Assistant er trager van?
         answer: "Spook doet werk: hij leest je automatiseringen, dashboards en meer. De zwaardere controles wachten tot Home Assistant klaar is met opstarten, en draaien opnieuw als er iets verandert, niet de hele tijd. Merk je het toch? Dan is dat een bug, en dat horen we graag."
       - question: Zit hij er weleens naast?
-        answer: Ja, soms. Spook doet zijn best om alleen te melden wat echt stuk is, en een reparatie die loos alarm slaat is een bug. Tot die is opgelost, negeer je de reparatie, en houdt Spook zijn mond over precies die bevindingen.
+        answer: Ja, soms. Spook doet zijn best om alleen te melden wat echt stuk is, en een reparatie die loos alarm slaat is een bug. Tot die is opgelost, negeer je de reparatie, en houdt Spook zijn mond over precies die vondsten.
         link: { label: Meld er een, to: "https://github.com/frenck/spook/issues" }
       - question: Kan een update van Home Assistant hem breken?
         answer: Ja. Spook gebruikt delen van Home Assistant die niet voor buitenstaanders bedoeld zijn. Zo doet hij wat hij doet, en daarom kan een update hem ook laten struikelen. Gebeurt dat, dan lost een update van Spook het op.

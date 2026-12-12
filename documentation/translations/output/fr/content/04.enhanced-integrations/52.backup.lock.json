@@ -44,10 +44,12 @@
     },
     {
       "id": "list-backups",
-      "hash": "0f8213192b78afa8",
+      "hash": "a13f519fd996984a",
       "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "Ajouter une action",
+        "backups": "sauvegardes",
+        "Backup: List backups 👻": "Backup: Lister les sauvegardes 👻",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -76,15 +78,19 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "e81c5cf7089c9b55",
+      "hash": "cf85724310724592",
       "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "Ajouter une action",
+        "backups": "sauvegardes",
+        "Backup: Delete backups 👻": "Backup: Supprimer des sauvegardes 👻",
+        "Backup ID": "ID de sauvegarde",
+        "Backup: List backups 👻": "Backup: Lister les sauvegardes 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -114,15 +120,20 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "84d09436cb1a241f",
+      "hash": "a16487325f94c227",
       "source": "069fdb6a998a589d",
       "glossary": {
+        "Keep": "Garder",
+        "Older than": "Plus anciens que",
+        "Automatic backups": "Sauvegardes automatiques",
+        "Dry run": "Simulation",
         "Add action": "Ajouter une action",
+        "Backup: Purge backups 👻": "Backup: Purger les sauvegardes 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -154,15 +165,19 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "68689627991e2bae",
+      "hash": "8a312a1bfe8d5ce9",
       "source": "b2062530e4231eea",
       "glossary": {
+        "Locations": "Emplacements",
+        "Encrypted": "Chiffrée",
         "Add action": "Ajouter une action",
+        "backup": "sauvegarde",
+        "Backup: Create manual backup 👻": "Backup: Créer une sauvegarde manuelle 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -193,8 +208,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

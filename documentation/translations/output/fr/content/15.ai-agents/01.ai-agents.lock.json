@@ -30,11 +30,12 @@
     },
     {
       "id": "using-them",
-      "hash": "440c5a19b150c169",
+      "hash": "07b6b1464b4a4bf6",
       "source": "29ef65102c4ca787",
       "glossary": {
         "Settings": "Paramètres",
         "System": "Système",
+        "AI": "IA",
         "AI agent": "agent IA",
         "automation": "automatisation",
         "tools": "outils"
@@ -58,10 +59,12 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "08843ca1340c5175",
+      "hash": "e5a3842b414e8d3e",
       "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "Paramètres",
+        "AI agents": "Agents IA",
+        "Only let AI agents look, never change": "Laisser les agents IA seulement regarder, jamais changer",
         "AI agent": "agent IA",
         "integration": "intégration",
         "tools": "outils",
@@ -72,22 +75,31 @@
     },
     {
       "id": "groups",
-      "hash": "01208005db9d722f",
+      "hash": "881efe067ee14c55",
       "source": "06a8fc32a74e3760",
       "glossary": {
+        "Organizing": "Organisation",
+        "Dashboards and looks": "Tableaux de bord et apparence",
+        "Troubleshooting": "Dépannage",
+        "Only looks": "Regarde seulement",
+        "Can change things": "Peut changer des choses",
+        "Can overwrite or remove things": "Peut écraser ou supprimer des choses",
+        "Take a device off the energy dashboard": "Retirer un appareil du tableau de bord énergie",
         "AI agent": "agent IA",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "tools": "outils"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "0b1fe3f0b860cc5d",
+      "hash": "5ad34f4257b9fcb5",
       "source": "87a81ce46f81e833",
       "glossary": {
+        "Only let AI agents look, never change": "Laisser les agents IA seulement regarder, jamais changer",
+        "Read-only": "Lecture seule",
         "action": "action",
         "AI agent": "agent IA",
         "tools": "outils"
@@ -97,9 +109,10 @@
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "ab18d99d96f1c2f1",
+      "hash": "d744db9cf66021ee",
       "source": "8528e3658b17f63e",
       "glossary": {
+        "Tell AI agents something about this house": "Dites quelque chose aux agents IA sur cette maison",
         "AI agent": "agent IA"
       },
       "model": "claude-opus-5-5",
@@ -117,9 +130,19 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "f0f270890807649b",
+      "hash": "b592122ca5ad99a1",
       "source": "a4934828b7b73180",
       "glossary": {
+        "Remove a card": "Retirer une carte",
+        "Remove a view": "Retirer une vue",
+        "Remove a note": "Retirer une note",
+        "Remove a sidebar shortcut": "Retirer un raccourci de la barre latérale",
+        "Cancel a planned script": "Annuler un script planifié",
+        "Uninstall a Marketplace item": "Désinstaller un élément du Marketplace",
+        "Remove a custom card file": "Retirer un fichier de carte personnalisée",
+        "Clear stored MQTT messages": "Effacer les messages MQTT conservés",
+        "Can overwrite or remove things": "Peut écraser ou supprimer des choses",
+        "Only let AI agents look, never change": "Laisser les agents IA seulement regarder, jamais changer",
         "AI agent": "agent IA",
         "automation": "automatisation",
         "dashboard": "tableau de bord",
@@ -147,7 +170,7 @@
         "tools": "outils",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -159,7 +182,7 @@
         "integration": "intégration",
         "repair": "correction"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -169,7 +192,7 @@
       "glossary": {
         "repair": "correction"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -181,7 +204,7 @@
         "automation": "automatisation",
         "tools": "outils"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -192,7 +215,7 @@
         "device": "appareil",
         "tools": "outils"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -204,7 +227,7 @@
         "helper": "entrée",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -216,7 +239,7 @@
         "helper": "entrée",
         "script": "script"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -228,7 +251,7 @@
         "icon": "icône",
         "sidebar": "barre latérale"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -239,7 +262,7 @@
         "dashboard": "tableau de bord",
         "device": "appareil"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -247,7 +270,7 @@
       "hash": "7cb86284107bfe63",
       "source": "0ff803c3b6dd963a",
       "glossary": {},
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -261,7 +284,7 @@
         "tools": "outils",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -269,7 +292,7 @@
       "hash": "b92ac255fb5f42cf",
       "source": "0e1ce81f2fd64d96",
       "glossary": {},
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -280,7 +303,7 @@
         "custom integration": "intégration personnalisée",
         "integration": "intégration"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -290,7 +313,7 @@
       "glossary": {
         "user": "utilisateur"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -298,7 +321,7 @@
       "hash": "a5d5314af5fc07c5",
       "source": "4d63172d7e9ce01a",
       "glossary": {},
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -306,7 +329,7 @@
       "hash": "de9af8952a635000",
       "source": "239b99e6749d5054",
       "glossary": {},
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -319,7 +342,7 @@
         "script": "script",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -327,7 +350,7 @@
       "hash": "736dcf6a51f228dc",
       "source": "0f680c590c6c4bae",
       "glossary": {},
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -339,7 +362,7 @@
         "diagnostics": "diagnostics",
         "logs": "journaux"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -349,7 +372,7 @@
       "glossary": {
         "device": "appareil"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -359,7 +382,7 @@
       "glossary": {
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

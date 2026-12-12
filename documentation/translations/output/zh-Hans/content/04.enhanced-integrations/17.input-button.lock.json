@@ -85,7 +85,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-button",
@@ -128,14 +128,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-button",
-      "hash": "e60094b91851a946",
+      "hash": "a264f771f4c73440",
       "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "添加动作",
+        "Input button: Update an input button 👻": "输入按钮: 更新输入按钮 👻",
         "Targets": "目标",
         "Name": "名称",
         "Icon": "图标",
@@ -172,7 +173,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

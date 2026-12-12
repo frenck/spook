@@ -30,11 +30,12 @@
     },
     {
       "id": "using-them",
-      "hash": "03ec84cbeb47a282",
+      "hash": "4a961aa62837244e",
       "source": "29ef65102c4ca787",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
+        "AI": "AI",
         "AI agent": "AI 智能体",
         "automation": "自动化",
         "tools": "工具"
@@ -58,10 +59,12 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "8a87c582fefb408d",
+      "hash": "65579636373bf27c",
       "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
+        "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
         "AI agent": "AI 智能体",
         "integration": "集成",
         "tools": "工具",
@@ -72,9 +75,16 @@
     },
     {
       "id": "groups",
-      "hash": "8b2bab622a59dadf",
+      "hash": "41ffeb269e97716e",
       "source": "06a8fc32a74e3760",
       "glossary": {
+        "Organizing": "整理",
+        "Dashboards and looks": "仪表板与外观",
+        "Troubleshooting": "故障排查",
+        "Only looks": "只查看",
+        "Can change things": "可以更改",
+        "Can overwrite or remove things": "可以覆盖或移除",
+        "Take a device off the energy dashboard": "把设备从能源仪表板移除",
         "AI agent": "AI 智能体",
         "dashboard": "仪表盘",
         "device": "设备",
@@ -85,9 +95,11 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "0b9b1d6d90ed3b80",
+      "hash": "eb7b025b2db426a6",
       "source": "87a81ce46f81e833",
       "glossary": {
+        "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
+        "Read-only": "只读",
         "action": "动作",
         "AI agent": "AI 智能体",
         "tools": "工具"
@@ -97,9 +109,10 @@
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "a87920586710930d",
+      "hash": "cc80adcd91a84753",
       "source": "8528e3658b17f63e",
       "glossary": {
+        "Tell AI agents something about this house": "告诉 AI 智能体一些关于这个家的事",
         "AI agent": "AI 智能体"
       },
       "model": "claude-opus-5-5",
@@ -117,9 +130,19 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "b8b7761b2a869dba",
+      "hash": "7ce2a7e41adef618",
       "source": "a4934828b7b73180",
       "glossary": {
+        "Remove a card": "移除卡片",
+        "Remove a view": "移除视图",
+        "Remove a note": "删除备注",
+        "Remove a sidebar shortcut": "移除侧边栏快捷方式",
+        "Cancel a planned script": "取消已计划的脚本",
+        "Uninstall a Marketplace item": "卸载应用市场项目",
+        "Remove a custom card file": "移除自定义卡片文件",
+        "Clear stored MQTT messages": "清除已存储的 MQTT 消息",
+        "Can overwrite or remove things": "可以覆盖或移除",
+        "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
         "AI agent": "AI 智能体",
         "automation": "自动化",
         "dashboard": "仪表盘",

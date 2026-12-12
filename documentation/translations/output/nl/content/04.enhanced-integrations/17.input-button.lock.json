@@ -97,10 +97,11 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "c44bae21e0031d78",
+      "hash": "8dcd76e5527f4ef0",
       "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input button: Update an input button 👻": "Invoerknop: Een invoerknop bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Icon": "Icoon",
@@ -121,7 +122,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

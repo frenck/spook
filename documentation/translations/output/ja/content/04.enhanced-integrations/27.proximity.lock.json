@@ -32,13 +32,16 @@
     },
     {
       "id": "repairs",
-      "hash": "060c3aa370421e79",
+      "hash": "9f1922fbd151aede",
       "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Proximity": "近接",
         "Configure": "設定",
+        "Skip something": "何かをスキップする",
+        "What I skip": "スキップするもの",
+        "Integration entries": "統合エントリ",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "integration": "統合",
@@ -48,7 +51,7 @@
         "zone": "ゾーン"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-zone",

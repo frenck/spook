@@ -31,11 +31,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "1b7ea4b001bf7e9f",
+      "hash": "38d9db54089227cf",
       "source": "3a93a87e6f432b79",
       "glossary": {
         "Settings": "设置",
-        "System": "系统"
+        "System": "系统",
+        "AI": "AI",
+        "Main URL": "主网址"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -50,13 +52,21 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "89c82f7e0574fb82",
+      "hash": "5bec7b087b434367",
       "source": "722f4fff5df14244",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
+        "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
+        "Read-only": "只读",
         "System": "系统",
+        "AI": "AI",
         "Configure": "配置",
+        "Main URL": "主网址",
         "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Telegram": "Telegram",
+        "Full access": "Full access",
         "action": "动作",
         "AI agent": "AI 智能体",
         "cover": "卷帘",
@@ -67,10 +77,14 @@
     },
     {
       "id": "add-your-home",
-      "hash": "195ab55b9a5ffe92",
+      "hash": "d963dcd62878cce0",
       "source": "f464589d09c5857e",
       "glossary": {
         "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Server URL": "Server URL",
+        "Sign in": "Sign in",
+        "Connected": "Connected",
         "tools": "工具"
       },
       "model": "claude-opus-5-5",
@@ -86,17 +100,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "47d1b360ec264786",
+      "hash": "553d47e4e56c3aeb",
       "source": "79f4131c3593b88c",
-      "glossary": {},
+      "glossary": {
+        "Sign in": "Sign in"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "742844da361cefd0",
+      "hash": "005fed4cdb05cb64",
       "source": "e8e2890aef90886a",
       "glossary": {
+        "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
+        "Read-only": "只读",
         "AI agent": "AI 智能体"
       },
       "model": "claude-opus-5-5",

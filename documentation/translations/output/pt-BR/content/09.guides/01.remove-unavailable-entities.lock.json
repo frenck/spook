@@ -16,11 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "4d0a183f6b023372",
+      "hash": "0735c4a0c33f737d",
       "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "Entities": "Entidades",
+        "Not provided": "Não fornecido",
+        "Delete selected": "Excluir selecionadas",
+        "Unavailable": "Indisponível",
         "action": "ação",
         "automation": "automação",
         "custom integration": "integração personalizada",
@@ -49,12 +53,17 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "549ae627d9aaaff8",
+      "hash": "51edce0c131f70b2",
       "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "Entities": "Entidades",
+        "Filters": "Filtros",
+        "Status": "Status",
         "Enabled": "Habilitado",
+        "Not provided": "Não fornecido",
+        "Unavailable": "Indisponível",
         "Template": "Template",
         "device": "dispositivo",
         "entity": "entidade",
@@ -63,15 +72,19 @@
         "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "5b3f763427e03a3f",
+      "hash": "71b0fe50839b5ada",
       "source": "d56428059833c031",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "Entities": "Entidades",
+        "Not provided": "Não fornecido",
+        "Enter selection mode": "Entrar no modo de seleção",
+        "Delete selected": "Excluir selecionadas",
         "device": "dispositivo",
         "helper": "helper",
         "integration": "integração"
@@ -93,11 +106,13 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "1271db1746517afe",
+      "hash": "82b7a9ee3356d336",
       "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "Perform action": "Executar ação",
+        "Delete all orphaned entities": "Excluir todas as entidades órfãs",
         "action": "ação",
         "automation": "automação",
         "device": "dispositivo",
@@ -169,7 +184,7 @@
         "trigger": "gatilho"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -137,10 +137,11 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "48f5033d766b98e1",
+      "hash": "8231ce1be9aea221",
       "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input boolean: Update an input boolean 👻": "真偽値入力(Booleans): 真偽値入力を更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Initial value": "初期値",
@@ -178,14 +179,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "c07f45f1abc22fa9",
+      "hash": "fe46c3da82bc3eb9",
       "source": "d31fdc62bc4baa75",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input boolean: Turn on for 👻": "真偽値入力(Booleans): 一定時間オンにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -220,14 +222,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "7bc31f23a70a32b6",
+      "hash": "8cd44145f1b6ee41",
       "source": "d69dd0bc48c933cf",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input boolean: Turn off for 👻": "真偽値入力(Booleans): 一定時間オフにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -262,7 +265,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

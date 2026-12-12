@@ -30,11 +30,12 @@
     },
     {
       "id": "using-them",
-      "hash": "d5100ac04931363d",
+      "hash": "5d90fd63f53cc07a",
       "source": "29ef65102c4ca787",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
+        "AI": "IA",
         "AI agent": "agente IA",
         "automation": "automazione",
         "tools": "strumenti"
@@ -58,10 +59,12 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "b79f75ab9495a5e3",
+      "hash": "944d1366a7105903",
       "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "Impostazioni",
+        "AI agents": "Agenti IA",
+        "Only let AI agents look, never change": "Lascia solo guardare gli agenti IA, mai cambiare",
         "AI agent": "agente IA",
         "integration": "integrazione",
         "tools": "strumenti",
@@ -72,22 +75,31 @@
     },
     {
       "id": "groups",
-      "hash": "b8967c5a9f207cbb",
+      "hash": "58d10265c037a09d",
       "source": "06a8fc32a74e3760",
       "glossary": {
+        "Organizing": "Organizzazione",
+        "Dashboards and looks": "Plance e aspetto",
+        "Troubleshooting": "Risoluzione dei problemi",
+        "Only looks": "Guarda soltanto",
+        "Can change things": "Può cambiare le cose",
+        "Can overwrite or remove things": "Può sovrascrivere o rimuovere le cose",
+        "Take a device off the energy dashboard": "Togli un dispositivo dalla plancia energia",
         "AI agent": "agente IA",
         "dashboard": "plancia",
         "device": "dispositivo",
         "tools": "strumenti"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "45e9b13a281e3f0e",
+      "hash": "9ed84595cd64ae4a",
       "source": "87a81ce46f81e833",
       "glossary": {
+        "Only let AI agents look, never change": "Lascia solo guardare gli agenti IA, mai cambiare",
+        "Read-only": "Sola lettura",
         "action": "azione",
         "AI agent": "agente IA",
         "tools": "strumenti"
@@ -97,9 +109,10 @@
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "4e384c2bb6c6395c",
+      "hash": "6d248bf04ccebb21",
       "source": "8528e3658b17f63e",
       "glossary": {
+        "Tell AI agents something about this house": "Di' agli agenti IA qualcosa su questa casa",
         "AI agent": "agente IA"
       },
       "model": "claude-opus-5-5",
@@ -117,9 +130,19 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "1073827b790c5fdf",
+      "hash": "ffa311d7f2af0fc7",
       "source": "a4934828b7b73180",
       "glossary": {
+        "Remove a card": "Rimuovi una scheda",
+        "Remove a view": "Rimuovi una vista",
+        "Remove a note": "Rimuovi una nota",
+        "Remove a sidebar shortcut": "Rimuovi una scorciatoia della barra laterale",
+        "Cancel a planned script": "Annulla uno script pianificato",
+        "Uninstall a Marketplace item": "Disinstalla un elemento del Marketplace",
+        "Remove a custom card file": "Rimuovi un file di scheda personalizzata",
+        "Clear stored MQTT messages": "Cancella i messaggi MQTT conservati",
+        "Can overwrite or remove things": "Può sovrascrivere o rimuovere le cose",
+        "Only let AI agents look, never change": "Lascia solo guardare gli agenti IA, mai cambiare",
         "AI agent": "agente IA",
         "automation": "automazione",
         "dashboard": "plancia",

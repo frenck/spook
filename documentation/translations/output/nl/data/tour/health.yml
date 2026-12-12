@@ -15,7 +15,7 @@ menu:
 hero:
   headline: Hoe gaat het met het huis? 👻
   title: Eén getal voor je hele huis.
-  description: Meer dan 90 controles kijken naar wat je bouwde, wat draait, updates, back-ups, veiligheid en de machine eronder. Alleen wat mis is, kost punten. Spook maakt daar een getal van 0 tot 100 van, met zijn humeur erbovenop, en vertelt je waar hij het blijst van zou worden.
+  description: Meer dan 120 controles kijken naar wat je bouwde, wat draait, updates, back-ups, veiligheid en de machine eronder. Alleen wat mis is, kost punten. Spook maakt daar een getal van 0 tot 100 van, met zijn humeur erbovenop, en vertelt je wat hem het meest zou opvrolijken.
   screenshot: panel-guide-home
   alt: Home in het paneel van Spook. Het spookje is voor 88 procent blij met het huis, en het blijst zou hij worden van een back-upschema en een automatisering die dingen gebruikt die weg zijn.
 
@@ -30,7 +30,7 @@ sections:
         description: Configuratie, betrouwbaar, up-to-date, herstelbaar, veilig en systeem. Elk met een eigen getal.
         icon: i-mdi-glasses
       - title: Op je dashboard
-        description: De happiness-kaart zet het spookje en zijn getal naast je lampen.
+        description: De kaart Het geluk van Spook zet het spookje en zijn getal naast je lampen.
         icon: i-mdi-view-dashboard-outline
       - title: In een automatisering
         description: Het getal is een sensor. Krijg een bericht als Spook zelf schrikt.
@@ -40,13 +40,13 @@ sections:
     title: Kijk door de muren.
     description: X-ray tekent je huis zoals Home Assistant het kent. Verdiepingen, ruimtes, en een vakje voor elk apparaat. Welke ruimte vol zit, welk apparaat geen ruimte heeft, wat niet bereikbaar is of bijna leeg. Het leest je installatie en verandert niets.
     screenshot: panel-xray
-    alt: X-ray. Een huis met een eerste verdieping en een begane grond, een vakje voor elk apparaat in elke ruimte, en de tuin buiten. Ernaast de aantallen van het huis en wat een blik waard is, zoals een apparaat dat niet bereikbaar is en twee bijna lege batterijen.
+    alt: X-ray. Een huis met drie verdiepingen, een vakje voor elk apparaat in elke ruimte, en de tuin onder het huis. Ernaast de aantallen van het huis en wat het bekijken waard is, zoals de apparaten die niet bereikbaar zijn en twee bijna lege batterijen.
     features:
-      - title: Wie het gebruikt
+      - title: Gebruikt door
         description: Open een apparaat, en zie elke automatisering, elk script, elke scène en elk dashboard dat het gebruikt.
         icon: i-mdi-transit-connection-variant
       - title: Vanuit een reparatie
-        description: Show in X-ray opent waar een reparatie over gaat. De automatisering, het apparaat, of de ruimte waar het in staat.
+        description: Tonen in X-ray opent waar een reparatie over gaat. De automatisering, het apparaat, of de ruimte waar het in staat.
         icon: i-mdi-map-marker-question-outline
       - title: Ook als lijst
         description: Hetzelfde huis als lijst, voor een telefoon of een schermlezer.
@@ -67,7 +67,7 @@ more:
       description: Wat de vakjes en markeringen betekenen, de ruimtes, en de lenzen.
       icon: i-mdi-floor-plan
       to: /xray
-    - title: De happiness-kaart
+    - title: De kaart Het geluk van Spook
       description: Het spookje in zijn humeur op je dashboard, als kaart of als badge.
       icon: i-mdi-card-outline
       to: /happiness-card

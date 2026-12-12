@@ -108,10 +108,11 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "256a0ce36bc0ba59",
+      "hash": "2729f401588c56b8",
       "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input number: Update an input number 👻": "Entrada numérica: Atualizar uma entrada numérica 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Minimum": "Mínimo",
@@ -140,7 +141,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-value",

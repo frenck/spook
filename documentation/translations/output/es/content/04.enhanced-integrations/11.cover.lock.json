@@ -73,7 +73,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-position",
@@ -111,14 +111,15 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "476ee7c804012e41",
+      "hash": "50b2e337d08fefc6",
       "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "Añadir acción",
+        "Cover: Increase tilt position 👻": "Persiana: Subir la inclinación 👻",
         "Targets": "Objetivos",
         "Step": "Paso",
         "Save": "Guardar",
@@ -149,14 +150,15 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "7766174bc1b18981",
+      "hash": "19cb52368ed68dd8",
       "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "Añadir acción",
+        "Cover: Decrease tilt position 👻": "Persiana: Bajar la inclinación 👻",
         "Targets": "Objetivos",
         "Step": "Paso",
         "Save": "Guardar",
@@ -187,7 +189,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

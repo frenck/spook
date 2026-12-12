@@ -45,10 +45,12 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "73d63e93ed27cb73",
+      "hash": "8f77ecbe032f6a17",
       "source": "c20c3d16811c5403",
       "glossary": {
+        "Backup": "Sauvegarde",
         "Add action": "Ajouter une action",
+        "Update: Install all updates 👻": "Mise à jour: Installer toutes les mises à jour 👻",
         "Targets": "Cibles",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -86,15 +88,16 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "10067b5e2383ce6c",
+      "hash": "cfe294c96c5d7f1b",
       "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Update: Get release notes 👻": "Mise à jour: Obtenir les notes de version 👻",
         "Targets": "Cibles",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
@@ -123,8 +126,8 @@
         "boolean": "booléen",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

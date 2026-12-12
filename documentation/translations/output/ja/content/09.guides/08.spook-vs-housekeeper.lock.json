@@ -80,10 +80,12 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "2fc79b03fac5ae1b",
+      "hash": "2a45b042f14c616f",
       "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "無視",
+        "Excluded from Spook": "Spook から除外",
+        "What I skip": "スキップするもの",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "area": "エリア",

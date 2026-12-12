@@ -24,27 +24,17 @@
     },
     {
       "id": "intro",
-      "hash": "293af680caf68cc2",
-      "source": "09823aaaf9e79c5d",
+      "hash": "2dd58e1824eb83c4",
+      "source": "2ec555501e78718a",
       "glossary": {
-        "action": "动作",
-        "area": "区域",
-        "attribute": "属性",
-        "condition": "条件",
-        "device": "设备",
-        "entity": "实体",
-        "floor": "楼层",
         "helper": "辅助元素",
         "integration": "集成",
-        "label": "标签",
         "repair": "修复",
-        "script": "脚本",
-        "state": "状态",
         "template": "模板",
         "trigger": "触发条件"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -237,8 +227,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "c738a8c3087b8b8f",
-      "source": "d6ce671bec3d8363",
+      "hash": "d4a090058d928977",
+      "source": "8eb92c59335a05d6",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -258,8 +248,8 @@
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "templates-that-can-never-pass",

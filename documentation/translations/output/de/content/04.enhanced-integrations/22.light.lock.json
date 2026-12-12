@@ -22,7 +22,7 @@
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -156,10 +156,11 @@
     },
     {
       "id": "increase-color-temperature",
-      "hash": "5669a331d8a0ff57",
+      "hash": "3d223be3cf0d0bde",
       "source": "bd8042e4f5374c08",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Light: Increase color temperature 👻": "Leuchte: Farbtemperatur erhöhen 👻",
         "Targets": "Ziele",
         "Step": "Schritt",
         "Transition": "Übergang",
@@ -179,10 +180,11 @@
     },
     {
       "id": "decrease-color-temperature",
-      "hash": "a2a63733a2cd85bb",
+      "hash": "d1f165d7e2f7dc05",
       "source": "309056dcf21a62ee",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Light: Decrease color temperature 👻": "Leuchte: Farbtemperatur verringern 👻",
         "Targets": "Ziele",
         "Step": "Schritt",
         "Transition": "Übergang",
@@ -225,11 +227,13 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "0220421c60e72292",
+      "hash": "c716da4e5ba7fe69",
       "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Optionen",
         "Add action": "Aktion hinzufügen",
+        "Light: Next effect 👻": "Leuchte: Nächster Effekt 👻",
+        "Light: Previous effect 👻": "Leuchte: Vorheriger Effekt 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Save": "Speichern",
@@ -244,15 +248,16 @@
         "script": "Skript",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "0953591321e15cf3",
+      "hash": "1cbd36a8538f14d7",
       "source": "3e3172b45570d5c6",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Light: Turn on for 👻": "Leuchte: Einschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -269,15 +274,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "793c508b08493513",
+      "hash": "fa2ff3548a3fe85f",
       "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Light: Turn off for 👻": "Leuchte: Ausschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -294,19 +300,21 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "68e19078a8e5d358",
+      "hash": "1d730dc4e15a092d",
       "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Light: Fade 👻": "Leuchte: Dimmen 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Brightness": "Helligkeit",
         "Color temperature": "Farbtemperatur",
+        "Interval": "Intervall",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -322,15 +330,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "d919ead1543eed02",
+      "hash": "5947377ea5c1a261",
       "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Light: Stop fade 👻": "Leuchte: Dimmen stoppen 👻",
         "Targets": "Ziele",
         "Save": "Speichern",
         "action": "Aktion",
@@ -340,8 +349,8 @@
         "script": "Skript",
         "snooze": "schlummern"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

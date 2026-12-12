@@ -39,16 +39,20 @@
     },
     {
       "id": "list-media",
-      "hash": "9d19dae759d67387",
+      "hash": "ba26f6af2c18ebfe",
       "source": "20318a29267ccbcb",
       "glossary": {
+        "Recursive": "Recursief",
+        "Older than": "Ouder dan",
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "Media source: List media 👻": "Media source: Media opsommen 👻",
+        "Folder": "Map",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -56,19 +60,22 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "e41812d31078b0eb",
+      "hash": "e139fcc1d94a3ccb",
       "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media source: Delete media 👻": "Media source: Media verwijderen 👻",
+        "File": "Bestand",
+        "Media source: List media 👻": "Media source: Media opsommen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -76,7 +83,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

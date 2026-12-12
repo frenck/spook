@@ -37,8 +37,8 @@
     },
     {
       "id": "import-statistics",
-      "hash": "73f7b6de1508bf9a",
-      "source": "f2afc160b4d4a3ce",
+      "hash": "ca1ea4363b2f8cce",
+      "source": "22151fdc9110c0ad",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Recorder: Import statistics 👻": "Recorder: Statistiken importieren 👻",
@@ -55,14 +55,15 @@
         "Required": "Erforderlich",
         "action": "Aktion",
         "attribute": "Attribut",
+        "automation": "Automation",
         "dashboard": "Dashboard",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

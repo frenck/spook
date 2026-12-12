@@ -107,10 +107,11 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "db9c88ad790ff4a1",
+      "hash": "db25d0d7452b1a02",
       "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input datetime: Update an input datetime 👻": "Entrada de data e hora: Atualizar uma entrada de data e hora 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Has a date": "Tem data",
@@ -121,6 +122,7 @@
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
+        "Example": "Exemplo",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -135,7 +137,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

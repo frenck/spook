@@ -46,8 +46,8 @@
         "repairs dashboard": "page des corrections",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "what-spook-does",
@@ -80,10 +80,12 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "f7f0dee7dbd92ec7",
+      "hash": "d7cb270b45385880",
       "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Ignorer",
+        "Excluded from Spook": "Exclu de Spook",
+        "What I skip": "Ce que j'écarte",
         "action": "action",
         "AI agent": "agent IA",
         "area": "pièce",

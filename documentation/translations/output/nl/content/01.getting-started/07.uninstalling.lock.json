@@ -49,7 +49,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-spook",
@@ -94,17 +94,17 @@
     },
     {
       "id": "id-3-remove-the-files",
-      "hash": "dd8f91a4d176bc79",
+      "hash": "a048e43eec6d8b9e",
       "source": "8b91c8fe156ab9b4",
       "glossary": {
         "Settings": "Instellingen",
-        "Marketplace": "Marktplaats",
+        "Marketplace": "Marketplace",
         "Remove": "Verwijder",
         "label": "label",
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "id-4-restart-home-assistant",
@@ -121,9 +121,10 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "7f4dfa8e80e887dc",
+      "hash": "956ea19086fd2e1c",
       "source": "7567e6e1f8e1b349",
       "glossary": {
+        "X-ray": "X-ray",
         "action": "actie",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
@@ -142,11 +143,13 @@
     },
     {
       "id": "what-stays",
-      "hash": "0cb213638e66f5fd",
+      "hash": "b1d365862c47ebe7",
       "source": "021d40605ec1b8dc",
       "glossary": {
+        "Excluded from Spook": "Uitgesloten van Spook",
         "Settings": "Instellingen",
         "Areas, labels & zones": "Ruimtes, labels en zones",
+        "Skip if missed": "Overslaan als gemist",
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",

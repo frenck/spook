@@ -118,8 +118,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
@@ -160,15 +160,17 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-time-zone",
-      "hash": "54a8894a1764a46b",
+      "hash": "8874dfad8bfe1903",
       "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Home Assistant Core Integration: Set time zone 👻": "Home Assistant Core Integration: Définir le fuseau horaire 👻",
+        "Time zone": "Fuseau horaire",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -203,15 +205,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "cf2abe0f857b756e",
+      "hash": "721f01cc618712eb",
       "source": "2e052e85a618210d",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Home Assistant Core Integration: List devices and entities 👻": "Home Assistant Core Integration: Lister les appareils et entités 👻",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -249,7 +252,7 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

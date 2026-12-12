@@ -306,14 +306,16 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "726119f82924bf35",
+      "hash": "18b743c11eaad67c",
       "source": "2e4e58b46a3a210c",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: 列出问题 👻",
         "Add action": "添加动作",
+        "Repairs: Snooze issue 👻": "Repairs: 稍后处理问题 👻",
         "Domain": "域",
         "Issue ID": "问题 ID",
         "Duration": "持续时间",
+        "Until": "截止时间",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -353,7 +355,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "unignore-all-issues",

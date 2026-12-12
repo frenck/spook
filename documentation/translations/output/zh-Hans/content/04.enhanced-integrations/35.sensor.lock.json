@@ -36,7 +36,7 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "15aba6403b799f7f",
+      "hash": "c093c9294abaf80e",
       "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "显示精度",
@@ -47,6 +47,7 @@
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Default": "默认",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -79,11 +80,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "1216582480ad1151",
+      "hash": "9190872b4cde1778",
       "source": "a366be8776186b97",
       "glossary": {
-        "Unit of measurement": "测量单位",
+        "Unit of measurement": "计量单位",
         "Add action": "添加动作",
+        "Sensor: Set unit of measurement 👻": "传感器: 设置计量单位 👻",
         "Entity": "实体",
         "Save": "保存",
         "Attribute": "属性",
@@ -116,13 +118,14 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
-      "hash": "eed6ec7e1cc52c6a",
+      "hash": "2ac7cdd1e6c02ada",
       "source": "f81166d80ba574c3",
       "glossary": {
+        "Default": "默认",
         "action": "动作",
         "integration": "集成",
         "use cases": "使用场景"

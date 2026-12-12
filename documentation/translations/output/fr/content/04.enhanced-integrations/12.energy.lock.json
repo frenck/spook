@@ -43,25 +43,32 @@
     },
     {
       "id": "actions",
-      "hash": "2e22018be25d43b9",
+      "hash": "a9523dee11f6eb27",
       "source": "abf2e748350a10d4",
       "glossary": {
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
         "Energy": "Énergie",
+        "Individual electrical devices": "Appareils électriques individuels",
         "action": "action",
         "dashboard": "tableau de bord",
         "device": "appareil"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-individual-device",
-      "hash": "7315b5e8cba7d3fc",
+      "hash": "3c7f0707e60c97a0",
       "source": "03a53909fb2acd3a",
       "glossary": {
+        "Add device": "Ajouter un appareil",
         "Add action": "Ajouter une action",
+        "Energy: Add an individual device 👻": "Énergie: Ajouter un appareil individuel 👻",
+        "Device energy consumption": "Consommation d'énergie de l'appareil",
+        "Display name": "Nom affiché",
+        "Device power consumption": "Consommation électrique de l'appareil",
+        "Upstream device": "Appareil en amont",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -98,15 +105,17 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-individual-device",
-      "hash": "934c0fdfc8d9c92c",
+      "hash": "048ddfdac1afe592",
       "source": "099fdff7bfb7fe61",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Energy: Remove an individual device 👻": "Énergie: Retirer un appareil individuel 👻",
+        "Device energy consumption": "Consommation d'énergie de l'appareil",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -142,8 +151,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -159,10 +168,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "2b13c3091a5e4375",
+      "hash": "35f7af4849dffa0d",
       "source": "40a12531207a20a7",
       "glossary": {
-        "Take the deleted ones out of the energy configuration": "Les retirer de la configuration énergie",
+        "Take the deleted ones out of the energy configuration": "Retirer de la configuration énergie celles qui sont supprimées",
         "Let me do it myself": "Je m'en occupe moi-même",
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
@@ -181,18 +190,19 @@
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-solar-forecasts",
-      "hash": "dc7f5d85f0888e8b",
+      "hash": "0c06c69ece2f4552",
       "source": "fd9b3f097739542f",
       "glossary": {
+        "Take them out of the energy configuration": "Les retirer de la configuration énergie",
         "Let me do it myself": "Je m'en occupe moi-même",
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
         "Energy": "Énergie",
-        "Keep them, stop telling me": "Gardez-les et arrêtez de me le demander",
+        "Keep them, stop telling me": "Gardez-les et arrêtez de me le dire",
         "dashboard": "tableau de bord",
         "integration": "intégration",
         "integration entry": "entrée d'intégration",
@@ -203,7 +213,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

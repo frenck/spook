@@ -42,10 +42,14 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "11be964c3b7cab06",
+      "hash": "a5741e111b0827e5",
       "source": "ca3fba451347c28c",
       "glossary": {
+        "Wait": "Espera",
+        "Dry run": "Simulação",
         "Add action": "Adicionar ação",
+        "MQTT: Clear retained messages 👻": "MQTT: Limpar mensagens retidas 👻",
+        "Topic filter": "Filtro de tópico",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -68,7 +72,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

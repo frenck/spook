@@ -41,10 +41,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "094d3310afdfce69",
+      "hash": "93f7601e51d58a30",
       "source": "2e41117532427d74",
       "glossary": {
+        "Minimum gradient": "Gradient minimal",
+        "Sample duration": "Durée des échantillons",
+        "Maximum samples": "Échantillons maximum",
+        "Minimum samples": "Échantillons minimum",
         "Add action": "Ajouter une action",
+        "Trend: Set sampling 👻": "Tendance: Définir l'échantillonnage 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -80,8 +85,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -99,12 +104,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "34d528d7225333b2",
+      "hash": "8a90f2daffd2e280",
       "source": "d7e3a5da801aabaa",
       "glossary": {
         "Remove this helper": "Supprimer l'entrée",
         "Let me fix it myself": "Laissez-moi le corriger",
-        "Keep it, stop telling me": "Gardez-le et arrêtez de me le demander",
+        "Keep it, stop telling me": "Gardez-la et arrêtez de me le demander",
         "Helpers": "Entrées",
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -118,7 +123,7 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

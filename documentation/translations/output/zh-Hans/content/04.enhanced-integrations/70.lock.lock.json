@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "1056e00007dce762",
+      "hash": "244e1d0e4ad5eff4",
       "source": "d9f624fb1a6a6700",
       "glossary": {
+        "Default code": "默认密码",
         "Add action": "添加动作",
+        "Lock: Set default code 👻": "锁: 设置默认密码 👻",
         "Entity": "实体",
         "Save": "保存",
         "Attribute": "属性",
@@ -79,7 +81,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

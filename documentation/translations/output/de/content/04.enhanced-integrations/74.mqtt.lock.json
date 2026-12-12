@@ -42,10 +42,14 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "7895324c6b7d60e3",
+      "hash": "7e8d5651535b84b7",
       "source": "ca3fba451347c28c",
       "glossary": {
+        "Wait": "Warten",
+        "Dry run": "Probelauf",
         "Add action": "Aktion hinzufügen",
+        "MQTT: Clear retained messages 👻": "MQTT: Retained-Nachrichten leeren 👻",
+        "Topic filter": "Topic-Filter",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -63,8 +67,8 @@
         "state": "Zustand",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
@@ -75,8 +79,8 @@
         "integration": "Integration",
         "restart": "neu starten"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

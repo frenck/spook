@@ -41,10 +41,11 @@
     },
     {
       "id": "set-times",
-      "hash": "0aebe1391e677877",
+      "hash": "18d27e4a2b7665f9",
       "source": "0203cb9d58577794",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Times of the Day: Set times 👻": "Times of the Day: Definir horários 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -65,7 +66,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

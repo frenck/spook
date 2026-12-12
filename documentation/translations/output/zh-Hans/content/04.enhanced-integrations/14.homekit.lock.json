@@ -41,11 +41,12 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "f7ce14fd1862df2b",
+      "hash": "d07b711f40c84ba7",
       "source": "5b9b93d7e8f647bc",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "HomeKit Bridge": "HomeKit 桥接",
         "Configure": "配置",
         "device": "设备",
         "entity": "实体",
@@ -58,7 +59,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     }
   ]
 }

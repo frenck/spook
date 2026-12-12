@@ -25,13 +25,15 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "53b366886c89cb87",
+      "hash": "6389c195dab53edd",
       "source": "cb795a66172cf6c0",
       "glossary": {
+        "Home": "Home",
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Repairs": "Riparazioni",
         "Marketplace": "Marketplace",
+        "Add integration": "Aggiungi integrazione",
         "dashboard": "plancia",
         "device": "dispositivo",
         "integration": "integrazione",
@@ -55,8 +57,8 @@
         "repair": "riparazione",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -73,16 +75,19 @@
         "repair": "riparazione",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "excluded-from-spook",
-      "hash": "3ba73e874738892f",
+      "hash": "1330bfeb29b11cca",
       "source": "72d1afe6bbcf9251",
       "glossary": {
+        "What I skip": "Cosa salto",
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
+        "Skip something": "Salta qualcosa",
+        "Take off": "Togli",
         "alert": "allarme",
         "area": "area",
         "automation": "automazione",
@@ -108,9 +113,13 @@
     },
     {
       "id": "spooks-label",
-      "hash": "75be6a8e4f7f97ce",
+      "hash": "7c8c4c0707a2a3ea",
       "source": "907315721e2cf9dc",
       "glossary": {
+        "Excluded from Spook": "Escluso da Spook",
+        "What I skip": "Cosa salto",
+        "via label": "tramite etichetta",
+        "Make my label again": "Ricrea la mia etichetta",
         "area": "area",
         "device": "dispositivo",
         "entity": "entità",
@@ -118,14 +127,15 @@
         "repair": "riparazione",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "spook-asks-for-a-restart",
-      "hash": "c748283161efd7ad",
+      "hash": "3867fa5061219a1f",
       "source": "dcdbfb41fe9f078a",
       "glossary": {
+        "Restart required": "Riavvio richiesto",
         "Submit": "Invia",
         "helper": "aiutante",
         "repair": "riparazione",
@@ -218,12 +228,13 @@
     },
     {
       "id": "system-information",
-      "hash": "23aa95398145877d",
+      "hash": "67f05a3ecd02a510",
       "source": "0fd3603b42c0750f",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
         "Repairs": "Riparazioni",
+        "System information": "Informazioni di sistema",
         "helper": "aiutante",
         "repair": "riparazione"
       },

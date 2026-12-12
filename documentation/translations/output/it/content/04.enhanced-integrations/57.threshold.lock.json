@@ -41,10 +41,11 @@
     },
     {
       "id": "set-limits",
-      "hash": "95b9cfe72b38e943",
-      "source": "d1d9de27c282374d",
+      "hash": "9241237c940e977f",
+      "source": "a6e8406c080ac6b9",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Threshold: Set limits 👻": "Threshold: Imposta i limiti 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -81,8 +82,8 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -1,0 +1,120 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/05.attribute-as-sensor.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/05.attribute-as-sensor.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "570a1d6c5b206183",
+      "source": "2911182895a0da2e",
+      "glossary": {
+        "attribute": "atributo",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "f4c80bbe386fbabd",
+      "source": "53b69c41e44e4ad1",
+      "glossary": {
+        "attribute": "atributo",
+        "entity": "entidade",
+        "helper": "helper",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-an-attribute-as-sensor-helper",
+      "hash": "cc6bd1cc73310013",
+      "source": "7324cb5f999d93c5",
+      "glossary": {
+        "Settings": "Configurações",
+        "Devices & services": "Dispositivos e serviços",
+        "Helpers": "Helpers",
+        "+ Create helper": "+ Criar helper",
+        "Attribute as sensor 👻": "Atributo como sensor 👻",
+        "Name": "Nome",
+        "Source entity": "Entidade de origem",
+        "Next": "Próximo",
+        "Attribute": "Atributo",
+        "Device class": "Classe do dispositivo",
+        "State class": "Classe de estado",
+        "Unit of measurement": "Unidade de medida",
+        "Submit": "Enviar",
+        "attribute": "atributo",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "state": "estado",
+        "by hand": "à mão",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "4f88dbd0fa54d9e0",
+      "source": "3d5742e5fed921b0",
+      "glossary": {
+        "attribute": "atributo",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "text-or-a-number",
+      "hash": "bc0a8dce8d1d09bd",
+      "source": "c1322e70702e1d06",
+      "glossary": {
+        "Measurement": "Medição",
+        "Total increasing": "Total crescente",
+        "attribute": "atributo",
+        "device": "dispositivo",
+        "helper": "helper",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-schedules-setpoint",
+      "hash": "dfbd9bdd010f10e1",
+      "source": "70fbd64d5dc4f1bc",
+      "glossary": {
+        "Temperature": "Temperatura",
+        "Measurement": "Medição",
+        "Timestamp": "Carimbo de data/hora",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "helper": "helper",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "dd823d9271566e80",
+      "source": "a32909b1aef29c11",
+      "glossary": {
+        "attribute": "atributo",
+        "entity": "entidade"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

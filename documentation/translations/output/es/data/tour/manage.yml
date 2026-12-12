@@ -70,7 +70,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Ayudantes
-      description: Invertir, calibración, copia de solo lectura, tiempo en estado, atributo como sensor, contar y tarea recurrente, explicados.
+      description: Invertir, calibración, copia de solo lectura, tiempo en estado, atributo como sensor, recuento y tarea recurrente, explicados.
       icon: i-mdi-tools
       to: /helpers
     - title: Las integraciones

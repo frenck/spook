@@ -38,11 +38,13 @@
     },
     {
       "id": "find-events",
-      "hash": "6108e973befbcde1",
+      "hash": "0da964209eb114d9",
       "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Calendar: Find events 👻": "Calendario: Trova eventi 👻",
         "Targets": "Destinatari",
+        "Search": "Cerca",
         "Duration": "Durata",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
@@ -81,7 +83,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-event",

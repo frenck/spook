@@ -143,10 +143,11 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "ad6396ddd660b162",
+      "hash": "899ea5921ecffcd8",
       "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input number: Update an input number 👻": "Input numerico: Aggiorna un input numerico 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Minimum": "Minimo",
@@ -191,7 +192,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-value",

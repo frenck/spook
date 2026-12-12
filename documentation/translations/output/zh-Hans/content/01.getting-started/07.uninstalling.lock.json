@@ -50,7 +50,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-spook",
@@ -125,9 +125,10 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "60258443b82a3d3d",
+      "hash": "9cedcd0bd1492269",
       "source": "7567e6e1f8e1b349",
       "glossary": {
+        "X-ray": "X 光",
         "action": "动作",
         "condition": "条件",
         "dashboard": "仪表盘",
@@ -146,11 +147,13 @@
     },
     {
       "id": "what-stays",
-      "hash": "7a43cbb7b1bf6b94",
+      "hash": "dc7c3b7030a33046",
       "source": "021d40605ec1b8dc",
       "glossary": {
+        "Excluded from Spook": "从 Spook 中排除",
         "Settings": "设置",
         "Areas, labels & zones": "区域、标签与地点",
+        "Skip if missed": "错过则跳过",
         "action": "动作",
         "area": "区域",
         "automation": "自动化",

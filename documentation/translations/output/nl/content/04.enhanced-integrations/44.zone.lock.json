@@ -42,7 +42,7 @@
     },
     {
       "id": "create-a-zone",
-      "hash": "53a8d83dae956f9a",
+      "hash": "31d0d415d36d89e8",
       "source": "e98086016572884f",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -50,7 +50,7 @@
         "Name": "Naam",
         "Latitude": "Breedtegraad",
         "Longitude": "Lengtegraad",
-        "Radius": "Radius",
+        "Radius": "Straal",
         "Icon": "Icoon",
         "Passive": "Passief",
         "Save": "Opslaan",
@@ -66,11 +66,11 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-zone",
-      "hash": "86c99a966baa6a30",
+      "hash": "25b40a2a134d2673",
       "source": "745bc50f98baac46",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -78,7 +78,7 @@
         "Entity ID": "Entiteit-ID",
         "Latitude": "Breedtegraad",
         "Longitude": "Lengtegraad",
-        "Radius": "Radius",
+        "Radius": "Straal",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -93,7 +93,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-zone",

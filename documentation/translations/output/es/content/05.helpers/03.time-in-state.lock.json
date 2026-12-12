@@ -31,7 +31,7 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "cd6838d39db80709",
+      "hash": "81f4c7f45db70aff",
       "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "Configuración",
@@ -42,7 +42,9 @@
         "Name": "Nombre",
         "Source entity": "Entidad de origen",
         "Only count becoming these states": "Contar solo el paso a estos estados",
+        "Open": "Abierto",
         "Tools": "Herramientas",
+        "States": "Estados",
         "Submit": "Enviar",
         "device": "dispositivo",
         "entity": "entidad",

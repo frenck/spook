@@ -36,7 +36,7 @@ sections:
         description: Spiega una riparazione. La applica o la ignora solo quando glielo chiedi.
         icon: i-mdi-hand-back-right-outline
       - title: Scegli tu
-        description: Disattiva quello che gli agenti IA non devono fare, un intero gruppo alla volta, o lasciali solo guardare. Nel pannello di Spook, sotto AI agents.
+        description: Disattiva quello che gli agenti IA non devono fare, un intero gruppo alla volta, o lasciali solo guardare. Nel pannello di Spook, sotto Agenti IA.
         icon: i-mdi-toggle-switch-outline
 
 # Sketches of a conversation, plain text without an app around it, like the

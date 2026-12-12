@@ -41,8 +41,8 @@
     },
     {
       "id": "add-a-device-tracker",
-      "hash": "3ff8aa3c7ad3174e",
-      "source": "40d1e9d86a345b70",
+      "hash": "c7be8953f02593c2",
+      "source": "6c33546ccc158b56",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Person: Add a device tracker 👻": "Person: Einen Geräte-Tracker hinzufügen 👻",
@@ -59,13 +59,13 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-device-tracker",
-      "hash": "d515f288f8db0ca2",
-      "source": "6c19120bf172d9a2",
+      "hash": "fda7312cc08f34bc",
+      "source": "342086d54666d322",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Person: Remove a device tracker 👻": "Person: Einen Geräte-Tracker entfernen 👻",
@@ -82,17 +82,21 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-person",
-      "hash": "4f00c1e346d09f51",
+      "hash": "f838eeae087ca837",
       "source": "2ab20826aa54a53b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Person: Create a person 👻": "Person: Person anlegen 👻",
         "Name": "Name",
         "User ID": "Benutzer-ID",
+        "Device trackers": "Geräte-Tracker",
+        "Picture": "Bild",
+        "Person entity ID": "Entitäts-ID der Person",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -108,16 +112,17 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-person",
-      "hash": "d3f5c3d3b01f0d61",
+      "hash": "7faeefcbaa3381f8",
       "source": "40bbf2a04cacb04d",
       "glossary": {
         "Users": "Benutzer",
         "Add action": "Aktion hinzufügen",
+        "Person: Delete a person 👻": "Person: Person löschen 👻",
         "Entity ID": "Entitäts-ID",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -132,18 +137,21 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-person",
-      "hash": "c810bdfc0fd17e53",
+      "hash": "5930ba43ea124dd1",
       "source": "5de33a718d0248d3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Person: Update a person 👻": "Person: Person aktualisieren 👻",
         "Targets": "Ziele",
         "Name": "Name",
         "User ID": "Benutzer-ID",
+        "Device trackers": "Geräte-Tracker",
+        "Picture": "Bild",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -159,29 +167,31 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "ce3752bdf419cd0e",
+      "hash": "fef1aa6095a99928",
       "source": "167390ccdd5e2fe5",
       "glossary": {
+        "What I skip": "Was ich auslasse",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-device-trackers",
-      "hash": "a5f7b0ed62bc92a9",
+      "hash": "bba4abd8f2da65cd",
       "source": "b8e53c8f0de6e4c8",
       "glossary": {
-        "Remove the deleted device trackers": "Entferne diesen Gerätetracker",
+        "Remove the deleted device trackers": "Gelöschte Gerätetracker entfernen",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Keep them, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "device": "Gerät",
@@ -191,8 +201,8 @@
         "repair": "Reparatur",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

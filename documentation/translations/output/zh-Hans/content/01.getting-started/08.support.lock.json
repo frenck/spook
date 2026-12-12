@@ -39,13 +39,14 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "ebfc8e1f951306d0",
+      "hash": "63047b4ced52104b",
       "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
         "Logs": "日志",
         "Devices & services": "设备与服务",
+        "Download diagnostics": "下载诊断信息",
         "device": "设备",
         "diagnostics": "诊断信息",
         "logs": "日志"

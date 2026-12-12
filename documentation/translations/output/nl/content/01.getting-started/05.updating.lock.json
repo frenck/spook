@@ -30,7 +30,7 @@
         "restart": "herstarten"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "what-the-version-numbers-mean",
@@ -68,17 +68,21 @@
     },
     {
       "id": "ai-agents-select-spook",
-      "hash": "1e50e81093609485",
+      "hash": "3829e82a9968d179",
       "source": "7a93172e2eb775ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Settings": "Instellingen",
         "System": "Systeem",
+        "AI": "AI",
         "Configure": "Configureren",
+        "Main URL": "Hoofd-URL",
+        "AI tools": "AI-tools",
+        "Expose all AI tools": "Alle AI-tools beschikbaar maken",
         "AI agent": "AI-agent",
         "repair": "reparatie"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -106,7 +110,7 @@
         "state": "status"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "after-a-home-assistant-update",

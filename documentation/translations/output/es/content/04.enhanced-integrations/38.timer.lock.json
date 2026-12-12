@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "5d0cf9444010dac4",
-      "source": "92fc02acf93d673e",
+      "hash": "73e04e4a1e3c63e6",
+      "source": "0f957052f3ffd48b",
       "glossary": {
         "Add action": "Añadir acción",
         "Timer: Create a timer 👻": "Temporizador: Crear un temporizador 👻",
@@ -83,13 +83,13 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-timer",
-      "hash": "7f0a86b6300acefd",
-      "source": "e4d8e42c5f7ff223",
+      "hash": "ff0bd7ecf8ebf544",
+      "source": "d7e9e085425b10f6",
       "glossary": {
         "Add action": "Añadir acción",
         "Timer: Delete a timer 👻": "Temporizador: Eliminar un temporizador 👻",
@@ -125,15 +125,16 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-timer",
-      "hash": "24324a521676f98b",
+      "hash": "49c3e935849aecd5",
       "source": "6523d02582f83ab3",
       "glossary": {
         "Add action": "Añadir acción",
+        "Timer: Update a timer 👻": "Temporizador: Actualizar un temporizador 👻",
         "Targets": "Objetivos",
         "Name": "Nombre",
         "Duration": "Duración",
@@ -171,8 +172,8 @@
         "boolean": "booleano",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-duration",
@@ -214,12 +215,17 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "57b6b456b569e6f1",
+      "hash": "08af259381bb8ce7",
       "source": "fddb4c336e359ca1",
       "glossary": {
         "Add action": "Añadir acción",
+        "Timer: Set remaining time 👻": "Temporizador: Establecer tiempo restante 👻",
         "Targets": "Objetivos",
+        "Remaining time": "Tiempo restante",
         "Mode": "Modo",
+        "Exactly": "Exactamente",
+        "At least": "Al menos",
+        "At most": "Como máximo",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -251,8 +257,8 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

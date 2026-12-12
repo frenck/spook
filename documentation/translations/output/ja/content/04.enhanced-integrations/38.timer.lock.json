@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "f08c4554d033462e",
-      "source": "92fc02acf93d673e",
+      "hash": "a0f31801cb804f68",
+      "source": "0f957052f3ffd48b",
       "glossary": {
         "Add action": "アクションを追加",
         "Timer: Create a timer 👻": "タイマー: タイマーを作成 👻",
@@ -83,13 +83,13 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-timer",
-      "hash": "411b00168ab76be2",
-      "source": "e4d8e42c5f7ff223",
+      "hash": "34c8dcfe86c2566c",
+      "source": "d7e9e085425b10f6",
       "glossary": {
         "Add action": "アクションを追加",
         "Timer: Delete a timer 👻": "タイマー: タイマーを削除 👻",
@@ -126,15 +126,16 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-timer",
-      "hash": "c69df3f00c7d5663",
+      "hash": "cf7f758912d67826",
       "source": "6523d02582f83ab3",
       "glossary": {
         "Add action": "アクションを追加",
+        "Timer: Update a timer 👻": "タイマー: タイマーを更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Duration": "期間",
@@ -173,8 +174,8 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-duration",
@@ -217,12 +218,17 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "4eb7d6c571fde333",
+      "hash": "08f12d688d8251e4",
       "source": "fddb4c336e359ca1",
       "glossary": {
         "Add action": "アクションを追加",
+        "Timer: Set remaining time 👻": "タイマー: 残り時間を設定 👻",
         "Targets": "対象",
+        "Remaining time": "残り時間",
         "Mode": "モード",
+        "Exactly": "ちょうど",
+        "At least": "少なくとも",
+        "At most": "最大数",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -256,8 +262,8 @@
         "string": "文字列",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

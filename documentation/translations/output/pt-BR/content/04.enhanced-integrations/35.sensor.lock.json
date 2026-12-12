@@ -36,7 +36,7 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "348a7ebd5f322e4b",
+      "hash": "279f7b98233fdcf8",
       "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "Precisão de exibição",
@@ -47,6 +47,7 @@
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
+        "Default": "Padrão",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -63,11 +64,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "674f22e782fc55d4",
+      "hash": "390116a6901f599b",
       "source": "a366be8776186b97",
       "glossary": {
         "Unit of measurement": "Unidade de medida",
         "Add action": "Adicionar ação",
+        "Sensor: Set unit of measurement 👻": "Sensor: Definir unidade de medida 👻",
         "Entity": "Entidade",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -85,13 +87,14 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
-      "hash": "ec1e4359e031ee9c",
+      "hash": "3494cfc4da139581",
       "source": "f81166d80ba574c3",
       "glossary": {
+        "Default": "Padrão",
         "action": "ação",
         "integration": "integração"
       },

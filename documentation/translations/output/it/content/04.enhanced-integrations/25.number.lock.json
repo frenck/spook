@@ -187,11 +187,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "7d697bfde3bbe0a8",
+      "hash": "b02d0dd2fcac8cde",
       "source": "c2f7df42b70ea3af",
       "glossary": {
         "Unit of measurement": "Unità di misura",
         "Add action": "Aggiungi azione",
+        "Number: Set unit of measurement 👻": "Numero: Imposta l'unità di misura 👻",
         "Entity": "Entità",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -225,7 +226,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -32,8 +32,8 @@
     },
     {
       "id": "where-you-see-it",
-      "hash": "0ce6a1ab50adccfb",
-      "source": "0f38a8c4e75e61e1",
+      "hash": "793116a7d0d47fb3",
+      "source": "07c8850a82ef3258",
       "glossary": {
         "Settings": "設定",
         "Tools": "ツール",
@@ -47,7 +47,7 @@
         "tools": "ツール"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "names-behind-ids",
@@ -75,8 +75,8 @@
     },
     {
       "id": "template-checks",
-      "hash": "e1ff9be7e01b6455",
-      "source": "d416f2a61f190afc",
+      "hash": "d6dc4a71f3bc02d0",
+      "source": "48f787b5645ab15f",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -100,9 +100,11 @@
     },
     {
       "id": "format-and-problems",
-      "hash": "92865af57549f781",
+      "hash": "54327f91484094a6",
       "source": "10c437fc88e25622",
       "glossary": {
+        "Format": "整形",
+        "Problems": "問題",
         "automation": "オートメーション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
@@ -113,29 +115,32 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "hovers-and-completions",
-      "hash": "cf88ff3ffce6592f",
-      "source": "d2a2f624331dfda1",
+      "hash": "720e3a5044ca6ef8",
+      "source": "b33d558ae4938ee0",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
+        "blueprint": "ブループリント",
         "entity": "エンティティ",
         "script": "スクリプト",
         "state": "状態",
-        "template": "テンプレート"
+        "template": "テンプレート",
+        "trigger": "トリガー"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "going-there",
-      "hash": "9327434d7ccd3b97",
+      "hash": "dc49fd8710b4a362",
       "source": "84db50a546df403a",
       "glossary": {
+        "Show in X-ray": "X-rayで表示",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "entity": "エンティティ",
@@ -164,10 +169,15 @@
     },
     {
       "id": "settings",
-      "hash": "287adb191fd98353",
+      "hash": "336a43a8bd086586",
       "source": "56b77065b4c8e321",
       "glossary": {
         "Settings": "設定",
+        "Code editor": "コードエディタ",
+        "Spook in the code editor": "コードエディタのSpook",
+        "Editor theme": "エディタのテーマ",
+        "Editor mode": "エディタのモード",
+        "Preview": "プレビュー",
         "area": "エリア",
         "automation": "オートメーション",
         "condition": "条件",

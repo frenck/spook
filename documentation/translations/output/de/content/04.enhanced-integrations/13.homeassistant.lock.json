@@ -64,9 +64,11 @@
     },
     {
       "id": "repairs",
-      "hash": "dcc62120a72860d6",
-      "source": "2473346b3aa8856f",
+      "hash": "0eb1dfe9701e3d5f",
+      "source": "d04d9432ab9b72b9",
       "glossary": {
+        "What I skip": "Was ich auslasse",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "area": "Bereich",
         "blueprint": "Blueprint",
         "custom integration": "benutzerdefinierte Integration",
@@ -78,17 +80,19 @@
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "ad05592214d78df7",
-      "source": "16294dc34a33da50",
+      "hash": "66c2a6d86b7dfb8a",
+      "source": "406590303221f1ae",
       "glossary": {
         "Clear the setting": "Einstellung leeren",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Keep it, stop telling me": "Behalten und nicht mehr darauf hinweisen",
+        "Clear the settings of deleted sensors": "Einstellungen gelöschter Sensoren leeren",
+        "Keep them, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "area": "Bereich",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
@@ -97,17 +101,18 @@
         "repair": "Reparatur",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-11-27"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "add92bae96161ccf",
+      "hash": "aa726dae61ed18f2",
       "source": "44284c389382bbb6",
       "glossary": {
         "Location & customizations": "Standort & Anpassungen",
         "Settings": "Einstellungen",
         "Tools": "Werkzeuge",
+        "YAML": "YAML",
         "attribute": "Attribut",
         "entity": "Entität",
         "icon": "Symbol",
@@ -155,10 +160,10 @@
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "84e5ff2974d47973",
+      "hash": "6a98db169c6e67b4",
       "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove the deleted members": "Entferne diese Mitglieder",
+        "Remove the deleted members": "Gelöschte Mitglieder entfernen",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Keep them, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "entity": "Entität",
@@ -168,8 +173,8 @@
         "repair": "Reparatur",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-entities-in-integration-options",
@@ -190,11 +195,12 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "67d72ecdf7ee8096",
+      "hash": "6a8f624c2fd4bcbe",
       "source": "e587f4124452e336",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
+        "Entities": "Entitäten",
         "Delete": "Löschen",
         "custom integration": "benutzerdefinierte Integration",
         "dashboard": "Dashboard",
@@ -249,8 +255,8 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "empty-floors",
@@ -272,12 +278,13 @@
     },
     {
       "id": "unused-labels",
-      "hash": "2d003ba2da57931e",
+      "hash": "19467188ecbec826",
       "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "Entferne dieses unbenutzte Label",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Keep it, stop telling me": "Behalten und nicht mehr darauf hinweisen",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "area": "Bereich",
         "device": "Gerät",
         "entity": "Entität",
@@ -286,8 +293,8 @@
         "repair": "Reparatur",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-blueprints",
@@ -308,9 +315,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "7032d22942dffc67",
+      "hash": "6c723341ef935763",
       "source": "db4eabc835f123a3",
       "glossary": {
+        "Remove it through the Marketplace": "Über den Marketplace entfernen",
+        "Remove this folder": "Diesen Ordner entfernen",
         "Let me do it myself": "Lass es mich selbst machen",
         "Keep it, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "automation": "Automation",
@@ -322,8 +331,8 @@
         "restart": "neu starten",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

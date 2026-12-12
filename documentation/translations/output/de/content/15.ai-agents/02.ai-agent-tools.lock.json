@@ -15,9 +15,12 @@
     },
     {
       "id": "intro",
-      "hash": "d0af4d545b338f93",
+      "hash": "a04a9c5d26a765bb",
       "source": "5020328f48fc485e",
       "glossary": {
+        "Only looks": "Schaut nur",
+        "Can change things": "Kann Dinge ändern",
+        "Can overwrite or remove things": "Kann Dinge überschreiben oder entfernen",
         "AI agent": "KI-Agent",
         "integration": "Integration"
       },

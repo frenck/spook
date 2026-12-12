@@ -40,8 +40,8 @@
     },
     "hero.alt": {
       "hash": "edf2c34547f92b2d",
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "sections.0.headline": {
       "hash": "37de4fa996545c47",

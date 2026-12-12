@@ -43,10 +43,14 @@
     },
     {
       "id": "set-preferred-pipeline",
-      "hash": "eb3f9f76dfe1da43",
+      "hash": "5704e2abcb60d085",
       "source": "d8d2ff13dc5daf47",
       "glossary": {
+        "Assistant": "助手",
+        "Preferred": "首选",
         "Add action": "添加动作",
+        "Assist pipeline: Set preferred pipeline 👻": "Assist pipeline: 设置首选管道 👻",
+        "Pipeline": "管道",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -81,7 +85,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -112,7 +116,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -122,11 +122,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "c3da0f667391549a",
+      "hash": "aaf4a63e8e78c90a",
       "source": "c2f7df42b70ea3af",
       "glossary": {
         "Unit of measurement": "Meeteenheid",
         "Add action": "Actie toevoegen",
+        "Number: Set unit of measurement 👻": "Nummer: Meeteenheid instellen 👻",
         "Entity": "Entiteit",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -142,7 +143,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

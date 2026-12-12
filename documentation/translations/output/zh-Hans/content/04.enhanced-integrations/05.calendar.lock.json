@@ -38,11 +38,13 @@
     },
     {
       "id": "find-events",
-      "hash": "93cceb70725fbd2b",
+      "hash": "b2e462ce6e81fdbd",
       "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "添加动作",
+        "Calendar: Find events 👻": "日历: 查找事件 👻",
         "Targets": "目标",
+        "Search": "搜索",
         "Duration": "持续时间",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -80,7 +82,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-event",

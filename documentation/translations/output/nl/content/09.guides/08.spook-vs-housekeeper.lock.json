@@ -46,7 +46,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "what-spook-does",
@@ -78,10 +78,12 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "9cee528bc7ca56b1",
+      "hash": "f78174c9fc0238e1",
       "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Negeer",
+        "Excluded from Spook": "Uitgesloten van Spook",
+        "What I skip": "Wat ik oversla",
         "action": "actie",
         "AI agent": "AI-agent",
         "area": "ruimte",

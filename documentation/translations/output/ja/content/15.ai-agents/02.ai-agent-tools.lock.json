@@ -16,9 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "894e1d3339f56937",
+      "hash": "f7769d6db35167b0",
       "source": "5020328f48fc485e",
       "glossary": {
+        "Only looks": "見るだけ",
+        "Can change things": "変更できる",
+        "Can overwrite or remove things": "上書きや削除ができる",
         "AI agent": "AIエージェント",
         "integration": "統合",
         "tools": "ツール"

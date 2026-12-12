@@ -39,13 +39,14 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "c49d563d71fd4061",
+      "hash": "c85b7f7a8dc35832",
       "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
         "Logs": "Logboeken",
         "Devices & services": "Apparaten en diensten",
+        "Download diagnostics": "Diagnostiek downloaden",
         "device": "apparaat",
         "diagnostics": "diagnostische gegevens",
         "logs": "logboeken"

@@ -41,10 +41,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "28c4b39257a291fb",
+      "hash": "c3331b171b461023",
       "source": "2e41117532427d74",
       "glossary": {
+        "Minimum gradient": "Minimale gradiënt",
+        "Sample duration": "Meetduur",
+        "Maximum samples": "Maximaal aantal metingen",
+        "Minimum samples": "Minimaal aantal metingen",
         "Add action": "Actie toevoegen",
+        "Trend: Set sampling 👻": "Trend: Bemonstering instellen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -61,7 +66,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "d88f6959b53df7d6",
+      "hash": "55578607bc8941de",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "Einstellungen",
+        "Tags": "Tags",
         "action": "Aktion",
         "AI agent": "KI-Agent",
         "automation": "Automation",
@@ -43,11 +44,13 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "a3fb25a9dabc57fa",
+      "hash": "4d89fcee4592c67d",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Tag: Create a tag 👻": "Tag: Tag anlegen 👻",
         "Name": "Name",
+        "Tag ID": "Tag-ID",
         "Description": "Beschreibung",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -62,15 +65,16 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "c494a68fe1e344ee",
+      "hash": "68d703bd9b88096a",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Tag: Delete a tag 👻": "Tag: Tag löschen 👻",
         "Entity ID": "Entitäts-ID",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -85,15 +89,16 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "b0fdea5e5f45f034",
+      "hash": "3296ff02acdef64f",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Tag: Update a tag 👻": "Tag: Tag aktualisieren 👻",
         "Targets": "Ziele",
         "Name": "Name",
         "Description": "Beschreibung",
@@ -111,8 +116,8 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

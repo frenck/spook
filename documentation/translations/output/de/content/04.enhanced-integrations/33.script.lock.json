@@ -43,9 +43,10 @@
     },
     {
       "id": "actions",
-      "hash": "ed46dd99885ede02",
+      "hash": "fda5fcef5530e642",
       "source": "fdbc220ce50e1f36",
       "glossary": {
+        "Skip if missed": "Überspringen, wenn verpasst",
         "action": "Aktion",
         "automation": "Automation",
         "label": "Label",
@@ -55,20 +56,23 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-in",
-      "hash": "c723fd05e1132e81",
+      "hash": "c125f2585d5b7a7d",
       "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Script: Run in 👻": "Skript: Ausführen in 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
+        "Variables": "Variablen",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Skip if missed": "Überspringen, wenn verpasst",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -79,16 +83,18 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "69a68a376edbf0e6",
+      "hash": "7e5be1ec59749ff6",
       "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Script: Run at 👻": "Skript: Ausführen um 👻",
         "Targets": "Ziele",
+        "At": "Um",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -102,15 +108,16 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "509055f01009b113",
+      "hash": "e688ca1b78ba7bd8",
       "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Script: Cancel scheduled run 👻": "Skript: Geplanten Lauf abbrechen 👻",
         "Targets": "Ziele",
         "Save": "Speichern",
         "action": "Aktion",
@@ -118,15 +125,16 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "f38662ed369dd643",
+      "hash": "735019af3ab8b171",
       "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Script: List scheduled runs 👻": "Skript: Geplante Läufe auflisten 👻",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
         "action": "Aktion",
@@ -135,35 +143,39 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "44beaa7aff7f6737",
+      "hash": "d172a6e63a209628",
       "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Script: Get traces 👻": "Skript: Traces abrufen 👻",
         "Targets": "Ziele",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Key": "Schlüssel",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "67518d118970c784",
+      "hash": "f6d790ecc0eaee7e",
       "source": "b8cdd3e08e1bdf15",
       "glossary": {
+        "What I skip": "Was ich auslasse",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "area": "Bereich",
         "dashboard": "Dashboard",
         "device": "Gerät",
@@ -174,8 +186,8 @@
         "repairs dashboard": "Reparaturen-Dashboard",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",

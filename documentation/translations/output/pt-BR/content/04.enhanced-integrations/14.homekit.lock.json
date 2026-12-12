@@ -41,11 +41,12 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "439d5945e79a4ab8",
+      "hash": "9429141b49ad3d9b",
       "source": "5b9b93d7e8f647bc",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "HomeKit Bridge": "HomeKit Bridge",
         "Configure": "Configurar",
         "device": "dispositivo",
         "entity": "entidade",

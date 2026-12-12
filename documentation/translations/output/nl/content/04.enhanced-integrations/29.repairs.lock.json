@@ -114,13 +114,13 @@
     },
     {
       "id": "create-issue",
-      "hash": "bdfdf803ba17ef36",
+      "hash": "71e546a0513d124d",
       "source": "2426c96a2ace79fd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Repairs: Create issue 👻": "Repairs: Een probleem aanmaken 👻",
         "Title": "Titel",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "Issue ID": "Probleem-ID",
         "Severity": "Ernst",
         "Domain": "Domein",
@@ -144,7 +144,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "ignore-all-issues",
@@ -172,7 +172,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "list-issues",
@@ -229,14 +229,16 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "70ef77ef1f578368",
+      "hash": "73361e9a82d6f930",
       "source": "2e4e58b46a3a210c",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: Problemen opsommen 👻",
         "Add action": "Actie toevoegen",
+        "Repairs: Snooze issue 👻": "Repairs: Probleem snoozen 👻",
         "Domain": "Domein",
         "Issue ID": "Probleem-ID",
         "Duration": "Duur",
+        "Until": "Tot",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -257,15 +259,15 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "unignore-all-issues",
-      "hash": "dedacd837d5c077b",
+      "hash": "72abd252720ecbc8",
       "source": "b7c2c0316c026170",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Repairs: Unignore all issues 👻": "Repairs: Negeren van alle problemen ongedaan maken 👻",
+        "Repairs: Unignore all issues 👻": "Repairs: Geen problemen meer negeren 👻",
         "Domain": "Domein",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -284,7 +286,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

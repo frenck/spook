@@ -40,12 +40,17 @@
     },
     {
       "id": "add-items",
-      "hash": "23d32577e3f07693",
+      "hash": "1e189c27a1950b8d",
       "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Ajouter une action",
+        "To-do list: Add items 👻": "Liste de tâches: Ajouter des éléments 👻",
         "Targets": "Cibles",
+        "Items": "Éléments",
+        "Due date": "Date d'échéance",
+        "Due date and time": "Date et heure d'échéance",
         "Description": "Description",
+        "Skip existing": "Ignorer les existants",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -74,16 +79,21 @@
         "datetime": "date et heure",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "9cab979830073a8b",
+      "hash": "5ecb4eeccfd2fd90",
       "source": "734aa7b0f58f66fe",
       "glossary": {
         "Add action": "Ajouter une action",
+        "To-do list: Set items status 👻": "Liste de tâches: Définir le statut des éléments 👻",
         "Targets": "Cibles",
+        "Status": "Statut",
+        "Completed": "Terminé",
+        "Not completed": "Non terminé",
+        "Items": "Éléments",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -110,8 +120,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "move-item",
@@ -153,16 +163,21 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "copy-items",
-      "hash": "63089717e6ded174",
+      "hash": "b773ef903735775b",
       "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Ajouter une action",
+        "To-do list: Copy items 👻": "Liste de tâches: Copier des éléments 👻",
         "Targets": "Cibles",
+        "Destination list": "Liste de destination",
+        "Items": "Éléments",
+        "Status": "Statut",
+        "Skip existing": "Ignorer les existants",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -193,16 +208,21 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "ac74e5d5e19970f4",
+      "hash": "280fa1123d07abf0",
       "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Ajouter une action",
+        "To-do list: Move items 👻": "Liste de tâches: Déplacer des éléments 👻",
         "Targets": "Cibles",
+        "Destination list": "Liste de destination",
+        "Items": "Éléments",
+        "Status": "Statut",
+        "Skip existing": "Ignorer les existants",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -230,17 +250,20 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "9ede541637d161c9",
+      "hash": "e5192723f633644e",
       "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Ajouter une action",
+        "To-do list: Shift due 👻": "Liste de tâches: Décaler l'échéance 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
+        "Items": "Éléments",
+        "Status": "Statut",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -267,8 +290,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -31,7 +31,7 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "022630a333a6cdeb",
+      "hash": "2255b1b3623e3862",
       "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "Instellingen",
@@ -42,7 +42,9 @@
         "Name": "Naam",
         "Source entity": "Bronentiteit",
         "Only count becoming these states": "Alleen overgangen naar deze statussen tellen",
+        "Open": "Open",
         "Tools": "Hulpmiddelen",
+        "States": "Statussen",
         "Submit": "Verzend",
         "device": "apparaat",
         "entity": "entiteit",

@@ -31,11 +31,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "656ec73f437432a2",
+      "hash": "1981bfd8faeee52f",
       "source": "81b147aa1c4852e9",
       "glossary": {
         "Settings": "Instellingen",
-        "System": "Systeem"
+        "System": "Systeem",
+        "AI": "AI",
+        "Main URL": "Hoofd-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -75,10 +77,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "0fa4a9f812f14261",
+      "hash": "5a083928277b5abb",
       "source": "50fee94d6c6df90d",
       "glossary": {
         "Settings": "Instellingen",
+        "AI agents": "AI-agents",
         "AI agent": "AI-agent"
       },
       "model": "claude-opus-5-5",

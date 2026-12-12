@@ -39,7 +39,7 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "cc937e2f7030e8a3",
+      "hash": "105148de8f2c519c",
       "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "Aggiungi azione",
@@ -52,6 +52,7 @@
         "Required": "Obbligatorio",
         "Settings": "Impostazioni",
         "System": "Sistema",
+        "General": "Generale",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -78,11 +79,11 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-temperature",
-      "hash": "39ce687ae4764391",
+      "hash": "d10b7c3a1e17840f",
       "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "Aggiungi azione",
@@ -95,6 +96,7 @@
         "Required": "Obbligatorio",
         "Settings": "Impostazioni",
         "System": "Sistema",
+        "General": "Generale",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -119,14 +121,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-humidity",
-      "hash": "1f4c2b228dd2333a",
+      "hash": "4d70cb6c1dd39773",
       "source": "a7f563c9e1fa5f6c",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Increase humidity 👻": "Climatizzatore: Aumenta l'umidità 👻",
         "Targets": "Destinatari",
         "Step": "Passo",
         "Save": "Salva",
@@ -162,10 +165,11 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "7d4837204824b52c",
+      "hash": "ff88d912a780a1d9",
       "source": "79c17d9ad14a42ca",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Decrease humidity 👻": "Climatizzatore: Diminuisci l'umidità 👻",
         "Targets": "Destinatari",
         "Step": "Passo",
         "Save": "Salva",
@@ -196,15 +200,17 @@
         "try this action": "prova questa azione"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "a24d64cacafb1ded",
+      "hash": "f079f6a1c2604819",
       "source": "197078263db9d296",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Set HVAC mode for 👻": "Climatizzatore: Imposta la modalità HVAC per 👻",
         "Targets": "Destinatari",
+        "HVAC mode": "Modalità HVAC",
         "Duration": "Durata",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -237,14 +243,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "c8b0f201b988d3c3",
+      "hash": "42cd1b2c0cb60707",
       "source": "f7d3fc1fbcbe9ebf",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Turn on for 👻": "Climatizzatore: Accendi per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -278,14 +285,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "1e7b4a662f61e80f",
+      "hash": "46774e88b2d82996",
       "source": "651385aa3d335192",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Turn off for 👻": "Climatizzatore: Spegni per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -319,14 +327,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "62baf95b0ce17b43",
+      "hash": "1e3b3841496c954a",
       "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Next preset mode 👻": "Climatizzatore: Modalità preimpostata successiva 👻",
+        "Climate: Previous preset mode 👻": "Climatizzatore: Modalità preimpostata precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -362,15 +372,17 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "51eb3050782d7b9f",
+      "hash": "121900e6208a49d4",
       "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
+        "Climate: Next HVAC mode 👻": "Climatizzatore: Modalità HVAC successiva 👻",
+        "Climate: Previous HVAC mode 👻": "Climatizzatore: Modalità HVAC precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Save": "Salva",
@@ -401,14 +413,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "99d6cdfb55e06816",
+      "hash": "c73df9dfb8e34fc4",
       "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Next fan mode 👻": "Climatizzatore: Modalità ventilazione successiva 👻",
+        "Climate: Previous fan mode 👻": "Climatizzatore: Modalità ventilazione precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -444,14 +458,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "9f798c51f28c3fa6",
+      "hash": "137b84a91d7bfd6f",
       "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Next swing mode 👻": "Climatizzatore: Modalità di oscillazione successiva 👻",
+        "Climate: Previous swing mode 👻": "Climatizzatore: Modalità di oscillazione precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -488,14 +504,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "f68f9a33204f98b7",
+      "hash": "db604c9840b9e45c",
       "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Climate: Next horizontal swing mode 👻": "Climatizzatore: Modalità di oscillazione orizzontale successiva 👻",
+        "Climate: Previous horizontal swing mode 👻": "Climatizzatore: Modalità di oscillazione orizzontale precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -530,7 +548,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

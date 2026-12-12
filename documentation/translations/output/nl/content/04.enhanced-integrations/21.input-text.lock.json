@@ -102,10 +102,11 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "904dd40e66d4c239",
+      "hash": "d945ef8e81dc23e8",
       "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input text: Update an input text 👻": "Tekstinvoer: Een invoertekst bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Initial value": "Beginwaarde",
@@ -132,7 +133,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

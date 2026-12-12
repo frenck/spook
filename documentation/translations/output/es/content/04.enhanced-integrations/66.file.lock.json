@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "1e93527ed717189d",
+      "hash": "cd45de1f67e812fb",
       "source": "88ed8a9e76ae42c4",
       "glossary": {
+        "Read file": "Leer archivo",
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
         "action": "acción",
@@ -32,7 +33,7 @@
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -47,10 +48,15 @@
     },
     {
       "id": "list-files",
-      "hash": "c85a0228905f26dc",
+      "hash": "a7e6b89d22b57e08",
       "source": "76100b3465e8bd35",
       "glossary": {
+        "Recursive": "Recursivo",
+        "Name pattern": "Patrón de nombre",
+        "Older than": "Más antiguos que",
         "Add action": "Añadir acción",
+        "File: List files 👻": "File: Enumerar archivos 👻",
+        "Folder": "Carpeta",
         "Response variable": "Variable de respuesta",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -83,15 +89,18 @@
         "try this action": "prueba esta acción",
         "recorder": "registrador"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "e84b014735563667",
+      "hash": "9d9ac9e738fcb9e2",
       "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Añadir acción",
+        "File: Delete files 👻": "File: Eliminar archivos 👻",
+        "File": "Archivo",
+        "File: List files 👻": "File: Enumerar archivos 👻",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -122,8 +131,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -39,7 +39,7 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "e05af1bdaa2900c8",
+      "hash": "6eb3f518ba961049",
       "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "Ajouter une action",
@@ -52,6 +52,7 @@
         "Required": "Obligatoire",
         "Settings": "Paramètres",
         "System": "Système",
+        "General": "Général",
         "action": "action",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -78,11 +79,11 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-temperature",
-      "hash": "1070b1222e25eb04",
+      "hash": "c3780ed25647dd43",
       "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "Ajouter une action",
@@ -95,6 +96,7 @@
         "Required": "Obligatoire",
         "Settings": "Paramètres",
         "System": "Système",
+        "General": "Général",
         "action": "action",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -119,14 +121,15 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-humidity",
-      "hash": "3d16f8fefb58c537",
+      "hash": "2778a7985faed915",
       "source": "a7f563c9e1fa5f6c",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Increase humidity 👻": "Climatisation: Augmenter l'humidité 👻",
         "Targets": "Cibles",
         "Step": "Palier",
         "Save": "Enregistrer",
@@ -158,14 +161,15 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-humidity",
-      "hash": "e5638ef8e5f418f7",
+      "hash": "8ef5ded6126dc6a2",
       "source": "79c17d9ad14a42ca",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Decrease humidity 👻": "Climatisation: Diminuer l'humidité 👻",
         "Targets": "Cibles",
         "Step": "Palier",
         "Save": "Enregistrer",
@@ -196,15 +200,17 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "a358700d1c1d6bf9",
+      "hash": "710ed1d8ad4cb50f",
       "source": "197078263db9d296",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Set HVAC mode for 👻": "Climatisation: Définir le mode CVC pendant 👻",
         "Targets": "Cibles",
+        "HVAC mode": "Mode CVC",
         "Duration": "Durée",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -236,15 +242,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "04056bc2c4734e97",
+      "hash": "87d07d8aa1788274",
       "source": "f7d3fc1fbcbe9ebf",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Turn on for 👻": "Climatisation: Allumer pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -277,15 +284,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "4e2237831f9b94f9",
+      "hash": "421013bee12599ed",
       "source": "651385aa3d335192",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Turn off for 👻": "Climatisation: Éteindre pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -318,15 +326,17 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "416ebc9e6ae94291",
+      "hash": "c93b52281b1662fa",
       "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Next preset mode 👻": "Climatisation: Mode préréglé suivant 👻",
+        "Climate: Previous preset mode 👻": "Climatisation: Mode préréglé précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -361,16 +371,18 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "512ba116342281e3",
+      "hash": "fbe4312f751c753a",
       "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Options",
         "Add action": "Ajouter une action",
+        "Climate: Next HVAC mode 👻": "Climatisation: Mode CVC suivant 👻",
+        "Climate: Previous HVAC mode 👻": "Climatisation: Mode CVC précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Save": "Enregistrer",
@@ -400,15 +412,17 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "6c2753124305d7b2",
+      "hash": "9b75bd268d61727a",
       "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Next fan mode 👻": "Climatisation: Mode de ventilation suivant 👻",
+        "Climate: Previous fan mode 👻": "Climatisation: Mode de ventilation précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -443,15 +457,17 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "464694ff6b3b3776",
+      "hash": "bbd27b061c876aed",
       "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Next swing mode 👻": "Climatisation: Mode d'oscillation suivant 👻",
+        "Climate: Previous swing mode 👻": "Climatisation: Mode d'oscillation précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -487,15 +503,17 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "640908488b4ea689",
+      "hash": "02b1a65f33c5fa23",
       "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Climate: Next horizontal swing mode 👻": "Climatisation: Mode d'oscillation horizontale suivant 👻",
+        "Climate: Previous horizontal swing mode 👻": "Climatisation: Mode d'oscillation horizontale précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -529,8 +547,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

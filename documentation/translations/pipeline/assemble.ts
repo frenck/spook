@@ -22,7 +22,7 @@ import {
   today,
 } from "./config.ts";
 import { closeEmphasis } from "./emphasis.ts";
-import { glossary, used } from "./glossary.ts";
+import { glossary, glossaryFor, used } from "./glossary.ts";
 import type { Glossary, Used } from "./glossary.ts";
 import { segment, unmask } from "./segment.ts";
 import { typeset, typographyFor } from "./typography.ts";
@@ -193,7 +193,7 @@ export function plan(lang: string, page: string, terms?: Glossary): Plan {
     : new Map<string, string>();
 
   const sections = segment(english).sections.map((section): Planned => {
-    const uses = used(section.masked, from);
+    const uses = used(section.masked, glossaryFor(from, page, section.id));
     const applies = pinned.filter(
       (entry) =>
         (!entry.section || entry.section === section.id) &&
@@ -263,7 +263,10 @@ export function plan(lang: string, page: string, terms?: Glossary): Plan {
     page,
     english,
     sections,
-    labels: Object.values(from.labels).map((label) => label.translation),
+    labels: [
+      ...Object.values(from.labels).map((label) => label.translation),
+      ...sections.flatMap(({ used: uses }) => Object.values(uses.labels)),
+    ],
   };
 }
 

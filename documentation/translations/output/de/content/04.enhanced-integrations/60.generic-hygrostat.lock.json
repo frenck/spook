@@ -41,10 +41,11 @@
     },
     {
       "id": "set-tolerances",
-      "hash": "65e940a434edd917",
+      "hash": "d48a5cd3748170b6",
       "source": "2bb2f5edb72df473",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Generic hygrostat: Set tolerances 👻": "Generischer Hygrostat: Toleranzen setzen 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -60,8 +61,8 @@
         "state": "Zustand",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

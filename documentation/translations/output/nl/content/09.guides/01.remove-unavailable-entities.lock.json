@@ -16,11 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "2e42571e5fd7c8f2",
+      "hash": "2324f1bdc93917a1",
       "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "Entities": "Entiteiten",
+        "Not provided": "Niet opgegeven",
+        "Delete selected": "Verwijder selectie",
+        "Unavailable": "Niet beschikbaar",
         "action": "actie",
         "automation": "automatisering",
         "custom integration": "aangepaste integratie",
@@ -49,13 +53,18 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "1d7ef100af268148",
+      "hash": "bf3471ce6a66a388",
       "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "Entities": "Entiteiten",
+        "Filters": "Filters",
+        "Status": "Status",
         "Enabled": "Ingeschakeld",
-        "Template": "Sjabloon",
+        "Not provided": "Niet opgegeven",
+        "Unavailable": "Niet beschikbaar",
+        "Template": "Template",
         "device": "apparaat",
         "entity": "entiteit",
         "integration": "integratie",
@@ -63,15 +72,19 @@
         "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "6c4b4e5bb7a4ca35",
+      "hash": "f46adc4e40bd3597",
       "source": "d56428059833c031",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "Entities": "Entiteiten",
+        "Not provided": "Niet opgegeven",
+        "Enter selection mode": "Open selectiemodus",
+        "Delete selected": "Verwijder selectie",
         "device": "apparaat",
         "helper": "helper",
         "integration": "integratie"
@@ -93,11 +106,13 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "de6c6a3274db995d",
+      "hash": "1e33a9c47a8951a2",
       "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "Perform action": "Voer actie uit",
+        "Delete all orphaned entities": "Alle verweesde entiteiten verwijderen",
         "action": "actie",
         "automation": "automatisering",
         "device": "apparaat",
@@ -169,7 +184,7 @@
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

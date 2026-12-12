@@ -39,10 +39,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "8e43d3f3e036d68c",
-      "source": "5637054c7b54f716",
+      "hash": "6d03e58994d05fe0",
+      "source": "0595b36d133441a7",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Remote: Turn on for 👻": "Afstandsbediening: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -59,15 +60,16 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "25ad5fe6235edc64",
-      "source": "9089dbfb53692d7a",
+      "hash": "c76d9071493326c7",
+      "source": "f2ee83f848c629fb",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Remote: Turn off for 👻": "Afstandsbediening: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -84,15 +86,17 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "97983634e00e6666",
+      "hash": "9082ac07c0c33edd",
       "source": "0aad7ca27721b9dc",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Remote: Next activity 👻": "Afstandsbediening: Volgende activiteit 👻",
+        "Remote: Previous activity 👻": "Afstandsbediening: Vorige activiteit 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -110,8 +114,8 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

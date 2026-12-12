@@ -39,10 +39,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "2dab71a02c3894de",
-      "source": "5637054c7b54f716",
+      "hash": "e1814477e25bf79b",
+      "source": "0595b36d133441a7",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Remote: Turn on for 👻": "Controle remoto: Ligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -61,15 +62,16 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "1a39334d96342087",
-      "source": "9089dbfb53692d7a",
+      "hash": "7feaf366b135dee7",
+      "source": "f2ee83f848c629fb",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Remote: Turn off for 👻": "Controle remoto: Desligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -88,15 +90,17 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "34006094fee85350",
+      "hash": "d3ca2e364e9437f2",
       "source": "0aad7ca27721b9dc",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Remote: Next activity 👻": "Controle remoto: Próxima atividade 👻",
+        "Remote: Previous activity 👻": "Controle remoto: Atividade anterior 👻",
         "Targets": "Alvos",
         "Cycle": "Cíclico",
         "Options": "Opções",
@@ -115,8 +119,8 @@
         "template": "template",
         "search for": "pesquise por"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

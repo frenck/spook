@@ -25,15 +25,16 @@
     },
     {
       "id": "actions",
-      "hash": "e0184532f8ecf5fd",
+      "hash": "44876f1e9cb3610e",
       "source": "42011d7281a72197",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
+        "General": "一般設定",
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-temperature",
@@ -115,11 +116,13 @@
     },
     {
       "id": "next-and-previous-operation-mode",
-      "hash": "4ff5ef5153442cb2",
+      "hash": "5d08f1ae090f18ef",
       "source": "9832599f2e73b5c4",
       "glossary": {
         "Options": "オプション",
         "Add action": "アクションを追加",
+        "Water heater: Next operation mode 👻": "給湯器: 次の運転モード 👻",
+        "Water heater: Previous operation mode 👻": "給湯器: 前の運転モード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Save": "保存",
@@ -153,7 +156,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

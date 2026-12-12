@@ -39,15 +39,16 @@
     },
     {
       "id": "list-ip-bans",
-      "hash": "46f0ad3e9067c7c3",
+      "hash": "4ddc24ed1bce20ab",
       "source": "0be6967d2530f77c",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "HTTP: List IP bans 👻": "HTTP: IP-bans opsommen 👻",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -56,19 +57,21 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "unban-ip-address",
-      "hash": "8b75f13dfdf4a6e6",
+      "hash": "7ce96b69a95a8c48",
       "source": "5ef0e8a1d5c6b2df",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "HTTP: Unban IP address 👻": "HTTP: IP-adres unbannen 👻",
+        "IP address": "IP-adres",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -78,7 +81,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     }
   ]
 }

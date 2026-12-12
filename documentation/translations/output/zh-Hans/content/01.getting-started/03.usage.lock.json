@@ -93,10 +93,14 @@
     },
     {
       "id": "panel",
-      "hash": "97fbc28c3afaf46e",
+      "hash": "0b254a7fd34dd63c",
       "source": "a7d8c7c76e102805",
       "glossary": {
+        "Home": "首页",
         "Repairs": "修复",
+        "Findings": "发现",
+        "Skip": "跳过",
+        "X-ray": "X 光",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "device": "设备",

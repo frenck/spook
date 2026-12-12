@@ -42,10 +42,12 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "e15da85c962fddaf",
+      "hash": "73e25085539aad20",
       "source": "08a9051c8daa6f51",
       "glossary": {
+        "Rebuild routes": "Reconstruir rutas",
         "Add action": "Añadir acción",
+        "Z-Wave: Rebuild device routes 👻": "Z-Wave: Reconstruir rutas de dispositivos 👻",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -79,15 +81,18 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "4b2e6182719edd99",
+      "hash": "0fae18a399c488ed",
       "source": "8a2a7707f8cd6fcf",
       "glossary": {
+        "Rebuild": "Reconstruir",
+        "Network": "Red",
         "Add action": "Añadir acción",
+        "Z-Wave: Rebuild network routes 👻": "Z-Wave: Reconstruir rutas de la red 👻",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -116,15 +121,17 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "badb0d5c150fba8d",
+      "hash": "a0f4b95f84996bba",
       "source": "c742ccf13c064141",
       "glossary": {
+        "Re-interview": "Volver a entrevistar",
         "Add action": "Añadir acción",
+        "Z-Wave: Re-interview devices 👻": "Z-Wave: Volver a entrevistar dispositivos 👻",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -156,8 +163,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

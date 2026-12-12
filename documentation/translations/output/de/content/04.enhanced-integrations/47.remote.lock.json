@@ -39,10 +39,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "31b91c9ba279973c",
-      "source": "5637054c7b54f716",
+      "hash": "c84b85c73c76201b",
+      "source": "0595b36d133441a7",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Remote: Turn on for 👻": "Fernsteuerung: Einschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -59,15 +60,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "e90ec289fbc4a979",
-      "source": "9089dbfb53692d7a",
+      "hash": "aee950c1c3a3738b",
+      "source": "f2ee83f848c629fb",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Remote: Turn off for 👻": "Fernsteuerung: Ausschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -84,15 +86,17 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "25005727b84c7628",
+      "hash": "541ea68e45ea459e",
       "source": "0aad7ca27721b9dc",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Remote: Next activity 👻": "Fernsteuerung: Nächste Aktivität 👻",
+        "Remote: Previous activity 👻": "Fernsteuerung: Vorherige Aktivität 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -110,8 +114,8 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

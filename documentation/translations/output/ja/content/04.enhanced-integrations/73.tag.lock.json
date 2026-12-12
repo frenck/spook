@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "01a78439ec94b96a",
+      "hash": "410c8a31b0108423",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "設定",
+        "Tags": "タグ",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
@@ -29,7 +30,7 @@
         "tools": "ツール"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -44,11 +45,13 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "640aa10c10e9a3c4",
+      "hash": "e5a3dea565eeaf1d",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "アクションを追加",
+        "Tag: Create a tag 👻": "タグ: タグを作成 👻",
         "Name": "名前",
+        "Tag ID": "タグ ID",
         "Description": "説明",
         "Save": "保存",
         "Attribute": "属性",
@@ -81,14 +84,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "55584389d36ebaf5",
+      "hash": "1262e8be83d09239",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "アクションを追加",
+        "Tag: Delete a tag 👻": "タグ: タグを削除 👻",
         "Entity ID": "エンティティ ID",
         "Save": "保存",
         "Attribute": "属性",
@@ -123,14 +127,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "ec481c3e4d3ea8e1",
+      "hash": "c55c379524ef4669",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "アクションを追加",
+        "Tag: Update a tag 👻": "タグ: タグを更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Description": "説明",
@@ -165,7 +170,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

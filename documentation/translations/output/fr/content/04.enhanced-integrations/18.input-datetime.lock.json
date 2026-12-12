@@ -141,10 +141,11 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "b40da0746654494b",
+      "hash": "1def48e07e96adb9",
       "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Input datetime: Update an input datetime 👻": "Entrée date/heure: Mettre à jour une entrée date et heure 👻",
         "Targets": "Cibles",
         "Name": "Nom",
         "Has a date": "Avec une date",
@@ -155,6 +156,7 @@
         "Attribute": "Attribut",
         "Type": "Type",
         "Required": "Obligatoire",
+        "Example": "Exemple",
         "action": "action",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -183,8 +185,8 @@
         "datetime": "date et heure",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

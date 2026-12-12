@@ -41,11 +41,15 @@
     },
     {
       "id": "set-units",
-      "hash": "eb53ec9dc029c6df",
+      "hash": "d864433fa7110139",
       "source": "d74c79a363e59bb0",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "units": "eenheden",
+        "Weather: Set units 👻": "Weer: Eenheden instellen 👻",
         "Entity": "Entiteit",
+        "Wind speed unit": "Windsnelheidseenheid",
+        "Pressure unit": "Drukeenheid",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -59,7 +63,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

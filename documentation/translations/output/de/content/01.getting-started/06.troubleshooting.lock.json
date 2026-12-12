@@ -25,13 +25,15 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "563e2937fff4d047",
+      "hash": "6f9919fe67917aa7",
       "source": "cb795a66172cf6c0",
       "glossary": {
+        "Home": "Start",
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
         "Repairs": "Reparaturen",
         "Marketplace": "Marketplace",
+        "Add integration": "Integration hinzufügen",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "integration": "Integration",
@@ -77,11 +79,14 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "6d37b35b2aa59ac7",
+      "hash": "a7645477a1f75376",
       "source": "72d1afe6bbcf9251",
       "glossary": {
+        "What I skip": "Was ich auslasse",
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
+        "Skip something": "Etwas auslassen",
+        "Take off": "Herunternehmen",
         "alert": "Alert",
         "area": "Bereich",
         "automation": "Automation",
@@ -106,23 +111,28 @@
     },
     {
       "id": "spooks-label",
-      "hash": "3f1e429d226404ea",
+      "hash": "31da5ccf9d20a525",
       "source": "907315721e2cf9dc",
       "glossary": {
+        "Excluded from Spook": "Von Spook ausgeschlossen",
+        "What I skip": "Was ich auslasse",
+        "via label": "per Label",
+        "Make my label again": "Mein Label neu anlegen",
         "area": "Bereich",
         "device": "Gerät",
         "entity": "Entität",
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "spook-asks-for-a-restart",
-      "hash": "8ed8f4578418035d",
+      "hash": "da688a73eb1f9db4",
       "source": "dcdbfb41fe9f078a",
       "glossary": {
+        "Restart required": "Neustart erforderlich",
         "Submit": "OK",
         "helper": "Helfer",
         "repair": "Reparatur",
@@ -213,12 +223,13 @@
     },
     {
       "id": "system-information",
-      "hash": "0f155438a86ab415",
+      "hash": "dd53c6a2a54fd69f",
       "source": "0fd3603b42c0750f",
       "glossary": {
         "Settings": "Einstellungen",
         "System": "System",
         "Repairs": "Reparaturen",
+        "System information": "System-Informationen",
         "helper": "Helfer",
         "repair": "Reparatur"
       },

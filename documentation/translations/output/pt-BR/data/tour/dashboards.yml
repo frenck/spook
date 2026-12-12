@@ -5,34 +5,34 @@
 
 order: 4
 title: O Spook nos seus dashboards, e como eles ficam
-description: O Spook traz cards, badges, temas e ícones para os dashboards do Home Assistant, e um dashboard inteiro do que precisa de você. Nada para configurar, nada de YAML.
+description: O Spook traz cartões, emblemas, temas e ícones para os dashboards do Home Assistant, e um dashboard inteiro do que precisa de você. Nada para configurar, nada de YAML.
 
 # Its card in the Tour menu of the header: a name, and one short line.
 menu:
   title: Dashboards e visual
-  description: Cards, temas e ícones. Nada de YAML.
+  description: Cartões, temas e ícones. Nada de YAML.
 
 hero:
   headline: Bem ali, no seu dashboard 👻
   title: Tudo o que precisa de você, em uma página.
-  description: Baterias fracas, dispositivos que caíram, uma integração que falhou, uma automação adiada. O dashboard do Spook junta tudo e se preenche sozinho. Adicione, e não há nada para configurar. Um card sem nada para dizer não aparece.
+  description: Baterias fracas, dispositivos que caíram, uma integração que falhou, uma automação adiada. O dashboard do Spook junta tudo e se preenche sozinho. Adicione, e não há nada para configurar. Um cartão sem nada para dizer não aparece.
   screenshot: spook-dashboard
-  alt: O dashboard do Spook. No topo, badges contando o que precisa de você, o fantasma feliz com 88 por cento, depois reparos, uma integração que falhou, um dispositivo indisponível, baterias fracas e uma automação adiada, cada um em um card próprio.
+  alt: O dashboard do Spook. No topo, emblemas contando o que precisa de você, o fantasma feliz com 88 por cento, depois reparos, uma integração que falhou, um dispositivo indisponível, baterias fracas e uma automação adiada, cada um em um cartão próprio.
 
 sections:
   - headline: Botões onde você precisa deles
     title: Mais três minutos para o chá.
-    description: O Spook adiciona botões e controles deslizantes embaixo dos cards que você já tem. Some um minuto a um temporizador, adie uma automação, diminua a luz de um cômodo inteiro com um controle deslizante só. Escolhidos no editor de cards, como os que o Home Assistant traz.
+    description: O Spook adiciona botões e controles deslizantes embaixo dos cartões que você já tem. Some um minuto a um temporizador, adie uma automação, diminua a luz de um cômodo inteiro com um controle deslizante só. Escolhidos no editor de cartões, como os que o Home Assistant traz.
     screenshot: timer-adjust-feature
-    alt: Dois cards tile de temporizador com os botões de temporizador do Spook embaixo. Chá está rodando, com botões para tirar um minuto, somar um ou somar cinco. Macarrão está pausado, e os botões dele estão em cinza.
+    alt: Dois cartões Bloco de temporizador com os botões de temporizador do Spook embaixo. Chá está rodando, com botões para tirar um minuto, somar um ou somar cinco. Macarrão está pausado, e os botões dele estão em cinza.
     features:
-      - title: Adie direto do card tile
-        description: Execute uma automação, adie, ou ligue por um tempo, bem embaixo do card tile dela.
+      - title: Adie direto do cartão Bloco
+        description: Execute uma automação, adie, ou ligue por um tempo, bem embaixo do cartão Bloco dela.
         icon: i-mdi-sleep
       - title: Um controle deslizante por cômodo
         description: Diminui as luzes que estão ligadas, e deixa as desligadas em paz.
         icon: i-mdi-brightness-6
-      - title: Cards que ficam de olho
+      - title: Cartões que ficam de olho
         description: Baterias, dispositivos indisponíveis, integrações que falharam e reparos. Cada um some quando está tudo bem.
         icon: i-mdi-view-dashboard-outline
 
@@ -40,7 +40,7 @@ sections:
     title: Sua casa, nas cores do fantasma.
     description: O Spook traz os próprios temas, claro e escuro. Nada de YAML, nenhum arquivo para copiar. Escolha um no seu perfil, e ele te acompanha em todo dispositivo em que você entrar. Cada pessoa da casa escolhe o seu.
     screenshot: theme-spook-dashboard
-    alt: Um dashboard no Home Assistant com o tema Spook, com as luzes da sala, da cozinha e do andar de cima em cards tile.
+    alt: Um dashboard no Home Assistant com o tema Spook, com as luzes da sala, da cozinha e do andar de cima em cartões Bloco.
     features:
       - title: Fácil de achar
         description: Todos terminam em 👻, então você os encontra no seletor de temas na hora.
@@ -56,10 +56,10 @@ sections:
     title: Digite spook:ghost. Lá está ele.
     description: O fantasma em cada humor dele, e os ícones que faltam no Material Design Icons, como uma bomba de calor desligada ou uma persiana fechada até a metade. Digite o nome em qualquer campo de ícone, do jeito que você digita mdi:lightbulb, ou encontre no seletor de ícones.
     screenshot: icons-dashboard
-    alt: Um dashboard com os ícones do Spook em dois badges, quatro cards tile e dois cards de botão. O fantasma, nas nuvens, dormindo, olhando, confuso e acenando.
+    alt: Um dashboard com os ícones do Spook em dois emblemas, quatro cartões Bloco e dois cartões de botão. O fantasma, nas nuvens, dormindo, olhando, confuso e acenando.
     features:
       - title: Em todo lugar que leva ícone
-        description: Uma entidade, um card, um badge, um dashboard na barra lateral, uma automação.
+        description: Uma entidade, um cartão, um emblema, um dashboard na barra lateral, uma automação.
         icon: i-mdi-shape-outline
       - title: Os seus também
         description: Solte um arquivo SVG, ou contorne um a partir de uma imagem. O Spook faz a limpeza.
@@ -72,7 +72,7 @@ more:
   title: Deixe do seu jeito
   links:
     - title: Tudo para os seus dashboards
-      description: Cada card, badge e botão que o Spook adiciona, e como eles carregam.
+      description: Cada cartão, emblema e botão que o Spook adiciona, e como eles carregam.
       icon: i-mdi-view-dashboard-outline
       to: /dashboards
     - title: O dashboard do Spook

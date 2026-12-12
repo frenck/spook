@@ -586,7 +586,7 @@
     "hub.happiness": {
       "hash": "69097ec3d3f26209",
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "hub.happinessText": {
       "hash": "bea88d91ca51beaf",
@@ -985,18 +985,18 @@
     },
     "agentTools.kinds.looks": {
       "hash": "bbb9ae1f393e96e8",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "agentTools.kinds.changes": {
       "hash": "c3f7e3f90f6d92e7",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "agentTools.kinds.removes": {
       "hash": "a718354ebe97b717",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "icons.headline": {
       "hash": "b2b82757b1c7646d",
@@ -1695,8 +1695,8 @@
     },
     "home.happiness.headline": {
       "hash": "e09b28b4e4d821ea",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.happiness.title": {
       "hash": "2dc2d072e62492ff",
@@ -1710,8 +1710,8 @@
     },
     "home.happiness.alt": {
       "hash": "1a956aaea0adfbbc",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.happiness.more": {
       "hash": "4bbb6e7149618f9d",
@@ -1725,7 +1725,7 @@
     },
     "home.xray.headline": {
       "hash": "52d2ab0b9becee6a",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "home.xray.title": {
@@ -1735,17 +1735,17 @@
     },
     "home.xray.description": {
       "hash": "34822b707e1f47a1",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "home.xray.alt": {
       "hash": "8665bd0d7cf884df",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "home.xray.more": {
       "hash": "6649c49ee9381012",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "home.automations.headline": {
@@ -1905,8 +1905,8 @@
     },
     "home.looks.cardsAlt": {
       "hash": "f01147295c55d1ea",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.looks.cardsAll": {
       "hash": "0f271b492a11a65c",

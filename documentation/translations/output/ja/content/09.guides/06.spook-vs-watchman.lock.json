@@ -79,10 +79,12 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "0ab6b8c10d22da94",
+      "hash": "c35fc2ebfae7ef89",
       "source": "550e4ce184f1f4d4",
       "glossary": {
         "Ignore": "無視",
+        "Excluded from Spook": "Spook から除外",
+        "What I skip": "スキップするもの",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "area": "エリア",

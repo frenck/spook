@@ -48,10 +48,12 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "54bb69a786dffbb2",
+      "hash": "2d033b7659be19ee",
       "source": "34ed795e6240a5a6",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "System log: List errors and warnings 👻": "System log: Elenca errori e avvisi 👻",
+        "Log level": "Livello di registro",
         "Integration": "Integrazione",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
@@ -91,7 +93,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

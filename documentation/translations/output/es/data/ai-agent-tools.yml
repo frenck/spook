@@ -227,7 +227,7 @@ tools:
   spook__delete_sidebar_shortcut:
     description: Quita un acceso directo del panel lateral.
   spook__get_browser_tab:
-    description: Lee el título y el icono configurados para este Home Assistant en una pestaña del navegador, en la [página Configuración del panel de Spook](/panel#browser-tab).
+    description: Lee el título y el icono configurados para este Home Assistant en una pestaña del navegador, en la [página Ajustes del panel de Spook](/panel#browser-tab).
   spook__set_browser_tab:
     description: Configura ese título, o borra el título o el icono. Borrar el icono elimina la imagen que se subió para él. Un icono nuevo lo subes tú, en el panel.
   spook__list_themes:
@@ -237,11 +237,11 @@ tools:
   spook__search_iconify:
     description: Busca en [Iconify](/icons#take-one-from-iconify), unos 200 conjuntos de iconos abiertos en internet, un icono que ningún conjunto de tu Home Assistant tiene. Da cada uno con su conjunto y su licencia, y no guarda nada. Lo que busca va a Iconify.
   spook__find_icon_usages:
-    description: "Dice dónde se usan los iconos en tu casa: paneles de control, la barra lateral, automatizaciones, scripts, entidades, áreas y más, cada uno con un enlace para cambiarlo. Un nombre anterior de uno de [tus propios iconos `my:`](/icons#your-own-icons) cuenta para el icono. No cambia nada."
+    description: "Dice dónde se usan los iconos en tu casa: paneles de control, el panel lateral, automatizaciones, scripts, entidades, áreas y más, cada uno con un enlace para cambiarlo. Un nombre anterior de uno de [tus propios iconos `my:`](/icons#your-own-icons) cuenta para el icono. No cambia nada."
   spook__add_icon:
     description: Guarda un dibujo, un icono que encontró en Iconify o una imagen como tu logo, como uno de [tus propios iconos](/icons#your-own-icons), `my:` y un nombre, limpiado igual que una subida en el panel de Spook. Una imagen (PNG, JPEG, WebP o GIF), enviada junto con la petición o leída de un archivo como `www/logo.png`, se calca primero; eso funciona con logos y siluetas, no con fotos. Uno de Iconify guarda en su archivo su origen, su licencia y quién lo hizo. Nunca reemplaza uno que ya tienes.
   spook__compose_icon:
-    description: "Crea un icono nuevo a partir de uno que dibuja Home Assistant: lo tacha, le pone una insignia en una esquina, lo gira, lo refleja o lo voltea, o junta dos, como hace [Compose](/icons#compose-one-from-another) en la página Icons. Guarda el resultado como uno de tus propios iconos, `my:` y un nombre, con los pasos en su archivo. Nunca reemplaza uno que ya tengas."
+    description: "Crea un icono nuevo a partir de uno que dibuja Home Assistant: lo tacha, le pone una insignia en una esquina, lo gira, lo refleja o lo voltea, o junta dos, como hace [Componer](/icons#compose-one-from-another) en la página Iconos. Guarda el resultado como uno de tus propios iconos, `my:` y un nombre, con los pasos en su archivo. Nunca reemplaza uno que ya tengas."
   spook__update_my_icon:
     description: Da a uno de [tus propios iconos `my:`](/icons#your-own-icons) otras palabras clave u otro nombre. Un icono renombrado sigue respondiendo a su nombre anterior, así que nada de lo que lo usa se rompe. Solo descarta un nombre anterior cuando ya nada lo usa.
   spook__list_dashboards:

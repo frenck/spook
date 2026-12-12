@@ -406,8 +406,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repair-issue-resolved",
@@ -521,7 +521,7 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "c53fbcc24b0d8afa",
+      "hash": "59e6c2ad153122ee",
       "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Quando",
@@ -531,6 +531,7 @@
         "Domains": "Domínios",
         "Integrations": "Integrações",
         "Device classes": "Classes de dispositivo",
+        "Entity categories": "Categorias de entidade",
         "Exclude": "Excluir",
         "To": "Para",
         "From": "De",
@@ -561,7 +562,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "user-added",
@@ -586,11 +587,12 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "7b3740d9de3956be",
+      "hash": "f59ec67ae5800759",
       "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
+        "Somebody signed in": "Alguém fez login",
         "People": "Pessoas",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -608,7 +610,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "all-of-these-happened",
@@ -903,12 +905,14 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "63029bf45cd2027a",
+      "hash": "8989ee721fc1061e",
       "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
+        "Somebody is signed in": "Alguém está logado",
         "People": "Pessoas",
+        "Used within": "Usado nos últimos",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -923,8 +927,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "cooldown",

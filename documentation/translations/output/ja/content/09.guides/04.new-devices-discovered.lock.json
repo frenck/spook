@@ -27,17 +27,20 @@
     },
     {
       "id": "where-they-show-up",
-      "hash": "a08b57cab3b3a115",
+      "hash": "739dcca862395786",
       "source": "e1ff2515ba72ded7",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Discovered": "発見",
+        "Add": "追加",
+        "Overview": "概要",
+        "Devices discovered": "検出されたデバイス",
         "dashboard": "ダッシュボード",
         "device": "デバイス"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "ignore-one",
@@ -57,9 +60,11 @@
     },
     {
       "id": "ignore-them-all-at-once",
-      "hash": "9149e85ae7453007",
+      "hash": "66230001827599f5",
       "source": "0d4725fe30899b72",
       "glossary": {
+        "Perform action": "アクションの実行",
+        "Ignore all currently discovered devices": "現在検出されているすべてのデバイスを無視",
         "action": "アクション",
         "automation": "オートメーション",
         "device": "デバイス",
@@ -93,11 +98,13 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "ac72fdefa27ce8aa",
+      "hash": "ceaea25ac30e07c1",
       "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "Show ignored integrations": "無視した統合を表示",
+        "Stop ignoring": "無視を解除する",
         "automation": "オートメーション",
         "device": "デバイス",
         "integration": "統合",

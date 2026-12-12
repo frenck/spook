@@ -13,8 +13,8 @@
         "scene": "cena",
         "state": "estado"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
@@ -31,8 +31,8 @@
         "restart": "reiniciar",
         "scene": "cena"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,16 +43,18 @@
         "entity": "entidade",
         "scene": "cena"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "snapshot",
-      "hash": "cc7d3a4dc2842499",
+      "hash": "b90cef26fa10903b",
       "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Scene: Snapshot 👻": "Cena: Instantâneo 👻",
         "Targets": "Alvos",
+        "Snapshot ID": "ID do instantâneo",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -74,15 +76,17 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "edd17c4a1bd64caf",
+      "hash": "bf14fca0a81ae10b",
       "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Scene: Restore 👻": "Cena: Restaurar 👻",
+        "Snapshot ID": "ID do instantâneo",
         "Transition": "Transição",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -100,15 +104,17 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "10396f830d7e9402",
+      "hash": "b94a0dcfd017b064",
       "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Scene: Forget 👻": "Cena: Esquecer 👻",
+        "Snapshot ID": "ID do instantâneo",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -122,22 +128,24 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "5c434a8c4d9d925a",
+      "hash": "58fd888c268bba6a",
       "source": "39d78d78019740ad",
       "glossary": {
+        "What I skip": "O que eu pulo",
+        "Excluded from Spook": "Excluído do Spook",
         "dashboard": "dashboard",
         "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
         "scene": "cena"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-entities",

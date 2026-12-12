@@ -50,10 +50,12 @@
     },
     {
       "id": "get-configuration",
-      "hash": "7e5c0fe0c4f451b6",
+      "hash": "a321cc6dabd33654",
       "source": "5a50c1193a766e25",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Dashboards: Get configuration 👻": "Dashboards: Obtenir la configuration 👻",
+        "Dashboard": "Tableau de bord",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -84,15 +86,17 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "save-configuration",
-      "hash": "ac90e0605b28bebb",
+      "hash": "2130f033f91e7dbf",
       "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Dashboards: Save configuration 👻": "Dashboards: Enregistrer la configuration 👻",
+        "Dashboard": "Tableau de bord",
         "Configuration": "Configuration",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -129,14 +133,16 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-dashboard",
-      "hash": "56eb6d8759a8167d",
+      "hash": "68e4a299e6223432",
       "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Dashboards: Create a dashboard 👻": "Dashboards: Créer un tableau de bord 👻",
+        "URL path": "Chemin d'URL",
         "Title": "Titre",
         "Icon": "Icône",
         "Configuration": "Configuration",
@@ -174,15 +180,17 @@
         "boolean": "booléen",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "4610f34fa1abb99f",
+      "hash": "362f528939994a03",
       "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Dashboards: Delete a dashboard 👻": "Dashboards: Supprimer un tableau de bord 👻",
+        "Dashboard": "Tableau de bord",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -214,18 +222,19 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-a-resource",
-      "hash": "c640b63a3359a977",
+      "hash": "bbbbf8491057a370",
       "source": "568082dbc9af434c",
       "glossary": {
         "Resources": "Ressources",
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
         "Add action": "Ajouter une action",
+        "Dashboards: Add a resource 👻": "Dashboards: Ajouter une ressource 👻",
         "URL": "URL",
         "Type": "Type",
         "Save": "Enregistrer",
@@ -258,18 +267,19 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-resource",
-      "hash": "53813793819a482f",
+      "hash": "f4eb8c3137faffcd",
       "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "Ressources",
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
         "Add action": "Ajouter une action",
+        "Dashboards: Remove a resource 👻": "Dashboards: Retirer une ressource 👻",
         "URL": "URL",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -449,8 +459,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "82c47148b03b509e",
-      "source": "89ad221c19085471",
+      "hash": "d612693711ec76c8",
+      "source": "218f36dfbf612e1e",
       "glossary": {
         "Save": "Enregistrer",
         "attribute": "attribut",
@@ -470,8 +480,8 @@
         "list": "liste",
         "number": "nombre"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-actions",
@@ -640,8 +650,8 @@
         "how Spook checks this": "comment Spook le vérifie",
         "known limitations": "limites connues"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

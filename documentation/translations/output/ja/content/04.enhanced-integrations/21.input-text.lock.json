@@ -139,10 +139,11 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "0d1fe208bd3e4471",
+      "hash": "f6d47bdd69e8bd10",
       "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input text: Update an input text 👻": "テキスト入力: テキスト入力を更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Initial value": "初期値",
@@ -186,7 +187,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

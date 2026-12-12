@@ -40,12 +40,17 @@
     },
     {
       "id": "add-items",
-      "hash": "89da5acb926144f7",
+      "hash": "4ffd40351b9d2be5",
       "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Añadir acción",
+        "To-do list: Add items 👻": "Lista de tareas pendientes: Añadir elementos 👻",
         "Targets": "Objetivos",
+        "Items": "Elementos",
+        "Due date": "Fecha de vencimiento",
+        "Due date and time": "Fecha y hora de vencimiento",
         "Description": "Descripción",
+        "Skip existing": "Saltar los existentes",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -74,16 +79,21 @@
         "datetime": "fecha y hora",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "3ff93c3ffc8be094",
+      "hash": "3b0abe47cc637985",
       "source": "734aa7b0f58f66fe",
       "glossary": {
         "Add action": "Añadir acción",
+        "To-do list: Set items status 👻": "Lista de tareas pendientes: Establecer el estado de los elementos 👻",
         "Targets": "Objetivos",
+        "Status": "Estado",
+        "Completed": "Completado",
+        "Not completed": "No completado",
+        "Items": "Elementos",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -110,8 +120,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "move-item",
@@ -157,11 +167,16 @@
     },
     {
       "id": "copy-items",
-      "hash": "8b7d08452012a073",
+      "hash": "4602876246e8ad7a",
       "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Añadir acción",
+        "To-do list: Copy items 👻": "Lista de tareas pendientes: Copiar elementos 👻",
         "Targets": "Objetivos",
+        "Destination list": "Lista de destino",
+        "Items": "Elementos",
+        "Status": "Estado",
+        "Skip existing": "Saltar los existentes",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -192,16 +207,21 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "20a22ef609adf54b",
+      "hash": "4c77b4d45cd680ae",
       "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Añadir acción",
+        "To-do list: Move items 👻": "Lista de tareas pendientes: Mover elementos 👻",
         "Targets": "Objetivos",
+        "Destination list": "Lista de destino",
+        "Items": "Elementos",
+        "Status": "Estado",
+        "Skip existing": "Saltar los existentes",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -229,17 +249,20 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "4efe5e4841521288",
+      "hash": "a9d5d2656ddbd4a0",
       "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Añadir acción",
+        "To-do list: Shift due 👻": "Lista de tareas pendientes: Desplazar el vencimiento 👻",
         "Targets": "Objetivos",
         "Duration": "Duración",
+        "Items": "Elementos",
+        "Status": "Estado",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -266,8 +289,8 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

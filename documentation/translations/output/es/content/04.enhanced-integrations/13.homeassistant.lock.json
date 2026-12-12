@@ -67,9 +67,11 @@
     },
     {
       "id": "repairs",
-      "hash": "2653ea189c8e0fda",
-      "source": "2473346b3aa8856f",
+      "hash": "4ad571a80fcde09e",
+      "source": "d04d9432ab9b72b9",
       "glossary": {
+        "What I skip": "Lo que omito",
+        "Excluded from Spook": "Excluido de Spook",
         "area": "área",
         "blueprint": "plano",
         "custom integration": "integración personalizada",
@@ -82,17 +84,19 @@
         "repairs dashboard": "página de reparaciones",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "384cfafca7c08f89",
-      "source": "16294dc34a33da50",
+      "hash": "59b88b42a0981256",
+      "source": "406590303221f1ae",
       "glossary": {
         "Clear the setting": "Borrar el ajuste",
         "Let me fix it myself": "Lo arreglo yo mismo",
         "Keep it, stop telling me": "Conservarlo, no me avises más",
+        "Clear the settings of deleted sensors": "Borrar los ajustes de los sensores eliminados",
+        "Keep them, stop telling me": "Conservarlos, no me avises más",
         "area": "área",
         "entity": "entidad",
         "entity ID": "ID de entidad",
@@ -103,17 +107,18 @@
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook"
       },
-      "model": "manual",
-      "date": "2026-11-27"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "6952db5812de84b5",
+      "hash": "6dcf85b02149bc4b",
       "source": "44284c389382bbb6",
       "glossary": {
         "Location & customizations": "Ubicación y personalizaciones",
         "Settings": "Configuración",
         "Tools": "Herramientas",
+        "YAML": "YAML",
         "attribute": "atributo",
         "entity": "entidad",
         "icon": "icono",
@@ -147,8 +152,8 @@
         "how spook checks this": "cómo lo comprueba Spook",
         "number": "número"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-yaml-helper-sources",
@@ -170,10 +175,10 @@
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "b82eab447659bf29",
+      "hash": "535dd766e2889a8c",
       "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove the deleted members": "Quitar estos miembros",
+        "Remove the deleted members": "Quitar los miembros eliminados",
         "Let me fix it myself": "Lo arreglo yo mismo",
         "Keep them, stop telling me": "Conservarlas, no me avises más",
         "entity": "entidad",
@@ -186,8 +191,8 @@
         "how spook checks this": "cómo lo comprueba Spook",
         "number": "número"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-entities-in-integration-options",
@@ -210,11 +215,12 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "f0f9b2b5be10c4bc",
+      "hash": "d09aff760f37145b",
       "source": "e587f4124452e336",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
+        "Entities": "Entidades",
         "Delete": "Eliminar",
         "cover": "persiana",
         "custom integration": "integración personalizada",
@@ -259,12 +265,12 @@
     },
     {
       "id": "empty-areas",
-      "hash": "d50acb70da18c696",
+      "hash": "6c85268bec3cc628",
       "source": "2ffe8af21e2155dd",
       "glossary": {
         "Remove this empty area": "Quitar esta área vacía",
         "Let me fix it myself": "Lo arreglo yo mismo",
-        "Keep it, stop telling me": "Conservarlo, no me avises más",
+        "Keep it, stop telling me": "Conservarla, no me avises más",
         "action": "acción",
         "area": "área",
         "automation": "automatización",
@@ -281,17 +287,17 @@
         "how spook checks this": "cómo lo comprueba Spook",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "empty-floors",
-      "hash": "753babd41b595096",
+      "hash": "7ee3ebe28bb5fcad",
       "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Quitar esta planta vacía",
         "Let me fix it myself": "Lo arreglo yo mismo",
-        "Keep it, stop telling me": "Conservarlo, no me avises más",
+        "Keep it, stop telling me": "Conservarla, no me avises más",
         "area": "área",
         "dashboard": "panel de control",
         "floor": "planta",
@@ -301,17 +307,18 @@
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-labels",
-      "hash": "da931fdc84b6d8ef",
+      "hash": "721b8465ba52aaf5",
       "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "Quitar esta etiqueta sin usar",
         "Let me fix it myself": "Lo arreglo yo mismo",
-        "Keep it, stop telling me": "Conservarlo, no me avises más",
+        "Keep it, stop telling me": "Conservarla, no me avises más",
+        "Excluded from Spook": "Excluido de Spook",
         "area": "área",
         "device": "dispositivo",
         "entity": "entidad",
@@ -322,15 +329,15 @@
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-blueprints",
-      "hash": "0cf84525a1f8580d",
+      "hash": "b2e035f6b9e18134",
       "source": "8e4a768f1d54ca00",
       "glossary": {
-        "Remove this unused blueprint": "Quitar este blueprint sin usar",
+        "Remove this unused blueprint": "Quitar este plano sin usar",
         "Let me fix it myself": "Lo arreglo yo mismo",
         "Keep it, stop telling me": "Conservarlo, no me avises más",
         "automation": "automatización",
@@ -341,16 +348,18 @@
         "how to fix it": "cómo arreglarlo",
         "how spook checks this": "cómo lo comprueba Spook"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "5027fdb56126e15d",
+      "hash": "846a38be708161ad",
       "source": "db4eabc835f123a3",
       "glossary": {
+        "Remove it through the Marketplace": "Quitarla a través del Marketplace",
+        "Remove this folder": "Quitar esta carpeta",
         "Let me do it myself": "Lo hago yo mismo",
-        "Keep it, stop telling me": "Conservarlo, no me avises más",
+        "Keep it, stop telling me": "Conservarla, no me avises más",
         "automation": "automatización",
         "condition": "condición",
         "custom integration": "integración personalizada",
@@ -363,8 +372,8 @@
         "how spook checks this": "cómo lo comprueba Spook",
         "number": "número"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

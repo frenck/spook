@@ -29,21 +29,26 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "7b6cb97565bcad4e",
+      "hash": "f6b88241cfce8090",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Configurações",
-        "System": "Sistema"
+        "System": "Sistema",
+        "AI": "IA",
+        "Main URL": "URL principal"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-lm-studio",
-      "hash": "25981aa7f3ea8c25",
+      "hash": "517251734298c061",
       "source": "6989d4b1f113e495",
       "glossary": {
         "Settings": "Configurações",
+        "AI agents": "Agentes de IA",
+        "Only let AI agents look, never change": "Deixar os agentes de IA só olharem, nunca mudarem",
+        "Program": "Program",
         "Install": "Instalar",
         "AI agent": "agente de IA",
         "sidebar": "barra lateral"
@@ -69,10 +74,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "f3d96e62d18c8921",
+      "hash": "f720eb15dd86cd57",
       "source": "4af821a567f3a85e",
       "glossary": {
         "Settings": "Configurações",
+        "AI agents": "Agentes de IA",
         "AI agent": "agente de IA"
       },
       "model": "claude-opus-5-5",

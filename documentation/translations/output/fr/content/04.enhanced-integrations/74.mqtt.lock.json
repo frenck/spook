@@ -43,10 +43,14 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "569da3bad75f91e1",
+      "hash": "b3b0d4dbb84bf805",
       "source": "ca3fba451347c28c",
       "glossary": {
+        "Wait": "Attente",
+        "Dry run": "Simulation",
         "Add action": "Ajouter une action",
+        "MQTT: Clear retained messages 👻": "MQTT: Vider les messages retenus 👻",
+        "Topic filter": "Filtre de topic",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -84,8 +88,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

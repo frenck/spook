@@ -134,10 +134,11 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "912903ffad04ec42",
+      "hash": "d8f9cb54838af8c3",
       "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input select: Update an input select 👻": "選択肢入力: 選択肢入力を更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Options": "オプション",
@@ -177,14 +178,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "ccb8f56abcf84635",
+      "hash": "dcab7bf1305a5fd7",
       "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input select: Add options 👻": "選択肢入力: オプションを追加 👻",
         "Targets": "対象",
         "Options": "オプション",
         "Save": "保存",
@@ -218,14 +220,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "ab31155ffda1199e",
+      "hash": "1727da556fee5e60",
       "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input select: Remove options 👻": "選択肢入力: オプションを削除 👻",
         "Targets": "対象",
         "Options": "オプション",
         "Save": "保存",
@@ -259,7 +262,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "select-random-option",

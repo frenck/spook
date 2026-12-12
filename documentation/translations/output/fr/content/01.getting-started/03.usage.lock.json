@@ -93,10 +93,14 @@
     },
     {
       "id": "panel",
-      "hash": "d87ae34259df7a0d",
+      "hash": "befb045220478abb",
       "source": "a7d8c7c76e102805",
       "glossary": {
+        "Home": "Accueil",
         "Repairs": "Corrections",
+        "Findings": "Constats",
+        "Skip": "Écarter",
+        "X-ray": "X-ray",
         "automation": "automatisation",
         "dashboard": "tableau de bord",
         "device": "appareil",

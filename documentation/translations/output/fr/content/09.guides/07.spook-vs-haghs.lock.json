@@ -38,7 +38,7 @@
         "repair": "correction"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-spook-does",
@@ -65,9 +65,11 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "55d6b42c333b6983",
+      "hash": "12bb55434abc820f",
       "source": "3f934c825091c4a4",
       "glossary": {
+        "Excluded from Spook": "Exclu de Spook",
+        "What I skip": "Ce que j'écarte",
         "action": "action",
         "AI agent": "agent IA",
         "attribute": "attribut",

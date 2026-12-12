@@ -81,10 +81,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "1739387cb5aa064b",
+      "hash": "2e97cf48b7a3d619",
       "source": "6e63c1bd36c48b6d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Humidifier: Turn on for 👻": "Luftbefeuchter: Einschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -101,15 +102,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "630010511021982c",
+      "hash": "f620715f556f6ddd",
       "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Humidifier: Turn off for 👻": "Luftbefeuchter: Ausschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -126,15 +128,17 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "cfcf90e9dfb94b39",
+      "hash": "7228f57ca69d2221",
       "source": "966304d37d472891",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Humidifier: Next mode 👻": "Luftbefeuchter: Nächster Modus 👻",
+        "Humidifier: Previous mode 👻": "Luftbefeuchter: Vorheriger Modus 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -151,8 +155,8 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

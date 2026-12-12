@@ -79,10 +79,10 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "271ec8badc640f44",
+      "hash": "fec23bbc561a43ec",
       "source": "d345a2fab0ac7704",
       "glossary": {
-        "If-then": "Als, dan",
+        "If-then": "Als-dan",
         "Add action": "Actie toevoegen",
         "Spook: Wait for a condition 👻": "Spook: Wachten op een voorwaarde 👻",
         "Condition": "Voorwaarde",
@@ -103,7 +103,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "triggers",
@@ -384,7 +384,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repair-issue-resolved",
@@ -491,7 +491,7 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "148fb4861edd6510",
+      "hash": "9d25bef8deccd0de",
       "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Wanneer",
@@ -501,6 +501,7 @@
         "Domains": "Domeinen",
         "Integrations": "Integraties",
         "Device classes": "Apparaatklassen",
+        "Entity categories": "Entiteitscategorieën",
         "Exclude": "Uitsluiten",
         "To": "Naar",
         "From": "Van",
@@ -529,7 +530,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "user-added",
@@ -553,11 +554,12 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "04c6a9eaa73dc5dc",
+      "hash": "b3ea0c8e8ba206c1",
       "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
+        "Somebody signed in": "Iemand heeft ingelogd",
         "People": "Personen",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -572,7 +574,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "all-of-these-happened",
@@ -777,12 +779,12 @@
     },
     {
       "id": "conditions",
-      "hash": "d6be29ae9a5824bf",
+      "hash": "8ad022523b045a3b",
       "source": "579e0b645593c86f",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
-        "If-then": "Als, dan",
+        "If-then": "Als-dan",
         "Choose": "Kies",
         "action": "actie",
         "automation": "automatisering",
@@ -791,7 +793,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "triggered-by-a-user",
@@ -845,12 +847,14 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "f5130d5451873e23",
+      "hash": "0b27ed4604b61b17",
       "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
+        "Somebody is signed in": "Iemand is ingelogd",
         "People": "Personen",
+        "Used within": "Gebruikt binnen",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -863,7 +867,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cooldown",

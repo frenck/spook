@@ -40,17 +40,22 @@
     },
     {
       "id": "update-panel",
-      "hash": "746e8811c06f9ca1",
+      "hash": "d32e669a7b8090de",
       "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
+        "History": "Verlauf",
         "Add action": "Aktion hinzufügen",
+        "Frontend: Update panel 👻": "Frontend: Panel aktualisieren 👻",
+        "Panel": "Panel",
+        "Show in sidebar": "In der Seitenleiste anzeigen",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Hide": "Ausblenden",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -61,8 +66,8 @@
         "sidebar": "Seitenleiste",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

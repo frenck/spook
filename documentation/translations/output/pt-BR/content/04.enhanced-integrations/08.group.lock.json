@@ -16,17 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "d9836377c95f7945",
-      "source": "281d4b8adb51f15e",
+      "hash": "718f169a553b85ea",
+      "source": "4ec5d35e92fcf7d8",
       "glossary": {
-        "entity": "entidade",
+        "automation": "automação",
         "helper": "helper",
-        "integration": "integração",
-        "issue": "problema",
         "repair": "reparo"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -48,8 +46,8 @@
     },
     {
       "id": "add-members-to-a-group",
-      "hash": "6f0638c62add6db4",
-      "source": "c1226d3eb372c903",
+      "hash": "4da7e8c0f1f3755c",
+      "source": "bd6fade11d6070cf",
       "glossary": {
         "Add action": "Adicionar ação",
         "Group: Add members to a group 👻": "Grupo: Adicionar membros a um grupo 👻",
@@ -72,13 +70,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-members-from-a-group",
-      "hash": "1bcd4c9978c12280",
-      "source": "c29a803af88b6e07",
+      "hash": "87e5aa40a4c27626",
+      "source": "cc7095939cf6d22e",
       "glossary": {
         "Add action": "Adicionar ação",
         "Group: Remove members from a group 👻": "Grupo: Remover membros de um grupo 👻",
@@ -101,13 +99,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-members-of-a-group",
-      "hash": "e6b94285e4a92230",
-      "source": "02ca010b6758e57f",
+      "hash": "495833b8f4bf7166",
+      "source": "0850756682bdfdf8",
       "glossary": {
         "Add action": "Adicionar ação",
         "Group: Set the members of a group 👻": "Grupo: Definir os membros de um grupo 👻",
@@ -131,33 +129,36 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "8111d59fb8284600",
+      "hash": "46cbe32d2cc7cac7",
       "source": "63ef47c289c2a060",
       "glossary": {
+        "What I skip": "O que eu pulo",
+        "Excluded from Spook": "Excluído do Spook",
         "dashboard": "dashboard",
         "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "5309ca560cd7cf1d",
+      "hash": "899627038254f267",
       "source": "737564e3e46633fd",
       "glossary": {
-        "Remove the deleted members": "Remover estes membros",
+        "Replace the renamed members": "Substituir os membros renomeados",
+        "Remove the deleted members": "Remover os membros excluídos",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "Helpers": "Helpers",
-        "Keep them, stop telling me": "Mantê-las e não me avisar mais",
+        "Keep them, stop telling me": "Mantê-los e não me avisar mais",
         "device": "dispositivo",
         "entity": "entidade",
         "entity ID": "ID da entidade",
@@ -167,8 +168,8 @@
         "repair": "reparo",
         "state": "estado"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

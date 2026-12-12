@@ -580,13 +580,13 @@
     },
     "hub.panelText": {
       "hash": "c714947c57db5f6c",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "hub.happiness": {
       "hash": "69097ec3d3f26209",
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "hub.happinessText": {
       "hash": "bea88d91ca51beaf",
@@ -1710,8 +1710,8 @@
     },
     "home.happiness.alt": {
       "hash": "1a956aaea0adfbbc",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.happiness.more": {
       "hash": "4bbb6e7149618f9d",
@@ -1735,12 +1735,12 @@
     },
     "home.xray.description": {
       "hash": "34822b707e1f47a1",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "home.xray.alt": {
       "hash": "8665bd0d7cf884df",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "home.xray.more": {
@@ -1905,8 +1905,8 @@
     },
     "home.looks.cardsAlt": {
       "hash": "f01147295c55d1ea",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.looks.cardsAll": {
       "hash": "0f271b492a11a65c",

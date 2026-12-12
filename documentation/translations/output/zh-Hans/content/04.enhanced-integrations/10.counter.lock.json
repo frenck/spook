@@ -42,10 +42,11 @@
     },
     {
       "id": "increment-counter",
-      "hash": "a61af3850da7de5c",
+      "hash": "f3107e8f74062104",
       "source": "7633a8e63710e63a",
       "glossary": {
         "Add action": "添加动作",
+        "Counter: Increment counter 👻": "计数器: 增加计数器 👻",
         "Targets": "目标",
         "Amount": "量",
         "Save": "保存",
@@ -79,10 +80,11 @@
     },
     {
       "id": "decrement-counter",
-      "hash": "b1f85eb56caa6429",
+      "hash": "37d189410e22efda",
       "source": "21df09c14d048f09",
       "glossary": {
         "Add action": "添加动作",
+        "Counter: Decrement counter 👻": "计数器: 减少计数器 👻",
         "Targets": "目标",
         "Amount": "量",
         "Save": "保存",
@@ -208,10 +210,11 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "1073f6ff82937d42",
+      "hash": "e9fe200b4bb44c56",
       "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "添加动作",
+        "Counter: Update a counter 👻": "计数器: 更新计数器 👻",
         "Targets": "目标",
         "Name": "名称",
         "Initial value": "初始值",
@@ -224,6 +227,7 @@
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Example": "示例",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -253,7 +257,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

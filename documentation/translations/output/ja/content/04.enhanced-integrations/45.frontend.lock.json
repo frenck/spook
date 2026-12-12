@@ -40,17 +40,22 @@
     },
     {
       "id": "update-panel",
-      "hash": "09e8206976e3dfa8",
+      "hash": "64fe7024d3f9089a",
       "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
         "Energy": "エネルギー",
+        "History": "履歴",
         "Add action": "アクションを追加",
+        "Frontend: Update panel 👻": "Frontend: パネルを更新 👻",
+        "Panel": "パネル",
+        "Show in sidebar": "サイドバーに表示",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Hide": "隠す",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -82,7 +87,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     }
   ]
 }

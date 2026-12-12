@@ -1,0 +1,145 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/07.recurring-task.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/07.recurring-task.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "bff224feeb1b02d4",
+      "source": "5d394bd457f600e7",
+      "glossary": {
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "789950db3a0e26a5",
+      "source": "d1eac9f52dedba88",
+      "glossary": {
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-recurring-task-helper",
+      "hash": "b1126492fe9cb3a9",
+      "source": "689030975cbb6af1",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Helpers": "ヘルパー",
+        "+ Create helper": "+ ヘルパーを作成",
+        "Recurring task 👻": "繰り返しタスク 👻",
+        "Name": "名前",
+        "Interval": "間隔",
+        "Repeat": "繰り返し",
+        "Count with": "カウントに使うセンサー",
+        "Last done": "前回の実施日",
+        "Submit": "送信",
+        "device": "デバイス",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "optional": "任意"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "020fc3998073a326",
+      "source": "dc1d6ba7b4a9040f",
+      "glossary": {
+        "Due": "要実施",
+        "Done": "完了",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "due-at-midnight",
+      "hash": "4ebbe6ab43ba5b0a",
+      "source": "4ac567464d251565",
+      "glossary": {
+        "helper": "ヘルパー",
+        "zone": "ゾーン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-new-task",
+      "hash": "3263361c5c8d8b1b",
+      "source": "8996f1e5de28db4f",
+      "glossary": {
+        "Done": "完了",
+        "Last done": "前回の実施日",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "forgot-to-press-done",
+      "hash": "df1c09c36928acf0",
+      "source": "72c729670e4fd519",
+      "glossary": {
+        "Done on": "実施日",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "after-done-or-every-interval",
+      "hash": "95db6d3879c1f0e5",
+      "source": "62e90c90d0dc264b",
+      "glossary": {
+        "Interval": "間隔",
+        "Repeat": "繰り返し",
+        "Last done": "前回の実施日",
+        "Done": "完了",
+        "Done on": "実施日",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "counting-hours-instead-of-days",
+      "hash": "db83d2a8cf4431a1",
+      "source": "691aededc14044df",
+      "glossary": {
+        "Count with": "カウントに使うセンサー",
+        "Interval": "間隔",
+        "Remaining": "残り",
+        "Next due": "次回の実施日",
+        "Due": "要実施",
+        "Done": "完了",
+        "Done on": "実施日",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "bdf5962ce8679ca8",
+      "source": "e0c1f0575d6c4ac4",
+      "glossary": {
+        "Next due": "次回の実施日",
+        "Remaining": "残り",
+        "attribute": "属性"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

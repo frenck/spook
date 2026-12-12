@@ -32,6 +32,8 @@ export interface Label {
 export interface Glossary {
   labels: Record<string, Label>;
   terms: Record<string, string>;
+  /** Labels that are another word on the screen of one page or section. */
+  pages?: Record<string, Record<string, string>>;
 }
 
 export interface Unmatched {
@@ -456,6 +458,7 @@ export function glossary(lang: string): Glossary {
   const byHand = (parse(corpus(lang, "glossary.yml")) ?? {}) as {
     labels?: Record<string, { translation?: string; reason?: string }>;
     terms?: Record<string, string>;
+    pages?: Record<string, Record<string, string>>;
   };
 
   const labels: Record<string, Label> = { ...(generated.labels ?? {}) };
@@ -471,7 +474,32 @@ export function glossary(lang: string): Glossary {
     };
   }
 
-  return { labels, terms: byHand.terms ?? {} };
+  return { labels, terms: byHand.terms ?? {}, pages: byHand.pages ?? {} };
+}
+
+/**
+ * The glossary as one section of a page sees it. The same English word can be
+ * two different words on two screens: `pages` in glossary.yml says which one a
+ * page (`<page>`) or a section of it (`<page>#<section>`) is about.
+ */
+export function glossaryFor(
+  from: Glossary,
+  page: string,
+  section: string,
+): Glossary {
+  const here = {
+    ...from.pages?.[page],
+    ...from.pages?.[`${page}#${section}`],
+  };
+  if (!Object.keys(here).length) {
+    return from;
+  }
+
+  const labels = { ...from.labels };
+  for (const [label, translation] of Object.entries(here)) {
+    labels[label] = { translation, source: "override" };
+  }
+  return { ...from, labels };
 }
 
 export interface Used {

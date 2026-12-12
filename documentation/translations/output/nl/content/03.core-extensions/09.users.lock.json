@@ -31,7 +31,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -48,7 +48,7 @@
     },
     {
       "id": "disable-a-user",
-      "hash": "fcd46a04d4745321",
+      "hash": "2610f6e735e1ee8f",
       "source": "65c18505d8a11ceb",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -62,7 +62,7 @@
         "People": "Personen",
         "Users": "Gebruikers",
         "Tools": "Hulpmiddelen",
-        "Template": "Sjabloon",
+        "Template": "Template",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -74,7 +74,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "enable-a-user",
@@ -104,19 +104,21 @@
     },
     {
       "id": "list-users",
-      "hash": "a994f9f8ab382fe3",
+      "hash": "fcadd723f1afa9bf",
       "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "Gebruikers",
         "Settings": "Instellingen",
         "People": "Personen",
+        "Include system users": "Systeemgebruikers opnemen",
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "Home Assistant Core Integration: List users 👻": "Home Assistant Core Integration: Gebruikers opsommen 👻",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -126,21 +128,22 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "7f985feb85c3d777",
+      "hash": "eb4a8b08db548306",
       "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: Sessies opsommen 👻",
         "User ID": "Gebruiker-ID",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -151,14 +154,16 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-session",
-      "hash": "4c9fd19ad891199b",
+      "hash": "6c98f756e81a1ddf",
       "source": "6a60319800c5d482",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: Een sessie uitloggen 👻",
+        "Session ID": "Sessie-ID",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -173,14 +178,16 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "8c4f970f2136138c",
+      "hash": "bcbb228ef5bcc92b",
       "source": "614467ba9b90ec65",
       "glossary": {
+        "Include long-lived access tokens": "Langlevende toegangstokens opnemen",
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Sign out a user 👻": "Home Assistant Core Integration: Een gebruiker uitloggen 👻",
         "User ID": "Gebruiker-ID",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -196,18 +203,21 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "2e2ac13f9c3e8a23",
+      "hash": "2b5eec8d0a76dce3",
       "source": "b66b2e5d64c3ff5c",
       "glossary": {
         "Settings": "Instellingen",
         "People": "Personen",
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Update a user 👻": "Home Assistant Core Integration: Een gebruiker bijwerken 👻",
         "User ID": "Gebruiker-ID",
         "Name": "Naam",
+        "Administrator": "Beheerder",
+        "Local access only": "Alleen lokale toegang",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -222,15 +232,17 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "97931cf5d3a21f2b",
+      "hash": "53ac12bca7f05b81",
       "source": "34fa6f879ccb4b06",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: De taal van een gebruiker instellen 👻",
         "User ID": "Gebruiker-ID",
+        "Language": "Taal",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -239,6 +251,7 @@
         "Automations & scenes": "Automatiseringen en scènes",
         "Scripts": "Scripts",
         "System": "Systeem",
+        "General": "Algemeen",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -253,7 +266,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

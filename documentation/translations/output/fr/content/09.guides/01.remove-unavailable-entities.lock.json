@@ -16,11 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "d571b88cb887e343",
+      "hash": "0a3cb065b7c80656",
       "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
+        "Entities": "Entités",
+        "Not provided": "Non fournie",
+        "Delete selected": "Supprimer la sélection",
+        "Unavailable": "Indisponible",
         "action": "action",
         "automation": "automatisation",
         "custom integration": "intégration personnalisée",
@@ -49,12 +53,17 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "59b43deab396a995",
+      "hash": "4c78a9fdaa3e5f69",
       "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
+        "Entities": "Entités",
+        "Filters": "Filtres",
+        "Status": "Statut",
         "Enabled": "Activée",
+        "Not provided": "Non fournie",
+        "Unavailable": "Indisponible",
         "Template": "Modèle",
         "device": "appareil",
         "entity": "entité",
@@ -65,15 +74,19 @@
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "7f89ef943f3ea763",
+      "hash": "d47bbfc0c3b7b0f7",
       "source": "d56428059833c031",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
+        "Entities": "Entités",
+        "Not provided": "Non fournie",
+        "Enter selection mode": "Passer en mode sélection",
+        "Delete selected": "Supprimer la sélection",
         "device": "appareil",
         "helper": "entrée",
         "integration": "intégration",
@@ -97,11 +110,13 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "25b2458407f69dea",
+      "hash": "60da15822013575a",
       "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
+        "Perform action": "Effectuer une action",
+        "Delete all orphaned entities": "Supprimer toutes les entités orphelines",
         "action": "action",
         "automation": "automatisation",
         "device": "appareil",
@@ -162,7 +177,7 @@
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "know-when-something-drops-off",

@@ -43,12 +43,14 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "eecc1fa42e49cb1c",
+      "hash": "cacc8ebcccc7b4f3",
       "source": "c423f002dd0f5997",
       "glossary": {
         "Settings": "Instellingen",
         "Repairs": "Reparaties",
         "Spook moved in: start here": "Spook is ingetrokken: begin hier",
+        "Findings": "Vondsten",
+        "Fix": "Repareren",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "repair": "reparatie",
@@ -108,10 +110,12 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "78ba74faffa201ef",
+      "hash": "c5c506f6171d79be",
       "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "Negeer",
+        "What I skip": "Wat ik oversla",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",

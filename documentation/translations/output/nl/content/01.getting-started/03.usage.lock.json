@@ -85,14 +85,18 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "panel",
-      "hash": "52c73f3a949316b5",
+      "hash": "d506fd356392a0cf",
       "source": "a7d8c7c76e102805",
       "glossary": {
+        "Home": "Home",
         "Repairs": "Reparaties",
+        "Findings": "Vondsten",
+        "Skip": "Overslaan",
+        "X-ray": "X-ray",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "device": "apparaat",

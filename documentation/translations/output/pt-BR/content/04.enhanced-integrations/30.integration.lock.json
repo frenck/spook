@@ -42,19 +42,19 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "c3ca5878ec55dbdd",
+      "hash": "9a1d0f793de36ee3",
       "source": "d3d2027ebb72964a",
       "glossary": {
         "Let me fix it myself": "Eu mesmo resolvo",
-        "Remove this helper": "Remover este auxiliar",
-        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Remove this helper": "Remover este helper",
+        "Keep it, stop telling me": "Mantê-lo e não me avisar mais",
         "entity": "entidade",
         "helper": "helper",
         "label": "etiqueta",
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     }
   ]
 }

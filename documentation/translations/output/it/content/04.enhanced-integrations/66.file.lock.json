@@ -46,10 +46,15 @@
     },
     {
       "id": "list-files",
-      "hash": "b8bb1dcc87fc6b8d",
+      "hash": "249800528fa08c7c",
       "source": "76100b3465e8bd35",
       "glossary": {
+        "Recursive": "Ricorsivo",
+        "Name pattern": "Modello del nome",
+        "Older than": "Più vecchi di",
         "Add action": "Aggiungi azione",
+        "File: List files 👻": "File: Elenca i file 👻",
+        "Folder": "Cartella",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -83,14 +88,17 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "64151896035a40c8",
+      "hash": "37f5a4dd76f4f67c",
       "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "File: Delete files 👻": "File: Elimina i file 👻",
+        "File": "File",
+        "File: List files 👻": "File: Elenca i file 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -123,7 +131,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

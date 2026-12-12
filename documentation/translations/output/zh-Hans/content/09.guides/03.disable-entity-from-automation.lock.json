@@ -32,13 +32,16 @@
     },
     {
       "id": "disable-an-entity-in-home-assistant",
-      "hash": "9398976c8823a431",
+      "hash": "7a91e1c89bfd4820",
       "source": "84397000674c8386",
       "glossary": {
         "Settings": "设置",
         "Enabled": "已启用",
         "Update": "更新",
         "Devices & services": "设备与服务",
+        "Entities": "实体",
+        "Enter selection mode": "进入选择模式",
+        "Disable selected": "禁用所选项",
         "area": "区域",
         "dashboard": "仪表盘",
         "device": "设备",
@@ -51,13 +54,14 @@
     },
     {
       "id": "disable-an-entity-from-an-automation",
-      "hash": "9d416b0edb61736c",
+      "hash": "c6cb450f7f5c77cb",
       "source": "f3f8dbaebeb5bf7f",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Disable an entity 👻": "Home Assistant Core Integration: 禁用实体 👻",
         "Entity": "实体",
         "Save": "保存",
+        "Disable an entity": "禁用实体",
         "action": "动作",
         "automation": "自动化",
         "entity": "实体",

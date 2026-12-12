@@ -41,10 +41,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "b6be6ac22222dfac",
+      "hash": "fd1841628c13300d",
       "source": "2e41117532427d74",
       "glossary": {
+        "Minimum gradient": "Gradiente minimo",
+        "Sample duration": "Durata del campione",
+        "Maximum samples": "Campioni massimi",
+        "Minimum samples": "Campioni minimi",
         "Add action": "Aggiungi azione",
+        "Trend: Set sampling 👻": "Tendenza: Imposta il campionamento 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -81,7 +86,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

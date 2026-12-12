@@ -51,3 +51,24 @@ Sentences that come back on many pages, written one way. Chosen for consistency 
 - "An attribute is an extra detail an entity carries next to its state." is "Um atributo é um dado extra que uma entidade carrega junto com o estado.".
 - "This is one check, shared by every helper built on another entity. The Home Assistant page explains it in full." is "Esta é uma verificação só, compartilhada por todos os helpers construídos sobre outra entidade. A página do Home Assistant explica tudo.": three variants, one each; "construídos" is the plain word for "built".
 - "A frontend run from a development build" is "um frontend executado a partir de uma versão de desenvolvimento", and the icon site is "o site dos Material Design Icons".
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "verificação".
+- finding (what a check comes up with): "descoberta".
+- to skip (Spook leaves a thing alone): "pular".
+- to ignore (one finding): "ignorar".
+- Spook's happiness: "felicidade".
+- Spook's panel: "painel".
+- lens (a way to look at X-ray or at the happiness): "lente".
+- twin (the same thing on two networks): "gêmeo".
+- hub: "hub".
+- room: "cômodo".
+- square (a device in X-ray): "quadrado".
+- hollow: "vazado".
+- card: "cartão".
+- badge: "emblema".
+- on hold (an automation that is snoozed): "em espera".
+- light layer (of an icon): "camada clara".

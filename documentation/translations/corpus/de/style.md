@@ -29,3 +29,24 @@ German, as written in Germany, the way one Home Assistant user explains somethin
 - Nouns are capitalized, also English ones in a German sentence: "das Dashboard", "der Trigger".
 - A full sentence after a colon starts with a capital. A fragment does not.
 - Numbers and versions as in the English. Times in `code` are not touched.
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "Prüfung".
+- finding (what a check comes up with): "Fund".
+- to skip (Spook leaves a thing alone): "auslassen".
+- to ignore (one finding): "ignorieren".
+- Spook's happiness: "Zufriedenheit".
+- Spook's panel: "Panel".
+- lens (a way to look at X-ray or at the happiness): "Blickwinkel".
+- twin (the same thing on two networks): "Zwilling".
+- hub: "Hub".
+- room: "Raum".
+- square (a device in X-ray): "Kästchen".
+- hollow: "hohl".
+- card: "Karte".
+- badge: "Badge".
+- on hold (an automation that is snoozed): "angehalten".
+- light layer (of an icon): "helle Ebene".

@@ -34,12 +34,13 @@
     },
     {
       "id": "disable-an-integration-in-home-assistant",
-      "hash": "97e07f68f44c9ac6",
+      "hash": "3fd6955bb099c9da",
       "source": "0d7f98579d745dbc",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
         "Disable": "Deaktivieren",
+        "Enable": "Aktivieren",
         "area": "Bereich",
         "device": "Gerät",
         "integration": "Integration",
@@ -51,14 +52,16 @@
     },
     {
       "id": "disable-an-integration-from-an-automation",
-      "hash": "20d65f7226bb3dd3",
+      "hash": "4220e814e4d04af3",
       "source": "7d464e1da0c84743",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Disable an integration 👻": "Home Assistant Core Integration: Eine Integration deaktivieren 👻",
         "Integration entry": "Integrationseintrag",
         "Save": "Speichern",
+        "Copy entry ID": "Eintrag-ID kopieren",
         "Disable": "Deaktivieren",
+        "Disable an integration": "Eine Integration deaktivieren",
         "action": "Aktion",
         "automation": "Automation",
         "integration": "Integration",
@@ -82,7 +85,7 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "every-entry-of-an-integration-at-once",
@@ -97,9 +100,11 @@
     },
     {
       "id": "stop-polling-instead",
-      "hash": "01a3241dd9292741",
+      "hash": "7a22c0f170fe54fa",
       "source": "d45d95061ed2343c",
       "glossary": {
+        "System options": "Systemoptionen",
+        "Enable polling for changes": "Abfrage von Änderungen aktivieren",
         "action": "Aktion",
         "automation": "Automation",
         "device": "Gerät",

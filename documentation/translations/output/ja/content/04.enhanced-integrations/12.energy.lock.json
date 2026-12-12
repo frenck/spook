@@ -39,29 +39,36 @@
         "tools": "ツール"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
-      "hash": "1ae9338b0b04bdec",
+      "hash": "fedbad060d49e78b",
       "source": "abf2e748350a10d4",
       "glossary": {
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
         "Energy": "エネルギー",
+        "Individual electrical devices": "個々の電子デバイス",
         "action": "アクション",
         "dashboard": "ダッシュボード",
         "device": "デバイス"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-individual-device",
-      "hash": "7fc33e3fb6a87986",
+      "hash": "ce5d48889fd6288b",
       "source": "03a53909fb2acd3a",
       "glossary": {
+        "Add device": "デバイスを追加",
         "Add action": "アクションを追加",
+        "Energy: Add an individual device 👻": "エネルギー: 個々のデバイスを追加 👻",
+        "Device energy consumption": "デバイスのエネルギー消費量",
+        "Display name": "表示名",
+        "Device power consumption": "デバイスの消費電力",
+        "Upstream device": "上流のデバイス",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -99,14 +106,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-individual-device",
-      "hash": "06a707843de9e972",
+      "hash": "f7e5a0a08837abed",
       "source": "099fdff7bfb7fe61",
       "glossary": {
         "Add action": "アクションを追加",
+        "Energy: Remove an individual device 👻": "エネルギー: 個々のデバイスを削除 👻",
+        "Device energy consumption": "デバイスのエネルギー消費量",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -143,7 +152,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -159,10 +168,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "d8463aeb96e6b546",
+      "hash": "711914ae84afd891",
       "source": "40a12531207a20a7",
       "glossary": {
-        "Take the deleted ones out of the energy configuration": "これらをエネルギー設定から取り除く",
+        "Take the deleted ones out of the energy configuration": "削除済みのものをエネルギー設定から取り除く",
         "Let me do it myself": "自分でやる",
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
@@ -182,13 +191,14 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-solar-forecasts",
-      "hash": "6389303d6522f684",
+      "hash": "e602c3ed672eebd9",
       "source": "fd9b3f097739542f",
       "glossary": {
+        "Take them out of the energy configuration": "エネルギー設定から取り除く",
         "Let me do it myself": "自分でやる",
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
@@ -204,7 +214,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

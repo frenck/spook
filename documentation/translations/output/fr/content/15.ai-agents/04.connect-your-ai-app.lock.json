@@ -37,11 +37,16 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "eb56d8ace498d678",
+      "hash": "d377973d33005148",
       "source": "479ad06b86403b6b",
       "glossary": {
         "Settings": "Paramètres",
         "System": "Système",
+        "AI": "IA",
+        "Model Context Protocol": "Model Context Protocol",
+        "Enable": "Activer",
+        "Main URL": "URL principale",
+        "Copy URL": "Copier l'URL",
         "Home Assistant": "Home Assistant",
         "Configure": "Configurer",
         "tools": "outils"
@@ -59,17 +64,23 @@
     },
     {
       "id": "signing-in",
-      "hash": "9e20d284271dfe95",
+      "hash": "1d9e77fe3fb3b2fb",
       "source": "9fb9a33643b56e40",
-      "glossary": {},
+      "glossary": {
+        "Security": "Sécurité",
+        "Refresh tokens": "Jetons d'actualisation"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "making-a-token",
-      "hash": "1fe5008e9b3dc3c5",
+      "hash": "b9cd4fdf26c21b26",
       "source": "8d163bf25c118ce4",
       "glossary": {
+        "Security": "Sécurité",
+        "Long-lived access tokens": "Jetons d'accès longue durée",
+        "Create token": "Créer un jeton",
         "sidebar": "barre latérale"
       },
       "model": "claude-opus-5-5",
@@ -85,9 +96,10 @@
     },
     {
       "id": "another-app",
-      "hash": "0748d2beb23b727e",
+      "hash": "7e774795991ee69a",
       "source": "4f9831627d8ac925",
       "glossary": {
+        "HTTP": "HTTP",
         "list": "liste"
       },
       "model": "claude-opus-5-5",
@@ -135,11 +147,12 @@
     },
     {
       "id": "signing-in-fails",
-      "hash": "31070d177c59a14d",
+      "hash": "fb82ee378d1ef0ab",
       "source": "4072a8845a717a4d",
       "glossary": {
         "Settings": "Paramètres",
-        "System": "Système"
+        "System": "Système",
+        "Network": "Réseau"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -154,11 +167,13 @@
     },
     {
       "id": "it-connects-but-spooks-tools-are-not-there",
-      "hash": "f3427b7342c37b89",
+      "hash": "98419610f312d4b5",
       "source": "00656de5f9f29129",
       "glossary": {
         "Configure": "Configurer",
+        "Main URL": "URL principale",
         "Settings": "Paramètres",
+        "AI agents": "Agents IA",
         "AI agent": "agent IA",
         "tools": "outils"
       },
@@ -177,12 +192,18 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "b19e24455df2bd0a",
+      "hash": "79e9b418b7845b74",
       "source": "a481ca20dd75605f",
       "glossary": {
         "Settings": "Paramètres",
+        "AI agents": "Agents IA",
+        "Only let AI agents look, never change": "Laisser les agents IA seulement regarder, jamais changer",
+        "Read-only": "Lecture seule",
         "System": "Système",
+        "AI": "IA",
         "Configure": "Configurer",
+        "Main URL": "URL principale",
+        "Individual URLs": "URL individuelles",
         "AI agent": "agent IA",
         "tools": "outils"
       },

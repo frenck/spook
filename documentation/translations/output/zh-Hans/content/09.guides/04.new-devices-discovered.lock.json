@@ -27,12 +27,15 @@
     },
     {
       "id": "where-they-show-up",
-      "hash": "836ad49ce0526e32",
+      "hash": "ec6bfd95404ab65e",
       "source": "e1ff2515ba72ded7",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Discovered": "已发现",
+        "Add": "添加",
+        "Overview": "概览",
+        "Devices discovered": "已发现设备",
         "dashboard": "仪表盘",
         "device": "设备"
       },
@@ -57,9 +60,11 @@
     },
     {
       "id": "ignore-them-all-at-once",
-      "hash": "62aee0892a369fc4",
+      "hash": "1e5e66f44efda580",
       "source": "0d4725fe30899b72",
       "glossary": {
+        "Perform action": "执行动作",
+        "Ignore all currently discovered devices": "忽略所有当前已发现的设备",
         "action": "动作",
         "automation": "自动化",
         "device": "设备",
@@ -93,11 +98,13 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "df52dbff5f8e2e0c",
+      "hash": "018564bd3ca10bea",
       "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "Show ignored integrations": "显示已忽略的集成",
+        "Stop ignoring": "不再忽略",
         "automation": "自动化",
         "device": "设备",
         "integration": "集成",

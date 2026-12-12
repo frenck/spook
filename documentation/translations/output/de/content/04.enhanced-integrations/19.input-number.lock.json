@@ -73,7 +73,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-number",
@@ -97,14 +97,15 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-number",
-      "hash": "7bd7dc6c9b0570f2",
+      "hash": "976cc9344cfa562b",
       "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Input number: Update an input number 👻": "Zahlenwert-Eingabe: Zahleneingabe aktualisieren 👻",
         "Targets": "Ziele",
         "Name": "Name",
         "Minimum": "Minimum",
@@ -129,8 +130,8 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-value",

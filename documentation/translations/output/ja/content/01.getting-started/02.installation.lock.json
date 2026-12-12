@@ -32,15 +32,15 @@
     },
     {
       "id": "installation",
-      "hash": "8353878761bc2819",
+      "hash": "a67e05839850fc64",
       "source": "64c4a1fa2f2e2e2d",
       "glossary": {
         "Settings": "設定",
-        "Marketplace": "マーケットプレイス",
+        "Marketplace": "Marketplace",
         "Install": "インストール"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "activating-the-spook-integration",

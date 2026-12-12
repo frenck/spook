@@ -16,11 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "3cb87e1163423ee1",
+      "hash": "86b782b16e8614c5",
       "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
+        "Entities": "Entità",
+        "Not provided": "Non fornito",
+        "Delete selected": "Elimina selezionati",
+        "Unavailable": "Non disponibile",
         "action": "azione",
         "automation": "automazione",
         "custom integration": "integrazione personalizzata",
@@ -49,12 +53,17 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "f9775a92ad468db4",
+      "hash": "89bc6a95747f514d",
       "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
+        "Entities": "Entità",
+        "Filters": "Filtri",
+        "Status": "Stato",
         "Enabled": "Abilitato",
+        "Not provided": "Non fornito",
+        "Unavailable": "Non disponibile",
         "Template": "Modello",
         "device": "dispositivo",
         "entity": "entità",
@@ -65,15 +74,19 @@
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "3b2d8839e97d0a33",
+      "hash": "aeca07e3c02a438b",
       "source": "d56428059833c031",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
+        "Entities": "Entità",
+        "Not provided": "Non fornito",
+        "Enter selection mode": "Entra in modalità di selezione",
+        "Delete selected": "Elimina selezionati",
         "device": "dispositivo",
         "helper": "aiutante",
         "integration": "integrazione",
@@ -98,11 +111,13 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "4a0081a6ba71d93b",
+      "hash": "77397baaef5ddb30",
       "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
+        "Perform action": "Esegui azione",
+        "Delete all orphaned entities": "Elimina tutte le entità orfane",
         "action": "azione",
         "automation": "automazione",
         "device": "dispositivo",

@@ -37,7 +37,7 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "ece367b9bd615844",
+      "hash": "6c905ff9e6e72e6a",
       "source": "414da9f5c3c03954",
       "glossary": {
         "Remove this helper": "Verwijder deze helper",
@@ -46,7 +46,7 @@
         "Helpers": "Helpers",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
-        "Input sensor": "Invoer sensor",
+        "Input sensor": "Invoersensor",
         "device": "apparaat",
         "entity": "entiteit",
         "helper": "helper",
@@ -55,7 +55,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

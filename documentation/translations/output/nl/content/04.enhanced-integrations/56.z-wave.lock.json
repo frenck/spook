@@ -42,15 +42,17 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "598326a34e455686",
+      "hash": "8950b5915d314cff",
       "source": "08a9051c8daa6f51",
       "glossary": {
+        "Rebuild routes": "Routes opnieuw opbouwen",
         "Add action": "Actie toevoegen",
+        "Z-Wave: Rebuild device routes 👻": "Z-Wave: Routes van apparaten opnieuw opbouwen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
@@ -63,14 +65,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "df31beab18e5bacc",
+      "hash": "9bcf54f0eac664cd",
       "source": "8a2a7707f8cd6fcf",
       "glossary": {
+        "Rebuild": "Opnieuw bouwen",
+        "Network": "Netwerk",
         "Add action": "Actie toevoegen",
+        "Z-Wave: Rebuild network routes 👻": "Z-Wave: Netwerkroutes opnieuw opbouwen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -85,18 +90,20 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "a999c80bd12aa18b",
+      "hash": "7e995bb966999f91",
       "source": "c742ccf13c064141",
       "glossary": {
+        "Re-interview": "Apparaat herinterviewen",
         "Add action": "Actie toevoegen",
+        "Z-Wave: Re-interview devices 👻": "Z-Wave: Apparaten opnieuw interviewen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
@@ -109,7 +116,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

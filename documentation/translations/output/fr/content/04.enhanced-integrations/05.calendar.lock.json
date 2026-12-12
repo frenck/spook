@@ -38,11 +38,13 @@
     },
     {
       "id": "find-events",
-      "hash": "ea57bb4e9360f1e1",
+      "hash": "1dfbf3c99155d28c",
       "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Calendar: Find events 👻": "Calendrier: Trouver des événements 👻",
         "Targets": "Cibles",
+        "Search": "Chercher",
         "Duration": "Durée",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
@@ -79,8 +81,8 @@
         "datetime": "date et heure",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-event",

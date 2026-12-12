@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "16e0d52f0499c532",
+      "hash": "b5422f989501f0fd",
       "source": "e401ab135a8a626f",
       "glossary": {
+        "Default code": "Código padrão",
         "Add action": "Adicionar ação",
+        "Alarm control panel: Set default code 👻": "Painel de controle do alarme: Definir código padrão 👻",
         "Entity": "Entidade",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -64,7 +66,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

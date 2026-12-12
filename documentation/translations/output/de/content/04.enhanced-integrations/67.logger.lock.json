@@ -13,14 +13,16 @@
         "debug logging": "Debug-Protokoll",
         "integration": "Integration"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "8c64c22d47792655",
+      "hash": "5a1eaa0bc4d90eed",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "Debug-Protokoll aktivieren",
+        "Disable debug logging": "Debug-Protokoll deaktivieren",
         "action": "Aktion",
         "automation": "Automation",
         "debug logging": "Debug-Protokoll",
@@ -28,7 +30,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "bcf86779cbc1ef37",
+      "hash": "67e670f4be46e7c5",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "Debug-Protokoll aktivieren",
+        "Disable debug logging": "Debug-Protokoll deaktivieren",
+        "Default": "Standard",
+        "Until Home Assistant restarts": "Bis Home Assistant neu startet",
+        "Also through the next restart": "Auch über den nächsten Neustart hinweg",
+        "Until you change it": "Bis du es änderst",
         "Add action": "Aktion hinzufügen",
+        "Logger: Set integration log level 👻": "Logger: Protokollstufe einer Integration setzen 👻",
         "Integration": "Integration",
+        "Log level": "Protokollstufe",
+        "Keep": "Behalten",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -64,8 +75,8 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

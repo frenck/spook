@@ -48,10 +48,11 @@
     },
     {
       "id": "list-notifications",
-      "hash": "d5a9b9bab03c2883",
+      "hash": "d9309a0ebec9fa46",
       "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "アクションを追加",
+        "Persistent notification: List notifications 👻": "Persistent notification: 通知を一覧表示 👻",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
@@ -86,7 +87,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     }
   ]
 }

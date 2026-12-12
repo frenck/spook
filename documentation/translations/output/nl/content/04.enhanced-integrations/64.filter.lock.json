@@ -40,11 +40,16 @@
     },
     {
       "id": "set-options",
-      "hash": "51a2b773b0a1bbad",
+      "hash": "fcc49aaca8e90d8f",
       "source": "6279d22a2a855234",
       "glossary": {
-        "Radius": "Radius",
+        "Window size": "Venstergrootte",
+        "Radius": "Straal",
+        "Time constant": "Tijdconstante",
+        "Lower bound": "Ondergrens",
+        "Precision": "Precisie",
         "Add action": "Actie toevoegen",
+        "Filter: Set options 👻": "Filter: Opties instellen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -60,7 +65,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

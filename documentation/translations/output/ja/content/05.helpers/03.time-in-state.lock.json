@@ -31,7 +31,7 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "f6cc000caf56b0c5",
+      "hash": "9da4e4a2c23c9393",
       "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "設定",
@@ -42,7 +42,9 @@
         "Name": "名前",
         "Source entity": "ソースエンティティ",
         "Only count becoming these states": "これらの状態になったときだけカウント",
+        "Open": "開",
         "Tools": "ツール",
+        "States": "状態",
         "Submit": "送信",
         "device": "デバイス",
         "entity": "エンティティ",

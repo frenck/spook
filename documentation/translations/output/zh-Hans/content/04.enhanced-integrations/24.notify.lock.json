@@ -43,12 +43,13 @@
     },
     {
       "id": "unknown-group-members",
-      "hash": "a0415417edbacc9e",
+      "hash": "777dfcd0e4f5d473",
       "source": "e0175a2590b2c6d0",
       "glossary": {
         "Groups, group entities, and notify services": "群组、群组实体以及通知服务",
         "Settings": "设置",
         "Tools": "工具",
+        "YAML": "YAML",
         "action": "动作",
         "integration": "集成",
         "label": "标签",
@@ -60,7 +61,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

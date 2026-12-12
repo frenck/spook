@@ -1,0 +1,144 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/07.recurring-task.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/07.recurring-task.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "5cabb84999c60874",
+      "source": "5d394bd457f600e7",
+      "glossary": {
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "aefff92ef79305fa",
+      "source": "d1eac9f52dedba88",
+      "glossary": {
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-recurring-task-helper",
+      "hash": "fc9fe0196745ca85",
+      "source": "689030975cbb6af1",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "Helpers": "Entrées",
+        "+ Create helper": "+ Créer une entrée",
+        "Recurring task 👻": "Tâche récurrente 👻",
+        "Name": "Nom",
+        "Interval": "Intervalle",
+        "Repeat": "Répétition",
+        "Count with": "Compter à l'aide de",
+        "Last done": "Fait pour la dernière fois",
+        "Submit": "Valider",
+        "device": "appareil",
+        "helper": "entrée",
+        "integration": "intégration",
+        "number": "nombre"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "e1b865115920b083",
+      "source": "dc1d6ba7b4a9040f",
+      "glossary": {
+        "Due": "À faire",
+        "Done": "Fait",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "due-at-midnight",
+      "hash": "3f478c81e31dc653",
+      "source": "4ac567464d251565",
+      "glossary": {
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-new-task",
+      "hash": "bb676b20130321ad",
+      "source": "8996f1e5de28db4f",
+      "glossary": {
+        "Done": "Fait",
+        "Last done": "Fait pour la dernière fois",
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "forgot-to-press-done",
+      "hash": "7f0909f50917c593",
+      "source": "72c729670e4fd519",
+      "glossary": {
+        "Done on": "Fait le",
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "after-done-or-every-interval",
+      "hash": "333e90403a22aead",
+      "source": "62e90c90d0dc264b",
+      "glossary": {
+        "Interval": "Intervalle",
+        "Repeat": "Répétition",
+        "Last done": "Fait pour la dernière fois",
+        "Done": "Fait",
+        "Done on": "Fait le",
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "counting-hours-instead-of-days",
+      "hash": "12278406661b12b5",
+      "source": "691aededc14044df",
+      "glossary": {
+        "Count with": "Compter à l'aide de",
+        "Interval": "Intervalle",
+        "Remaining": "Restant",
+        "Next due": "Prochaine échéance",
+        "Due": "À faire",
+        "Done": "Fait",
+        "Done on": "Fait le",
+        "helper": "entrée"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "1d88de04a27dd0d3",
+      "source": "e0c1f0575d6c4ac4",
+      "glossary": {
+        "Next due": "Prochaine échéance",
+        "Remaining": "Restant",
+        "attribute": "attribut"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

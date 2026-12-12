@@ -27,12 +27,15 @@
     },
     {
       "id": "where-they-show-up",
-      "hash": "0ba25dacf416416d",
+      "hash": "965db8e3f1c8963b",
       "source": "e1ff2515ba72ded7",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
         "Discovered": "Descubierto",
+        "Add": "Añadir",
+        "Overview": "Vista general",
+        "Devices discovered": "Dispositivos descubiertos",
         "dashboard": "panel de control",
         "device": "dispositivo"
       },
@@ -57,9 +60,11 @@
     },
     {
       "id": "ignore-them-all-at-once",
-      "hash": "e2a0e6078b121740",
+      "hash": "3548411f807e3d02",
       "source": "0d4725fe30899b72",
       "glossary": {
+        "Perform action": "Realizar una acción",
+        "Ignore all currently discovered devices": "Ignorar todos los dispositivos detectados",
         "action": "acción",
         "automation": "automatización",
         "device": "dispositivo",
@@ -93,11 +98,13 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "2ac0900d532e9486",
+      "hash": "19dda6d65dc1a5d1",
       "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
+        "Show ignored integrations": "Mostrar integraciones ignoradas",
+        "Stop ignoring": "Dejar de ignorar",
         "automation": "automatización",
         "device": "dispositivo",
         "integration": "integración",

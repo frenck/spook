@@ -48,10 +48,11 @@
     },
     {
       "id": "list-notifications",
-      "hash": "ea2bbac5c1c02fa2",
+      "hash": "15ef2e81e46b137b",
       "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Persistent notification: List notifications 👻": "Persistent notification: Lister les notifications 👻",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -86,8 +87,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

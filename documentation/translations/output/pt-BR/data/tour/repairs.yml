@@ -60,7 +60,7 @@ more:
       icon: i-mdi-robot-outline
       to: /automation#repairs
     - title: Dashboards
-      description: Cards que apontam para entidades, ações ou visualizações que não existem mais.
+      description: Cartões que apontam para entidades, ações ou visualizações que não existem mais.
       icon: i-mdi-view-dashboard-outline
       to: /lovelace#repairs
     - title: Áreas, andares e etiquetas

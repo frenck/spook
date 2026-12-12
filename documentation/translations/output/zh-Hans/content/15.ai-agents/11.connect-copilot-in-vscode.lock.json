@@ -33,21 +33,24 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "5e1bb1cc38e2c980",
+      "hash": "f7f3eee48a21e3ee",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "设置",
-        "System": "系统"
+        "System": "系统",
+        "AI": "AI",
+        "Main URL": "主网址"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-copilot-in-vs-code",
-      "hash": "13c8c1142de94fed",
+      "hash": "0f6972abe031b3a2",
       "source": "6d63c55ee7066822",
       "glossary": {
         "User": "用户",
+        "Authenticate": "Authenticate",
         "action": "动作",
         "condition": "条件",
         "helper": "辅助元素",
@@ -76,10 +79,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "84067a1b47a8eeb0",
+      "hash": "697d4ce975ec9a3c",
       "source": "cb422e1621676710",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
         "AI agent": "AI 智能体"
       },
       "model": "claude-opus-5-5",

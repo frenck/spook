@@ -41,10 +41,12 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "749d2cd2a2ad6ad0",
+      "hash": "be111b6aa05da9f2",
       "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Vacuum: Next fan speed 👻": "Aspirador: Próxima velocidade do ventilador 👻",
+        "Vacuum: Previous fan speed 👻": "Aspirador: Velocidade do ventilador anterior 👻",
         "Targets": "Alvos",
         "Cycle": "Cíclico",
         "Options": "Opções",
@@ -65,14 +67,15 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "de6a20e749a7265e",
+      "hash": "51cf4e8b83faa2c7",
       "source": "d99f35fffe70b7dc",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Vacuum: Get segments 👻": "Aspirador: Obter segmentos 👻",
         "Targets": "Alvos",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
@@ -95,7 +98,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

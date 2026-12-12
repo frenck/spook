@@ -93,7 +93,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-datetime",
@@ -137,14 +137,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "ff7d609a008c5808",
+      "hash": "a739a054860d336d",
       "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "添加动作",
+        "Input datetime: Update an input datetime 👻": "输入日期时间值: 更新输入日期和时间 👻",
         "Targets": "目标",
         "Name": "名称",
         "Has a date": "包含日期",
@@ -155,6 +156,7 @@
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Example": "示例",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -184,7 +186,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

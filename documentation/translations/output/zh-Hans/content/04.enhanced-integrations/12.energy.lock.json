@@ -43,25 +43,32 @@
     },
     {
       "id": "actions",
-      "hash": "75aedf22defafb07",
+      "hash": "60e65239bf40612c",
       "source": "abf2e748350a10d4",
       "glossary": {
         "Settings": "设置",
         "Dashboards": "仪表盘",
         "Energy": "能源",
+        "Individual electrical devices": "单个电气设备",
         "action": "动作",
         "dashboard": "仪表盘",
         "device": "设备"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-individual-device",
-      "hash": "675d419870640271",
+      "hash": "98162359c80d08e1",
       "source": "03a53909fb2acd3a",
       "glossary": {
+        "Add device": "添加设备",
         "Add action": "添加动作",
+        "Energy: Add an individual device 👻": "能源: 添加单个设备 👻",
+        "Device energy consumption": "设备能耗",
+        "Display name": "显示名称",
+        "Device power consumption": "设备功率消耗",
+        "Upstream device": "上游设备",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -99,14 +106,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-individual-device",
-      "hash": "560c40e8d17fa713",
+      "hash": "55596aec74a366ae",
       "source": "099fdff7bfb7fe61",
       "glossary": {
         "Add action": "添加动作",
+        "Energy: Remove an individual device 👻": "能源: 移除单个设备 👻",
+        "Device energy consumption": "设备能耗",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -143,7 +152,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -185,14 +194,15 @@
     },
     {
       "id": "unknown-solar-forecasts",
-      "hash": "5f577211ae657596",
+      "hash": "b90392c5831a30bc",
       "source": "fd9b3f097739542f",
       "glossary": {
+        "Take them out of the energy configuration": "从能源配置中移除它们",
         "Let me do it myself": "让我自己来",
         "Settings": "设置",
         "Dashboards": "仪表盘",
         "Energy": "能源",
-        "Keep them, stop telling me": "保留，不要再提示我",
+        "Keep them, stop telling me": "保留它们，不要再提示我",
         "dashboard": "仪表盘",
         "integration": "集成",
         "integration entry": "集成条目",
@@ -203,7 +213,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

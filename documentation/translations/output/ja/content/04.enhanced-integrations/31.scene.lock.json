@@ -48,11 +48,13 @@
     },
     {
       "id": "snapshot",
-      "hash": "019646be1313aa15",
+      "hash": "6cf3e026d5dab309",
       "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "アクションを追加",
+        "Scene: Snapshot 👻": "シーン: スナップショット 👻",
         "Targets": "対象",
+        "Snapshot ID": "スナップショット ID",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -91,14 +93,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "a7204042cd2821b2",
+      "hash": "86ab8d59feb157e3",
       "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "アクションを追加",
+        "Scene: Restore 👻": "シーン: 復元 👻",
+        "Snapshot ID": "スナップショット ID",
         "Transition": "トランジション",
         "Save": "保存",
         "Attribute": "属性",
@@ -134,14 +138,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "cda3a2dfbc3d3f3e",
+      "hash": "77a72372a29cc84f",
       "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "アクションを追加",
+        "Scene: Forget 👻": "シーン: 削除 👻",
+        "Snapshot ID": "スナップショット ID",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -171,13 +177,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "6d8e60cb081a3983",
+      "hash": "dd2a70fc194c0ab3",
       "source": "39d78d78019740ad",
       "glossary": {
+        "What I skip": "スキップするもの",
+        "Excluded from Spook": "Spook から除外",
         "dashboard": "ダッシュボード",
         "label": "ラベル",
         "repair": "修復",
@@ -185,7 +193,7 @@
         "scene": "シーン"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-entities",

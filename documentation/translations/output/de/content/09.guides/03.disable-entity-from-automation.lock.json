@@ -32,13 +32,16 @@
     },
     {
       "id": "disable-an-entity-in-home-assistant",
-      "hash": "a26c08bc720b2084",
+      "hash": "2bcb3076056466c6",
       "source": "84397000674c8386",
       "glossary": {
         "Settings": "Einstellungen",
         "Enabled": "Aktiviert",
         "Update": "Aktualisieren",
         "Devices & services": "Geräte & Dienste",
+        "Entities": "Entitäten",
+        "Enter selection mode": "Auswahlmodus aufrufen",
+        "Disable selected": "Ausgewählte deaktivieren",
         "area": "Bereich",
         "dashboard": "Dashboard",
         "device": "Gerät",
@@ -51,13 +54,14 @@
     },
     {
       "id": "disable-an-entity-from-an-automation",
-      "hash": "dc5faacdcab483ca",
+      "hash": "787a7379acc5068c",
       "source": "f3f8dbaebeb5bf7f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Disable an entity 👻": "Home Assistant Core Integration: Eine Entität deaktivieren 👻",
         "Entity": "Entität",
         "Save": "Speichern",
+        "Disable an entity": "Eine Entität deaktivieren",
         "action": "Aktion",
         "automation": "Automation",
         "entity": "Entität",
@@ -77,7 +81,7 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "a-whole-device-or-a-whole-integration",
@@ -89,7 +93,7 @@
         "integration": "Integration"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "hide-it-instead",
@@ -107,7 +111,7 @@
         "state": "Zustand"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-an-automation-instead",

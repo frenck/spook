@@ -41,10 +41,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "31270ba0810540e8",
+      "hash": "ec7b4604019cdd5d",
       "source": "2e41117532427d74",
       "glossary": {
+        "Minimum gradient": "Gradiente mínimo",
+        "Sample duration": "Duração da amostra",
+        "Maximum samples": "Máximo de amostras",
+        "Minimum samples": "Mínimo de amostras",
         "Add action": "Adicionar ação",
+        "Trend: Set sampling 👻": "Tendência: Definir amostragem 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -64,7 +69,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -82,12 +87,12 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "43e0fd2574eea3c9",
+      "hash": "b3d5c804fb57069f",
       "source": "d7e3a5da801aabaa",
       "glossary": {
-        "Remove this helper": "Remover este auxiliar",
+        "Remove this helper": "Remover este helper",
         "Let me fix it myself": "Eu mesmo resolvo",
-        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Keep it, stop telling me": "Mantê-lo e não me avisar mais",
         "Helpers": "Helpers",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -99,7 +104,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -144,15 +144,16 @@
     },
     {
       "id": "term-check",
-      "hash": "5a65e432e1ee8c47",
+      "hash": "17e8aae8c46e10c4",
       "source": "95883d11114fb5dd",
       "glossary": {
         "Repairs": "修复",
+        "Checks": "检查",
         "automation": "自动化",
         "entity": "实体",
         "repair": "修复"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -244,14 +245,15 @@
     },
     {
       "id": "term-finding",
-      "hash": "d0eb42f9c337eab5",
+      "hash": "058dce29aaaf1131",
       "source": "078a4f52dae51309",
       "glossary": {
         "Repairs": "修复",
+        "Findings": "发现",
         "automation": "自动化",
         "repair": "修复"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -312,7 +314,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "term-home-assistant",
@@ -546,11 +548,14 @@
     },
     {
       "id": "term-skip",
-      "hash": "4b76b7100d28262f",
+      "hash": "6709420c96b6478f",
       "source": "7cfa4a306aef3d7e",
       "glossary": {
         "Repairs": "修复",
+        "Skip something": "跳过某个东西",
         "Settings": "设置",
+        "What I skip": "我跳过的东西",
+        "Take off": "移出",
         "area": "区域",
         "automation": "自动化",
         "device": "设备",
@@ -558,7 +563,7 @@
         "repair": "修复",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -707,15 +712,16 @@
     },
     {
       "id": "term-yaml",
-      "hash": "56d070452fa428ef",
+      "hash": "eb70f73f2dc45499",
       "source": "7d78628bd9f95271",
       "glossary": {
+        "Edit in YAML": "YAML 编辑",
         "action": "动作",
         "automation": "自动化",
         "entity": "实体"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

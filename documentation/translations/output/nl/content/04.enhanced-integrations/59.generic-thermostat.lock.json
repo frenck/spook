@@ -42,10 +42,11 @@
     },
     {
       "id": "set-preset-temperature",
-      "hash": "635d1ab9f67aacaa",
+      "hash": "701d7cae69ec9957",
       "source": "39a0279d677350a3",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Generic thermostat: Set preset temperature 👻": "Generieke thermostaat: Temperatuur van voorinstelling instellen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -62,7 +63,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

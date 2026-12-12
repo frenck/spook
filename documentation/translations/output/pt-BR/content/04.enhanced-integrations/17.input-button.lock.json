@@ -104,10 +104,11 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "feda84666c680e4d",
+      "hash": "796f2ec68190f57c",
       "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input button: Update an input button 👻": "Botão de entrada: Atualizar uma entrada de botão 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Icon": "Ícone",
@@ -130,7 +131,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

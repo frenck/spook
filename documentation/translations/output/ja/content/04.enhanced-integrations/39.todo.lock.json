@@ -40,12 +40,17 @@
     },
     {
       "id": "add-items",
-      "hash": "4e713e14d96b1aa4",
+      "hash": "6cf99634cdd42c7f",
       "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "アクションを追加",
+        "To-do list: Add items 👻": "To-Doリスト: アイテムを追加 👻",
         "Targets": "対象",
+        "Items": "アイテム",
+        "Due date": "期日",
+        "Due date and time": "期日と時刻",
         "Description": "説明",
+        "Skip existing": "既存をスキップ",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -75,15 +80,20 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "430e51414314e399",
+      "hash": "77ec29e0451f9f3b",
       "source": "734aa7b0f58f66fe",
       "glossary": {
         "Add action": "アクションを追加",
+        "To-do list: Set items status 👻": "To-Doリスト: アイテムのステータスを設定 👻",
         "Targets": "対象",
+        "Status": "ステータス",
+        "Completed": "完了",
+        "Not completed": "未完了",
+        "Items": "アイテム",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -112,7 +122,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-item",
@@ -159,11 +169,16 @@
     },
     {
       "id": "copy-items",
-      "hash": "c7e14a123db33fa1",
+      "hash": "8059ee4b629f6c41",
       "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "アクションを追加",
+        "To-do list: Copy items 👻": "To-Doリスト: アイテムをコピー 👻",
         "Targets": "対象",
+        "Destination list": "コピー先のリスト",
+        "Items": "アイテム",
+        "Status": "ステータス",
+        "Skip existing": "既存をスキップ",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -197,15 +212,20 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "3613ee841ee5a151",
+      "hash": "07d61aa8a683f809",
       "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "アクションを追加",
+        "To-do list: Move items 👻": "To-Doリスト: アイテムを移動 👻",
         "Targets": "対象",
+        "Destination list": "コピー先のリスト",
+        "Items": "アイテム",
+        "Status": "ステータス",
+        "Skip existing": "既存をスキップ",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -235,16 +255,19 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "ffad438636055fc9",
+      "hash": "9b31b0186c91da3c",
       "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "アクションを追加",
+        "To-do list: Shift due 👻": "To-Doリスト: 期日をずらす 👻",
         "Targets": "対象",
         "Duration": "期間",
+        "Items": "アイテム",
+        "Status": "ステータス",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -273,7 +296,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

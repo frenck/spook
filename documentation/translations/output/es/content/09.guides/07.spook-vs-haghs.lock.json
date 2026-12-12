@@ -66,9 +66,11 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "14f0b1cada655d81",
+      "hash": "d9d876d5cd8857be",
       "source": "3f934c825091c4a4",
       "glossary": {
+        "Excluded from Spook": "Excluido de Spook",
+        "What I skip": "Lo que omito",
         "action": "acción",
         "AI agent": "agente de IA",
         "attribute": "atributo",
@@ -121,7 +123,7 @@
         "number": "número"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

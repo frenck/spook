@@ -139,10 +139,11 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "96a488bf9d95fdbd",
+      "hash": "d4ee349c8944fe3b",
       "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input boolean: Update an input boolean 👻": "Input booleano: Aggiorna un input booleano 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Initial value": "Valore iniziale",
@@ -181,14 +182,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "6cea58ea20579e5f",
+      "hash": "19c8c2ad46b721a2",
       "source": "d31fdc62bc4baa75",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input boolean: Turn on for 👻": "Input booleano: Accendi per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -223,14 +225,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "dffd950a10876213",
+      "hash": "a5c5cac827c926ce",
       "source": "d69dd0bc48c933cf",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input boolean: Turn off for 👻": "Input booleano: Spegni per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -265,7 +268,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

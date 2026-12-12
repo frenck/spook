@@ -34,12 +34,13 @@
     },
     {
       "id": "disable-an-integration-in-home-assistant",
-      "hash": "a3ef849ae449a4d5",
+      "hash": "d332db2d9375afd2",
       "source": "0d7f98579d745dbc",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Disable": "Disabilita",
+        "Enable": "Abilita",
         "area": "area",
         "device": "dispositivo",
         "integration": "integrazione",
@@ -51,14 +52,16 @@
     },
     {
       "id": "disable-an-integration-from-an-automation",
-      "hash": "4608597673c11259",
+      "hash": "a5210af5592d5dac",
       "source": "7d464e1da0c84743",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Disable an integration 👻": "Home Assistant Core Integration: Disattiva un'integrazione 👻",
         "Integration entry": "Voce di integrazione",
         "Save": "Salva",
+        "Copy entry ID": "Copia ID voce",
         "Disable": "Disabilita",
+        "Disable an integration": "Disattiva un'integrazione",
         "action": "azione",
         "automation": "automazione",
         "integration": "integrazione",
@@ -98,9 +101,11 @@
     },
     {
       "id": "stop-polling-instead",
-      "hash": "4dd6c4cf46431771",
+      "hash": "90fd41a3dc690972",
       "source": "d45d95061ed2343c",
       "glossary": {
+        "System options": "Opzioni di sistema",
+        "Enable polling for changes": "Abilita il rilevamento delle variazioni",
         "action": "azione",
         "automation": "automazione",
         "device": "dispositivo",

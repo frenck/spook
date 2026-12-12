@@ -1,0 +1,122 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/08.boring-stuff/02.code-of-conduct.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/08.boring-stuff/02.code-of-conduct.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9b38591c3f069d3b",
+      "source": "74be2579990ed746",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "our-pledge",
+      "hash": "2a2279da8a2a068b",
+      "source": "8336492bfe85d7fe",
+      "glossary": {
+        "person": "人"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "our-standards",
+      "hash": "1409b7fb47b0665a",
+      "source": "35808f6410dc5dde",
+      "glossary": {
+        "person": "人"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "enforcement-responsibilities",
+      "hash": "02378b2bf60961e8",
+      "source": "9003380f0f64c8c0",
+      "glossary": {
+        "action": "アクション",
+        "issue": "問題"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "scope",
+      "hash": "c3c8ba580e393900",
+      "source": "b5c60043138845b3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "enforcement",
+      "hash": "376e8bcab674d697",
+      "source": "8fc870abe8b9d07b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "enforcement-guidelines",
+      "hash": "7cc5fe29df7bd357",
+      "source": "1066b783ce3f9283",
+      "glossary": {
+        "action": "アクション"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "id-1-correction",
+      "hash": "6d9d933aad09c575",
+      "source": "354c0f5c416524f3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "id-2-warning",
+      "hash": "73ec3aa327614eff",
+      "source": "46c241a9c65610ce",
+      "glossary": {
+        "action": "アクション"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "id-3-temporary-ban",
+      "hash": "24be6cd60723bf24",
+      "source": "7d90476598bc2d15",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "id-4-permanent-ban",
+      "hash": "e7ee576672236214",
+      "source": "938eda4beb39c143",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attribution",
+      "hash": "56388a42574e4e3a",
+      "source": "d0109868c0745da6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

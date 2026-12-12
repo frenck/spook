@@ -42,10 +42,11 @@
     },
     {
       "id": "increment-counter",
-      "hash": "2d63fd9990b7df5d",
+      "hash": "7b69118e905b5307",
       "source": "7633a8e63710e63a",
       "glossary": {
         "Add action": "アクションを追加",
+        "Counter: Increment counter 👻": "カウンター: カウンターを増やす 👻",
         "Targets": "対象",
         "Amount": "量",
         "Save": "保存",
@@ -79,10 +80,11 @@
     },
     {
       "id": "decrement-counter",
-      "hash": "3e0cb532f689ade9",
+      "hash": "1c58234bfbc169f6",
       "source": "21df09c14d048f09",
       "glossary": {
         "Add action": "アクションを追加",
+        "Counter: Decrement counter 👻": "カウンター: カウンターを減らす 👻",
         "Targets": "対象",
         "Amount": "量",
         "Save": "保存",
@@ -208,10 +210,11 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "a0a94d32f2fec015",
+      "hash": "2c01137210b8353c",
       "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "アクションを追加",
+        "Counter: Update a counter 👻": "カウンター: カウンターを更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Initial value": "初期値",
@@ -224,6 +227,7 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Example": "例",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -253,7 +257,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

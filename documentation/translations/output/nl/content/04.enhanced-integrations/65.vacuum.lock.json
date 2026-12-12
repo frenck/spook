@@ -41,10 +41,12 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "ffa82fc795db1bae",
+      "hash": "68a1ccd5feb8424c",
       "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Vacuum: Next fan speed 👻": "Stofzuiger: Volgende ventilatorsnelheid 👻",
+        "Vacuum: Previous fan speed 👻": "Stofzuiger: Vorige ventilatorsnelheid 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -64,20 +66,21 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "b0a42663fddc54d1",
+      "hash": "e91b71ad561fe48f",
       "source": "d99f35fffe70b7dc",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Vacuum: Get segments 👻": "Stofzuiger: Segmenten ophalen 👻",
         "Targets": "Doelen",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
@@ -93,7 +96,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

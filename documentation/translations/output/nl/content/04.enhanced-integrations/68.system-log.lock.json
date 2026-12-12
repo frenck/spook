@@ -46,17 +46,19 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "b364532acb5e61a3",
+      "hash": "6b5996e21a029b3d",
       "source": "34ed795e6240a5a6",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "System log: List errors and warnings 👻": "System log: Fouten en waarschuwingen opsommen 👻",
+        "Log level": "Logniveau",
         "Integration": "Integratie",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -69,7 +71,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

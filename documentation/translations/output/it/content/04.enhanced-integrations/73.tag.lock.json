@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "5fc76cfedcaa76c3",
+      "hash": "13fce4f3b406bb07",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "Impostazioni",
+        "Tags": "Etichette",
         "action": "azione",
         "AI agent": "agente IA",
         "automation": "automazione",
@@ -29,7 +30,7 @@
         "tools": "strumenti"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -44,11 +45,13 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "f40d8774c1c28d7c",
+      "hash": "cb2361e43cf3494d",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Tag: Create a tag 👻": "Etichetta: Crea un tag 👻",
         "Name": "Nome",
+        "Tag ID": "ID tag",
         "Description": "Descrizione",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -82,14 +85,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "d02423fdfc0e95f8",
+      "hash": "6a353bc35d0f1ded",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Tag: Delete a tag 👻": "Etichetta: Elimina un tag 👻",
         "Entity ID": "ID entità",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -124,14 +128,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "849ba807ace1c45e",
+      "hash": "e48a20e264fa9783",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Tag: Update a tag 👻": "Etichetta: Aggiorna un tag 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Description": "Descrizione",
@@ -166,7 +171,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

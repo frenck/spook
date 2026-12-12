@@ -74,7 +74,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-text",
@@ -98,14 +98,15 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-text",
-      "hash": "3ffed8c5a572bcbb",
+      "hash": "6dd31f54844d58ef",
       "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Input text: Update an input text 👻": "Text-Eingabe: Text-Helfer aktualisieren 👻",
         "Targets": "Ziele",
         "Name": "Name",
         "Initial value": "Startwert",
@@ -131,8 +132,8 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

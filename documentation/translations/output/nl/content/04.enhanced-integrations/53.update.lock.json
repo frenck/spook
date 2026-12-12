@@ -45,16 +45,18 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "18aeccf5f0e47ce3",
+      "hash": "8e2f05170cd3b166",
       "source": "c20c3d16811c5403",
       "glossary": {
+        "Backup": "Back-up",
         "Add action": "Actie toevoegen",
+        "Update: Install all updates 👻": "Update: Alle updates installeren 👻",
         "Targets": "Doelen",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
@@ -70,20 +72,21 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "8365aeb3f78446ec",
+      "hash": "8afc0c33b9014072",
       "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Update: Get release notes 👻": "Update: Releasenotes ophalen 👻",
         "Targets": "Doelen",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -94,7 +97,7 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

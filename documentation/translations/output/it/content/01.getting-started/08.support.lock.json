@@ -39,13 +39,14 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "740d59cb65949f3e",
+      "hash": "22b49e15ada0332c",
       "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
         "Logs": "Registri",
         "Devices & services": "Dispositivi e servizi",
+        "Download diagnostics": "Scarica la diagnostica",
         "device": "dispositivo",
         "diagnostics": "diagnostica",
         "logs": "registri"

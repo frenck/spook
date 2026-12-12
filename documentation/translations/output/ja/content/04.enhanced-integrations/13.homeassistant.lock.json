@@ -66,9 +66,11 @@
     },
     {
       "id": "repairs",
-      "hash": "14b869ee44c84076",
-      "source": "2473346b3aa8856f",
+      "hash": "eae3e9c6dfa8dd22",
+      "source": "d04d9432ab9b72b9",
       "glossary": {
+        "What I skip": "スキップするもの",
+        "Excluded from Spook": "Spook から除外",
         "area": "エリア",
         "blueprint": "ブループリント",
         "custom integration": "カスタム統合",
@@ -81,17 +83,19 @@
         "repairs dashboard": "修復ページ",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "c61b377c7c3fa6ec",
-      "source": "16294dc34a33da50",
+      "hash": "9645f90e36563975",
+      "source": "406590303221f1ae",
       "glossary": {
         "Clear the setting": "設定をクリアする",
         "Let me fix it myself": "自分で直す",
         "Keep it, stop telling me": "残しておく、もう知らせないで",
+        "Clear the settings of deleted sensors": "削除済みのセンサーの設定をクリアする",
+        "Keep them, stop telling me": "残しておく、もう知らせないで",
         "area": "エリア",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
@@ -102,17 +106,18 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-27"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "67ad26cb00354973",
+      "hash": "62d16ce1492692fe",
       "source": "44284c389382bbb6",
       "glossary": {
         "Location & customizations": "ロケーションとカスタマイズ",
         "Settings": "設定",
         "Tools": "ツール",
+        "YAML": "YAML",
         "attribute": "属性",
         "entity": "エンティティ",
         "icon": "アイコン",
@@ -168,10 +173,10 @@
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "551b00fbd5f18684",
+      "hash": "77697cb903c8b3c7",
       "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove the deleted members": "これらのメンバーを削除する",
+        "Remove the deleted members": "削除済みのメンバーを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep them, stop telling me": "残しておく、もう知らせないで",
         "entity": "エンティティ",
@@ -183,8 +188,8 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-entities-in-integration-options",
@@ -207,11 +212,12 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "52199f5db9409690",
+      "hash": "df3b6d74cdc3def0",
       "source": "e587f4124452e336",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "Entities": "エンティティ",
         "Delete": "削除",
         "cover": "カバー",
         "custom integration": "カスタム統合",
@@ -279,7 +285,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "empty-floors",
@@ -303,12 +309,13 @@
     },
     {
       "id": "unused-labels",
-      "hash": "cf52dd4f94c141d1",
+      "hash": "c7f8a77779741dae",
       "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "この未使用のラベルを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep it, stop telling me": "残しておく、もう知らせないで",
+        "Excluded from Spook": "Spook から除外",
         "area": "エリア",
         "device": "デバイス",
         "entity": "エンティティ",
@@ -319,8 +326,8 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-blueprints",
@@ -343,9 +350,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "43f96e3440b7185f",
+      "hash": "ac1b5a9b67d1ec0e",
       "source": "db4eabc835f123a3",
       "glossary": {
+        "Remove it through the Marketplace": "マーケットプレイスで削除する",
+        "Remove this folder": "このフォルダーを削除する",
         "Let me do it myself": "自分でやる",
         "Keep it, stop telling me": "残しておく、もう知らせないで",
         "automation": "オートメーション",
@@ -359,8 +368,8 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

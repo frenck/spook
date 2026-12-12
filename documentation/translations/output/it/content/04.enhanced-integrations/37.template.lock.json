@@ -24,28 +24,17 @@
     },
     {
       "id": "intro",
-      "hash": "f188b7d822e7ad00",
-      "source": "09823aaaf9e79c5d",
+      "hash": "0703a2564c240e7f",
+      "source": "2ec555501e78718a",
       "glossary": {
-        "action": "azione",
-        "area": "area",
-        "attribute": "attributo",
-        "condition": "condizione",
-        "device": "dispositivo",
-        "entity": "entità",
-        "floor": "piano",
         "helper": "aiutante",
         "integration": "integrazione",
-        "label": "etichetta",
         "repair": "riparazione",
-        "script": "script",
-        "state": "stato",
         "template": "modello",
-        "trigger": "attivazione",
-        "made in the UI": "creato nell'interfaccia"
+        "trigger": "attivazione"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -239,8 +228,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "ee1ea8044d9dd42b",
-      "source": "d6ce671bec3d8363",
+      "hash": "055913cc044baf7c",
+      "source": "8eb92c59335a05d6",
       "glossary": {
         "action": "azione",
         "attribute": "attributo",
@@ -258,10 +247,11 @@
         "trigger": "attivazione",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
-        "list": "lista"
+        "list": "lista",
+        "number": "numero"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "templates-that-can-never-pass",

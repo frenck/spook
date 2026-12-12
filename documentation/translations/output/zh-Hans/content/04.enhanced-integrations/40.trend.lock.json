@@ -41,10 +41,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "ee0f594f4d2e7b80",
+      "hash": "30f14f2da202f727",
       "source": "2e41117532427d74",
       "glossary": {
+        "Minimum gradient": "最小梯度",
+        "Sample duration": "采样持续时间",
+        "Maximum samples": "最大采样数",
+        "Minimum samples": "最小采样数",
         "Add action": "添加动作",
+        "Trend: Set sampling 👻": "趋势: 设置采样 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -80,7 +85,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -117,7 +122,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

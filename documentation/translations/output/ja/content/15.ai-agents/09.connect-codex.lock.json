@@ -33,11 +33,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "f5b89f09f0b0e3fe",
+      "hash": "02ba9d6720308bce",
       "source": "653a15f50dc09a8b",
       "glossary": {
         "Settings": "設定",
-        "System": "システム"
+        "System": "システム",
+        "AI": "AI",
+        "Main URL": "メインURL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -82,21 +84,23 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "73e0c0280dea5c2d",
+      "hash": "0678f8360e54fa6b",
       "source": "9b26c9238a341b5f",
       "glossary": {
         "Settings": "設定",
-        "System": "システム"
+        "System": "システム",
+        "Network": "ネットワーク"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "fa57d5c6f4d5c671",
+      "hash": "af56e2ec112428f7",
       "source": "44df6dc73d3a7c17",
       "glossary": {
         "Settings": "設定",
+        "AI agents": "AIエージェント",
         "AI agent": "AIエージェント"
       },
       "model": "claude-opus-5-5",

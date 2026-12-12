@@ -535,8 +535,8 @@
     },
     "tools.spook__get_browser_tab.description": {
       "hash": "ace4c06feb17e493",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__set_browser_tab.description": {
       "hash": "4d021c98ade2cad0",
@@ -560,8 +560,8 @@
     },
     "tools.spook__find_icon_usages.description": {
       "hash": "758d5582d7ee1771",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__add_icon.description": {
       "hash": "ca4404b86b9fd54c",
@@ -570,8 +570,8 @@
     },
     "tools.spook__compose_icon.description": {
       "hash": "aa525160a1036d6a",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__update_my_icon.description": {
       "hash": "edfd7c3ab899578e",

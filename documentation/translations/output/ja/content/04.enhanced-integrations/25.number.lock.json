@@ -180,11 +180,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "8075188dc355e190",
+      "hash": "1ba4ea219cf8a2b6",
       "source": "c2f7df42b70ea3af",
       "glossary": {
         "Unit of measurement": "測定単位",
         "Add action": "アクションを追加",
+        "Number: Set unit of measurement 👻": "数: 測定単位を設定 👻",
         "Entity": "エンティティ",
         "Save": "保存",
         "Attribute": "属性",
@@ -217,7 +218,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

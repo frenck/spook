@@ -44,8 +44,8 @@
     },
     {
       "id": "add-a-device-tracker",
-      "hash": "a474c0f71eaa68be",
-      "source": "40d1e9d86a345b70",
+      "hash": "c5b0b2faf4109c2c",
+      "source": "6c33546ccc158b56",
       "glossary": {
         "Add action": "アクションを追加",
         "Person: Add a device tracker 👻": "人: デバイストラッカーを追加 👻",
@@ -81,13 +81,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-device-tracker",
-      "hash": "9187a2617db1c876",
-      "source": "6c19120bf172d9a2",
+      "hash": "43f94450516ee514",
+      "source": "342086d54666d322",
       "glossary": {
         "Add action": "アクションを追加",
         "Person: Remove a device tracker 👻": "人: デバイストラッカーを削除 👻",
@@ -123,17 +123,21 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-person",
-      "hash": "e39935bed7cc6d91",
+      "hash": "91af922c384246e9",
       "source": "2ab20826aa54a53b",
       "glossary": {
         "Add action": "アクションを追加",
+        "Person: Create a person 👻": "人: 人を作成 👻",
         "Name": "名前",
         "User ID": "ユーザー ID",
+        "Device trackers": "デバイストラッカー",
+        "Picture": "画像",
+        "Person entity ID": "人のエンティティ ID",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -169,16 +173,17 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-person",
-      "hash": "d523bf87c16b4438",
+      "hash": "2634c43024c248d3",
       "source": "40bbf2a04cacb04d",
       "glossary": {
         "Users": "ユーザー",
         "Add action": "アクションを追加",
+        "Person: Delete a person 👻": "人: 人を削除 👻",
         "Entity ID": "エンティティ ID",
         "Save": "保存",
         "Attribute": "属性",
@@ -213,18 +218,21 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-person",
-      "hash": "27f069c26f3579ee",
+      "hash": "767e3432f2c3bced",
       "source": "5de33a718d0248d3",
       "glossary": {
         "Add action": "アクションを追加",
+        "Person: Update a person 👻": "人: 人を更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "User ID": "ユーザー ID",
+        "Device trackers": "デバイストラッカー",
+        "Picture": "画像",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -259,14 +267,16 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "de0a4d48cb0b5b2f",
+      "hash": "6e9130acfa2e64b7",
       "source": "167390ccdd5e2fe5",
       "glossary": {
+        "What I skip": "スキップするもの",
+        "Excluded from Spook": "Spook から除外",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "label": "ラベル",
@@ -274,15 +284,15 @@
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-device-trackers",
-      "hash": "ef73fd45343dc561",
+      "hash": "d45156d4ef568013",
       "source": "b8e53c8f0de6e4c8",
       "glossary": {
-        "Remove the deleted device trackers": "これらのデバイストラッカーを削除する",
+        "Remove the deleted device trackers": "削除済みのデバイストラッカーを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep them, stop telling me": "残しておく、もう知らせないで",
         "device": "デバイス",
@@ -295,8 +305,8 @@
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

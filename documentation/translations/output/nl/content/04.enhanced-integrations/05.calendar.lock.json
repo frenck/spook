@@ -38,18 +38,20 @@
     },
     {
       "id": "find-events",
-      "hash": "41abd7d21e878ac4",
+      "hash": "c8457141db5d9f3c",
       "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Calendar: Find events 👻": "Kalender: Gebeurtenissen zoeken 👻",
         "Targets": "Doelen",
+        "Search": "Zoeken",
         "Duration": "Duur",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -62,7 +64,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-event",
@@ -86,11 +88,11 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "update-event",
-      "hash": "dd6c0edf225b996b",
+      "hash": "3356db78b0ae8888",
       "source": "3bfca617ca19a4fa",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -99,7 +101,7 @@
         "Summary": "Samenvatting",
         "Duration": "Duur",
         "New summary": "Nieuwe samenvatting",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "Location": "Locatie",
         "New start": "Nieuwe start",
         "New end": "Nieuw einde",
@@ -115,7 +117,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

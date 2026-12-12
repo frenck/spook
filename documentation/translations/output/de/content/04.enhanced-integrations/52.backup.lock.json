@@ -40,10 +40,12 @@
     },
     {
       "id": "list-backups",
-      "hash": "d5e20f5a146d7ba9",
+      "hash": "2232ac0157fe8a5a",
       "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "backups": "Backups",
+        "Backup: List backups 👻": "Backup: Backups auflisten 👻",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -55,15 +57,19 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "ecfa44a4a46ae5d9",
+      "hash": "54d092f0825f291a",
       "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "backups": "Backups",
+        "Backup: Delete backups 👻": "Backup: Backups löschen 👻",
+        "Backup ID": "Backup-ID",
+        "Backup: List backups 👻": "Backup: Backups auflisten 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -75,15 +81,20 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "b17509c5e329d5e2",
+      "hash": "b10ec4534ca7dca5",
       "source": "069fdb6a998a589d",
       "glossary": {
+        "Keep": "Behalten",
+        "Older than": "Älter als",
+        "Automatic backups": "Automatische Backups",
+        "Dry run": "Probelauf",
         "Add action": "Aktion hinzufügen",
+        "Backup: Purge backups 👻": "Backup: Backups aufräumen 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -95,15 +106,19 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "8619f84b35d84d91",
+      "hash": "b648c9b7eb05d0a2",
       "source": "b2062530e4231eea",
       "glossary": {
+        "Locations": "Speicherorte",
+        "Encrypted": "Verschlüsselt",
         "Add action": "Aktion hinzufügen",
+        "backup": "Backup",
+        "Backup: Create manual backup 👻": "Backup: Manuelles Backup erstellen 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -115,8 +130,8 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

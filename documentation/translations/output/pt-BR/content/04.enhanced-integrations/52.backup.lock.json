@@ -41,10 +41,12 @@
     },
     {
       "id": "list-backups",
-      "hash": "d5d518b374a687db",
+      "hash": "c0de909e123a0196",
       "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "Adicionar ação",
+        "backups": "backups",
+        "Backup: List backups 👻": "Backup: Listar backups 👻",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -60,14 +62,18 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "d846bde65ac50931",
+      "hash": "e23d337bc254e10c",
       "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "Adicionar ação",
+        "backups": "backups",
+        "Backup: Delete backups 👻": "Backup: Excluir backups 👻",
+        "Backup ID": "ID do backup",
+        "Backup: List backups 👻": "Backup: Listar backups 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -83,14 +89,19 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "43ca79b992a415ad",
+      "hash": "90e4148ca8aec8bd",
       "source": "069fdb6a998a589d",
       "glossary": {
+        "Keep": "Manter",
+        "Older than": "Mais antigos que",
+        "Automatic backups": "Backups automáticos",
+        "Dry run": "Simulação",
         "Add action": "Adicionar ação",
+        "Backup: Purge backups 👻": "Backup: Limpar backups 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -105,15 +116,19 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "46dd363d36d95f49",
+      "hash": "b4800b1a8a7081b4",
       "source": "b2062530e4231eea",
       "glossary": {
+        "Locations": "Locais",
+        "Encrypted": "Criptografado",
         "Add action": "Adicionar ação",
+        "backup": "backup",
+        "Backup: Create manual backup 👻": "Backup: Criar backup manual 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -129,7 +144,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

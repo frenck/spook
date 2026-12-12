@@ -43,12 +43,14 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "3cacfdca194a030c",
+      "hash": "f4ac47d8baae1040",
       "source": "c423f002dd0f5997",
       "glossary": {
         "Settings": "Impostazioni",
         "Repairs": "Riparazioni",
         "Spook moved in: start here": "Spook si è trasferito: inizia da qui",
+        "Findings": "Segnalazioni",
+        "Fix": "Ripara",
         "automation": "automazione",
         "dashboard": "plancia",
         "repair": "riparazione",
@@ -56,7 +58,7 @@
         "sidebar": "barra laterale",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -112,10 +114,12 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "c4e45c49a7644de0",
+      "hash": "1d7bf8eb32fd8eaa",
       "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "Ignora",
+        "What I skip": "Cosa salto",
+        "Excluded from Spook": "Escluso da Spook",
         "action": "azione",
         "area": "area",
         "automation": "automazione",

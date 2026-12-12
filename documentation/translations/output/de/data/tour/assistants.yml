@@ -17,7 +17,7 @@ hero:
   title: Frag. Er sieht nach.
   description: '„Wie geht es meinem Haus?“ „Wo wird das Küchenlicht verwendet?“ „Prüf diese Automation, bevor ich sie speichere.“ Frag die KI-App, die du schon benutzt, wie ChatGPT, Claude oder Copilot. Sie verbindet sich über den MCP-Server von Home Assistant, und die Werkzeuge von Spook kommen mit.'
   screenshot: assistants-mcp-server
-  alt: Die Optionen des MCP-Servers von Home Assistant, mit Home Assistant und Spook unter AI tools ausgewählt und einem Administratorkonto als Voraussetzung.
+  alt: Die Optionen des MCP-Servers von Home Assistant, mit Home Assistant und Spook unter KI-Tools ausgewählt und einem Administratorkonto als Voraussetzung.
 
 sections:
   - headline: Nur für Administratoren
@@ -36,7 +36,7 @@ sections:
         description: Er erklärt eine Reparatur. Beheben oder ignorieren tut er sie nur, wenn du ihn darum bittest.
         icon: i-mdi-hand-back-right-outline
       - title: Du entscheidest
-        description: Schalte aus, was KI-Agenten nicht dürfen, eine ganze Gruppe auf einmal, oder lass sie nur schauen. Im Panel von Spook, unter AI agents.
+        description: Schalte aus, was KI-Agenten nicht dürfen, eine ganze Gruppe auf einmal, oder lass sie nur schauen. Im Panel von Spook, unter KI-Agenten.
         icon: i-mdi-toggle-switch-outline
 
 # Sketches of a conversation, plain text without an app around it, like the

@@ -13,14 +13,16 @@
         "debug logging": "log de depuração",
         "integration": "integração"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "5ba91b2bb341f27f",
+      "hash": "b1f429285fc0e1c9",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "Habilitar log de depuração",
+        "Disable debug logging": "Desabilitar log de depuração",
         "action": "ação",
         "automation": "automação",
         "debug logging": "log de depuração",
@@ -28,7 +30,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "f2454c71b76a6103",
+      "hash": "a037759ab2e60dcf",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "Habilitar log de depuração",
+        "Disable debug logging": "Desabilitar log de depuração",
+        "Default": "Padrão",
+        "Until Home Assistant restarts": "Até o Home Assistant reiniciar",
+        "Also through the next restart": "Também durante a próxima reinicialização",
+        "Until you change it": "Até você mudar",
         "Add action": "Adicionar ação",
+        "Logger: Set integration log level 👻": "Logger: Definir nível de log da integração 👻",
         "Integration": "Integração",
+        "Log level": "Nível de log",
+        "Keep": "Manter",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -67,7 +78,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

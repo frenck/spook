@@ -37,10 +37,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "1fac883bfa6024f5",
-      "source": "db55ddd180a78741",
+      "hash": "172bc25f74448d9b",
+      "source": "2027bb9f50e28517",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Switch: Turn on for 👻": "Interruptor: Ligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -59,15 +60,16 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "4c3f7b0fae38f200",
-      "source": "513f87ee5d8aca23",
+      "hash": "3f76bb8a25e5c882",
+      "source": "b4484c9f4fb07cc2",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Switch: Turn off for 👻": "Interruptor: Desligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -86,8 +88,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

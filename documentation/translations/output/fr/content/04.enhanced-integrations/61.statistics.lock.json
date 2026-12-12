@@ -41,10 +41,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "01e500c42a487b4f",
+      "hash": "0b93eaf64c84e464",
       "source": "7ced2d085c1421e4",
       "glossary": {
+        "Sampling size": "Taille de l'échantillonnage",
+        "Maximum age": "Âge maximal",
+        "Keep last sample": "Garder le dernier échantillon",
+        "Percentile": "Centile",
         "Add action": "Ajouter une action",
+        "Statistics: Set sampling 👻": "Statistiques: Définir l'échantillonnage 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -79,8 +84,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

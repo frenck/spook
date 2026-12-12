@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "c9baa6cc35a1d726",
-      "source": "92fc02acf93d673e",
+      "hash": "19430f35b2ffc681",
+      "source": "0f957052f3ffd48b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Timer: Create a timer 👻": "Timer: Een timer aanmaken 👻",
@@ -66,13 +66,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-timer",
-      "hash": "d4cd1111dce838fb",
-      "source": "e4d8e42c5f7ff223",
+      "hash": "3531cddd6f087f4b",
+      "source": "d7e9e085425b10f6",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Timer: Delete a timer 👻": "Timer: Een timer verwijderen 👻",
@@ -90,15 +90,16 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-timer",
-      "hash": "7c369234fdb29126",
+      "hash": "3ef35b8b69b0524d",
       "source": "6523d02582f83ab3",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Timer: Update a timer 👻": "Timer: Een timer bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Duration": "Duur",
@@ -120,8 +121,8 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-duration",
@@ -148,12 +149,17 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "8da51cdbe5a71f06",
+      "hash": "5a8789fbb3544099",
       "source": "fddb4c336e359ca1",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Timer: Set remaining time 👻": "Timer: Resterende tijd instellen 👻",
         "Targets": "Doelen",
+        "Remaining time": "Resterende tijd",
         "Mode": "Modus",
+        "Exactly": "Precies",
+        "At least": "Minstens",
+        "At most": "Maximaal",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -170,8 +176,8 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

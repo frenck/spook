@@ -29,21 +29,26 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "152e7772c0187bfe",
+      "hash": "476af647c8947bd5",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Einstellungen",
-        "System": "System"
+        "System": "System",
+        "AI": "KI",
+        "Main URL": "Haupt-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-lm-studio",
-      "hash": "7cb241ef724294cc",
+      "hash": "3ede2bbb67ee1314",
       "source": "6989d4b1f113e495",
       "glossary": {
         "Settings": "Einstellungen",
+        "AI agents": "KI-Agenten",
+        "Only let AI agents look, never change": "KI-Agenten nur schauen lassen, nie ändern",
+        "Program": "Program",
         "Install": "Installieren",
         "AI agent": "KI-Agent",
         "sidebar": "Seitenleiste"
@@ -69,10 +74,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "dfd782cf89dbbe47",
+      "hash": "335209af43c5f023",
       "source": "4af821a567f3a85e",
       "glossary": {
         "Settings": "Einstellungen",
+        "AI agents": "KI-Agenten",
         "AI agent": "KI-Agent"
       },
       "model": "claude-opus-5-5",

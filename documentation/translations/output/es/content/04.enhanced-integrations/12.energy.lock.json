@@ -43,25 +43,32 @@
     },
     {
       "id": "actions",
-      "hash": "00b7507d553a1902",
+      "hash": "4140e561b1adce49",
       "source": "abf2e748350a10d4",
       "glossary": {
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
         "Energy": "Energía",
+        "Individual electrical devices": "Dispositivos eléctricos individuales",
         "action": "acción",
         "dashboard": "panel de control",
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-individual-device",
-      "hash": "a3ea5ce6c7d53815",
+      "hash": "6f1f42a53acd90c2",
       "source": "03a53909fb2acd3a",
       "glossary": {
+        "Add device": "Añadir dispositivo",
         "Add action": "Añadir acción",
+        "Energy: Add an individual device 👻": "Energía: Añadir un dispositivo individual 👻",
+        "Device energy consumption": "Consumo de energía del dispositivo",
+        "Display name": "Nombre para mostrar",
+        "Device power consumption": "Potencia del dispositivo",
+        "Upstream device": "Dispositivo superior",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -98,15 +105,17 @@
         "try this action": "prueba esta acción",
         "recorder": "registrador"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-individual-device",
-      "hash": "d2352d0f52d9f3be",
+      "hash": "9e691368e0ec6526",
       "source": "099fdff7bfb7fe61",
       "glossary": {
         "Add action": "Añadir acción",
+        "Energy: Remove an individual device 👻": "Energía: Quitar un dispositivo individual 👻",
+        "Device energy consumption": "Consumo de energía del dispositivo",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -141,8 +150,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -158,10 +167,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "0e8afac9738feece",
+      "hash": "9350cd6955af8e78",
       "source": "40a12531207a20a7",
       "glossary": {
-        "Take the deleted ones out of the energy configuration": "Sacarlas de la configuración de energía",
+        "Take the deleted ones out of the energy configuration": "Sacar las eliminadas de la configuración de energía",
         "Let me do it myself": "Lo hago yo mismo",
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
@@ -180,13 +189,14 @@
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-solar-forecasts",
-      "hash": "16aeec37aa774fa6",
+      "hash": "100e667879487578",
       "source": "fd9b3f097739542f",
       "glossary": {
+        "Take them out of the energy configuration": "Sacarlas de la configuración de energía",
         "Let me do it myself": "Lo hago yo mismo",
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
@@ -202,7 +212,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

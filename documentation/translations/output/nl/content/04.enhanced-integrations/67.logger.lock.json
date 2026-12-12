@@ -18,9 +18,11 @@
     },
     {
       "id": "intro",
-      "hash": "a5a7211d56205c54",
+      "hash": "0262a9047824465a",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "Schakel debug-logging in",
+        "Disable debug logging": "Schakel debug-logging uit",
         "action": "actie",
         "automation": "automatisering",
         "debug logging": "debug-logging",
@@ -28,7 +30,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "a7408e4a2ba242b6",
+      "hash": "d38cc666dba63e01",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "Schakel debug-logging in",
+        "Disable debug logging": "Schakel debug-logging uit",
+        "Default": "Standaard",
+        "Until Home Assistant restarts": "Tot Home Assistant herstart",
+        "Also through the next restart": "Ook na de volgende herstart",
+        "Until you change it": "Tot je het verandert",
         "Add action": "Actie toevoegen",
+        "Logger: Set integration log level 👻": "Logger: Logniveau van integratie instellen 👻",
         "Integration": "Integratie",
+        "Log level": "Logniveau",
+        "Keep": "Bewaren",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -65,7 +76,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

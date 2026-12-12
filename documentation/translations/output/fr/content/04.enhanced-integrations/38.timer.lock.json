@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "c4229ea1b43f7b5c",
-      "source": "92fc02acf93d673e",
+      "hash": "24c98f32ef6f3140",
+      "source": "0f957052f3ffd48b",
       "glossary": {
         "Add action": "Ajouter une action",
         "Timer: Create a timer 👻": "Minuteur: Créer un minuteur 👻",
@@ -83,13 +83,13 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-timer",
-      "hash": "3387382845b7c8a4",
-      "source": "e4d8e42c5f7ff223",
+      "hash": "c2885a16ae1153f3",
+      "source": "d7e9e085425b10f6",
       "glossary": {
         "Add action": "Ajouter une action",
         "Timer: Delete a timer 👻": "Minuteur: Supprimer un minuteur 👻",
@@ -126,15 +126,16 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-timer",
-      "hash": "3f4d3b77d0733519",
+      "hash": "30abd453e222d165",
       "source": "6523d02582f83ab3",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Timer: Update a timer 👻": "Minuteur: Mettre à jour un minuteur 👻",
         "Targets": "Cibles",
         "Name": "Nom",
         "Duration": "Durée",
@@ -173,8 +174,8 @@
         "boolean": "booléen",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-duration",
@@ -217,12 +218,17 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "549c53a5e697b6c0",
+      "hash": "6ee86280cb382fd9",
       "source": "fddb4c336e359ca1",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Timer: Set remaining time 👻": "Minuteur: Définir le temps restant 👻",
         "Targets": "Cibles",
+        "Remaining time": "Temps restant",
         "Mode": "Mode",
+        "Exactly": "Exactement",
+        "At least": "Au moins",
+        "At most": "Au maximum",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -255,8 +261,8 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

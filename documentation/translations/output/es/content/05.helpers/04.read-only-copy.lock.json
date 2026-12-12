@@ -1,0 +1,92 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/04.read-only-copy.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/04.read-only-copy.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f55c192bec0a818b",
+      "source": "f20b4f8d407a9131",
+      "glossary": {
+        "cover": "persiana",
+        "dashboard": "panel de control",
+        "helper": "ayudante",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "bce739fc4e80e9a9",
+      "source": "e5c947abefb16e42",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "helper": "ayudante",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-read-only-copy",
+      "hash": "c960cc19677ff579",
+      "source": "2b961b6933d6b005",
+      "glossary": {
+        "Settings": "Configuración",
+        "Devices & services": "Dispositivos y servicios",
+        "Helpers": "Ayudantes",
+        "+ Create helper": "+ Crear ayudante",
+        "Read-only copy 👻": "Copia de solo lectura 👻",
+        "Name": "Nombre",
+        "Source entity": "Entidad de origen",
+        "Submit": "Enviar",
+        "cover": "persiana",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "integration": "integración"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-can-be-copied",
+      "hash": "f8866db2f712c38a",
+      "source": "49a759d27109f6f4",
+      "glossary": {
+        "cover": "persiana",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-between",
+      "hash": "0bd0db0beb8f6e86",
+      "source": "88adfdeefe90ba7b",
+      "glossary": {
+        "attribute": "atributo",
+        "cover": "persiana",
+        "device": "dispositivo",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "read-only-is-not-a-lock",
+      "hash": "cf11acf8f5bd47b6",
+      "source": "d41800bd03f4fc7b",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

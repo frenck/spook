@@ -38,10 +38,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "6561fb78b2c8c6a1",
-      "source": "9dee952713f7fb73",
+      "hash": "d26307252330b60d",
+      "source": "a017d2c307bc3db1",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Fan: Turn on for 👻": "Ventilator: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -58,15 +59,16 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "e2f6973572b04c22",
-      "source": "bcc8e630c402468e",
+      "hash": "4768f5382499d7bf",
+      "source": "b2d0067b4e9ff8cf",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Fan: Turn off for 👻": "Ventilator: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -83,15 +85,17 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "ff51467ec234a939",
+      "hash": "65398ddd9b967764",
       "source": "1e4ace88b7f34e48",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Fan: Next preset mode 👻": "Ventilator: Volgende voorinstelling 👻",
+        "Fan: Previous preset mode 👻": "Ventilator: Vorige voorinstelling 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -109,8 +113,8 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

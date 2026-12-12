@@ -134,10 +134,11 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "3e7c9ddbf48282da",
+      "hash": "b819d647f4ec85ec",
       "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Input select: Update an input select 👻": "Liste déroulante: Mettre à jour une liste déroulante 👻",
         "Targets": "Cibles",
         "Name": "Nom",
         "Options": "Options",
@@ -176,15 +177,16 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "e093aa4afbae3202",
+      "hash": "65875a62036a29f8",
       "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Input select: Add options 👻": "Liste déroulante: Ajouter des options 👻",
         "Targets": "Cibles",
         "Options": "Options",
         "Save": "Enregistrer",
@@ -217,15 +219,16 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "9a60e01488131a27",
+      "hash": "573e2ecc593dc69b",
       "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Input select: Remove options 👻": "Liste déroulante: Retirer des options 👻",
         "Targets": "Cibles",
         "Options": "Options",
         "Save": "Enregistrer",
@@ -258,8 +261,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "select-random-option",
@@ -299,8 +302,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "reverse-options",

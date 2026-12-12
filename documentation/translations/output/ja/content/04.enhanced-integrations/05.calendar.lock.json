@@ -38,11 +38,13 @@
     },
     {
       "id": "find-events",
-      "hash": "bb0686e9ca4818e1",
+      "hash": "6fb91e20160dce57",
       "source": "c408bed0c83755dd",
       "glossary": {
         "Add action": "アクションを追加",
+        "Calendar: Find events 👻": "カレンダー: イベントを検索 👻",
         "Targets": "対象",
+        "Search": "検索",
         "Duration": "期間",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -79,7 +81,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-event",
@@ -121,7 +123,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "update-event",

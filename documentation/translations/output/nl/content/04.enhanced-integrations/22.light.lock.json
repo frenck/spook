@@ -36,11 +36,11 @@
     },
     {
       "id": "set-brightness",
-      "hash": "858814fd5fc65194",
+      "hash": "1a94379d2fceaaa8",
       "source": "879caff6232509b9",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Light: Set brightness 👻": "Licht: Helderheid instellen 👻",
+        "Light: Set brightness 👻": "Lamp: Helderheid instellen 👻",
         "Targets": "Doelen",
         "Brightness": "Helderheid",
         "Transition": "Overgang",
@@ -56,15 +56,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-brightness",
-      "hash": "8ee1c9413360c6df",
+      "hash": "37671c2848006471",
       "source": "0af1c8e49955b221",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Light: Increase brightness 👻": "Licht: Helderheid verhogen 👻",
+        "Light: Increase brightness 👻": "Lamp: Helderheid verhogen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Transition": "Overgang",
@@ -80,15 +80,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-brightness",
-      "hash": "e6ccee8e2066fc14",
+      "hash": "a7b1dfcc67e01d11",
       "source": "ab49e59fae48ee7a",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Light: Decrease brightness 👻": "Licht: Helderheid verlagen 👻",
+        "Light: Decrease brightness 👻": "Lamp: Helderheid verlagen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Transition": "Overgang",
@@ -104,15 +104,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "set-color",
-      "hash": "e134efa30d6b9de2",
+      "hash": "32e3af9378f434ac",
       "source": "c7a5a7e0482a133a",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Light: Set color 👻": "Licht: Kleur instellen 👻",
+        "Light: Set color 👻": "Lamp: Kleur instellen 👻",
         "Targets": "Doelen",
         "Color": "Kleur",
         "Transition": "Overgang",
@@ -128,15 +128,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "set-color-temperature",
-      "hash": "bf67f786c7da8b98",
+      "hash": "63c35a7aa80d6a50",
       "source": "ab3e80fd1fd9e2d0",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Light: Set color temperature 👻": "Licht: Kleurtemperatuur instellen 👻",
+        "Light: Set color temperature 👻": "Lamp: Kleurtemperatuur instellen 👻",
         "Targets": "Doelen",
         "Color temperature": "Kleurtemperatuur",
         "Transition": "Overgang",
@@ -152,14 +152,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-color-temperature",
-      "hash": "ee097747e381ef9e",
+      "hash": "c23790e8bb119352",
       "source": "bd8042e4f5374c08",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Light: Increase color temperature 👻": "Lamp: Kleurtemperatuur verhogen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Transition": "Overgang",
@@ -175,14 +176,15 @@
         "script": "script"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-color-temperature",
-      "hash": "c9ca5ed8a30b5a26",
+      "hash": "a7badc5299c792a3",
       "source": "309056dcf21a62ee",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Light: Decrease color temperature 👻": "Lamp: Kleurtemperatuur verlagen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Transition": "Overgang",
@@ -198,15 +200,15 @@
         "script": "script"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-effect",
-      "hash": "d677b149c053c916",
+      "hash": "0e702a153c9acf31",
       "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Light: Set effect 👻": "Licht: Effect instellen 👻",
+        "Light: Set effect 👻": "Lamp: Effect instellen 👻",
         "Targets": "Doelen",
         "Effect": "Effect",
         "Save": "Opslaan",
@@ -221,15 +223,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "cce87f3163b38203",
+      "hash": "5506e1a73622344f",
       "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Opties",
         "Add action": "Actie toevoegen",
+        "Light: Next effect 👻": "Lamp: Volgend effect 👻",
+        "Light: Previous effect 👻": "Lamp: Vorig effect 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Save": "Opslaan",
@@ -245,14 +249,15 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "0ba1c6c34dd9bbeb",
+      "hash": "e46a07368eff0b55",
       "source": "3e3172b45570d5c6",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Light: Turn on for 👻": "Lamp: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -270,14 +275,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "5199cb38843a2de4",
+      "hash": "0d50b6d393567bca",
       "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Light: Turn off for 👻": "Lamp: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -295,18 +301,20 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "bcec78547f04b0c3",
+      "hash": "d4d81e0a78832d57",
       "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Light: Fade 👻": "Lamp: Faden 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Brightness": "Helderheid",
         "Color temperature": "Kleurtemperatuur",
+        "Interval": "Interval",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -323,14 +331,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "3679483216ee0fab",
+      "hash": "c119cc363615407e",
       "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Light: Stop fade 👻": "Lamp: Fade stoppen 👻",
         "Targets": "Doelen",
         "Save": "Opslaan",
         "action": "actie",
@@ -341,7 +350,7 @@
         "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     }
   ]
 }

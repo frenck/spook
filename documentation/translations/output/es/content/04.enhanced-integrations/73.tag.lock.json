@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "e051b1b692b2f87c",
+      "hash": "0787a9954072a5cb",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "Configuración",
+        "Tags": "Etiquetas",
         "action": "acción",
         "AI agent": "agente de IA",
         "automation": "automatización",
@@ -29,7 +30,7 @@
         "tools": "herramientas"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -44,11 +45,13 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "12ccd8593393aab9",
+      "hash": "0c2400b8ff280076",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "Añadir acción",
+        "Tag: Create a tag 👻": "Etiqueta: Crear una etiqueta NFC 👻",
         "Name": "Nombre",
+        "Tag ID": "ID de etiqueta",
         "Description": "Descripción",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -80,15 +83,16 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "9d4fa83b2b17b8d2",
+      "hash": "54ba004e68f88445",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "Añadir acción",
+        "Tag: Delete a tag 👻": "Etiqueta: Eliminar una etiqueta NFC 👻",
         "Entity ID": "ID de entidad",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -121,15 +125,16 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "b00acbe79049d884",
+      "hash": "32af1457c5676283",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "Añadir acción",
+        "Tag: Update a tag 👻": "Etiqueta: Actualizar una etiqueta NFC 👻",
         "Targets": "Objetivos",
         "Name": "Nombre",
         "Description": "Descripción",
@@ -162,8 +167,8 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

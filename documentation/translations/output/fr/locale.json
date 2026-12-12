@@ -492,7 +492,7 @@
       "headline": "Comment la hantise fonctionne 🕯️",
       "title": "Trois étapes pour être hanté.",
       "install": "Installer",
-      "installText": "Trouvez Spook dans la Marketplace de votre Home Assistant et sélectionnez Installer.",
+      "installText": "Trouvez Spook dans le Marketplace de votre Home Assistant et sélectionnez Installer.",
       "setUp": "Le configurer",
       "setUpText": "Ajoutez l'intégration Spook, lisez son message de bienvenue, et sélectionnez Valider.",
       "see": "Voir ce qu'il trouve",
@@ -555,7 +555,7 @@
       "answersHeadline": "Réponses franches 🙋",
       "answersText": "Ce que c'est, ce qui peut casser, et ce qui se passe quand vous le retirez. Sans marketing."
     },
-    "end": "Gratuit et sous licence MIT. Installez-le depuis la Marketplace de votre Home Assistant."
+    "end": "Gratuit et sous licence MIT. Installez-le depuis le Marketplace de votre Home Assistant."
   },
   "answers": {
     "headline": "Réponses franches 🙋",

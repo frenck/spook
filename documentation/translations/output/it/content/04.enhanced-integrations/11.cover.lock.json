@@ -74,7 +74,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-position",
@@ -113,14 +113,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "46b6180348329d71",
+      "hash": "bd9622a2423d4507",
       "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Cover: Increase tilt position 👻": "Copertura: Aumenta l'inclinazione 👻",
         "Targets": "Destinatari",
         "Step": "Passo",
         "Save": "Salva",
@@ -152,14 +153,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "0dcb81c07eaf9a52",
+      "hash": "11daf07616a0eacf",
       "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Cover: Decrease tilt position 👻": "Copertura: Diminuisci l'inclinazione 👻",
         "Targets": "Destinatari",
         "Step": "Passo",
         "Save": "Salva",
@@ -191,7 +193,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

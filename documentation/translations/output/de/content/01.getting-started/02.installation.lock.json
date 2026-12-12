@@ -55,7 +55,7 @@
         "repair": "Reparatur",
         "sidebar": "Seitenleiste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

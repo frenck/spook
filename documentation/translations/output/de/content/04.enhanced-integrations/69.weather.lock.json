@@ -41,11 +41,15 @@
     },
     {
       "id": "set-units",
-      "hash": "70956ef9308acb46",
+      "hash": "3e0092b8a3e52d45",
       "source": "d74c79a363e59bb0",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "units": "Einheiten",
+        "Weather: Set units 👻": "Wetter: Einheiten festlegen 👻",
         "Entity": "Entität",
+        "Wind speed unit": "Windgeschwindigkeitseinheit",
+        "Pressure unit": "Druckeinheit",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -58,8 +62,8 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -51,10 +51,12 @@
     },
     {
       "id": "get-configuration",
-      "hash": "3b950ecd9e60bf26",
+      "hash": "df35d88db168041e",
       "source": "5a50c1193a766e25",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Dashboards: Get configuration 👻": "Dashboards: Obter configuração 👻",
+        "Dashboard": "Dashboard",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -70,15 +72,17 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "save-configuration",
-      "hash": "7bf2b6db0b5af8f5",
+      "hash": "e4901e0ed70e1575",
       "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Dashboards: Save configuration 👻": "Dashboards: Salvar configuração 👻",
+        "Dashboard": "Dashboard",
         "Configuration": "Configuração",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -100,14 +104,16 @@
         "string": "texto"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-dashboard",
-      "hash": "da5e8d9afadcd848",
+      "hash": "97837f4149e2b166",
       "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Dashboards: Create a dashboard 👻": "Dashboards: Criar um dashboard 👻",
+        "URL path": "Caminho da URL",
         "Title": "Título",
         "Icon": "Ícone",
         "Configuration": "Configuração",
@@ -130,15 +136,17 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "3654ab0f08f8174a",
+      "hash": "846446da67007fa9",
       "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Dashboards: Delete a dashboard 👻": "Dashboards: Excluir um dashboard 👻",
+        "Dashboard": "Dashboard",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -155,18 +163,19 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-a-resource",
-      "hash": "5a1f33cf628a5c38",
+      "hash": "491bb5bb460cdeca",
       "source": "568082dbc9af434c",
       "glossary": {
         "Resources": "Recursos",
         "Settings": "Configurações",
         "Dashboards": "Dashboards",
         "Add action": "Adicionar ação",
+        "Dashboards: Add a resource 👻": "Dashboards: Adicionar um recurso 👻",
         "URL": "URL",
         "Type": "Tipo",
         "Save": "Salvar",
@@ -183,18 +192,19 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-resource",
-      "hash": "b41398ef1e981b71",
+      "hash": "76cfccf332d982aa",
       "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "Recursos",
         "Settings": "Configurações",
         "Dashboards": "Dashboards",
         "Add action": "Adicionar ação",
+        "Dashboards: Remove a resource 👻": "Dashboards: Remover um recurso 👻",
         "URL": "URL",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -341,8 +351,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "7046db4e48ff68a7",
-      "source": "89ad221c19085471",
+      "hash": "6879eaf07f973c36",
+      "source": "218f36dfbf612e1e",
       "glossary": {
         "Save": "Salvar",
         "attribute": "atributo",
@@ -357,8 +367,8 @@
         "state": "estado",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-actions",
@@ -480,8 +490,8 @@
         "by hand": "à mão",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "public-files-in-the-www-folder",

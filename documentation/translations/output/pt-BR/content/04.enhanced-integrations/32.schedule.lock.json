@@ -42,8 +42,8 @@
     },
     {
       "id": "create-a-schedule",
-      "hash": "1ec186a303450a07",
-      "source": "1422cd64c37618f5",
+      "hash": "d0409c58705f5a22",
+      "source": "856bc38b4f5c982a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Schedule: Create a schedule 👻": "Programação: Criar uma programação 👻",
@@ -65,16 +65,17 @@
         "icon": "ícone",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-schedule",
-      "hash": "3ed674b88b483676",
-      "source": "d56e31e97fbd125f",
+      "hash": "d00ab9f8638728d9",
+      "source": "e267aac0b0416dda",
       "glossary": {
         "Add action": "Adicionar ação",
         "Schedule: Delete a schedule 👻": "Programação: Excluir uma programação 👻",
@@ -91,12 +92,13 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-time-blocks-of-a-day",

@@ -42,10 +42,11 @@
     },
     {
       "id": "increment-counter",
-      "hash": "d200a76ae268cb34",
+      "hash": "7173e70596be0cd7",
       "source": "7633a8e63710e63a",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Counter: Increment counter 👻": "Contatore: Incrementa il contatore 👻",
         "Targets": "Destinatari",
         "Amount": "Quantità",
         "Save": "Salva",
@@ -80,10 +81,11 @@
     },
     {
       "id": "decrement-counter",
-      "hash": "215793beb351c41e",
+      "hash": "c13ace5bf06923c2",
       "source": "21df09c14d048f09",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Counter: Decrement counter 👻": "Contatore: Decrementa il contatore 👻",
         "Targets": "Destinatari",
         "Amount": "Quantità",
         "Save": "Salva",
@@ -212,10 +214,11 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "cc4479dd124ed8f2",
+      "hash": "305a3b0a8902ebf3",
       "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Counter: Update a counter 👻": "Contatore: Aggiorna un contatore 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Initial value": "Valore iniziale",
@@ -228,6 +231,7 @@
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Example": "Esempio",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -258,7 +262,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
