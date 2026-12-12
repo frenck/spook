@@ -789,7 +789,7 @@ class XrayZigbee2MqttRoutes:
         self, event: Event[dr.EventDeviceRegistryUpdatedData]
     ) -> None:
         """Forget the routes of a bridge that was removed."""
-        for domain, identifier in event.data["device"]["identifiers"]:
+        for domain, identifier, *_ in event.data["device"]["identifiers"]:
             if domain != MQTT or not identifier.startswith(BRIDGE_PREFIX):
                 continue
             key = identifier.removeprefix(BRIDGE_PREFIX)
@@ -935,7 +935,7 @@ def _is_bridge_removed(data: dr.EventDeviceRegistryUpdatedData) -> bool:
     """Return whether a registry change is a bridge of Zigbee2MQTT going."""
     return data["action"] == "remove" and any(
         domain == MQTT and identifier.startswith(BRIDGE_PREFIX)
-        for domain, identifier in data["device"]["identifiers"]
+        for domain, identifier, *_ in data["device"]["identifiers"]
     )
 
 
