@@ -89,12 +89,17 @@ export function usedShots(): Map<string, Set<string>> {
   return used;
 }
 
+/** Every page that is Markdown, also one without a single heading. */
+export function pages(): string[] {
+  return filesIn("content", ".md");
+}
+
 /**
  * Every section of the pages, each down to where the next heading of any
  * level starts.
  */
 export function sections(): Section[] {
-  return filesIn("content", ".md").flatMap((file) => {
+  return pages().flatMap((file) => {
     let chapter: string | undefined;
 
     // Without the code: a comment in it starts with a # too.

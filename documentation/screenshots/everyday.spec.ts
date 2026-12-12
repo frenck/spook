@@ -135,10 +135,14 @@ const helpers: Shot[] = [
     rule: "state",
     states: ["on"],
   })),
-  helperForm("spook_read_only", (name) => ({
-    name: name("everyday.front_door"),
-    entity_id: "lock.front_door",
-  })),
+  {
+    ...helperForm("spook_read_only", (name) => ({
+      name: name("everyday.front_door"),
+      entity_id: "lock.front_door",
+    })),
+    // The page calls it what the helper is called: a read-only copy.
+    name: "helper-read-only-copy",
+  },
   helperForm("spook_attribute_as_sensor", (name) => ({
     name: name("everyday.setpoint"),
     entity_id: "climate.living_room_thermostat",

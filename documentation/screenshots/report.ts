@@ -24,7 +24,7 @@ import {
   type Mode,
 } from "./files.ts";
 import { homes, shotsOf } from "./homes.ts";
-import { sections, usedShots, withoutShot } from "./used.ts";
+import { pages, sections, usedShots, withoutShot } from "./used.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -140,8 +140,7 @@ list(
 );
 
 const onPurpose = withoutShot();
-const every = sections();
-const bare = every.filter(
+const bare = sections().filter(
   ({ file, heading, hasShot }) => !hasShot && !onPurpose[file]?.[heading],
 );
 for (const chapter of ["Actions", "Triggers", "Conditions", "Repairs"]) {
@@ -156,9 +155,7 @@ for (const chapter of ["Actions", "Triggers", "Conditions", "Repairs"]) {
 const withShot = new Set([...used.values()].flatMap((files) => [...files]));
 list(
   "Pages without a single screenshot",
-  [...new Set(every.map(({ file }) => file))].filter(
-    (file) => !withShot.has(file) && !onPurpose[file],
-  ),
+  pages().filter((file) => !withShot.has(file) && !onPurpose[file]),
 );
 
 if (holes.length) {
