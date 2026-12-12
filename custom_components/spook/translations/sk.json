@@ -8238,6 +8238,9 @@
                     "name": "Čas nie je synchronizovaný",
                     "description": "Čas systému nie je synchronizovaný."
                 }
+            },
+            "found": {
+                "at_least": "најмање {duration}"
             }
         },
         "camera_wall": {
@@ -8937,7 +8940,8 @@
                 "state_compared_with_number": "Stav je text, nikdy nie číslo, takže {comparison} nikdy neplatí tak, ako to vyzerá. Porovnaj ho s textom alebo z neho najprv urob číslo.",
                 "never_true": "Toto sa nikdy nesplní: nikdy sa to nevykreslí ako true.",
                 "never_fires": "Toto sa nikdy nespustí: nikdy sa to nezmení z false na true.",
-                "never_rendered": "Home Assistant tu nikdy nevykresľuje šablónu: tento text sám porovnáva so stavom a žiadny stav nikdy nie je týmto textom. Namiesto toho použi šablónový spúšťač alebo podmienku."
+                "never_rendered": "Home Assistant tu nikdy nevykresľuje šablónu: tento text sám porovnáva so stavom a žiadny stav nikdy nie je týmto textom. Namiesto toho použi šablónový spúšťač alebo podmienku.",
+                "unknown_state_always_a_number": "{entity_id} је увек број, тако да никада нема стање {state}."
             }
         },
         "icon_picker": {
