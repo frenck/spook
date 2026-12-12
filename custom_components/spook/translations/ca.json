@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Ja soc a dins 👻\n\nDona'm uns minuts per mirar al voltant. Segurament trobaré unes quantes coses. Ja hi eren. Avui no s'ha trencat res. Les trobaràs a [Reparacions](/config/repairs).\n\nVols veure com està casa teva, amb un número? [Obre el meu panell](/spook). Més endavant, el trobaràs a **Configuració** > **Dispositius i serveis** > **Spook**: selecciona **Configuració de Spook**.\n\nNo em coneixes encara? [Els teus primers deu minuts]({documentation_url}/usage) t'ho ensenya tot."
+            "welcome": "Ja soc a dins 👻\n\nDona'm uns minuts per mirar al voltant. Segurament trobaré unes quantes coses. Ja hi eren. Avui no s'ha trencat res. Les trobaràs a [Reparacions](/config/repairs).\n\nVols veure com està casa teva, amb un número? [Obre el meu panell](/spook). Més endavant, el trobaràs com a **Spook** a la barra lateral. No hi és? Ves a **Configuració** > **Dispositius i serveis** > **Spook** i selecciona **Configuració de Spook**.\n\nNo em coneixes encara? [Els teus primers deu minuts]({documentation_url}/usage) t'ho ensenya tot."
         },
         "error": {
             "not_installed": "{name} encara no està instal·lat. Primer instal·la'l al Marketplace i després selecciona Continua."
