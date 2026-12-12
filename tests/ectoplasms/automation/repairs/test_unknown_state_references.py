@@ -21,7 +21,8 @@ from custom_components.spook import repairs
 from custom_components.spook.ectoplasms.automation.repairs.unknown_state_references import (
     SpookRepair,
 )
-from tests.entity_objects import give_entity_objects
+from custom_components.spook.references.state_checking import entity_object
+from tests.entity_objects import NumericSensor, give_entity_objects
 from tests.repair_helpers import async_issue_about, async_setup_template_automation
 
 if TYPE_CHECKING:
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers import issue_registry as ir
 
 ISSUE = "automation_unknown_state_references_automation.haunted"
+ALWAYS_A_NUMBER = "- `Henk` for `sensor.fans` (which is always a number)"
 
 
 @pytest.fixture(autouse=True)
@@ -502,3 +504,87 @@ async def test_an_option_added_while_the_round_runs_gets_a_look(
     await repair.async_deactivate()
 
     assert looks == [None]
+
+
+async def _recorded_fans(hass: HomeAssistant) -> None:
+    """Make a sensor that counts fans, with a history of numbers."""
+    give_entity_objects(hass, "sensor.fans", kind=NumericSensor)
+    hass.states.async_set("sensor.fans", "4")
+    hass.states.async_set("sensor.fans", "5")
+    await async_wait_recording_done(hass)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{{ is_state('sensor.fans', 'Henk') }}",
+        '{{ to_pause | count > 0 }}\n{% if states("sensor.fans") == "Henk" %}{% endif %}',
+    ],
+)
+async def test_text_for_a_numeric_sensor_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, template: str
+) -> None:
+    """Test a template holding a sensor that is always a number to text is reported."""
+    await _recorded_fans(hass)
+    await async_setup_template_automation(hass, template, {"to_pause": []})
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = async_issue_about(issue_registry, ISSUE)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["states"] == ALWAYS_A_NUMBER
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_waiting_for_text_from_a_numeric_sensor_is_cleared_in_time(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a state trigger on such a sensor is reported until it is no number.
+
+    Losing its state class brings the look that clears it. A new number does
+    not: that is all such a sensor does.
+    """
+    await _recorded_fans(hass)
+    trigger = {"trigger": "state", "entity_id": "sensor.fans", "to": "Henk"}
+    config = {"id": "haunted", "alias": "Haunted", "triggers": [trigger], "actions": []}
+    assert await async_setup_component(hass, "automation", {"automation": [config]})
+    await hass.async_block_till_done()
+
+    repair = SpookRepair(hass)
+    # No wait for the recorder to settle: it is.
+    repair.first_inspection_delay = None
+    await repair.async_activate()
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    issue = async_issue_about(issue_registry, ISSUE)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["states"] == ALWAYS_A_NUMBER
+    draft = SimpleNamespace(entity_id="automation.draft", raw_config=config)
+    assert await repair.async_check_draft(draft) == [
+        "sensor.fans:Henk (which is always a number)"
+    ]
+
+    repair.inspect_debouncer.async_shutdown()
+    looks: list[None] = []
+    repair.inspect_debouncer = SimpleNamespace(  # type: ignore[assignment]
+        async_schedule_call=lambda: looks.append(None),
+        async_shutdown=lambda: None,
+    )
+
+    hass.states.async_set("sensor.fans", "6")
+    await hass.async_block_till_done()
+    assert not looks
+
+    sensor = entity_object(hass, "sensor.fans")
+    assert isinstance(sensor, NumericSensor)
+    sensor._attr_state_class = None  # noqa: SLF001
+    hass.states.async_set("sensor.fans", "7")
+    await hass.async_block_till_done()
+    assert looks == [None]
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    await repair.async_deactivate()
+
+    assert async_issue_about(issue_registry, ISSUE) is None

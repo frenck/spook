@@ -1395,6 +1395,8 @@ async def _async_states(
         if unknown.suggestion:
             placeholders["suggestion"] = unknown.suggestion
             key = "unknown_state_suggestion"
+        elif unknown.always_a_number:
+            key = "unknown_state_always_a_number"
         placed.extend(
             Placed(
                 *_pair_place(template, pair, state),

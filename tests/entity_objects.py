@@ -5,11 +5,18 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import split_entity_id
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+
+
+class NumericSensor(SensorEntity):
+    """A sensor core holds to a number, by its state class."""
+
+    _attr_state_class: SensorStateClass | None = SensorStateClass.TOTAL
 
 
 class _Component(SimpleNamespace):  # pylint: disable=too-few-public-methods

@@ -137,6 +137,7 @@ from .references.registry_usage import (
 )
 from .references.removal_evidence import async_removed_on_purpose
 from .references.state_checking import (
+    ALWAYS_A_NUMBER_HINT,
     async_listen_for_awaited_states,
     async_unknown_states,
 )
@@ -1725,6 +1726,8 @@ class UnknownName:
     entity_id: str
     name: str | ComparedState | AttributeValue
     suggestion: str | None
+    # Whether it is a state, of an entity that is always a number.
+    always_a_number: bool = False
 
 
 #: How a state an entity is never in reads in an issue.
@@ -1745,6 +1748,8 @@ def format_finding(
         line = finding_line.format(name=_as_written(name), entity_id=finding.entity_id)
     if finding.suggestion is not None:
         line += did_you_mean(_as_written(name), finding.suggestion)
+    elif finding.always_a_number:
+        line += f" ({ALWAYS_A_NUMBER_HINT})"
     elif (
         names_attributes
         and isinstance(name, str)
@@ -1786,7 +1791,12 @@ async def async_unknown_states_and_values(
             states.add((entity_id, name))
 
     unknown = {
-        UnknownName(finding.entity_id, finding.state, finding.suggestion)
+        UnknownName(
+            finding.entity_id,
+            finding.state,
+            finding.suggestion,
+            always_a_number=finding.always_a_number,
+        )
         for finding in await async_unknown_states(hass, states)
     }
     if found_states is not None:
@@ -2012,6 +2022,8 @@ class AbstractSpookUnknownEntityNamesRepair(
                 line += did_you_mean(
                     _as_written(name), finding.suggestion, as_code=False
                 )
+            elif finding.always_a_number:
+                line += f" ({ALWAYS_A_NUMBER_HINT})"
             found.add(line)
         return sorted(found)
 
@@ -2055,8 +2067,8 @@ class AbstractSpookUnknownAttributesRepair(AbstractSpookUnknownEntityNamesRepair
 class AbstractSpookUnknownStatesRepair(AbstractSpookUnknownEntityNamesRepair, ABC):
     """Base for repairs about states an entity is never in.
 
-    Only for entities whose states are a fixed set; `state_checking` says
-    which those are. The values of an attribute a trigger or condition waits
+    Only for entities whose states are a fixed set, or always a number;
+    `state_checking` says which those are. The values of an attribute a trigger or condition waits
     for are in here too: the same mistake, made one level down, and fixed in
     the same place. `attribute_value_checking` says which attributes.
     """
