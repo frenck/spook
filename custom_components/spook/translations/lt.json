@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Aš jau viduje 👻\n\nDuokite man kelias minutes apsidairyti. Greičiausiai šį bei tą rasiu. Visa tai jau buvo ir anksčiau. Šiandien niekas nesugedo. Radinius rasite skiltyje [Remontai](/config/repairs).\n\nNorite pamatyti, kaip laikosi jūsų namai, išreikšta skaičiumi? [Atidarykite mano skydelį](/spook). Vėliau jį rasite skiltyje **Nustatymai** > **Prietaisai ir paslaugos** > **Spook**: pasirinkite **Spook nustatymai**.\n\nDar manęs nepažįstate? [Jūsų pirmos dešimt minučių]({documentation_url}/usage) viską aprodys."
+            "welcome": "Aš jau viduje 👻\n\nDuokite man kelias minutes apsidairyti. Greičiausiai šį bei tą rasiu. Visa tai jau buvo ir anksčiau. Šiandien niekas nesugedo. Radinius rasite skiltyje [Remontai](/config/repairs).\n\nNorite pamatyti, kaip laikosi jūsų namai, išreikšta skaičiumi? [Atidarykite mano skydelį](/spook). Vėliau jį rasite šoninėje juostoje pavadinimu **Spook**. Jo ten nėra? Eikite į **Nustatymai** > **Prietaisai ir paslaugos** > **Spook** ir pasirinkite **Spook nustatymai**.\n\nDar manęs nepažįstate? [Jūsų pirmos dešimt minučių]({documentation_url}/usage) viską aprodys."
         },
         "error": {
             "not_installed": "Integracija {name} dar neįdiegta. Pirmiausia įdiekite ją Marketplace, tada pasirinkite „Tęsti“."
