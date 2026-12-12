@@ -1,8 +1,8 @@
 ![Spook, your homie](https://raw.githubusercontent.com/frenck/spook/main/logos/logo_wordmark_catchphrase_2048x512.png)
 
-# Your Home Assistant has ghosts. Spook finds them. 👻
+# A scary powerful toolbox for Home Assistant 👻
 
-Broken automations, forgotten devices, dead batteries, integrations that quietly gave up. Spook finds them before you trip over them, tells you how to fix them, and adds hundreds of extras to your Home Assistant: actions, helpers, themes, icons and more.
+Hundreds of extras for your Home Assistant: actions, helpers, themes, icons and more. And Spook tells you when something quietly broke, like an automation that still points at a device you removed months ago.
 
 Free. No YAML. Set up in a few minutes.
 
@@ -11,42 +11,35 @@ Free. No YAML. Set up in a few minutes.
 [![Latest release](https://img.shields.io/github/release/frenck/spook.svg)](https://github.com/frenck/spook/releases)
 [![Home Assistant 2026.11 or newer](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41bdf5.svg)](https://spook.boo/installation)
 
-![The Spook dashboard: the happy ghost at 87 percent, open repairs, a device that dropped off, low batteries and a snoozed automation.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-spook-dashboard.webp)
+![Spook's panel: the ghost, 88 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
+
+This is Spook's panel. It is in the sidebar once Spook is set up, for administrators only. [Have a look around](https://spook.boo/panel)
 
 ## Sound familiar?
 
-- You renamed a lamp. Three weeks later you notice the hallway light stopped coming on at night.
-- A sensor's battery died in March. You found out in June.
-- An integration has been failing since the last update. Nobody told you.
-- You wanted to pause an automation for the weekend, and ended up writing a helper, two automations and a template.
+- You replaced a lamp. Three automations still point at the old one.
+- You removed a plug last spring. Your dashboard still shows it.
+- A battery has been low for weeks. Nobody told you.
 
-Home Assistant does not see most of this. Spook does.
+Nothing crashes. Things just stop. Spook finds them.
 
 ## What you get
 
-**🔍 It finds what is broken.** A hundred kinds of problems, in your automations, scripts, dashboards, groups and helpers. Each one lands on the repairs dashboard you already know: what is wrong, where, and how to fix it. Where Spook can fix it for you, it asks first. [See what it looks for](https://spook.boo/all-repairs)
+**🔦 It finds what broke.** Spook looks through your automations, scripts, dashboards and helpers for things that are gone, and puts what it finds where you already look: Home Assistant's repairs. Nearly a hundred kinds of problems. Some come with a button that fixes it. [See what it finds](https://spook.boo/all-repairs)
 
-**👻 It tells you how your home is doing.** One score from 0 to 100, with a mood on top. Is everything running, up to date, backed up and safe? Over 90 checks count, and the ghost tells you what would cheer him up most. [Spook's happiness](https://spook.boo/happiness)
+**💛 It tells you how your home is doing.** One number from 0 to 100, and a ghost with a mood to match. Is Home Assistant up to date? Is there a backup that works? Are batteries running low? When the number drops, Spook tells you why, and what to fix first. [How the number works](https://spook.boo/happiness)
 
-**📊 Everything that needs you, on one page.** Add the Spook dashboard and you are done: repairs, failed integrations, devices that dropped off, low batteries, snoozed automations. A card disappears when there is nothing to say, so a healthy home is just a happy ghost. [The Spook dashboard](https://spook.boo/spook-dashboard)
+**🩻 It shows how your home hangs together.** X-ray draws your home, room by room: what uses a device, and what you would lose if a hub went away. [X-ray](https://spook.boo/xray)
 
-**🛠️ Over 200 extra actions.** Snooze an automation for the weekend and have it come back on its own. Create areas, labels and helpers from an automation. Plus triggers like "a sensor fell silent", "an integration failed to set up" or "the last Friday of the month", and conditions like "only when a person started it". [Actions](https://spook.boo/actions), [triggers](https://spook.boo/triggers), [conditions](https://spook.boo/conditions)
+**📡 It knows what that new device needs.** Something new on your network that needs an integration you have not set up yet? Spook shows it as discovered. Select **Add**, and it tells you which integration is made for it. [How discovery works](https://spook.boo/discovery)
 
-**🧩 Helpers that save you a template.** Flip a switch the other way round. Fix a sensor that reads a degree too high. Count the lights that are on. Track a chore that comes back. [Helpers](https://spook.boo/helpers)
+**⚡ It teaches your automations new tricks.** Turn an automation off for two hours, and it comes back on by itself. Do something when a sensor has gone quiet. Run on the last Friday of every month. Almost 300 extra actions, plus triggers and conditions, all in the automation editor you already know. Rather write YAML? Spook [reads along](https://spook.boo/code-editor). [Actions](https://spook.boo/actions), [triggers](https://spook.boo/triggers), [conditions](https://spook.boo/conditions)
 
-**📡 New device? Spook knows which integration it needs.** Plug in something that needs an integration from the Marketplace, and Spook spots it on your network, tells you what it is, and installs the right integration when you say so. [Discovering devices](https://spook.boo/discovery)
+**🧩 It has little helpers for little annoyances.** Flip a switch that works the wrong way round. Correct a thermometer that reads a degree too high. Know since when the door has been shut. Keep track of when the filter needs changing. [Meet the helpers](https://spook.boo/helpers)
 
-**🎨 Make it yours.** Over 30 themes, light and dark, from high contrast and colour blind friendly to Christmas. Plus `spook:` icons for the things Material Design Icons never drew, like a heat pump that is off or a shutter halfway down. [Themes](https://spook.boo/themes), [icons](https://spook.boo/icons)
+**🎨 It looks good.** Over 30 themes, light and dark, from high contrast and colour blind friendly to Christmas. Over 4,000 `spook:` icons, made to sit next to the ones you know. And cards and badges for what needs you, for your own dashboard or as a whole dashboard of them. [Themes](https://spook.boo/themes), [icons](https://spook.boo/icons), [cards and badges](https://spook.boo/dashboards)
 
-**🤖 A sidekick for your AI app.** Connect ChatGPT, Claude, Copilot or another AI app you already use, and ask how the house is doing, where a lamp is used, or whether a draft automation will actually work. Spook answers. For administrators only, not for Assist, and you choose what it may do. [Connect your AI app](https://spook.boo/connect-your-ai-app)
-
-## All of Spook, in one place
-
-Spook's panel shows how happy the ghost is and why, everything Spook found with the checks to switch on and off, an X-ray of how your home hangs together, and Spook's tools. Its settings hold what to leave alone and what AI agents may do.
-
-![Spook's panel: the ghost, 88 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
-
-Nothing to switch on: it all works the moment Spook is installed. Select **Spook** in the sidebar to open the panel. Only administrators see it.
+**🤖 It works with your AI app.** Connect ChatGPT, Claude, Copilot or another AI app you already use, and ask what is broken, where a light is used, or why an automation did not run. For administrators only, not for Assist, and you choose what it may do. [Connect your AI app](https://spook.boo/connect-your-ai-app)
 
 ## Safe to try
 
