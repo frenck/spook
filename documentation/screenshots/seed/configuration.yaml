@@ -31,6 +31,9 @@ template:
         unique_id: living_room_lamp
         default_entity_id: light.living_room_lamp
         state: "{{ is_state('input_boolean.living_room_lamp', 'on') }}"
+        effect_list: "{{ ['Colorloop', 'Rainbow', 'Fireworks'] }}"
+        effect: "Colorloop"
+        set_effect: []
         turn_on:
           - action: input_boolean.turn_on
             target:
@@ -128,6 +131,14 @@ template:
         default_entity_id: climate.bedroom_thermostat
         hvac_modes: "{{ ['heat', 'off'] }}"
         hvac_mode: "heat"
+        preset_modes: "{{ ['eco', 'comfort', 'boost'] }}"
+        preset_mode: "comfort"
+        fan_modes: "{{ ['low', 'medium', 'high'] }}"
+        fan_mode: "low"
+        swing_modes: "{{ ['off', 'on'] }}"
+        swing_mode: "off"
+        swing_horizontal_modes: "{{ ['off', 'on'] }}"
+        swing_horizontal_mode: "off"
         current_temperature: "18.5"
         target_temperature: "{{ states('input_number.bedroom_temperature') }}"
         min_temperature: 15
@@ -137,6 +148,10 @@ template:
         min_humidity: 30
         max_humidity: 70
         set_hvac_mode: []
+        set_preset_mode: []
+        set_fan_mode: []
+        set_swing_mode: []
+        set_swing_horizontal_mode: []
         set_humidity: []
         set_temperature:
           - action: input_number.set_value
@@ -291,6 +306,7 @@ generic_hygrostat:
     target_sensor: sensor.basement_humidity
     device_class: dehumidifier
     target_humidity: 55
+    away_humidity: 65
     min_humidity: 30
     max_humidity: 80
 

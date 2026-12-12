@@ -604,7 +604,7 @@ const actions: Shot[] = [
   }),
   action("light.set_effect", {
     target: { entity_id: "light.living_room_lamp" },
-    data: { effect: "colorloop" },
+    data: { effect: "Colorloop" },
   }),
 
   // Up and down, a step at a time.
@@ -796,7 +796,7 @@ const actions: Shot[] = [
       [
         "humidifier.next_mode",
         "humidifier.basement_dehumidifier",
-        ["normal", "eco", "boost"],
+        ["normal", "away"],
       ],
       [
         "light.next_effect",
