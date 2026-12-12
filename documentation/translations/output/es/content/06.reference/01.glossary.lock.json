@@ -291,8 +291,8 @@
     },
     {
       "id": "term-happiness",
-      "hash": "0ea437faec1c7da6",
-      "source": "7d7ccb6bf040085c",
+      "hash": "917901220d0ed865",
+      "source": "d40c8aaa0c2e08eb",
       "glossary": {
         "number": "número"
       },
@@ -550,8 +550,8 @@
     },
     {
       "id": "term-skip",
-      "hash": "e238c2ce128e1ed4",
-      "source": "836d530dba29c0cc",
+      "hash": "859e7a07c594b1da",
+      "source": "7cfa4a306aef3d7e",
       "glossary": {
         "Repairs": "Reparaciones",
         "Settings": "Configuración",

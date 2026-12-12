@@ -291,8 +291,8 @@
     },
     {
       "id": "term-happiness",
-      "hash": "2c9d4bdc24277341",
-      "source": "7d7ccb6bf040085c",
+      "hash": "d1f25015993afa35",
+      "source": "d40c8aaa0c2e08eb",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-12"
@@ -546,8 +546,8 @@
     },
     {
       "id": "term-skip",
-      "hash": "32bc75d49b380f6d",
-      "source": "836d530dba29c0cc",
+      "hash": "4b76b7100d28262f",
+      "source": "7cfa4a306aef3d7e",
       "glossary": {
         "Repairs": "修复",
         "Settings": "设置",

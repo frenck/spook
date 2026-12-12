@@ -278,8 +278,8 @@
     },
     {
       "id": "term-happiness",
-      "hash": "2c9d4bdc24277341",
-      "source": "7d7ccb6bf040085c",
+      "hash": "d1f25015993afa35",
+      "source": "d40c8aaa0c2e08eb",
       "glossary": {},
       "model": "manual",
       "date": "2026-12-12"
@@ -524,8 +524,8 @@
     },
     {
       "id": "term-skip",
-      "hash": "7e1cadb9c4b7f5f5",
-      "source": "836d530dba29c0cc",
+      "hash": "deddf6ac2e4ba744",
+      "source": "7cfa4a306aef3d7e",
       "glossary": {
         "Repairs": "Reparaturen",
         "Settings": "Einstellungen",
