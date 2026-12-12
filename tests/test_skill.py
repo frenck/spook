@@ -252,6 +252,23 @@ def test_the_source_of_an_element_gives_its_options() -> None:
     assert elements["custom:spook"].options == {}
 
 
+def test_an_element_can_write_its_tag_out(tmp_path: Path) -> None:
+    """A tag is read from the definition too, the way frontend/README.md has it."""
+    (tmp_path / "elements").mkdir()
+    (tmp_path / "elements" / "timer-adjust-feature.ts").write_text(
+        "export default defineCardFeature({\n"
+        '  tag: "spook-timer-adjust-feature",\n'
+        "  element: SpookTimerAdjustFeature,\n"
+        '  name: "Adjust timer (Spook)",\n'
+        "});\n",
+        encoding="utf-8",
+    )
+    generator = _generator()
+    generator.DASHBOARD_SOURCE = tmp_path
+
+    assert set(generator.dashboard_elements()) == {"custom:spook-timer-adjust-feature"}
+
+
 @pytest.mark.parametrize(
     ("before", "after", "problem"),
     [

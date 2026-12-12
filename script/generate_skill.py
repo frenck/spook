@@ -980,7 +980,7 @@ def dashboard_elements() -> dict[str, DashboardElement]:
             body = definition["body"]
             if part := _text_of(body, "part"):
                 tag = f"spook-{part.replace('_', '-')}"
-            elif (tag := _text_of(body, "type")) is None:
+            elif (tag := _text_of(body, "type") or _text_of(body, "tag")) is None:
                 constant = re.search(r'^const TAG = "([^"]+)";', text, re.MULTILINE)
                 tag = constant[1] if constant else None
 
