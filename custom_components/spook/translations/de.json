@@ -66,7 +66,7 @@
             "start": "Die Einrichtung von {name} wird gestartet."
         },
         "create_entry": {
-            "welcome": "Ich bin drin 👻\n\nGib mir ein paar Minuten, um mich umzusehen. Wahrscheinlich finde ich ein paar Dinge. Die waren schon vorher da. Heute ist nichts kaputtgegangen. Du findest sie unter [Reparaturen](/config/repairs).\n\nWillst du sehen, wie es deinem Zuhause geht, mit einer Zahl? [Öffne mein Panel](/spook). Später findest du es unter **Einstellungen** > **Geräte & Dienste** > **Spook**: Wähle **Spook-Einstellungen** aus.\n\nNeu bei mir? [Deine ersten zehn Minuten]({documentation_url}/usage) zeigen dir alles."
+            "welcome": "Ich bin drin 👻\n\nGib mir ein paar Minuten, um mich umzusehen. Wahrscheinlich finde ich ein paar Dinge. Die waren schon vorher da. Heute ist nichts kaputtgegangen. Du findest sie unter [Reparaturen](/config/repairs).\n\nWillst du sehen, wie es deinem Zuhause geht, mit einer Zahl? [Öffne mein Panel](/spook). Später findest du es als **Spook** in der Seitenleiste. Nicht da? Gehe zu **Einstellungen** > **Geräte & Dienste** > **Spook** und wähle **Spook-Einstellungen** aus.\n\nNeu bei mir? [Deine ersten zehn Minuten]({documentation_url}/usage) zeigen dir alles."
         }
     },
     "entity": {
