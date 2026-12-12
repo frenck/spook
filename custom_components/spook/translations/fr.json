@@ -66,7 +66,7 @@
             "start": "Démarrage de la configuration de {name}."
         },
         "create_entry": {
-            "welcome": "Je suis entré 👻\n\nLaissez-moi quelques minutes pour faire le tour. Je trouverai sans doute quelques trucs. Ils étaient déjà là. Rien n'a cassé aujourd'hui. Vous les trouvez sous [Corrections](/config/repairs).\n\nVous voulez voir comment va votre maison, avec un chiffre ? [Ouvrez mon panneau](/spook). Plus tard, vous le trouvez sous **Paramètres** > **Appareils et services** > **Spook** : sélectionnez **Paramètres de Spook**.\n\nVous ne me connaissez pas encore ? [Vos dix premières minutes]({documentation_url}/usage) vous font faire le tour."
+            "welcome": "Je suis entré 👻\n\nLaissez-moi quelques minutes pour faire le tour. Je trouverai sans doute quelques trucs. Ils étaient déjà là. Rien n'a cassé aujourd'hui. Vous les trouvez sous [Corrections](/config/repairs).\n\nVous voulez voir comment va votre maison, avec un chiffre ? [Ouvrez mon panneau](/spook). Plus tard, vous le trouvez sous le nom **Spook** dans la barre latérale. Il n'y est pas ? Allez dans **Paramètres** > **Appareils et services** > **Spook** et sélectionnez **Paramètres de Spook**.\n\nVous ne me connaissez pas encore ? [Vos dix premières minutes]({documentation_url}/usage) vous font faire le tour."
         }
     },
     "entity": {
