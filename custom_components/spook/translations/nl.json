@@ -66,7 +66,7 @@
             "start": "De installatie van {name} wordt gestart."
         },
         "create_entry": {
-            "welcome": "Ik ben binnen 👻\n\nGeef me een paar minuten om rond te kijken. Ik vind vast een paar dingen. Die waren er al. Er is vandaag niets kapotgegaan. Je vindt ze onder [Reparaties](/config/repairs).\n\nWil je zien hoe het met je huis gaat, met een cijfer? [Open mijn paneel](/spook). Later vind je het onder **Instellingen** > **Apparaten & diensten** > **Spook**: selecteer **Spook-instellingen**.\n\nNieuw met mij? [Je eerste tien minuten]({documentation_url}/usage) laat je de weg zien."
+            "welcome": "Ik ben binnen 👻\n\nGeef me een paar minuten om rond te kijken. Ik vind vast een paar dingen. Die waren er al. Er is vandaag niets kapotgegaan. Je vindt ze onder [Reparaties](/config/repairs).\n\nWil je zien hoe het met je huis gaat, met een cijfer? [Open mijn paneel](/spook). Later vind je het als **Spook** in de zijbalk. Staat het daar niet? Ga naar **Instellingen** > **Apparaten & diensten** > **Spook** en selecteer **Spook-instellingen**.\n\nNieuw met mij? [Je eerste tien minuten]({documentation_url}/usage) laat je de weg zien."
         }
     },
     "entity": {
