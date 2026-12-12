@@ -38,6 +38,17 @@ async def test_every_trigger_has_a_descriptor(hass: HomeAssistant) -> None:
     assert set(await async_get_triggers(hass)) == set(_descriptors())
 
 
+def test_every_trigger_works_in_the_editor() -> None:
+    """Test no trigger is described as nothing at all.
+
+    Without settings, it still says so: `fields: {}`. Home Assistant hands a
+    trigger with an empty description to the frontend as one without any, and
+    the automation editor then says it has no visual editor for it.
+    """
+    empty = [name for name, descriptor in _descriptors().items() if not descriptor]
+    assert not empty
+
+
 def test_every_trigger_has_translations() -> None:
     """Test every described trigger has a matching translation."""
     assert set(_descriptors()) == set(_translations())
