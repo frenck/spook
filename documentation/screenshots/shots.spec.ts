@@ -9,73 +9,31 @@
  * translations, Spook's text from Spook's, and the names of the home from
  * seed/names, all in the language of the run.
  */
-import { mkdirSync, readFileSync, rmdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import sharp from "sharp";
 import { parse } from "yaml";
+import {
+  flowDialog,
+  helperForm,
+  helperTranslations,
+  highlight,
+  localize,
+  openEntity,
+  searchForTheGhost,
+  spook,
+  spookOptions,
+  spookPanel,
+  startHelper,
+  type Name,
+} from "./builders";
+import { openAgain } from "./frontend";
 import { OWNER, readState } from "./home-assistant";
 import { names } from "./names";
+import { takeShots, type Shot } from "./shot";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const output = join(here, "..", "public", "images", "screenshots");
-
-interface Shot {
-  name: string;
-  // A page, or a function for one that is only known once Home Assistant
-  // runs, like the page of a device.
-  path: string | (() => string);
-  prepare?: (page: Page, language: string) => Promise<void>;
-  // What the picture is about: one element, or several to show together.
-  // Without one, it is the whole window.
-  target?: (page: Page, language: string) => Locator | Locator[];
-  // Where the picture can stop, for a target that is mostly empty below.
-  until?: (page: Page) => Locator;
-  // How much of the page around the target stays in. A dialog looks good
-  // with some of the dimmed page around it; part of a page has its own
-  // whitespace, and a margin would only pull in the header next to it.
-  padding?: number;
-  // Cut a dialog or card out along its own rounded edge, with nothing of
-  // Home Assistant around it, so the website can put it on a backdrop of its
-  // own. Where `until` cuts it short, it fades out instead.
-  cutout?: boolean;
-  // A window of another size, for a page that stretches out on a wide
-  // screen and would end up with tiny text in a picture on the site.
-  viewport?: { width: number; height: number };
-  // A theme to wear instead of Home Assistant's own, by its name in the
-  // theme picker. In light and in dark, like every shot.
-  theme?: string;
-  // The shot changes something in the home for its picture, or shows what
-  // such a shot changes. These take turns, light and dark included, so no
-  // picture catches the change of another one.
-  takesTurns?: boolean;
-  // What puts the home back after the picture, even when the shot failed.
-  restore?: (page: Page, language: string) => Promise<void>;
-  // The shot is about what a hover shows: the mouse stays where `prepare`
-  // left it, instead of moving out of the way.
-  hovers?: boolean;
-}
-
-// How much of the page around a target stays in the picture, by default.
-const PADDING = 24;
-
-// How far below `until` a cut-out keeps going, to fade out in.
-const FADE = 48;
-
-/** Spook's own translations, in the language of the run. */
-function spook(language: string) {
-  const file = join(
-    here,
-    "..",
-    "..",
-    "custom_components",
-    "spook",
-    "translations",
-    `${language}.json`,
-  );
-  return JSON.parse(readFileSync(file, "utf-8"));
-}
 
 /** Spook's actions, with the fields they take. */
 function services(): Record<string, any> {
@@ -105,43 +63,6 @@ function repairTitle(language: string, key: string, subject?: string): string {
     : title.split("{")[0].trim();
 }
 
-/** A label of the frontend, in the language it is showing. */
-function localize(page: Page, key: string): Promise<string> {
-  return page.evaluate(
-    (key) =>
-      (document.querySelector("home-assistant") as any).hass.localize(key),
-    key,
-  );
-}
-
-/** Ring the thing the steps on the page tell you to select. */
-async function highlight(locator: Locator): Promise<void> {
-  await locator.evaluate((element) => {
-    element.style.outline = "3px solid #00b8c4";
-    element.style.outlineOffset = "-3px";
-    element.style.borderRadius = "8px";
-  });
-}
-
-/**
- * Open the dialog a button opens, and search it for Spook's ghost. These
- * dialogs put the cursor in their search field themselves, so typing is
- * enough, the same as it is for a person.
- */
-async function searchForTheGhost(page: Page, button: string) {
-  await page
-    .getByRole("button", { name: await localize(page, button), exact: true })
-    .click();
-  await page.getByRole("dialog").waitFor();
-  await page.waitForTimeout(300);
-  await page.keyboard.type("👻");
-}
-
-/** What a search for the ghost turns up in a picker. */
-function spookOptions(page: Page): Locator {
-  return page.getByRole("option", { name: /👻/ });
-}
-
 /**
  * What an action is filled in with. Values only known once Home Assistant
  * runs are looked up in the browser: `{ deviceOf: "sun" }` is the device of
@@ -153,9 +74,6 @@ interface Fill {
   target?: object;
   data?: Record<string, unknown>;
 }
-
-/** The name of something in the home, like `area.attic`, in a language. */
-type Name = (path: string) => string;
 
 /**
  * One of Spook's actions in the Actions tool, picked and filled in, the way
@@ -228,7 +146,7 @@ function action(
         },
         { service, fill },
       );
-      await open(page, "/config/tools/action", language);
+      await openAgain(page, "/config/tools/action");
       // The first card is the action's own. An action with a condition in
       // it has cards of its own inside.
       await page.locator("tools-action ha-card").first().waitFor();
@@ -325,54 +243,9 @@ function repair(
   };
 }
 
-/** One of Spook's helpers, being set up, at its first step. */
-async function startHelper(page: Page, language: string, helper: string) {
-  await searchForTheGhost(page, "ui.panel.config.helpers.picker.create_helper");
-
-  // The helper is listed by its translated name, like "Omgekeerd 👻".
-  const title: string = helperTranslations(helper, language).title;
-  await spookOptions(page)
-    .filter({ hasText: title.replace("👻", "").trim() })
-    .click();
-  await page.locator("dialog-data-entry-flow").getByRole("dialog").waitFor();
-  await page.waitForTimeout(500);
-}
-
 /** Spook's inverse helper, being set up, at its first step. */
 function startInverse(page: Page, language: string) {
   return startHelper(page, language, "spook_inverse");
-}
-
-/**
- * One of Spook's helpers that sets up in one step, its form filled in the
- * way the steps on its page say. Named after the helper, like
- * `helper-calibration`.
- */
-function helperForm(
-  helper: string,
-  data: (name: Name) => Record<string, unknown>,
-): Shot {
-  return {
-    name: `helper-${helper.replace(/^spook_/, "").replace(/_/g, "-")}`,
-    path: "/config/helpers",
-    async prepare(page, language) {
-      await startHelper(page, language, helper);
-      const form = page.locator("dialog-data-entry-flow step-flow-form");
-      await form.locator("ha-form").waitFor();
-
-      // What a person would have typed and picked, handed to the form the
-      // way its fields hand it over.
-      await form.evaluate(
-        (element: any, data) => {
-          element._stepData = { ...element._stepData, ...data };
-        },
-        data(names(language).name),
-      );
-      await page.waitForTimeout(500);
-    },
-    target: flowDialog,
-    cutout: true,
-  };
 }
 
 /**
@@ -404,27 +277,6 @@ async function agreeToTheMarketplace(page: Page) {
 
 // Spook in the Marketplace, by the ID of its repository on GitHub.
 const MARKETPLACE_SPOOK = "/marketplace/repository/605635573";
-
-/** The helper of an integration's setup or options flow, as a dialog. */
-function flowDialog(page: Page): Locator {
-  return page.locator("dialog-data-entry-flow").getByRole("dialog");
-}
-
-/** Spook's helpers' own translations, in the language of the run. */
-function helperTranslations(helper: string, language: string) {
-  const file = join(
-    here,
-    "..",
-    "..",
-    "custom_components",
-    "spook",
-    "integrations",
-    helper,
-    "translations",
-    `${language}.json`,
-  );
-  return JSON.parse(readFileSync(file, "utf-8"));
-}
 
 // Spook's actions, filled in with the home in seed/: its areas, floors,
 // labels, lamps and helpers. IDs as they are, they are the same in every
@@ -1082,6 +934,13 @@ const searches: Shot[] = [
 
 // What Spook finds in the seed home, one repair at a time.
 const repairs: Shot[] = [
+  repair(
+    "unknown-entities",
+    "automation_unknown_entity_references",
+    "automation.movie_night.name",
+  ),
+  // One Spook can fix itself, with the choices it offers.
+  repair("fix-empty-area", "empty_areas"),
   repair("orphaned-statistics", "orphaned_statistics"),
   repair(
     "duplicate-resources",
@@ -1386,17 +1245,7 @@ const more: Shot[] = [
     name: "entity-settings-enabled",
     path: "/config/entities",
     async prepare(page) {
-      await page.evaluate(() =>
-        document.querySelector("home-assistant")!.dispatchEvent(
-          new CustomEvent("hass-more-info", {
-            detail: { entityId: "sensor.basement_humidity" },
-            bubbles: true,
-            composed: true,
-          }),
-        ),
-      );
-      const dialog = page.locator("ha-more-info-dialog");
-      await dialog.getByRole("dialog").waitFor();
+      const dialog = await openEntity(page, "sensor.basement_humidity");
       const settings = await localize(
         page,
         "ui.dialogs.more_info_control.settings",
@@ -1428,17 +1277,7 @@ const more: Shot[] = [
     name: "time-in-state-sensor",
     path: "/config/entities",
     async prepare(page) {
-      await page.evaluate(() =>
-        document.querySelector("home-assistant")!.dispatchEvent(
-          new CustomEvent("hass-more-info", {
-            detail: { entityId: "sensor.front_door_closed_since" },
-            bubbles: true,
-            composed: true,
-          }),
-        ),
-      );
-      const dialog = page.locator("ha-more-info-dialog");
-      await dialog.getByRole("dialog").waitFor();
+      const dialog = await openEntity(page, "sensor.front_door_closed_since");
       const attributes = dialog.locator("ha-attributes ha-expansion-panel");
       if (await attributes.count()) {
         await attributes.first().click();
@@ -1511,17 +1350,10 @@ const more: Shot[] = [
     name: "entity-not-provided",
     path: "/config/entities",
     async prepare(page) {
-      await page.evaluate(() =>
-        document.querySelector("home-assistant")!.dispatchEvent(
-          new CustomEvent("hass-more-info", {
-            detail: { entityId: "binary_sensor.garage_door_contact" },
-            bubbles: true,
-            composed: true,
-          }),
-        ),
+      const dialog = await openEntity(
+        page,
+        "binary_sensor.garage_door_contact",
       );
-      const dialog = page.locator("ha-more-info-dialog");
-      await dialog.getByRole("dialog").waitFor();
       await dialog.locator("ha-alert").first().waitFor();
     },
     target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
@@ -1547,26 +1379,6 @@ function movieNightRepair(page: Page, language: string): Locator {
       ),
     })
     .first();
-}
-
-/** What Spook's panel shows: it runs in an iframe of its own. */
-function spookPanel(page: Page) {
-  return page.locator("ha-panel-custom iframe").contentFrame();
-}
-
-// Held by the shot whose turn it is, see `takesTurns`. A folder, as making
-// one either works or fails, also between the workers of Playwright.
-const TURN = join(here, ".state", "turn");
-
-async function takeTurn() {
-  for (;;) {
-    try {
-      mkdirSync(TURN);
-      return;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
-  }
 }
 
 /** The AI agents page of Spook's panel, once it has the answer of Spook. */
@@ -1873,7 +1685,7 @@ const shots: Shot[] = [
     path: "/marketplace",
     async prepare(page, language) {
       await agreeToTheMarketplace(page);
-      await open(page, MARKETPLACE_SPOOK, language);
+      await openAgain(page, MARKETPLACE_SPOOK);
       await page.locator("ha-card").nth(2).waitFor();
     },
     target: (page) => [
@@ -2081,39 +1893,6 @@ const shots: Shot[] = [
         .first()
         .getByRole("button")
         .nth(5),
-    cutout: true,
-  },
-  {
-    name: "repair-unknown-entities",
-    path: "/config/repairs",
-    async prepare(page, language) {
-      await page
-        .getByText(
-          repairTitle(
-            language,
-            "automation_unknown_entity_references",
-            names(language).name("automation.movie_night.name"),
-          ),
-        )
-        .first()
-        .click();
-      await page.getByRole("dialog").waitFor();
-    },
-    target: (page) => page.getByRole("dialog"),
-    cutout: true,
-  },
-  {
-    // A repair Spook can fix itself, with the choices it offers.
-    name: "repair-fix-empty-area",
-    path: "/config/repairs",
-    async prepare(page, language) {
-      await page
-        .getByText(repairTitle(language, "empty_areas"))
-        .first()
-        .click();
-      await page.getByRole("dialog").waitFor();
-    },
-    target: (page) => page.getByRole("dialog"),
     cutout: true,
   },
   {
@@ -2478,215 +2257,4 @@ shots.push(
     })),
 );
 
-/** The part of the window around a target, to crop the picture to. */
-async function around(
-  page: Page,
-  target: Locator | Locator[],
-  until: Locator | undefined,
-  padding: number,
-) {
-  const window = page.viewportSize();
-  const boxes = await Promise.all(
-    [target].flat().map((locator) => locator.boundingBox()),
-  );
-  if (!window || boxes.some((box) => !box)) {
-    throw new Error("Nothing to crop to: the target is not on the page");
-  }
-
-  // One box around everything the shot is about.
-  const found = boxes as {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }[];
-  const x = Math.min(...found.map((box) => box.x));
-  const y = Math.min(...found.map((box) => box.y));
-  const box = {
-    x,
-    y,
-    width: Math.max(...found.map((box) => box.x + box.width)) - x,
-    height: Math.max(...found.map((box) => box.y + box.height)) - y,
-  };
-
-  let end = box.y + box.height + padding;
-  let cut = false;
-  if (until) {
-    const stop = await until.boundingBox();
-    // The fade needs room of its own, below what the shot is about.
-    const room = Math.max(padding, FADE);
-    if (stop && stop.y + stop.height + room < end) {
-      end = stop.y + stop.height + room;
-      cut = true;
-    }
-  }
-
-  const left = Math.max(0, box.x - padding);
-  const top = Math.max(0, box.y - padding);
-  const right = Math.min(window.width, box.x + box.width + padding);
-  const bottom = Math.min(window.height, end);
-  return {
-    clip: { x: left, y: top, width: right - left, height: bottom - top },
-    cut,
-  };
-}
-
-/**
- * Keep only what is inside the rounded edge of the target, and make the
- * rest transparent. A target cut short by `until` has no bottom edge in the
- * picture, so it fades out there instead of ending on a hard line.
- */
-async function cutOut(
-  picture: Buffer,
-  radius: number,
-  fade: number,
-): Promise<Buffer> {
-  const { width = 0, height = 0 } = await sharp(picture).metadata();
-  const cut = fade > 0;
-
-  // At a cut, the shape runs on below the picture: no rounded corners there.
-  const shapeHeight = cut ? height + radius : height;
-  const shape = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-    <defs>
-      <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${height}">
-        <stop offset="0" stop-color="#fff"/>
-        <stop offset="${(height - fade) / height}" stop-color="#fff"/>
-        <stop offset="1" stop-color="#fff" stop-opacity="${cut ? 0 : 1}"/>
-      </linearGradient>
-    </defs>
-    <rect width="${width}" height="${shapeHeight}" rx="${radius}" fill="url(#fade)"/>
-  </svg>`;
-
-  return sharp(picture)
-    .ensureAlpha()
-    .composite([{ input: Buffer.from(shape), blend: "dest-in" }])
-    .toBuffer();
-}
-
-/** Open a page and wait until Home Assistant has fully drawn it. */
-async function open(page: Page, path: string, language: string) {
-  await page.goto(path);
-  await page.waitForFunction((expected) => {
-    const hass = (document.querySelector("home-assistant") as any)?.hass;
-    return hass?.connected && hass.language === expected && hass.localize;
-  }, language);
-  await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.fonts.ready);
-}
-
-test.beforeEach(async ({ context }, testInfo) => {
-  const { language, theme } = testInfo.project.metadata;
-  const { tokens } = readState();
-  const shot = shots.find((candidate) => candidate.name === testInfo.title);
-
-  // What the frontend would have stored after logging in and picking a
-  // theme and a language in the profile. One script for all of it: the
-  // order Playwright runs several in is not defined.
-  await context.addInitScript(
-    ({ tokens, language, name, dark }) => {
-      localStorage.setItem("hassTokens", JSON.stringify(tokens));
-      localStorage.setItem(
-        "selectedTheme",
-        JSON.stringify({ theme: name, dark }),
-      );
-      localStorage.setItem("selectedLanguage", JSON.stringify(language));
-    },
-    {
-      tokens,
-      language,
-      name: shot?.theme ?? "default",
-      dark: theme === "dark",
-    },
-  );
-});
-
-for (const shot of shots) {
-  test(shot.name, async ({ page }, testInfo) => {
-    const { language, theme } = testInfo.project.metadata;
-
-    if (shot.takesTurns) {
-      // Waiting for its turn is not the shot being slow: room for the
-      // others that take turns to go first.
-      testInfo.setTimeout(testInfo.timeout * 4);
-      await takeTurn();
-    }
-    try {
-      await takePicture(shot, page, language, theme);
-    } finally {
-      try {
-        await shot.restore?.(page, language);
-      } finally {
-        if (shot.takesTurns) {
-          rmdirSync(TURN);
-        }
-      }
-    }
-  });
-}
-
-/** One shot, in one language and theme, written to its file. */
-async function takePicture(
-  shot: Shot,
-  page: Page,
-  language: string,
-  theme: string,
-) {
-  if (shot.viewport) {
-    await page.setViewportSize(shot.viewport);
-  }
-  const path = typeof shot.path === "function" ? shot.path() : shot.path;
-  await open(page, path, language);
-  if (shot.theme) {
-    // Home Assistant puts the theme on after the page is drawn.
-    await page.waitForFunction(
-      (name) =>
-        (document.querySelector("home-assistant") as any)?.hass?.themes
-          ?.theme === name,
-      shot.theme,
-    );
-  }
-  await shot.prepare?.(page, language);
-
-  // No hover effect on whatever the mouse last touched, and a moment for
-  // ripples, toasts and lazy images to settle before the picture.
-  if (!shot.hovers) {
-    await page.mouse.move(0, 0);
-  }
-  await page.waitForTimeout(500);
-
-  const crop = shot.target
-    ? await around(
-        page,
-        shot.target(page, language),
-        shot.until?.(page),
-        shot.cutout ? 0 : (shot.padding ?? PADDING),
-      )
-    : undefined;
-  let picture = await page.screenshot({
-    clip: crop?.clip,
-    animations: "disabled",
-    caret: "hide",
-  });
-
-  if (shot.cutout && shot.target && crop) {
-    const element = [shot.target(page, language)].flat()[0];
-    const radius = await element.evaluate((node) =>
-      parseFloat(getComputedStyle(node).borderTopLeftRadius),
-    );
-    const { width = 0 } = await sharp(picture).metadata();
-    const scale = width / crop.clip.width;
-    picture = await cutOut(
-      picture,
-      (radius || 0) * scale,
-      crop.cut ? FADE * scale : 0,
-    );
-  }
-
-  // Lossless WebP: the same pixels as the PNG, at about a third of the
-  // size, and it keeps the transparency of a cut-out.
-  const folder = join(output, language, theme);
-  mkdirSync(folder, { recursive: true });
-  await sharp(picture)
-    .webp({ lossless: true, effort: 6 })
-    .toFile(join(folder, `${shot.name}.webp`));
-}
+takeShots(shots, () => readState().tokens);

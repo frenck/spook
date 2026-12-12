@@ -1,7 +1,12 @@
 import { addTemplate, addTypeTemplate, defineNuxtModule } from "@nuxt/kit";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, sep } from "node:path";
-import { TRANSLATED_LANGUAGES } from "../shared/utils/languages";
+import { formatOf, shotsOnDisk } from "../screenshots/files";
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGES,
+  TRANSLATED_LANGUAGES,
+} from "../shared/utils/languages";
 import { wantsTranslation } from "../shared/utils/translation";
 
 /** Every Markdown file below a directory. */
@@ -126,21 +131,14 @@ export default defineNuxtModule({
         ),
       ].sort();
 
-      const shots = join(
-        root,
-        "public",
-        "images",
-        "screenshots",
-        code,
-        "light",
-      );
-      screenshots[code] = existsSync(shots)
-        ? readdirSync(shots)
-            .filter((name) => name.endsWith(".webp"))
-            .map((name) => name.replace(/\.webp$/, ""))
-            .sort()
-        : [];
+      screenshots[code] = shotsOnDisk(code, "light");
     }
+
+    const formats = Object.fromEntries(
+      LANGUAGES.map(({ code }) => [code, formatOf(code)]),
+    );
+    // For the Markdown copies of the pages, which show the English ones.
+    nuxt.options.runtimeConfig.screenshotFormat = formats[DEFAULT_LANGUAGE]!;
 
     // Nothing on an English page links to its translation as a plain link
     // (the language menu is a menu), so the build is told about these pages.
@@ -186,6 +184,7 @@ export default defineNuxtModule({
           `export const translatedPages = ${JSON.stringify(pages)};`,
           `export const translatedData = ${JSON.stringify(data)};`,
           `export const localizedScreenshots = ${JSON.stringify(screenshots)};`,
+          `export const screenshotFormats = ${JSON.stringify(formats)};`,
         ].join("\n"),
     });
 
@@ -197,6 +196,7 @@ export default defineNuxtModule({
           `  export const translatedPages: Record<string, string[]>;`,
           `  export const translatedData: Record<string, string[]>;`,
           `  export const localizedScreenshots: Record<string, string[]>;`,
+          `  export const screenshotFormats: Record<string, "avif" | "webp">;`,
           `}`,
         ].join("\n"),
     });

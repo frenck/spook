@@ -40,7 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     home = hass.data["screenshots_home"]
     # The Hue device ID of each, by its place in the list.
     hue_id = {
-        device.name: f"0000{index:04x}-5eed-4b0b-8000-00000000{index:04x}"
+        device.key: f"0000{index:04x}-5eed-4b0b-8000-00000000{index:04x}"
         for index, device in enumerate(home.hue)
     }
 
@@ -48,11 +48,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         """Return how the bridge knows a device, and the bridge itself by MAC."""
         if device.via is None:
             return {
-                "identifiers": {(DOMAIN, hue_id[device.name])},
-                "connections": {(dr.CONNECTION_NETWORK_MAC, home.mac(device.name))},
+                "identifiers": {(DOMAIN, hue_id[device.key])},
+                "connections": {(dr.CONNECTION_NETWORK_MAC, home.mac(device.key))},
             }
         return {
-            "identifiers": {(DOMAIN, hue_id[device.name])},
+            "identifiers": {(DOMAIN, hue_id[device.key])},
             "via_device": (DOMAIN, hue_id[device.via]),
         }
 
@@ -61,7 +61,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # The bridge's word for each lamp: it arrives, or it is gone.
     connectivity = [
         SimpleNamespace(
-            owner=SimpleNamespace(rid=hue_id[device.name]),
+            owner=SimpleNamespace(rid=hue_id[device.key]),
             status=SimpleNamespace(
                 value="connected" if device.reachable else "disconnected"
             ),

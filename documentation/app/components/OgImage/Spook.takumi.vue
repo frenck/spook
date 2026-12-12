@@ -26,16 +26,14 @@ const props = withDefaults(
     description?: string;
     // The path of the page, shown at the bottom.
     path?: string;
-    // A screenshot from the screenshot tool, by name. Always the dark one.
+    // A screenshot from the screenshot tool: where `shareScreenshot` says its
+    // copy for the cards is. Always the dark one.
     screenshot?: string;
-    // The language of the screenshot: the page's own when it was made in
-    // it, English otherwise. `screenshotLanguage` knows which.
-    language?: string;
     // The domain of an integration, for its icon from the brands repository.
     brand?: string;
     stats?: { value: string | number; label: string }[];
   }>(),
-  { kind: "docs", language: "en" },
+  { kind: "docs" },
 );
 
 const INK_950 = "#17191b";
@@ -197,7 +195,7 @@ const address = computed(() =>
       }"
     >
       <img
-        :src="`/images/screenshots/${language}/dark/${screenshot}.webp`"
+        :src="screenshot"
         :style="{
           width: '560px',
           borderRadius: '18px',

@@ -3,8 +3,14 @@
 // `locales/`, so they are translated together with the menus and buttons.
 // `content/index.md` is the same page in plain Markdown, for assistants.
 const { t } = useI18n();
-const { language, translated, localTo, intlLocale, screenshotLanguage } =
-  useSiteLanguage();
+const {
+  language,
+  translated,
+  localTo,
+  intlLocale,
+  screenshot,
+  shareScreenshot,
+} = useSiteLanguage();
 
 // Under `/nl` only once the site's own words are in Dutch.
 if (translated.value && !isTranslated("/", language.value)) {
@@ -138,7 +144,7 @@ defineOgImage("Spook", {
   kind: "home",
   eyebrow: t("home.share.eyebrow"),
   title: t("home.share.title"),
-  screenshot: "repairs-list",
+  screenshot: shareScreenshot("repairs-list"),
   stats: [
     ...(outside.value?.installations
       ? [
@@ -697,13 +703,13 @@ const { data: example } = await useAsyncData("home-example", () =>
               class="aspect-[16/10] overflow-hidden rounded-lg drop-shadow-md"
             >
               <img
-                :src="`/images/screenshots/${screenshotLanguage('theme-spook-dashboard')}/light/theme-spook-dashboard.webp`"
+                :src="screenshot('theme-spook-dashboard', 'light')"
                 :alt="t('home.looks.themesAlt')"
                 loading="lazy"
                 class="w-[140%] max-w-none dark:hidden"
               />
               <img
-                :src="`/images/screenshots/${screenshotLanguage('theme-spook-dashboard')}/dark/theme-spook-dashboard.webp`"
+                :src="screenshot('theme-spook-dashboard', 'dark')"
                 :alt="t('home.looks.themesAlt')"
                 loading="lazy"
                 class="hidden w-[140%] max-w-none dark:block"
@@ -735,13 +741,13 @@ const { data: example } = await useAsyncData("home-example", () =>
             class="overflow-hidden rounded-xl bg-(image:--screenshot-backdrop) p-3 ring ring-default sm:p-4"
           >
             <img
-              :src="`/images/screenshots/${screenshotLanguage('spook-dashboard')}/light/spook-dashboard.webp`"
+              :src="screenshot('spook-dashboard', 'light')"
               :alt="t('home.looks.cardsAlt')"
               loading="lazy"
               class="w-full rounded-lg drop-shadow-md dark:hidden"
             />
             <img
-              :src="`/images/screenshots/${screenshotLanguage('spook-dashboard')}/dark/spook-dashboard.webp`"
+              :src="screenshot('spook-dashboard', 'dark')"
               :alt="t('home.looks.cardsAlt')"
               loading="lazy"
               class="hidden w-full rounded-lg drop-shadow-md dark:block"

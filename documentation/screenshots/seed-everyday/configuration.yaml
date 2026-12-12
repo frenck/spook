@@ -1,0 +1,167 @@
+# The everyday home of the screenshots on spook.boo: a home that is doing
+# fine, with a few small things to look at. For the shots of Spook's panel
+# and of what Spook brings to dashboards.
+#
+# It is the house of seed-xray/ with this on top: the same floors, rooms and
+# devices, and the things people put on a dashboard. A home apart, as the
+# small home in seed/ is broken on purpose, in every way Spook can find.
+#
+# The names are in seed/names/<language>.yml, under `everyday`, and those of
+# the devices under `xray`.
+default_config:
+
+# The devices of the home, handed to the stand-ins.
+screenshots_home:
+
+# Two automations, each still using a thing that is gone, for Spook to find,
+# and one for the setup to snooze.
+automation:
+  - id: "movie_night"
+    alias: "${xray.automation.movie_night}"
+    triggers:
+      - trigger: time
+        at: "20:30:00"
+    actions:
+      - action: light.turn_off
+        target:
+          entity_id: light.ceiling_spots
+  - id: "coffee_in_the_morning"
+    alias: "${xray.automation.coffee_in_the_morning}"
+    triggers:
+      - trigger: time
+        at: "07:00:00"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.coffee_maker
+  - id: "morning_routine"
+    alias: "${everyday.morning_routine}"
+    triggers:
+      - trigger: time
+        at: "06:45:00"
+    actions:
+      - action: light.turn_on
+        target:
+          area_id: kitchen
+
+timer:
+  tea:
+    name: "${everyday.tea}"
+    duration: "00:04:00"
+  pasta:
+    name: "${everyday.pasta}"
+    duration: "00:09:00"
+
+input_datetime:
+  alarm:
+    name: "${everyday.alarm}"
+    has_date: false
+    has_time: true
+    icon: mdi:alarm
+    initial: "07:30:00"
+  wake_up:
+    name: "${everyday.wake_up}"
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-up
+    initial: "06:15:00"
+  # A day and a time: the setup puts it a few days from now.
+  departure:
+    name: "${everyday.departure}"
+    has_date: true
+    has_time: true
+    icon: mdi:train
+
+input_number:
+  setpoint:
+    name: "${everyday.setpoint}"
+    min: 15
+    max: 25
+    step: 0.5
+    initial: 21.5
+    unit_of_measurement: "°C"
+
+input_boolean:
+  front_door_locked:
+    name: "${xray.device.front_door_lock}"
+    initial: true
+
+template:
+  - lock:
+      - name: "${everyday.front_door}"
+        unique_id: front_door
+        default_entity_id: lock.front_door
+        state: "{{ is_state('input_boolean.front_door_locked', 'on') }}"
+        lock:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.front_door_locked
+        unlock:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.front_door_locked
+  - climate:
+      - name: "${everyday.thermostat}"
+        unique_id: living_room_thermostat
+        default_entity_id: climate.living_room_thermostat
+        hvac_modes: "{{ ['heat', 'off'] }}"
+        hvac_mode: "heat"
+        current_temperature: "20.8"
+        target_temperature: "{{ states('input_number.setpoint') }}"
+        min_temperature: 15
+        max_temperature: 25
+        target_temperature_step: 0.5
+        set_hvac_mode: []
+        set_temperature:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.setpoint
+            data:
+              value: "{{ temperature }}"
+  - sensor:
+      - name: "${everyday.inside}"
+        unique_id: inside
+        default_entity_id: sensor.living_room_temperature
+        state: "21.4"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "${everyday.humidity}"
+        unique_id: humidity
+        default_entity_id: sensor.living_room_humidity
+        state: "48"
+        unit_of_measurement: "%"
+        device_class: humidity
+        state_class: measurement
+      - name: "${everyday.outside}"
+        unique_id: outside
+        default_entity_id: sensor.outside_temperature
+        state: "12"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+  - binary_sensor:
+      - name: "${everyday.front_door}"
+        unique_id: front_door_contact
+        default_entity_id: binary_sensor.front_door
+        state: "off"
+        device_class: door
+      - name: "${everyday.kitchen_window}"
+        unique_id: kitchen_window
+        default_entity_id: binary_sensor.kitchen_window
+        state: "on"
+        device_class: window
+      - name: "${everyday.bathroom_window}"
+        unique_id: bathroom_window
+        default_entity_id: binary_sensor.bathroom_window
+        state: "on"
+        device_class: window
+
+# The Spook dashboard, next to the dashboard of the home in .storage.
+lovelace:
+  dashboards:
+    spook-dashboard:
+      mode: yaml
+      filename: spook-dashboard.yaml
+      title: Spook
+      icon: spook:ghost

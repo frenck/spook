@@ -327,3 +327,107 @@ search:
   # Every one of them has "problema" in it too, but so do many of
   # Home Assistant's own actions.
   repairs: repairs
+
+# The home of the X-ray shots.
+xray:
+  home: La casa de Spook
+  floor:
+    first_floor: Primera planta
+    ground_floor: Planta baja
+    basement: Sótano
+  area:
+    living_room: Salón
+    kitchen: Cocina
+    bedroom: Dormitorio
+    hallway: Pasillo
+    meter_cupboard: Cuarto de contadores
+    landing: Rellano
+    office: Despacho
+    bathroom: Baño
+    basement: Sótano
+    garden: Jardín
+  automation:
+    movie_night: Noche de cine
+    coffee_in_the_morning: Café por la mañana
+  device:
+    zigbee_coordinator: Coordinador Zigbee
+    hallway_plug: Enchufe del pasillo
+    heat_pump_meter: Medidor de la bomba de calor
+    kitchen_group: Circuito de la cocina
+    fridge_plug: Enchufe de la nevera
+    washing_machine_plug: Enchufe de la lavadora
+    coffee_machine_plug: Enchufe de la cafetera
+    oven: Horno
+    dishwasher: Lavavajillas
+    freezer_plug: Enchufe del congelador
+    reading_lamp: Lámpara de lectura
+    tv_plug: Enchufe de la tele
+    floor_lamp: Lámpara de pie
+    landing_light: Luz del rellano
+    bedroom_ceiling: Techo del dormitorio
+    heater_plug: Enchufe del calefactor
+    homelab_plug: Enchufe del homelab
+    desk_lamp: Lámpara de escritorio
+    mirror_light: Luz del espejo
+    shed_plug: Enchufe del cobertizo
+    front_door_lock: Cerradura de la entrada
+    hallway_motion: Movimiento del pasillo
+    living_room_climate: Clima del salón
+    window_sensor: Sensor de la ventana
+    sink_leak_sensor: Sensor de fugas del fregadero
+    bedroom_window: Ventana del dormitorio
+    bathroom_climate: Clima del baño
+    gate_sensor: Sensor de la verja
+    mailbox_sensor: Sensor del buzón
+    hue_bridge: Hue Bridge
+    sofa_lamp: Lámpara del sofá
+    light_strip: Tira de luz
+    kitchen_pendant: Colgante de la cocina
+    counter_light: Luz de la encimera
+    bedside_lamp: Lámpara de la mesilla
+    wardrobe_light: Luz del armario
+    office_spot: Foco del despacho
+    hallway_spot: Foco del pasillo
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Stick Z-Wave
+    basement_plug: Enchufe del sótano
+    garden_plug: Enchufe del jardín
+    shed_door_sensor: Sensor de la puerta del cobertizo
+    gateway: Puerta de enlace
+    core_switch: Switch principal
+    hallway_access_point: Punto de acceso del pasillo
+    office_access_point: Punto de acceso del despacho
+    p1_meter: Contador eléctrico
+    inverter: Inversor
+    television: Televisión
+    laptop_dock: Base del portátil
+    robot_vacuum: Robot aspirador
+    doorbell: Timbre
+    bedroom_speaker: Altavoz del dormitorio
+  search: lámpara
+
+# The everyday home.
+everyday:
+  home: Casa
+  tea: Té
+  pasta: Pasta
+  alarm: Despertador
+  wake_up: Levantarse
+  departure: Salida
+  setpoint: Temperatura fijada del salón
+  thermostat: Termostato del salón
+  front_door: Puerta de entrada
+  inside: Interior
+  outside: Exterior
+  humidity: Humedad del salón
+  kitchen_window: Ventana de la cocina
+  bathroom_window: Ventana del baño
+  windows: Ventanas abiertas
+  happiness: Felicidad
+  lights_on: Luces encendidas
+  living_room_lights_on: Luces encendidas en el salón
+  air_filter: Filtro de aire
+  morning_routine: Rutina de la mañana
+  garden_hub: Hub del jardín
+  hub_silent: El hub del jardín no responde

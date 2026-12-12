@@ -8,14 +8,8 @@ definePageMeta({
 const { t } = useI18n();
 const { github } = useAppConfig();
 const { currentGroup, currentSection, surround } = useDocsNavigation();
-const {
-  language,
-  translated,
-  pagePath,
-  localTo,
-  intlLocale,
-  screenshotLanguage,
-} = useSiteLanguage();
+const { language, translated, pagePath, localTo, intlLocale, shareScreenshot } =
+  useSiteLanguage();
 
 // The page itself, whatever language it is read in: `/automation`.
 const routePath = computed(() => withoutTrailingSlash(pagePath.value));
@@ -230,8 +224,7 @@ defineOgImage("Spook", {
   description,
   path: routePath.value,
   brand,
-  screenshot,
-  language: screenshot ? screenshotLanguage(screenshot) : undefined,
+  screenshot: screenshot ? shareScreenshot(screenshot) : undefined,
   stats: integration ? stats : undefined,
 });
 

@@ -165,6 +165,26 @@ async def test_without_a_start_nobody_waits_for_a_turn(
     await manager.async_on_unload()
 
 
+async def test_the_screenshot_home_does_not_wait_for_the_recorder(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test every repair of the screenshot home looks within the round."""
+    monkeypatch.setattr(repairs, "SCREENSHOT_HOME", True)
+
+    manager, _ = await _async_set_up_repairs(
+        hass, monkeypatch, spread_first_inspections=True
+    )
+
+    assert manager._repairs
+    assert all(
+        repair.first_inspection_delay <= FIRST_INSPECTIONS_SPREAD_OVER
+        for repair in manager._repairs
+    )
+
+    await manager.async_on_unload()
+
+
 async def test_the_first_round_still_completes(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

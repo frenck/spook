@@ -6,7 +6,8 @@ const route = useRoute();
 const slug = String(route.params.slug);
 
 const { t } = useI18n();
-const { language, translated, pagePath, localTo } = useSiteLanguage();
+const { language, translated, pagePath, localTo, shareScreenshot } =
+  useSiteLanguage();
 
 const { data: tours } = await useAsyncData(`tours-${language.value}`, () =>
   queryTours(language.value),
@@ -89,7 +90,7 @@ defineOgImage("Spook", {
   title: tour.value!.hero.title,
   description: tour.value!.description,
   path: route.path,
-  screenshot: tour.value!.hero.screenshot,
+  screenshot: shareScreenshot(tour.value!.hero.screenshot),
 });
 </script>
 

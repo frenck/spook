@@ -27,8 +27,10 @@ const NOT_ENTITIES = new Set([
   "dashboard",
   "examples",
   "search",
-  // The X-ray home's own, in seed-xray.
+  // The X-ray home's own, in seed-xray, and the everyday home's, in
+  // seed-everyday.
   "xray",
+  "everyday",
 ]);
 
 const PLACEHOLDER = /\$\{([\w.-]+)\}/g;

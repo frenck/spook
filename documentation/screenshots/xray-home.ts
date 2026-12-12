@@ -4,8 +4,8 @@
  *
  * Its own, because X-ray shows the whole home. Its devices, rooms and energy
  * settings would show up in the other shots, and the broken config of the
- * other home would show up in these. English only: the website shows an
- * X-ray shot in English in every language.
+ * other home would show up in these. Its names are under `xray` in
+ * seed/names, next to those of the other home.
  *
  * The devices come from the stand-ins in seed-xray/custom_components, which
  * hold their networks the way Spook's own readers read them. Everything
@@ -26,6 +26,7 @@ import {
   checkEmojiFont,
   connect,
   ignoreOthers,
+  nameAutomationsAfterTheirId,
   onboard,
   post,
   startContainer,
@@ -33,6 +34,7 @@ import {
   waitForRepairs,
   type Tokens,
 } from "./home-assistant";
+import { names } from "./names";
 import {
   METERS,
   SHOT_HOUR,
@@ -98,24 +100,29 @@ function energySettings(entityOf: (uniqueId: string) => string) {
   };
 }
 
-// The automations of the seed, each in its room, the way somebody would
-// sort them.
+// The automations of the seed by their `id`, each in its room, the way
+// somebody would sort them.
 const AUTOMATION_ROOMS = {
-  "automation.movie_night": "living_room",
-  "automation.coffee_in_the_morning": "kitchen",
+  movie_night: "living_room",
+  coffee_in_the_morning: "kitchen",
 };
 
-// The devices the shots open on their own page, by name.
+// The devices the shots open on their own page, by their key in the seed.
 const DEVICE_SHOTS = {
-  washingMachine: "Washing machine plug",
-  homelab: "Homelab plug",
-  hueBridge: "Hue Bridge",
-  shedDoorSensor: "Shed door sensor",
-  livingRoomClimate: "Living room climate",
-  mailboxSensor: "Mailbox sensor",
-  hallwayAccessPoint: "Hallway access point",
-  television: "Television",
+  washingMachine: "washing_machine_plug",
+  homelab: "homelab_plug",
+  hueBridge: "hue_bridge",
+  shedDoorSensor: "shed_door_sensor",
+  livingRoomClimate: "living_room_climate",
+  mailboxSensor: "mailbox_sensor",
+  hallwayAccessPoint: "hallway_access_point",
+  television: "television",
 };
+
+/** What a device is called in the language of the run. */
+function nameOfDevice(language: string, key: string): string {
+  return names(language).name(`xray.device.${key}`);
+}
 
 export interface XrayState {
   tokens: Tokens;
@@ -195,7 +202,7 @@ export async function setUpXray(language: string): Promise<void> {
   const { timeZone, offset } = zoneOfTheShots();
   // The hour the home starts in: the import stops right before it.
   const startHour = Math.floor(Date.now() / HOUR) * HOUR;
-  startContainer(language, SEED);
+  startContainer(language, [SEED]);
   const tokens = await onboard(language);
   const connection = await connect(tokens.access_token);
 
@@ -221,7 +228,9 @@ export async function setUpXray(language: string): Promise<void> {
     ...PARTS_OF_THE_KITCHEN_GROUP,
     "p1_meter",
     "inverter",
-  ].flatMap((name) => [`${name}_energy`, `${name}_power`]);
+  ]
+    .flatMap((name) => [`${name}_energy`, `${name}_power`])
+    .concat(Object.keys(AUTOMATION_ROOMS));
   const registered = await waitFor("the devices of the home", async () => {
     const entries: { unique_id: string; entity_id: string }[] =
       await connection.call("config/entity_registry/list");
@@ -232,12 +241,13 @@ export async function setUpXray(language: string): Promise<void> {
   });
   const entityOf = (uniqueId: string) => registered.get(uniqueId)!;
 
-  for (const [entityId, areaId] of Object.entries(AUTOMATION_ROOMS)) {
+  for (const [id, areaId] of Object.entries(AUTOMATION_ROOMS)) {
     await connection.call("config/entity_registry/update", {
-      entity_id: entityId,
+      entity_id: entityOf(id),
       area_id: areaId,
     });
   }
+  await nameAutomationsAfterTheirId(connection);
   await connection.call("energy/save_prefs", energySettings(entityOf));
   await connection.call("config/core/update", { time_zone: timeZone });
   await importHistory(connection, entityOf, startHour, offset);
@@ -251,12 +261,12 @@ export async function setUpXray(language: string): Promise<void> {
     "unknown_area_sensors_temperature",
   ]);
   await ignoreOthers(connection);
-  const devices = await devicesOfTheShots(connection);
+  const devices = await devicesOfTheShots(connection, language);
   await connection.call("spook/xray/always_on_meant", {
-    device_id: await deviceNamed(connection, "Fridge plug"),
+    device_id: await deviceOf(connection, language, "fridge_plug"),
     meant: true,
   });
-  await checkTheStory(connection, entityOf);
+  await checkTheStory(connection, language, entityOf);
   await connection.call("call_service", {
     domain: "persistent_notification",
     service: "dismiss_all",
@@ -361,10 +371,13 @@ async function importRows(
   });
 }
 
-async function deviceNamed(
+/** The ID of a device, by its key in the seed. */
+async function deviceOf(
   connection: Connection,
-  name: string,
+  language: string,
+  key: string,
 ): Promise<string> {
+  const name = nameOfDevice(language, key);
   const devices: {
     id: string;
     name: string;
@@ -386,12 +399,14 @@ async function deviceNamed(
 
 async function devicesOfTheShots(
   connection: Connection,
+  language: string,
 ): Promise<XrayState["devices"]> {
   const devices = {} as XrayState["devices"];
-  for (const [key, name] of Object.entries(DEVICE_SHOTS)) {
-    devices[key as keyof typeof DEVICE_SHOTS] = await deviceNamed(
+  for (const [shot, key] of Object.entries(DEVICE_SHOTS)) {
+    devices[shot as keyof typeof DEVICE_SHOTS] = await deviceOf(
       connection,
-      name,
+      language,
+      key,
     );
   }
   return devices;
@@ -404,6 +419,7 @@ async function devicesOfTheShots(
  */
 async function checkTheStory(
   connection: Connection,
+  language: string,
   entityOf: (uniqueId: string) => string,
 ): Promise<void> {
   let wrong: string[] = [];
@@ -438,7 +454,9 @@ async function checkTheStory(
           );
         }
 
-        wrong.push(...(await whatTheNetworksSay(connection, entityOf)));
+        wrong.push(
+          ...(await whatTheNetworksSay(connection, language, entityOf)),
+        );
         return wrong.length ? undefined : true;
       },
       60_000,
@@ -468,6 +486,7 @@ interface Link {
  */
 async function whatTheNetworksSay(
   connection: Connection,
+  language: string,
   entityOf: (uniqueId: string) => string,
 ): Promise<string[]> {
   const wrong: string[] = [];
@@ -484,8 +503,9 @@ async function whatTheNetworksSay(
     disabled_by: string | null;
     entry_type: string | null;
   }[] = await connection.call("config/device_registry/list");
-  const named = (name: string) =>
-    devices.find((device) => device.name === name)?.id;
+  const called = (key: string) => nameOfDevice(language, key);
+  const byKey = (key: string) =>
+    devices.find((device) => device.name === called(key))?.id;
   const found: {
     links: Link[];
     signals: { device: string; status: string | null }[];
@@ -506,7 +526,7 @@ async function whatTheNetworksSay(
     wrong.push(`networks Spook cannot read: ${JSON.stringify(unread)}`);
   }
 
-  const bedsideLamp = named("Bedside lamp");
+  const bedsideLamp = byKey("bedside_lamp");
   const bedsideWord = found.signals.find(
     (signal) => signal.device === bedsideLamp,
   )?.status;
@@ -521,8 +541,8 @@ async function whatTheNetworksSay(
   if (
     tried.length !== 3 ||
     broken.length !== 1 ||
-    broken[0].from !== named("Garden plug") ||
-    broken[0].to !== named("Basement plug")
+    broken[0].from !== byKey("garden_plug") ||
+    broken[0].to !== byKey("basement_plug")
   ) {
     wrong.push(
       `the shed door sensor's last message is not tried and broken at the second hop: ${JSON.stringify(tried)}`,
@@ -532,7 +552,7 @@ async function whatTheNetworksSay(
   // The Hue Bridge is two devices, one per network that knows it: X-ray
   // makes them one thing by their MAC address.
   const bridges = devices
-    .filter((device) => device.name === "Hue Bridge")
+    .filter((device) => device.name === called("hue_bridge"))
     .map((device) => device.id);
   const onTheBridge = devices.filter((device) =>
     bridges.includes(device.via_device_id ?? ""),
@@ -573,8 +593,8 @@ async function whatTheNetworksSay(
 
   // The mailbox sensor's way home, hop by hop, as Zigbee measured it.
   const nameOf = new Map(devices.map((device) => [device.id, device.name]));
-  const mailboxWay = ["Mailbox sensor"];
-  let stop = named("Mailbox sensor");
+  const mailboxWay = [called("mailbox_sensor")];
+  let stop = byKey("mailbox_sensor");
   while (stop && mailboxWay.length < 10) {
     const from = stop;
     stop =
@@ -586,12 +606,12 @@ async function whatTheNetworksSay(
     }
   }
   const mailboxShould = [
-    "Mailbox sensor",
-    "Shed plug",
-    "Washing machine plug",
-    "Fridge plug",
-    "Zigbee coordinator",
-  ];
+    "mailbox_sensor",
+    "shed_plug",
+    "washing_machine_plug",
+    "fridge_plug",
+    "zigbee_coordinator",
+  ].map(called);
   if (mailboxWay.join() !== mailboxShould.join()) {
     wrong.push(`the mailbox sensor's way home: ${mailboxWay.join(", ")}`);
   }
@@ -600,7 +620,7 @@ async function whatTheNetworksSay(
     devices: { id: string; clients_without_device: number | null }[];
   } = await connection.call("spook/xray/connections");
   const accessPoint = connections.devices.find(
-    (device) => device.id === named("Hallway access point"),
+    (device) => device.id === byKey("hallway_access_point"),
   );
   if (accessPoint?.clients_without_device !== 1) {
     wrong.push(

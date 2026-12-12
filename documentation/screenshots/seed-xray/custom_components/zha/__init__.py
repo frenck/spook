@@ -52,10 +52,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # By its place in the list: the coordinator is 0x0000, like in every
     # Zigbee network.
     ieee = {
-        device.name: f"00:15:8d:00:00:00:00:{index:02x}"
+        device.key: f"00:15:8d:00:00:00:00:{index:02x}"
         for index, device in enumerate(home.zigbee)
     }
-    nwk = {device.name: index for index, device in enumerate(home.zigbee)}
+    nwk = {device.key: index for index, device in enumerate(home.zigbee)}
 
     home.add_devices(
         entry,
@@ -63,7 +63,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             (
                 device,
                 {
-                    "identifiers": {(DOMAIN, ieee[device.name])},
+                    "identifiers": {(DOMAIN, ieee[device.key])},
                     "via_device": (DOMAIN, ieee[home.coordinator])
                     if device.via is not None
                     else None,
@@ -81,8 +81,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             continue
         topology.neighbors[ieee[device.via]].append(
             SimpleNamespace(
-                ieee=ieee[device.name],
-                nwk=nwk[device.name],
+                ieee=ieee[device.key],
+                nwk=nwk[device.key],
                 lqi=device.heard,
                 relationship=_named("Sibling" if device.router else "Child"),
                 device_type=_named("Router" if device.router else "EndDevice"),
@@ -90,7 +90,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
         )
         if device.router:
-            topology.routes[ieee[device.name]].append(
+            topology.routes[ieee[device.key]].append(
                 SimpleNamespace(
                     DstNWK=0, NextHop=nwk[device.via], RouteStatus=_named("Active")
                 )
@@ -102,14 +102,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     proxies = {}
     for index, device in enumerate(home.zigbee):
         found = registry.async_get_device_by_identifier(
-            (DOMAIN, ieee[device.name]), entry.entry_id
+            (DOMAIN, ieee[device.key]), entry.entry_id
         )
-        proxies[ieee[device.name]] = SimpleNamespace(
+        proxies[ieee[device.key]] = SimpleNamespace(
             device_id=found.id if found else None,
             device=home.seen(
                 2 + index % 9,
-                ieee=ieee[device.name],
-                nwk=nwk[device.name],
+                ieee=ieee[device.key],
+                nwk=nwk[device.key],
                 is_router=device.router,
                 is_active_coordinator=device.via is None,
                 available=device.reachable,

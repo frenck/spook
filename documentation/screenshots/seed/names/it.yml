@@ -325,3 +325,107 @@ search:
   zone: zona
   # Italian Home Assistant shows these as "Repairs: ...", like French does.
   repairs: repairs
+
+# The home of the X-ray shots.
+xray:
+  home: La casa di Spook
+  floor:
+    first_floor: Primo piano
+    ground_floor: Piano terra
+    basement: Seminterrato
+  area:
+    living_room: Soggiorno
+    kitchen: Cucina
+    bedroom: Camera da letto
+    hallway: Corridoio
+    meter_cupboard: Vano contatori
+    landing: Pianerottolo
+    office: Studio
+    bathroom: Bagno
+    basement: Seminterrato
+    garden: Giardino
+  automation:
+    movie_night: Serata cinema
+    coffee_in_the_morning: Caffè del mattino
+  device:
+    zigbee_coordinator: Coordinatore Zigbee
+    hallway_plug: Presa corridoio
+    heat_pump_meter: Contatore pompa di calore
+    kitchen_group: Circuito cucina
+    fridge_plug: Presa frigorifero
+    washing_machine_plug: Presa lavatrice
+    coffee_machine_plug: Presa macchina del caffè
+    oven: Forno
+    dishwasher: Lavastoviglie
+    freezer_plug: Presa congelatore
+    reading_lamp: Lampada da lettura
+    tv_plug: Presa TV
+    floor_lamp: Lampada da terra
+    landing_light: Luce pianerottolo
+    bedroom_ceiling: Soffitto camera
+    heater_plug: Presa stufetta
+    homelab_plug: Presa homelab
+    desk_lamp: Lampada da scrivania
+    mirror_light: Luce specchio
+    shed_plug: Presa capanno
+    front_door_lock: Serratura ingresso
+    hallway_motion: Movimento corridoio
+    living_room_climate: Clima soggiorno
+    window_sensor: Sensore finestra
+    sink_leak_sensor: Sensore perdite lavello
+    bedroom_window: Finestra camera
+    bathroom_climate: Clima bagno
+    gate_sensor: Sensore cancello
+    mailbox_sensor: Sensore cassetta postale
+    hue_bridge: Hue Bridge
+    sofa_lamp: Lampada divano
+    light_strip: Striscia LED
+    kitchen_pendant: Sospensione cucina
+    counter_light: Luce piano cucina
+    bedside_lamp: Lampada comodino
+    wardrobe_light: Luce armadio
+    office_spot: Faretto studio
+    hallway_spot: Faretto corridoio
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Chiavetta Z-Wave
+    basement_plug: Presa seminterrato
+    garden_plug: Presa giardino
+    shed_door_sensor: Sensore porta capanno
+    gateway: Gateway
+    core_switch: Switch principale
+    hallway_access_point: Access point corridoio
+    office_access_point: Access point studio
+    p1_meter: Contatore elettrico
+    inverter: Inverter
+    television: Televisore
+    laptop_dock: Dock del portatile
+    robot_vacuum: Robot aspirapolvere
+    doorbell: Campanello
+    bedroom_speaker: Altoparlante camera
+  search: lampada
+
+# The everyday home.
+everyday:
+  home: Casa
+  tea: Tè
+  pasta: Pasta
+  alarm: Sveglia
+  wake_up: Alzarsi
+  departure: Partenza
+  setpoint: Temperatura impostata soggiorno
+  thermostat: Termostato soggiorno
+  front_door: Porta d'ingresso
+  inside: Interno
+  outside: Esterno
+  humidity: Umidità soggiorno
+  kitchen_window: Finestra cucina
+  bathroom_window: Finestra bagno
+  windows: Finestre aperte
+  happiness: Felicità
+  lights_on: Luci accese
+  living_room_lights_on: Luci accese in soggiorno
+  air_filter: Filtro dell'aria
+  morning_routine: Routine del mattino
+  garden_hub: Hub del giardino
+  hub_silent: L'hub del giardino non risponde

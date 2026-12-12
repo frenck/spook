@@ -8,6 +8,9 @@ export default defineNitroPlugin((nitroApp) => {
       return;
     }
 
-    page.body.value = plainMarkdown(page.body.value, { page: page.path });
+    page.body.value = plainMarkdown(page.body.value, {
+      page: page.path,
+      screenshotFormat: useRuntimeConfig().screenshotFormat,
+    });
   });
 });

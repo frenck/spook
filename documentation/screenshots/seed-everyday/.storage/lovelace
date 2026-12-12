@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace",
+  "data": {
+    "config": {
+      "title": "${everyday.home}",
+      "views": [
+        {
+          "title": "${xray.area.living_room}",
+          "path": "living-room",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "${xray.area.living_room}"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.reading_lamp"
+                },
+                {
+                  "type": "tile",
+                  "entity": "lock.front_door"
+                },
+                {
+                  "type": "custom:spook-badges-card",
+                  "alignment": "start",
+                  "badges": [
+                    {
+                      "type": "entity",
+                      "entity": "sensor.living_room_temperature"
+                    },
+                    {
+                      "type": "entity",
+                      "entity": "sensor.living_room_humidity"
+                    },
+                    {
+                      "type": "entity",
+                      "entity": "binary_sensor.front_door"
+                    },
+                    {
+                      "type": "custom:spook-happiness-badge"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${everyday.happiness}",
+          "path": "happiness",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:spook-happiness-card"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${xray.area.kitchen}",
+          "path": "timers",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "${xray.area.kitchen}"
+                },
+                {
+                  "type": "tile",
+                  "entity": "timer.tea",
+                  "features": [
+                    {
+                      "type": "custom:spook-timer-adjust-feature",
+                      "adjustments": [
+                        "-00:01:00",
+                        "00:01:00",
+                        "00:05:00"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "timer.pasta",
+                  "features": [
+                    {
+                      "type": "custom:spook-timer-adjust-feature",
+                      "adjustments": [
+                        "-00:01:00",
+                        "00:01:00",
+                        "00:05:00"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${everyday.alarm}",
+          "path": "times",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "tile",
+                  "entity": "input_datetime.alarm",
+                  "features": [
+                    {
+                      "type": "custom:spook-time-set-feature"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_datetime.wake_up",
+                  "features": [
+                    {
+                      "type": "custom:spook-time-set-feature"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_datetime.departure",
+                  "features": [
+                    {
+                      "type": "custom:spook-time-set-feature"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "${everyday.lights_on}",
+          "path": "lights",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "${xray.area.living_room}"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.reading_lamp"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.floor_lamp"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.sofa_lamp"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.light_strip"
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sun.sun",
+              "show_name": true
+            },
+            {
+              "type": "custom:spook-count-badge",
+              "entity": "sensor.lights_on",
+              "name": "${everyday.lights_on}",
+              "icon": "mdi:lightbulb-group",
+              "show_zero": true
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.living_room_temperature",
+              "show_name": true
+            }
+          ]
+        },
+        {
+          "title": "${everyday.windows}",
+          "path": "windows",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "${everyday.windows}"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.kitchen_window"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.bathroom_window"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.living_room_temperature"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.outside_temperature"
+                }
+              ]
+            }
+          ],
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "sensor.living_room_temperature"
+            },
+            {
+              "type": "custom:spook-template-badge",
+              "icon": "mdi:window-open-variant",
+              "color": "amber",
+              "label": "${everyday.windows}",
+              "content": "{{ states.binary_sensor\n   | selectattr('attributes.device_class', 'defined')\n   | selectattr('attributes.device_class', 'eq', 'window')\n   | selectattr('state', 'eq', 'on')\n   | list | count }}",
+              "visible": "{{ states.binary_sensor\n   | selectattr('attributes.device_class', 'defined')\n   | selectattr('attributes.device_class', 'eq', 'window')\n   | selectattr('state', 'eq', 'on')\n   | list | count > 0 }}"
+            },
+            {
+              "type": "custom:spook-template-badge",
+              "entity": "sensor.living_room_temperature",
+              "icon": "mdi:thermometer",
+              "color": "{{ 'red' if states(entity) | float(0) > states('sensor.outside_temperature') | float(0) else 'blue' }}",
+              "label": "${everyday.inside}",
+              "content": "{{ states(entity, with_unit=True) }}"
+            },
+            {
+              "type": "custom:spook-template-badge",
+              "icon": "spook:ghost",
+              "content": "{{ user }}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

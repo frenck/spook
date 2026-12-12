@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The start of the tour: every part of it, with the screenshot it opens with.
 const { t } = useI18n();
-const { language, translated, pagePath, localTo } = useSiteLanguage();
+const { language, translated, pagePath, localTo, shareScreenshot } =
+  useSiteLanguage();
 
 // Under `/nl` only once the whole tour is in Dutch, like every other page.
 if (translated.value && !isTranslated(pagePath.value, language.value)) {
@@ -70,7 +71,7 @@ defineOgImage("Spook", {
   title: t("tour.share.title"),
   description: t("tour.share.description"),
   path: "/tour",
-  screenshot: "repair-fix-empty-area",
+  screenshot: shareScreenshot("repair-fix-empty-area"),
 });
 </script>
 

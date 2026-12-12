@@ -1706,9 +1706,10 @@ def test_theme_is_on_the_website(theme: str) -> None:
     }
     for shot in (f"{shots[theme]}-dashboard", f"{shots[theme]}-template"):
         for mode in ("light", "dark"):
-            assert (_SCREENSHOTS / mode / f"{shot}.webp").is_file(), (
-                f"{shot} has no {mode} screenshot"
-            )
+            assert any(
+                (_SCREENSHOTS / mode / f"{shot}.{file_format}").is_file()
+                for file_format in ("avif", "webp")
+            ), f"{shot} has no {mode} screenshot"
         assert any(f'name="{shot}"' in text for text in pages.values()), (
             f"{shot} is on no page of the themes"
         )

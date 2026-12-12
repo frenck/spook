@@ -1,12 +1,12 @@
 /**
  * A contact sheet: screenshots stacked into one PNG, to look over a run.
  *
- * Opening forty WebP files one by one to spot the one with an English word
+ * Opening forty files one by one to spot the one with an English word
  * in it, or a dialog that did not open, takes a while. One tall picture of
  * them all is quicker to scroll, and easier to hand to somebody else.
  *
- *   npm run screenshots:sheet -- <out.png> <shot.webp> [<shot.webp> ...]
- *   npm run screenshots:sheet -- /tmp/nl.png public/images/screenshots/nl/light/*.webp
+ *   npm run screenshots:sheet -- <out.png> <shot.avif> [<shot.avif> ...]
+ *   npm run screenshots:sheet -- /tmp/nl.png public/images/screenshots/nl/light/*.avif
  */
 import sharp from "sharp";
 
@@ -17,7 +17,7 @@ const BACKGROUND = "#8899aa";
 const [output, ...shots] = process.argv.slice(2);
 if (!output || !shots.length) {
   console.error(
-    "Usage: npm run screenshots:sheet -- <out.png> <shot.webp> [<shot.webp> ...]",
+    "Usage: npm run screenshots:sheet -- <out.png> <shot.avif> [<shot.avif> ...]",
   );
   process.exit(2);
 }

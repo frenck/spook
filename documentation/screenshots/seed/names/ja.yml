@@ -325,3 +325,107 @@ search:
   person: デバイストラッカー
   zone: ゾーン
   repairs: 問題
+
+# The home of the X-ray shots.
+xray:
+  home: Spookの家
+  floor:
+    first_floor: 2階
+    ground_floor: 1階
+    basement: 地下
+  area:
+    living_room: リビングルーム
+    kitchen: 台所
+    bedroom: 寝室
+    hallway: 廊下
+    meter_cupboard: 分電盤スペース
+    landing: 2階ホール
+    office: 書斎
+    bathroom: 浴室
+    basement: 地下室
+    garden: 庭
+  automation:
+    movie_night: 映画の夜
+    coffee_in_the_morning: 朝のコーヒー
+  device:
+    zigbee_coordinator: Zigbeeコーディネーター
+    hallway_plug: 廊下のプラグ
+    heat_pump_meter: ヒートポンプのメーター
+    kitchen_group: 台所の回路
+    fridge_plug: 冷蔵庫のプラグ
+    washing_machine_plug: 洗濯機のプラグ
+    coffee_machine_plug: コーヒーメーカーのプラグ
+    oven: オーブン
+    dishwasher: 食洗機
+    freezer_plug: 冷凍庫のプラグ
+    reading_lamp: 読書ランプ
+    tv_plug: テレビのプラグ
+    floor_lamp: フロアランプ
+    landing_light: 2階ホールの照明
+    bedroom_ceiling: 寝室の天井灯
+    heater_plug: ヒーターのプラグ
+    homelab_plug: ホームラボのプラグ
+    desk_lamp: デスクランプ
+    mirror_light: 鏡の照明
+    shed_plug: 物置のプラグ
+    front_door_lock: 玄関の鍵
+    hallway_motion: 廊下の人感センサー
+    living_room_climate: リビングの温度計
+    window_sensor: 窓センサー
+    sink_leak_sensor: 流し台の水漏れセンサー
+    bedroom_window: 寝室の窓
+    bathroom_climate: 浴室の温度計
+    gate_sensor: 門のセンサー
+    mailbox_sensor: 郵便受けのセンサー
+    hue_bridge: Hue Bridge
+    sofa_lamp: ソファのランプ
+    light_strip: ライトストリップ
+    kitchen_pendant: 台所のペンダントライト
+    counter_light: 調理台の照明
+    bedside_lamp: ベッドサイドランプ
+    wardrobe_light: クローゼットの照明
+    office_spot: 書斎のスポットライト
+    hallway_spot: 廊下のスポットライト
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Z-Waveスティック
+    basement_plug: 地下室のプラグ
+    garden_plug: 庭のプラグ
+    shed_door_sensor: 物置のドアセンサー
+    gateway: ゲートウェイ
+    core_switch: メインスイッチ
+    hallway_access_point: 廊下のアクセスポイント
+    office_access_point: 書斎のアクセスポイント
+    p1_meter: 電力メーター
+    inverter: インバーター
+    television: テレビ
+    laptop_dock: ノートPCのドック
+    robot_vacuum: ロボット掃除機
+    doorbell: ドアベル
+    bedroom_speaker: 寝室のスピーカー
+  search: ランプ
+
+# The everyday home.
+everyday:
+  home: わが家
+  tea: お茶
+  pasta: パスタ
+  alarm: アラーム
+  wake_up: 起床
+  departure: 出発
+  setpoint: リビングの設定温度
+  thermostat: リビングのサーモスタット
+  front_door: 玄関ドア
+  inside: 室内
+  outside: 屋外
+  humidity: リビングの湿度
+  kitchen_window: 台所の窓
+  bathroom_window: 浴室の窓
+  windows: 開いている窓
+  happiness: 幸せ
+  lights_on: ついている照明
+  living_room_lights_on: リビングのついている照明
+  air_filter: エアフィルター
+  morning_routine: 朝のルーティン
+  garden_hub: 庭のハブ
+  hub_silent: 庭のハブが応答しません
