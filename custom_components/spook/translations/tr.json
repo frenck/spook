@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "İçerideyim 👻\n\nEtrafa bakmam için bana birkaç dakika verin. Muhtemelen birkaç şey bulacağım. Onlar zaten oradaydı. Bugün hiçbir şey bozulmadı. Onları [Onarımlar](/config/repairs) altında bulursunuz.\n\nEvinizin nasıl olduğunu bir sayıyla görmek ister misiniz? [Panelimi açın](/spook). Daha sonra onu **Ayarlar** > **Cihazlar ve hizmetler** > **Spook** altında bulursunuz: **Spook ayarları**'nı seçin.\n\nBenimle yeni mi tanışıyorsunuz? [İlk on dakikanız]({documentation_url}/usage) size etrafı gösterir."
+            "welcome": "İçerideyim 👻\n\nEtrafa bakmam için bana birkaç dakika verin. Muhtemelen birkaç şey bulacağım. Onlar zaten oradaydı. Bugün hiçbir şey bozulmadı. Onları [Onarımlar](/config/repairs) altında bulursunuz.\n\nEvinizin nasıl olduğunu bir sayıyla görmek ister misiniz? [Panelimi açın](/spook). Daha sonra onu kenar çubuğunda **Spook** olarak bulursunuz. Orada değil mi? **Ayarlar** > **Cihazlar ve hizmetler** > **Spook** bölümüne gidin ve **Spook ayarları**'nı seçin.\n\nBenimle yeni mi tanışıyorsunuz? [İlk on dakikanız]({documentation_url}/usage) size etrafı gösterir."
         },
         "error": {
             "not_installed": "{name} henüz yüklü değil. Önce Marketplace'ten yükleyin, sonra Devam'ı seçin."
