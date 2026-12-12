@@ -1,0 +1,128 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/14.spook-dashboard.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/14.spook-dashboard.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b4062d9eb4eab2fb",
+      "source": "34217ab098e86ef0",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "1c55c91ed8e32355",
+      "source": "5403c4728cfa638e",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "repair": "修复",
+        "snooze": "打盹"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it",
+      "hash": "6748fb233b68d436",
+      "source": "567455c189038062",
+      "glossary": {
+        "Settings": "设置",
+        "Dashboards": "仪表盘",
+        "Add dashboard": "添加仪表盘",
+        "Community dashboards": "社区仪表盘",
+        "Create": "创建",
+        "dashboard": "仪表盘",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-on-it",
+      "hash": "8f373688b0abe73d",
+      "source": "5202a42ec10839df",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "repair": "修复",
+        "snooze": "打盹"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "cfaf091cd4af0cea",
+      "source": "157f948220ca47d4",
+      "glossary": {
+        "Admin only": "仅限管理员",
+        "Settings": "设置",
+        "Dashboards": "仪表盘",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-it-your-own",
+      "hash": "764bb47341ab2a72",
+      "source": "178e8b152fa03db1",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sections-for-your-own-dashboards",
+      "hash": "af65d3cecc64d0f6",
+      "source": "8e2531b2848163f9",
+      "glossary": {
+        "Create section": "创建部件",
+        "Automatic section": "自动部件",
+        "Community sections": "社区版块",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "repair": "修复",
+        "string": "字符串"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "2bb4d8f7dc411d14",
+      "source": "c2ae1ddf1d102d3a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off",
+      "hash": "5e2cca969e24c7ed",
+      "source": "32d6cd34d32f567e",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

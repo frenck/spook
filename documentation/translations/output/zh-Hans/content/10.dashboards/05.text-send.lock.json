@@ -1,0 +1,99 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/05.text-send.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/05.text-send.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f639439e20d53309",
+      "source": "765e636aacad4a31",
+      "glossary": {
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "f864538fb5ffad1b",
+      "source": "cd40c59a7cd89c74",
+      "glossary": {
+        "entity": "实体",
+        "helper": "辅助元素",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "a7786c2343dce690",
+      "source": "fecb5eaf2e1eb34c",
+      "glossary": {
+        "Features": "功能",
+        "Add feature": "添加功能",
+        "Save": "保存",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sending",
+      "hash": "ab47f5ff3fc9b222",
+      "source": "cc2762540bfa4282",
+      "glossary": {
+        "Everything else": "其他所有内容",
+        "action": "动作",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "text-entities-with-rules",
+      "hash": "84cf9e0604ced08a",
+      "source": "2f5322fec394a1bd",
+      "glossary": {
+        "entity": "实体",
+        "helper": "辅助元素",
+        "logs": "日志"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-use-it",
+      "hash": "c3b541240e4d5103",
+      "source": "f473ad25964dd995",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-it-does-not-do",
+      "hash": "c8febce2af9f3eb5",
+      "source": "fbb5154ce41a688f",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "2413e29a8aa51104",
+      "source": "40b814d255110212",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/02.action-buttons.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/02.action-buttons.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a22db6e20230652f",
+      "source": "f8c98154218943f4",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "icon": "icoon",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "5f8fd6247f6cbe72",
+      "source": "18bb5dd2087ff8ac",
+      "glossary": {
+        "label": "label",
+        "entity": "entiteit",
+        "action": "actie",
+        "area": "ruimte",
+        "dashboard": "dashboard",
+        "icon": "icoon",
+        "script": "script",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "36da668727f7b9cf",
+      "source": "eb71e99d14dc64df",
+      "glossary": {
+        "Features": "Functies",
+        "Add feature": "Functie toevoegen",
+        "Add": "Toevoegen",
+        "Save": "Opslaan",
+        "action": "actie",
+        "area": "ruimte",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "d8623e45f100e935",
+      "source": "170f2244aebec3de",
+      "glossary": {
+        "Label": "Label",
+        "Icon": "Icoon",
+        "Entity": "Entiteit",
+        "Toggle": "Omschakelen",
+        "More info": "Meer informatie",
+        "Action": "Actie",
+        "Ask before it runs": "Vragen voordat het wordt uitgevoerd",
+        "action": "actie",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "5a58d9af47baeba8",
+      "source": "a1f49daf9aaeaa5a",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-an-area-card",
+      "hash": "d52b0c2a32496033",
+      "source": "18d58a684323a044",
+      "glossary": {
+        "Entity": "Entiteit",
+        "Toggle": "Omschakelen",
+        "More info": "Meer informatie",
+        "Perform action": "Voer actie uit",
+        "Area controls": "Ruimtebesturingen",
+        "action": "actie",
+        "area": "ruimte",
+        "entity": "entiteit",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "9cf896d58f46299e",
+      "source": "c4d6de0a68c427e6",
+      "glossary": {
+        "action": "actie",
+        "device": "apparaat"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

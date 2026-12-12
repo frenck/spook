@@ -1,0 +1,95 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/05.text-send.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/05.text-send.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f2bd378a98a01920",
+      "source": "765e636aacad4a31",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "1388842bb5bb81cf",
+      "source": "cd40c59a7cd89c74",
+      "glossary": {
+        "entity": "entiteit",
+        "helper": "helper"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "2d7c4c6ff469b2b7",
+      "source": "fecb5eaf2e1eb34c",
+      "glossary": {
+        "Features": "Functies",
+        "Add feature": "Functie toevoegen",
+        "Save": "Opslaan",
+        "dashboard": "dashboard",
+        "entity": "entiteit"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sending",
+      "hash": "6558b3b292fb9e4c",
+      "source": "cc2762540bfa4282",
+      "glossary": {
+        "Everything else": "Al het andere",
+        "action": "actie",
+        "helper": "helper"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "text-entities-with-rules",
+      "hash": "3ecdd31944743101",
+      "source": "2f5322fec394a1bd",
+      "glossary": {
+        "entity": "entiteit",
+        "helper": "helper",
+        "logs": "logboeken"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-use-it",
+      "hash": "60cb26aabbca6414",
+      "source": "f473ad25964dd995",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-it-does-not-do",
+      "hash": "0f9c073f542e842c",
+      "source": "fbb5154ce41a688f",
+      "glossary": {
+        "action": "actie",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "2413e29a8aa51104",
+      "source": "40b814d255110212",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.template-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.template-badge.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "dcdfbb4e3d991ba5",
+      "source": "3ea1039baec8360a",
+      "glossary": {
+        "icon": "icono",
+        "label": "etiqueta",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "360823e37735caf7",
+      "source": "645649934f7ff52a",
+      "glossary": {
+        "entity": "entidad",
+        "icon": "icono",
+        "state": "estado",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-takes-a-template",
+      "hash": "88ed8837f499cf8c",
+      "source": "6db8297de8e8b1e6",
+      "glossary": {
+        "Text": "Texto",
+        "Label": "Etiqueta",
+        "Icon": "Icono",
+        "Color": "Color",
+        "Picture": "Imagen",
+        "Visible": "Visible",
+        "area": "área",
+        "attribute": "atributo",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "icon": "icono",
+        "label": "etiqueta",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "950bffdc01a41814",
+      "source": "2f8e3f55209b073e",
+      "glossary": {
+        "Add badge": "Añadir insignia",
+        "Save": "Guardar",
+        "Entity": "Entidad",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "4d688bd66f1ea532",
+      "source": "e328e1786c71302d",
+      "glossary": {
+        "Entity": "Entidad",
+        "Area": "Área",
+        "Tap behavior": "Comportamiento del toque",
+        "Hold behavior": "Comportamiento de mantener pulsado",
+        "action": "acción",
+        "area": "área",
+        "entity": "entidad",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "7c309afef7bdc9c5",
+      "source": "5c871ee70d517678",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "icon": "icono",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "coming-from-mushroom",
+      "hash": "b0d35bf4066381b1",
+      "source": "ba83743abe8bf2af",
+      "glossary": {
+        "Tap behavior": "Comportamiento del toque",
+        "entity": "entidad",
+        "icon": "icono",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-template-fails",
+      "hash": "8d6ddfe9d4b24777",
+      "source": "b24ccff4d175abef",
+      "glossary": {
+        "dashboard": "panel de control",
+        "state": "estado",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "3072fbfc273d9693",
+      "source": "467563cd26898e62",
+      "glossary": {
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "template": "plantilla",
+        "user": "usuario"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

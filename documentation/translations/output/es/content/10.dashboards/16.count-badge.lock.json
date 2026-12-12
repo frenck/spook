@@ -1,0 +1,100 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/16.count-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/16.count-badge.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "1312df4a297aae06",
+      "source": "8003bf46829c5994",
+      "glossary": {
+        "helper": "ayudante",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "522a512c4b99fe75",
+      "source": "a74a0c8f94084e14",
+      "glossary": {
+        "dashboard": "panel de control",
+        "helper": "ayudante",
+        "state": "estado",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "60906e8cb0923dd3",
+      "source": "3f1c6632f2854bff",
+      "glossary": {
+        "Add badge": "Añadir insignia",
+        "Save": "Guardar",
+        "dashboard": "panel de control",
+        "helper": "ayudante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-it-shows",
+      "hash": "a1a90b0e75cb6629",
+      "source": "da5abca8c0789787",
+      "glossary": {
+        "Show at zero": "Mostrar en cero",
+        "Unavailable": "No disponible",
+        "dashboard": "panel de control",
+        "helper": "ayudante",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts",
+      "hash": "9102b11cd43ae466",
+      "source": "16c45a18295c5ba0",
+      "glossary": {
+        "Details": "Detalles",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "state": "estado",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "d8908331552d222c",
+      "source": "4dc22d71ca8de7dd",
+      "glossary": {
+        "Entity": "Entidad",
+        "Name": "Nombre",
+        "Icon": "Icono",
+        "Show at zero": "Mostrar en cero",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "6f00ba3e2e3ba34a",
+      "source": "f78698fc785078a5",
+      "glossary": {
+        "helper": "ayudante",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.badges-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.badges-card.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "10a64058082893ca",
+      "source": "8962fbf8a1d53a97",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "423c5293911893a8",
+      "source": "30ededcdc81ca900",
+      "glossary": {
+        "dashboard": "panel de control",
+        "entity": "entidad"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "f47786e68c231089",
+      "source": "8b2f8915ff1d9d2e",
+      "glossary": {
+        "Add card": "Añadir tarjeta",
+        "Alignment": "Alineación",
+        "Save": "Guardar",
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "writing-the-badges",
+      "hash": "10c6b57273540e0f",
+      "source": "2c603293d8759307",
+      "glossary": {
+        "Add an entity badge": "Añadir una insignia de entidad",
+        "Add another badge": "Añadir otra insignia",
+        "condition": "condición",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-shows",
+      "hash": "47b7abe9f1c8fe3a",
+      "source": "f7d28bb324d87d3d",
+      "glossary": {
+        "condition": "condición",
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "8eabf6c5675c63e6",
+      "source": "67ad3b4d2368fbe8",
+      "glossary": {
+        "Badges": "Insignias",
+        "Alignment": "Alineación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "887b8525b3cd21ef",
+      "source": "868dd4116333a97c",
+      "glossary": {
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-an-older-home-assistant",
+      "hash": "02d89052f5bf7ed4",
+      "source": "1ed6e0251d0daafd",
+      "glossary": {
+        "condition": "condición",
+        "list": "lista",
+        "frontend": "frontend"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

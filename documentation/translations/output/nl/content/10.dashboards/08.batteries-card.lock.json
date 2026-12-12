@@ -1,0 +1,145 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/08.batteries-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/08.batteries-card.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f83bfd8d7a3b65b6",
+      "source": "b005851fd7f22212",
+      "glossary": {
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "ac169f8cd81779fb",
+      "source": "1f4c920e65caedd0",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-card",
+      "hash": "7435ae3fd28f56d3",
+      "source": "406679cbb4acac17",
+      "glossary": {
+        "area": "ruimte",
+        "Low": "Laag",
+        "device": "apparaat",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "which-batteries-need-attention",
+      "hash": "5fe3445c8c5ad5e7",
+      "source": "75d0880f8c9552f9",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-left-out",
+      "hash": "95ba46256aeef762",
+      "source": "c6b830cde1d72cf2",
+      "glossary": {
+        "Excluded from Spook": "Uitgesloten van Spook",
+        "area": "ruimte",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-battery-that-went-silent",
+      "hash": "8e4337be89734132",
+      "source": "f09381479e67adef",
+      "glossary": {
+        "No reading": "Geen meting",
+        "device": "apparaat",
+        "integration": "integratie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "028dd6fcf1267386",
+      "source": "e53e95aca01ff76f",
+      "glossary": {
+        "Add card": "Kaart toevoegen",
+        "Save": "Opslaan",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "e916246c94d2b3f9",
+      "source": "444fb3afc197014f",
+      "glossary": {
+        "Title": "Titel",
+        "Low at": "Laag bij",
+        "At most": "Maximaal",
+        "Stay when every battery is fine": "Blijven als elke batterij in orde is"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "dbe1e645160de59c",
+      "source": "d22e3f6e29a6ccb2",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-badge",
+      "hash": "ba7e4fa5e568b499",
+      "source": "014d1bd8e2fd3d6e",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "dashboard": "dashboard",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "fe23a97a811b015c",
+      "source": "7779d20e200facda",
+      "glossary": {
+        "Visibility": "Zichtbaarheid",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "7ed2c12fd1b7681d",
+      "source": "7a8f56444b2757c0",
+      "glossary": {
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

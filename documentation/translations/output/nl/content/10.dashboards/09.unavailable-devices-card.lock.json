@@ -1,0 +1,179 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/09.unavailable-devices-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/09.unavailable-devices-card.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7151f4d4e8a70c66",
+      "source": "3246ebd8e90607e2",
+      "glossary": {
+        "device": "apparaat",
+        "label": "label",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "40afef8f9514d0b9",
+      "source": "a3d2d61e56f5ae5c",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-card",
+      "hash": "ed15db6316f12d49",
+      "source": "2a7e08f512d13603",
+      "glossary": {
+        "integration": "integratie",
+        "area": "ruimte",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-as-gone",
+      "hash": "56ac28623f8adcf7",
+      "source": "90d238ea7bf5a2d4",
+      "glossary": {
+        "device": "apparaat",
+        "entity": "entiteit",
+        "helper": "helper",
+        "integration": "integratie",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-does-not",
+      "hash": "45e80d2eb9336ab5",
+      "source": "99eee52f3d647187",
+      "glossary": {
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub-and-a-whole-integration",
+      "hash": "9d784eb11a5aef53",
+      "source": "69e69e5256fffd32",
+      "glossary": {
+        "device": "apparaat",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "off-on-purpose",
+      "hash": "01cb0fa0975a3df1",
+      "source": "8ac1046c3811503a",
+      "glossary": {
+        "Excluded from Spook": "Uitgesloten van Spook",
+        "area": "ruimte",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "since-when",
+      "hash": "d05240f4dfcfa1ac",
+      "source": "863fed7ebdb2faec",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "42532dbbb7c6e92a",
+      "source": "67236b6519644ada",
+      "glossary": {
+        "Add card": "Kaart toevoegen",
+        "Save": "Opslaan",
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "3980122775f66f94",
+      "source": "6ad97b22ff2d934c",
+      "glossary": {
+        "Title": "Titel",
+        "Gone for at least": "Minstens weg voor",
+        "At most": "Maximaal",
+        "Stay when every device is there": "Blijven als elk apparaat er is",
+        "device": "apparaat"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ecf7e063ab51623d",
+      "source": "9d86ecf4fc46e638",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-badge",
+      "hash": "decc1f254277f39f",
+      "source": "28ebf4a1618b7be4",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "346e118bdb30ef6e",
+      "source": "0d2cfdd8fbb4661f",
+      "glossary": {
+        "Visibility": "Zichtbaarheid",
+        "device": "apparaat",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "5c68abf864af048b",
+      "source": "08114bf07f39bf76",
+      "glossary": {
+        "device": "apparaat",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

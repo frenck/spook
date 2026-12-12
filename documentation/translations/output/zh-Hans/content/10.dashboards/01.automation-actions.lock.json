@@ -1,0 +1,103 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/01.automation-actions.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/01.automation-actions.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b8196ed80ed94377",
+      "source": "6a10b7f0acdedb37",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "snooze": "打盹"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "eda45693a0c5205a",
+      "source": "43efa0d84b084d3e",
+      "glossary": {
+        "Run": "运行",
+        "action": "动作",
+        "automation": "自动化",
+        "snooze": "打盹",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "back-at-14-30",
+      "hash": "7eb79d379d250314",
+      "source": "b4c11bb21701b773",
+      "glossary": {
+        "Run": "运行",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "restart": "重启",
+        "snooze": "打盹",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-tile",
+      "hash": "0fcdf313ccda4c2f",
+      "source": "c70e41b092dd0a9e",
+      "glossary": {
+        "Features": "功能",
+        "Add feature": "添加功能",
+        "Save": "保存",
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "766254c7c9ce7d59",
+      "source": "22b218a0fc17d992",
+      "glossary": {
+        "Durations": "持续时间",
+        "Trigger to run by": "运行所用的触发器",
+        "Run": "运行",
+        "Skip the conditions": "跳过条件",
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "snooze": "打盹",
+        "trigger": "触发条件",
+        "trigger ID": "触发条件标识符"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "822c3fe31d16ea9e",
+      "source": "5fd4be9ee96e2693",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "ecc63430269d3ab4",
+      "source": "1ccd0358f83179de",
+      "glossary": {
+        "Run": "运行",
+        "Trigger to run by": "运行所用的触发器",
+        "automation": "自动化",
+        "trigger": "触发条件"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

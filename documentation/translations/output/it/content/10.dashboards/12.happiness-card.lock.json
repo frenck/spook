@@ -1,0 +1,142 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/12.happiness-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/12.happiness-card.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ef37e0efc33a727a",
+      "source": "64cf4df01ca4d49f",
+      "glossary": {
+        "dashboard": "plancia",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "3f5e9c7af5681608",
+      "source": "f04cc8208982ebff",
+      "glossary": {
+        "dashboard": "plancia",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-card",
+      "hash": "2b4c6397b2e6304b",
+      "source": "92b5f4023252cfc1",
+      "glossary": {
+        "Configuration": "Configurazione",
+        "Reliable": "Affidabile",
+        "Up to date": "Aggiornato",
+        "Recoverable": "Ripristinabile",
+        "Secure": "Sicuro",
+        "System": "Sistema",
+        "Not scored": "Nessun punteggio",
+        "restart": "riavviare",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "right-after-a-start",
+      "hash": "b5dc79cb9dd1eb2b",
+      "source": "3aa79f3a2163adb5",
+      "glossary": {
+        "Not scored": "Nessun punteggio",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-ghost",
+      "hash": "5aea31a9002932da",
+      "source": "a811df9eb13547f3",
+      "glossary": {
+        "dashboard": "plancia",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "327b7d6f094953a5",
+      "source": "651d2bce2510d422",
+      "glossary": {
+        "Add card": "Aggiungi scheda",
+        "Save": "Salva",
+        "dashboard": "plancia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "f838c188ac5ba8a7",
+      "source": "1a276e948b78fca2",
+      "glossary": {
+        "Title": "Titolo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "3ea89c4ed3050b0d",
+      "source": "3ab0be23966ecbd6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-badge",
+      "hash": "6c2ad2943bd7c27d",
+      "source": "70ba8a6bc9f198fa",
+      "glossary": {
+        "Add badge": "Aggiungi distintivo",
+        "dashboard": "plancia",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-sensors-behind-it",
+      "hash": "c5859f661d7b1571",
+      "source": "5dfe121d5bb1d3e8",
+      "glossary": {
+        "Happiness": "Felicità",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "09b53618402ae5d8",
+      "source": "66db2e1f232e2627",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "7691bc64233218ed",
+      "source": "60fa16e6c8c04171",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

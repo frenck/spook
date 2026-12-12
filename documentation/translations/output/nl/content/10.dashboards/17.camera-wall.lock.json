@@ -1,0 +1,125 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.camera-wall.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.camera-wall.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8e2d3dbb37df5ce9",
+      "source": "628557d23ecac7d1",
+      "glossary": {
+        "area": "ruimte",
+        "dashboard": "dashboard",
+        "floor": "verdieping"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "c48d4d5ab91a5508",
+      "source": "757cbb53b350b672",
+      "glossary": {
+        "area": "ruimte",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it",
+      "hash": "2dfdd1adc5e9c4da",
+      "source": "ccaedee8a6fbc76c",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Add dashboard": "Dashboard toevoegen",
+        "Community dashboards": "Community-dashboards",
+        "Camera wall": "Camera wall",
+        "Create": "Maak aan",
+        "dashboard": "dashboard",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-on-it",
+      "hash": "986ea4e117871829",
+      "source": "cc461f7ca6746278",
+      "glossary": {
+        "Other cameras": "Andere camera's",
+        "area": "ruimte",
+        "device": "apparaat",
+        "icon": "icoon",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "settings",
+      "hash": "76f461cd23cfed5b",
+      "source": "08107fb4310ccfcf",
+      "glossary": {
+        "Cameras": "Camera's",
+        "Group by": "Groeperen op",
+        "Columns": "Kolommen",
+        "Picture": "Beeld",
+        "Sensors that mark activity": "Sensoren die activiteit aangeven",
+        "Activity at the top": "Activiteit bovenaan",
+        "Events": "Gebeurtenissen",
+        "Hide unavailable cameras": "Niet-beschikbare camera's verbergen",
+        "area": "ruimte",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "7566071843c75d5b",
+      "source": "30a4638012a9b642",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-keeps-up",
+      "hash": "99cd076369a25c81",
+      "source": "ea1d929425ba18bb",
+      "glossary": {
+        "area": "ruimte",
+        "device": "apparaat",
+        "floor": "verdieping"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-it-your-own",
+      "hash": "ade43337a2ffc715",
+      "source": "6658a82b9cc8c6e8",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off",
+      "hash": "65d3a28f571707d2",
+      "source": "924c19818a787859",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

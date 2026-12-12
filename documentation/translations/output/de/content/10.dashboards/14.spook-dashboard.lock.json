@@ -1,0 +1,126 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/14.spook-dashboard.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/14.spook-dashboard.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "6286ef16b05978c0",
+      "source": "34217ab098e86ef0",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "integration": "Integration",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "dc5fdec5c153fb29",
+      "source": "5403c4728cfa638e",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "integration": "Integration",
+        "repair": "Reparatur",
+        "snooze": "schlummern"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it",
+      "hash": "3f8051772f493421",
+      "source": "567455c189038062",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "Add dashboard": "Dashboard hinzufügen",
+        "Community dashboards": "Community-Dashboards",
+        "Create": "Erstellen",
+        "dashboard": "Dashboard",
+        "icon": "Symbol"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-on-it",
+      "hash": "1fbfc1d6da1ed6ba",
+      "source": "5202a42ec10839df",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "integration": "Integration",
+        "repair": "Reparatur",
+        "snooze": "schlummern"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "ee2f83cddb2eec3b",
+      "source": "157f948220ca47d4",
+      "glossary": {
+        "Admin only": "Nur für Administratoren",
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "dashboard": "Dashboard",
+        "device": "Gerät"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-it-your-own",
+      "hash": "8a3bdac102831d61",
+      "source": "178e8b152fa03db1",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sections-for-your-own-dashboards",
+      "hash": "d49e100966824aa4",
+      "source": "8e2531b2848163f9",
+      "glossary": {
+        "Create section": "Abschnitt erstellen",
+        "Automatic section": "Automatischer Abschnitt",
+        "Community sections": "Community-Abschnitte",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "integration": "Integration",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "2bb4d8f7dc411d14",
+      "source": "c2ae1ddf1d102d3a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off",
+      "hash": "74e4f6255ea18a24",
+      "source": "32d6cd34d32f567e",
+      "glossary": {
+        "dashboard": "Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

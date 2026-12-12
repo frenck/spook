@@ -1,0 +1,181 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/09.unavailable-devices-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/09.unavailable-devices-card.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "5e019a0223a48034",
+      "source": "3246ebd8e90607e2",
+      "glossary": {
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "a2ab9d1db3962c28",
+      "source": "a3d2d61e56f5ae5c",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-card",
+      "hash": "6ccf08d2ab6dc559",
+      "source": "2a7e08f512d13603",
+      "glossary": {
+        "integration": "integração",
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-as-gone",
+      "hash": "550fdfc4a88e7d17",
+      "source": "90d238ea7bf5a2d4",
+      "glossary": {
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-does-not",
+      "hash": "c8b7e6cdcdff3b54",
+      "source": "99eee52f3d647187",
+      "glossary": {
+        "device": "dispositivo",
+        "entity": "entidade",
+        "integration": "integração",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub-and-a-whole-integration",
+      "hash": "f4d526e1411b2424",
+      "source": "69e69e5256fffd32",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "off-on-purpose",
+      "hash": "c57e8251dd929760",
+      "source": "8ac1046c3811503a",
+      "glossary": {
+        "Excluded from Spook": "Excluído do Spook",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "since-when",
+      "hash": "320e032d12c48101",
+      "source": "863fed7ebdb2faec",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "408557e69ee69587",
+      "source": "67236b6519644ada",
+      "glossary": {
+        "Add card": "Adicionar cartão",
+        "Save": "Salvar",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "5e6099aaf0f3ac35",
+      "source": "6ad97b22ff2d934c",
+      "glossary": {
+        "Title": "Título",
+        "Gone for at least": "Sumido há pelo menos",
+        "At most": "No máximo",
+        "Stay when every device is there": "Ficar quando todos os dispositivos estão aqui",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "ecf7e063ab51623d",
+      "source": "9d86ecf4fc46e638",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-badge",
+      "hash": "c576bbb0ecdb9c52",
+      "source": "28ebf4a1618b7be4",
+      "glossary": {
+        "Add badge": "Adicionar emblema",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "icon": "ícone",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "dea48e40026de80b",
+      "source": "0d2cfdd8fbb4661f",
+      "glossary": {
+        "Visibility": "Visibilidade",
+        "device": "dispositivo",
+        "user": "usuário"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "699f00665d819172",
+      "source": "08114bf07f39bf76",
+      "glossary": {
+        "device": "dispositivo",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/00.dashboards.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/00.dashboards.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "426d9ab305f657ca",
+      "source": "360cd22cd66888cf",
+      "glossary": {
+        "dashboard": "dashboard",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "936eecbde11a67c6",
+      "source": "3c497cd1854cd530",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-on",
+      "hash": "9ad52784cba15743",
+      "source": "e04b76e7320f31e1",
+      "glossary": {
+        "device": "apparaat",
+        "restart": "herstarten",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-off",
+      "hash": "b5886989fc5306a4",
+      "source": "be3f2b58b9770a89",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem",
+        "Labs": "Labs",
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-there-is",
+      "hash": "2a7e51a591f462a3",
+      "source": "1d4e827e4f8f4121",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "snooze": "snoozen",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-it-does-not-show-up",
+      "hash": "f1766b3fd1dbea6b",
+      "source": "db88deaeea89c8ee",
+      "glossary": {
+        "dashboard": "dashboard",
+        "icon": "icoon"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

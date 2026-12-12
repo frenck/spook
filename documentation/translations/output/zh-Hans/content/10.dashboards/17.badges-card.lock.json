@@ -1,0 +1,99 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.badges-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.badges-card.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "10a64058082893ca",
+      "source": "8962fbf8a1d53a97",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "180ee4a621a6b323",
+      "source": "30ededcdc81ca900",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "entity": "实体"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "fe6ba4a68abc8a1a",
+      "source": "8b2f8915ff1d9d2e",
+      "glossary": {
+        "Add card": "添加卡片",
+        "Alignment": "对齐方式",
+        "Save": "保存",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "writing-the-badges",
+      "hash": "de01d766e00792b6",
+      "source": "2c603293d8759307",
+      "glossary": {
+        "Add an entity badge": "添加实体徽章",
+        "Add another badge": "添加其他徽章",
+        "condition": "条件",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-shows",
+      "hash": "82974b8e6ae7c9d9",
+      "source": "f7d28bb324d87d3d",
+      "glossary": {
+        "condition": "条件",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "1bfa9cf6bfb1d72c",
+      "source": "67ad3b4d2368fbe8",
+      "glossary": {
+        "Badges": "徽章",
+        "Alignment": "对齐方式"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "a873536a15130f7b",
+      "source": "868dd4116333a97c",
+      "glossary": {
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-an-older-home-assistant",
+      "hash": "3a895130afb6ba47",
+      "source": "1ed6e0251d0daafd",
+      "glossary": {
+        "condition": "条件",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/16.count-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/16.count-badge.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d1a32a37da19d180",
+      "source": "8003bf46829c5994",
+      "glossary": {
+        "helper": "helper"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "2160483890c1caf0",
+      "source": "a74a0c8f94084e14",
+      "glossary": {
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "3f8b7d589e21ea50",
+      "source": "3f1c6632f2854bff",
+      "glossary": {
+        "Add badge": "Adicionar emblema",
+        "Save": "Salvar",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-it-shows",
+      "hash": "b10b70a66327c5d8",
+      "source": "da5abca8c0789787",
+      "glossary": {
+        "Show at zero": "Mostrar no zero",
+        "Unavailable": "Indisponível",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts",
+      "hash": "fc989f5717292c5b",
+      "source": "16c45a18295c5ba0",
+      "glossary": {
+        "Details": "Detalhes",
+        "entity": "entidade",
+        "helper": "helper",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "622cf1f0b734603c",
+      "source": "4dc22d71ca8de7dd",
+      "glossary": {
+        "Entity": "Entidade",
+        "Name": "Nome",
+        "Icon": "Ícone",
+        "Show at zero": "Mostrar no zero",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "e70c82aca31f5316",
+      "source": "f78698fc785078a5",
+      "glossary": {
+        "helper": "helper",
+        "icon": "ícone"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

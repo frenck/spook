@@ -1,0 +1,129 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/14.spook-dashboard.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/14.spook-dashboard.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ffe099bd9bbb84e6",
+      "source": "34217ab098e86ef0",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "repair": "riparazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "cf0104f37f6fc626",
+      "source": "5403c4728cfa638e",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "snooze": "rimandare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it",
+      "hash": "f56990abf62f1d27",
+      "source": "567455c189038062",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Dashboards": "Plance",
+        "Add dashboard": "Aggiungi plancia",
+        "Community dashboards": "Plance della comunità",
+        "Create": "Crea",
+        "dashboard": "plancia",
+        "icon": "icona"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-on-it",
+      "hash": "12b40dc0bbe96533",
+      "source": "5202a42ec10839df",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "snooze": "rimandare",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "991ba3e50cbfee84",
+      "source": "157f948220ca47d4",
+      "glossary": {
+        "Admin only": "Riservato all'amministratore",
+        "Settings": "Impostazioni",
+        "Dashboards": "Plance",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-it-your-own",
+      "hash": "feec2e4d566e61cb",
+      "source": "178e8b152fa03db1",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sections-for-your-own-dashboards",
+      "hash": "7a40b7616c7f3e31",
+      "source": "8e2531b2848163f9",
+      "glossary": {
+        "Create section": "Crea una sezione",
+        "Automatic section": "Sezione automatica",
+        "Community sections": "Sezioni della comunità",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "string": "stringa"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "2bb4d8f7dc411d14",
+      "source": "c2ae1ddf1d102d3a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off",
+      "hash": "623d91457b3face5",
+      "source": "32d6cd34d32f567e",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

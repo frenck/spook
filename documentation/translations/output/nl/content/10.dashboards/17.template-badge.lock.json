@@ -1,0 +1,139 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.template-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.template-badge.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "adbbe52b7456331b",
+      "source": "3ea1039baec8360a",
+      "glossary": {
+        "icon": "icoon",
+        "label": "label",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "578d38336261138d",
+      "source": "645649934f7ff52a",
+      "glossary": {
+        "entity": "entiteit",
+        "icon": "icoon",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-takes-a-template",
+      "hash": "61bd7bbc38fd8a52",
+      "source": "6db8297de8e8b1e6",
+      "glossary": {
+        "Text": "Tekst",
+        "Label": "Label",
+        "Icon": "Icoon",
+        "Color": "Kleur",
+        "Picture": "Afbeelding",
+        "Visible": "Zichtbaar",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "label": "label",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "d552e07d02de3741",
+      "source": "2f8e3f55209b073e",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "Save": "Opslaan",
+        "Entity": "Entiteit",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "d9786072e959a7a1",
+      "source": "e328e1786c71302d",
+      "glossary": {
+        "Entity": "Entiteit",
+        "Area": "Ruimte",
+        "Tap behavior": "Gedrag bij tikken",
+        "Hold behavior": "Gedrag bij vasthouden",
+        "action": "actie",
+        "area": "ruimte",
+        "entity": "entiteit",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "2c2863d628f3cec9",
+      "source": "5c871ee70d517678",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "icon": "icoon",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "coming-from-mushroom",
+      "hash": "8dc171722d209e5c",
+      "source": "ba83743abe8bf2af",
+      "glossary": {
+        "Tap behavior": "Gedrag bij tikken",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-template-fails",
+      "hash": "45a476ee59a0bb95",
+      "source": "b24ccff4d175abef",
+      "glossary": {
+        "dashboard": "dashboard",
+        "state": "status",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "0c14bbb879519a11",
+      "source": "467563cd26898e62",
+      "glossary": {
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

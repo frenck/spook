@@ -1,0 +1,128 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/07.state-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/07.state-badge.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "1962eeefe1eeb124",
+      "source": "d3dfdfb49ea60989",
+      "glossary": {
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "state": "状態",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "f5a82ef0bfe223a9",
+      "source": "5afb2746f09c4863",
+      "glossary": {
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "state": "状態",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "rules",
+      "hash": "2ed650c78503fbce",
+      "source": "a1cd4ded9948e8f6",
+      "glossary": {
+        "State is": "状態が次のいずれか",
+        "Unavailable": "切断",
+        "Unknown": "不明",
+        "State is not": "状態が次のいずれでもない",
+        "Above": "より上",
+        "Below": "より下",
+        "Open": "開",
+        "Settings": "設定",
+        "Tools": "ツール",
+        "States": "状態",
+        "Icon": "アイコン",
+        "Color": "色",
+        "Text": "テキスト",
+        "condition": "条件",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "state": "状態",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "dda264477b146279",
+      "source": "d749900a1998b230",
+      "glossary": {
+        "Add badge": "バッジを追加",
+        "Rules": "ルール",
+        "Add": "追加",
+        "Save": "保存",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "8f1e11e563f03f84",
+      "source": "944d22e827fb4b7f",
+      "glossary": {
+        "Entity": "エンティティ",
+        "Name": "名前",
+        "Icon": "アイコン",
+        "Color": "色",
+        "State": "状態",
+        "Show name": "名前を表示",
+        "Show state": "状態を表示",
+        "Show icon": "アイコンを表示",
+        "Tap behavior": "タップ動作",
+        "Nothing": "何もない",
+        "action": "アクション",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "f1c5e02318d05054",
+      "source": "6cbbdc4a8b108a7a",
+      "glossary": {
+        "action": "アクション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "icon": "アイコン",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "showing-it-only-when-something-is-off",
+      "hash": "f54217d92702c11d",
+      "source": "46753249ed339895",
+      "glossary": {
+        "Visibility": "表示設定",
+        "Or": "OR",
+        "condition": "条件",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

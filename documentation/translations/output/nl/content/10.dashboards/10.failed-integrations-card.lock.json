@@ -1,0 +1,152 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/10.failed-integrations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/10.failed-integrations-card.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "84fcfc7cd6b8173b",
+      "source": "d210bf384188806e",
+      "glossary": {
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "07105306ceece570",
+      "source": "6e2f98a57cc50075",
+      "glossary": {
+        "Settings": "Instellingen",
+        "dashboard": "dashboard",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-failed-integrations-card",
+      "hash": "203b51983645827d",
+      "source": "84edff78a9d74e14",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Reload": "Herladen",
+        "icon": "icoon",
+        "integration": "integratie",
+        "logs": "logboeken"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-shows-and-when",
+      "hash": "0ec03bdec722ddae",
+      "source": "f26a3a7d012cbba7",
+      "glossary": {
+        "Not ready, keeps retrying": "Niet klaar, blijft het opnieuw proberen",
+        "Failed to set up": "Instellen mislukt",
+        "Could not migrate its configuration": "Kon de configuratie niet migreren",
+        "Reload": "Herladen",
+        "Failed after": "Mislukt na",
+        "Integrations": "Integraties",
+        "Settings": "Instellingen",
+        "Failed to unload": "Ontladen mislukt",
+        "disabled": "uitgeschakeld",
+        "custom integration": "aangepaste integratie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "integration": "integratie",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "reload",
+      "hash": "ae2c199811600139",
+      "source": "3741f17c86ea28e5",
+      "glossary": {
+        "Reload": "Herladen",
+        "Settings": "Instellingen",
+        "integration": "integratie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "dab643acb7da1ec3",
+      "source": "4dbedd49f90097ca",
+      "glossary": {
+        "Add card": "Kaart toevoegen",
+        "Save": "Opslaan",
+        "dashboard": "dashboard",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "b6512ed93c706ba4",
+      "source": "c77545da7391f2e3",
+      "glossary": {
+        "Title": "Titel",
+        "Stay when all is well": "Blijven als alles in orde is",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "0bc75247577ce871",
+      "source": "cc0757de596d0960",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-failed-integrations-badge",
+      "hash": "651e28cfea96e20e",
+      "source": "a9026c40acb6502a",
+      "glossary": {
+        "Add badge": "Badge toevoegen",
+        "dashboard": "dashboard",
+        "integration": "integratie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "dd9b688286d85dfe",
+      "source": "8f4d9e868143f113",
+      "glossary": {
+        "Reload": "Herladen",
+        "Settings": "Instellingen",
+        "Visibility": "Zichtbaarheid",
+        "integration": "integratie",
+        "state": "status",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "db217f81eb9b3d33",
+      "source": "7b9be1a3f3edc4a7",
+      "glossary": {
+        "integration": "integratie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

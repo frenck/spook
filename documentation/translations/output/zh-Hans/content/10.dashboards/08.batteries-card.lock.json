@@ -1,0 +1,148 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/08.batteries-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/08.batteries-card.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ea0d6cd3a9b8d3f2",
+      "source": "b005851fd7f22212",
+      "glossary": {
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "d0756a1ff1640594",
+      "source": "1f4c920e65caedd0",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-card",
+      "hash": "f18e02f4b09d4c24",
+      "source": "406679cbb4acac17",
+      "glossary": {
+        "area": "区域",
+        "Low": "电量低",
+        "device": "设备",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "which-batteries-need-attention",
+      "hash": "fb22838bb99bfe83",
+      "source": "75d0880f8c9552f9",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-left-out",
+      "hash": "f27ff9eb26131be5",
+      "source": "c6b830cde1d72cf2",
+      "glossary": {
+        "Excluded from Spook": "从 Spook 中排除",
+        "area": "区域",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-battery-that-went-silent",
+      "hash": "c3ec106c69203a5c",
+      "source": "f09381479e67adef",
+      "glossary": {
+        "No reading": "无读数",
+        "device": "设备",
+        "integration": "集成",
+        "restart": "重启"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "8119877684fd8569",
+      "source": "e53e95aca01ff76f",
+      "glossary": {
+        "Add card": "添加卡片",
+        "Save": "保存",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "50049f8575f4f263",
+      "source": "444fb3afc197014f",
+      "glossary": {
+        "Title": "标题",
+        "Low at": "低于此值算电量低",
+        "At most": "最多",
+        "Stay when every battery is fine": "所有电池都正常时也保留",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "dbe1e645160de59c",
+      "source": "d22e3f6e29a6ccb2",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-batteries-badge",
+      "hash": "57610c3a2c382d78",
+      "source": "014d1bd8e2fd3d6e",
+      "glossary": {
+        "Add badge": "添加徽章",
+        "dashboard": "仪表盘",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "8825297339c92e66",
+      "source": "7779d20e200facda",
+      "glossary": {
+        "Visibility": "可见性",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "e1f6e92201eeb9f8",
+      "source": "7a8f56444b2757c0",
+      "glossary": {
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

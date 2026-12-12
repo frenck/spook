@@ -1,0 +1,184 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/09.unavailable-devices-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/09.unavailable-devices-card.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "5e019a0223a48034",
+      "source": "3246ebd8e90607e2",
+      "glossary": {
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "1318526169a5ede7",
+      "source": "a3d2d61e56f5ae5c",
+      "glossary": {
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-card",
+      "hash": "842e55f0ebca908f",
+      "source": "2a7e08f512d13603",
+      "glossary": {
+        "integration": "integración",
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-as-gone",
+      "hash": "af60f6a72ffda3bd",
+      "source": "90d238ea7bf5a2d4",
+      "glossary": {
+        "device": "dispositivo",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "integration": "integración",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-does-not",
+      "hash": "63540f3e1c2e2b3d",
+      "source": "99eee52f3d647187",
+      "glossary": {
+        "device": "dispositivo",
+        "entity": "entidad",
+        "integration": "integración",
+        "restart": "reiniciar",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub-and-a-whole-integration",
+      "hash": "8b178ca62829b9ef",
+      "source": "69e69e5256fffd32",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integración"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "off-on-purpose",
+      "hash": "64140ef6a9e8401b",
+      "source": "8ac1046c3811503a",
+      "glossary": {
+        "Excluded from Spook": "Excluido de Spook",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "since-when",
+      "hash": "58f3a122be814341",
+      "source": "863fed7ebdb2faec",
+      "glossary": {
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "ef5a802e5d10f522",
+      "source": "67236b6519644ada",
+      "glossary": {
+        "Add card": "Añadir tarjeta",
+        "Save": "Guardar",
+        "dashboard": "panel de control",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "602be1180b858a6c",
+      "source": "6ad97b22ff2d934c",
+      "glossary": {
+        "Title": "Título",
+        "Gone for at least": "Desaparecido durante al menos",
+        "At most": "Como máximo",
+        "Stay when every device is there": "Mantener cuando todos los dispositivos están",
+        "device": "dispositivo",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "1d819ce8c8f1da77",
+      "source": "9d86ecf4fc46e638",
+      "glossary": {
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-unavailable-devices-badge",
+      "hash": "46fb385e706f9bbc",
+      "source": "28ebf4a1618b7be4",
+      "glossary": {
+        "Add badge": "Añadir insignia",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "a7fd434e59e6425e",
+      "source": "0d2cfdd8fbb4661f",
+      "glossary": {
+        "Visibility": "Visibilidad",
+        "device": "dispositivo",
+        "user": "usuario"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "699f00665d819172",
+      "source": "08114bf07f39bf76",
+      "glossary": {
+        "device": "dispositivo",
+        "label": "etiqueta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

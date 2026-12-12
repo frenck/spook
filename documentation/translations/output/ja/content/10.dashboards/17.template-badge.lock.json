@@ -1,0 +1,140 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/17.template-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/17.template-badge.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b9af040c9aa993f5",
+      "source": "3ea1039baec8360a",
+      "glossary": {
+        "icon": "アイコン",
+        "label": "ラベル",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "fbd2d46673eec604",
+      "source": "645649934f7ff52a",
+      "glossary": {
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "state": "状態",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-takes-a-template",
+      "hash": "a9646a44e2c71aa6",
+      "source": "6db8297de8e8b1e6",
+      "glossary": {
+        "Text": "テキスト",
+        "Label": "ラベル",
+        "Icon": "アイコン",
+        "Color": "色",
+        "Picture": "画像",
+        "Visible": "表示",
+        "area": "エリア",
+        "attribute": "属性",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "person": "人",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "6ec6b17f29379777",
+      "source": "2f8e3f55209b073e",
+      "glossary": {
+        "Add badge": "バッジを追加",
+        "Save": "保存",
+        "Entity": "エンティティ",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "2169155e653acff5",
+      "source": "e328e1786c71302d",
+      "glossary": {
+        "Entity": "エンティティ",
+        "Area": "エリア",
+        "Tap behavior": "タップ動作",
+        "Hold behavior": "ホールド動作",
+        "action": "アクション",
+        "area": "エリア",
+        "entity": "エンティティ",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "78553091ac16347b",
+      "source": "5c871ee70d517678",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "icon": "アイコン",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "coming-from-mushroom",
+      "hash": "96450c54808836c1",
+      "source": "ba83743abe8bf2af",
+      "glossary": {
+        "Tap behavior": "タップ動作",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-template-fails",
+      "hash": "16d26495f010a505",
+      "source": "b24ccff4d175abef",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "state": "状態",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "77c219d96fe44263",
+      "source": "467563cd26898e62",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "template": "テンプレート",
+        "user": "ユーザー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

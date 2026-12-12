@@ -1,0 +1,129 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/14.spook-dashboard.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/14.spook-dashboard.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f576c6dd675e78b2",
+      "source": "34217ab098e86ef0",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "cb0ccbcad4bf514e",
+      "source": "5403c4728cfa638e",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "repair": "reparación",
+        "snooze": "posponer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it",
+      "hash": "6c028a43bed73192",
+      "source": "567455c189038062",
+      "glossary": {
+        "Settings": "Configuración",
+        "Dashboards": "Paneles de control",
+        "Add dashboard": "Añadir panel de control",
+        "Community dashboards": "Paneles de control de la comunidad",
+        "Create": "Crear",
+        "dashboard": "panel de control",
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-is-on-it",
+      "hash": "dbfe6a043437f44c",
+      "source": "5202a42ec10839df",
+      "glossary": {
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "repair": "reparación",
+        "snooze": "posponer",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "7e6d8a027551fe94",
+      "source": "157f948220ca47d4",
+      "glossary": {
+        "Admin only": "Sólo para administradores",
+        "Settings": "Configuración",
+        "Dashboards": "Paneles de control",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-it-your-own",
+      "hash": "4624529c0f6f8d19",
+      "source": "178e8b152fa03db1",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sections-for-your-own-dashboards",
+      "hash": "9d6251551bdaa347",
+      "source": "8e2531b2848163f9",
+      "glossary": {
+        "Create section": "Crear sección",
+        "Automatic section": "Sección automática",
+        "Community sections": "Secciones de la comunidad",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "repair": "reparación",
+        "string": "cadena"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "2bb4d8f7dc411d14",
+      "source": "c2ae1ddf1d102d3a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off",
+      "hash": "459d5f5314d76aef",
+      "source": "32d6cd34d32f567e",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

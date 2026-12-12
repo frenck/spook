@@ -1,0 +1,116 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/02.action-buttons.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/02.action-buttons.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "bcc650e69226f3f0",
+      "source": "f8c98154218943f4",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "icon": "图标",
+        "label": "标签"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "c96d4ac3d4aa384c",
+      "source": "18bb5dd2087ff8ac",
+      "glossary": {
+        "label": "标签",
+        "entity": "实体",
+        "action": "动作",
+        "area": "区域",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "script": "脚本",
+        "state": "状态",
+        "optional": "可选"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "8a03195eb2eca7e4",
+      "source": "eb71e99d14dc64df",
+      "glossary": {
+        "Features": "功能",
+        "Add feature": "添加功能",
+        "Add": "添加",
+        "Save": "保存",
+        "action": "动作",
+        "area": "区域",
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "db83100ef45f51f9",
+      "source": "170f2244aebec3de",
+      "glossary": {
+        "Label": "标签",
+        "Icon": "图标",
+        "Entity": "实体",
+        "Toggle": "切换",
+        "More info": "更多信息",
+        "Action": "动作",
+        "Ask before it runs": "执行前先确认",
+        "action": "动作",
+        "entity": "实体",
+        "icon": "图标",
+        "label": "标签",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "1a12dcf4d335c1e5",
+      "source": "a1f49daf9aaeaa5a",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-an-area-card",
+      "hash": "a2370420938e16ae",
+      "source": "18d58a684323a044",
+      "glossary": {
+        "Entity": "实体",
+        "Toggle": "切换",
+        "More info": "更多信息",
+        "Perform action": "执行动作",
+        "Area controls": "区域控制",
+        "action": "动作",
+        "area": "区域",
+        "entity": "实体",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "a92d8671738801a8",
+      "source": "c4d6de0a68c427e6",
+      "glossary": {
+        "action": "动作",
+        "device": "设备"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/12.happiness-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/12.happiness-card.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "4dc2900c366cba30",
+      "source": "64cf4df01ca4d49f",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "d167480b8d09defd",
+      "source": "f04cc8208982ebff",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-card",
+      "hash": "31cac353e43d6162",
+      "source": "92b5f4023252cfc1",
+      "glossary": {
+        "Configuration": "設定",
+        "Reliable": "信頼性",
+        "Up to date": "最新",
+        "Recoverable": "復元性",
+        "Secure": "安全性",
+        "System": "システム",
+        "Not scored": "スコアなし",
+        "restart": "再起動"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "right-after-a-start",
+      "hash": "73f179d8fcbba5b5",
+      "source": "3aa79f3a2163adb5",
+      "glossary": {
+        "Not scored": "スコアなし"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-ghost",
+      "hash": "ddededdbb6e7d262",
+      "source": "a811df9eb13547f3",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "device": "デバイス"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "41e2b0a1ef409629",
+      "source": "651d2bce2510d422",
+      "glossary": {
+        "Add card": "カードを追加",
+        "Save": "保存",
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "02914d6b2df3fc1a",
+      "source": "1a276e948b78fca2",
+      "glossary": {
+        "Title": "タイトル"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "3ea89c4ed3050b0d",
+      "source": "3ab0be23966ecbd6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-badge",
+      "hash": "c322ed9983ff51f5",
+      "source": "70ba8a6bc9f198fa",
+      "glossary": {
+        "Add badge": "バッジを追加",
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-sensors-behind-it",
+      "hash": "3d0f40244d0f2f6a",
+      "source": "5dfe121d5bb1d3e8",
+      "glossary": {
+        "Happiness": "満足度",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "09b53618402ae5d8",
+      "source": "66db2e1f232e2627",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "7691bc64233218ed",
+      "source": "60fa16e6c8c04171",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/02.action-buttons.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/02.action-buttons.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b78989fa43c6223e",
+      "source": "f8c98154218943f4",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "icon": "Symbol",
+        "label": "Label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "659a9ec838990899",
+      "source": "18bb5dd2087ff8ac",
+      "glossary": {
+        "label": "Label",
+        "entity": "Entität",
+        "action": "Aktion",
+        "area": "Bereich",
+        "dashboard": "Dashboard",
+        "icon": "Symbol",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-card",
+      "hash": "90f5bcf6f1935a39",
+      "source": "eb71e99d14dc64df",
+      "glossary": {
+        "Features": "Funktionen",
+        "Add feature": "Funktion hinzufügen",
+        "Add": "Hinzufügen",
+        "Save": "Speichern",
+        "action": "Aktion",
+        "area": "Bereich",
+        "dashboard": "Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "29ea4f5db01c3926",
+      "source": "170f2244aebec3de",
+      "glossary": {
+        "Label": "Beschriftung",
+        "Icon": "Symbol",
+        "Entity": "Entität",
+        "Toggle": "Umschalten",
+        "More info": "Detailansicht",
+        "Action": "Aktion",
+        "Ask before it runs": "Vor dem Ausführen fragen",
+        "action": "Aktion",
+        "entity": "Entität",
+        "icon": "Symbol",
+        "label": "Label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "62cf3104e1c59a4f",
+      "source": "a1f49daf9aaeaa5a",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-an-area-card",
+      "hash": "503af193a614e400",
+      "source": "18d58a684323a044",
+      "glossary": {
+        "Entity": "Entität",
+        "Toggle": "Umschalten",
+        "More info": "Detailansicht",
+        "Perform action": "Aktion ausführen",
+        "Area controls": "Steuerelemente des Bereichs",
+        "action": "Aktion",
+        "area": "Bereich",
+        "entity": "Entität",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "4b186b49743de51a",
+      "source": "c4d6de0a68c427e6",
+      "glossary": {
+        "action": "Aktion",
+        "device": "Gerät"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

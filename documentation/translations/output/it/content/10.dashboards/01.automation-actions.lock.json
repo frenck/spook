@@ -1,0 +1,103 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/01.automation-actions.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/01.automation-actions.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d2ef21f7560bef08",
+      "source": "6a10b7f0acdedb37",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "snooze": "rimandare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "26eea7b43a5f36dc",
+      "source": "43efa0d84b084d3e",
+      "glossary": {
+        "Run": "Esegui",
+        "action": "azione",
+        "automation": "automazione",
+        "snooze": "rimandare",
+        "trigger": "attivazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "back-at-14-30",
+      "hash": "75cfb8e6f22b1d6a",
+      "source": "b4c11bb21701b773",
+      "glossary": {
+        "Run": "Esegui",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "restart": "riavviare",
+        "snooze": "rimandare",
+        "user": "utente"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-tile",
+      "hash": "0a238dbf19c1b2f1",
+      "source": "c70e41b092dd0a9e",
+      "glossary": {
+        "Features": "Caratteristiche",
+        "Add feature": "Aggiungi funzionalità",
+        "Save": "Salva",
+        "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "f8bbdbcf3a7863f2",
+      "source": "22b218a0fc17d992",
+      "glossary": {
+        "Durations": "Durate",
+        "Trigger to run by": "Attivazione con cui eseguire",
+        "Run": "Esegui",
+        "Skip the conditions": "Salta le condizioni",
+        "action": "azione",
+        "automation": "automazione",
+        "condition": "condizione",
+        "snooze": "rimandare",
+        "trigger": "attivazione",
+        "trigger ID": "ID attivatore"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "822c3fe31d16ea9e",
+      "source": "5fd4be9ee96e2693",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-a-button-says-no",
+      "hash": "bb442fa8c0cf8660",
+      "source": "1ccd0358f83179de",
+      "glossary": {
+        "Run": "Esegui",
+        "Trigger to run by": "Attivazione con cui eseguire",
+        "automation": "automazione",
+        "trigger": "attivazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

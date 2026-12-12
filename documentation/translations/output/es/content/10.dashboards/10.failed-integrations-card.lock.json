@@ -1,0 +1,154 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/10.failed-integrations-card.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/10.failed-integrations-card.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "cce39822a866ad0e",
+      "source": "d210bf384188806e",
+      "glossary": {
+        "integration": "integración"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "acd8aa96a7558517",
+      "source": "6e2f98a57cc50075",
+      "glossary": {
+        "Settings": "Configuración",
+        "dashboard": "panel de control",
+        "integration": "integración",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-failed-integrations-card",
+      "hash": "74cfa2369edab523",
+      "source": "84edff78a9d74e14",
+      "glossary": {
+        "Settings": "Configuración",
+        "Reload": "Recargar",
+        "icon": "icono",
+        "integration": "integración",
+        "logs": "registros"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-shows-and-when",
+      "hash": "8fe765234ca8e51f",
+      "source": "f26a3a7d012cbba7",
+      "glossary": {
+        "Not ready, keeps retrying": "No está lista, sigue reintentándolo",
+        "Failed to set up": "No se ha podido configurar",
+        "Could not migrate its configuration": "No se ha podido migrar su configuración",
+        "Reload": "Recargar",
+        "Failed after": "Con fallos después de",
+        "Integrations": "Integraciones",
+        "Settings": "Ajustes",
+        "Failed to unload": "Error al descargar",
+        "disabled": "deshabilitado",
+        "custom integration": "integración personalizada",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "logs": "registros",
+        "repair": "reparación",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "reload",
+      "hash": "314911b873de5923",
+      "source": "3741f17c86ea28e5",
+      "glossary": {
+        "Reload": "Recargar",
+        "Settings": "Configuración",
+        "integration": "integración",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "af6b8b1c5f0640b0",
+      "source": "4dbedd49f90097ca",
+      "glossary": {
+        "Add card": "Añadir tarjeta",
+        "Save": "Guardar",
+        "dashboard": "panel de control",
+        "integration": "integración"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "07f4fa26a35dc6d2",
+      "source": "c77545da7391f2e3",
+      "glossary": {
+        "Title": "Título",
+        "Stay when all is well": "Mantener cuando todo va bien",
+        "integration": "integración",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "0bc75247577ce871",
+      "source": "cc0757de596d0960",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-failed-integrations-badge",
+      "hash": "b1c362aeeee074b6",
+      "source": "a9026c40acb6502a",
+      "glossary": {
+        "Add badge": "Añadir insignia",
+        "dashboard": "panel de control",
+        "integration": "integración"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-sees-what",
+      "hash": "9e547c11b3f9be29",
+      "source": "8f4d9e868143f113",
+      "glossary": {
+        "Reload": "Recargar",
+        "Settings": "Configuración",
+        "Visibility": "Visibilidad",
+        "integration": "integración",
+        "state": "estado",
+        "user": "usuario"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "always-up-to-date",
+      "hash": "4d073de8c2da3c6e",
+      "source": "7b9be1a3f3edc4a7",
+      "glossary": {
+        "integration": "integración",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

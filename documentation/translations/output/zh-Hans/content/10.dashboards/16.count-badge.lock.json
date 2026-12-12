@@ -1,0 +1,98 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/16.count-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/16.count-badge.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c7e76630769a6cd9",
+      "source": "8003bf46829c5994",
+      "glossary": {
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "8eb79922cff880cf",
+      "source": "a74a0c8f94084e14",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "9f85ed931d150fbe",
+      "source": "3f1c6632f2854bff",
+      "glossary": {
+        "Add badge": "添加徽章",
+        "Save": "保存",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-it-shows",
+      "hash": "186650cbae0cc639",
+      "source": "da5abca8c0789787",
+      "glossary": {
+        "Show at zero": "为零时也显示",
+        "Unavailable": "不可用",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts",
+      "hash": "99cd9a45b0919181",
+      "source": "16c45a18295c5ba0",
+      "glossary": {
+        "Details": "详情",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "75f5a745317a4dfe",
+      "source": "4dc22d71ca8de7dd",
+      "glossary": {
+        "Entity": "实体",
+        "Name": "名称",
+        "Icon": "图标",
+        "Show at zero": "为零时也显示",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "1959de98fc46fdc2",
+      "source": "f78698fc785078a5",
+      "glossary": {
+        "helper": "辅助元素",
+        "icon": "图标"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

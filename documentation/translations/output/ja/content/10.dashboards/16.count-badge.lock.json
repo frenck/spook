@@ -1,0 +1,98 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/10.dashboards/16.count-badge.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/10.dashboards/16.count-badge.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "cf92339b51d26473",
+      "source": "8003bf46829c5994",
+      "glossary": {
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "e870666864f9ad41",
+      "source": "a74a0c8f94084e14",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "helper": "ヘルパー",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "adding-it-to-a-dashboard",
+      "hash": "d76d08700a731710",
+      "source": "3f1c6632f2854bff",
+      "glossary": {
+        "Add badge": "バッジを追加",
+        "Save": "保存",
+        "dashboard": "ダッシュボード",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-it-shows",
+      "hash": "b1b27c82309eb5e0",
+      "source": "da5abca8c0789787",
+      "glossary": {
+        "Show at zero": "ゼロでも表示",
+        "Unavailable": "切断",
+        "dashboard": "ダッシュボード",
+        "helper": "ヘルパー",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts",
+      "hash": "325127906184ad22",
+      "source": "16c45a18295c5ba0",
+      "glossary": {
+        "Details": "詳細",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "options",
+      "hash": "c1dbbce5b93fc192",
+      "source": "4dc22d71ca8de7dd",
+      "glossary": {
+        "Entity": "エンティティ",
+        "Name": "名前",
+        "Icon": "アイコン",
+        "Show at zero": "ゼロでも表示",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-yaml",
+      "hash": "903964aa6a982c6b",
+      "source": "f78698fc785078a5",
+      "glossary": {
+        "helper": "ヘルパー",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}
