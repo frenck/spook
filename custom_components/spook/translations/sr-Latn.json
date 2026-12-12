@@ -2279,7 +2279,7 @@
                 },
                 "force": {
                     "name": "Prisilno ponovo pokreni",
-                    "description": "Primorava ponovno pokretanje. Home Assistant se ne gasi uredno, preskače proveru konfiguracije i ignoriše migracije baze podataka koje su još u toku. Samo za slučajeve kada obično ponovno pokretanje ne radi."
+                    "description": "Primorava ponovno pokretanje. Home Assistant se ne gasi uredno, preskače proveru konfiguracije i ignoriše migracije baze podataka koje su još u toku. Samo za slučajeve kada obično ponovno pokretanje ne radi. Ne može se kombinovati sa bezbednim režimom."
                 }
             }
         },
@@ -6958,7 +6958,7 @@
         "repairs": {
             "empty": {
                 "title": "Trenutno vas ništa ne opseda",
-                "text": "Nastavljam da lebdim unaokolo i javiću vam kada nešto pronađem."
+                "text": "Pogledao sam svuda. Vreme je za dremku: probudiću se kada se nešto promeni."
             },
             "open_in_repairs": "Ispravi u Popravkama",
             "ignore": "Ignoriši",
@@ -6971,7 +6971,28 @@
             "kept_out": "Preskočeno. Nestaće nakon moje sledeće provere.",
             "kept_out_toast": "Preskočeno: {name}",
             "www_root": "datoteke direktno u www",
-            "show_in_xray": "Prikaži u X-ray-u"
+            "show_in_xray": "Prikaži u X-ray-u",
+            "summary": {
+                "findings": "Nalazi: {count}",
+                "things": "Stvari: {count}"
+            },
+            "needs_you_soon": "Uskoro vam je potrebno: {count}",
+            "welcome": "Sve ovo je bilo tu pre nego što sam ja došao, i ništa od toga nije hitno. Rešavajte jednu po jednu stvar.",
+            "view": {
+                "label": "Kako prikazati nalaze",
+                "thing": "Po stvari",
+                "room": "Po prostoriji",
+                "urgent": "Najhitnije"
+            },
+            "across_home": "U celom domu",
+            "findings_count": "Nalazi: {count}",
+            "fix": "Ispravi",
+            "more": "Više",
+            "ignore_all": "Ignoriši sve",
+            "ignored_count": "Ignorisano: {count}",
+            "show": "Prikaži",
+            "hide": "Sakrij",
+            "ignored_all_toast": "Ignorisani nalazi: {count}"
         },
         "automation_actions_feature": {
             "run": "Pokreni",
@@ -7824,7 +7845,9 @@
                     "title": "Još uvek nemam šta da ocenim",
                     "text": "Nijedna od mojih provera se trenutno ne računa u vašem domu. Pregledi ispod objašnjavaju zašto."
                 },
-                "learn_more": "Kako računam broj"
+                "learn_more": "Kako računam broj",
+                "first_round": "Provere koje su obavile prvi pregled: {done} od {total}",
+                "almost": "Svaka provera je obavila svoj pregled. Čim se u vašem domu sve smiri na minut, dobićete broj."
             },
             "confidence": {
                 "based_on": "Na osnovu {counted} od {checks} provera",
@@ -7882,7 +7905,8 @@
                 "gain": "+{gain} na moj broj",
                 "gain_title": "Koliko ovo dodaje broju kada prođe",
                 "show_fewer": "Prikaži manje",
-                "more": "Još sličnih: {count}"
+                "more": "Još sličnih: {count}",
+                "show_more": "Još stvari koje bi me razveselile: {count}"
             },
             "noticed": {
                 "title": "Stvari koje sam primetio",
@@ -8247,6 +8271,69 @@
                     "default": "Home Assistant podrazumevano",
                     "same": "Isto kao Home Assistant",
                     "description": "Boje uređivača koda iz druge teme u odnosu na ostatak Home Assistant-a. Menja se samo uređivač."
+                },
+                "groups": {
+                    "names": {
+                        "title": "Nazivi iza ID-ova",
+                        "description": "Naziv koji Home Assistant prikazuje, nenametljivo nakon ID-a, da biste znali šta je to. Samo tamo gde sam siguran da je tekst taj ID, i samo kada naziv govori više od ID-a."
+                    },
+                    "previews": {
+                        "title": "Pregledi",
+                        "description": "Mala slika ispred onoga što biste inače morali da zamišljate."
+                    },
+                    "checks": {
+                        "title": "Provere",
+                        "description": "Ono što kažem o šablonu, podvučeno u uređivaču."
+                    },
+                    "live": {
+                        "title": "Uživo",
+                        "description": "Ono što se dešava u vašem domu, direktno u YAML-u."
+                    }
+                },
+                "parts": {
+                    "entity_names": {
+                        "name": "Entiteti",
+                        "description": "Nakon ID-a entiteta, poput light.kitchen."
+                    },
+                    "area_names": {
+                        "name": "Prostorije",
+                        "description": "Nakon ID-a prostorije, pod area_id."
+                    },
+                    "device_names": {
+                        "name": "Uređaji",
+                        "description": "Nakon ID-a uređaja, pod device_id."
+                    },
+                    "floor_names": {
+                        "name": "Spratovi",
+                        "description": "Nakon ID-a sprata, pod floor_id."
+                    },
+                    "label_names": {
+                        "name": "Oznake",
+                        "description": "Nakon ID-a oznake, pod label_id."
+                    },
+                    "icon_previews": {
+                        "name": "Ikone",
+                        "description": "Sama ikona, ispred naziva poput mdi:lightbulb."
+                    },
+                    "color_previews": {
+                        "name": "Boje",
+                        "description": "Uzorak ispred boje, koji otvara birač boja Home Assistant-a."
+                    },
+                    "template_checks": {
+                        "name": "Provere šablona",
+                        "description": "Šta se u šablonu može bolje napisati, uz dugme koje to uradi umesto vas."
+                    },
+                    "live_triggers": {
+                        "name": "Pokretači i uslovi",
+                        "description": "U YAML-u automatizacije, bljesak na pokretaču koji se aktivira, i kvačica ili krstić na uslovu kako se menja.",
+                        "note": "Samo u uređivaču automatizacija: pregled nema automatizaciju koju bi pratio."
+                    }
+                },
+                "preview": {
+                    "name": "Pregled",
+                    "description": "Isprobajte ovde: ono što uključite ili izaberete odmah se prikazuje. Kucajte šta god želite, ništa se ne čuva.",
+                    "reset": "Resetuj",
+                    "alias": "Večernja svetla"
                 }
             },
             "outside": {
@@ -9883,7 +9970,8 @@
                     "all": "Sve: {count}",
                     "unreachable": "Nedostupno: {count}",
                     "repairs": "Popravke: {count}",
-                    "low": "Slaba baterija: {count}"
+                    "low": "Slaba baterija: {count}",
+                    "fell_back": "Ovde nema ničega ove vrste, pa prikazujem sve."
                 },
                 "legend": {
                     "label": "Šta znače linije",
@@ -9892,7 +9980,8 @@
                     "fine_device": "Izbledelo: u redu",
                     "unreachable": "Nedostupno",
                     "low": "Slaba baterija",
-                    "spook_repair": "Spook-ova popravka"
+                    "spook_repair": "Spook-ova popravka",
+                    "not_this_kind": "Izbledelo: ništa ove vrste"
                 },
                 "side": {
                     "not_in_house_text": "Nije vezano ni za jednu prostoriju, kao što je kontrolna tabla.",
@@ -9916,7 +10005,8 @@
                     "of": "{count} od {total}",
                     "fine": "U redu: {count}",
                     "more": "Još: {count}",
-                    "repairs": "Popravke navedene ovde: {count}."
+                    "repairs": "Popravke navedene ovde: {count}.",
+                    "other": "Ostali problemi: {count}"
                 },
                 "list": {
                     "fine": "Sve je u redu: {rooms}.",
@@ -9944,7 +10034,11 @@
                 },
                 "floor_repairs": "Popravke: {count}",
                 "spook_repair": "Spook-ova popravka",
-                "corner": "Treba pogledati: {count}"
+                "corner": "Treba pogledati: {count}",
+                "floor": {
+                    "open": "{floor}: šta tamo traži pregled",
+                    "apart": "Popravka može biti na više spratova, a ona koja nije ni u jednoj prostoriji ni na jednom spratu nije ni na jednom, pa zbir spratova nije jednak vašem domu."
+                }
             },
             "from_repair": {
                 "gone_device": "Uređaj. Ništa u vašem domu više nema ovaj ID.",
@@ -10003,7 +10097,20 @@
                 "missing": {
                     "text": "Pregledao sam svaki sprat i ovaj sprat nije tamo. Možda je uklonjen.",
                     "title": "Nema takvog sprata"
+                },
+                "side": {
+                    "outside": {
+                        "title": "Napolju",
+                        "name": "Ovaj sprat je napolju",
+                        "description": "Svaka prostorija na njemu je takođe napolju. Pamtim to za sve koji koriste ovaj dom."
+                    }
                 }
+            },
+            "outside": {
+                "title": "Napolju",
+                "text": "Ono što ste označili kao spoljašnje nije u kući. Promenite to pod Napolju u mojim podešavanjima.",
+                "nothing_inside": "Sve ovde je napolju.",
+                "label": "Prostorije van kuće"
             }
         },
         "icons_page": {
