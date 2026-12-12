@@ -588,12 +588,25 @@ class _Look:
     kept: bool
     # Whether it can be any number too, on top of what is known.
     always_a_number: bool = False
+    # Whether a list of states has one it can be in, per list asked about.
+    _can_be_one_of: dict[frozenset[str], bool] = field(default_factory=dict)
 
     def can_be(self, state: str) -> bool:
         """Return whether the entity can be in a state."""
         return state in self.known or (
             self.always_a_number and _reads_as_a_number(self.state.domain, state)
         )
+
+    def can_be_one_of(self, listed: frozenset[str]) -> bool:
+        """Return whether the entity can be in any of these states.
+
+        Worked out once per list. Every state of a comparison is asked about
+        with the list it is in, and going through all of it each time takes
+        a list of thousands millions of steps.
+        """
+        if (known := self._can_be_one_of.get(listed)) is None:
+            known = self._can_be_one_of[listed] = any(map(self.can_be, listed))
+        return known
 
 
 async def _async_look(
@@ -747,7 +760,7 @@ def _works_anyway(named: str | ComparedState, look: _Look) -> bool:
     """
     if not isinstance(named, ComparedState):
         return False
-    return named.negative or any(look.can_be(state) for state in named.listed)
+    return named.negative or look.can_be_one_of(named.listed)
 
 
 def _is_reported(

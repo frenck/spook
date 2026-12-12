@@ -301,6 +301,28 @@ async def test_what_works_anyway_is_fine(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.usefixtures("recorder_mock")
+async def test_a_long_list_is_gone_through_once(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a list is not gone through again for every state in it."""
+    await _add_total(hass)
+    listed = compared_states([f"fan {number}" for number in range(500)])
+    asked: list[str] = []
+    original = state_checking._reads_as_a_number  # noqa: SLF001
+
+    def _reads(domain: str, state: str) -> bool:
+        asked.append(state)
+        return original(domain, state)
+
+    monkeypatch.setattr(state_checking, "_reads_as_a_number", _reads)
+
+    found = await async_unknown_states(hass, {(FANS, state) for state in listed})
+
+    assert len(found) == len(listed)
+    assert len(asked) < 10 * len(listed)
+
+
+@pytest.mark.usefixtures("recorder_mock")
 @pytest.mark.parametrize(
     "template",
     [
