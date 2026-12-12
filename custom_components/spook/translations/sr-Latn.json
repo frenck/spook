@@ -66,7 +66,7 @@
             "start": "Pokretanje podešavanja za {name}."
         },
         "create_entry": {
-            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći nekoliko stvari. Već su bile tamo. Ništa se nije pokvarilo danas. Pronaći ćete ih pod [Popravke](/config/repairs).\n\nŽelite da vidite kako vaš dom napreduje, u brojkama? [Otvori moj panel](/spook). Kasnije ćete ga pronaći pod **Podešavanja** > **Uređaji i servisi** > **Spook**: izaberite **Podešavanja Spook-a**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage) će vam pokazati put."
+            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći nekoliko stvari. Već su bile tamo. Ništa se nije pokvarilo danas. Pronaći ćete ih pod [Popravke](/config/repairs).\n\nŽelite da vidite kako vaš dom napreduje, u brojkama? [Otvori moj panel](/spook). Kasnije ćete ga pronaći kao **Spook** u bočnoj traci. Nije tamo? Idite na **Podešavanja** > **Uređaji i servisi** > **Spook** i izaberite **Podešavanja Spook-a**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage) će vam pokazati put."
         }
     },
     "entity": {
