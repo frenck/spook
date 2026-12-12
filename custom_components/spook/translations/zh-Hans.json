@@ -3021,7 +3021,7 @@
                 },
                 "force": {
                     "name": "强制重启",
-                    "description": "强制重启。警告！这不会优雅地关闭 Home Assistant，它会跳过配置检查并忽略正在进行的数据库迁移。仅在你知道自己在做什么时使用。"
+                    "description": "强制重启。这不会优雅地关闭 Home Assistant，它会跳过配置检查并忽略正在进行的数据库迁移。仅在正常重启无效时使用。不能与安全模式同时使用。"
                 }
             }
         },
@@ -6925,7 +6925,7 @@
         "repairs": {
             "empty": {
                 "title": "目前没有东西缠着你",
-                "text": "我会一直飘来飘去，发现了什么就告诉你。"
+                "text": "我到处都看过了。该打个盹了：有变化时我会醒来。"
             },
             "open_in_repairs": "在修复中处理",
             "ignore": "忽略",
@@ -6938,7 +6938,28 @@
             "kept_out": "已排除。我再检查一次后它就会消失。",
             "kept_out_toast": "已排除：{name}",
             "www_root": "直接放在 www 里的文件",
-            "show_in_xray": "在 X 光中显示"
+            "show_in_xray": "在 X 光中显示",
+            "summary": {
+                "findings": "发现：{count}",
+                "things": "事物：{count}"
+            },
+            "needs_you_soon": "很快需要你处理：{count}",
+            "welcome": "这些在我来之前就已经存在了，没有一件是紧急的。一件一件慢慢来。",
+            "view": {
+                "label": "发现的显示方式",
+                "thing": "按事物",
+                "room": "按房间",
+                "urgent": "最紧急的"
+            },
+            "across_home": "遍及全家",
+            "findings_count": "发现：{count}",
+            "fix": "修复",
+            "more": "更多",
+            "ignore_all": "全部忽略",
+            "ignored_count": "已忽略：{count}",
+            "show": "显示",
+            "hide": "隐藏",
+            "ignored_all_toast": "已忽略的发现：{count}"
         },
         "automation_actions_feature": {
             "run": "运行",
@@ -7814,7 +7835,9 @@
                     "title": "还没有可以评分的内容",
                     "text": "目前在我的检查中，没有一项会在你家里计入。下面的视角会说明原因。"
                 },
-                "learn_more": "我是怎么算出这个数字的"
+                "learn_more": "我是怎么算出这个数字的",
+                "first_round": "已完成首次查看的检查：{total} 项中的 {done} 项",
+                "almost": "每项检查都看过了。等你的家安静一分钟，你就能看到数字。"
             },
             "confidence": {
                 "based_on": "基于 {checks} 项检查中的 {counted} 项",
@@ -7872,7 +7895,8 @@
                 "gain": "我的数字 +{gain}",
                 "gain_title": "这项通过后会给数字加多少",
                 "show_fewer": "显示更少",
-                "more": "同类的还有：{count}"
+                "more": "同类的还有：{count}",
+                "show_more": "其他能让我开心起来的事：{count}"
             },
             "noticed": {
                 "title": "我注意到的事情",
@@ -8280,6 +8304,69 @@
                     "same": "与 Home Assistant 相同",
                     "light": "浅色",
                     "dark": "深色"
+                },
+                "groups": {
+                    "names": {
+                        "title": "标识符背后的名称",
+                        "description": "在标识符后面轻轻显示 Home Assistant 用的名称，让你知道它是什么。只在我确定这段文本就是那个标识符，并且名称比标识符说得更多时才显示。"
+                    },
+                    "previews": {
+                        "title": "预览",
+                        "description": "在原本只能靠你想象的东西前面，放一张小图。"
+                    },
+                    "checks": {
+                        "title": "检查",
+                        "description": "我对模板的意见，在编辑器里用下划线标出。"
+                    },
+                    "live": {
+                        "title": "实时",
+                        "description": "你家里正在发生的事，直接显示在 YAML 里。"
+                    }
+                },
+                "parts": {
+                    "entity_names": {
+                        "name": "实体",
+                        "description": "在实体标识符后面，例如 light.kitchen。"
+                    },
+                    "area_names": {
+                        "name": "区域",
+                        "description": "在 area_id 下的区域标识符后面。"
+                    },
+                    "device_names": {
+                        "name": "设备",
+                        "description": "在 device_id 下的设备标识符后面。"
+                    },
+                    "floor_names": {
+                        "name": "楼层",
+                        "description": "在 floor_id 下的楼层标识符后面。"
+                    },
+                    "label_names": {
+                        "name": "标签",
+                        "description": "在 label_id 下的标签标识符后面。"
+                    },
+                    "icon_previews": {
+                        "name": "图标",
+                        "description": "图标本身，显示在 mdi:lightbulb 这样的名称前面。"
+                    },
+                    "color_previews": {
+                        "name": "颜色",
+                        "description": "在颜色前面放一个色块，选中它会打开 Home Assistant 的颜色选择器。"
+                    },
+                    "template_checks": {
+                        "name": "模板检查",
+                        "description": "模板里可以写得更好的地方，附带一个替你改好的按钮。"
+                    },
+                    "live_triggers": {
+                        "name": "触发条件和条件",
+                        "description": "在自动化的 YAML 里，触发条件触发时闪一下，条件变化时显示一个勾或一个叉。",
+                        "note": "只在自动化编辑器里：预览里没有可以跟踪的自动化。"
+                    }
+                },
+                "preview": {
+                    "name": "预览",
+                    "description": "在这里试试：你切换或选择的内容会立即显示。随便输入什么都行，不会保存任何东西。",
+                    "reset": "重置",
+                    "alias": "晚间灯光"
                 }
             }
         },
@@ -10015,7 +10102,8 @@
                     "more": "更多：{count}",
                     "fine": "正常：{count}",
                     "all_fine": "一切正常",
-                    "repairs": "此处列出的修复：{count}。"
+                    "repairs": "此处列出的修复：{count}。",
+                    "other": "其他问题：{count}"
                 },
                 "legend": {
                     "label": "线条的含义",
@@ -10024,7 +10112,8 @@
                     "spook_repair": "Spook 的修复",
                     "repair": "一项修复",
                     "fine": "淡色：一切正常",
-                    "fine_device": "淡色：正常"
+                    "fine_device": "淡色：正常",
+                    "not_this_kind": "淡色：没有这一类"
                 },
                 "side": {
                     "title": "需要查看的内容",
@@ -10060,13 +10149,18 @@
                     "all": "全部：{count}",
                     "unreachable": "无法访问：{count}",
                     "low": "电量不足：{count}",
-                    "repairs": "修复：{count}"
+                    "repairs": "修复：{count}",
+                    "fell_back": "这里没有这一类的东西，所以我全部显示。"
                 },
                 "more_below": "下方还有：{count}",
                 "more_right": "右侧还有：{count}",
                 "list": {
                     "on_floor": "在 {floor}。",
                     "fine": "一切正常：{rooms}。"
+                },
+                "floor": {
+                    "open": "{floor}：那里需要查看的内容",
+                    "apart": "一项修复可以出现在多个楼层上，而不在任何房间、也不在任何楼层上的修复则哪个楼层都不算，所以各楼层加起来并不等于你的整个家。"
                 }
             },
             "from_repair": {
@@ -10085,6 +10179,21 @@
                 "only_here": "修复操作在你进入的那项修复里。",
                 "failed": "我无法读取你进入时所在的修复。",
                 "paths_failed": "我无法读取“在 X 光中显示”所指向的位置。全部修复都在这里。"
+            },
+            "outside": {
+                "title": "户外",
+                "text": "你标记为户外的东西不在房子里。在我的设置中的「户外」下修改。",
+                "nothing_inside": "这里的一切都在户外。",
+                "label": "房子外面的区域"
+            },
+            "floor": {
+                "side": {
+                    "outside": {
+                        "title": "户外",
+                        "name": "这个楼层在户外",
+                        "description": "它上面的每个区域也都在户外。我会为使用这个家的每个人记住这一点。"
+                    }
+                }
             }
         },
         "template_badge": {
