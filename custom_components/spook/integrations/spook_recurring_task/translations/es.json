@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Ese día aún no ha llegado. Elige hoy, o un día ya pasado."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Intervalo",
+                    "last_done": "Última vez hecha",
+                    "name": "Nombre",
+                    "repeat": "Repetición",
+                    "source": "Contar mediante"
+                },
+                "data_description": {
+                    "interval": "Cuántos días pasan entre una vez y la siguiente. Si cuenta un sensor, cuánto cuenta ese sensor entre medias, en su propia unidad, como 500 horas.",
+                    "last_done": "El último día que la hiciste, si lo sabes. Si lo dejas vacío, la tarea toca ya: hazla y pulsa \"Hecho\".",
+                    "name": "Qué hay que hacer, como \"Cambiar el filtro de aire\".",
+                    "repeat": "Volver a empezar a contar cuando esté hecha, o mantener un ritmo fijo.",
+                    "source": "Un sensor que va sumando, como el total de horas que ha funcionado una bomba de calor. Cuenta eso en lugar de los días del calendario. Opcional."
+                },
+                "description": "Una tarea que se repite, como cambiar el filtro de aire cada 90 días. Obtienes un sensor que dice cuándo toca, y un botón para pulsar cuando esté hecha.",
+                "title": "Tarea recurrente 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Toca hacerla",
+                "state": {
+                    "off": "Aún no toca",
+                    "on": "Toca hacerla"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Hecho"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Próxima vez",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Última vez hecha"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Restante",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Origen"
+                    },
+                    "last_done": {
+                        "name": "Última vez hecha"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Ese día aún no ha llegado. Elige hoy, o un día ya pasado."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Intervalo",
+                    "last_done": "Hecha el",
+                    "repeat": "Repetición",
+                    "source": "Contar mediante"
+                },
+                "data_description": {
+                    "interval": "Cuántos días pasan entre una vez y la siguiente. Si cuenta un sensor, cuánto cuenta ese sensor entre medias, en su propia unidad, como 500 horas.",
+                    "last_done": "¿La hiciste y olvidaste pulsar \"Hecho\"? Elige el día, y la tarea cuenta desde ahí. Déjalo vacío para conservar lo que la tarea ya sabe.",
+                    "repeat": "Volver a empezar a contar cuando esté hecha, o mantener un ritmo fijo.",
+                    "source": "Un sensor que va sumando, como el total de horas que ha funcionado una bomba de calor. Cuenta eso en lugar de los días del calendario. Opcional."
+                },
+                "title": "Tarea recurrente 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Al terminar: la próxima vez es un intervalo después de hacerla",
+                "every": "Cada intervalo: aunque la hagas tarde, la próxima vez sigue donde habría estado"
+            }
+        }
+    },
+    "title": "Tarea recurrente 👻"
+}

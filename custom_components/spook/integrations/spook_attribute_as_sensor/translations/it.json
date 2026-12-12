@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "La classe di dispositivo enum richiede in anticipo un elenco di valori possibili, e un attributo non ce l'ha. Scegli un'altra classe di dispositivo, o nessuna.",
+            "state_class_does_not_fit": "Questa classe di stato non va d'accordo con la classe di dispositivo. Scegline un'altra, o nessuna.",
+            "unit_does_not_fit": "Questa unità non va d'accordo con la classe di dispositivo. Scegline un'altra, o nessuna."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attributo",
+                    "device_class": "Classe di dispositivo",
+                    "state_class": "Classe di stato",
+                    "unit_of_measurement": "Unità di misura"
+                },
+                "data_description": {
+                    "attribute": "L'attributo da trasformare in un sensore.",
+                    "device_class": "Che cos'è il valore, come una temperatura o un momento preciso. Facoltativo.",
+                    "state_class": "Impostala per conservare le statistiche a lungo termine. Il sensore accetta allora solo numeri. Facoltativo.",
+                    "unit_of_measurement": "L'unità in cui è espresso l'attributo. Facoltativo."
+                },
+                "description": "Scegli l'attributo. Se lasci vuoto il resto, il sensore riporta l'attributo così com'è, anche se è testo. Se inserisci un'unità, una classe di dispositivo o una classe di stato, contiene un numero.",
+                "title": "Attributo come sensore 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Entità sorgente",
+                    "name": "Nome"
+                },
+                "data_description": {
+                    "entity_id": "L'entità che ha l'attributo. L'attributo lo scegli nel prossimo passaggio."
+                },
+                "description": "Questo aiutante trasforma un attributo di un'entità in un sensore a sé. Come la temperatura impostata su un termostato, o il setpoint che una pianificazione vuole in questo momento. Con un'unità, una classe di dispositivo e le statistiche a lungo termine, se vuoi.",
+                "title": "Attributo come sensore 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "La classe di dispositivo enum richiede in anticipo un elenco di valori possibili, e un attributo non ce l'ha. Scegli un'altra classe di dispositivo, o nessuna.",
+            "state_class_does_not_fit": "Questa classe di stato non va d'accordo con la classe di dispositivo. Scegline un'altra, o nessuna.",
+            "unit_does_not_fit": "Questa unità non va d'accordo con la classe di dispositivo. Scegline un'altra, o nessuna."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attributo",
+                    "device_class": "Classe di dispositivo",
+                    "entity_id": "Entità sorgente",
+                    "state_class": "Classe di stato",
+                    "unit_of_measurement": "Unità di misura"
+                },
+                "data_description": {
+                    "attribute": "L'attributo da trasformare in un sensore.",
+                    "device_class": "Che cos'è il valore, come una temperatura o un momento preciso. Facoltativo.",
+                    "entity_id": "La sorgente resta la stessa. Ne vuoi un'altra? Crea un nuovo aiutante.",
+                    "state_class": "Impostala per conservare le statistiche a lungo termine. Il sensore accetta allora solo numeri. Facoltativo.",
+                    "unit_of_measurement": "L'unità in cui è espresso l'attributo. Facoltativo."
+                },
+                "title": "Attributo come sensore 👻"
+            }
+        }
+    },
+    "title": "Attributo come sensore 👻"
+}

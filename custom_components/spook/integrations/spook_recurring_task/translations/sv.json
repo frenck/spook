@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Den dagen har inte kommit än. Välj i dag, eller en dag som har varit."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Intervall",
+                    "last_done": "Senast gjord",
+                    "name": "Namn",
+                    "repeat": "Upprepning",
+                    "source": "Räkna via"
+                },
+                "data_description": {
+                    "interval": "Hur många dagar det går mellan två gånger. Om en sensor räknar: hur mycket den räknar däremellan, i sin egen måttenhet, som 500 timmar.",
+                    "last_done": "Dagen då du senast gjorde det, om du vet. Lämnar du det tomt är det dags för uppgiften direkt: gör den, och tryck på \"Klar\".",
+                    "name": "Vad som ska göras, som \"Byt luftfiltret\".",
+                    "repeat": "Börja räkna om när det är gjort, eller håll en jämn rytm.",
+                    "source": "En sensor som räknar uppåt, som det totala antalet timmar en värmepump har gått. Då räknas det i stället för dagarna i kalendern. Valfritt."
+                },
+                "description": "En uppgift som kommer tillbaka, som att byta luftfiltret var 90:e dag. Du får en sensor som säger när det är dags, och en knapp att trycka på när det är gjort.",
+                "title": "Återkommande uppgift 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Dags",
+                "state": {
+                    "off": "Inte dags",
+                    "on": "Dags"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Klar"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Nästa gång",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Senast gjord"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Återstår",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Källa"
+                    },
+                    "last_done": {
+                        "name": "Senast gjord"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Den dagen har inte kommit än. Välj i dag, eller en dag som har varit."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Intervall",
+                    "last_done": "Gjord den",
+                    "repeat": "Upprepning",
+                    "source": "Räkna via"
+                },
+                "data_description": {
+                    "interval": "Hur många dagar det går mellan två gånger. Om en sensor räknar: hur mycket den räknar däremellan, i sin egen måttenhet, som 500 timmar.",
+                    "last_done": "Har du gjort det, men glömt att trycka på \"Klar\"? Välj dagen, så räknar uppgiften därifrån. Lämna tomt för att behålla det uppgiften redan vet.",
+                    "repeat": "Börja räkna om när det är gjort, eller håll en jämn rytm.",
+                    "source": "En sensor som räknar uppåt, som det totala antalet timmar en värmepump har gått. Då räknas det i stället för dagarna i kalendern. Valfritt."
+                },
+                "title": "Återkommande uppgift 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Efter att det är gjort: nästa gång är ett intervall efter att det gjordes",
+                "every": "Varje intervall: även om det görs för sent ligger nästa gång kvar där den skulle ha varit"
+            }
+        }
+    },
+    "title": "Återkommande uppgift 👻"
+}

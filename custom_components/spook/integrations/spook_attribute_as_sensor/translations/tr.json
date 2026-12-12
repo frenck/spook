@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "enum cihaz sınıfı, olası değerlerin listesini baştan ister; bir öznitelik ise böyle bir listeyle gelmez. Başka bir cihaz sınıfı seçin ya da boş bırakın.",
+            "state_class_does_not_fit": "Bu durum sınıfı cihaz sınıfına uymuyor. Başka birini seçin ya da boş bırakın.",
+            "unit_does_not_fit": "Bu birim cihaz sınıfına uymuyor. Başka birini seçin ya da boş bırakın."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Öznitelik",
+                    "device_class": "Cihaz sınıfı",
+                    "state_class": "Durum sınıfı",
+                    "unit_of_measurement": "Ölçü birimi"
+                },
+                "data_description": {
+                    "attribute": "Sensöre dönüştürülecek öznitelik.",
+                    "device_class": "Değerin ne olduğu, örneğin bir sıcaklık ya da bir zaman. İsteğe bağlı.",
+                    "state_class": "Uzun vadeli istatistik tutmak için bunu ayarlayın. O zaman sensör yalnızca sayı kabul eder. İsteğe bağlı.",
+                    "unit_of_measurement": "Özniteliğin birimi. İsteğe bağlı."
+                },
+                "description": "Özniteliği seçin. Gerisini boş bırakırsanız sensör özniteliği olduğu gibi tutar, metin de olsa. Birim, cihaz sınıfı ya da durum sınıfı girerseniz bir sayı tutar.",
+                "title": "Sensör olarak öznitelik 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Kaynak varlık",
+                    "name": "İsim"
+                },
+                "data_description": {
+                    "entity_id": "Özniteliğin ait olduğu varlık. Özniteliği bir sonraki adımda seçersiniz."
+                },
+                "description": "Bu yardımcı, bir varlığın tek bir özniteliğini başlı başına bir sensöre dönüştürür. Örneğin bir termostatın ayarlandığı sıcaklık ya da bir zamanlamanın şu anda istediği ayar noktası. İsterseniz birimi, cihaz sınıfı ve uzun vadeli istatistikleriyle birlikte.",
+                "title": "Sensör olarak öznitelik 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "enum cihaz sınıfı, olası değerlerin listesini baştan ister; bir öznitelik ise böyle bir listeyle gelmez. Başka bir cihaz sınıfı seçin ya da boş bırakın.",
+            "state_class_does_not_fit": "Bu durum sınıfı cihaz sınıfına uymuyor. Başka birini seçin ya da boş bırakın.",
+            "unit_does_not_fit": "Bu birim cihaz sınıfına uymuyor. Başka birini seçin ya da boş bırakın."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Öznitelik",
+                    "device_class": "Cihaz sınıfı",
+                    "entity_id": "Kaynak varlık",
+                    "state_class": "Durum sınıfı",
+                    "unit_of_measurement": "Ölçü birimi"
+                },
+                "data_description": {
+                    "attribute": "Sensöre dönüştürülecek öznitelik.",
+                    "device_class": "Değerin ne olduğu, örneğin bir sıcaklık ya da bir zaman. İsteğe bağlı.",
+                    "entity_id": "Kaynak aynı kalır. Başka birini mi istiyorsunuz? Yeni bir yardımcı oluşturun.",
+                    "state_class": "Uzun vadeli istatistik tutmak için bunu ayarlayın. O zaman sensör yalnızca sayı kabul eder. İsteğe bağlı.",
+                    "unit_of_measurement": "Özniteliğin birimi. İsteğe bağlı."
+                },
+                "title": "Sensör olarak öznitelik 👻"
+            }
+        }
+    },
+    "title": "Sensör olarak öznitelik 👻"
+}

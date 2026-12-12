@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entidade de origem",
+                    "name": "Nome"
+                },
+                "data_description": {
+                    "entity_id": "A fechadura, cobertura, válvula, interruptor, luz ou algo parecido que você quer mostrar. A cópia acompanha o original, mas não consegue controlá-lo."
+                },
+                "description": "Este helper mostra o estado de uma fechadura, de um portão de garagem ou de um interruptor, sem o poder de mudá-lo. Coloque a cópia em um dashboard, ou exponha-a a um assistente de voz, e o original fica fora de alcance.",
+                "title": "Cópia somente leitura 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entidade de origem"
+                },
+                "data_description": {
+                    "entity_id": "A fechadura, cobertura, válvula, interruptor, luz ou algo parecido que você quer mostrar. A cópia acompanha o original, mas não consegue controlá-lo."
+                },
+                "title": "Cópia somente leitura 👻"
+            }
+        }
+    },
+    "title": "Cópia somente leitura 👻"
+}

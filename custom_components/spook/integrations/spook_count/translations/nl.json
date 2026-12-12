@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Kies iets om te tellen, of op zijn minst een domein.",
+            "number_needed": "Voor \"Boven een getal ligt\" en \"Onder een getal ligt\" is een getal nodig.",
+            "states_needed": "Voor \"Een van deze statussen is\" is minstens één status nodig."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Alleen deze apparaatklassen",
+                    "domains": "Alleen deze domeinen",
+                    "name": "Naam",
+                    "number": "Getal",
+                    "rule": "Telt mee als de status",
+                    "states": "Statussen",
+                    "target": "Wat je wilt tellen"
+                },
+                "data_description": {
+                    "device_classes": "Zoals `window` of `battery`. Laat leeg voor elke apparaatklasse.",
+                    "domains": "Zoals `light` of `binary_sensor`. Is er niets ingevuld bij \"Wat je wilt tellen\", dan vormen deze domeinen de hele selectie: elke lamp in huis, behalve verborgen, configuratie- en diagnostische entiteiten.",
+                    "number": "Voor \"Boven een getal ligt\" en \"Onder een getal ligt\".",
+                    "states": "Voor \"Een van deze statussen is\", zoals `on` of `open`.",
+                    "target": "Entiteiten, apparaten, ruimtes, verdiepingen of labels. Verborgen, configuratie- en diagnostische entiteiten tellen alleen mee als je ze zelf kiest, of als ze lid zijn van een groep in de selectie. Een groep telt zijn leden, nooit zichzelf."
+                },
+                "description": "Deze helper telt de entiteiten die aan een regel voldoen: hoeveel lampen er aan zijn, hoeveel ramen er openstaan of hoeveel dingen onbeschikbaar zijn. Je krijgt een sensor met het aantal, en een binaire sensor die aan is zodra er een entiteit meetelt.",
+                "title": "Telling 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Kies iets om te tellen, of op zijn minst een domein.",
+            "number_needed": "Voor \"Boven een getal ligt\" en \"Onder een getal ligt\" is een getal nodig.",
+            "states_needed": "Voor \"Een van deze statussen is\" is minstens één status nodig."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Alleen deze apparaatklassen",
+                    "domains": "Alleen deze domeinen",
+                    "number": "Getal",
+                    "rule": "Telt mee als de status",
+                    "states": "Statussen",
+                    "target": "Wat je wilt tellen"
+                },
+                "data_description": {
+                    "device_classes": "Zoals `window` of `battery`. Laat leeg voor elke apparaatklasse.",
+                    "domains": "Zoals `light` of `binary_sensor`. Is er niets ingevuld bij \"Wat je wilt tellen\", dan vormen deze domeinen de hele selectie: elke lamp in huis, behalve verborgen, configuratie- en diagnostische entiteiten.",
+                    "number": "Voor \"Boven een getal ligt\" en \"Onder een getal ligt\".",
+                    "states": "Voor \"Een van deze statussen is\", zoals `on` of `open`.",
+                    "target": "Entiteiten, apparaten, ruimtes, verdiepingen of labels. Verborgen, configuratie- en diagnostische entiteiten tellen alleen mee als je ze zelf kiest, of als ze lid zijn van een groep in de selectie. Een groep telt zijn leden, nooit zichzelf."
+                },
+                "title": "Telling 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Boven een getal ligt",
+                "below": "Onder een getal ligt",
+                "state": "Een van deze statussen is",
+                "unavailable": "Onbeschikbaar is"
+            }
+        }
+    },
+    "title": "Telling 👻"
+}

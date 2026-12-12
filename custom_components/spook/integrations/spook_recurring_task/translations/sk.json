@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Ten deň ešte len príde. Vyber dnešok alebo deň, ktorý už bol."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Naposledy urobené",
+                    "name": "Názov",
+                    "repeat": "Opakovanie",
+                    "source": "Počítať podľa"
+                },
+                "data_description": {
+                    "interval": "Koľko dní je medzi dvoma vykonaniami. Ak sa počíta podľa snímača, tak koľko na ňom medzitým pribudne v jeho vlastnej jednotke, napríklad 500 hodín.",
+                    "last_done": "Deň, keď sa to robilo naposledy, ak ho vieš. Ak pole necháš prázdne, na úlohu je čas hneď: urob ju a stlač „Hotovo“.",
+                    "name": "Čo treba urobiť, napríklad „Vymeniť vzduchový filter“.",
+                    "repeat": "Začať počítať znova od vykonania alebo držať pravidelný rytmus.",
+                    "source": "Snímač, ktorý počíta nahor, napríklad celkový počet hodín prevádzky tepelného čerpadla. Počíta sa podľa neho namiesto dní v kalendári. Nepovinné."
+                },
+                "description": "Jedna úloha, ktorá sa vracia, napríklad výmena vzduchového filtra každých 90 dní. Dostaneš snímač, ktorý povie, kedy je na ňu čas, a tlačidlo, ktoré stlačíš, keď je hotovo.",
+                "title": "Opakovaná úloha 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Je čas",
+                "state": {
+                    "off": "Ešte nie je čas",
+                    "on": "Je čas"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Hotovo"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Ďalší termín",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Naposledy urobené"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Zostáva",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Zdroj"
+                    },
+                    "last_done": {
+                        "name": "Naposledy urobené"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Ten deň ešte len príde. Vyber dnešok alebo deň, ktorý už bol."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Urobené dňa",
+                    "repeat": "Opakovanie",
+                    "source": "Počítať podľa"
+                },
+                "data_description": {
+                    "interval": "Koľko dní je medzi dvoma vykonaniami. Ak sa počíta podľa snímača, tak koľko na ňom medzitým pribudne v jeho vlastnej jednotke, napríklad 500 hodín.",
+                    "last_done": "Máš to za sebou, ale „Hotovo“ ostalo nestlačené? Vyber deň a úloha sa bude počítať od neho. Nechaj prázdne, ak má platiť to, čo úloha už vie.",
+                    "repeat": "Začať počítať znova od vykonania alebo držať pravidelný rytmus.",
+                    "source": "Snímač, ktorý počíta nahor, napríklad celkový počet hodín prevádzky tepelného čerpadla. Počíta sa podľa neho namiesto dní v kalendári. Nepovinné."
+                },
+                "title": "Opakovaná úloha 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Po vykonaní: ďalší termín je jeden interval po vykonaní",
+                "every": "Každý interval: aj pri neskorom vykonaní ostane ďalší termín tam, kde by bol"
+            }
+        }
+    },
+    "title": "Opakovaná úloha 👻"
+}

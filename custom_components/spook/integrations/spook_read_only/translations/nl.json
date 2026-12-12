@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Bronentiteit",
+                    "name": "Naam"
+                },
+                "data_description": {
+                    "entity_id": "Het slot, de bedekking, klep, schakelaar, lamp of iets dergelijks om te tonen. De kopie volgt het origineel, maar kan het niet bedienen."
+                },
+                "description": "Deze helper toont de status van een slot, een garagedeur of een schakelaar, zonder dat je er iets mee kunt veranderen. Zet de kopie op een dashboard of maak hem beschikbaar voor een spraakassistent, en het origineel blijft buiten bereik.",
+                "title": "Alleen-lezen-kopie 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Bronentiteit"
+                },
+                "data_description": {
+                    "entity_id": "Het slot, de bedekking, klep, schakelaar, lamp of iets dergelijks om te tonen. De kopie volgt het origineel, maar kan het niet bedienen."
+                },
+                "title": "Alleen-lezen-kopie 👻"
+            }
+        }
+    },
+    "title": "Alleen-lezen-kopie 👻"
+}

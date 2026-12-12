@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Izaberite šta treba brojati ili bar domen.",
+            "number_needed": "Za opcije „Iznad broja“ i „Ispod broja“ potreban je broj.",
+            "states_needed": "Za opciju „U jednom od ovih stanja“ potrebno je bar jedno stanje."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Samo ove klase uređaja",
+                    "domains": "Samo ovi domeni",
+                    "name": "Naziv",
+                    "number": "Broj",
+                    "rule": "Računa se kada je",
+                    "states": "Stanja",
+                    "target": "Šta brojati"
+                },
+                "data_description": {
+                    "device_classes": "Na primer `window` ili `battery`. Ostavite prazno za bilo koju klasu uređaja.",
+                    "domains": "Na primer `light` ili `binary_sensor`. Ako u polju „Šta brojati“ nema ničega, ovi domeni čine ceo izbor: svako svetlo u kući, osim skrivenih, konfiguracionih i dijagnostičkih entiteta.",
+                    "number": "Za opcije „Iznad broja“ i „Ispod broja“.",
+                    "states": "Za opciju „U jednom od ovih stanja“, na primer `on` ili `open`.",
+                    "target": "Entiteti, uređaji, prostorije, spratovi ili oznake. Skriveni, konfiguracioni i dijagnostički entiteti računaju se samo kada su izabrani ručno ili kada su članovi izabrane grupe. Kod grupe se broje njeni članovi, nikada ona sama."
+                },
+                "description": "Ovaj pomoćnik broji entitete koji odgovaraju pravilu: koliko je svetala uključeno, koliko je prozora otvoreno ili koliko je stvari nedostupno. Dobijate senzor sa brojem i binarni senzor koji je uključen kada se računa bar jedan entitet.",
+                "title": "Brojanje 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Izaberite šta treba brojati ili bar domen.",
+            "number_needed": "Za opcije „Iznad broja“ i „Ispod broja“ potreban je broj.",
+            "states_needed": "Za opciju „U jednom od ovih stanja“ potrebno je bar jedno stanje."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Samo ove klase uređaja",
+                    "domains": "Samo ovi domeni",
+                    "number": "Broj",
+                    "rule": "Računa se kada je",
+                    "states": "Stanja",
+                    "target": "Šta brojati"
+                },
+                "data_description": {
+                    "device_classes": "Na primer `window` ili `battery`. Ostavite prazno za bilo koju klasu uređaja.",
+                    "domains": "Na primer `light` ili `binary_sensor`. Ako u polju „Šta brojati“ nema ničega, ovi domeni čine ceo izbor: svako svetlo u kući, osim skrivenih, konfiguracionih i dijagnostičkih entiteta.",
+                    "number": "Za opcije „Iznad broja“ i „Ispod broja“.",
+                    "states": "Za opciju „U jednom od ovih stanja“, na primer `on` ili `open`.",
+                    "target": "Entiteti, uređaji, prostorije, spratovi ili oznake. Skriveni, konfiguracioni i dijagnostički entiteti računaju se samo kada su izabrani ručno ili kada su članovi izabrane grupe. Kod grupe se broje njeni članovi, nikada ona sama."
+                },
+                "title": "Brojanje 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Iznad broja",
+                "below": "Ispod broja",
+                "state": "U jednom od ovih stanja",
+                "unavailable": "Nedostupan"
+            }
+        }
+    },
+    "title": "Brojanje 👻"
+}

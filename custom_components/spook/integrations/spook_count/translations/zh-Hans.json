@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "请选择要计数的对象，或者至少选择一个域。",
+            "number_needed": "“高于某个数值”或“低于某个数值”需要填写数值。",
+            "states_needed": "“处于这些状态之一”至少需要一个状态。"
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "仅限这些设备类别",
+                    "domains": "仅限这些域",
+                    "name": "名称",
+                    "number": "数值",
+                    "rule": "计数条件",
+                    "states": "状态",
+                    "target": "计数对象"
+                },
+                "data_description": {
+                    "device_classes": "例如 `window` 或 `battery`。留空则不限设备类别。",
+                    "domains": "例如 `light` 或 `binary_sensor`。如果“计数对象”为空，这些域就是全部范围：例如家里的所有灯，隐藏、配置和诊断实体除外。",
+                    "number": "用于“高于某个数值”或“低于某个数值”。",
+                    "states": "用于“处于这些状态之一”，例如 `on` 或 `open`。",
+                    "target": "实体、设备、区域、楼层或标签。隐藏、配置和诊断实体只有在手动选择，或属于所选群组的成员时才会计入。群组只计其成员，不计群组本身。"
+                },
+                "description": "此辅助元素统计符合条件的实体数量：开着多少盏灯、开着多少扇窗，或有多少东西不可用。你会得到一个显示数量的传感器，以及一个只要有实体计入就会打开的二进制传感器。",
+                "title": "计数 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "请选择要计数的对象，或者至少选择一个域。",
+            "number_needed": "“高于某个数值”或“低于某个数值”需要填写数值。",
+            "states_needed": "“处于这些状态之一”至少需要一个状态。"
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "仅限这些设备类别",
+                    "domains": "仅限这些域",
+                    "number": "数值",
+                    "rule": "计数条件",
+                    "states": "状态",
+                    "target": "计数对象"
+                },
+                "data_description": {
+                    "device_classes": "例如 `window` 或 `battery`。留空则不限设备类别。",
+                    "domains": "例如 `light` 或 `binary_sensor`。如果“计数对象”为空，这些域就是全部范围：例如家里的所有灯，隐藏、配置和诊断实体除外。",
+                    "number": "用于“高于某个数值”或“低于某个数值”。",
+                    "states": "用于“处于这些状态之一”，例如 `on` 或 `open`。",
+                    "target": "实体、设备、区域、楼层或标签。隐藏、配置和诊断实体只有在手动选择，或属于所选群组的成员时才会计入。群组只计其成员，不计群组本身。"
+                },
+                "title": "计数 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "高于某个数值",
+                "below": "低于某个数值",
+                "state": "处于这些状态之一",
+                "unavailable": "不可用"
+            }
+        }
+    },
+    "title": "计数 👻"
+}

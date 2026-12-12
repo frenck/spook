@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Iturburu-entitatea",
+                    "name": "Izena"
+                },
+                "data_description": {
+                    "entity_id": "Erakutsi beharreko sarraila, estalkia, balbula, etengailua, argia edo antzekoa. Kopiak jatorrizkoari jarraitzen dio, eta ezin du kontrolatu."
+                },
+                "description": "Laguntzaile honek sarraila, garaje-ate edo etengailu baten egoera erakusten du, hura aldatzeko ahalmenik gabe. Jarri kopia aginte-panel batean, edo utzi agerian ahots-laguntzaile bati, eta jatorrizkoa eskumenetik kanpo geratuko da.",
+                "title": "Irakurtzeko soilik den kopia 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Iturburu-entitatea"
+                },
+                "data_description": {
+                    "entity_id": "Erakutsi beharreko sarraila, estalkia, balbula, etengailua, argia edo antzekoa. Kopiak jatorrizkoari jarraitzen dio, eta ezin du kontrolatu."
+                },
+                "title": "Irakurtzeko soilik den kopia 👻"
+            }
+        }
+    },
+    "title": "Irakurtzeko soilik den kopia 👻"
+}

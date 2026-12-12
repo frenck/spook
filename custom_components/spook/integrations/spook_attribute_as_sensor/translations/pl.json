@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Klasa urządzenia enum wymaga z góry listy możliwych wartości, a atrybut takiej nie ma. Wybierz inną klasę urządzenia albo żadną.",
+            "state_class_does_not_fit": "Ta klasa stanu nie pasuje do klasy urządzenia. Wybierz inną albo żadną.",
+            "unit_does_not_fit": "Ta jednostka nie pasuje do klasy urządzenia. Wybierz inną albo żadną."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atrybut",
+                    "device_class": "Klasa urządzenia",
+                    "state_class": "Klasa stanu",
+                    "unit_of_measurement": "Jednostka miary"
+                },
+                "data_description": {
+                    "attribute": "Atrybut, który ma się stać czujnikiem.",
+                    "device_class": "Czym jest ta wartość, na przykład temperaturą albo momentem w czasie. Opcjonalne.",
+                    "state_class": "Ustaw, aby przechowywać statystyki długoterminowe. Czujnik przyjmuje wtedy tylko liczby. Opcjonalne.",
+                    "unit_of_measurement": "Jednostka, w której podawany jest atrybut. Opcjonalne."
+                },
+                "description": "Wybierz atrybut. Jeśli resztę zostawisz pustą, czujnik przejmie atrybut bez zmian, także tekst. Jeśli podasz jednostkę, klasę urządzenia lub klasę stanu, będzie zawierał liczbę.",
+                "title": "Atrybut jako czujnik 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Encja źródłowa",
+                    "name": "Nazwa"
+                },
+                "data_description": {
+                    "entity_id": "Encja, która ma ten atrybut. Sam atrybut wybierzesz w następnym kroku."
+                },
+                "description": "Ten pomocnik robi z jednego atrybutu encji osobny czujnik. Na przykład z temperatury ustawionej na termostacie albo z nastawy, której harmonogram chce w tej chwili. Jeśli chcesz, to z jednostką, klasą urządzenia i statystykami długoterminowymi.",
+                "title": "Atrybut jako czujnik 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Klasa urządzenia enum wymaga z góry listy możliwych wartości, a atrybut takiej nie ma. Wybierz inną klasę urządzenia albo żadną.",
+            "state_class_does_not_fit": "Ta klasa stanu nie pasuje do klasy urządzenia. Wybierz inną albo żadną.",
+            "unit_does_not_fit": "Ta jednostka nie pasuje do klasy urządzenia. Wybierz inną albo żadną."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atrybut",
+                    "device_class": "Klasa urządzenia",
+                    "entity_id": "Encja źródłowa",
+                    "state_class": "Klasa stanu",
+                    "unit_of_measurement": "Jednostka miary"
+                },
+                "data_description": {
+                    "attribute": "Atrybut, który ma się stać czujnikiem.",
+                    "device_class": "Czym jest ta wartość, na przykład temperaturą albo momentem w czasie. Opcjonalne.",
+                    "entity_id": "Źródło pozostaje to samo. Chcesz inne? Utwórz nowego pomocnika.",
+                    "state_class": "Ustaw, aby przechowywać statystyki długoterminowe. Czujnik przyjmuje wtedy tylko liczby. Opcjonalne.",
+                    "unit_of_measurement": "Jednostka, w której podawany jest atrybut. Opcjonalne."
+                },
+                "title": "Atrybut jako czujnik 👻"
+            }
+        }
+    },
+    "title": "Atrybut jako czujnik 👻"
+}

@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "De apparaatklasse enum hat fan tefoaren in list mei mooglike wearden nedich, en dy sit net by in attribút. Kies in oare apparaatklasse, of gjinien.",
+            "state_class_does_not_fit": "Dizze steatklasse past net by de apparaatklasse. Kies in oaren, of gjinien.",
+            "unit_does_not_fit": "Dizze ienheid past net by de apparaatklasse. Kies in oaren, of gjinien."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribút",
+                    "device_class": "Apparaatklasse",
+                    "state_class": "Steatklasse",
+                    "unit_of_measurement": "Mjitienheid"
+                },
+                "data_description": {
+                    "attribute": "It attribút dêr'tst in sensor fan meitsje wolst.",
+                    "device_class": "Wat de wearde is, lykas in temperatuer of in tiidstip. Opsjoneel.",
+                    "state_class": "Stel dit yn om langetermynstatistiken by te hâlden. De sensor nimt dan allinnich getallen oan. Opsjoneel.",
+                    "unit_of_measurement": "De ienheid dêr't it attribút yn stiet. Opsjoneel."
+                },
+                "description": "Kies it attribút. Litst de rest leech, dan nimt de sensor it attribút oer sa't it is, ek as it tekst is. Follest in ienheid, apparaatklasse of steatklasse yn, dan wurdt it in getal.",
+                "title": "Attribút as sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Boarne-entiteit",
+                    "name": "Namme"
+                },
+                "data_description": {
+                    "entity_id": "De entiteit dy't it attribút hat. It attribút kiest yn de folgjende stap."
+                },
+                "description": "Dizze helper makket fan ien attribút fan in entiteit in eigen sensor. Lykas de temperatuer dêr't in termostaat op ynsteld is, of it ynstelpunt dat in skema op dit stuit wol. Mei in ienheid, in apparaatklasse en langetermynstatistiken, ast dat wolst.",
+                "title": "Attribút as sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "De apparaatklasse enum hat fan tefoaren in list mei mooglike wearden nedich, en dy sit net by in attribút. Kies in oare apparaatklasse, of gjinien.",
+            "state_class_does_not_fit": "Dizze steatklasse past net by de apparaatklasse. Kies in oaren, of gjinien.",
+            "unit_does_not_fit": "Dizze ienheid past net by de apparaatklasse. Kies in oaren, of gjinien."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribút",
+                    "device_class": "Apparaatklasse",
+                    "entity_id": "Boarne-entiteit",
+                    "state_class": "Steatklasse",
+                    "unit_of_measurement": "Mjitienheid"
+                },
+                "data_description": {
+                    "attribute": "It attribút dêr'tst in sensor fan meitsje wolst.",
+                    "device_class": "Wat de wearde is, lykas in temperatuer of in tiidstip. Opsjoneel.",
+                    "entity_id": "De boarne bliuwt itselde. Wolst in oaren? Meitsje dan in nije helper oan.",
+                    "state_class": "Stel dit yn om langetermynstatistiken by te hâlden. De sensor nimt dan allinnich getallen oan. Opsjoneel.",
+                    "unit_of_measurement": "De ienheid dêr't it attribút yn stiet. Opsjoneel."
+                },
+                "title": "Attribút as sensor 👻"
+            }
+        }
+    },
+    "title": "Attribút as sensor 👻"
+}

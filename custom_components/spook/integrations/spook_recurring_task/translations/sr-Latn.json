@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Taj dan tek dolazi. Izaberite današnji ili neki koji je već prošao."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Poslednji put urađeno",
+                    "name": "Naziv",
+                    "repeat": "Ponavljanje",
+                    "source": "Brojati prema"
+                },
+                "data_description": {
+                    "interval": "Koliko dana prođe između dva puta. Ako se broji prema senzoru, onda koliko on izbroji u međuvremenu, u svojoj jedinici, na primer 500 sati.",
+                    "last_done": "Dan kada ste to poslednji put uradili, ako ga znate. Ako ostavite prazno, odmah je vreme za zadatak: obavite ga i pritisnite „Urađeno“.",
+                    "name": "Šta treba uraditi, na primer „Zameni filter za vazduh“.",
+                    "repeat": "Počni brojanje iznova kada se uradi ili zadrži stalan ritam.",
+                    "source": "Senzor koji broji naviše, na primer ukupan broj radnih sati toplotne pumpe. Broji se prema njemu umesto prema danima u kalendaru. Opciono."
+                },
+                "description": "Jedan zadatak koji se vraća, na primer zamena filtera za vazduh svakih 90 dana. Dobijate senzor koji kaže kada je vreme za njega i dugme koje pritisnete kada je urađeno.",
+                "title": "Ponavljajući zadatak 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Vreme je",
+                "state": {
+                    "off": "Još nije vreme",
+                    "on": "Vreme je"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Urađeno"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Sledeći rok",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Poslednji put urađeno"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Preostalo",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Izvor"
+                    },
+                    "last_done": {
+                        "name": "Poslednji put urađeno"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Taj dan tek dolazi. Izaberite današnji ili neki koji je već prošao."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Urađeno dana",
+                    "repeat": "Ponavljanje",
+                    "source": "Brojati prema"
+                },
+                "data_description": {
+                    "interval": "Koliko dana prođe između dva puta. Ako se broji prema senzoru, onda koliko on izbroji u međuvremenu, u svojoj jedinici, na primer 500 sati.",
+                    "last_done": "Uradili ste, a zaboravili da pritisnete „Urađeno“? Izaberite dan i zadatak će brojati od njega. Ostavite prazno da bi ostalo ono što zadatak već zna.",
+                    "repeat": "Počni brojanje iznova kada se uradi ili zadrži stalan ritam.",
+                    "source": "Senzor koji broji naviše, na primer ukupan broj radnih sati toplotne pumpe. Broji se prema njemu umesto prema danima u kalendaru. Opciono."
+                },
+                "title": "Ponavljajući zadatak 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Nakon obavljanja: sledeći rok je jedan interval nakon što je urađeno",
+                "every": "Svaki interval: i kada se uradi kasno, sledeći rok ostaje tamo gde bi bio"
+            }
+        }
+    },
+    "title": "Ponavljajući zadatak 👻"
+}

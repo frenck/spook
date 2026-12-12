@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entitas sumber",
+                    "name": "Nama"
+                },
+                "data_description": {
+                    "entity_id": "Kunci, penutup, katup, sakelar, lampu, atau sejenisnya yang ingin ditampilkan. Salinannya mengikutinya, dan tidak bisa mengendalikannya."
+                },
+                "description": "Pembantu ini menampilkan status kunci, pintu garasi, atau sakelar, tanpa kuasa untuk mengubahnya. Taruh salinannya di dasbor, atau paparkan ke asisten suara, dan yang asli tetap di luar jangkauan.",
+                "title": "Salinan hanya baca 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entitas sumber"
+                },
+                "data_description": {
+                    "entity_id": "Kunci, penutup, katup, sakelar, lampu, atau sejenisnya yang ingin ditampilkan. Salinannya mengikutinya, dan tidak bisa mengendalikannya."
+                },
+                "title": "Salinan hanya baca 👻"
+            }
+        }
+    },
+    "title": "Salinan hanya baca 👻"
+}

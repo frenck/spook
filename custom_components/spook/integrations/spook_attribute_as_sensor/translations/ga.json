@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Teastaíonn liosta de luachanna féideartha roimh ré ón aicme gléis enum, agus ní thagann a leithéid le tréith. Roghnaigh aicme gléis eile, nó ná roghnaigh ceann ar bith.",
+            "state_class_does_not_fit": "Ní oireann an aicme staide seo don aicme gléis. Roghnaigh ceann eile, nó ná roghnaigh ceann ar bith.",
+            "unit_does_not_fit": "Ní oireann an t-aonad seo don aicme gléis. Roghnaigh ceann eile, nó ná roghnaigh ceann ar bith."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Tréith",
+                    "device_class": "Aicme gléis",
+                    "state_class": "Aicme staide",
+                    "unit_of_measurement": "Aonad tomhais"
+                },
+                "data_description": {
+                    "attribute": "An tréith le hathrú ina braiteoir.",
+                    "device_class": "An rud atá sa luach, cosúil le teocht nó pointe ama. Roghnach.",
+                    "state_class": "Socraigh é seo chun staitisticí fadtéarmacha a choinneáil. Ní ghlacann an braiteoir ach le huimhreacha ansin. Roghnach.",
+                    "unit_of_measurement": "An t-aonad ina bhfuil an tréith. Roghnach."
+                },
+                "description": "Roghnaigh an tréith. Fág an chuid eile folamh, agus coinníonn an braiteoir an tréith mar atá sí, téacs san áireamh. Líon isteach aonad, aicme gléis nó aicme staide, agus coinníonn sé uimhir.",
+                "title": "Tréith mar bhraiteoir 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Aonán foinse",
+                    "name": "Ainm"
+                },
+                "data_description": {
+                    "entity_id": "An t-aonán a bhfuil an tréith aige. Roghnóidh tú an tréith sa chéad chéim eile."
+                },
+                "description": "Déanann an cúntóir seo braiteoir ar leith as tréith amháin d'aonán. Cosúil leis an teocht ar a bhfuil teirmeastat socraithe, nó an pointe socraithe atá ag teastáil ó sceideal faoi láthair. Le haonad, aicme gléis agus staitisticí fadtéarmacha, más maith leat.",
+                "title": "Tréith mar bhraiteoir 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Teastaíonn liosta de luachanna féideartha roimh ré ón aicme gléis enum, agus ní thagann a leithéid le tréith. Roghnaigh aicme gléis eile, nó ná roghnaigh ceann ar bith.",
+            "state_class_does_not_fit": "Ní oireann an aicme staide seo don aicme gléis. Roghnaigh ceann eile, nó ná roghnaigh ceann ar bith.",
+            "unit_does_not_fit": "Ní oireann an t-aonad seo don aicme gléis. Roghnaigh ceann eile, nó ná roghnaigh ceann ar bith."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Tréith",
+                    "device_class": "Aicme gléis",
+                    "entity_id": "Aonán foinse",
+                    "state_class": "Aicme staide",
+                    "unit_of_measurement": "Aonad tomhais"
+                },
+                "data_description": {
+                    "attribute": "An tréith le hathrú ina braiteoir.",
+                    "device_class": "An rud atá sa luach, cosúil le teocht nó pointe ama. Roghnach.",
+                    "entity_id": "Fanann an fhoinse mar an gcéanna. Ceann eile uait? Cruthaigh cúntóir nua.",
+                    "state_class": "Socraigh é seo chun staitisticí fadtéarmacha a choinneáil. Ní ghlacann an braiteoir ach le huimhreacha ansin. Roghnach.",
+                    "unit_of_measurement": "An t-aonad ina bhfuil an tréith. Roghnach."
+                },
+                "title": "Tréith mar bhraiteoir 👻"
+            }
+        }
+    },
+    "title": "Tréith mar bhraiteoir 👻"
+}

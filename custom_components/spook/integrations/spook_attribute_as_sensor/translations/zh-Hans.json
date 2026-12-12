@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "设备类别 enum 需要事先给出所有可能的值，而属性并不带这样的列表。请选择其他设备类别，或者不选。",
+            "state_class_does_not_fit": "此状态类别与设备类别不匹配。请选择其他状态类别，或者不选。",
+            "unit_does_not_fit": "此单位与设备类别不匹配。请选择其他单位，或者不选。"
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "属性",
+                    "device_class": "设备类别",
+                    "state_class": "状态类别",
+                    "unit_of_measurement": "计量单位"
+                },
+                "data_description": {
+                    "attribute": "要变成传感器的属性。",
+                    "device_class": "这个值代表什么，例如温度或某个时刻。可选。",
+                    "state_class": "想保留长期统计就设置此项。设置后，传感器只接受数字。可选。",
+                    "unit_of_measurement": "属性所用的单位。可选。"
+                },
+                "description": "选择属性。其余留空，传感器就原样保存属性的值，文本也行。填写单位、设备类别或状态类别后，它保存的就是数字。",
+                "title": "属性传感器 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "源实体",
+                    "name": "名称"
+                },
+                "data_description": {
+                    "entity_id": "拥有该属性的实体。下一步再选择属性。"
+                },
+                "description": "此辅助元素把实体的一个属性变成独立的传感器。例如恒温器设定的温度，或计划表当前想要的设定值。需要的话，还可以加上单位、设备类别和长期统计。",
+                "title": "属性传感器 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "设备类别 enum 需要事先给出所有可能的值，而属性并不带这样的列表。请选择其他设备类别，或者不选。",
+            "state_class_does_not_fit": "此状态类别与设备类别不匹配。请选择其他状态类别，或者不选。",
+            "unit_does_not_fit": "此单位与设备类别不匹配。请选择其他单位，或者不选。"
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "属性",
+                    "device_class": "设备类别",
+                    "entity_id": "源实体",
+                    "state_class": "状态类别",
+                    "unit_of_measurement": "计量单位"
+                },
+                "data_description": {
+                    "attribute": "要变成传感器的属性。",
+                    "device_class": "这个值代表什么，例如温度或某个时刻。可选。",
+                    "entity_id": "源不能更改。想换一个？新建一个辅助元素吧。",
+                    "state_class": "想保留长期统计就设置此项。设置后，传感器只接受数字。可选。",
+                    "unit_of_measurement": "属性所用的单位。可选。"
+                },
+                "title": "属性传感器 👻"
+            }
+        }
+    },
+    "title": "属性传感器 👻"
+}

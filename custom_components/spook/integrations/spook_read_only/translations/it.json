@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entità sorgente",
+                    "name": "Nome"
+                },
+                "data_description": {
+                    "entity_id": "La serratura, la copertura, la valvola, l'interruttore, la luce o simili da mostrare. La copia segue l'originale, ma non può controllarlo."
+                },
+                "description": "Questo aiutante mostra lo stato di una serratura, di una porta del garage o di un interruttore, senza il potere di cambiarlo. Metti la copia su una plancia, o esponila a un assistente vocale, e l'originale resta fuori portata.",
+                "title": "Copia in sola lettura 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entità sorgente"
+                },
+                "data_description": {
+                    "entity_id": "La serratura, la copertura, la valvola, l'interruttore, la luce o simili da mostrare. La copia segue l'originale, ma non può controllarlo."
+                },
+                "title": "Copia in sola lettura 👻"
+            }
+        }
+    },
+    "title": "Copia in sola lettura 👻"
+}

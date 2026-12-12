@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Trieda zariadenia enum potrebuje vopred zoznam možných hodnôt a ten atribút nemá. Vyber inú triedu zariadenia alebo žiadnu.",
+            "state_class_does_not_fit": "Táto trieda stavu sa k triede zariadenia nehodí. Vyber inú alebo žiadnu.",
+            "unit_does_not_fit": "Táto jednotka sa k triede zariadenia nehodí. Vyber inú alebo žiadnu."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atribút",
+                    "device_class": "Trieda zariadenia",
+                    "state_class": "Trieda stavu",
+                    "unit_of_measurement": "Merná jednotka"
+                },
+                "data_description": {
+                    "attribute": "Atribút, z ktorého sa má stať snímač.",
+                    "device_class": "Čo hodnota znamená, napríklad teplotu alebo okamih v čase. Nepovinné.",
+                    "state_class": "Nastav, ak chceš uchovávať dlhodobé štatistiky. Snímač potom prijíma len čísla. Nepovinné.",
+                    "unit_of_measurement": "Jednotka, v ktorej atribút je. Nepovinné."
+                },
+                "description": "Vyber atribút. Ak necháš zvyšok prázdny, snímač prevezme atribút taký, aký je, vrátane textu. Ak vyplníš jednotku, triedu zariadenia alebo triedu stavu, bude obsahovať číslo.",
+                "title": "Atribút ako snímač 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Zdrojová entita",
+                    "name": "Názov"
+                },
+                "data_description": {
+                    "entity_id": "Entita, ktorá má daný atribút. Atribút vyberieš v ďalšom kroku."
+                },
+                "description": "Tento pomocník spraví z jedného atribútu entity samostatný snímač. Napríklad z teploty, na ktorú je nastavený termostat, alebo z hodnoty, ktorú práve teraz chce plán. Ak chceš, aj s jednotkou, triedou zariadenia a dlhodobými štatistikami.",
+                "title": "Atribút ako snímač 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Trieda zariadenia enum potrebuje vopred zoznam možných hodnôt a ten atribút nemá. Vyber inú triedu zariadenia alebo žiadnu.",
+            "state_class_does_not_fit": "Táto trieda stavu sa k triede zariadenia nehodí. Vyber inú alebo žiadnu.",
+            "unit_does_not_fit": "Táto jednotka sa k triede zariadenia nehodí. Vyber inú alebo žiadnu."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atribút",
+                    "device_class": "Trieda zariadenia",
+                    "entity_id": "Zdrojová entita",
+                    "state_class": "Trieda stavu",
+                    "unit_of_measurement": "Merná jednotka"
+                },
+                "data_description": {
+                    "attribute": "Atribút, z ktorého sa má stať snímač.",
+                    "device_class": "Čo hodnota znamená, napríklad teplotu alebo okamih v čase. Nepovinné.",
+                    "entity_id": "Zdroj ostáva rovnaký. Chceš iný? Vytvor nového pomocníka.",
+                    "state_class": "Nastav, ak chceš uchovávať dlhodobé štatistiky. Snímač potom prijíma len čísla. Nepovinné.",
+                    "unit_of_measurement": "Jednotka, v ktorej atribút je. Nepovinné."
+                },
+                "title": "Atribút ako snímač 👻"
+            }
+        }
+    },
+    "title": "Atribút ako snímač 👻"
+}

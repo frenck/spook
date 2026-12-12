@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Hari itu belum tiba. Pilih hari ini, atau hari yang sudah lewat."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Terakhir dikerjakan",
+                    "name": "Nama",
+                    "repeat": "Pengulangan",
+                    "source": "Hitung dengan"
+                },
+                "data_description": {
+                    "interval": "Berapa hari jarak antara dua kali pengerjaan. Jika dihitung dengan sensor, seberapa banyak sensor itu bertambah di antaranya, dalam satuannya sendiri, seperti 500 jam.",
+                    "last_done": "Hari terakhir Anda mengerjakannya, kalau tahu. Biarkan kosong, dan tugasnya langsung jatuh tempo: kerjakan, lalu tekan \"Selesai\".",
+                    "name": "Apa yang harus dikerjakan, seperti \"Ganti filter udara\".",
+                    "repeat": "Mulai menghitung lagi setelah selesai, atau jaga ritme yang tetap.",
+                    "source": "Sensor yang terus bertambah, seperti total jam kerja pompa kalor. Yang dihitung adalah sensor itu, bukan hari di kalender. Opsional."
+                },
+                "description": "Satu tugas yang terus kembali, seperti mengganti filter udara setiap 90 hari. Anda mendapat sensor yang memberi tahu kapan tugas jatuh tempo, dan tombol untuk ditekan saat sudah selesai.",
+                "title": "Tugas berulang 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Jatuh tempo",
+                "state": {
+                    "off": "Belum jatuh tempo",
+                    "on": "Jatuh tempo"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Selesai"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Jatuh tempo berikutnya",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Terakhir dikerjakan"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Sisa",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Sumber"
+                    },
+                    "last_done": {
+                        "name": "Terakhir dikerjakan"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Hari itu belum tiba. Pilih hari ini, atau hari yang sudah lewat."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Dikerjakan pada",
+                    "repeat": "Pengulangan",
+                    "source": "Hitung dengan"
+                },
+                "data_description": {
+                    "interval": "Berapa hari jarak antara dua kali pengerjaan. Jika dihitung dengan sensor, seberapa banyak sensor itu bertambah di antaranya, dalam satuannya sendiri, seperti 500 jam.",
+                    "last_done": "Sudah dikerjakan, tapi lupa menekan \"Selesai\"? Pilih harinya, dan tugas dihitung dari sana. Biarkan kosong untuk mempertahankan yang sudah tercatat.",
+                    "repeat": "Mulai menghitung lagi setelah selesai, atau jaga ritme yang tetap.",
+                    "source": "Sensor yang terus bertambah, seperti total jam kerja pompa kalor. Yang dihitung adalah sensor itu, bukan hari di kalender. Opsional."
+                },
+                "title": "Tugas berulang 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Setelah selesai: berikutnya satu interval setelah tugas dikerjakan",
+                "every": "Setiap interval: meski terlambat dikerjakan, jadwal berikutnya tidak bergeser"
+            }
+        }
+    },
+    "title": "Tugas berulang 👻"
+}

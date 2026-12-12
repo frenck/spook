@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Wähle etwas zum Zählen aus, oder zumindest eine Domain.",
+            "number_needed": "„Über einer Zahl liegt“ und „Unter einer Zahl liegt“ brauchen eine Zahl.",
+            "states_needed": "„Einer dieser Zustände ist“ braucht mindestens einen Zustand."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Nur diese Geräteklassen",
+                    "domains": "Nur diese Domains",
+                    "name": "Name",
+                    "number": "Zahl",
+                    "rule": "Zählt, wenn der Zustand",
+                    "states": "Zustände",
+                    "target": "Was gezählt wird"
+                },
+                "data_description": {
+                    "device_classes": "Zum Beispiel `window` oder `battery`. Leer lassen für alle Geräteklassen.",
+                    "domains": "Zum Beispiel `light` oder `binary_sensor`. Steht nichts unter „Was gezählt wird“, sind diese Domains die ganze Auswahl: jedes Licht im Zuhause, außer versteckten Entitäten und solchen für Konfiguration und Diagnose.",
+                    "number": "Für „Über einer Zahl liegt“ und „Unter einer Zahl liegt“.",
+                    "states": "Für „Einer dieser Zustände ist“, zum Beispiel `on` oder `open`.",
+                    "target": "Entitäten, Geräte, Bereiche, Etagen oder Labels. Versteckte Entitäten und solche für Konfiguration und Diagnose zählen nur, wenn du sie selbst auswählst oder sie zu einer Gruppe in der Auswahl gehören. Eine Gruppe zählt ihre Mitglieder, nie sich selbst."
+                },
+                "description": "Dieser Helfer zählt die Entitäten, auf die eine Regel zutrifft: wie viele Lichter an sind, wie viele Fenster offen stehen oder wie viele Dinge nicht verfügbar sind. Du bekommst einen Sensor mit der Anzahl und einen Binärsensor, der an ist, sobald eine Entität zählt.",
+                "title": "Anzahl 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Wähle etwas zum Zählen aus, oder zumindest eine Domain.",
+            "number_needed": "„Über einer Zahl liegt“ und „Unter einer Zahl liegt“ brauchen eine Zahl.",
+            "states_needed": "„Einer dieser Zustände ist“ braucht mindestens einen Zustand."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Nur diese Geräteklassen",
+                    "domains": "Nur diese Domains",
+                    "number": "Zahl",
+                    "rule": "Zählt, wenn der Zustand",
+                    "states": "Zustände",
+                    "target": "Was gezählt wird"
+                },
+                "data_description": {
+                    "device_classes": "Zum Beispiel `window` oder `battery`. Leer lassen für alle Geräteklassen.",
+                    "domains": "Zum Beispiel `light` oder `binary_sensor`. Steht nichts unter „Was gezählt wird“, sind diese Domains die ganze Auswahl: jedes Licht im Zuhause, außer versteckten Entitäten und solchen für Konfiguration und Diagnose.",
+                    "number": "Für „Über einer Zahl liegt“ und „Unter einer Zahl liegt“.",
+                    "states": "Für „Einer dieser Zustände ist“, zum Beispiel `on` oder `open`.",
+                    "target": "Entitäten, Geräte, Bereiche, Etagen oder Labels. Versteckte Entitäten und solche für Konfiguration und Diagnose zählen nur, wenn du sie selbst auswählst oder sie zu einer Gruppe in der Auswahl gehören. Eine Gruppe zählt ihre Mitglieder, nie sich selbst."
+                },
+                "title": "Anzahl 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Über einer Zahl liegt",
+                "below": "Unter einer Zahl liegt",
+                "state": "Einer dieser Zustände ist",
+                "unavailable": "Nicht verfügbar ist"
+            }
+        }
+    },
+    "title": "Anzahl 👻"
+}

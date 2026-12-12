@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "O gün daha gelmedi. Bugünü ya da geçmiş bir günü seçin."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Aralık",
+                    "last_done": "Son yapılma",
+                    "name": "İsim",
+                    "repeat": "Tekrar",
+                    "source": "Şununla say"
+                },
+                "data_description": {
+                    "interval": "İki sefer arasında kaç gün olduğu. Saymak için bir sensör seçtiyseniz o sensörün arada ne kadar saydığı, kendi biriminde, örneğin 500 saat.",
+                    "last_done": "Biliyorsanız bunu en son yaptığınız gün. Boş bırakırsanız görevin vakti hemen gelir: yapın ve \"Yapıldı\" düğmesine basın.",
+                    "name": "Ne yapılacağı, örneğin \"Hava filtresini değiştir\".",
+                    "repeat": "Yapılınca saymaya baştan başla ya da sabit bir ritim tut.",
+                    "source": "Sürekli artan bir sensör, örneğin bir ısı pompasının toplam çalışma saati. Takvimdeki günler yerine onu sayar. İsteğe bağlı."
+                },
+                "description": "Tekrar tekrar gelen tek bir görev, örneğin 90 günde bir hava filtresini değiştirmek. Vaktinin ne zaman geldiğini söyleyen bir sensörünüz ve yapınca basacağınız bir düğmeniz olur.",
+                "title": "Tekrarlayan görev 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Vakti geldi",
+                "state": {
+                    "off": "Vakti gelmedi",
+                    "on": "Vakti geldi"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Yapıldı"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Sonraki tarih",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Son yapılma"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Kalan",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Kaynak"
+                    },
+                    "last_done": {
+                        "name": "Son yapılma"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "O gün daha gelmedi. Bugünü ya da geçmiş bir günü seçin."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Aralık",
+                    "last_done": "Yapıldığı gün",
+                    "repeat": "Tekrar",
+                    "source": "Şununla say"
+                },
+                "data_description": {
+                    "interval": "İki sefer arasında kaç gün olduğu. Saymak için bir sensör seçtiyseniz o sensörün arada ne kadar saydığı, kendi biriminde, örneğin 500 saat.",
+                    "last_done": "Yaptınız ama \"Yapıldı\" düğmesine basmayı mı unuttunuz? Günü seçin, görev oradan saymaya başlasın. Görevin bildiğini korumak için boş bırakın.",
+                    "repeat": "Yapılınca saymaya baştan başla ya da sabit bir ritim tut.",
+                    "source": "Sürekli artan bir sensör, örneğin bir ısı pompasının toplam çalışma saati. Takvimdeki günler yerine onu sayar. İsteğe bağlı."
+                },
+                "title": "Tekrarlayan görev 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Yapıldıktan sonra: sonraki sefer, yapılmasından bir aralık sonradır",
+                "every": "Her aralıkta: geç yapılsa da sonraki sefer olması gereken yerde kalır"
+            }
+        }
+    },
+    "title": "Tekrarlayan görev 👻"
+}

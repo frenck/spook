@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entidade de origem",
+                    "name": "Nome"
+                },
+                "data_description": {
+                    "entity_id": "A fechadura, cobertura, válvula, interruptor, luz ou algo do género a mostrar. A cópia acompanha o original, mas não o consegue controlar."
+                },
+                "description": "Este assistente mostra o estado de uma fechadura, de uma porta de garagem ou de um interruptor, sem o poder de o mudar. Põe a cópia num painel, ou expõe-na a um assistente de voz, e o original fica fora de alcance.",
+                "title": "Cópia só de leitura 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entidade de origem"
+                },
+                "data_description": {
+                    "entity_id": "A fechadura, cobertura, válvula, interruptor, luz ou algo do género a mostrar. A cópia acompanha o original, mas não o consegue controlar."
+                },
+                "title": "Cópia só de leitura 👻"
+            }
+        }
+    },
+    "title": "Cópia só de leitura 👻"
+}

@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Aukeratu zer zenbatu, edo gutxienez domeinu bat.",
+            "number_needed": "\"Zenbaki baten gainetik dagoenean\" eta \"Zenbaki baten azpitik dagoenean\" aukerek zenbaki bat behar dute.",
+            "states_needed": "\"Egoera hauetako batean dagoenean\" aukerak gutxienez egoera bat behar du."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Gailu-klase hauek soilik",
+                    "domains": "Domeinu hauek soilik",
+                    "name": "Izena",
+                    "number": "Zenbakia",
+                    "rule": "Noiz zenbatu",
+                    "states": "Egoerak",
+                    "target": "Zer zenbatu"
+                },
+                "data_description": {
+                    "device_classes": "Adibidez, `window` edo `battery`. Utzi hutsik edozein gailu-klasetarako.",
+                    "domains": "Adibidez, `light` edo `binary_sensor`. \"Zer zenbatu\" hutsik badago, domeinu hauek dira hautapen osoa: etxeko argi guztiak, ezkutukoak, konfiguraziokoak eta diagnostikokoak izan ezik.",
+                    "number": "\"Zenbaki baten gainetik dagoenean\" edo \"Zenbaki baten azpitik dagoenean\" aukeretarako.",
+                    "states": "\"Egoera hauetako batean dagoenean\" aukerarako, adibidez `on` edo `open`.",
+                    "target": "Entitateak, gailuak, guneak, solairuak edo etiketak. Ezkutuko, konfigurazioko eta diagnostikoko entitateak eskuz aukeratuta soilik zenbatzen dira, edo hautatutako talde bateko kide direnean. Talde batek bere kideak zenbatzen ditu, inoiz ez bere burua."
+                },
+                "description": "Laguntzaile honek arau bat betetzen duten entitateak zenbatzen ditu: zenbat argi dauden piztuta, zenbat leiho irekita edo zenbat gauza ez dauden eskuragarri. Kopurua duen sentsore bat lortuko duzu, eta entitateren bat zenbatzen denean piztuta dagoen sentsore bitar bat.",
+                "title": "Zenbaketa 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Aukeratu zer zenbatu, edo gutxienez domeinu bat.",
+            "number_needed": "\"Zenbaki baten gainetik dagoenean\" eta \"Zenbaki baten azpitik dagoenean\" aukerek zenbaki bat behar dute.",
+            "states_needed": "\"Egoera hauetako batean dagoenean\" aukerak gutxienez egoera bat behar du."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Gailu-klase hauek soilik",
+                    "domains": "Domeinu hauek soilik",
+                    "number": "Zenbakia",
+                    "rule": "Noiz zenbatu",
+                    "states": "Egoerak",
+                    "target": "Zer zenbatu"
+                },
+                "data_description": {
+                    "device_classes": "Adibidez, `window` edo `battery`. Utzi hutsik edozein gailu-klasetarako.",
+                    "domains": "Adibidez, `light` edo `binary_sensor`. \"Zer zenbatu\" hutsik badago, domeinu hauek dira hautapen osoa: etxeko argi guztiak, ezkutukoak, konfiguraziokoak eta diagnostikokoak izan ezik.",
+                    "number": "\"Zenbaki baten gainetik dagoenean\" edo \"Zenbaki baten azpitik dagoenean\" aukeretarako.",
+                    "states": "\"Egoera hauetako batean dagoenean\" aukerarako, adibidez `on` edo `open`.",
+                    "target": "Entitateak, gailuak, guneak, solairuak edo etiketak. Ezkutuko, konfigurazioko eta diagnostikoko entitateak eskuz aukeratuta soilik zenbatzen dira, edo hautatutako talde bateko kide direnean. Talde batek bere kideak zenbatzen ditu, inoiz ez bere burua."
+                },
+                "title": "Zenbaketa 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Zenbaki baten gainetik dagoenean",
+                "below": "Zenbaki baten azpitik dagoenean",
+                "state": "Egoera hauetako batean dagoenean",
+                "unavailable": "Eskuragarri ez dagoenean"
+            }
+        }
+    },
+    "title": "Zenbaketa 👻"
+}

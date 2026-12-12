@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Šaltinio subjektas",
+                    "name": "Pavadinimas"
+                },
+                "data_description": {
+                    "entity_id": "Spyna, uždanga, vožtuvas, jungiklis, šviestuvas ar panašus dalykas, kurį reikia rodyti. Kopija atkartoja originalą, bet negali jo valdyti."
+                },
+                "description": "Šis pagalbininkas rodo spynos, garažo vartų ar jungiklio būseną, bet negali jos pakeisti. Įdėkite kopiją į skydelį arba atskleiskite ją balso asistentui, o originalas liks nepasiekiamas.",
+                "title": "Tik skaitoma kopija 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Šaltinio subjektas"
+                },
+                "data_description": {
+                    "entity_id": "Spyna, uždanga, vožtuvas, jungiklis, šviestuvas ar panašus dalykas, kurį reikia rodyti. Kopija atkartoja originalą, bet negali jo valdyti."
+                },
+                "title": "Tik skaitoma kopija 👻"
+            }
+        }
+    },
+    "title": "Tik skaitoma kopija 👻"
+}

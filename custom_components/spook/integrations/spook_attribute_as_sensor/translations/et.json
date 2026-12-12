@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Seadmeklass enum vajab võimalike väärtuste loendit ette, aga atribuudil seda pole. Vali mõni muu seadmeklass või jäta see valimata.",
+            "state_class_does_not_fit": "See olekuklass ei sobi seadmeklassiga. Vali mõni muu või jäta see valimata.",
+            "unit_does_not_fit": "See ühik ei sobi seadmeklassiga. Vali mõni muu või jäta see valimata."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atribuut",
+                    "device_class": "Seadmeklass",
+                    "state_class": "Olekuklass",
+                    "unit_of_measurement": "Mõõtühik"
+                },
+                "data_description": {
+                    "attribute": "Atribuut, millest saab andur.",
+                    "device_class": "Mis väärtus see on, näiteks temperatuur või ajahetk. Valikuline.",
+                    "state_class": "Määra see, et säilitada pikaajalist statistikat. Andur võtab siis vastu ainult arve. Valikuline.",
+                    "unit_of_measurement": "Ühik, milles atribuut on. Valikuline."
+                },
+                "description": "Vali atribuut. Kui jätad ülejäänu tühjaks, näitab andur atribuuti sellisena, nagu see on, ka teksti. Kui määrad ühiku, seadmeklassi või olekuklassi, näitab see arvu.",
+                "title": "Atribuut andurina 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Lähteolem",
+                    "name": "Nimi"
+                },
+                "data_description": {
+                    "entity_id": "Olem, millel see atribuut on. Atribuudi valid järgmises etapis."
+                },
+                "description": "See abiline teeb olemi ühest atribuudist omaette anduri. Näiteks temperatuurist, millele termostaat on seatud, või seadeväärtusest, mida ajakava just praegu tahab. Soovi korral koos ühiku, seadmeklassi ja pikaajalise statistikaga.",
+                "title": "Atribuut andurina 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Seadmeklass enum vajab võimalike väärtuste loendit ette, aga atribuudil seda pole. Vali mõni muu seadmeklass või jäta see valimata.",
+            "state_class_does_not_fit": "See olekuklass ei sobi seadmeklassiga. Vali mõni muu või jäta see valimata.",
+            "unit_does_not_fit": "See ühik ei sobi seadmeklassiga. Vali mõni muu või jäta see valimata."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atribuut",
+                    "device_class": "Seadmeklass",
+                    "entity_id": "Lähteolem",
+                    "state_class": "Olekuklass",
+                    "unit_of_measurement": "Mõõtühik"
+                },
+                "data_description": {
+                    "attribute": "Atribuut, millest saab andur.",
+                    "device_class": "Mis väärtus see on, näiteks temperatuur või ajahetk. Valikuline.",
+                    "entity_id": "Allikas jääb samaks. Tahad teistsugust? Loo uus abiline.",
+                    "state_class": "Määra see, et säilitada pikaajalist statistikat. Andur võtab siis vastu ainult arve. Valikuline.",
+                    "unit_of_measurement": "Ühik, milles atribuut on. Valikuline."
+                },
+                "title": "Atribuut andurina 👻"
+            }
+        }
+    },
+    "title": "Atribuut andurina 👻"
+}

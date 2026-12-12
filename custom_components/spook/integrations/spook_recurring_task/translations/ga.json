@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Níl an lá sin tagtha fós. Roghnaigh an lá inniu, nó lá atá thart."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Eatramh",
+                    "last_done": "Déanta go deireanach",
+                    "name": "Ainm",
+                    "repeat": "Athdhéanamh",
+                    "source": "Comhair le"
+                },
+                "data_description": {
+                    "interval": "Cé mhéad lá idir dhá uair. Má tá braiteoir ann le comhaireamh leis, cé mhéad a chomhaireann an braiteoir sin idir eatarthu, ina aonad féin, cosúil le 500 uair an chloig.",
+                    "last_done": "An lá a rinne tú go deireanach é, má tá a fhios agat. Fág folamh é, agus tá sé in am an tasc a dhéanamh láithreach: déan é, agus brúigh \"Déanta\".",
+                    "name": "Cad atá le déanamh, cosúil le \"Athraigh an scagaire aeir\".",
+                    "repeat": "Tosaigh ag comhaireamh arís nuair atá sé déanta, nó coinnigh rithim sheasta.",
+                    "source": "Braiteoir a chomhaireann aníos, cosúil leis an líon iomlán uaireanta a bhí teaschaidéal ag rith. Comhairtear é sin in ionad laethanta ar an bhféilire. Roghnach."
+                },
+                "description": "Tasc amháin a thagann ar ais, cosúil leis an scagaire aeir a athrú gach 90 lá. Gheobhaidh tú braiteoir a deir cathain atá sé in am é a dhéanamh, agus cnaipe le brú nuair atá sé déanta.",
+                "title": "Tasc athfhillteach 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "In am é a dhéanamh",
+                "state": {
+                    "off": "Níl sé in am fós",
+                    "on": "In am é a dhéanamh"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Déanta"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "An chéad uair eile",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Déanta go deireanach"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Fágtha",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Foinse"
+                    },
+                    "last_done": {
+                        "name": "Déanta go deireanach"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Níl an lá sin tagtha fós. Roghnaigh an lá inniu, nó lá atá thart."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Eatramh",
+                    "last_done": "Déanta ar",
+                    "repeat": "Athdhéanamh",
+                    "source": "Comhair le"
+                },
+                "data_description": {
+                    "interval": "Cé mhéad lá idir dhá uair. Má tá braiteoir ann le comhaireamh leis, cé mhéad a chomhaireann an braiteoir sin idir eatarthu, ina aonad féin, cosúil le 500 uair an chloig.",
+                    "last_done": "Rinne tú é, ach rinne tú dearmad \"Déanta\" a bhrú? Roghnaigh an lá, agus comhaireann an tasc uaidh sin. Fág folamh é chun an méid atá ar eolas ag an tasc a choinneáil.",
+                    "repeat": "Tosaigh ag comhaireamh arís nuair atá sé déanta, nó coinnigh rithim sheasta.",
+                    "source": "Braiteoir a chomhaireann aníos, cosúil leis an líon iomlán uaireanta a bhí teaschaidéal ag rith. Comhairtear é sin in ionad laethanta ar an bhféilire. Roghnach."
+                },
+                "title": "Tasc athfhillteach 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Tar éis é a dhéanamh: tá an chéad uair eile eatramh amháin i ndiaidh é a bheith déanta",
+                "every": "Gach eatramh: fiú má dhéantar go déanach é, fanann an chéad uair eile san áit a mbeadh sí"
+            }
+        }
+    },
+    "title": "Tasc athfhillteach 👻"
+}

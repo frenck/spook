@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Roghnaigh rud éigin le comhaireamh, nó fearann amháin ar a laghad.",
+            "number_needed": "Teastaíonn uimhir ó \"Os cionn uimhreach\" nó \"Faoi bhun uimhreach\".",
+            "states_needed": "Teastaíonn staid amháin ar a laghad ó \"I gceann de na staideanna seo\"."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Na haicmí gléis seo amháin",
+                    "domains": "Na fearainn seo amháin",
+                    "name": "Ainm",
+                    "number": "Uimhir",
+                    "rule": "Comhairtear nuair atá sé",
+                    "states": "Staideanna",
+                    "target": "Cad atá le comhaireamh"
+                },
+                "data_description": {
+                    "device_classes": "Cosúil le `window` nó `battery`. Fág folamh é d'aicme gléis ar bith.",
+                    "domains": "Cosúil le `light` nó `binary_sensor`. Mura bhfuil aon rud faoi \"Cad atá le comhaireamh\", is iad na fearainn seo an rogha iomlán: gach solas sa teach, seachas na cinn fholaithe, chumraíochta agus dhiagnóiseacha.",
+                    "number": "Le haghaidh \"Os cionn uimhreach\" nó \"Faoi bhun uimhreach\".",
+                    "states": "Le haghaidh \"I gceann de na staideanna seo\", cosúil le `on` nó `open`.",
+                    "target": "Aonáin, gléasanna, limistéir, urláir nó lipéid. Ní chomhairtear aonáin fholaithe, chumraíochta ná dhiagnóiseacha ach amháin nuair a roghnaítear de láimh iad, nó mar bhaill de ghrúpa atá roghnaithe. Comhaireann grúpa a bhaill, ach ní chomhaireann sé é féin riamh."
+                },
+                "description": "Comhaireann an cúntóir seo na haonáin a oireann do riail: cé mhéad solas atá ar siúl, cé mhéad fuinneog atá oscailte, nó cé mhéad rud atá gan fáil. Gheobhaidh tú braiteoir a thaispeánann an líon, agus braiteoir dénártha a bhíonn ar siúl nuair a chomhairtear aonán ar bith.",
+                "title": "Comhaireamh 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Roghnaigh rud éigin le comhaireamh, nó fearann amháin ar a laghad.",
+            "number_needed": "Teastaíonn uimhir ó \"Os cionn uimhreach\" nó \"Faoi bhun uimhreach\".",
+            "states_needed": "Teastaíonn staid amháin ar a laghad ó \"I gceann de na staideanna seo\"."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Na haicmí gléis seo amháin",
+                    "domains": "Na fearainn seo amháin",
+                    "number": "Uimhir",
+                    "rule": "Comhairtear nuair atá sé",
+                    "states": "Staideanna",
+                    "target": "Cad atá le comhaireamh"
+                },
+                "data_description": {
+                    "device_classes": "Cosúil le `window` nó `battery`. Fág folamh é d'aicme gléis ar bith.",
+                    "domains": "Cosúil le `light` nó `binary_sensor`. Mura bhfuil aon rud faoi \"Cad atá le comhaireamh\", is iad na fearainn seo an rogha iomlán: gach solas sa teach, seachas na cinn fholaithe, chumraíochta agus dhiagnóiseacha.",
+                    "number": "Le haghaidh \"Os cionn uimhreach\" nó \"Faoi bhun uimhreach\".",
+                    "states": "Le haghaidh \"I gceann de na staideanna seo\", cosúil le `on` nó `open`.",
+                    "target": "Aonáin, gléasanna, limistéir, urláir nó lipéid. Ní chomhairtear aonáin fholaithe, chumraíochta ná dhiagnóiseacha ach amháin nuair a roghnaítear de láimh iad, nó mar bhaill de ghrúpa atá roghnaithe. Comhaireann grúpa a bhaill, ach ní chomhaireann sé é féin riamh."
+                },
+                "title": "Comhaireamh 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Os cionn uimhreach",
+                "below": "Faoi bhun uimhreach",
+                "state": "I gceann de na staideanna seo",
+                "unavailable": "Gan fáil"
+            }
+        }
+    },
+    "title": "Comhaireamh 👻"
+}

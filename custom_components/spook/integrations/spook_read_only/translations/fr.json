@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entité source",
+                    "name": "Nom"
+                },
+                "data_description": {
+                    "entity_id": "La serrure, l'ouvrant, la vanne, le commutateur, la lumière ou autre à afficher. La copie suit l'original, mais ne peut pas le commander."
+                },
+                "description": "Cette entrée affiche l'état d'une serrure, d'une porte de garage ou d'un commutateur, sans pouvoir le changer. Mettez la copie sur un tableau de bord, ou exposez-la à un assistant vocal, et l'original reste hors de portée.",
+                "title": "Copie en lecture seule 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entité source"
+                },
+                "data_description": {
+                    "entity_id": "La serrure, l'ouvrant, la vanne, le commutateur, la lumière ou autre à afficher. La copie suit l'original, mais ne peut pas le commander."
+                },
+                "title": "Copie en lecture seule 👻"
+            }
+        }
+    },
+    "title": "Copie en lecture seule 👻"
+}

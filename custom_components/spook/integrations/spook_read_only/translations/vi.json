@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Thực thể nguồn",
+                    "name": "Tên"
+                },
+                "data_description": {
+                    "entity_id": "Khóa, rèm, cửa cuốn, van, công tắc, đèn hay thứ tương tự cần hiển thị. Bản sao đi theo nó, và không điều khiển được nó."
+                },
+                "description": "Biến trợ giúp này hiển thị trạng thái của khóa, cửa nhà xe hoặc công tắc mà không có quyền thay đổi nó. Đặt bản sao lên bảng điều khiển, hoặc lộ diện nó cho trợ lý giọng nói, còn bản gốc vẫn nằm ngoài tầm với.",
+                "title": "Bản sao chỉ đọc 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Thực thể nguồn"
+                },
+                "data_description": {
+                    "entity_id": "Khóa, rèm, cửa cuốn, van, công tắc, đèn hay thứ tương tự cần hiển thị. Bản sao đi theo nó, và không điều khiển được nó."
+                },
+                "title": "Bản sao chỉ đọc 👻"
+            }
+        }
+    },
+    "title": "Bản sao chỉ đọc 👻"
+}

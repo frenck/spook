@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Kies wat om te tellen, of op syn minst in domein.",
+            "number_needed": "Foar \"Boppe in getal leit\" en \"Ûnder in getal leit\" is in getal nedich.",
+            "states_needed": "Foar \"Ien fan dizze steaten is\" is op syn minst ien steat nedich."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Allinnich dizze apparaatklassen",
+                    "domains": "Allinnich dizze domeinen",
+                    "name": "Namme",
+                    "number": "Getal",
+                    "rule": "Telt mei as de steat",
+                    "states": "Steaten",
+                    "target": "Watst telle wolst"
+                },
+                "data_description": {
+                    "device_classes": "Lykas `window` of `battery`. Lit leech foar elke apparaatklasse.",
+                    "domains": "Lykas `light` of `binary_sensor`. Is der neat ynfolle by \"Watst telle wolst\", dan binne dizze domeinen de hiele seleksje: elke lampe yn 'e hûs, útsein ferburgen, konfiguraasje- en diagnostyske entiteiten.",
+                    "number": "Foar \"Boppe in getal leit\" en \"Ûnder in getal leit\".",
+                    "states": "Foar \"Ien fan dizze steaten is\", lykas `on` of `open`.",
+                    "target": "Entiteiten, apparaten, romten, ferdjippingen of labels. Ferburgen, konfiguraasje- en diagnostyske entiteiten telle allinnich mei ast se sels kiest, of as se lid binne fan in groep yn de seleksje. In groep telt syn leden, nea himsels."
+                },
+                "description": "Dizze helper telt de entiteiten dy't oan in regel foldogge: hoefolle lampen oan binne, hoefolle ruten iepen steane of hoefolle dingen net beskikber binne. Do krijst in sensor mei it oantal, en in binêre sensor dy't oan is sa gau't der in entiteit meitelt.",
+                "title": "Telling 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Kies wat om te tellen, of op syn minst in domein.",
+            "number_needed": "Foar \"Boppe in getal leit\" en \"Ûnder in getal leit\" is in getal nedich.",
+            "states_needed": "Foar \"Ien fan dizze steaten is\" is op syn minst ien steat nedich."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Allinnich dizze apparaatklassen",
+                    "domains": "Allinnich dizze domeinen",
+                    "number": "Getal",
+                    "rule": "Telt mei as de steat",
+                    "states": "Steaten",
+                    "target": "Watst telle wolst"
+                },
+                "data_description": {
+                    "device_classes": "Lykas `window` of `battery`. Lit leech foar elke apparaatklasse.",
+                    "domains": "Lykas `light` of `binary_sensor`. Is der neat ynfolle by \"Watst telle wolst\", dan binne dizze domeinen de hiele seleksje: elke lampe yn 'e hûs, útsein ferburgen, konfiguraasje- en diagnostyske entiteiten.",
+                    "number": "Foar \"Boppe in getal leit\" en \"Ûnder in getal leit\".",
+                    "states": "Foar \"Ien fan dizze steaten is\", lykas `on` of `open`.",
+                    "target": "Entiteiten, apparaten, romten, ferdjippingen of labels. Ferburgen, konfiguraasje- en diagnostyske entiteiten telle allinnich mei ast se sels kiest, of as se lid binne fan in groep yn de seleksje. In groep telt syn leden, nea himsels."
+                },
+                "title": "Telling 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Boppe in getal leit",
+                "below": "Ûnder in getal leit",
+                "state": "Ien fan dizze steaten is",
+                "unavailable": "Net beskikber is"
+            }
+        }
+    },
+    "title": "Telling 👻"
+}

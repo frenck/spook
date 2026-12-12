@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Laiteluokka enum tarvitsee etukäteen luettelon mahdollisista arvoista, eikä attribuutilla ole sellaista. Valitse toinen laiteluokka tai jätä se valitsematta.",
+            "state_class_does_not_fit": "Tämä tilaluokka ei sovi laiteluokkaan. Valitse toinen tai jätä se valitsematta.",
+            "unit_does_not_fit": "Tämä yksikkö ei sovi laiteluokkaan. Valitse toinen tai jätä se valitsematta."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribuutti",
+                    "device_class": "Laiteluokka",
+                    "state_class": "Tilaluokka",
+                    "unit_of_measurement": "Mittayksikkö"
+                },
+                "data_description": {
+                    "attribute": "Attribuutti, josta tehdään sensori.",
+                    "device_class": "Mikä arvo on kyseessä, esimerkiksi lämpötila tai ajanhetki. Valinnainen.",
+                    "state_class": "Aseta tämä, jos haluat säilyttää pitkän aikavälin tilastot. Sensori hyväksyy silloin vain lukuja. Valinnainen.",
+                    "unit_of_measurement": "Yksikkö, jossa attribuutti on. Valinnainen."
+                },
+                "description": "Valitse attribuutti. Jos jätät muut tyhjiksi, sensori näyttää attribuutin sellaisenaan, myös tekstin. Jos annat yksikön, laiteluokan tai tilaluokan, se näyttää luvun.",
+                "title": "Attribuutti sensorina 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Lähde-entiteetti",
+                    "name": "Nimi"
+                },
+                "data_description": {
+                    "entity_id": "Entiteetti, jolla attribuutti on. Valitset attribuutin seuraavassa vaiheessa."
+                },
+                "description": "Tämä apuri tekee entiteetin yhdestä attribuutista oman sensorin. Esimerkiksi lämpötilasta, johon termostaatti on asetettu, tai asetusarvosta, jota aikataulu haluaa juuri nyt. Halutessasi mukana ovat yksikkö, laiteluokka ja pitkän aikavälin tilastot.",
+                "title": "Attribuutti sensorina 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Laiteluokka enum tarvitsee etukäteen luettelon mahdollisista arvoista, eikä attribuutilla ole sellaista. Valitse toinen laiteluokka tai jätä se valitsematta.",
+            "state_class_does_not_fit": "Tämä tilaluokka ei sovi laiteluokkaan. Valitse toinen tai jätä se valitsematta.",
+            "unit_does_not_fit": "Tämä yksikkö ei sovi laiteluokkaan. Valitse toinen tai jätä se valitsematta."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribuutti",
+                    "device_class": "Laiteluokka",
+                    "entity_id": "Lähde-entiteetti",
+                    "state_class": "Tilaluokka",
+                    "unit_of_measurement": "Mittayksikkö"
+                },
+                "data_description": {
+                    "attribute": "Attribuutti, josta tehdään sensori.",
+                    "device_class": "Mikä arvo on kyseessä, esimerkiksi lämpötila tai ajanhetki. Valinnainen.",
+                    "entity_id": "Lähde pysyy samana. Haluatko toisen? Luo uusi apuri.",
+                    "state_class": "Aseta tämä, jos haluat säilyttää pitkän aikavälin tilastot. Sensori hyväksyy silloin vain lukuja. Valinnainen.",
+                    "unit_of_measurement": "Yksikkö, jossa attribuutti on. Valinnainen."
+                },
+                "title": "Attribuutti sensorina 👻"
+            }
+        }
+    },
+    "title": "Attribuutti sensorina 👻"
+}

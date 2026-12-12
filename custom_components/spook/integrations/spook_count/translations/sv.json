@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Välj något att räkna, eller åtminstone en domän.",
+            "number_needed": "\"Är över ett tal\" och \"Är under ett tal\" behöver ett tal.",
+            "states_needed": "\"Är i ett av dessa tillstånd\" behöver minst ett tillstånd."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Bara dessa enhetsklasser",
+                    "domains": "Bara dessa domäner",
+                    "name": "Namn",
+                    "number": "Tal",
+                    "rule": "Räknas när entiteten",
+                    "states": "Tillstånd",
+                    "target": "Vad som ska räknas"
+                },
+                "data_description": {
+                    "device_classes": "Som `window` eller `battery`. Lämna tomt för alla enhetsklasser.",
+                    "domains": "Som `light` eller `binary_sensor`. Om inget är valt under \"Vad som ska räknas\" är dessa domäner hela urvalet: varje lampa i hemmet, utom dolda entiteter och entiteter för konfiguration och diagnostik.",
+                    "number": "För \"Är över ett tal\" och \"Är under ett tal\".",
+                    "states": "För \"Är i ett av dessa tillstånd\", som `on` eller `open`.",
+                    "target": "Entiteter, enheter, områden, våningar eller etiketter. Dolda entiteter och entiteter för konfiguration och diagnostik räknas bara när du själv väljer dem, eller när de är medlemmar i en grupp i urvalet. En grupp räknar sina medlemmar, aldrig sig själv."
+                },
+                "description": "Denna hjälpare räknar de entiteter som uppfyller en regel: hur många lampor som är tända, hur många fönster som är öppna eller hur mycket som är otillgängligt. Du får en sensor med antalet, och en binär sensor som är på när någon entitet räknas.",
+                "title": "Antal 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Välj något att räkna, eller åtminstone en domän.",
+            "number_needed": "\"Är över ett tal\" och \"Är under ett tal\" behöver ett tal.",
+            "states_needed": "\"Är i ett av dessa tillstånd\" behöver minst ett tillstånd."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Bara dessa enhetsklasser",
+                    "domains": "Bara dessa domäner",
+                    "number": "Tal",
+                    "rule": "Räknas när entiteten",
+                    "states": "Tillstånd",
+                    "target": "Vad som ska räknas"
+                },
+                "data_description": {
+                    "device_classes": "Som `window` eller `battery`. Lämna tomt för alla enhetsklasser.",
+                    "domains": "Som `light` eller `binary_sensor`. Om inget är valt under \"Vad som ska räknas\" är dessa domäner hela urvalet: varje lampa i hemmet, utom dolda entiteter och entiteter för konfiguration och diagnostik.",
+                    "number": "För \"Är över ett tal\" och \"Är under ett tal\".",
+                    "states": "För \"Är i ett av dessa tillstånd\", som `on` eller `open`.",
+                    "target": "Entiteter, enheter, områden, våningar eller etiketter. Dolda entiteter och entiteter för konfiguration och diagnostik räknas bara när du själv väljer dem, eller när de är medlemmar i en grupp i urvalet. En grupp räknar sina medlemmar, aldrig sig själv."
+                },
+                "title": "Antal 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Är över ett tal",
+                "below": "Är under ett tal",
+                "state": "Är i ett av dessa tillstånd",
+                "unavailable": "Är otillgänglig"
+            }
+        }
+    },
+    "title": "Antal 👻"
+}

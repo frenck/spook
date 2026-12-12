@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Wybierz, co liczyć, albo chociaż domenę.",
+            "number_needed": "Opcje „Jest powyżej liczby” i „Jest poniżej liczby” wymagają podania liczby.",
+            "states_needed": "Opcja „Jest w jednym z tych stanów” wymaga co najmniej jednego stanu."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Tylko te klasy urządzeń",
+                    "domains": "Tylko te domeny",
+                    "name": "Nazwa",
+                    "number": "Liczba",
+                    "rule": "Liczy się, gdy",
+                    "states": "Stany",
+                    "target": "Co liczyć"
+                },
+                "data_description": {
+                    "device_classes": "Na przykład `window` lub `battery`. Zostaw puste, aby uwzględnić każdą klasę urządzenia.",
+                    "domains": "Na przykład `light` lub `binary_sensor`. Jeśli pole „Co liczyć” jest puste, te domeny są całym wyborem: każde światło w domu, oprócz encji ukrytych, konfiguracyjnych i diagnostycznych.",
+                    "number": "Dla opcji „Jest powyżej liczby” i „Jest poniżej liczby”.",
+                    "states": "Dla opcji „Jest w jednym z tych stanów”, na przykład `on` lub `open`.",
+                    "target": "Encje, urządzenia, obszary, piętra lub etykiety. Encje ukryte, konfiguracyjne i diagnostyczne liczą się tylko wtedy, gdy wybierzesz je ręcznie albo gdy należą do wybranej grupy. W grupie liczą się jej członkowie, nigdy ona sama."
+                },
+                "description": "Ten pomocnik liczy encje, które spełniają regułę: ile świateł jest włączonych, ile okien jest otwartych albo ile rzeczy jest niedostępnych. Dostajesz czujnik z wynikiem i czujnik binarny, który jest włączony, gdy liczy się choć jedna encja.",
+                "title": "Zliczanie 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Wybierz, co liczyć, albo chociaż domenę.",
+            "number_needed": "Opcje „Jest powyżej liczby” i „Jest poniżej liczby” wymagają podania liczby.",
+            "states_needed": "Opcja „Jest w jednym z tych stanów” wymaga co najmniej jednego stanu."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Tylko te klasy urządzeń",
+                    "domains": "Tylko te domeny",
+                    "number": "Liczba",
+                    "rule": "Liczy się, gdy",
+                    "states": "Stany",
+                    "target": "Co liczyć"
+                },
+                "data_description": {
+                    "device_classes": "Na przykład `window` lub `battery`. Zostaw puste, aby uwzględnić każdą klasę urządzenia.",
+                    "domains": "Na przykład `light` lub `binary_sensor`. Jeśli pole „Co liczyć” jest puste, te domeny są całym wyborem: każde światło w domu, oprócz encji ukrytych, konfiguracyjnych i diagnostycznych.",
+                    "number": "Dla opcji „Jest powyżej liczby” i „Jest poniżej liczby”.",
+                    "states": "Dla opcji „Jest w jednym z tych stanów”, na przykład `on` lub `open`.",
+                    "target": "Encje, urządzenia, obszary, piętra lub etykiety. Encje ukryte, konfiguracyjne i diagnostyczne liczą się tylko wtedy, gdy wybierzesz je ręcznie albo gdy należą do wybranej grupy. W grupie liczą się jej członkowie, nigdy ona sama."
+                },
+                "title": "Zliczanie 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Jest powyżej liczby",
+                "below": "Jest poniżej liczby",
+                "state": "Jest w jednym z tych stanów",
+                "unavailable": "Jest niedostępna"
+            }
+        }
+    },
+    "title": "Zliczanie 👻"
+}

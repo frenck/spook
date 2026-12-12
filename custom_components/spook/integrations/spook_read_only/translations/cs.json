@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Zdrojová entita",
+                    "name": "Název"
+                },
+                "data_description": {
+                    "entity_id": "Zámek, kryt, ventil, přepínač, světlo nebo něco podobného, co se má ukazovat. Kopie se řídí podle originálu, ale nemůže ho ovládat."
+                },
+                "description": "Tento pomocník ukazuje stav zámku, garážových vrat nebo přepínače, ale nedokáže ho změnit. Dejte kopii na ovládací panel nebo ji vystavte hlasovému asistentovi a originál zůstane mimo dosah.",
+                "title": "Kopie jen pro čtení 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Zdrojová entita"
+                },
+                "data_description": {
+                    "entity_id": "Zámek, kryt, ventil, přepínač, světlo nebo něco podobného, co se má ukazovat. Kopie se řídí podle originálu, ale nemůže ho ovládat."
+                },
+                "title": "Kopie jen pro čtení 👻"
+            }
+        }
+    },
+    "title": "Kopie jen pro čtení 👻"
+}

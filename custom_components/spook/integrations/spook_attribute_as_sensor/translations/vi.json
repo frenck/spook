@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Lớp thiết bị enum cần có sẵn danh sách các giá trị có thể có, mà thuộc tính thì không kèm danh sách đó. Hãy chọn lớp thiết bị khác, hoặc không chọn gì.",
+            "state_class_does_not_fit": "Lớp trạng thái này không hợp với lớp thiết bị. Hãy chọn lớp khác, hoặc không chọn gì.",
+            "unit_does_not_fit": "Đơn vị này không hợp với lớp thiết bị. Hãy chọn đơn vị khác, hoặc không chọn gì."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Thuộc tính",
+                    "device_class": "Lớp thiết bị",
+                    "state_class": "Lớp trạng thái",
+                    "unit_of_measurement": "Đơn vị đo lường"
+                },
+                "data_description": {
+                    "attribute": "Thuộc tính cần biến thành cảm biến.",
+                    "device_class": "Giá trị này là gì, như nhiệt độ hoặc một thời điểm. Không bắt buộc.",
+                    "state_class": "Đặt mục này để lưu thống kê dài hạn. Khi đó cảm biến chỉ nhận số. Không bắt buộc.",
+                    "unit_of_measurement": "Đơn vị của thuộc tính. Không bắt buộc."
+                },
+                "description": "Chọn thuộc tính. Để trống phần còn lại thì cảm biến giữ nguyên giá trị của thuộc tính, kể cả văn bản. Điền đơn vị, lớp thiết bị hoặc lớp trạng thái thì cảm biến giữ một con số.",
+                "title": "Thuộc tính thành cảm biến 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Thực thể nguồn",
+                    "name": "Tên"
+                },
+                "data_description": {
+                    "entity_id": "Thực thể có thuộc tính đó. Bạn chọn thuộc tính ở bước tiếp theo."
+                },
+                "description": "Biến trợ giúp này biến một thuộc tính của thực thể thành một cảm biến riêng. Như nhiệt độ đang đặt trên bộ điều nhiệt, hoặc điểm đặt mà lịch trình muốn ngay lúc này. Kèm đơn vị, lớp thiết bị và thống kê dài hạn, nếu bạn thích.",
+                "title": "Thuộc tính thành cảm biến 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Lớp thiết bị enum cần có sẵn danh sách các giá trị có thể có, mà thuộc tính thì không kèm danh sách đó. Hãy chọn lớp thiết bị khác, hoặc không chọn gì.",
+            "state_class_does_not_fit": "Lớp trạng thái này không hợp với lớp thiết bị. Hãy chọn lớp khác, hoặc không chọn gì.",
+            "unit_does_not_fit": "Đơn vị này không hợp với lớp thiết bị. Hãy chọn đơn vị khác, hoặc không chọn gì."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Thuộc tính",
+                    "device_class": "Lớp thiết bị",
+                    "entity_id": "Thực thể nguồn",
+                    "state_class": "Lớp trạng thái",
+                    "unit_of_measurement": "Đơn vị đo lường"
+                },
+                "data_description": {
+                    "attribute": "Thuộc tính cần biến thành cảm biến.",
+                    "device_class": "Giá trị này là gì, như nhiệt độ hoặc một thời điểm. Không bắt buộc.",
+                    "entity_id": "Nguồn thì giữ nguyên. Muốn nguồn khác? Hãy tạo một biến trợ giúp mới.",
+                    "state_class": "Đặt mục này để lưu thống kê dài hạn. Khi đó cảm biến chỉ nhận số. Không bắt buộc.",
+                    "unit_of_measurement": "Đơn vị của thuộc tính. Không bắt buộc."
+                },
+                "title": "Thuộc tính thành cảm biến 👻"
+            }
+        }
+    },
+    "title": "Thuộc tính thành cảm biến 👻"
+}

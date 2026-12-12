@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Quell-Entität",
+                    "name": "Name"
+                },
+                "data_description": {
+                    "entity_id": "Das Schloss, die Abdeckung, das Ventil, der Schalter, das Licht oder Ähnliches, das angezeigt werden soll. Die Kopie folgt dem Original, kann es aber nicht steuern."
+                },
+                "description": "Dieser Helfer zeigt den Zustand eines Schlosses, eines Garagentors oder eines Schalters, ohne ihn ändern zu können. Setz die Kopie auf ein Dashboard oder gib sie für einen Sprachassistenten frei, und das Original bleibt außer Reichweite.",
+                "title": "Schreibgeschützte Kopie 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Quell-Entität"
+                },
+                "data_description": {
+                    "entity_id": "Das Schloss, die Abdeckung, das Ventil, der Schalter, das Licht oder Ähnliches, das angezeigt werden soll. Die Kopie folgt dem Original, kann es aber nicht steuern."
+                },
+                "title": "Schreibgeschützte Kopie 👻"
+            }
+        }
+    },
+    "title": "Schreibgeschützte Kopie 👻"
+}

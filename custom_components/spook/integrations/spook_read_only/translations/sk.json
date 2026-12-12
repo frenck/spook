@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Zdrojová entita",
+                    "name": "Názov"
+                },
+                "data_description": {
+                    "entity_id": "Zámok, tienenie, ventil, prepínač, svetlo alebo niečo podobné, čo sa má zobrazovať. Kópia sa riadi podľa originálu, ale nemôže ho ovládať."
+                },
+                "description": "Tento pomocník ukazuje stav zámku, garážovej brány alebo prepínača, ale nedokáže ho zmeniť. Daj kópiu na ovládací panel alebo ju sprístupni hlasovému asistentovi a originál ostane mimo dosahu.",
+                "title": "Kópia len na čítanie 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Zdrojová entita"
+                },
+                "data_description": {
+                    "entity_id": "Zámok, tienenie, ventil, prepínač, svetlo alebo niečo podobné, čo sa má zobrazovať. Kópia sa riadi podľa originálu, ale nemôže ho ovládať."
+                },
+                "title": "Kópia len na čítanie 👻"
+            }
+        }
+    },
+    "title": "Kópia len na čítanie 👻"
+}

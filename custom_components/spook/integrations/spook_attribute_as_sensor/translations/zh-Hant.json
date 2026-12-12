@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "裝置類別 enum 需要事先列出所有可能的值，而屬性並沒有這樣的清單。請選擇其他裝置類別，或者不選。",
+            "state_class_does_not_fit": "此狀態類別與裝置類別不相符。請選擇其他狀態類別，或者不選。",
+            "unit_does_not_fit": "此單位與裝置類別不相符。請選擇其他單位，或者不選。"
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "屬性",
+                    "device_class": "裝置類別",
+                    "state_class": "狀態類別",
+                    "unit_of_measurement": "測量單位"
+                },
+                "data_description": {
+                    "attribute": "要變成感測器的屬性。",
+                    "device_class": "這個值代表什麼，例如溫度或某個時刻。選填。",
+                    "state_class": "想保留長期統計就設定此項。設定後，感測器只接受數字。選填。",
+                    "unit_of_measurement": "屬性所使用的單位。選填。"
+                },
+                "description": "選擇屬性。其餘留空，感測器就會原樣保存屬性的值，文字也可以。填寫單位、裝置類別或狀態類別後，它保存的就是數字。",
+                "title": "屬性感測器 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "源實體",
+                    "name": "名稱"
+                },
+                "data_description": {
+                    "entity_id": "擁有該屬性的實體。下一步再選擇屬性。"
+                },
+                "description": "這項輔助項目會把實體的一個屬性變成獨立的感測器。例如恆溫器設定的溫度，或排程目前想要的設定值。需要的話，還可以加上單位、裝置類別和長期統計。",
+                "title": "屬性感測器 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "裝置類別 enum 需要事先列出所有可能的值，而屬性並沒有這樣的清單。請選擇其他裝置類別，或者不選。",
+            "state_class_does_not_fit": "此狀態類別與裝置類別不相符。請選擇其他狀態類別，或者不選。",
+            "unit_does_not_fit": "此單位與裝置類別不相符。請選擇其他單位，或者不選。"
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "屬性",
+                    "device_class": "裝置類別",
+                    "entity_id": "源實體",
+                    "state_class": "狀態類別",
+                    "unit_of_measurement": "測量單位"
+                },
+                "data_description": {
+                    "attribute": "要變成感測器的屬性。",
+                    "device_class": "這個值代表什麼，例如溫度或某個時刻。選填。",
+                    "entity_id": "源無法更改。想換一個嗎？請建立新的輔助項目。",
+                    "state_class": "想保留長期統計就設定此項。設定後，感測器只接受數字。選填。",
+                    "unit_of_measurement": "屬性所使用的單位。選填。"
+                },
+                "title": "屬性感測器 👻"
+            }
+        }
+    },
+    "title": "屬性感測器 👻"
+}

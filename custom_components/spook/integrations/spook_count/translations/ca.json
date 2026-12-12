@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Tria alguna cosa per comptar, o almenys un domini.",
+            "number_needed": "\"Està per sobre d'un nombre\" i \"Està per sota d'un nombre\" necessiten un nombre.",
+            "states_needed": "\"És en un d'aquests estats\" necessita almenys un estat."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Només aquestes classes de dispositiu",
+                    "domains": "Només aquests dominis",
+                    "name": "Nom",
+                    "number": "Nombre",
+                    "rule": "Compta quan l'entitat",
+                    "states": "Estats",
+                    "target": "Què s'ha de comptar"
+                },
+                "data_description": {
+                    "device_classes": "Com `window` o `battery`. Deixa-ho buit per a qualsevol classe de dispositiu.",
+                    "domains": "Com `light` o `binary_sensor`. Si no hi ha res a \"Què s'ha de comptar\", aquests dominis són tota la selecció: tots els llums de casa, tret de les entitats amagades, de configuració i de diagnòstic.",
+                    "number": "Per a \"Està per sobre d'un nombre\" i \"Està per sota d'un nombre\".",
+                    "states": "Per a \"És en un d'aquests estats\", com `on` o `open`.",
+                    "target": "Entitats, dispositius, àrees, plantes o etiquetes. Les entitats amagades, de configuració i de diagnòstic només compten si les tries tu, o si són membres d'un grup de la selecció. Un grup compta els seus membres, mai a si mateix."
+                },
+                "description": "Aquest ajudant compta les entitats que compleixen una regla: quants llums hi ha encesos, quantes finestres hi ha obertes o quantes coses no estan disponibles. Obtens un sensor amb el total, i un sensor binari que està encès quan alguna entitat compta.",
+                "title": "Recompte 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Tria alguna cosa per comptar, o almenys un domini.",
+            "number_needed": "\"Està per sobre d'un nombre\" i \"Està per sota d'un nombre\" necessiten un nombre.",
+            "states_needed": "\"És en un d'aquests estats\" necessita almenys un estat."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Només aquestes classes de dispositiu",
+                    "domains": "Només aquests dominis",
+                    "number": "Nombre",
+                    "rule": "Compta quan l'entitat",
+                    "states": "Estats",
+                    "target": "Què s'ha de comptar"
+                },
+                "data_description": {
+                    "device_classes": "Com `window` o `battery`. Deixa-ho buit per a qualsevol classe de dispositiu.",
+                    "domains": "Com `light` o `binary_sensor`. Si no hi ha res a \"Què s'ha de comptar\", aquests dominis són tota la selecció: tots els llums de casa, tret de les entitats amagades, de configuració i de diagnòstic.",
+                    "number": "Per a \"Està per sobre d'un nombre\" i \"Està per sota d'un nombre\".",
+                    "states": "Per a \"És en un d'aquests estats\", com `on` o `open`.",
+                    "target": "Entitats, dispositius, àrees, plantes o etiquetes. Les entitats amagades, de configuració i de diagnòstic només compten si les tries tu, o si són membres d'un grup de la selecció. Un grup compta els seus membres, mai a si mateix."
+                },
+                "title": "Recompte 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Està per sobre d'un nombre",
+                "below": "Està per sota d'un nombre",
+                "state": "És en un d'aquests estats",
+                "unavailable": "No està disponible"
+            }
+        }
+    },
+    "title": "Recompte 👻"
+}

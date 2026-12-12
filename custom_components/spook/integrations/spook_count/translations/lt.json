@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Pasirinkite, ką skaičiuoti, arba bent domeną.",
+            "number_needed": "Parinktims „Yra didesnis už skaičių“ ir „Yra mažesnis už skaičių“ reikia skaičiaus.",
+            "states_needed": "Parinkčiai „Yra vienoje iš šių būsenų“ reikia bent vienos būsenos."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Tik šios prietaisų klasės",
+                    "domains": "Tik šie domenai",
+                    "name": "Pavadinimas",
+                    "number": "Skaičius",
+                    "rule": "Skaičiuojamas, kai",
+                    "states": "Būsenos",
+                    "target": "Ką skaičiuoti"
+                },
+                "data_description": {
+                    "device_classes": "Pavyzdžiui, `window` arba `battery`. Palikite tuščią, kad tiktų bet kuri prietaiso klasė.",
+                    "domains": "Pavyzdžiui, `light` arba `binary_sensor`. Jei laukas „Ką skaičiuoti“ tuščias, šie domenai ir yra visas pasirinkimas: kiekvienas šviestuvas namuose, išskyrus paslėptus, konfigūracijos ir diagnostikos subjektus.",
+                    "number": "Parinktims „Yra didesnis už skaičių“ ir „Yra mažesnis už skaičių“.",
+                    "states": "Parinkčiai „Yra vienoje iš šių būsenų“, pavyzdžiui, `on` arba `open`.",
+                    "target": "Subjektai, prietaisai, sritys, aukštai ar etiketės. Paslėpti, konfigūracijos ir diagnostikos subjektai skaičiuojami tik tada, kai pasirenkami rankiniu būdu arba yra pasirinktos grupės nariai. Skaičiuojami grupės nariai, bet niekada ne pati grupė."
+                },
+                "description": "Šis pagalbininkas skaičiuoja subjektus, kurie atitinka taisyklę: kiek šviestuvų įjungta, kiek langų atidaryta ar kiek visko nepasiekiama. Gausite jutiklį su kiekiu ir dvejetainį jutiklį, kuris įjungtas, kai suskaičiuojamas bent vienas subjektas.",
+                "title": "Kiekis 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Pasirinkite, ką skaičiuoti, arba bent domeną.",
+            "number_needed": "Parinktims „Yra didesnis už skaičių“ ir „Yra mažesnis už skaičių“ reikia skaičiaus.",
+            "states_needed": "Parinkčiai „Yra vienoje iš šių būsenų“ reikia bent vienos būsenos."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Tik šios prietaisų klasės",
+                    "domains": "Tik šie domenai",
+                    "number": "Skaičius",
+                    "rule": "Skaičiuojamas, kai",
+                    "states": "Būsenos",
+                    "target": "Ką skaičiuoti"
+                },
+                "data_description": {
+                    "device_classes": "Pavyzdžiui, `window` arba `battery`. Palikite tuščią, kad tiktų bet kuri prietaiso klasė.",
+                    "domains": "Pavyzdžiui, `light` arba `binary_sensor`. Jei laukas „Ką skaičiuoti“ tuščias, šie domenai ir yra visas pasirinkimas: kiekvienas šviestuvas namuose, išskyrus paslėptus, konfigūracijos ir diagnostikos subjektus.",
+                    "number": "Parinktims „Yra didesnis už skaičių“ ir „Yra mažesnis už skaičių“.",
+                    "states": "Parinkčiai „Yra vienoje iš šių būsenų“, pavyzdžiui, `on` arba `open`.",
+                    "target": "Subjektai, prietaisai, sritys, aukštai ar etiketės. Paslėpti, konfigūracijos ir diagnostikos subjektai skaičiuojami tik tada, kai pasirenkami rankiniu būdu arba yra pasirinktos grupės nariai. Skaičiuojami grupės nariai, bet niekada ne pati grupė."
+                },
+                "title": "Kiekis 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Yra didesnis už skaičių",
+                "below": "Yra mažesnis už skaičių",
+                "state": "Yra vienoje iš šių būsenų",
+                "unavailable": "Yra nepasiekiamas"
+            }
+        }
+    },
+    "title": "Kiekis 👻"
+}

@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Kildeentitet",
+                    "name": "Navn"
+                },
+                "data_description": {
+                    "entity_id": "Den lås, det gardin eller den port, ventil, kontakt, lampe eller lignende, der skal vises. Kopien følger originalen, men kan ikke styre den."
+                },
+                "description": "Denne hjælper viser tilstanden for en lås, en garageport eller en kontakt uden at kunne ændre den. Sæt kopien på et dashboard, eller eksponér den for en stemmeassistent, og originalen forbliver uden for rækkevidde.",
+                "title": "Skrivebeskyttet kopi 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Kildeentitet"
+                },
+                "data_description": {
+                    "entity_id": "Den lås, det gardin eller den port, ventil, kontakt, lampe eller lignende, der skal vises. Kopien følger originalen, men kan ikke styre den."
+                },
+                "title": "Skrivebeskyttet kopi 👻"
+            }
+        }
+    },
+    "title": "Skrivebeskyttet kopi 👻"
+}

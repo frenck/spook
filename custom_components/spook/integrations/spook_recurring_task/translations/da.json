@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Den dag er ikke kommet endnu. Vælg i dag eller en dag, der er gået."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Sidst udført",
+                    "name": "Navn",
+                    "repeat": "Gentagelse",
+                    "source": "Tæl via"
+                },
+                "data_description": {
+                    "interval": "Hvor mange dage der går mellem to gange. Er det en sensor, der tæller, så hvor meget den tæller imellem, i sin egen måleenhed, for eksempel 500 timer.",
+                    "last_done": "Den dag, du sidst gjorde det, hvis du ved det. Lader du feltet stå tomt, er det tid til opgaven med det samme: gør det, og tryk på \"Udført\".",
+                    "name": "Hvad der skal gøres, for eksempel \"Skift luftfilteret\".",
+                    "repeat": "Begynd at tælle forfra, når det er gjort, eller hold en fast rytme.",
+                    "source": "En sensor, der tæller op, for eksempel det samlede antal timer, en varmepumpe har kørt. Så er det den, der tæller, i stedet for dagene i kalenderen. Valgfrit."
+                },
+                "description": "Én opgave, der kommer igen, for eksempel at skifte luftfilteret hver 90. dag. Du får en sensor, der siger, hvornår det er tid, og en knap at trykke på, når det er gjort.",
+                "title": "Tilbagevendende opgave 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Skal gøres nu",
+                "state": {
+                    "off": "Skal ikke gøres endnu",
+                    "on": "Skal gøres nu"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Udført"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Næste gang",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Sidst udført"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Resterende",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Kilde"
+                    },
+                    "last_done": {
+                        "name": "Sidst udført"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Den dag er ikke kommet endnu. Vælg i dag eller en dag, der er gået."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Udført den",
+                    "repeat": "Gentagelse",
+                    "source": "Tæl via"
+                },
+                "data_description": {
+                    "interval": "Hvor mange dage der går mellem to gange. Er det en sensor, der tæller, så hvor meget den tæller imellem, i sin egen måleenhed, for eksempel 500 timer.",
+                    "last_done": "Har du gjort det, men glemt at trykke på \"Udført\"? Vælg dagen, så tæller opgaven derfra. Lad stå tomt for at beholde det, opgaven allerede ved.",
+                    "repeat": "Begynd at tælle forfra, når det er gjort, eller hold en fast rytme.",
+                    "source": "En sensor, der tæller op, for eksempel det samlede antal timer, en varmepumpe har kørt. Så er det den, der tæller, i stedet for dagene i kalenderen. Valgfrit."
+                },
+                "title": "Tilbagevendende opgave 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Efter udførelse: næste gang er ét interval efter, at det blev gjort",
+                "every": "Hvert interval: selv om det bliver gjort for sent, ligger næste gang fast, hvor den ellers ville have været"
+            }
+        }
+    },
+    "title": "Tilbagevendende opgave 👻"
+}

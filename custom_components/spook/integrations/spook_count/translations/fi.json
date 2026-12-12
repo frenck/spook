@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Valitse jotain laskettavaa tai ainakin domain.",
+            "number_needed": "Valinnat ”On yli luvun” ja ”On alle luvun” tarvitsevat luvun.",
+            "states_needed": "Valinta ”On jossakin näistä tiloista” tarvitsee vähintään yhden tilan."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Vain nämä laiteluokat",
+                    "domains": "Vain nämä domainit",
+                    "name": "Nimi",
+                    "number": "Luku",
+                    "rule": "Lasketaan mukaan, kun se",
+                    "states": "Tilat",
+                    "target": "Mitä lasketaan"
+                },
+                "data_description": {
+                    "device_classes": "Esimerkiksi `window` tai `battery`. Jätä tyhjäksi, niin mikä tahansa laiteluokka kelpaa.",
+                    "domains": "Esimerkiksi `light` tai `binary_sensor`. Jos kohdassa ”Mitä lasketaan” ei ole mitään, nämä domainit ovat koko valinta: kodin jokainen valo, paitsi piilotetut sekä asetus- ja diagnostiikkaentiteetit.",
+                    "number": "Valinnoille ”On yli luvun” ja ”On alle luvun”.",
+                    "states": "Valinnalle ”On jossakin näistä tiloista”, esimerkiksi `on` tai `open`.",
+                    "target": "Entiteettejä, laitteita, alueita, kerroksia tai tunnisteita. Piilotetut sekä asetus- ja diagnostiikkaentiteetit lasketaan vain, jos valitset ne käsin tai ne kuuluvat valittuun ryhmään. Ryhmästä lasketaan sen jäsenet, ei koskaan ryhmää itseään."
+                },
+                "description": "Tämä apuri laskee entiteetit, jotka täyttävät säännön: montako valoa on päällä, montako ikkunaa on auki tai montako kohdetta ei ole käytettävissä. Saat sensorin, joka näyttää lukumäärän, ja binäärisensorin, joka on päällä, kun yksikin entiteetti lasketaan mukaan.",
+                "title": "Lukumäärä 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Valitse jotain laskettavaa tai ainakin domain.",
+            "number_needed": "Valinnat ”On yli luvun” ja ”On alle luvun” tarvitsevat luvun.",
+            "states_needed": "Valinta ”On jossakin näistä tiloista” tarvitsee vähintään yhden tilan."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Vain nämä laiteluokat",
+                    "domains": "Vain nämä domainit",
+                    "number": "Luku",
+                    "rule": "Lasketaan mukaan, kun se",
+                    "states": "Tilat",
+                    "target": "Mitä lasketaan"
+                },
+                "data_description": {
+                    "device_classes": "Esimerkiksi `window` tai `battery`. Jätä tyhjäksi, niin mikä tahansa laiteluokka kelpaa.",
+                    "domains": "Esimerkiksi `light` tai `binary_sensor`. Jos kohdassa ”Mitä lasketaan” ei ole mitään, nämä domainit ovat koko valinta: kodin jokainen valo, paitsi piilotetut sekä asetus- ja diagnostiikkaentiteetit.",
+                    "number": "Valinnoille ”On yli luvun” ja ”On alle luvun”.",
+                    "states": "Valinnalle ”On jossakin näistä tiloista”, esimerkiksi `on` tai `open`.",
+                    "target": "Entiteettejä, laitteita, alueita, kerroksia tai tunnisteita. Piilotetut sekä asetus- ja diagnostiikkaentiteetit lasketaan vain, jos valitset ne käsin tai ne kuuluvat valittuun ryhmään. Ryhmästä lasketaan sen jäsenet, ei koskaan ryhmää itseään."
+                },
+                "title": "Lukumäärä 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "On yli luvun",
+                "below": "On alle luvun",
+                "state": "On jossakin näistä tiloista",
+                "unavailable": "Ei ole käytettävissä"
+            }
+        }
+    },
+    "title": "Lukumäärä 👻"
+}

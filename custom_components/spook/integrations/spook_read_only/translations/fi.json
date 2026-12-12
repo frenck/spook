@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Lähde-entiteetti",
+                    "name": "Nimi"
+                },
+                "data_description": {
+                    "entity_id": "Näytettävä lukko, kaihdin, venttiili, kytkin, valo tai vastaava. Kopio seuraa alkuperäistä, mutta ei voi ohjata sitä."
+                },
+                "description": "Tämä apuri näyttää lukon, autotallin oven tai kytkimen tilan, mutta ei voi muuttaa sitä. Laita kopio kojelaudalle tai tuo se ääniavustajan saataville, niin alkuperäinen pysyy ulottumattomissa.",
+                "title": "Vain luku -kopio 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Lähde-entiteetti"
+                },
+                "data_description": {
+                    "entity_id": "Näytettävä lukko, kaihdin, venttiili, kytkin, valo tai vastaava. Kopio seuraa alkuperäistä, mutta ei voi ohjata sitä."
+                },
+                "title": "Vain luku -kopio 👻"
+            }
+        }
+    },
+    "title": "Vain luku -kopio 👻"
+}

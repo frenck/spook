@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "那一天还没到。请选择今天或过去的某一天。"
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "间隔",
+                    "last_done": "上次完成",
+                    "name": "名称",
+                    "repeat": "重复",
+                    "source": "计数依据"
+                },
+                "data_description": {
+                    "interval": "两次之间相隔多少天。如果选择了作为计数依据的传感器，则填写两次之间该传感器增加多少，以它自己的单位计，例如 500 小时。",
+                    "last_done": "上次做这件事的日期，如果你知道的话。留空则任务立即到期：做完后按“完成”。",
+                    "name": "要做什么，例如“更换空气滤网”。",
+                    "repeat": "做完后重新开始计算，或者保持固定的节奏。",
+                    "source": "数值不断累加的传感器，例如热泵的总运行小时数。用它来计算，而不是按日历天数。可选。"
+                },
+                "description": "一项会反复出现的任务，例如每 90 天更换一次空气滤网。你会得到一个告诉你何时到期的传感器，以及一个做完后按下的按钮。",
+                "title": "周期任务 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "已到期",
+                "state": {
+                    "off": "未到期",
+                    "on": "已到期"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "完成"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "下次到期",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "上次完成"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "剩余",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "源"
+                    },
+                    "last_done": {
+                        "name": "上次完成"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "那一天还没到。请选择今天或过去的某一天。"
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "间隔",
+                    "last_done": "完成日期",
+                    "repeat": "重复",
+                    "source": "计数依据"
+                },
+                "data_description": {
+                    "interval": "两次之间相隔多少天。如果选择了作为计数依据的传感器，则填写两次之间该传感器增加多少，以它自己的单位计，例如 500 小时。",
+                    "last_done": "做完了，却忘了按“完成”？选择那一天，任务就从那天算起。留空则保留任务现有的记录。",
+                    "repeat": "做完后重新开始计算，或者保持固定的节奏。",
+                    "source": "数值不断累加的传感器，例如热泵的总运行小时数。用它来计算，而不是按日历天数。可选。"
+                },
+                "title": "周期任务 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "完成后：下次时间为完成后再过一个间隔",
+                "every": "每个间隔：即使完成得晚，下次时间仍按原定安排"
+            }
+        }
+    },
+    "title": "周期任务 👻"
+}

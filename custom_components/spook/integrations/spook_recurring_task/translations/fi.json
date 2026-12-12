@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Se päivä on vasta edessä. Valitse tämä päivä tai jo mennyt päivä."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Väli",
+                    "last_done": "Viimeksi tehty",
+                    "name": "Nimi",
+                    "repeat": "Toisto",
+                    "source": "Laske sensorilla"
+                },
+                "data_description": {
+                    "interval": "Montako päivää kahden kerran välillä on. Jos lasket sensorilla, paljonko sensorin lukema sinä aikana kasvaa sen omassa yksikössä, esimerkiksi 500 tuntia.",
+                    "last_done": "Päivä, jona teit sen viimeksi, jos tiedät sen. Jos jätät tämän tyhjäksi, tehtävän aika on heti: tee se ja paina ”Tehty”.",
+                    "name": "Mitä pitää tehdä, esimerkiksi ”Vaihda ilmansuodatin”.",
+                    "repeat": "Aloita laskeminen alusta, kun tehtävä on tehty, tai pidä tasainen rytmi.",
+                    "source": "Sensori, jonka lukema kasvaa, esimerkiksi lämpöpumpun käyttötunnit yhteensä. Laskee sen mukaan eikä kalenteripäivinä. Valinnainen."
+                },
+                "description": "Yksi tehtävä, joka palaa aina uudelleen, esimerkiksi ilmansuodattimen vaihto 90 päivän välein. Saat sensorin, joka kertoo, milloin on sen aika, ja painikkeen, jota painat, kun se on tehty.",
+                "title": "Toistuva tehtävä 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Aika tehdä",
+                "state": {
+                    "off": "Ei vielä aika",
+                    "on": "Aika tehdä"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Tehty"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Seuraava eräpäivä",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Viimeksi tehty"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Jäljellä",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Lähde"
+                    },
+                    "last_done": {
+                        "name": "Viimeksi tehty"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Se päivä on vasta edessä. Valitse tämä päivä tai jo mennyt päivä."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Väli",
+                    "last_done": "Tekopäivä",
+                    "repeat": "Toisto",
+                    "source": "Laske sensorilla"
+                },
+                "data_description": {
+                    "interval": "Montako päivää kahden kerran välillä on. Jos lasket sensorilla, paljonko sensorin lukema sinä aikana kasvaa sen omassa yksikössä, esimerkiksi 500 tuntia.",
+                    "last_done": "Teit sen, mutta unohdit painaa ”Tehty”? Valitse päivä, niin tehtävä laskee siitä eteenpäin. Jätä tyhjäksi, jos haluat säilyttää sen, minkä tehtävä jo tietää.",
+                    "repeat": "Aloita laskeminen alusta, kun tehtävä on tehty, tai pidä tasainen rytmi.",
+                    "source": "Sensori, jonka lukema kasvaa, esimerkiksi lämpöpumpun käyttötunnit yhteensä. Laskee sen mukaan eikä kalenteripäivinä. Valinnainen."
+                },
+                "title": "Toistuva tehtävä 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Tekemisen jälkeen: seuraava kerta on yhden välin päässä tekemisestä",
+                "every": "Tasaisin välein: vaikka teet sen myöhässä, seuraava kerta pysyy siinä, missä se olisi ollut"
+            }
+        }
+    },
+    "title": "Toistuva tehtävä 👻"
+}

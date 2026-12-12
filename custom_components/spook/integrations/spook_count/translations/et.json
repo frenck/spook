@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Vali, mida loendada, või vähemalt domeen.",
+            "number_needed": "Valikud „On arvust suurem“ ja „On arvust väiksem“ vajavad arvu.",
+            "states_needed": "Valik „On ühes neist olekutest“ vajab vähemalt üht olekut."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Ainult need seadmeklassid",
+                    "domains": "Ainult need domeenid",
+                    "name": "Nimi",
+                    "number": "Arv",
+                    "rule": "Läheb arvesse, kui see",
+                    "states": "Olekud",
+                    "target": "Mida loendada"
+                },
+                "data_description": {
+                    "device_classes": "Näiteks `window` või `battery`. Jäta tühjaks, et sobiks iga seadmeklass.",
+                    "domains": "Näiteks `light` või `binary_sensor`. Kui väli „Mida loendada“ on tühi, moodustavad need domeenid kogu valiku: kõik kodu valgustid, välja arvatud peidetud, seadistus- ja diagnostikaolemid.",
+                    "number": "Valikute „On arvust suurem“ ja „On arvust väiksem“ jaoks.",
+                    "states": "Valiku „On ühes neist olekutest“ jaoks, näiteks `on` või `open`.",
+                    "target": "Olemid, seadmed, alad, korrused või sildid. Peidetud, seadistus- ja diagnostikaolemid lähevad arvesse ainult siis, kui valid need käsitsi või kui need kuuluvad valitud gruppi. Grupi puhul loetakse selle liikmeid, mitte kunagi gruppi ennast."
+                },
+                "description": "See abiline loendab olemeid, mis vastavad reeglile: mitu tuld põleb, mitu akent on lahti või mitu asja on kättesaamatu. Saad anduri, mis näitab nende arvu, ja binaaranduri, mis on sees, kui vähemalt üks olem läheb arvesse.",
+                "title": "Loendus 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Vali, mida loendada, või vähemalt domeen.",
+            "number_needed": "Valikud „On arvust suurem“ ja „On arvust väiksem“ vajavad arvu.",
+            "states_needed": "Valik „On ühes neist olekutest“ vajab vähemalt üht olekut."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Ainult need seadmeklassid",
+                    "domains": "Ainult need domeenid",
+                    "number": "Arv",
+                    "rule": "Läheb arvesse, kui see",
+                    "states": "Olekud",
+                    "target": "Mida loendada"
+                },
+                "data_description": {
+                    "device_classes": "Näiteks `window` või `battery`. Jäta tühjaks, et sobiks iga seadmeklass.",
+                    "domains": "Näiteks `light` või `binary_sensor`. Kui väli „Mida loendada“ on tühi, moodustavad need domeenid kogu valiku: kõik kodu valgustid, välja arvatud peidetud, seadistus- ja diagnostikaolemid.",
+                    "number": "Valikute „On arvust suurem“ ja „On arvust väiksem“ jaoks.",
+                    "states": "Valiku „On ühes neist olekutest“ jaoks, näiteks `on` või `open`.",
+                    "target": "Olemid, seadmed, alad, korrused või sildid. Peidetud, seadistus- ja diagnostikaolemid lähevad arvesse ainult siis, kui valid need käsitsi või kui need kuuluvad valitud gruppi. Grupi puhul loetakse selle liikmeid, mitte kunagi gruppi ennast."
+                },
+                "title": "Loendus 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "On arvust suurem",
+                "below": "On arvust väiksem",
+                "state": "On ühes neist olekutest",
+                "unavailable": "On kättesaamatu"
+            }
+        }
+    },
+    "title": "Loendus 👻"
+}

@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Kaynak varlık",
+                    "name": "İsim"
+                },
+                "data_description": {
+                    "entity_id": "Gösterilecek kilit, panjur, vana, anahtar, ışık ya da benzeri. Kopya onu izler ama kontrol edemez."
+                },
+                "description": "Bu yardımcı bir kilidin, garaj kapısının ya da anahtarın durumunu, onu değiştirme gücü olmadan gösterir. Kopyayı bir gösterge paneline koyun ya da bir sesli asistana açın; aslı erişilmez kalır.",
+                "title": "Salt okunur kopya 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Kaynak varlık"
+                },
+                "data_description": {
+                    "entity_id": "Gösterilecek kilit, panjur, vana, anahtar, ışık ya da benzeri. Kopya onu izler ama kontrol edemez."
+                },
+                "title": "Salt okunur kopya 👻"
+            }
+        }
+    },
+    "title": "Salt okunur kopya 👻"
+}

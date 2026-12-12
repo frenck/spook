@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Aquest dia encara ha d'arribar. Tria avui, o un dia ja passat."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Última vegada feta",
+                    "name": "Nom",
+                    "repeat": "Repetició",
+                    "source": "Compta mitjançant"
+                },
+                "data_description": {
+                    "interval": "Quants dies passen entre una vegada i la següent. Si compta un sensor, quant compta entremig, en la seva pròpia unitat, com 500 hores.",
+                    "last_done": "L'últim dia que la vas fer, si el saps. Si ho deixes buit, la tasca toca ara mateix: fes-la i prem \"Fet\".",
+                    "name": "Què cal fer, com \"Canviar el filtre d'aire\".",
+                    "repeat": "Torna a començar a comptar quan estigui feta, o mantén un ritme fix.",
+                    "source": "Un sensor que va sumant, com el total d'hores que ha funcionat una bomba de calor. Compta això en lloc dels dies del calendari. Opcional."
+                },
+                "description": "Una tasca que es repeteix, com canviar el filtre d'aire cada 90 dies. Obtens un sensor que diu quan toca, i un botó per prémer quan estigui feta.",
+                "title": "Tasca recurrent 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Toca fer-la",
+                "state": {
+                    "off": "Encara no toca",
+                    "on": "Toca fer-la"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Fet"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Pròxima vegada",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Última vegada feta"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Restant",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Origen"
+                    },
+                    "last_done": {
+                        "name": "Última vegada feta"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Aquest dia encara ha d'arribar. Tria avui, o un dia ja passat."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Feta el",
+                    "repeat": "Repetició",
+                    "source": "Compta mitjançant"
+                },
+                "data_description": {
+                    "interval": "Quants dies passen entre una vegada i la següent. Si compta un sensor, quant compta entremig, en la seva pròpia unitat, com 500 hores.",
+                    "last_done": "L'has feta i t'has oblidat de prémer \"Fet\"? Tria el dia, i la tasca compta des d'allà. Deixa-ho buit per conservar el que la tasca ja sap.",
+                    "repeat": "Torna a començar a comptar quan estigui feta, o mantén un ritme fix.",
+                    "source": "Un sensor que va sumant, com el total d'hores que ha funcionat una bomba de calor. Compta això en lloc dels dies del calendari. Opcional."
+                },
+                "title": "Tasca recurrent 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Un cop feta: la pròxima vegada és un interval després d'haver-la fet",
+                "every": "Cada interval: encara que la facis tard, la pròxima vegada es queda on hauria estat"
+            }
+        }
+    },
+    "title": "Tasca recurrent 👻"
+}

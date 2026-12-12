@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "La classe de dispositiu enum necessita per endavant una llista de valors possibles, i un atribut no en porta cap. Tria una altra classe de dispositiu, o cap.",
+            "state_class_does_not_fit": "Aquesta classe d'estat no encaixa amb la classe de dispositiu. Tria'n una altra, o cap.",
+            "unit_does_not_fit": "Aquesta unitat no encaixa amb la classe de dispositiu. Tria'n una altra, o cap."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Classe de dispositiu",
+                    "state_class": "Classe d'estat",
+                    "unit_of_measurement": "Unitat de mesura"
+                },
+                "data_description": {
+                    "attribute": "L'atribut que vols convertir en un sensor.",
+                    "device_class": "Què és el valor, com una temperatura o un moment concret. Opcional.",
+                    "state_class": "Defineix-la per conservar estadístiques a llarg termini. Llavors el sensor només accepta nombres. Opcional.",
+                    "unit_of_measurement": "La unitat en què està l'atribut. Opcional."
+                },
+                "description": "Tria l'atribut. Si deixes la resta en blanc, el sensor mostra l'atribut tal com és, encara que sigui text. Si hi poses una unitat, una classe de dispositiu o una classe d'estat, conté un nombre.",
+                "title": "Atribut com a sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Entitat d'origen",
+                    "name": "Nom"
+                },
+                "data_description": {
+                    "entity_id": "L'entitat que té l'atribut. L'atribut el tries al pas següent."
+                },
+                "description": "Aquest ajudant converteix un atribut d'una entitat en un sensor propi. Com la temperatura a què està posat un termòstat, o la consigna que vol ara mateix un horari. Amb una unitat, una classe de dispositiu i estadístiques a llarg termini, si vols.",
+                "title": "Atribut com a sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "La classe de dispositiu enum necessita per endavant una llista de valors possibles, i un atribut no en porta cap. Tria una altra classe de dispositiu, o cap.",
+            "state_class_does_not_fit": "Aquesta classe d'estat no encaixa amb la classe de dispositiu. Tria'n una altra, o cap.",
+            "unit_does_not_fit": "Aquesta unitat no encaixa amb la classe de dispositiu. Tria'n una altra, o cap."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Classe de dispositiu",
+                    "entity_id": "Entitat d'origen",
+                    "state_class": "Classe d'estat",
+                    "unit_of_measurement": "Unitat de mesura"
+                },
+                "data_description": {
+                    "attribute": "L'atribut que vols convertir en un sensor.",
+                    "device_class": "Què és el valor, com una temperatura o un moment concret. Opcional.",
+                    "entity_id": "L'origen es queda igual. En vols un altre? Crea un ajudant nou.",
+                    "state_class": "Defineix-la per conservar estadístiques a llarg termini. Llavors el sensor només accepta nombres. Opcional.",
+                    "unit_of_measurement": "La unitat en què està l'atribut. Opcional."
+                },
+                "title": "Atribut com a sensor 👻"
+            }
+        }
+    },
+    "title": "Atribut com a sensor 👻"
+}
