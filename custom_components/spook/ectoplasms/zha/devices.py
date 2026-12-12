@@ -122,7 +122,7 @@ def async_device_proxy(hass: HomeAssistant, device_id: str) -> ZHADeviceProxy:
     if device is None:
         msg = f"There is no device with ID {device_id}."
         raise DeviceNotFoundError(msg)
-    if not any(domain == ZHA_DOMAIN for domain, _ in device.identifiers):
+    if not any(domain == ZHA_DOMAIN for domain, *_ in device.identifiers):
         msg = f"Device {device_id} is not a Zigbee device of ZHA."
         raise DeviceNotFoundError(msg)
 

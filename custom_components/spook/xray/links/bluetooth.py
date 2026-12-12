@@ -365,7 +365,7 @@ def _devices_by_address(registry: dr.DeviceRegistry) -> dict[tuple[str, str], st
             if (known := devices.get(key)) is None or device.id < known:
                 devices[key] = device.id
 
-        for _domain, identifier in device.identifiers:
+        for _domain, identifier, *_ in device.identifiers:
             if (address := _address_in(identifier)) is None:
                 continue
             key = _key(address)

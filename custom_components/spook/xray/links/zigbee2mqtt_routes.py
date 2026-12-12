@@ -486,7 +486,9 @@ class XrayZigbee2MqttRoutes:
         """Return every Zigbee2MQTT bridge in the registry, by its coordinator."""
         bridges: dict[str, dr.DeviceEntry] = {}
         for device in dr.async_get(self.hass).devices:
-            for domain, identifier in device.identifiers:
+            # Of every integration, and some write more than the two parts
+            # Home Assistant asks for: a HomeKit bridge has three.
+            for domain, identifier, *_ in device.identifiers:
                 if domain == MQTT and identifier.startswith(BRIDGE_PREFIX):
                     ieee = identifier.removeprefix(BRIDGE_PREFIX)
                     if IEEE.fullmatch(ieee):
