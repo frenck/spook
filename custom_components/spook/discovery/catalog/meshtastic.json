@@ -6,10 +6,10 @@
   "name": "Meshtastic",
   "device": "Meshtastic radio",
   "reviewed": {
-    "ref": "v0.8.0",
+    "ref": "v0.9.0",
     "manifest_sha256": "ddeb21c7b28e47824e6a02c0498af407a7266a0a88a679cd981886199c68ce99",
-    "config_flow_sha256": "f2388bdb21510a200ccc62a24dc0cf5dd397929ac4fdaa371bb422fff19e4110",
-    "date": "2026-11-30",
+    "config_flow_sha256": "69f76573fdc6ab878e20b181867fb89427752468363b04e7c7dc071034624052",
+    "date": "2026-12-12",
     "by": "frenck",
     "evidence": "config_flow.py:474-509: a _meshtastic._tcp announcement is taken as is, an _http._tcp one only when its name is exactly Meshtastic._http._tcp.local. config_flow.py:420-447: a Bluetooth advertisement with Meshtastic's service UUID is taken as is, by address"
   },
