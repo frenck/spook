@@ -4,11 +4,12 @@
  * `wait.`, a state object's fields after `trigger.to_state.`, and the names
  * of the variables, responses and fields in scope.
  *
- * Read from the draft on screen, never from the saved config: the text of
- * the editor in YAML mode, when it is a whole automation or script. That is
- * what the YAML mode of Home Assistant's automation and script editors
- * holds. A template alone, like in a field of the visual editor, says
- * nothing about where it runs: nothing then.
+ * Read from the draft on screen, never from the saved config. In the YAML
+ * mode of Home Assistant's automation and script editors, that is the text
+ * of the editor. In a field of their visual editor, the text is a template
+ * alone, or the YAML of one step: the page around it holds the draft then,
+ * and `visual-draft.ts` writes that as the same YAML, so the rules below are
+ * there once. Anywhere else, nothing says where a template runs: nothing.
  *
  * What is in scope follows `helpers/script.py` of Home Assistant's core,
  * and offers less wherever that is not sure:
@@ -65,6 +66,7 @@ import {
   TRIGGER_FIELDS,
   WAIT_FIELDS,
 } from "./trigger-fields";
+import { visualDraft, writeDraft, type WrittenDraft } from "./visual-draft";
 import {
   mappingAt,
   readLines,
@@ -887,6 +889,12 @@ export function scopeAt(
   return automation ? reader.readAutomation() : reader.readScript();
 }
 
+/** What a template alone can read: all of its text is the value. */
+function templateScope(around: WrittenDraft): VariableScope | undefined {
+  const scope = scopeAt(around.text, around.position);
+  return scope && { ...scope, valueFrom: 0 };
+}
+
 /**
  * What is typed at the end of `tokens`: a chain of names and the field
  * after it, or a bare name. Undefined where a name typed there is no
@@ -952,11 +960,13 @@ function typedAt(
 
 /**
  * The place a variable is typed at, in a template of a YAML draft of an
- * automation or a script. Undefined anywhere else.
+ * automation or a script. Undefined anywhere else. With `around`, the text is
+ * a template alone, and that is the draft it is a value of.
  */
 export function variablePlaceAt(
   text: string,
   position: number,
+  around?: WrittenDraft,
 ): VariablePlace | undefined {
   // Comments and the text of `{% raw %}` are blanked, keeping every
   // position: a template in there is no template.
@@ -970,8 +980,8 @@ export function variablePlaceAt(
       continue;
     }
 
-    const yamlQuote = yamlQuoteAt(text, start);
-    if (inYamlComment(text, start, yamlQuote)) {
+    const yamlQuote = around ? undefined : yamlQuoteAt(text, start);
+    if (!around && inYamlComment(text, start, yamlQuote)) {
       return undefined;
     }
 
@@ -985,7 +995,7 @@ export function variablePlaceAt(
       return undefined;
     }
 
-    const scope = scopeAt(text, start);
+    const scope = around ? templateScope(around) : scopeAt(text, start);
     const rest = /^\w*/.exec(code.slice(position))?.[0] ?? "";
     return scope && { ...typed, to: position + rest.length, scope };
   }
@@ -1178,10 +1188,50 @@ export function variableCompletions(
     : undefined;
 }
 
+/** A place in an editor, and the text its positions are in. */
+interface EditorPlace {
+  place: VariablePlace;
+  text: string;
+  /** What a position in the editor is behind on one in the text. */
+  shift: number;
+}
+
+/** The place a variable is typed at in an editor, whatever it holds. */
+function placeInEditor(
+  editor: CodeEditorElement,
+  text: string,
+  position: number,
+): EditorPlace | undefined {
+  const yaml = editor.mode === "yaml";
+  const visual = visualDraft(editor);
+
+  if (!visual) {
+    // The YAML mode of the automation and script editors. It has to be the
+    // editor of the kind of draft: another YAML editor with a `sequence:`
+    // is no script.
+    const place = yaml ? variablePlaceAt(text, position) : undefined;
+    return place && checkContext(editor).kind === place.scope.kind
+      ? { place, text, shift: 0 }
+      : undefined;
+  }
+
+  if (!yaml) {
+    const around = writeDraft(visual.config);
+    const place = around && variablePlaceAt(text, position, around);
+    return place && { place, text, shift: 0 };
+  }
+
+  // YAML of a part of the draft, like a step: read where it is in it.
+  const written = writeDraft(visual.config, text, position);
+  const place = written && variablePlaceAt(written.text, written.position);
+  return (
+    place && { place, text: written.text, shift: written.position - position }
+  );
+}
+
 /**
  * Adds the completions to an editor. Each asks, every time, whether the
- * switch is on, the editor holds YAML, and it is the editor of the kind
- * of draft: another YAML editor with a `sequence:` is no script.
+ * switch is on, and where in an automation or a script the editor is.
  */
 export function installVariables(
   editor: CodeEditorElement,
@@ -1191,33 +1241,41 @@ export function installVariables(
 ): void {
   const complete = async (completion: any) => {
     try {
-      if (!options.on() || editor.mode !== "yaml") {
+      const { mode } = editor;
+      if (!options.on() || (mode !== "yaml" && mode !== "jinja2")) {
         return null;
       }
 
-      const text = completion.state.doc.toString();
-      const place = variablePlaceAt(text, completion.pos);
-      if (!place || checkContext(editor).kind !== place.scope.kind) {
+      const found = placeInEditor(
+        editor,
+        completion.state.doc.toString(),
+        completion.pos,
+      );
+      if (!found) {
         return null;
       }
 
       // Without Spook's strings, the completions go without their detail.
       // The switch or the mode may have changed while they loaded.
       const translate = await options.strings().catch(() => () => "");
-      if (!options.on() || editor.mode !== "yaml") {
+      if (!options.on() || editor.mode !== mode) {
         return null;
       }
 
-      const code = text.replace(RAW_BLOCK, (raw: string) =>
-        " ".repeat(raw.length),
-      );
-      return (
-        variableCompletions(place, code, {
-          translate,
-          stringKey: options.stringKey,
-          source: options.source,
-        }) ?? null
-      );
+      const { place, text, shift } = found;
+      const code = text.replace(RAW_BLOCK, (raw) => " ".repeat(raw.length));
+      const completions = variableCompletions(place, code, {
+        translate,
+        stringKey: options.stringKey,
+        source: options.source,
+      });
+      return completions
+        ? {
+            ...completions,
+            from: completions.from - shift,
+            to: completions.to - shift,
+          }
+        : null;
     } catch {
       return null;
     }
