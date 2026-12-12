@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Barruan nago 👻\n\nEman minutu batzuk inguruan begiratzeko. Ziurrenik gauza batzuk aurkituko ditut. Lehendik zeuden hor. Gaur ez da ezer hautsi. [Konponketak](/config/repairs) atalean aurkituko dituzu.\n\nZure etxea zer moduz dagoen ikusi nahi duzu, zenbaki batekin? [Ireki nire panela](/spook). Gero, **Ezarpenak** > **Gailuak eta zerbitzuak** > **Spook** atalean aurkituko duzu: hautatu **Spooken ezarpenak**.\n\nBerria naiz zuretzat? [Zure lehen hamar minutuak]({documentation_url}/usage) gidak erakutsiko dizu dena."
+            "welcome": "Barruan nago 👻\n\nEman minutu batzuk inguruan begiratzeko. Ziurrenik gauza batzuk aurkituko ditut. Lehendik zeuden hor. Gaur ez da ezer hautsi. [Konponketak](/config/repairs) atalean aurkituko dituzu.\n\nZure etxea zer moduz dagoen ikusi nahi duzu, zenbaki batekin? [Ireki nire panela](/spook). Gero, alboko barran aurkituko duzu, **Spook** izenarekin. Ez dago hor? Joan **Ezarpenak** > **Gailuak eta zerbitzuak** > **Spook** atalera eta hautatu **Spooken ezarpenak**.\n\nBerria naiz zuretzat? [Zure lehen hamar minutuak]({documentation_url}/usage) gidak erakutsiko dizu dena."
         },
         "error": {
             "not_installed": "{name} ez dago oraindik instalatuta. Instalatu lehenik Marketplace-n, eta gero hautatu Jarraitu."
