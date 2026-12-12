@@ -7,10 +7,10 @@
   "device": "Plejd lighting",
   "card": "integration",
   "reviewed": {
-    "ref": "v0.22.1",
-    "manifest_sha256": "97812e43ff4af5e8f73c2e9a8690061020678681de2bf0f0897caba6970a5268",
+    "ref": "v0.22.2",
+    "manifest_sha256": "16d95a5e0dc52fc708b7d9788e71b1da29231012d3bf86efc7a81c65d813ff19",
     "config_flow_sha256": "b7ed1fc98fb20d8a977064d51f1fe85c8267df26fe9a3309b5ac587213c13f5b",
-    "date": "2026-12-03",
+    "date": "2026-12-12",
     "by": "frenck",
     "evidence": "manifest.json:4-9 matches Plejd's connectable mesh service UUID. config_flow.py:32-42 takes the first device it hears into the user step, and aborts for every other one: once any entry exists (34-35) and while its own flow is in progress (39-40), because the devices it hears are most likely one mesh. A site is picked from the Plejd account after that (config_flow.py:101-150), so one card for the integration is what upstream shows too"
   },
@@ -22,7 +22,7 @@
         "connectable": true
       },
       "class": "a",
-      "evidence": "manifest.json:4-9. 31ba0001-6085-4726-be45-040c957391b5 is Plejd's own mesh service: pyplejd's README lists it as the main service indicator, next to the characteristics that share its suffix, and pyplejd/const.py names it PLEJD_SERVICE"
+      "evidence": "manifest.json:4-9. 31ba0001-6085-4726-be45-040c957391b5 is Plejd's own mesh service: pyplejd's README lists it as the main service indicator, next to the characteristics that share its suffix, and pyplejd/ble/ble_characteristics.py names it PLEJD_SERVICE"
     }
   ]
 }

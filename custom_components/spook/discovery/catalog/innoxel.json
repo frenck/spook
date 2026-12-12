@@ -6,10 +6,10 @@
   "name": "Innoxel Master 3",
   "device": "Innoxel Master 3 controller",
   "reviewed": {
-    "ref": "v1.11.0",
-    "manifest_sha256": "f3d2634796218c4f60ffa5d1bea2797e02792a9387908646a2d467cc664d736b",
+    "ref": "v1.11.1",
+    "manifest_sha256": "00315ec98ee515bbf7476aed868a1bbc28397627eda7bc7d28179b4ae46718ef",
     "config_flow_sha256": "eb98f039057e4a0204dc3c203111acca1ad90a3d2a6ca020dbf5d9c924655986",
-    "date": "2026-12-02",
+    "date": "2026-12-12",
     "by": "frenck",
     "evidence": "manifest.json:13 matches Innoxel's own device type. config_flow.py:54-74 takes every one of them that has a host in its location, which Home Assistant's SSDP always fills, reads the port from presentationURL and shows the user form prefilled"
   },
