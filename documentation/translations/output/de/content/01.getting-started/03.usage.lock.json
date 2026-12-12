@@ -5,21 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a879cd85684a4701",
-      "source": "b4b5c4d868e3c840",
+      "hash": "805430946a8702e2",
+      "source": "f61c1725893ce926",
       "glossary": {
         "action": "Aktion"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d7702d41335f54c0",
-      "source": "b68d1cc0cc539041",
-      "glossary": {},
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "440061fe4c11ac08",
+      "source": "60d0c023cf721ce3",
+      "glossary": {
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -39,9 +41,22 @@
       "date": "2026-11-26"
     },
     {
+      "id": "welcome-note",
+      "hash": "306fc13a38fcccd0",
+      "source": "c4453b475664bddb",
+      "glossary": {
+        "Spook moved in: start here": "Spook ist eingezogen: Fang hier an",
+        "Got it": "Verstanden",
+        "issue": "Problem",
+        "repair": "Reparatur"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "actions",
-      "hash": "341bb67ea2eb1798",
-      "source": "514943eb6887ced0",
+      "hash": "726f8e1e1e7d6d39",
+      "source": "8c3e79184994fe70",
       "glossary": {
         "Settings": "Einstellungen",
         "Automations & scenes": "Automationen & Szenen",
@@ -54,7 +69,7 @@
         "snooze": "schlummern"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "devices-entities",
@@ -71,6 +86,22 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "panel",
+      "hash": "6d8b1e3eb08ebd96",
+      "source": "a7d8c7c76e102805",
+      "glossary": {
+        "Repairs": "Reparaturen",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "floor": "Etage",
+        "repair": "Reparatur",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "where-to-go-from-here",

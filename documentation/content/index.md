@@ -30,6 +30,10 @@ How is your home doing?
 
 One number from 0 to 100, and a ghost with a mood to match. Is Home Assistant up to date? Is there a backup that works? Are batteries running low? When the number drops, I tell you why, and what to fix first. [How the number works](/happiness), and [Spook's panel](/panel).
 
+I see right through your walls.
+
+X-ray draws your home as a house: every floor, every room, and a square for every device. See what is not reachable, which battery runs low, and what uses that one lamp before you replace it. X-ray only looks, it changes nothing. [How X-ray works](/xray).
+
 Teach your automations new tricks.
 
 - Turn an automation off for two hours. It comes back on by itself: `automation.snooze`.

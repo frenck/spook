@@ -52,6 +52,22 @@ sections:
         description: エリア、ラベル、ゾーン、ヘルパーを作成・削除したり、デバイスを無効にしたり。
         icon: i-mdi-home-edit-outline
 
+  - headline: YAMLで書きたいですか？
+    title: ゴーストが一緒に読みます。
+    description: Home Assistantのコードエディタを開くと、SpookがIDの正体、保存前におかしなところ、そして今家で起きていることを伝えます。オートメーション、スクリプト、テンプレート、ダッシュボードで使えます。
+    screenshot: editor-automation
+    alt: コードエディタで開いたYAMLのオートメーション。温度計のIDの後ろにLiving room temperatureという名前があり、最初の条件には緑のチェック、2つ目にはオレンジのバツ印が付いています。色とアイコンは、それぞれの名前の前に描かれています。
+    features:
+      - title: IDの裏にある名前
+        description: エンティティ、デバイス、エリアの名前を、IDの後ろにそっと表示します。
+        icon: i-mdi-tag-text-outline
+      - title: 入力しながらチェック
+        description: なくなったエンティティ、存在しない状態。正しい答えがひとつだけのときは、直し方も付きます。
+        icon: i-mdi-spellcheck
+      - title: ライブ
+        description: オートメーションでは、トリガーは発火すると光り、条件は今通るかどうかを示します。
+        icon: i-mdi-pulse
+
 more:
   title: 道具箱のすべて
   links:
@@ -71,3 +87,7 @@ more:
       description: オートメーションでの使い方を、例とともに。
       icon: i-mdi-sleep
       to: /automation#snooze
+    - title: コードエディタ
+      description: Spookが追加するすべてと、一部をオフにする方法。
+      icon: i-mdi-code-braces
+      to: /code-editor

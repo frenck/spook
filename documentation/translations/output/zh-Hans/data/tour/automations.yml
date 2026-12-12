@@ -52,6 +52,22 @@ sections:
         description: 创建和删除区域、标签、地点和辅助元素，或者禁用一个设备。
         icon: i-mdi-home-edit-outline
 
+  - headline: 更想写 YAML？
+    title: 幽灵跟着读。
+    description: 打开 Home Assistant 的代码编辑器，Spook 会告诉你一个标识符是什么、保存之前哪里不对，以及你家里此刻在做什么。自动化、脚本、模板和仪表盘里都行。
+    screenshot: editor-automation
+    alt: 代码编辑器里的一个 YAML 自动化。温度计的标识符后面是名称 Living room temperature，第一个条件有绿色对勾，第二个有橙色叉号，颜色和图标画在各自的名称前面。
+    features:
+      - title: 标识符背后的名称
+        description: 实体、设备或区域的名称，安静地跟在标识符后面。
+        icon: i-mdi-tag-text-outline
+      - title: 边写边检查
+        description: 已经不在的实体，不存在的状态。只有一个正确答案时，还附上修正。
+        icon: i-mdi-spellcheck
+      - title: 实时
+        description: 在自动化里，触发条件触发时会闪一下，条件会显示它此刻是否通过。
+        icon: i-mdi-pulse
+
 more:
   title: 工具箱里的一切
   links:
@@ -71,3 +87,7 @@ more:
       description: 怎么在你的自动化里用它，附带示例。
       icon: i-mdi-sleep
       to: /automation#snooze
+    - title: 代码编辑器
+      description: Spook 给它加上的一切，以及怎样关掉其中的部分。
+      icon: i-mdi-code-braces
+      to: /code-editor

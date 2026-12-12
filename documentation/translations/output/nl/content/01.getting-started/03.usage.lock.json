@@ -5,21 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "14d0f8b0e2ad3b41",
-      "source": "b4b5c4d868e3c840",
+      "hash": "3faa87bf8407932a",
+      "source": "f61c1725893ce926",
       "glossary": {
         "action": "actie"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d7702d41335f54c0",
-      "source": "b68d1cc0cc539041",
-      "glossary": {},
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "ef65e9e0b241862d",
+      "source": "60d0c023cf721ce3",
+      "glossary": {
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -39,9 +41,22 @@
       "date": "2026-11-26"
     },
     {
+      "id": "welcome-note",
+      "hash": "0278a7ddfbcd142f",
+      "source": "c4453b475664bddb",
+      "glossary": {
+        "Spook moved in: start here": "Spook is ingetrokken: begin hier",
+        "Got it": "Begrepen",
+        "issue": "probleem",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "actions",
-      "hash": "0563a54d5529c7f0",
-      "source": "514943eb6887ced0",
+      "hash": "e50fb25bf5fc4b63",
+      "source": "8c3e79184994fe70",
       "glossary": {
         "Settings": "Instellingen",
         "Automations & scenes": "Automatiseringen en scènes",
@@ -54,7 +69,7 @@
         "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "devices-entities",
@@ -71,6 +86,22 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "panel",
+      "hash": "52c73f3a949316b5",
+      "source": "a7d8c7c76e102805",
+      "glossary": {
+        "Repairs": "Reparaties",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "repair": "reparatie",
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "where-to-go-from-here",

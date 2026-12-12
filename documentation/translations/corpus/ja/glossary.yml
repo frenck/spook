@@ -177,3 +177,9 @@ labels:
   Groups, group entities, and notify services:
     translation: "グループ、グループ エンティティと通知サービス"
     reason: The button under Settings > Tools > YAML that reloads groups and notify groups (ui.panel.config.tools.tabs.yaml.section.reloading.group, frontend 20261125.5). The generated file has no entry for it yet; the string is Home Assistant's own.
+  "Spook moved in: start here":
+    translation: "Spook が引っ越してきました: ここから始めましょう"
+    reason: The title of Spook's welcome note in the repairs dashboard, issues.welcome.title in Spook's own strings. The generated glossary does not have it yet.
+  Got it:
+    translation: "わかった"
+    reason: The button that puts Spook's welcome note away, issues.welcome.fix_flow.step.confirm.submit in Spook's own strings. The generated glossary does not have it yet.

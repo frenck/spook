@@ -5,21 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e79dae391f730609",
-      "source": "b4b5c4d868e3c840",
+      "hash": "038cdfd44e854345",
+      "source": "f61c1725893ce926",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d7702d41335f54c0",
-      "source": "b68d1cc0cc539041",
-      "glossary": {},
+      "hash": "69cc991dd964568c",
+      "source": "60d0c023cf721ce3",
+      "glossary": {
+        "sidebar": "侧边栏"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -41,9 +43,23 @@
       "date": "2026-11-26"
     },
     {
+      "id": "welcome-note",
+      "hash": "16b5da75da5f55b2",
+      "source": "c4453b475664bddb",
+      "glossary": {
+        "Spook moved in: start here": "Spook 搬来了：从这里开始",
+        "Got it": "知道了",
+        "issue": "问题",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "actions",
-      "hash": "16e43e92b84794ae",
-      "source": "514943eb6887ced0",
+      "hash": "5cc05ba5f176c805",
+      "source": "8c3e79184994fe70",
       "glossary": {
         "Settings": "设置",
         "Automations & scenes": "自动化与场景",
@@ -57,7 +73,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "devices-entities",
@@ -74,6 +90,22 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "panel",
+      "hash": "97fbc28c3afaf46e",
+      "source": "a7d8c7c76e102805",
+      "glossary": {
+        "Repairs": "修复",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "floor": "楼层",
+        "repair": "修复",
+        "sidebar": "侧边栏"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "where-to-go-from-here",

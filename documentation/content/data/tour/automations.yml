@@ -47,6 +47,22 @@ sections:
         description: Create and remove areas, labels, zones and helpers, or disable a device.
         icon: i-mdi-home-edit-outline
 
+  - headline: Rather write YAML?
+    title: The ghost reads along.
+    description: Open Home Assistant's code editor, and Spook tells you what an ID is, what is wrong before you save, and what your home does right now. In automations, scripts, templates and dashboards.
+    screenshot: editor-automation
+    alt: An automation in YAML, in the code editor. The name Living room temperature sits after the ID of the thermometer, the first condition has a green check and the second an orange cross, and the color and the icon are drawn in front of their names.
+    features:
+      - title: Names behind IDs
+        description: The name of an entity, device or area, quietly after its ID.
+        icon: i-mdi-tag-text-outline
+      - title: Checked while you type
+        description: An entity that is gone, a state that does not exist. With a fix, when there is one right answer.
+        icon: i-mdi-spellcheck
+      - title: Live
+        description: In an automation, a trigger flashes when it fires, and a condition shows whether it passes.
+        icon: i-mdi-pulse
+
 more:
   title: Everything in the toolbox
   links:
@@ -66,3 +82,7 @@ more:
       description: How to use it in your automations, with examples.
       icon: i-mdi-sleep
       to: /automation#snooze
+    - title: The code editor
+      description: Everything Spook adds to it, and how to switch parts off.
+      icon: i-mdi-code-braces
+      to: /code-editor

@@ -431,6 +431,13 @@
       "more": "Zo werkt het getal",
       "panel": "Het paneel van Spook"
     },
+    "xray": {
+      "headline": "X-ray 🩻",
+      "title": "Ik kijk dwars door je muren.",
+      "description": "X-ray tekent je thuis als een huis: elke verdieping, elke ruimte, en een vakje voor elk apparaat. Zie wat niet bereikbaar is, welke batterij leegraakt, en wat die ene lamp gebruikt voordat je hem vervangt. X-ray kijkt alleen, het verandert niets.",
+      "alt": "X-ray in het paneel van Spook: een huis met drie verdiepingen, een vakje voor elk apparaat in elke ruimte, en de tuin onder het huis. Ernaast de aantallen van het huis en wat een blik waard is, zoals vier apparaten die niet bereikbaar zijn en twee bijna lege batterijen.",
+      "more": "Zo werkt X-ray"
+    },
     "automations": {
       "headline": "Triggers, voorwaarden en acties ⚡",
       "title": "Leer je automatiseringen nieuwe trucs.",
@@ -443,6 +450,7 @@
       "counts": "{actions} acties, {triggers} triggers en {conditions} voorwaarden. En nieuwe acties en reparaties voor {integrations} integraties die je al gebruikt.",
       "editor": "In de editor",
       "yaml": "In YAML",
+      "codeEditor": "Ik lees mee in de code-editor",
       "example": "Deze zet op werkdagen om half zeven de keukenlampen aan.",
       "alt": "De automatisering in de editor van Home Assistant, met de Cron-schema-trigger en de Afkoeltijd-voorwaarde van Spook."
     },

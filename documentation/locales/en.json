@@ -430,6 +430,13 @@
       "more": "How the number works",
       "panel": "Spook's panel"
     },
+    "xray": {
+      "headline": "X-ray 🩻",
+      "title": "I see right through your walls.",
+      "description": "X-ray draws your home as a house: every floor, every room, and a square for every device. See what is not reachable, which battery runs low, and what uses that one lamp before you replace it. X-ray only looks, it changes nothing.",
+      "alt": "X-ray in Spook's panel: a house with three floors, a square for every device in each room, and the garden under the house. Next to it, the counts of the home and what is worth a look, like four devices that are not reachable and two low batteries.",
+      "more": "How X-ray works"
+    },
     "automations": {
       "headline": "Triggers, conditions and actions ⚡",
       "title": "Teach your automations new tricks.",
@@ -442,6 +449,7 @@
       "counts": "{actions} actions, {triggers} triggers and {conditions} conditions. And new actions and repairs for {integrations} integrations you already run.",
       "editor": "In the editor",
       "yaml": "In YAML",
+      "codeEditor": "I read along in the code editor",
       "example": "This one turns the kitchen lights on at half past six, on weekdays.",
       "alt": "The automation in the Home Assistant editor, using Spook's cron schedule trigger and cooldown condition."
     },

@@ -52,6 +52,22 @@ sections:
         description: Maak ruimtes, labels, zones en helpers aan en verwijder ze, of schakel een apparaat uit.
         icon: i-mdi-home-edit-outline
 
+  - headline: Schrijf je liever YAML?
+    title: Het spook leest mee.
+    description: Open de code-editor van Home Assistant, en Spook vertelt je wat een ID is, wat er mis is voordat je opslaat, en wat je huis nu doet. In automatiseringen, scripts, templates en dashboards.
+    screenshot: editor-automation
+    alt: Een automatisering in YAML, in de code-editor. De naam Living room temperature staat achter het ID van de thermometer, de eerste voorwaarde heeft een groen vinkje en de tweede een oranje kruisje, en de kleur en het icoon zijn voor hun naam getekend.
+    features:
+      - title: Namen achter ID's
+        description: De naam van een entiteit, apparaat of ruimte, rustig achter het ID.
+        icon: i-mdi-tag-text-outline
+      - title: Controle terwijl je typt
+        description: Een entiteit die weg is, een status die niet bestaat. Met een oplossing, als er één goed antwoord is.
+        icon: i-mdi-spellcheck
+      - title: Live
+        description: In een automatisering licht een trigger op als hij afgaat, en laat een voorwaarde zien of hij klopt.
+        icon: i-mdi-pulse
+
 more:
   title: Alles in de gereedschapskist
   links:
@@ -71,3 +87,7 @@ more:
       description: Hoe je het in je automatiseringen gebruikt, met voorbeelden.
       icon: i-mdi-sleep
       to: /automation#snooze
+    - title: De code-editor
+      description: Alles wat Spook eraan toevoegt, en hoe je onderdelen uitzet.
+      icon: i-mdi-code-braces
+      to: /code-editor
