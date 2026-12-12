@@ -391,7 +391,11 @@
     "heroAlt": "Spooks paneel in Home Assistant: de geest in een bijna volle ring, die zegt dat hij voor 88 procent blij is met je huis.",
     "stats": {
       "installations": "Actieve installaties",
-      "stars": "Sterren op GitHub"
+      "stars": "Sterren op GitHub",
+      "checks": "Checks op je huis",
+      "actions": "Extra acties",
+      "agentTools": "Tools voor je AI-agent",
+      "icons": "Extra iconen"
     },
     "madeBy": "Gemaakt door {frenck}, die ook aan Home Assistant zelf werkt.",
     "estimate": "Geschat uit de vrijwillige analytics van Home Assistant: ongeveer een op de vier installaties deelt zijn gegevens, dus het aantal daar is maal vier gedaan.",

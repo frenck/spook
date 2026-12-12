@@ -10,6 +10,7 @@ on:
       - "hacs.json"
       # The site counts Spook's checks from it.
       - "custom_components/spook/issues/documentation.py"
+      - "custom_components/spook/happiness/catalogue.py"
       - ".github/workflows/documentation.yaml"
   push:
     branches:
@@ -21,6 +22,7 @@ on:
       - "hacs.json"
       # The site counts Spook's checks from it.
       - "custom_components/spook/issues/documentation.py"
+      - "custom_components/spook/happiness/catalogue.py"
       - ".github/workflows/documentation.yaml"
   workflow_dispatch:
 

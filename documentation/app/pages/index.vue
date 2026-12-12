@@ -85,9 +85,11 @@ useStructuredData(() => [
   },
 ]);
 
-// The proof under the hero: how many homes run Spook and how many people
-// starred it. What Spook counts of itself (repairs, actions) waits for the
-// blocks below, where a newcomer has learned what those words mean.
+// The numbers under the hero: how many homes run Spook, how many people
+// starred it, and how much is in it. The labels say what each number is to
+// somebody who has never seen Spook: "Checks on your home", not "Repairs".
+const { iconCount, checkCount, agentToolCount } = useRuntimeConfig().public;
+
 const stats = computed(() => [
   ...(outside.value?.installations
     ? [
@@ -107,6 +109,26 @@ const stats = computed(() => [
         },
       ]
     : []),
+  {
+    value: checkCount,
+    label: t("home.stats.checks"),
+    to: localTo("/happiness"),
+  },
+  {
+    value: counts.value.actions,
+    label: t("home.stats.actions"),
+    to: localTo("/actions"),
+  },
+  {
+    value: agentToolCount,
+    label: t("home.stats.agentTools"),
+    to: localTo("/ai-agent-tools"),
+  },
+  {
+    value: iconCount,
+    label: t("home.stats.icons"),
+    to: localTo("/icons"),
+  },
 ]);
 
 const install = INSTALL_URL;
@@ -210,9 +232,6 @@ const { data: themeCount } = await useAsyncData(
   },
 );
 
-// The `spook:` icons, counted from the list the icon browser loads.
-const iconCount = Number(useRuntimeConfig().public.iconCount ?? 0);
-
 // Rendered like every code block in the docs: highlighted, with the file
 // name on top and a copy button.
 const { data: example } = await useAsyncData("home-example", () =>
@@ -314,19 +333,17 @@ const { data: example } = await useAsyncData("home-example", () =>
       />
     </UPageHero>
 
-    <!-- Proof, small: two numbers from Home Assistant and GitHub, and who
-         makes it -->
+    <!-- Proof, small: the numbers, and who makes it -->
     <section class="border-y border-muted">
       <UContainer class="py-8">
         <div
-          class="grid grid-cols-2 items-center gap-x-5 gap-y-6 sm:flex sm:flex-wrap sm:gap-x-12"
+          class="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-6"
         >
-          <component
-            :is="stat.to ? 'a' : 'div'"
+          <NuxtLink
             v-for="stat in stats"
             :key="stat.label"
-            :href="stat.to"
-            :target="stat.to ? '_blank' : undefined"
+            :to="stat.to"
+            :target="stat.to.startsWith('https:') ? '_blank' : undefined"
             class="group border-s border-default ps-5"
           >
             <p
@@ -339,13 +356,24 @@ const { data: example } = await useAsyncData("home-example", () =>
             >
               {{ stat.label }}
             </p>
-          </component>
+          </NuxtLink>
+        </div>
+
+        <div
+          class="mt-8 flex flex-col gap-x-12 gap-y-4 lg:flex-row lg:items-baseline lg:justify-between"
+        >
+          <p
+            v-if="outside?.installations"
+            class="max-w-3xl font-mono text-[11px] text-dimmed"
+          >
+            {{ t("home.estimate") }}
+          </p>
 
           <i18n-t
             keypath="home.madeBy"
             tag="p"
             scope="global"
-            class="col-span-2 max-w-sm text-sm leading-relaxed text-muted sm:ms-auto sm:text-end"
+            class="text-sm leading-relaxed text-muted lg:ms-auto lg:shrink-0"
           >
             <template #frenck>
               <ULink
@@ -356,12 +384,6 @@ const { data: example } = await useAsyncData("home-example", () =>
             </template>
           </i18n-t>
         </div>
-        <p
-          v-if="outside?.installations"
-          class="mt-6 font-mono text-[11px] text-dimmed"
-        >
-          {{ t("home.estimate") }}
-        </p>
       </UContainer>
     </section>
 

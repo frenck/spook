@@ -391,7 +391,11 @@
     "heroAlt": "Spooks Panel in Home Assistant: der Geist in einem fast vollen Ring, der sagt, dass er zu 88 Prozent mit deinem Zuhause zufrieden ist.",
     "stats": {
       "installations": "Aktive Installationen",
-      "stars": "Sterne auf GitHub"
+      "stars": "Sterne auf GitHub",
+      "checks": "Prüfungen für dein Zuhause",
+      "actions": "Zusätzliche Aktionen",
+      "agentTools": "Werkzeuge für deinen KI-Agenten",
+      "icons": "Zusätzliche Symbole"
     },
     "madeBy": "Gemacht von {frenck}, der auch an Home Assistant selbst arbeitet.",
     "estimate": "Geschätzt aus der freiwilligen Analyse von Home Assistant: Etwa jede vierte Installation teilt ihre Daten, also wird die Zahl dort mal vier genommen.",

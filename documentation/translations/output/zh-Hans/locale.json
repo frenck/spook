@@ -391,7 +391,11 @@
     "heroAlt": "Home Assistant 中的 Spook 面板：一个几乎填满的圆环里的幽灵，说它对你的家有 88% 满意。",
     "stats": {
       "installations": "活跃安装",
-      "stars": "GitHub 星标"
+      "stars": "GitHub 星标",
+      "checks": "为你的家做的检查",
+      "actions": "额外的动作",
+      "agentTools": "给 AI 智能体的工具",
+      "icons": "额外的图标"
     },
     "madeBy": "由 {frenck} 制作，他也参与 Home Assistant 本身的开发。",
     "estimate": "根据 Home Assistant 自愿参与的分析数据估算：大约四分之一的安装会分享数据，所以那里的数字乘以了四。",
