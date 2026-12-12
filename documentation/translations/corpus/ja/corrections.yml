@@ -9,4 +9,9 @@
 #       section: snooze
 #       source: Turn the automation back on yourself, and the snooze is cancelled.
 #       translation: The sentence as it has to be.
-corrections: []
+corrections:
+  # "自分が付けた名前" could also be the names a person gives.
+  - page: 12.find-and-fix/03.panel.md
+    section: sidebar
+    source: "Home Assistant only translates the names it gives itself."
+    translation: "Home Assistantが翻訳するのは、Home Assistant自身が付けた名前だけです。"

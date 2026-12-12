@@ -1,0 +1,633 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/05.xray.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/05.xray.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d42b7e12f33ab14d",
+      "source": "853466e4542df1d1",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "device": "デバイス",
+        "floor": "フロア",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "9ff7defefc8bc10c",
+      "source": "c05eed5c35d28ff9",
+      "glossary": {
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-to-find-it",
+      "hash": "e7fc438a968318da",
+      "source": "3f03e14d33831a76",
+      "glossary": {
+        "X-ray": "X-ray",
+        "Show X-ray in the sidebar": "サイドバーにX-rayを表示",
+        "My items": "私の項目",
+        "Settings": "設定",
+        "Sidebar": "サイドバー",
+        "Edit sidebar": "サイドバーを編集",
+        "Open Spook": "Spook を開く",
+        "Repairs": "修復",
+        "Tools": "ツール",
+        "person": "人",
+        "repair": "修復",
+        "sidebar": "サイドバー",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-whole-home",
+      "hash": "0802212632b66b23",
+      "source": "ef8f84071b4ea8aa",
+      "glossary": {
+        "Settings": "設定",
+        "Areas, labels & zones": "エリア、ラベル、ゾーン",
+        "Not on a floor": "フロアなし",
+        "Outside": "屋外",
+        "No room yet": "まだ部屋がありません",
+        "More below": "下にさらに",
+        "Show everything": "すべて表示",
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "zone": "ゾーン",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-the-squares-mean",
+      "hash": "3609b9b7542775ed",
+      "source": "c67bcb5a5edc3842",
+      "glossary": {
+        "A device": "デバイス",
+        "A hub": "ハブ",
+        "Not reachable": "接続できません",
+        "Battery low": "バッテリー残量低下",
+        "Switched off": "電源オフ",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-thing-drawn-once",
+      "hash": "a181dc4fcdfdffc2",
+      "source": "9c59446452645709",
+      "glossary": {
+        "device": "デバイス",
+        "icon": "アイコン",
+        "integration": "統合"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-floor-of-the-house",
+      "hash": "a9162df1a3da711c",
+      "source": "3a2b5d3529b68740",
+      "glossary": {
+        "Outside": "屋外",
+        "Picture": "図",
+        "List": "リスト",
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "integration": "統合",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "picture-or-list",
+      "hash": "7234ff1807fd480c",
+      "source": "bbd6f222b925a45a",
+      "glossary": {
+        "Picture": "図",
+        "List": "リスト",
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lenses",
+      "hash": "dee46f25592c9e19",
+      "source": "bdcda423f09a350a",
+      "glossary": {
+        "Rooms": "部屋",
+        "What uses it": "これを使っているもの",
+        "Problems": "問題",
+        "Connections": "接続",
+        "Energy": "エネルギー",
+        "device": "デバイス"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-uses-it",
+      "hash": "a87403b9baecc05b",
+      "source": "b73b67285b8e4ce9",
+      "glossary": {
+        "What uses it": "これを使っているもの",
+        "More below": "下にさらに",
+        "What I am not sure of": "確実ではないもの",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-uses-one-device",
+      "hash": "7ebcc06ec0041723",
+      "source": "618e5625ce30f099",
+      "glossary": {
+        "What uses it": "これを使っているもの",
+        "Starts": "開始",
+        "Checks": "チェック",
+        "Acts on it": "これを操作",
+        "Shows it": "表示",
+        "Builds on it": "これをもとにしている",
+        "Names it": "名前を挙げている",
+        "Rooms": "部屋",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "if-a-hub-went-away",
+      "hash": "88739c29a156e568",
+      "source": "85735b1f047771fe",
+      "glossary": {
+        "What uses it": "これを使っているもの",
+        "Lose a trigger": "トリガーを失う",
+        "Lose a check": "チェックを失う",
+        "Lose something they change": "変更するものを失う",
+        "Show some of them": "そのいくつかを表示している",
+        "Build on some of them": "そのいくつかをもとにしている",
+        "Name some of them": "そのいくつかを指定している",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-automation-or-script",
+      "hash": "d2cc778714ed3d68",
+      "source": "b0be61665fb6999a",
+      "glossary": {
+        "What uses it": "これを使っているもの",
+        "More below": "下にさらに",
+        "More to the right": "右にさらに",
+        "If a hub went away": "ハブがなくなったら",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "problems",
+      "hash": "ad3c0c03db6fbdee",
+      "source": "830fcfb3404116c6",
+      "glossary": {
+        "More": "さらに",
+        "All fine": "すべて問題なし",
+        "More below": "下にさらに",
+        "All": "すべて",
+        "Not reachable": "接続できません",
+        "Running low": "残量低下",
+        "Repairs": "修復",
+        "Other problems": "その他の問題",
+        "No room yet": "まだ部屋がありません",
+        "Picture": "図",
+        "List": "リスト",
+        "Show in X-ray": "X-rayで表示",
+        "Back to the repair": "修復に戻る",
+        "What is gone": "なくなったもの",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connections",
+      "hash": "b92354306bed546f",
+      "source": "db561ae6c603a721",
+      "glossary": {
+        "probably": "おそらく",
+        "What the picture means": "図の見方",
+        "More below": "下にさらに",
+        "More to the right": "右にさらに",
+        "Only on the network": "ネットワーク上にだけある",
+        "Back to all networks": "すべてのネットワークに戻る",
+        "What I cannot see": "私に見えないもの",
+        "Access points, switches and routers": "アクセスポイント、スイッチ、ルーター",
+        "Ask for routes": "ルートを問い合わせる",
+        "Ask now": "今すぐ問い合わせる",
+        "Not now": "今はやめておく",
+        "Ask again": "もう一度問い合わせる",
+        "More to the left": "左にさらに",
+        "Connections": "接続",
+        "AI agent": "AIエージェント",
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "icon": "アイコン",
+        "person": "人",
+        "restart": "再起動",
+        "float": "浮動小数点数",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "energy",
+      "hash": "c72b5548581d6d2c",
+      "source": "812d8ab918f0d11c",
+      "glossary": {
+        "Now": "現在",
+        "Today": "今日",
+        "Always on": "常時オン",
+        "More below": "下にさらに",
+        "Not on your energy dashboard": "エネルギーダッシュボードに載っていません",
+        "Measured and counted": "計測して合計済み",
+        "Where your energy comes from": "エネルギーの供給元",
+        "Measures nothing": "何も計測していません",
+        "Meant to be on": "わざとオン",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "state": "状態",
+        "zone": "ゾーン",
+        "string": "文字列",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "inside-a-room",
+      "hash": "d1211c0654ac07b5",
+      "source": "902b9f1f9025d1d5",
+      "glossary": {
+        "Lights": "照明",
+        "Media": "メディア",
+        "Climate": "空調",
+        "Covers and valves": "カバーとバルブ",
+        "Security": "セキュリティ",
+        "Appliances": "家電",
+        "Switches": "スイッチ",
+        "Sensors": "センサー",
+        "Hubs": "ハブ",
+        "Other": "その他",
+        "More to the right": "右にさらに",
+        "What I know": "知っていること",
+        "Show its way home": "帰り道を表示",
+        "Open in Home Assistant": "Home Assistant で開く",
+        "automation": "オートメーション",
+        "cover": "カバー",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "integration": "統合",
+        "script": "スクリプト",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "doors",
+      "hash": "af427490fb6508a4",
+      "source": "3ce4470fc1cbbd9e",
+      "glossary": {
+        "Step in": "中に入る",
+        "device": "デバイス"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "entities-here-without-their-device",
+      "hash": "bed998b0639ce45c",
+      "source": "415b8fb0d625250c",
+      "glossary": {
+        "Here without their device": "デバイスなしでここにあるもの",
+        "Nothing in here yet": "まだ何もありません",
+        "Open Devices": "デバイスを開く",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "no-room-yet",
+      "hash": "7df43b10c4c4a265",
+      "source": "0d3a03dc8a82cfe5",
+      "glossary": {
+        "No room yet": "まだ部屋がありません",
+        "Give them a room": "部屋を割り当てる",
+        "Everything else": "その他すべて",
+        "Give it a room": "部屋を設定する",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "integration": "統合",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-most-of-your-home-has-no-room",
+      "hash": "4c90112e85c8d01c",
+      "source": "1531d706c80dee41",
+      "glossary": {
+        "Areas in Home Assistant": "Home Assistant のエリア",
+        "Your home has no rooms yet": "家にはまだ部屋がありません",
+        "Open Areas": "エリアを開く",
+        "See what has no room yet": "まだ部屋がないものを見る",
+        "area": "エリア",
+        "device": "デバイス",
+        "integration": "統合",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "outside",
+      "hash": "acfbe35ddc198aa3",
+      "source": "4d47fa643f01ab3d",
+      "glossary": {
+        "Outside": "屋外",
+        "Not on a floor": "フロアなし",
+        "AI agent": "AIエージェント",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "floor": "フロア",
+        "script": "スクリプト",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-device-and-its-way-home",
+      "hash": "72d695d113b35587",
+      "source": "b272a363b6f70445",
+      "glossary": {
+        "Zigbee Home Automation": "Zigbee Home Automation",
+        "Show its way home": "帰り道を表示",
+        "No room yet": "まだ部屋がありません",
+        "Open in Home Assistant": "Home Assistant で開く",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "diagnostics": "診断",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "one-entity",
+      "hash": "eb5d3484a7abfdca",
+      "source": "bf5599325eab376b",
+      "glossary": {
+        "Show in X-ray": "X-rayで表示",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-way-home-as-measured",
+      "hash": "bd7ae6094ec45a86",
+      "source": "4e7f63d88f14ae0f",
+      "glossary": {
+        "Strong": "強い",
+        "Okay": "まあまあ",
+        "Weak": "弱い",
+        "Too weak": "弱すぎる",
+        "Did not get there": "届かず",
+        "No reading": "読み取り値なし",
+        "probably": "おそらく",
+        "What Home Assistant says": "Home Assistant の記録",
+        "Bluetooth": "Bluetooth",
+        "By cable": "ケーブル接続",
+        "Force scanning using DHCP": "DHCPを使用した強制スキャン",
+        "What I know": "知っていること",
+        "On your network": "ネットワーク上",
+        "Other devices": "ほかのデバイス",
+        "AI agent": "AIエージェント",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "icon": "アイコン",
+        "integration": "統合",
+        "restart": "再起動",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-the-way-changes-network",
+      "hash": "1ec376ba2eb1258b",
+      "source": "3e594a53ca5b4498",
+      "glossary": {
+        "Then another network": "その先は別のネットワーク",
+        "device": "デバイス"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-hub",
+      "hash": "bd35139e98813cd9",
+      "source": "42ccdbadf5c21a79",
+      "glossary": {
+        "Seen by": "認識している統合",
+        "device": "デバイス",
+        "integration": "統合",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "not-reachable",
+      "hash": "cc2768eadc18f681",
+      "source": "09b87c7815a83e35",
+      "glossary": {
+        "device": "デバイス",
+        "restart": "再起動"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "its-power",
+      "hash": "5032f8516d15c233",
+      "source": "56d2e49c7f0daf9d",
+      "glossary": {
+        "Its power": "電力",
+        "Now": "現在",
+        "Today": "今日",
+        "Highest today": "今日の最大",
+        "It is meant to be on": "オンのままでよいもの",
+        "Meant to be on": "わざとオン",
+        "What I know": "知っていること",
+        "Open the energy dashboard": "エネルギーダッシュボードを開く",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "label": "ラベル",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "with-a-keyboard-or-a-screen-reader",
+      "hash": "8c196800689d9ea6",
+      "source": "e1cd1656b4bb362d",
+      "glossary": {
+        "device": "デバイス",
+        "icon": "アイコン",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "find-a-device-or-room",
+      "hash": "9183fa16c756ce47",
+      "source": "2a65e4a333b81ad8",
+      "glossary": {
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "integration": "統合",
+        "script": "スクリプト",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-follows-your-home",
+      "hash": "35d3bb42032cf54e",
+      "source": "79eba595cdc7d1b8",
+      "glossary": {
+        "area": "エリア",
+        "device": "デバイス",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "for-assistants",
+      "hash": "6988dd4f9fa29be5",
+      "source": "6a72b32802045eac",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

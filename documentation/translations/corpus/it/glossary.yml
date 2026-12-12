@@ -371,6 +371,7 @@ pages:
   15.ai-agents/07.connect-claude.md:
     Add: Add
   12.find-and-fix/05.xray.md:
+    No room yet: Ancora senza stanza
     All: Tutti
     Other problems: Altri problemi
   "12.find-and-fix/05.xray.md#what-uses-one-device":
@@ -387,3 +388,7 @@ pages:
   "12.find-and-fix/03.panel.md#sidebar":
     To-do lists: Liste di attività
     Media: Media
+  12.find-and-fix/02.happiness.md:
+    Happiness: Happiness
+  10.dashboards/12.happiness-card.md:
+    Happiness: Happiness

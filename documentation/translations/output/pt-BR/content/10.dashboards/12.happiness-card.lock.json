@@ -106,10 +106,10 @@
     },
     {
       "id": "the-sensors-behind-it",
-      "hash": "fbfff7b14c2109d9",
+      "hash": "df5832041c96697b",
       "source": "5dfe121d5bb1d3e8",
       "glossary": {
-        "Happiness": "Felicidade",
+        "Happiness": "Happiness",
         "device": "dispositivo",
         "entity": "entidade",
         "entity ID": "ID da entidade"

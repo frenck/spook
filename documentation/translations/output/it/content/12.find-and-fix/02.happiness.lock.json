@@ -1,0 +1,429 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/02.happiness.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/02.happiness.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b18527c29b834419",
+      "source": "9f81eb21d907b281",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "cbd7ad7bf547d116",
+      "source": "25b2398382c74034",
+      "glossary": {
+        "Happiness": "Happiness",
+        "Home": "Home",
+        "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-number",
+      "hash": "f789bb3f9320c91c",
+      "source": "1367fd1662db6d5d",
+      "glossary": {
+        "automation": "automazione",
+        "cover": "copertura",
+        "dashboard": "plancia",
+        "helper": "aiutante",
+        "script": "script",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "mood",
+      "hash": "f0e105080119a067",
+      "source": "2b98d01884afc5b9",
+      "glossary": {
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-to-use-it",
+      "hash": "a04cf2da4d049858",
+      "source": "cc58ccf2abf5000b",
+      "glossary": {
+        "how to use it": "come si usa"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-spooks-panel",
+      "hash": "a3a5bd641cc5b356",
+      "source": "d6ad9a47c8bf6598",
+      "glossary": {
+        "What would cheer me up most": "Cosa mi tirerebbe su di più",
+        "Repairs": "Riparazioni",
+        "Checks": "Controlli",
+        "Backups": "Backup",
+        "Updates": "Aggiornamenti",
+        "More that would cheer me up": "Altre cose che mi tirerebbero su di morale",
+        "Things I noticed": "Cose che ho notato",
+        "Not counted yet": "Non ancora conteggiato",
+        "Not counted": "Non conteggiato",
+        "area": "area",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "issue": "problema",
+        "repair": "riparazione",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard",
+      "hash": "1790bc32183be741",
+      "source": "3033ba98cc2fd9e3",
+      "glossary": {
+        "dashboard": "plancia",
+        "state": "stato",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-an-automation",
+      "hash": "b26960b381d223ba",
+      "source": "ae4c6a146cc549c0",
+      "glossary": {
+        "automation": "automazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "timeline",
+      "hash": "79a38191b268f407",
+      "source": "29465f754787081f",
+      "glossary": {
+        "restart": "riavviare",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "things",
+      "hash": "516a70ef79ebee75",
+      "source": "6776b39a83998171",
+      "glossary": {
+        "Overview": "Panoramica",
+        "area": "area",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "integration": "integrazione",
+        "issue": "problema",
+        "repair": "riparazione",
+        "script": "script",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sensors",
+      "hash": "d6fbdaa2dd757871",
+      "source": "0552898f482eaf69",
+      "glossary": {
+        "Happiness": "Happiness",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-happiness-sensor",
+      "hash": "7196b3bf7caea62f",
+      "source": "9469a25e4ae9833c",
+      "glossary": {
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-mood-sensor",
+      "hash": "d19e3b5f07479355",
+      "source": "4b39e1a3c3257d8b",
+      "glossary": {
+        "attribute": "attributo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "icon": "icona",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-lens-sensors",
+      "hash": "4519be2689d0c541",
+      "source": "b7d5a9c923ef0970",
+      "glossary": {
+        "Configuration": "Configurazione",
+        "Reliable": "Affidabile",
+        "Up to date": "Aggiornato",
+        "Recoverable": "Ripristinabile",
+        "Secure": "Sicuro",
+        "System": "Sistema"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "317f0706136c1e51",
+      "source": "587ae2df9b4400bb",
+      "glossary": {
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "weights",
+      "hash": "326697a4596aceea",
+      "source": "01cb8bda330ec33c",
+      "glossary": {
+        "AI agent": "agente IA",
+        "area": "area",
+        "blueprint": "progetto",
+        "custom integration": "integrazione personalizzata",
+        "entity": "entità",
+        "floor": "piano",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "tools": "strumenti"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "lenses",
+      "hash": "828c243f7bf95151",
+      "source": "b00a8b5cc6e8f2da",
+      "glossary": {
+        "restart": "riavviare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "configuration",
+      "hash": "bc77349c4e07f88b",
+      "source": "c32716cfa56fe285",
+      "glossary": {
+        "Automations and scripts": "Automazioni e script",
+        "Dashboards": "Plance",
+        "Helpers and entities": "Aiutanti ed entità",
+        "action": "azione",
+        "AI agent": "agente IA",
+        "alert": "allarme",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "blueprint": "progetto",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "floor": "piano",
+        "helper": "aiutante",
+        "icon": "icona",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "notifier": "notificatore",
+        "repair": "riparazione",
+        "scene": "scena",
+        "script": "script",
+        "state": "stato",
+        "template": "modello",
+        "trigger": "attivazione",
+        "trigger ID": "ID attivatore",
+        "user": "utente",
+        "tools": "strumenti",
+        "list": "lista",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "reliable",
+      "hash": "4e3e72c93fd5d2a4",
+      "source": "1bede48a14cd70b7",
+      "glossary": {
+        "Counts after": "Conta dopo",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "repair": "riparazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "up-to-date",
+      "hash": "ee59db272b996e24",
+      "source": "2d7e32e23197732c",
+      "glossary": {
+        "integration": "integrazione",
+        "restart": "riavviare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "recoverable",
+      "hash": "e20d825be1f384a2",
+      "source": "bfe69ddb46d623af",
+      "glossary": {
+        "restart": "riavviare"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "secure",
+      "hash": "c632dcc0e26280d0",
+      "source": "a6912b422219c7f3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "system",
+      "hash": "077b7d9415cf5e6b",
+      "source": "b994f13a1e25df7f",
+      "glossary": {
+        "custom integration": "integrazione personalizzata",
+        "integration": "integrazione",
+        "repair": "riparazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "caps",
+      "hash": "6d5c32c177ea7206",
+      "source": "60096768616221d4",
+      "glossary": {
+        "repair": "riparazione",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "check-states",
+      "hash": "87d4a16454cc9dd2",
+      "source": "c963cee898d7949a",
+      "glossary": {
+        "Repairs": "Riparazioni",
+        "Checks": "Controlli",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
+        "restart": "riavviare",
+        "script": "script",
+        "state": "stato",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ignored-is-not-passed",
+      "hash": "0da6919e4c144d7a",
+      "source": "0098e1082af80f35",
+      "glossary": {
+        "repair": "riparazione",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-spook-could-not-look",
+      "hash": "8ad24df71a644662",
+      "source": "d2d3cc3bc3b242c5",
+      "glossary": {
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "after-a-start",
+      "hash": "29b6fa419073284b",
+      "source": "dbda8c1004417cc3",
+      "glossary": {
+        "entity": "entità",
+        "integration": "integrazione",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "state": "stato",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "model-versions",
+      "hash": "b0d0f24927ce874c",
+      "source": "ee33cd7ef31db330",
+      "glossary": {
+        "repair": "riparazione",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

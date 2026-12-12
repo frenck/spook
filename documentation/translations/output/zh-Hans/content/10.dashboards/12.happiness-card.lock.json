@@ -105,10 +105,10 @@
     },
     {
       "id": "the-sensors-behind-it",
-      "hash": "ef7b186d8a52e4f4",
+      "hash": "d29a9a1945de73b1",
       "source": "5dfe121d5bb1d3e8",
       "glossary": {
-        "Happiness": "幸福值",
+        "Happiness": "Happiness",
         "device": "设备",
         "entity": "实体",
         "entity ID": "实体标识符"

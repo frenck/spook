@@ -1,0 +1,434 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/03.panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/03.panel.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a3c8f5d2750d9078",
+      "source": "f21298c6ffc28135",
+      "glossary": {
+        "sidebar": "panel lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "27bdf37d71c07fe0",
+      "source": "0b1c5888febdfdcb",
+      "glossary": {
+        "repair": "reparación",
+        "sidebar": "panel lateral",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-on",
+      "hash": "419ab6dd875f9880",
+      "source": "bf28d2fa8e9e7e5b",
+      "glossary": {
+        "Settings": "Configuración",
+        "Devices & services": "Dispositivos y servicios",
+        "System": "Sistema",
+        "Labs": "Labs",
+        "device": "dispositivo",
+        "sidebar": "panel lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home",
+      "hash": "bcd541d6678d42a3",
+      "source": "ac71908134fbc343",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "overview",
+      "hash": "95f1789b3576f5da",
+      "source": "336b24a85f1e74eb",
+      "glossary": {
+        "Look again now": "Volver a mirar ahora",
+        "What would cheer me up most": "Lo que más me animaría",
+        "More that would cheer me up": "Más cosas que me animarían",
+        "How I see your home": "Cómo veo tu casa",
+        "Reliable": "Fiable",
+        "Recoverable": "Recuperable",
+        "Things I noticed": "Cosas en las que me he fijado",
+        "What I found": "Lo que he encontrado",
+        "No thanks": "No, gracias",
+        "dashboard": "panel de control",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "timeline",
+      "hash": "4a43a7b8c7bde23d",
+      "source": "f08a13afe0ee8e92",
+      "glossary": {
+        "Timeline": "Cronología",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "91a9e39c40ca3e4a",
+      "source": "f2c6c899b85135a5",
+      "glossary": {
+        "issue": "problema",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "findings",
+      "hash": "b447650e055cb060",
+      "source": "58ef3fcb21b4d850",
+      "glossary": {
+        "By thing": "Por cosa",
+        "Findings": "Hallazgos",
+        "Things": "Cosas",
+        "Nothing haunting you right now": "Ahora mismo no te ronda nada",
+        "Across the home": "En toda la casa",
+        "Fix": "Arreglar",
+        "Ignore": "Ignorar",
+        "Learn more": "Saber más",
+        "Skip": "Omitir",
+        "Ignore all": "Ignorar todo",
+        "By room": "Por habitación",
+        "Most urgent": "Lo más urgente",
+        "Show in X-ray": "Mostrar en X-ray",
+        "Back to the repair": "Volver a la reparación",
+        "area": "área",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "repair": "reparación",
+        "script": "script",
+        "how to fix it": "cómo arreglarlo",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "things",
+      "hash": "dd32f293f7b75285",
+      "source": "0fa4533f4c8ec8b8",
+      "glossary": {
+        "By room": "Por habitación",
+        "area": "área",
+        "automation": "automatización",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "checks",
+      "hash": "e993918cc42a991f",
+      "source": "8ec48edf0dc7f1e4",
+      "glossary": {
+        "Automations": "Automatizaciones",
+        "Dashboards": "Paneles de control",
+        "On": "Activadas",
+        "Off": "Desactivadas",
+        "With open issues": "Con problemas abiertos",
+        "Need attention": "Necesitan atención",
+        "Switch all off": "Desactivar todas",
+        "Switch all on": "Activar todas",
+        "Look again now": "Volver a mirar ahora",
+        "Look again at all of these": "Volver a mirar todas estas",
+        "Looked fine": "Todo bien al mirar",
+        "Nothing to look at": "Nada que mirar",
+        "Not looked yet": "Aún no ha mirado",
+        "Could not look": "No ha podido mirar",
+        "The look failed": "Ha fallado al mirar",
+        "Did not set up, so it does not look": "No se ha configurado, así que no mira",
+        "Copy the key": "Copiar la clave",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "integration": "integración",
+        "issue": "problema",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "x-ray",
+      "hash": "a74b98b16d400e7e",
+      "source": "dbd03055b8e0b1f1",
+      "glossary": {
+        "X-ray": "X-ray",
+        "device": "dispositivo",
+        "floor": "planta",
+        "sidebar": "panel lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "tools",
+      "hash": "43a6d318d774882b",
+      "source": "c9ba82c64769c81f",
+      "glossary": {
+        "icon": "icono",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons",
+      "hash": "e6282ce62b7bee05",
+      "source": "541a82bdad705c9f",
+      "glossary": {
+        "icon": "icono"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signed-in",
+      "hash": "96401736392751f1",
+      "source": "5cb5e8e13461818a",
+      "glossary": {
+        "Tools": "Herramientas",
+        "Signed in": "Sesiones iniciadas",
+        "This session": "Esta sesión",
+        "No use on record": "Sin uso registrado",
+        "Remove": "Quitar",
+        "action": "acción",
+        "automation": "automatización",
+        "condition": "condición",
+        "integration": "integración",
+        "script": "script",
+        "trigger": "disparador",
+        "user": "usuario",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "export",
+      "hash": "fcfcbb1c69f1db28",
+      "source": "3371802efdfacee0",
+      "glossary": {
+        "Tools": "Herramientas",
+        "Export": "Exportar",
+        "Everything you have": "Todo lo que tienes",
+        "Entities as CSV": "Entidades en CSV",
+        "Devices as CSV": "Dispositivos en CSV",
+        "Both as JSON": "Ambos en JSON",
+        "Column": "Columna",
+        "action": "acción",
+        "area": "área",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "floor": "planta",
+        "integration": "integración",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "tools": "herramientas",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "settings",
+      "hash": "be364a445cc3b61b",
+      "source": "7c04d1035c622b5c",
+      "glossary": {
+        "What I skip": "Lo que omito",
+        "sidebar": "panel lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "my-settings",
+      "hash": "9303071b7d30d123",
+      "source": "f1803667a6c40f8d",
+      "glossary": {
+        "Batteries": "Baterías",
+        "Settings": "Ajustes",
+        "24 hours": "24 horas",
+        "Happiness": "Felicidad",
+        "Things I noticed": "Cosas en las que me he fijado",
+        "1 day": "1 día",
+        "15 minutes": "15 minutos",
+        "Integrations": "Integraciones",
+        "7 days": "7 días",
+        "Repairs": "Reparaciones",
+        "Discovery": "Descubrimiento",
+        "on": "activada",
+        "Browser tab": "Pestaña del navegador",
+        "Title": "Título",
+        "Icon": "Icono",
+        "AI agent": "agente de IA",
+        "area": "área",
+        "blueprint": "plano",
+        "custom integration": "integración personalizada",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "floor": "planta",
+        "icon": "icono",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "sidebar": "panel lateral",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-i-skip",
+      "hash": "74a101e31e111237",
+      "source": "629ccb6dfa618b47",
+      "glossary": {
+        "Skip something": "Omitir algo",
+        "Take off": "Quitar",
+        "Excluded from Spook": "Excluido de Spook",
+        "via label": "mediante etiqueta",
+        "Make my label again": "Volver a crear mi etiqueta",
+        "area": "área",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "cover": "persiana",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "floor": "planta",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "outside",
+      "hash": "7eb71e1c7b09eb3c",
+      "source": "ca3b2d41a596faec",
+      "glossary": {
+        "Outside, by its floor": "Fuera, por su planta",
+        "area": "área",
+        "floor": "planta"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sidebar",
+      "hash": "d29224e8a838c154",
+      "source": "72a4bae3b5d8e4e1",
+      "glossary": {
+        "Settings": "Configuración",
+        "Sidebar": "Panel lateral",
+        "Edit sidebar": "Editar la barra lateral",
+        "My items": "Mis elementos",
+        "Show me in the sidebar": "Mostrarme en el panel lateral",
+        "on": "activada",
+        "Devices & services": "Dispositivos y servicios",
+        "Show X-ray in the sidebar": "Mostrar X-ray en el panel lateral",
+        "off": "desactivada",
+        "Tools": "Herramientas",
+        "Add shortcut": "Añadir acceso directo",
+        "Logs": "Registros",
+        "Automations": "Automatizaciones",
+        "Page": "Página",
+        "Admin only": "Solo administradores",
+        "Not in the sidebar": "No está en el panel lateral",
+        "Name": "Nombre",
+        "Marketplace": "Marketplace",
+        "Icon": "Icono",
+        "Show in the sidebar": "Mostrar en el panel lateral",
+        "Back to default": "Volver al predeterminado",
+        "History": "Historial",
+        "Activity": "Actividad",
+        "Map": "Mapa",
+        "Media": "Medios",
+        "To-do lists": "Listas de tareas pendientes",
+        "Energy": "Energía",
+        "Notifications": "Notificaciones",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "icon": "icono",
+        "integration": "integración",
+        "logs": "registros",
+        "restart": "reiniciar",
+        "sidebar": "panel lateral",
+        "template": "plantilla",
+        "tools": "herramientas",
+        "list": "lista",
+        "frontend": "frontend"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "code-editor",
+      "hash": "33dc04f5629d0a92",
+      "source": "f5fa4c6bdcf800c0",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "this-browser",
+      "hash": "2162014179a39ea7",
+      "source": "635d08dc147135ba",
+      "glossary": {
+        "This browser": "Este navegador",
+        "Settings": "Ajustes",
+        "Opens on": "Abre en",
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ai-agents",
+      "hash": "5183bb6e4361134c",
+      "source": "75f58ea44749a9ac",
+      "glossary": {
+        "AI agents": "Agentes de IA",
+        "Settings": "Ajustes",
+        "AI agent": "agente de IA",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

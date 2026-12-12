@@ -1,0 +1,430 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/12.find-and-fix/03.panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/12.find-and-fix/03.panel.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "109132e26faa7dd1",
+      "source": "f21298c6ffc28135",
+      "glossary": {
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "fbfe3e05215a5739",
+      "source": "0b1c5888febdfdcb",
+      "glossary": {
+        "repair": "修復",
+        "sidebar": "サイドバー",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switching-it-on",
+      "hash": "118242ba2653f1b5",
+      "source": "bf28d2fa8e9e7e5b",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "System": "システム",
+        "Labs": "ラボ",
+        "device": "デバイス",
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "home",
+      "hash": "bcd541d6678d42a3",
+      "source": "ac71908134fbc343",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "overview",
+      "hash": "d945ce6e83f2a7a0",
+      "source": "336b24a85f1e74eb",
+      "glossary": {
+        "Look again now": "今すぐもう一度確認",
+        "What would cheer me up most": "いちばん元気が出ること",
+        "How I see your home": "私から見たこの家",
+        "Reliable": "信頼性",
+        "Recoverable": "復元性",
+        "Things I noticed": "気付いたこと",
+        "What I found": "見つけたもの",
+        "No thanks": "結構です",
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "timeline",
+      "hash": "5a7156cf6e9bd84a",
+      "source": "f08a13afe0ee8e92",
+      "glossary": {
+        "Timeline": "タイムライン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "repairs",
+      "hash": "39d895a2f68ea117",
+      "source": "f2c6c899b85135a5",
+      "glossary": {
+        "issue": "問題",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "findings",
+      "hash": "f589190f41a467a7",
+      "source": "58ef3fcb21b4d850",
+      "glossary": {
+        "By thing": "ものごと",
+        "Findings": "検出結果",
+        "Nothing haunting you right now": "今は何も取り憑いていません",
+        "Across the home": "家全体",
+        "Fix": "直す",
+        "Ignore": "無視",
+        "Learn more": "もっと詳しく",
+        "Skip": "スキップ",
+        "Ignore all": "すべて無視",
+        "By room": "部屋ごと",
+        "Most urgent": "急ぎの順",
+        "Show in X-ray": "X-rayで表示",
+        "Back to the repair": "修復に戻る",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "repair": "修復",
+        "script": "スクリプト",
+        "how to fix it": "直し方",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "things",
+      "hash": "1a50a5dae6f9def2",
+      "source": "0fa4533f4c8ec8b8",
+      "glossary": {
+        "By room": "部屋ごと",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "checks",
+      "hash": "333dae053626ac16",
+      "source": "8ec48edf0dc7f1e4",
+      "glossary": {
+        "Automations": "オートメーション",
+        "Dashboards": "ダッシュボード",
+        "On": "オン",
+        "Off": "オフ",
+        "With open issues": "未対応の問題あり",
+        "Need attention": "要確認",
+        "Switch all off": "すべてオフ",
+        "Switch all on": "すべてオン",
+        "Look again now": "今すぐもう一度確認",
+        "Look again at all of these": "これらすべてをもう一度確認",
+        "Looked fine": "確認済み、問題なし",
+        "Nothing to look at": "確認するものがありません",
+        "Not looked yet": "まだ確認していません",
+        "Could not look": "確認できませんでした",
+        "The look failed": "確認に失敗しました",
+        "Did not set up, so it does not look": "セットアップできなかったため、確認しません",
+        "Copy the key": "キーをコピー",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "integration": "統合",
+        "issue": "問題",
+        "repair": "修復",
+        "restart": "再起動",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "x-ray",
+      "hash": "aad751364a4a1a24",
+      "source": "dbd03055b8e0b1f1",
+      "glossary": {
+        "X-ray": "X-ray",
+        "device": "デバイス",
+        "floor": "フロア",
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "tools",
+      "hash": "31e253c5a9952583",
+      "source": "c9ba82c64769c81f",
+      "glossary": {
+        "icon": "アイコン",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "icons",
+      "hash": "35229e2f19148485",
+      "source": "541a82bdad705c9f",
+      "glossary": {
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signed-in",
+      "hash": "a946d8c7012d9e26",
+      "source": "5cb5e8e13461818a",
+      "glossary": {
+        "Tools": "ツール",
+        "Signed in": "サインイン中",
+        "This session": "このセッション",
+        "No use on record": "使用の記録なし",
+        "Remove": "削除",
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "integration": "統合",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "user": "ユーザー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "export",
+      "hash": "ef99c340df3c50e2",
+      "source": "3371802efdfacee0",
+      "glossary": {
+        "Tools": "ツール",
+        "Export": "エクスポート",
+        "Everything you have": "持っているものすべて",
+        "Entities as CSV": "エンティティを CSV で",
+        "Devices as CSV": "デバイスを CSV で",
+        "Both as JSON": "両方を JSON で",
+        "Column": "カラム",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "state": "状態",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "settings",
+      "hash": "5eec560717f211e9",
+      "source": "7c04d1035c622b5c",
+      "glossary": {
+        "What I skip": "スキップするもの",
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "my-settings",
+      "hash": "ae7e57714f736c58",
+      "source": "f1803667a6c40f8d",
+      "glossary": {
+        "Batteries": "バッテリー",
+        "Settings": "設定",
+        "24 hours": "24時間",
+        "Happiness": "満足度",
+        "Things I noticed": "気付いたこと",
+        "1 day": "1日",
+        "15 minutes": "15分",
+        "Integrations": "統合",
+        "7 days": "7日間",
+        "Repairs": "修復",
+        "Discovery": "検出",
+        "on": "オン",
+        "Browser tab": "ブラウザのタブ",
+        "Title": "タイトル",
+        "Icon": "アイコン",
+        "AI agent": "AIエージェント",
+        "area": "エリア",
+        "blueprint": "ブループリント",
+        "custom integration": "カスタム統合",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "icon": "アイコン",
+        "integration": "統合",
+        "label": "ラベル",
+        "person": "人",
+        "repair": "修復",
+        "restart": "再起動",
+        "sidebar": "サイドバー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-i-skip",
+      "hash": "9bf052e51fd5b29d",
+      "source": "629ccb6dfa618b47",
+      "glossary": {
+        "Skip something": "何かをスキップする",
+        "Take off": "外す",
+        "Excluded from Spook": "Spook から除外",
+        "via label": "ラベル経由",
+        "Make my label again": "ラベルをもう一度作る",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "blueprint": "ブループリント",
+        "cover": "カバー",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "outside",
+      "hash": "5850c6790e8afd07",
+      "source": "ca3b2d41a596faec",
+      "glossary": {
+        "Outside, by its floor": "屋外（フロアによる）",
+        "area": "エリア",
+        "floor": "フロア"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sidebar",
+      "hash": "9d2ef5c84db41d85",
+      "source": "72a4bae3b5d8e4e1",
+      "glossary": {
+        "Settings": "設定",
+        "Sidebar": "サイドバー",
+        "Edit sidebar": "サイドバーを編集",
+        "My items": "私の項目",
+        "Show me in the sidebar": "サイドバーに私を表示",
+        "on": "オン",
+        "Devices & services": "デバイスとサービス",
+        "Show X-ray in the sidebar": "サイドバーにX-rayを表示",
+        "off": "オフ",
+        "Tools": "ツール",
+        "Add shortcut": "ショートカットを追加",
+        "Logs": "ログ",
+        "Automations": "オートメーション",
+        "Page": "ページ",
+        "Admin only": "管理者のみ",
+        "Not in the sidebar": "サイドバーにありません",
+        "Name": "名前",
+        "Marketplace": "Marketplace",
+        "Icon": "アイコン",
+        "Show in the sidebar": "サイドバーに表示",
+        "Back to default": "デフォルトに戻す",
+        "History": "履歴",
+        "Activity": "アクティビティ",
+        "Map": "地図",
+        "Media": "メディア",
+        "To-do lists": "To-Doリスト",
+        "Energy": "エネルギー",
+        "Notifications": "通知",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "icon": "アイコン",
+        "integration": "統合",
+        "logs": "ログ",
+        "person": "人",
+        "restart": "再起動",
+        "sidebar": "サイドバー",
+        "template": "テンプレート",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "code-editor",
+      "hash": "33dc04f5629d0a92",
+      "source": "f5fa4c6bdcf800c0",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "this-browser",
+      "hash": "68c75bb1893fdf5e",
+      "source": "635d08dc147135ba",
+      "glossary": {
+        "This browser": "このブラウザ",
+        "Settings": "設定",
+        "Opens on": "最初に開くページ",
+        "dashboard": "ダッシュボード",
+        "person": "人"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ai-agents",
+      "hash": "be3b8d7e17abefe2",
+      "source": "75f58ea44749a9ac",
+      "glossary": {
+        "AI agents": "AIエージェント",
+        "Settings": "設定",
+        "AI agent": "AIエージェント",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -360,6 +360,10 @@ pages:
   15.ai-agents/07.connect-claude.md:
     Add: Add
   12.find-and-fix/05.xray.md:
+    Zigbee Home Automation: Zigbee Home Automation
+    Everything else: 其他所有
+    Security: 安防
+    Other devices: 其他设备
     All: 全部
     Other problems: 其他问题
   "12.find-and-fix/05.xray.md#what-uses-one-device":
@@ -367,6 +371,7 @@ pages:
   12.find-and-fix/03.panel.md:
     Remove: 移除
   "12.find-and-fix/03.panel.md#checks":
+    Could not look: 无法检查
     Off: 关
     On: 开
   "12.find-and-fix/05.xray.md#the-way-home-as-measured":
@@ -376,3 +381,7 @@ pages:
   "12.find-and-fix/03.panel.md#sidebar":
     To-do lists: 待办事项清单
     Media: 媒体
+  12.find-and-fix/02.happiness.md:
+    Happiness: Happiness
+  10.dashboards/12.happiness-card.md:
+    Happiness: Happiness

@@ -9,4 +9,14 @@
 #       section: snooze
 #       source: Turn the automation back on yourself, and the snooze is cancelled.
 #       translation: The sentence as it has to be.
-corrections: []
+corrections:
+  # "推荐的是不是" reads as a question.
+  - page: 12.find-and-fix/04.discovery.md
+    section: what-spook-promises
+    source: "Spook suggests code it did not write."
+    translation: "Spook 推荐的代码不是它自己写的。"
+  # The same sentence, further down.
+  - page: 12.find-and-fix/04.discovery.md
+    section: the-trust-bar
+    source: "Spook suggests code it did not write, so"
+    translation: "Spook 推荐的代码不是它自己写的，所以"

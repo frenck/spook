@@ -45,6 +45,7 @@ Feedback from a native speaker from Spain, 2026-11-26. It holds over the rest of
 
 Sentences that come back on many pages, written one way. Chosen for consistency on 2026-11-25 by an agent, not by a native speaker: three translators worked in parallel, and the wording drifted. Each is the variant most pages used, unless the note says otherwise. Not yet read by a native speaker.
 
+- Commands in somebody else's program, like **Object to Path** in Inkscape or **Create Outlines** in Illustrator, stay English, on every page.
 - "How to use it" follows the gender of what it is about: "Cómo usarla" for an action or a condition, "Cómo usarlo" for a trigger or an entity.
 - "Just want to see it work?" is "¿Solo quieres verla funcionar?".
 - "New to repairs?" is "¿Nuevo con las reparaciones?", and "New to this?" is "¿Nuevo con esto?": "con", not "en", so the two match.
@@ -78,6 +79,7 @@ Sentences that come back on many pages, written one way. Chosen for consistency 
 
 One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
 
+- Settings is two words: Home Assistant's own page is "Configuración", the tab in Spook's panel is "Ajustes". A section that sends people to both says once that the tab in the panel is called Ajustes.
 - check (what Spook looks for): "comprobación".
 - finding (what a check comes up with): "hallazgo".
 - to skip (Spook leaves a thing alone): "omitir".

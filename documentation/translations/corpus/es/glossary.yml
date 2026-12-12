@@ -372,6 +372,7 @@ pages:
   "04.enhanced-integrations/26.person.md#unknown-device-trackers":
     Keep them, stop telling me: Conservarlos, no me avises más
   12.find-and-fix/05.xray.md:
+    No room yet: Todavía sin habitación
     All: Todos
     Other problems: Otros problemas
     Picture: Dibujo
@@ -442,3 +443,7 @@ pages:
   "12.find-and-fix/03.panel.md#sidebar":
     To-do lists: Listas de tareas pendientes
     Media: Medios
+  12.find-and-fix/02.happiness.md:
+    Happiness: Happiness
+  10.dashboards/12.happiness-card.md:
+    Happiness: Happiness
