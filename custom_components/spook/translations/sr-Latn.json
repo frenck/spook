@@ -1179,7 +1179,7 @@
             "message": "Filter tema {topic} sadrži samo džoker znake: to bi obrisalo sve što svaki uređaj i program zadržavaju na MQTT brokeru. Navedite filter sa sopstvenim nivoom, kao zigbee2mqtt/old_sensor/#."
         },
         "lovelace_url_path_without_hyphen": {
-            "message": "URL putanja kontrolne table mora sadržati crticu između dva slova ili cifre, kao dashboard-furt_path, tako da nikada ne zauzme mesto stranice samog Home Assistanta."
+            "message": "URL putanja kontrolne table mora sadržati crticu između dva slova ili cifre, kao dashboard-{url_path}, tako da nikada ne zauzme mesto stranice samog Home Assistanta."
         },
         "lovelace_url_path_taken": {
             "message": "URL putanja {url_path} je već zauzeta od strane kontrolne table ili stranice u Home Assistant-u. Unesite drugu."
@@ -1797,7 +1797,7 @@
             "fix_flow": {
                 "abort": {
                     "changed": "Integracija {integration} se ponovo koristi otkako sam poslednji put proverio, ili je Marketplace više ne navodi kao instaliranu. Zato je ostavljena na miru. Proveriću ponovo sam i ažurirati ovu popravku.",
-                    "ignored_entry": "{integration} i dalje ima ignorisanu stavku na stranici Integracije, a Marketplace zadržava integraciju koja ima stavku bilo koje vrste. Prvo obrišite tu ignorisanu stavku, pa pokušajte ponovo.",
+                    "ignored_entry": "{integration} i dalje ima ignorisanu stavku na [stranici Integracije](/config/integrations/dashboard), a Marketplace zadržava integraciju koja ima stavku bilo koje vrste. Prvo obrišite tu ignorisanu stavku, pa pokušajte ponovo.",
                     "marketplace": "Nisam mogao da naložim Marketplace-u da deinstalira integraciju {integration}. Marketplace nije učitan, zauzet je time ili je nije deinstalirao. Umesto toga, deinstalirajte je na [njenoj stranici na Marketplace-u](/marketplace/repository/{repository_id}).",
                     "issue_ignored": "Od sada se neću oglašavati povodom integracije {integration}.",
                     "gone": "Fascikla integracije {integration} već ne postoji, tako da nema ničega za uklanjanje. Proveriću ponovo sam i skloniti ovu popravкu.",
@@ -1810,7 +1810,7 @@
                             "manage": "Dozvoli mi da uradim to sam",
                             "remove": "Ukloni je preko Marketplace-a"
                         },
-                        "description": "Prilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nNalazi se u fascikli `{folder}` vaše konfiguracije. Više vam nije potrebna? Izaberite **Ukloni ovu fasciklu**. Proveriću još jednom da je ništa ne koristi, a zatim ukloniti fasciklu. Ponovno pokretanje Home Assistant-a dovršava posao.\n\nI dalje planirate da je koristite? Zadržite je, a ja ću je ostaviti na miru.\n\nSpook 👻 Vaš pomoćnik.",
+                        "description": "Prilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nInstalirali ste je preko Marketplace-a. Više vam nije potrebna? Izaberite **Ukloni je preko Marketplace-a**. Proveriću još jednom da je ništa ne koristi, a zatim prepustiti Marketplace-u da je deinstalira, isto kao na [njenoj stranici u Marketplace-u](/marketplace/repository/{repository_id}).\n\nI dalje planirate da je koristite? Zadržite je, a ja ću je ostaviti na miru.\n\nSpook 👻 Vaš pomoćnik.",
                         "title": "Integracija {integration} je instalirana, a ništa je ne koristi"
                     }
                 },
@@ -1824,7 +1824,7 @@
             "fix_flow": {
                 "abort": {
                     "changed": "Integracija {integration} se ponovo koristi otkako sam poslednji put proverio, ili je sada instalirana sa Marketplace-a. Zato je ostavljena na miru. Proveriću ponovo sam i ažurirati ovu popravku.",
-                    "marketplace": "Nisam mogao da pročitam šta je Marketplace instalirao, a Marketplace možda upravlja fasciklom {folder}. Zato je ostavljam na miru. Potražite integraciju {integration} na stranici Marketplace ili sami uklonite fasciklu.",
+                    "marketplace": "Nisam mogao da pročitam šta je Marketplace instalirao, a Marketplace možda upravlja fasciklom `{folder}`. Zato je ostavljam na miru. Potražite integraciju {integration} na [stranici Marketplace](/marketplace) ili sami uklonite fasciklu.",
                     "failed": "Nisam mogao da uklonim fasciklu {folder}. U dnevniku piše zašto. Uklonite je sami i ponovo pokrenite Home Assistant.",
                     "not_removable": "Ne uklanjam {folder}: to nije fascikla direktno u custom_components vaše konfiguracije, ili pripada integraciji Spook. Uklonite je sami, ako mora da se ukloni.",
                     "issue_ignored": "Od sada se neću oglašavati povodom integracije {integration}.",
@@ -1864,7 +1864,7 @@
             "fix_flow": {
                 "abort": {
                     "manage": "Izmenite ili zamenite datoteku u fascikli spook/icons vaše konfiguracije. Primetiću to u roku od jednog minuta i ova popravka će nestati sama od sebe.",
-                    "clean_up": "Otvorite čišćenje datoteke {file} na mom panelu. Prvo ćete videti šta sam napravio od nje. Čuvanje postavlja očišćenu ikonu na njeno mesto, a vašu datoteku čuva pored nje kao `{file}.original`.",
+                    "clean_up": "[Otvorite čišćenje datoteke {file}]({url}) na mom panelu. Prvo ćete videti šta sam napravio od nje. Čuvanje postavlja očišćenu ikonu na njeno mesto, a vašu datoteku čuva pored nje kao `{file}.original`.",
                     "issue_ignored": "Od sada se neću oglašavati povodom ove datoteke.",
                     "changed": "Ova datoteka se promenila otkako sam poslednji put proverio. Proveriću ponovo sam i ažurirati ovu popravku."
                 },
@@ -1897,7 +1897,7 @@
                 "abort": {
                     "nothing_to_remove": "Nijedna od ovih stavki više nije u podešavanjima energije bez svoje integracije, tako da ništa nije uklonjeno. Možda se integracija vratila ili je neko već promenio podešavanja.",
                     "issue_ignored": "Od sada se neću oglašavati povodom ovih solarnih prognoza.",
-                    "manage": "Možete izabrati drugu solarnu prognozu u podešavanjima energije. One koje više ne postoje nisu tamo navedene, tako da samo ja mogu da ih uklonim."
+                    "manage": "Možete izabrati drugu solarnu prognozu u [podešavanjima energije](/config/energy). One koje više ne postoje nisu tamo navedene, tako da samo ja mogu da ih uklonim."
                 }
             },
             "title": "Vaša kontrolna tabla energije koristi solarne prognoze koje više ne postoje"
@@ -1943,7 +1943,7 @@
             "title": "{script} prosleđuje akcijama pogrešnu vrstu entiteta"
         },
         "template_never_true_templates": {
-            "description": "[{helper}]({edit}) (`{entity_id}`) proverava stanja koja nisam video:\n\n{states}\n\nŠablon koji proverava neki entitet na jedno od ovih stanja nikada nije tačan, a uslov u njegovim akcijama koji ga traži nikada ne prolazi.\n\n[Uredite pomoćnika šablona]({edit}) i proverite pravopis u odnosu na stvarno stanje entiteta. `On` i `on` se razlikuju.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{helper}]({edit}) (`{entity_id}`) ima šablone u svojim akcijama koji nikada ne mogu da prođu, šta god da se desi u vašem domu:\n\n{templates}\n\nOnako kako su napisani, nikada ne daju rezultat `true`. Uslov sa takvim šablonom tu odmah zaustavlja akciju, a čekanje se završava tek po isteku vremena. U `not_to` ili `not_from`, čekanje se završava pri svakoj promeni.\n\nObično su u pitanju navodnici oko šablona, nedostatak vitičastih zagrada ili `on` tamo gde uslov traži `true`. Više detalja navodi svaki mogući uzrok.\n\n[Uredite pomoćnika šablona]({edit}) i učinite da svaki šablon daje `true` kada treba da prođe. Pokretač stanja ili uslov stanja nikada ne obrađuje šablon u svojim poljima `to`, `from`, `not_to`, `not_from` ili `state`: umesto toga koristite šablonski pokretač ili uslov.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{helper} ima šablone koji nikada ne mogu da prođu"
         },
         "template_never_true_templates_yaml": {
