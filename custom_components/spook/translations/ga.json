@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Táim istigh 👻\n\nTabhair cúpla nóiméad dom chun breathnú thart. Is dócha go n-aimseoidh mé cúpla rud. Bhí siad ann cheana. Níor bhris aon rud inniu. Gheobhaidh tú iad faoi [Deisiúcháin](/config/repairs).\n\nAr mhaith leat a fheiceáil conas atá ag éirí le do theach, le huimhir? [Oscail mo phainéal](/spook). Níos déanaí, gheobhaidh tú é faoi **Socruithe** > **Gléasanna & seirbhísí** > **Spook**: roghnaigh **Socruithe Spook**.\n\nAn bhfuil tú nua ar m'aithne? Taispeánann [do chéad deich nóiméad]({documentation_url}/usage) an áit duit."
+            "welcome": "Táim istigh 👻\n\nTabhair cúpla nóiméad dom chun breathnú thart. Is dócha go n-aimseoidh mé cúpla rud. Bhí siad ann cheana. Níor bhris aon rud inniu. Gheobhaidh tú iad faoi [Deisiúcháin](/config/repairs).\n\nAr mhaith leat a fheiceáil conas atá ag éirí le do theach, le huimhir? [Oscail mo phainéal](/spook). Níos déanaí, gheobhaidh tú é mar **Spook** sa bharra taoibh. Nach bhfuil sé ann? Téigh go **Socruithe** > **Gléasanna & seirbhísí** > **Spook** agus roghnaigh **Socruithe Spook**.\n\nAn bhfuil tú nua ar m'aithne? Taispeánann [do chéad deich nóiméad]({documentation_url}/usage) an áit duit."
         },
         "error": {
             "not_installed": "Níl {name} suiteáilte fós. Suiteáil sa Mhargadh é ar dtús, ansin roghnaigh Lean ar aghaidh."
