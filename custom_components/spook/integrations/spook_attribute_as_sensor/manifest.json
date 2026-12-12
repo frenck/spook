@@ -3,7 +3,7 @@
   "name": "Attribute as sensor 👻",
   "codeowners": ["@frenck"],
   "config_flow": true,
-  "documentation": "https://spook.boo",
+  "documentation": "https://spook.boo/attribute-as-sensor",
   "integration_type": "helper",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/frenck/spook/issues",

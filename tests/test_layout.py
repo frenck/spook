@@ -143,6 +143,7 @@ CROSS_CUTTING: Final = frozenset(
         "test_ectoplasm_discovery.py",
         "test_exception_translations.py",
         "test_ha_dev.py",
+        "test_helper_documentation.py",
         "test_icon_sets.py",
         "test_icons.py",
         "test_layout.py",
