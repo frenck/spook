@@ -1,0 +1,168 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/09.spook-vs-ha-mcp.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/09.spook-vs-ha-mcp.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "6791ae2af3763e90",
+      "source": "53cf62372e5f7822",
+      "glossary": {
+        "AI agent": "KI-Agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "2812f84807dd9a15",
+      "source": "d4ad667540be98f1",
+      "glossary": {
+        "AI agent": "KI-Agent",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "helper": "Helfer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-ha-mcp-does",
+      "hash": "a12931296e800169",
+      "source": "75ad490d1892b68d",
+      "glossary": {
+        "area": "Bereich",
+        "automation": "Automation",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "scene": "Szene",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "7a927c47e9f422bc",
+      "source": "8670a664d7fc2857",
+      "glossary": {
+        "action": "Aktion",
+        "AI agent": "KI-Agent",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "diagnostics": "Diagnosedaten",
+        "entity": "Entität",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "repair": "Reparatur",
+        "scene": "Szene",
+        "script": "Skript",
+        "sidebar": "Seitenleiste",
+        "state": "Zustand",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "spook-and-ha-mcp-compared",
+      "hash": "bc68f2028ebbe2dd",
+      "source": "151d845ba189fdb1",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "repair": "Reparatur",
+        "scene": "Szene",
+        "script": "Skript",
+        "state": "Zustand",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-ha-mcp-is-the-better-pick",
+      "hash": "8aa4757eb37f5561",
+      "source": "001cdd63fb439ac8",
+      "glossary": {
+        "automation": "Automation",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "c6a67e4364b9c680",
+      "source": "94cceaac0e8a17ac",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "repair": "Reparatur",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "running-both",
+      "hash": "664a77a3b18d7b6b",
+      "source": "089cab31b2994ff5",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "repair": "Reparatur",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sources",
+      "hash": "5b918981ec52646f",
+      "source": "a49b64acf3dfecc9",
+      "glossary": {
+        "AI agent": "KI-Agent",
+        "integration": "Integration"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

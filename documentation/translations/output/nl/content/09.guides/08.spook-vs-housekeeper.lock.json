@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "1e3f21d48763df13",
-      "source": "61b635009031f874",
+      "hash": "f1b291609569d46e",
+      "source": "62c25232c111a744",
       "glossary": {
         "automation": "automatisering",
         "dashboard": "dashboard",
@@ -23,7 +23,7 @@
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-housekeeper-does",
@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "63fe5fcf87d0fdd8",
-      "source": "65a56615841e96e3",
+      "hash": "4e7f66998863ef69",
+      "source": "916bddd084fc5793",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -73,12 +73,12 @@
         "user": "gebruiker"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "74c8e5d7e3026cd0",
-      "source": "edfe23b213eabcfd",
+      "hash": "3a2b5bffe2f9b679",
+      "source": "d260da58bc0ab1c5",
       "glossary": {
         "Ignore": "Negeer",
         "action": "actie",
@@ -100,32 +100,35 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",
-      "hash": "1b64ad8d285bce16",
-      "source": "9f4615cd2b413551",
+      "hash": "a58c45eb182ac2ed",
+      "source": "b9dc18e61800b44f",
       "glossary": {
         "automation": "automatisering",
         "device": "apparaat",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
+        "integration": "integratie",
         "repair": "reparatie"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "7c2c057e80ac1170",
-      "source": "47aa90c3a7d9eaa2",
+      "hash": "73981b19e027925e",
+      "source": "114c8a69f4a3e627",
       "glossary": {
         "action": "actie",
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
+        "device": "apparaat",
         "entity": "entiteit",
         "helper": "helper",
         "icon": "icoon",
@@ -136,7 +139,7 @@
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

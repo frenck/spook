@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "e709cad1687c9e93",
-      "source": "61b635009031f874",
+      "hash": "6379783e747bfb06",
+      "source": "62c25232c111a744",
       "glossary": {
         "automation": "Automation",
         "dashboard": "Dashboard",
@@ -23,7 +23,7 @@
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-housekeeper-does",
@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "532c569bdbbc0d54",
-      "source": "65a56615841e96e3",
+      "hash": "1b8262d2c75a8c0c",
+      "source": "916bddd084fc5793",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -73,12 +73,12 @@
         "user": "Benutzer"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "72c1e94b9ea9e56e",
-      "source": "edfe23b213eabcfd",
+      "hash": "7623e1610b1d81d5",
+      "source": "d260da58bc0ab1c5",
       "glossary": {
         "Ignore": "Ignorieren",
         "action": "Aktion",
@@ -100,32 +100,35 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",
-      "hash": "56abd759611d933f",
-      "source": "9f4615cd2b413551",
+      "hash": "f62158a6be160065",
+      "source": "b9dc18e61800b44f",
       "glossary": {
         "automation": "Automation",
         "device": "Gerät",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
+        "integration": "Integration",
         "repair": "Reparatur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "d7a5e2799ff11dc1",
-      "source": "47aa90c3a7d9eaa2",
+      "hash": "ff729cf12b8fe544",
+      "source": "114c8a69f4a3e627",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "condition": "Bedingung",
         "dashboard": "Dashboard",
+        "device": "Gerät",
         "entity": "Entität",
         "helper": "Helfer",
         "icon": "Symbol",
@@ -136,7 +139,7 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

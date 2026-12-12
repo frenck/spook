@@ -1,0 +1,181 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/09.spook-vs-ha-mcp.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/09.spook-vs-ha-mcp.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e0924e523965c690",
+      "source": "53cf62372e5f7822",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "cover": "卷帘",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "5fe2b28a48daad3e",
+      "source": "d4ad667540be98f1",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "automation": "自动化",
+        "cover": "卷帘",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "helper": "辅助元素",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-ha-mcp-does",
+      "hash": "0aafcc080881629d",
+      "source": "75ad490d1892b68d",
+      "glossary": {
+        "area": "区域",
+        "automation": "自动化",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "scene": "场景",
+        "script": "脚本",
+        "state": "状态",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "ce3a76dc00b6462d",
+      "source": "8670a664d7fc2857",
+      "glossary": {
+        "action": "动作",
+        "AI agent": "AI 智能体",
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "diagnostics": "诊断信息",
+        "entity": "实体",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "state": "状态",
+        "trigger": "触发条件",
+        "user": "用户",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "spook-and-ha-mcp-compared",
+      "hash": "bab9a572c50ae4f6",
+      "source": "151d845ba189fdb1",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "state": "状态",
+        "trigger": "触发条件",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-ha-mcp-is-the-better-pick",
+      "hash": "c9c745c230416643",
+      "source": "001cdd63fb439ac8",
+      "glossary": {
+        "automation": "自动化",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "scene": "场景",
+        "script": "脚本"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "976b91dd11a30289",
+      "source": "94cceaac0e8a17ac",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "repair": "修复",
+        "trigger": "触发条件",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "running-both",
+      "hash": "cf95ca792d77c3f5",
+      "source": "089cab31b2994ff5",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "repair": "修复",
+        "trigger": "触发条件",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sources",
+      "hash": "7ecd0cc35f5711ac",
+      "source": "a49b64acf3dfecc9",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "integration": "集成",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

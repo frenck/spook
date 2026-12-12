@@ -5,13 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "723af68d8231f0c5",
-      "source": "e85994eccc141df9",
+      "hash": "51dcd98ae98c7270",
+      "source": "b22e713751dc1a64",
       "glossary": {
         "tools": "ツール"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
@@ -23,24 +23,25 @@
     },
     {
       "id": "which-one-fits",
-      "hash": "e8ff8af683d4a882",
-      "source": "00a0d641a603d45e",
+      "hash": "15a0bd6d22182fcf",
+      "source": "fd3cfbcb7bc32831",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "helper": "ヘルパー",
         "repair": "修復",
-        "repairs dashboard": "修復ページ",
-        "trigger": "トリガー"
+        "trigger": "トリガー",
+        "tools": "ツール"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-watchman",
-      "hash": "e524805e8ace2e96",
-      "source": "a270fd9893e196fc",
+      "hash": "d9b30537c6f29d69",
+      "source": "ae3046f2b0cfb3c9",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -48,10 +49,11 @@
         "floor": "フロア",
         "label": "ラベル",
         "repair": "修復",
-        "template": "テンプレート"
+        "template": "テンプレート",
+        "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-haghs",
@@ -63,14 +65,26 @@
     },
     {
       "id": "spook-vs-ha-housekeeper",
-      "hash": "74357867724825eb",
-      "source": "ccd4de1d9f837087",
+      "hash": "ab07b896669711bc",
+      "source": "15803ef953875115",
       "glossary": {
         "repair": "修復",
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "spook-vs-ha-mcp",
+      "hash": "2b7e388358f6bb7d",
+      "source": "34f0d2554b287613",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "cover": "カバー",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "missing-a-tool",

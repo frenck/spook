@@ -42,8 +42,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "9118e1c738d1fecb",
-      "source": "20f2e3aefe3cfdbb",
+      "hash": "473cf802ebf48e75",
+      "source": "33027bdde1af196e",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -61,14 +61,15 @@
         "number": "numero"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "ba0015e654b83e1b",
-      "source": "d71a561d0751113f",
+      "hash": "598e659a74eb0076",
+      "source": "3f934c825091c4a4",
       "glossary": {
         "action": "azione",
+        "AI agent": "agente IA",
         "attribute": "attributo",
         "automation": "automazione",
         "condition": "condizione",
@@ -76,20 +77,22 @@
         "device": "dispositivo",
         "entity": "entità",
         "helper": "aiutante",
+        "icon": "icona",
         "integration": "integrazione",
         "label": "etichetta",
         "repair": "riparazione",
         "script": "script",
         "trigger": "attivazione",
+        "tools": "strumenti",
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "f65637c1c15b6d32",
-      "source": "3ab421537297669c",
+      "hash": "58ba447385aee3c6",
+      "source": "f1169bdb76f00ce3",
       "glossary": {
         "device": "dispositivo",
         "entity": "entità",
@@ -97,7 +100,7 @@
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",

@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "f6c7a94d52a4f82c",
-      "source": "e1d35f61a0e6a0c0",
+      "hash": "dece6994c3e0f65e",
+      "source": "9f56e499e130ce6e",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
@@ -25,7 +25,7 @@
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-watchman-does",
@@ -48,8 +48,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "8ab3e0cd24304f30",
-      "source": "432d0fc9bb21cfd8",
+      "hash": "fd05e222cab4626d",
+      "source": "b3ca702ee7c7cf1d",
       "glossary": {
         "action": "Aktion",
         "alert": "Alert",
@@ -72,15 +72,16 @@
         "user": "Benutzer"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "44d2ec8bbdf190d1",
-      "source": "5623eb7711051ca5",
+      "hash": "5e4e487f4c471509",
+      "source": "550e4ce184f1f4d4",
       "glossary": {
         "Ignore": "Ignorieren",
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "area": "Bereich",
         "automation": "Automation",
         "condition": "Bedingung",
@@ -98,12 +99,12 @@
         "user": "Benutzer"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "3caf9710f8f88c5d",
-      "source": "63cbc478a64ff75e",
+      "hash": "e8dfce8c3c21ebe0",
+      "source": "f7cbccfd0f43e016",
       "glossary": {
         "action": "Aktion",
         "device": "Gerät",
@@ -113,12 +114,12 @@
         "restart": "neu starten"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "3d43a0d60243d422",
-      "source": "a7a48ca7762ae9f2",
+      "hash": "0c24bb0134561ce2",
+      "source": "cc3002050675dcab",
       "glossary": {
         "area": "Bereich",
         "automation": "Automation",
@@ -132,7 +133,7 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

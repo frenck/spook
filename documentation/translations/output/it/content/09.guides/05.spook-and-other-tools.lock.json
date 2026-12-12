@@ -5,13 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "38152280137fa341",
-      "source": "e85994eccc141df9",
+      "hash": "616eade64ee17484",
+      "source": "b22e713751dc1a64",
       "glossary": {
         "tools": "strumenti"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
@@ -23,24 +23,25 @@
     },
     {
       "id": "which-one-fits",
-      "hash": "2296db0aa56765e1",
-      "source": "00a0d641a603d45e",
+      "hash": "f3bf8cf42103a93a",
+      "source": "fd3cfbcb7bc32831",
       "glossary": {
         "action": "azione",
+        "AI agent": "agente IA",
         "condition": "condizione",
         "dashboard": "plancia",
         "helper": "aiutante",
         "repair": "riparazione",
-        "repairs dashboard": "pagina delle riparazioni",
-        "trigger": "attivazione"
+        "trigger": "attivazione",
+        "tools": "strumenti"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-watchman",
-      "hash": "acbff4bf31b1d481",
-      "source": "a270fd9893e196fc",
+      "hash": "7fc900344857de50",
+      "source": "ae3046f2b0cfb3c9",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -48,10 +49,11 @@
         "floor": "piano",
         "label": "etichetta",
         "repair": "riparazione",
-        "template": "modello"
+        "template": "modello",
+        "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-haghs",
@@ -65,14 +67,26 @@
     },
     {
       "id": "spook-vs-ha-housekeeper",
-      "hash": "2b64945a088f7c51",
-      "source": "ccd4de1d9f837087",
+      "hash": "8ce106bf54bb920a",
+      "source": "15803ef953875115",
       "glossary": {
         "repair": "riparazione",
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "spook-vs-ha-mcp",
+      "hash": "11055e7e970351ee",
+      "source": "34f0d2554b287613",
+      "glossary": {
+        "AI agent": "agente IA",
+        "cover": "copertura",
+        "tools": "strumenti"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "missing-a-tool",

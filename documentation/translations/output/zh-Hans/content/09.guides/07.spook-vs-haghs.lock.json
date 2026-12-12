@@ -41,8 +41,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "b9e2360324a17e8a",
-      "source": "20f2e3aefe3cfdbb",
+      "hash": "dbbfa91fa1b9adda",
+      "source": "33027bdde1af196e",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -59,14 +59,15 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "b4286de3af02e9dd",
-      "source": "d71a561d0751113f",
+      "hash": "a5de16bffc873bf1",
+      "source": "3f934c825091c4a4",
       "glossary": {
         "action": "动作",
+        "AI agent": "AI 智能体",
         "attribute": "属性",
         "automation": "自动化",
         "condition": "条件",
@@ -74,20 +75,22 @@
         "device": "设备",
         "entity": "实体",
         "helper": "辅助元素",
+        "icon": "图标",
         "integration": "集成",
         "label": "标签",
         "repair": "修复",
         "script": "脚本",
         "trigger": "触发条件",
+        "tools": "工具",
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "6ebae1a4a3a1d7c6",
-      "source": "3ab421537297669c",
+      "hash": "45feae0cbfb2db0c",
+      "source": "f1169bdb76f00ce3",
       "glossary": {
         "device": "设备",
         "entity": "实体",
@@ -95,7 +98,7 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",

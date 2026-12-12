@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "d7d9317f03f7ccf5",
-      "source": "61b635009031f874",
+      "hash": "95e26c4dd2a2a74c",
+      "source": "62c25232c111a744",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
@@ -24,7 +24,7 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-housekeeper-does",
@@ -51,8 +51,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "b8e9659a24cf9206",
-      "source": "65a56615841e96e3",
+      "hash": "9c5f91f1a75a7504",
+      "source": "916bddd084fc5793",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -75,12 +75,12 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "c69eaa0dbc7394ba",
-      "source": "edfe23b213eabcfd",
+      "hash": "85ab1f829fde6e1d",
+      "source": "d260da58bc0ab1c5",
       "glossary": {
         "Ignore": "忽略",
         "action": "动作",
@@ -101,35 +101,39 @@
         "repairs dashboard": "修复页面",
         "template": "模板",
         "trigger": "触发条件",
+        "tools": "工具",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-05"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",
-      "hash": "f4bf8531aa0533af",
-      "source": "9f4615cd2b413551",
+      "hash": "a64ab148e07bd6d0",
+      "source": "b9dc18e61800b44f",
       "glossary": {
         "automation": "自动化",
         "device": "设备",
         "entity": "实体",
         "entity ID": "实体标识符",
+        "integration": "集成",
         "repair": "修复",
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "85e0acef07be56c2",
-      "source": "47aa90c3a7d9eaa2",
+      "hash": "a6b0daf8dd636dd0",
+      "source": "114c8a69f4a3e627",
       "glossary": {
         "action": "动作",
+        "AI agent": "AI 智能体",
         "automation": "自动化",
         "condition": "条件",
         "dashboard": "仪表盘",
+        "device": "设备",
         "entity": "实体",
         "helper": "辅助元素",
         "icon": "图标",
@@ -137,10 +141,12 @@
         "repairs dashboard": "修复页面",
         "state": "状态",
         "template": "模板",
-        "trigger": "触发条件"
+        "trigger": "触发条件",
+        "tools": "工具",
+        "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",

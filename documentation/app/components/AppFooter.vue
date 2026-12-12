@@ -50,6 +50,7 @@ const columns = computed<FooterColumn[]>(() =>
         "/spook-vs-watchman",
         "/spook-vs-haghs",
         "/spook-vs-housekeeper",
+        "/spook-vs-ha-mcp",
       ].map((path) => ({ label: pageTitle(path), to: path })),
     },
     {

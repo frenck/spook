@@ -5,13 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b62b06709fdc1db1",
-      "source": "e85994eccc141df9",
+      "hash": "0b8b6bc67d79265d",
+      "source": "b22e713751dc1a64",
       "glossary": {
         "tools": "outils"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
@@ -23,24 +23,25 @@
     },
     {
       "id": "which-one-fits",
-      "hash": "62366404bc96d747",
-      "source": "00a0d641a603d45e",
+      "hash": "edbc3f16c66717d6",
+      "source": "fd3cfbcb7bc32831",
       "glossary": {
         "action": "action",
+        "AI agent": "agent IA",
         "condition": "condition",
         "dashboard": "tableau de bord",
         "helper": "entrée",
         "repair": "correction",
-        "repairs dashboard": "page des corrections",
-        "trigger": "déclencheur"
+        "trigger": "déclencheur",
+        "tools": "outils"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-watchman",
-      "hash": "ebb996f087efb4dc",
-      "source": "a270fd9893e196fc",
+      "hash": "7e62b62b4acf7472",
+      "source": "ae3046f2b0cfb3c9",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -48,10 +49,11 @@
         "floor": "étage",
         "label": "étiquette",
         "repair": "correction",
-        "template": "modèle"
+        "template": "modèle",
+        "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-vs-haghs",
@@ -65,14 +67,26 @@
     },
     {
       "id": "spook-vs-ha-housekeeper",
-      "hash": "7bc52602f0ed2e31",
-      "source": "ccd4de1d9f837087",
+      "hash": "bb147fa15f0b14fa",
+      "source": "15803ef953875115",
       "glossary": {
         "repair": "correction",
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "spook-vs-ha-mcp",
+      "hash": "08637ac9346c4fe8",
+      "source": "34f0d2554b287613",
+      "glossary": {
+        "AI agent": "agent IA",
+        "cover": "ouverture",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "missing-a-tool",
