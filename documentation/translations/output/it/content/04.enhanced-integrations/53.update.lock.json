@@ -45,10 +45,12 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "dfbbae36cad6508d",
+      "hash": "45779f08ce87cdb6",
       "source": "c20c3d16811c5403",
       "glossary": {
+        "Backup": "Backup",
         "Add action": "Aggiungi azione",
+        "Update: Install all updates 👻": "Aggiornamento: Installa tutti gli aggiornamenti 👻",
         "Targets": "Destinatari",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -88,14 +90,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "8b82af6c6131c5a9",
+      "hash": "473ee656f1e5a54a",
       "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Update: Get release notes 👻": "Aggiornamento: Leggi le note sulla versione 👻",
         "Targets": "Destinatari",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
@@ -125,7 +128,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

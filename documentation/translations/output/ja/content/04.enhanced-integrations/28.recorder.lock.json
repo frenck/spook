@@ -37,8 +37,8 @@
     },
     {
       "id": "import-statistics",
-      "hash": "afe611252db98dbb",
-      "source": "f2afc160b4d4a3ce",
+      "hash": "3a55190cea449f52",
+      "source": "22151fdc9110c0ad",
       "glossary": {
         "Add action": "アクションを追加",
         "Recorder: Import statistics 👻": "Recorder: 統計をインポート 👻",
@@ -55,6 +55,7 @@
         "Required": "必須",
         "action": "アクション",
         "attribute": "属性",
+        "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
@@ -83,8 +84,8 @@
         "mapping": "マッピング",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

@@ -38,10 +38,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "887a26a8861b3b8b",
-      "source": "9dee952713f7fb73",
+      "hash": "300f4d9f6c12ed15",
+      "source": "a017d2c307bc3db1",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Fan: Turn on for 👻": "Ventilator: Einschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -58,15 +59,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "da750a0cd5c66b7b",
-      "source": "bcc8e630c402468e",
+      "hash": "a252a4a0d5d3ec3a",
+      "source": "b2d0067b4e9ff8cf",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Fan: Turn off for 👻": "Ventilator: Ausschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -83,15 +85,17 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "236e0f966f4e8db4",
+      "hash": "7887e8b20fead18a",
       "source": "1e4ace88b7f34e48",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Fan: Next preset mode 👻": "Ventilator: Nächste Voreinstellung 👻",
+        "Fan: Previous preset mode 👻": "Ventilator: Vorherige Voreinstellung 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -109,8 +113,8 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

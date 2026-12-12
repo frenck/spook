@@ -42,10 +42,14 @@
     },
     {
       "id": "set-preferred-pipeline",
-      "hash": "9ffe4300b17daa0f",
+      "hash": "ffe1730beea57497",
       "source": "d8d2ff13dc5daf47",
       "glossary": {
+        "Assistant": "Assistente",
+        "Preferred": "Preferencial",
         "Add action": "Adicionar ação",
+        "Assist pipeline: Set preferred pipeline 👻": "Assist pipeline: Definir pipeline preferido 👻",
+        "Pipeline": "Pipeline",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -63,7 +67,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

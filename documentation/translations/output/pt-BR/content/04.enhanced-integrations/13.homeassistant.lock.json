@@ -64,9 +64,11 @@
     },
     {
       "id": "repairs",
-      "hash": "b315b8a6830c1d1d",
-      "source": "2473346b3aa8856f",
+      "hash": "d4e4955a203647d9",
+      "source": "d04d9432ab9b72b9",
       "glossary": {
+        "What I skip": "O que eu pulo",
+        "Excluded from Spook": "Excluído do Spook",
         "area": "área",
         "blueprint": "blueprint",
         "custom integration": "integração personalizada",
@@ -78,17 +80,19 @@
         "repair": "reparo",
         "repairs dashboard": "página de reparos"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "bc5ccf107166697b",
-      "source": "16294dc34a33da50",
+      "hash": "3eca31028b6f0f3e",
+      "source": "406590303221f1ae",
       "glossary": {
         "Clear the setting": "Limpar a configuração",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Clear the settings of deleted sensors": "Limpar as configurações dos sensores excluídos",
+        "Keep them, stop telling me": "Mantê-las e não me avisar mais",
         "area": "área",
         "entity": "entidade",
         "entity ID": "ID da entidade",
@@ -97,17 +101,18 @@
         "repair": "reparo",
         "state": "estado"
       },
-      "model": "manual",
-      "date": "2026-11-27"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "145dae692acb4aef",
+      "hash": "d638e0fc740b5d83",
       "source": "44284c389382bbb6",
       "glossary": {
         "Location & customizations": "Localização e personalizações",
         "Settings": "Configurações",
         "Tools": "Ferramentas",
+        "YAML": "YAML",
         "attribute": "atributo",
         "entity": "entidade",
         "icon": "ícone",
@@ -121,12 +126,12 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "9e4d648534affbd4",
+      "hash": "3afe9b45fa403176",
       "source": "ae89b2af74be1cf0",
       "glossary": {
-        "Remove this helper": "Remover este auxiliar",
+        "Remove this helper": "Remover este helper",
         "Let me fix it myself": "Eu mesmo resolvo",
-        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Keep it, stop telling me": "Mantê-lo e não me avisar mais",
         "cover": "cobertura",
         "entity": "entidade",
         "helper": "helper",
@@ -135,8 +140,8 @@
         "repair": "reparo",
         "state": "estado"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-yaml-helper-sources",
@@ -156,12 +161,12 @@
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "f28f7be7e68d2cb6",
+      "hash": "78bdac5549f7dbaa",
       "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove the deleted members": "Remover estes membros",
+        "Remove the deleted members": "Remover os membros excluídos",
         "Let me fix it myself": "Eu mesmo resolvo",
-        "Keep them, stop telling me": "Mantê-las e não me avisar mais",
+        "Keep them, stop telling me": "Mantê-los e não me avisar mais",
         "entity": "entidade",
         "helper": "helper",
         "integration": "integração",
@@ -169,8 +174,8 @@
         "repair": "reparo",
         "state": "estado"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-entities-in-integration-options",
@@ -191,11 +196,12 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "a1c413d0ffceeee0",
+      "hash": "1b09435cb2b57a54",
       "source": "e587f4124452e336",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "Entities": "Entidades",
         "Delete": "Excluir",
         "cover": "cobertura",
         "custom integration": "integração personalizada",
@@ -251,17 +257,17 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "empty-floors",
-      "hash": "58e00d58733bbf59",
+      "hash": "1b82b29ea10b2419",
       "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Remover este andar vazio",
         "Let me fix it myself": "Eu mesmo resolvo",
-        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Keep it, stop telling me": "Mantê-lo e não me avisar mais",
         "area": "área",
         "dashboard": "dashboard",
         "floor": "andar",
@@ -270,16 +276,17 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "unused-labels",
-      "hash": "e8cf6d42bd561385",
+      "hash": "0a0e531c12b84a56",
       "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "Remover esta etiqueta sem uso",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Excluded from Spook": "Excluído do Spook",
         "area": "área",
         "device": "dispositivo",
         "entity": "entidade",
@@ -288,17 +295,17 @@
         "repair": "reparo",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-blueprints",
-      "hash": "03e7fe06ffb0bd22",
+      "hash": "c6e4c060e4dd1003",
       "source": "8e4a768f1d54ca00",
       "glossary": {
         "Remove this unused blueprint": "Remover este blueprint sem uso",
         "Let me fix it myself": "Eu mesmo resolvo",
-        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Keep it, stop telling me": "Mantê-lo e não me avisar mais",
         "automation": "automação",
         "blueprint": "blueprint",
         "label": "etiqueta",
@@ -306,15 +313,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "5d5e563c9f6c1a57",
+      "hash": "8c18b5b17bf0b906",
       "source": "db4eabc835f123a3",
       "glossary": {
+        "Remove it through the Marketplace": "Remover pelo Marketplace",
+        "Remove this folder": "Remover esta pasta",
         "Let me do it myself": "Eu mesmo faço",
-        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Keep it, stop telling me": "Manter e não me avisar mais",
         "automation": "automação",
         "condition": "condição",
         "custom integration": "integração personalizada",
@@ -325,8 +334,8 @@
         "trigger": "gatilho",
         "by hand": "à mão"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

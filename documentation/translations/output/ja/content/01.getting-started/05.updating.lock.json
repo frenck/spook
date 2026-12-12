@@ -69,13 +69,17 @@
     },
     {
       "id": "ai-agents-select-spook",
-      "hash": "9d10818a612161b7",
+      "hash": "b34fbaf1c09c8b6e",
       "source": "7a93172e2eb775ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Settings": "設定",
         "System": "システム",
+        "AI": "AI",
         "Configure": "設定",
+        "Main URL": "メインURL",
+        "AI tools": "AIツール",
+        "Expose all AI tools": "すべてのAIツールを公開する",
         "AI agent": "AIエージェント",
         "repair": "修復",
         "tools": "ツール"

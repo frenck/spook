@@ -25,13 +25,15 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "e85aae8d507709da",
+      "hash": "c065416aa71a2faf",
       "source": "cb795a66172cf6c0",
       "glossary": {
+        "Home": "ホーム",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Repairs": "修復",
-        "Marketplace": "マーケットプレイス",
+        "Marketplace": "Marketplace",
+        "Add integration": "統合を追加",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "integration": "統合",
@@ -78,11 +80,14 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "d7d3ca4c11ed70df",
+      "hash": "b220457e1be15ae0",
       "source": "72d1afe6bbcf9251",
       "glossary": {
+        "What I skip": "スキップするもの",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "Skip something": "何かをスキップする",
+        "Take off": "外す",
         "alert": "アラート",
         "area": "エリア",
         "automation": "オートメーション",
@@ -109,9 +114,13 @@
     },
     {
       "id": "spooks-label",
-      "hash": "5ec2c70c1ac2fb6e",
+      "hash": "5cf0ac1433ba94ab",
       "source": "907315721e2cf9dc",
       "glossary": {
+        "Excluded from Spook": "Spook から除外",
+        "What I skip": "スキップするもの",
+        "via label": "ラベル経由",
+        "Make my label again": "ラベルをもう一度作る",
         "area": "エリア",
         "device": "デバイス",
         "entity": "エンティティ",
@@ -120,13 +129,14 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-asks-for-a-restart",
-      "hash": "2ed001c6a7263b84",
+      "hash": "13e41f34b3750c71",
       "source": "dcdbfb41fe9f078a",
       "glossary": {
+        "Restart required": "再起動が必要です",
         "Submit": "送信",
         "helper": "ヘルパー",
         "repair": "修復",
@@ -219,12 +229,13 @@
     },
     {
       "id": "system-information",
-      "hash": "43815c66ef8088b3",
+      "hash": "da4bd7fdcae9267a",
       "source": "0fd3603b42c0750f",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
         "Repairs": "修復",
+        "System information": "システム情報",
         "helper": "ヘルパー",
         "repair": "修復"
       },

@@ -43,9 +43,10 @@
     },
     {
       "id": "actions",
-      "hash": "d480a8ad4561b9d0",
+      "hash": "2791ce5304ae426e",
       "source": "fdbc220ce50e1f36",
       "glossary": {
+        "Skip if missed": "错过则跳过",
         "action": "动作",
         "automation": "自动化",
         "label": "标签",
@@ -56,20 +57,23 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-in",
-      "hash": "72af37a2a393ea9d",
+      "hash": "866a4e116b5f253f",
       "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "添加动作",
+        "Script: Run in 👻": "脚本: 延迟运行 👻",
         "Targets": "目标",
         "Duration": "持续时间",
+        "Variables": "变量",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Skip if missed": "错过则跳过",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -100,15 +104,17 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "c9706e648a36e3fb",
+      "hash": "3c380e3a5cb564cd",
       "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "添加动作",
+        "Script: Run at 👻": "脚本: 定时运行 👻",
         "Targets": "目标",
+        "At": "时间",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -140,14 +146,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "7faf491b4236ff06",
+      "hash": "20c9ea16251fdee8",
       "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "添加动作",
+        "Script: Cancel scheduled run 👻": "脚本: 取消已计划的运行 👻",
         "Targets": "目标",
         "Save": "保存",
         "action": "动作",
@@ -169,14 +176,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "eedfae05c4e266b2",
+      "hash": "e064157ac2efbbb1",
       "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "添加动作",
+        "Script: List scheduled runs 👻": "脚本: 列出已计划的运行 👻",
         "Response variable": "响应变量",
         "Save": "保存",
         "action": "动作",
@@ -198,20 +206,22 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "483256fe5131f7c8",
+      "hash": "c0fe2775d21b36fe",
       "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
         "Add action": "添加动作",
+        "Script: Get traces 👻": "脚本: 获取跟踪记录 👻",
         "Targets": "目标",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Key": "键",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -235,13 +245,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "7ad50e76d98547fb",
+      "hash": "e0b420d64f3e0309",
       "source": "b8cdd3e08e1bdf15",
       "glossary": {
+        "What I skip": "我跳过的东西",
+        "Excluded from Spook": "从 Spook 中排除",
         "area": "区域",
         "dashboard": "仪表盘",
         "device": "设备",
@@ -253,7 +265,7 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",

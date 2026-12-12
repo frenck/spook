@@ -533,8 +533,8 @@
         "list": "lista",
         "list of strings": "lista di stringhe"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repair-issue-resolved",
@@ -686,7 +686,7 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "3b4f39af4098d714",
+      "hash": "ffee460a06504944",
       "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Quando",
@@ -696,6 +696,7 @@
         "Domains": "Domini",
         "Integrations": "Integrazioni",
         "Device classes": "Classi di dispositivo",
+        "Entity categories": "Categorie di entità",
         "Exclude": "Escludi",
         "To": "A",
         "From": "Da",
@@ -738,7 +739,7 @@
         "boolean": "booleano"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "user-added",
@@ -770,11 +771,12 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "da89b0de9c7f0bdb",
+      "hash": "04acfe3b088c24a7",
       "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
+        "Somebody signed in": "Qualcuno ha effettuato l'accesso",
         "People": "Persone",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -803,7 +805,7 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "all-of-these-happened",
@@ -1183,12 +1185,14 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "52a4843a395ab2e8",
+      "hash": "716cb03538ab246d",
       "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
+        "Somebody is signed in": "Qualcuno ha effettuato l'accesso",
         "People": "Persone",
+        "Used within": "Usata entro",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -1214,8 +1218,8 @@
         "list": "lista",
         "list of strings": "lista di stringhe"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "cooldown",

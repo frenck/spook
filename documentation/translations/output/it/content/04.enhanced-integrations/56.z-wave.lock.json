@@ -42,10 +42,12 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "8111684242a2aeb5",
+      "hash": "844da7d9f3f4d72d",
       "source": "08a9051c8daa6f51",
       "glossary": {
+        "Rebuild routes": "Ricostruisci i percorsi",
         "Add action": "Aggiungi azione",
+        "Z-Wave: Rebuild device routes 👻": "Z-Wave: Ricostruisci le rotte dei dispositivi 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -81,14 +83,17 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "0c027f0c7b704ad1",
+      "hash": "34e17ceb516f1bfb",
       "source": "8a2a7707f8cd6fcf",
       "glossary": {
+        "Rebuild": "Ricostruisci",
+        "Network": "Rete",
         "Add action": "Aggiungi azione",
+        "Z-Wave: Rebuild network routes 👻": "Z-Wave: Ricostruisci le rotte della rete 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -119,14 +124,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "3abe2dab69354674",
+      "hash": "2ead4fc7a179ea5d",
       "source": "c742ccf13c064141",
       "glossary": {
+        "Re-interview": "Interroga di nuovo",
         "Add action": "Aggiungi azione",
+        "Z-Wave: Re-interview devices 👻": "Z-Wave: Rifai l'interview dei dispositivi 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -160,7 +167,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

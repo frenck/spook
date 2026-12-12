@@ -16,11 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "6810c933cb0eb00d",
+      "hash": "097197e7e108ce34",
       "source": "aa7afb7d70e6ceec",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
+        "Labs": "实验室",
         "action": "动作",
         "AI agent": "AI 智能体",
         "automation": "自动化",
@@ -45,10 +46,12 @@
     },
     {
       "id": "enable-preview-feature",
-      "hash": "03c2d28c09c66e2f",
+      "hash": "dfccd715508cabe2",
       "source": "9920e37488088378",
       "glossary": {
         "Add action": "添加动作",
+        "Home Assistant Labs: Enable preview feature 👻": "Home Assistant Labs: 启用预览功能 👻",
+        "Preview feature": "预览功能",
         "Create backup": "创建备份",
         "Save": "保存",
         "Attribute": "属性",
@@ -56,6 +59,7 @@
         "Required": "必填",
         "Settings": "设置",
         "System": "系统",
+        "Backups": "备份",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -83,14 +87,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "disable-preview-feature",
-      "hash": "088a6c4a5013fb6c",
+      "hash": "4082d893724847c0",
       "source": "14a1212519c2b30b",
       "glossary": {
         "Add action": "添加动作",
+        "Home Assistant Labs: Disable preview feature 👻": "Home Assistant Labs: 停用预览功能 👻",
+        "Preview feature": "预览功能",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -119,7 +125,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "when-a-preview-feature-is-switched",

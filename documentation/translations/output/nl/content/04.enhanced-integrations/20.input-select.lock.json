@@ -95,10 +95,11 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "ca90d5d24a5a0f56",
+      "hash": "f0a6f2c004d3e899",
       "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input select: Update an input select 👻": "Invoer selecteren: Een invoerselectie bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Options": "Opties",
@@ -120,14 +121,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "1f5531ddca79b0dc",
+      "hash": "3a5a3e3066adc998",
       "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input select: Add options 👻": "Invoer selecteren: Opties toevoegen 👻",
         "Targets": "Doelen",
         "Options": "Opties",
         "Save": "Opslaan",
@@ -143,14 +145,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "c70f4c24fd0d28c7",
+      "hash": "c31e3e626778cdd1",
       "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input select: Remove options 👻": "Invoer selecteren: Opties verwijderen 👻",
         "Targets": "Doelen",
         "Options": "Opties",
         "Save": "Opslaan",
@@ -166,7 +169,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "select-random-option",

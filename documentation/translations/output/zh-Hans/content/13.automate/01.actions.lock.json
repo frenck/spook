@@ -38,7 +38,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "areas-create-an-area",
@@ -514,7 +514,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-swing-mode",
@@ -525,7 +525,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-next-horizontal-swing-mode",
@@ -536,7 +536,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-horizontal-swing-mode",
@@ -547,7 +547,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-set-hvac-mode-for",
@@ -559,7 +559,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-turn-on-for",
@@ -583,7 +583,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "counter-create",
@@ -676,7 +676,7 @@
         "try this action": "试试这个动作"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "cover-decrease-tilt-position",
@@ -688,7 +688,7 @@
         "try this action": "试试这个动作"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-get-configuration",
@@ -1029,7 +1029,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "entity-search",
@@ -1106,7 +1106,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "file-list-files",
@@ -1322,7 +1322,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "restart",
@@ -1358,7 +1358,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-set-time-zone",
@@ -1413,7 +1413,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "humidifier-increase-humidity",
@@ -1481,7 +1481,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "input-boolean-create",
@@ -1546,7 +1546,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "input-button-create",
@@ -1666,7 +1666,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "input-number-increase-value",
@@ -1677,7 +1677,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "input-number-set-maximum-value",
@@ -1784,7 +1784,7 @@
         "try this action": "试试这个动作"
       },
       "model": "human",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "input-select-reverse-options",
@@ -2090,7 +2090,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "light-set-brightness",
@@ -2156,7 +2156,7 @@
         "try this action": "试试这个动作"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "light-decrease-color-temperature",
@@ -2224,7 +2224,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "light-fade",
@@ -2258,7 +2258,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "logbook-get-logbook-entries",
@@ -2270,7 +2270,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "logger-set-integration-log-level",
@@ -2284,7 +2284,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-increase-volume",
@@ -2350,7 +2350,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-previous-source",
@@ -2361,7 +2361,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-next-sound-mode",
@@ -2394,7 +2394,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-seek-backward",
@@ -2405,7 +2405,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-turn-on-for",
@@ -2429,7 +2429,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "media-source-list-media",
@@ -2488,7 +2488,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "number-increase-value",
@@ -2500,7 +2500,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "number-set-maximum-value",
@@ -2535,7 +2535,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "persistent-notification-list-notifications",
@@ -2666,7 +2666,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs-create-issue",
@@ -2739,7 +2739,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs-unignore-all-issues",
@@ -2791,7 +2791,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "schedule-create",
@@ -2839,7 +2839,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "script-run-at",
@@ -2864,7 +2864,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "script-list-scheduled-runs",
@@ -2877,7 +2877,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "script-get-traces",
@@ -2904,7 +2904,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "sensor-set-display-precision",
@@ -2926,7 +2926,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "siren-turn-on-for",
@@ -2950,7 +2950,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "wait-for-a-condition",
@@ -3023,7 +3023,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "system-log-list-errors-and-warnings",
@@ -3131,7 +3131,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "timer-set-remaining-time",
@@ -3167,7 +3167,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-copy-items",
@@ -3180,7 +3180,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-move-item",
@@ -3204,7 +3204,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-set-items-status",
@@ -3216,7 +3216,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-shift-due",
@@ -3228,7 +3228,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "trend-set-sampling",
@@ -3328,7 +3328,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "user-sign-out-everywhere",
@@ -3377,7 +3377,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "vacuum-previous-fan-speed",
@@ -3388,7 +3388,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "vacuum-get-segments",
@@ -3400,7 +3400,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "valve-increase-position",

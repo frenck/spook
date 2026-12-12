@@ -448,7 +448,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-preset-mode",
@@ -459,7 +459,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-next-hvac-mode",
@@ -470,7 +470,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-hvac-mode",
@@ -481,7 +481,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-next-fan-mode",
@@ -570,8 +570,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "climate-turn-off-for",
@@ -582,8 +582,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "counter-create",
@@ -676,7 +676,7 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "cover-decrease-tilt-position",
@@ -688,7 +688,7 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-get-configuration",
@@ -773,7 +773,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "device-disable",
@@ -1029,7 +1029,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "entity-search",
@@ -1071,7 +1071,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "fan-previous-preset-mode",
@@ -1082,7 +1082,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "fan-turn-on-for",
@@ -1093,8 +1093,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "fan-turn-off-for",
@@ -1105,8 +1105,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "file-list-files",
@@ -1191,7 +1191,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "floors-add-an-alias-to-a-floor",
@@ -1345,8 +1345,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-turn-off-for",
@@ -1357,8 +1357,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-set-time-zone",
@@ -1389,7 +1389,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "http-list-ip-bans",
@@ -1401,7 +1401,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "http-unban-ip-address",
@@ -1468,8 +1468,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "humidifier-turn-off-for",
@@ -1480,8 +1480,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "input-boolean-create",
@@ -1682,7 +1682,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "input-number-set-maximum-value",
@@ -2086,7 +2086,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "labs-disable-preview-feature",
@@ -2097,7 +2097,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "light-set-brightness",
@@ -2218,8 +2218,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "light-turn-off-for",
@@ -2230,8 +2230,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "light-fade",
@@ -2242,7 +2242,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "light-stop-fade",
@@ -2253,7 +2253,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "lock-set-default-code",
@@ -2277,7 +2277,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "logger-set-integration-log-level",
@@ -2324,7 +2324,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-stop-fade-volume",
@@ -2335,7 +2335,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-announce",
@@ -2402,7 +2402,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-seek-backward",
@@ -2414,7 +2414,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-turn-on-for",
@@ -2425,8 +2425,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-turn-off-for",
@@ -2437,8 +2437,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "media-source-list-media",
@@ -2485,7 +2485,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "number-decrease-value",
@@ -2511,7 +2511,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "number-set-maximum-value",
@@ -2667,8 +2667,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remote-turn-off-for",
@@ -2679,8 +2679,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs-create-issue",
@@ -2753,7 +2753,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs-unignore-all-issues",
@@ -2878,7 +2878,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "script-list-scheduled-runs",
@@ -2891,7 +2891,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "script-get-traces",
@@ -2950,8 +2950,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "siren-turn-off-for",
@@ -2962,8 +2962,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "wait-for-a-condition",
@@ -2989,7 +2989,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "random-fail",
@@ -3023,8 +3023,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "switch-turn-off-for",
@@ -3035,8 +3035,8 @@
         "restart": "redémarrer",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "system-log-list-errors-and-warnings",
@@ -3167,7 +3167,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-add-items",
@@ -3277,7 +3277,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "user-disable",
@@ -3534,7 +3534,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "z-wave-rebuild-network-routes",

@@ -46,7 +46,7 @@
     },
     {
       "id": "create-an-input-text",
-      "hash": "eb78ff40b3e9875a",
+      "hash": "2d1014cd4562a907",
       "source": "2e4faea01618d551",
       "glossary": {
         "Add action": "Aggiungi azione",
@@ -56,7 +56,7 @@
         "Initial value": "Valore iniziale",
         "Minimum length": "Lunghezza minima",
         "Maximum length": "Lunghezza massima",
-        "Pattern": "Pattern",
+        "Pattern": "Modello",
         "Mode": "Modalità",
         "Icon": "Icona",
         "Unit of measurement": "Unità di misura",
@@ -93,7 +93,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-text",
@@ -141,16 +141,17 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "25e898a6dd96d30d",
+      "hash": "eeaa66a974a34477",
       "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input text: Update an input text 👻": "Input di testo: Aggiorna un input di testo 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Initial value": "Valore iniziale",
         "Minimum length": "Lunghezza minima",
         "Maximum length": "Lunghezza massima",
-        "Pattern": "Pattern",
+        "Pattern": "Modello",
         "Mode": "Modalità",
         "Icon": "Icona",
         "Unit of measurement": "Unità di misura",
@@ -189,7 +190,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

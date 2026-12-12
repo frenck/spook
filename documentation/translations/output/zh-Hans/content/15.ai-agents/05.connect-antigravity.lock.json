@@ -34,11 +34,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "5e1bb1cc38e2c980",
+      "hash": "f7f3eee48a21e3ee",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "设置",
-        "System": "系统"
+        "System": "系统",
+        "AI": "AI",
+        "Main URL": "主网址"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -53,17 +55,21 @@
     },
     {
       "id": "in-the-terminal",
-      "hash": "7d946c4f06b43625",
+      "hash": "de0ca5811ec9c215",
       "source": "50b1e21bcc54693c",
-      "glossary": {},
+      "glossary": {
+        "Authenticate": "Authenticate"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "in-the-app-or-the-ide",
-      "hash": "85cbb9ff27f22954",
+      "hash": "ea60a4efd6374861",
       "source": "9c5c73c82ae6436b",
       "glossary": {
+        "Installed": "Installed",
+        "Restart": "Restart",
         "action": "动作",
         "condition": "条件",
         "helper": "辅助元素",
@@ -86,18 +92,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "0126718e1d7ee299",
+      "hash": "58ed3887f042f9b5",
       "source": "20c05c4c952b8bcb",
-      "glossary": {},
+      "glossary": {
+        "Authenticate": "Authenticate"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "1db0a5d70f6e0fa0",
+      "hash": "edd6125729ad1b79",
       "source": "63c37760505acca9",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
         "AI agent": "AI 智能体"
       },
       "model": "claude-opus-5-5",

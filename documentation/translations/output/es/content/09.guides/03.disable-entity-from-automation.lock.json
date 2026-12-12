@@ -32,13 +32,16 @@
     },
     {
       "id": "disable-an-entity-in-home-assistant",
-      "hash": "007b9a0be7ed6472",
+      "hash": "f1fc4bf6bcd6d3cd",
       "source": "84397000674c8386",
       "glossary": {
         "Settings": "Configuración",
         "Enabled": "Habilitado",
         "Update": "Actualizar",
         "Devices & services": "Dispositivos y servicios",
+        "Entities": "Entidades",
+        "Enter selection mode": "Acceder al modo de selección",
+        "Disable selected": "Deshabilitar seleccionadas",
         "area": "área",
         "dashboard": "panel de control",
         "device": "dispositivo",
@@ -51,13 +54,14 @@
     },
     {
       "id": "disable-an-entity-from-an-automation",
-      "hash": "edd5d6635353c3a7",
+      "hash": "c98d7e655831a41d",
       "source": "f3f8dbaebeb5bf7f",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Disable an entity 👻": "Home Assistant Core Integration: Desactivar una entidad 👻",
         "Entity": "Entidad",
         "Save": "Guardar",
+        "Disable an entity": "Desactivar una entidad",
         "action": "acción",
         "automation": "automatización",
         "entity": "entidad",

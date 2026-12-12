@@ -39,7 +39,7 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "921fab909bce4bdf",
+      "hash": "032840d307673e7f",
       "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "添加动作",
@@ -52,6 +52,7 @@
         "Required": "必填",
         "Settings": "设置",
         "System": "系统",
+        "General": "通用",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -78,11 +79,11 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-temperature",
-      "hash": "c42552afcc1563a7",
+      "hash": "47bd5931e121fb28",
       "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "添加动作",
@@ -95,6 +96,7 @@
         "Required": "必填",
         "Settings": "设置",
         "System": "系统",
+        "General": "通用",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -119,14 +121,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-humidity",
-      "hash": "fd39035cbbba0711",
+      "hash": "c05ae96ea1caadaa",
       "source": "a7f563c9e1fa5f6c",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Increase humidity 👻": "空调: 提高湿度 👻",
         "Targets": "目标",
         "Step": "步长",
         "Save": "保存",
@@ -162,10 +165,11 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "ad7a5929b0a128ab",
+      "hash": "bc0e1f4944a6d144",
       "source": "79c17d9ad14a42ca",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Decrease humidity 👻": "空调: 降低湿度 👻",
         "Targets": "目标",
         "Step": "步长",
         "Save": "保存",
@@ -200,11 +204,13 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "ff372960d198ed39",
+      "hash": "0e69f8d0f5718be3",
       "source": "197078263db9d296",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Set HVAC mode for 👻": "空调: 设置 HVAC 模式一段时间 👻",
         "Targets": "目标",
+        "HVAC mode": "HVAC 模式",
         "Duration": "持续时间",
         "Save": "保存",
         "Attribute": "属性",
@@ -237,14 +243,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "d4cd42170cca9fb0",
+      "hash": "c8b3b7ff767d7144",
       "source": "f7d3fc1fbcbe9ebf",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Turn on for 👻": "空调: 开启一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -278,14 +285,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "e5742769703e3204",
+      "hash": "f5cf703183becc05",
       "source": "651385aa3d335192",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Turn off for 👻": "空调: 关闭一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -319,14 +327,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "18788cfe7abf2139",
+      "hash": "6fa3b697cb057f41",
       "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Next preset mode 👻": "空调: 下一个预设模式 👻",
+        "Climate: Previous preset mode 👻": "空调: 上一个预设模式 👻",
         "Targets": "目标",
         "Cycle": "循环",
         "Options": "选项",
@@ -362,15 +372,17 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "d417c868d274d2fa",
+      "hash": "f30fea818a9b5187",
       "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "选项",
         "Add action": "添加动作",
+        "Climate: Next HVAC mode 👻": "空调: 下一个 HVAC 模式 👻",
+        "Climate: Previous HVAC mode 👻": "空调: 上一个 HVAC 模式 👻",
         "Targets": "目标",
         "Cycle": "循环",
         "Save": "保存",
@@ -401,14 +413,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "0bbbce556caac6a9",
+      "hash": "637415b621d1f276",
       "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Next fan mode 👻": "空调: 下一个风扇模式 👻",
+        "Climate: Previous fan mode 👻": "空调: 上一个风扇模式 👻",
         "Targets": "目标",
         "Cycle": "循环",
         "Options": "选项",
@@ -444,14 +458,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "62f6c5e55e8e9524",
+      "hash": "852a719cbc1ac518",
       "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Next swing mode 👻": "空调: 下一个摆风模式 👻",
+        "Climate: Previous swing mode 👻": "空调: 上一个摆风模式 👻",
         "Targets": "目标",
         "Cycle": "循环",
         "Options": "选项",
@@ -488,14 +504,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "c006827820a13b05",
+      "hash": "cd1ad5af31b9a1ac",
       "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "添加动作",
+        "Climate: Next horizontal swing mode 👻": "空调: 下一个水平摆风模式 👻",
+        "Climate: Previous horizontal swing mode 👻": "空调: 上一个水平摆风模式 👻",
         "Targets": "目标",
         "Cycle": "循环",
         "Options": "选项",
@@ -530,7 +548,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

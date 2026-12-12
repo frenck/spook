@@ -39,7 +39,7 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "991a11ccc4cc9693",
+      "hash": "c51027417458f6db",
       "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "Añadir acción",
@@ -52,6 +52,7 @@
         "Required": "Obligatorio",
         "Settings": "Configuración",
         "System": "Sistema",
+        "General": "General",
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
@@ -82,7 +83,7 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "84c8561998cf37c7",
+      "hash": "1ead2fe23483135d",
       "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "Añadir acción",
@@ -95,6 +96,7 @@
         "Required": "Obligatorio",
         "Settings": "Configuración",
         "System": "Sistema",
+        "General": "General",
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
@@ -123,10 +125,11 @@
     },
     {
       "id": "increase-humidity",
-      "hash": "65b067168f177a2d",
+      "hash": "3464738aaae56ee4",
       "source": "a7f563c9e1fa5f6c",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Increase humidity 👻": "Climatización: Subir la humedad 👻",
         "Targets": "Objetivos",
         "Step": "Paso",
         "Save": "Guardar",
@@ -157,14 +160,15 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-humidity",
-      "hash": "c95456f7e3b2325b",
+      "hash": "fae9071a4406dcdd",
       "source": "79c17d9ad14a42ca",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Decrease humidity 👻": "Climatización: Bajar la humedad 👻",
         "Targets": "Objetivos",
         "Step": "Paso",
         "Save": "Guardar",
@@ -194,15 +198,17 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "9344f034b242cff6",
+      "hash": "22ce0a03b2087655",
       "source": "197078263db9d296",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Set HVAC mode for 👻": "Climatización: Establecer modo HVAC durante 👻",
         "Targets": "Objetivos",
+        "HVAC mode": "Modo HVAC",
         "Duration": "Duración",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -233,15 +239,16 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "fb36b01c24d1deef",
+      "hash": "5c8d78af6761f6b7",
       "source": "f7d3fc1fbcbe9ebf",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Turn on for 👻": "Climatización: Encender durante 👻",
         "Targets": "Objetivos",
         "Duration": "Duración",
         "Save": "Guardar",
@@ -273,15 +280,16 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "c245307396ea3bb3",
+      "hash": "88f51901c5ba7c15",
       "source": "651385aa3d335192",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Turn off for 👻": "Climatización: Apagar durante 👻",
         "Targets": "Objetivos",
         "Duration": "Duración",
         "Save": "Guardar",
@@ -313,15 +321,17 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "07d74a0a5e4e1eb5",
+      "hash": "d6e0c5a9eb090376",
       "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Next preset mode 👻": "Climatización: Siguiente modo preestablecido 👻",
+        "Climate: Previous preset mode 👻": "Climatización: Modo preestablecido anterior 👻",
         "Targets": "Objetivos",
         "Cycle": "Cíclico",
         "Options": "Opciones",
@@ -355,16 +365,18 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "2d1a28f820a08588",
+      "hash": "4d47211dd6771f3d",
       "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Opciones",
         "Add action": "Añadir acción",
+        "Climate: Next HVAC mode 👻": "Climatización: Siguiente modo HVAC 👻",
+        "Climate: Previous HVAC mode 👻": "Climatización: Modo HVAC anterior 👻",
         "Targets": "Objetivos",
         "Cycle": "Cíclico",
         "Save": "Guardar",
@@ -393,15 +405,17 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "d3e78ade2a2930e4",
+      "hash": "3fda9e2eee392c89",
       "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Next fan mode 👻": "Climatización: Siguiente modo de ventilador 👻",
+        "Climate: Previous fan mode 👻": "Climatización: Modo de ventilador anterior 👻",
         "Targets": "Objetivos",
         "Cycle": "Cíclico",
         "Options": "Opciones",
@@ -435,15 +449,17 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "cbc87dbc2e6cb3c3",
+      "hash": "7f967ac5ee6fcb38",
       "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Next swing mode 👻": "Climatización: Siguiente modo de oscilación 👻",
+        "Climate: Previous swing mode 👻": "Climatización: Modo de oscilación anterior 👻",
         "Targets": "Objetivos",
         "Cycle": "Cíclico",
         "Options": "Opciones",
@@ -478,15 +494,17 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "69b41470d00f172f",
+      "hash": "4c81ca94973ca428",
       "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Añadir acción",
+        "Climate: Next horizontal swing mode 👻": "Climatización: Siguiente modo de oscilación horizontal 👻",
+        "Climate: Previous horizontal swing mode 👻": "Climatización: Modo de oscilación horizontal anterior 👻",
         "Targets": "Objetivos",
         "Cycle": "Cíclico",
         "Options": "Opciones",
@@ -519,8 +537,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

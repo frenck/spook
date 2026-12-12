@@ -112,10 +112,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "991f5650fc27b384",
+      "hash": "51a3df571c405c87",
       "source": "6e63c1bd36c48b6d",
       "glossary": {
         "Add action": "アクションを追加",
+        "Humidifier: Turn on for 👻": "加湿器: 一定時間オンにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -149,14 +150,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "f1187f5092cfb29e",
+      "hash": "49ca672d838f1bf7",
       "source": "ffee09448f203468",
       "glossary": {
         "Add action": "アクションを追加",
+        "Humidifier: Turn off for 👻": "加湿器: 一定時間オフにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -190,14 +192,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "47a07a08d8244b02",
+      "hash": "c576b0db69723006",
       "source": "966304d37d472891",
       "glossary": {
         "Add action": "アクションを追加",
+        "Humidifier: Next mode 👻": "加湿器: 次のモード 👻",
+        "Humidifier: Previous mode 👻": "加湿器: 前のモード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -232,7 +236,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

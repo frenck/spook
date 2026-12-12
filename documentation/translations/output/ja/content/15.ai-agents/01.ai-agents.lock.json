@@ -30,11 +30,12 @@
     },
     {
       "id": "using-them",
-      "hash": "ba457b86bc0b0d1d",
+      "hash": "39b39cb0ed1de5fe",
       "source": "29ef65102c4ca787",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
+        "AI": "AI",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "tools": "ツール"
@@ -58,10 +59,12 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "a5c28b6c6b4ececc",
+      "hash": "0146cebe56faee96",
       "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "設定",
+        "AI agents": "AIエージェント",
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
         "AI agent": "AIエージェント",
         "integration": "統合",
         "tools": "ツール",
@@ -72,9 +75,16 @@
     },
     {
       "id": "groups",
-      "hash": "f3a8186d6735c6de",
+      "hash": "2e7b47db230c19d3",
       "source": "06a8fc32a74e3760",
       "glossary": {
+        "Organizing": "整理",
+        "Dashboards and looks": "ダッシュボードと見た目",
+        "Troubleshooting": "トラブルシューティング",
+        "Only looks": "見るだけ",
+        "Can change things": "変更できる",
+        "Can overwrite or remove things": "上書きや削除ができる",
+        "Take a device off the energy dashboard": "デバイスをエネルギーダッシュボードから外す",
         "AI agent": "AIエージェント",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -85,9 +95,11 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "db4a8813103e49f0",
+      "hash": "4a8bec34029a2176",
       "source": "87a81ce46f81e833",
       "glossary": {
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "tools": "ツール"
@@ -97,9 +109,10 @@
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "ecd7c2aae60826c4",
+      "hash": "6095a8307d3be01d",
       "source": "8528e3658b17f63e",
       "glossary": {
+        "Tell AI agents something about this house": "この家についてAIエージェントに伝える",
         "AI agent": "AIエージェント"
       },
       "model": "claude-opus-5-5",
@@ -117,9 +130,19 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "2bebef3897c0f515",
+      "hash": "d01a5b7fc5f1ca50",
       "source": "a4934828b7b73180",
       "glossary": {
+        "Remove a card": "カードを削除する",
+        "Remove a view": "ビューを削除する",
+        "Remove a note": "メモを削除する",
+        "Remove a sidebar shortcut": "サイドバーのショートカットを削除する",
+        "Cancel a planned script": "予定したスクリプトをキャンセルする",
+        "Uninstall a Marketplace item": "Marketplaceのアイテムをアンインストールする",
+        "Remove a custom card file": "カスタムカードのファイルを削除する",
+        "Clear stored MQTT messages": "保存されたMQTTメッセージを消去する",
+        "Can overwrite or remove things": "上書きや削除ができる",
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",

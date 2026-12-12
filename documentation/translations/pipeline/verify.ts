@@ -234,9 +234,14 @@ export function verifySection(
     }
   }
 
+  // A label says what is on the screen, also when we would not write it so.
+  const ownWords = Object.values(rules.labels).reduce(
+    (text, label) => text.replaceAll(`**${label}**`, ""),
+    translatedProse,
+  );
   for (const pattern of rules.never) {
     const expression = new RegExp(pattern, "u");
-    const hit = translatedProse.match(expression);
+    const hit = ownWords.match(expression);
     if (hit && !expression.test(englishProse)) {
       errors.push(`"${hit[0]}" is not allowed here (rule: ${pattern})`);
     }

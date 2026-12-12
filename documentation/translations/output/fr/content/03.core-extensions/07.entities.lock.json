@@ -386,7 +386,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "list-all-orphaned-database-entities",
@@ -429,7 +429,7 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "c20ea5944cab386f",
+      "hash": "1dfd47384bb4756e",
       "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Nom",
@@ -440,6 +440,7 @@
         "Attribute": "Attribut",
         "Type": "Type",
         "Required": "Obligatoire",
+        "Restore default name": "Restore default name",
         "action": "action",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -515,11 +516,14 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "682a63fb974265f8",
+      "hash": "5640f78ebbdca186",
       "source": "380a2891acae2bd9",
       "glossary": {
+        "Show as": "Afficher en tant que",
         "Add action": "Ajouter une action",
+        "Home Assistant Core Integration: Set what an entity is shown as 👻": "Home Assistant Core Integration: Définir comment une entité est affichée 👻",
         "Entity": "Entité",
+        "Outlet": "Prise de courant",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -554,8 +558,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -639,7 +643,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "set-aliases-for-an-entity",
@@ -684,15 +688,21 @@
     },
     {
       "id": "search-entities",
-      "hash": "4091cee9cec84e7f",
+      "hash": "af486cb87ed78851",
       "source": "97940004e85f0b8f",
       "glossary": {
         "Add action": "Ajouter une action",
+        "search entities": "rechercher des entités",
+        "Home Assistant Core Integration: Search entities 👻": "Home Assistant Core Integration: Rechercher des entités 👻",
+        "Area": "Pièce",
+        "Device class": "Classe d'appareil",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
         "Required": "Obligatoire",
+        "Floor": "Étage",
+        "Label": "Libellé",
         "Device": "Appareil",
         "Domain": "Domaine",
         "Integration": "Intégration",
@@ -731,14 +741,15 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "4781e3c870cc5058",
+      "hash": "ad6fff599c854c3c",
       "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Obtenir les paramètres d'une entité 👻",
         "Entity": "Entité",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
@@ -779,7 +790,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

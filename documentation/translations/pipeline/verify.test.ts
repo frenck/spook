@@ -63,6 +63,17 @@ test("the untranslated section passes everything but its label", () => {
   assert.match(problems(section.masked), /^label \*\*Add action\*\*/);
 });
 
+test("a label may have a word we would not write ourselves, prose may not", () => {
+  const rules: Rules = { ...RULES, labels: { "Add action": "Klikactie" } };
+  const label = GOOD.replace("**Actie toevoegen**", "**Klikactie**");
+
+  assert.deepEqual(verifySection(section, label, rules), []);
+  assert.match(
+    verifySection(section, label.replace("Selecteer", "Klik op"), rules).join(),
+    /"Klik" is not allowed/,
+  );
+});
+
 const BROKEN: [string, (text: string) => string, RegExp][] = [
   ["a dropped link", (text) => text.replace("(⟦L1⟧)", ""), /tokens differ/],
   [

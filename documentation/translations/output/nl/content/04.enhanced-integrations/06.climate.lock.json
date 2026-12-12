@@ -39,7 +39,7 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "357ce9bbf01b01cc",
+      "hash": "1f752ba2b57ea008",
       "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -52,6 +52,7 @@
         "Required": "Verplicht",
         "Settings": "Instellingen",
         "System": "Systeem",
+        "General": "Algemeen",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -62,11 +63,11 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-temperature",
-      "hash": "1fafbe2d6d189c78",
+      "hash": "90db93b055dc8160",
       "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -79,6 +80,7 @@
         "Required": "Verplicht",
         "Settings": "Instellingen",
         "System": "Systeem",
+        "General": "Algemeen",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -87,14 +89,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-humidity",
-      "hash": "02457e2de881a1d1",
+      "hash": "b92ff344a80ddea5",
       "source": "a7f563c9e1fa5f6c",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Increase humidity 👻": "Klimaat: Luchtvochtigheid verhogen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Save": "Opslaan",
@@ -110,14 +113,15 @@
         "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-humidity",
-      "hash": "9a0d2a868e05da07",
+      "hash": "73e5e1ca88b77083",
       "source": "79c17d9ad14a42ca",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Decrease humidity 👻": "Klimaat: Luchtvochtigheid verlagen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Save": "Opslaan",
@@ -132,15 +136,17 @@
         "script": "script"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "120fa0d397da435e",
+      "hash": "7698d8301f171e1d",
       "source": "197078263db9d296",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Set HVAC mode for 👻": "Klimaat: HVAC-modus instellen voor 👻",
         "Targets": "Doelen",
+        "HVAC mode": "HVAC-modus",
         "Duration": "Duur",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -157,14 +163,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "8f669e2a01955540",
+      "hash": "a6b98588009902eb",
       "source": "f7d3fc1fbcbe9ebf",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Turn on for 👻": "Klimaat: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -182,14 +189,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "199e04819e111b15",
+      "hash": "d7f349a4947a7717",
       "source": "651385aa3d335192",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Turn off for 👻": "Klimaat: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -207,14 +215,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "80b6477a05ae68be",
+      "hash": "4ea3d626171205ed",
       "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Next preset mode 👻": "Klimaat: Volgende voorinstelling 👻",
+        "Climate: Previous preset mode 👻": "Klimaat: Vorige voorinstelling 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -233,15 +243,17 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "091e299ef7dd9ed9",
+      "hash": "bac1559476678e8a",
       "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Opties",
         "Add action": "Actie toevoegen",
+        "Climate: Next HVAC mode 👻": "Klimaat: Volgende HVAC-modus 👻",
+        "Climate: Previous HVAC mode 👻": "Klimaat: Vorige HVAC-modus 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Save": "Opslaan",
@@ -255,14 +267,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "cbae52060f9ed9cc",
+      "hash": "7877e3c56412026a",
       "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Next fan mode 👻": "Klimaat: Volgende ventilatormodus 👻",
+        "Climate: Previous fan mode 👻": "Klimaat: Vorige ventilatormodus 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -281,14 +295,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "014490c1cc0b98e1",
+      "hash": "1e7d3de92e7ef618",
       "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Next swing mode 👻": "Klimaat: Volgende swingmodus 👻",
+        "Climate: Previous swing mode 👻": "Klimaat: Vorige swingmodus 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -308,14 +324,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "f3b4259359735a1a",
+      "hash": "10d8a120659a3d91",
       "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Climate: Next horizontal swing mode 👻": "Klimaat: Volgende horizontale zwenkmodus 👻",
+        "Climate: Previous horizontal swing mode 👻": "Klimaat: Vorige horizontale zwenkmodus 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -333,7 +351,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

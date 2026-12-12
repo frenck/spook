@@ -41,8 +41,8 @@
     },
     {
       "id": "add-a-device-tracker",
-      "hash": "df60efd0369b6acf",
-      "source": "40d1e9d86a345b70",
+      "hash": "258678b57a8fbbf6",
+      "source": "6c33546ccc158b56",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Person: Add a device tracker 👻": "Persoon: Een apparaattracker toevoegen 👻",
@@ -59,13 +59,13 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-device-tracker",
-      "hash": "04d1f06a9d2956f8",
-      "source": "6c19120bf172d9a2",
+      "hash": "e7510dd7a3ba68bf",
+      "source": "342086d54666d322",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Person: Remove a device tracker 👻": "Persoon: Een apparaattracker verwijderen 👻",
@@ -82,17 +82,21 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-person",
-      "hash": "ee6fd4b730935398",
+      "hash": "3c467d2145277cf8",
       "source": "2ab20826aa54a53b",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Person: Create a person 👻": "Persoon: Een persoon aanmaken 👻",
         "Name": "Naam",
         "User ID": "Gebruiker-ID",
+        "Device trackers": "Apparaattrackers",
+        "Picture": "Afbeelding",
+        "Person entity ID": "Entiteit-ID van de persoon",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -108,16 +112,17 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-person",
-      "hash": "5785ca1652a62dd9",
+      "hash": "caa758e15e7f9990",
       "source": "40bbf2a04cacb04d",
       "glossary": {
         "Users": "Gebruikers",
         "Add action": "Actie toevoegen",
+        "Person: Delete a person 👻": "Persoon: Een persoon verwijderen 👻",
         "Entity ID": "Entiteit-ID",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -132,18 +137,21 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-person",
-      "hash": "dcd8fa0e9f3f2748",
+      "hash": "7f7cb96a57b97612",
       "source": "5de33a718d0248d3",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Person: Update a person 👻": "Persoon: Een persoon bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "User ID": "Gebruiker-ID",
+        "Device trackers": "Apparaattrackers",
+        "Picture": "Afbeelding",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -159,29 +167,31 @@
         "script": "script",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "8fc2525529e5e51c",
+      "hash": "125e44d084d7932e",
       "source": "167390ccdd5e2fe5",
       "glossary": {
+        "What I skip": "Wat ik oversla",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "dashboard": "dashboard",
         "device": "apparaat",
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-device-trackers",
-      "hash": "e2c90a355a67f56c",
+      "hash": "1e35d97dbe2f7f26",
       "source": "b8e53c8f0de6e4c8",
       "glossary": {
-        "Remove the deleted device trackers": "Verwijder deze apparaattrackers",
+        "Remove the deleted device trackers": "Verwijder de verwijderde apparaattrackers",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep them, stop telling me": "Houden, zeg er niets meer over",
         "device": "apparaat",
@@ -191,8 +201,8 @@
         "repair": "reparatie",
         "state": "status"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -41,8 +41,8 @@
     },
     {
       "id": "add-a-device-tracker",
-      "hash": "db049cddddaf9f65",
-      "source": "40d1e9d86a345b70",
+      "hash": "ca74fd1e466dafbd",
+      "source": "6c33546ccc158b56",
       "glossary": {
         "Add action": "Ajouter une action",
         "Person: Add a device tracker 👻": "Personne: Ajouter un dispositif de suivi 👻",
@@ -77,13 +77,13 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-device-tracker",
-      "hash": "9b3f7d16e0806719",
-      "source": "6c19120bf172d9a2",
+      "hash": "4d9be30f7885397f",
+      "source": "342086d54666d322",
       "glossary": {
         "Add action": "Ajouter une action",
         "Person: Remove a device tracker 👻": "Personne: Retirer un dispositif de suivi 👻",
@@ -118,17 +118,21 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-person",
-      "hash": "f43dba85f5d3ff7b",
+      "hash": "222ad4896012d0c8",
       "source": "2ab20826aa54a53b",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Person: Create a person 👻": "Personne: Créer une personne 👻",
         "Name": "Nom",
-        "User ID": "ID de l'utilisateur",
+        "User ID": "ID d'utilisateur",
+        "Device trackers": "Dispositifs de suivi",
+        "Picture": "Photo",
+        "Person entity ID": "ID d'entité de la personne",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -163,16 +167,17 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-person",
-      "hash": "9c85395379e19992",
+      "hash": "28c65ad0505bfe00",
       "source": "40bbf2a04cacb04d",
       "glossary": {
         "Users": "Utilisateurs",
         "Add action": "Ajouter une action",
+        "Person: Delete a person 👻": "Personne: Supprimer une personne 👻",
         "Entity ID": "ID d'entité",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -206,18 +211,21 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-person",
-      "hash": "3b2b75081e8488c1",
+      "hash": "07cfa89d90f84ec0",
       "source": "5de33a718d0248d3",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Person: Update a person 👻": "Personne: Mettre à jour une personne 👻",
         "Targets": "Cibles",
         "Name": "Nom",
-        "User ID": "ID de l'utilisateur",
+        "User ID": "ID d'utilisateur",
+        "Device trackers": "Dispositifs de suivi",
+        "Picture": "Photo",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -251,29 +259,31 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "f52f118cabb2310c",
+      "hash": "e8a2bd83f367087b",
       "source": "167390ccdd5e2fe5",
       "glossary": {
+        "What I skip": "Ce que j'écarte",
+        "Excluded from Spook": "Exclu de Spook",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-device-trackers",
-      "hash": "8ed0f4dd3f4eb194",
+      "hash": "80c0a13e9c4547f4",
       "source": "b8e53c8f0de6e4c8",
       "glossary": {
-        "Remove the deleted device trackers": "Retirer ces dispositifs de suivi",
+        "Remove the deleted device trackers": "Retirer les dispositifs de suivi supprimés",
         "Let me fix it myself": "Laissez-moi le corriger",
         "Keep them, stop telling me": "Gardez-les et arrêtez de me le demander",
         "device": "appareil",
@@ -285,8 +295,8 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -41,10 +41,14 @@
     },
     {
       "id": "list-media",
-      "hash": "c6b02b802722ade4",
+      "hash": "319c5836e52aaf4c",
       "source": "20318a29267ccbcb",
       "glossary": {
+        "Recursive": "Récursif",
+        "Older than": "Plus anciens que",
         "Add action": "Ajouter une action",
+        "Media source: List media 👻": "Media source: Lister les médias 👻",
+        "Folder": "Dossier",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -76,15 +80,18 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "8126fb3ca2fc8af7",
+      "hash": "547a4d227b127120",
       "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media source: Delete media 👻": "Media source: Supprimer des médias 👻",
+        "File": "Fichier",
+        "Media source: List media 👻": "Media source: Lister les médias 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -114,8 +121,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

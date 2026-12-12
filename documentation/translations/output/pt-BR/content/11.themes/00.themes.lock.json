@@ -18,8 +18,8 @@
       "glossary": {
         "sidebar": "barra lateral"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "picking-a-theme",
@@ -40,8 +40,8 @@
         "restart": "reiniciar",
         "sidebar": "barra lateral"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "spook-theme",

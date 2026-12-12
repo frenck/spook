@@ -10,38 +10,150 @@
 language: zh-Hans
 sources:
   spook: custom_components/**/translations
-  home_assistant: 2026.11.3
+  home_assistant: 2026.12.2
   frontend: included
 labels:
-  + Add integration:
-    translation: + 添加集成
-    source: frontend
-    key: ui.panel.config.integrations.add_integration
   + Create helper:
     translation: + 创建辅助元素
     source: frontend
     key: ui.panel.config.helpers.dialog.create_helper
+  1 day:
+    translation: 1 天
+    source: core
+    key: component.airgradient.entity.select.co2_automatic_baseline_calibration.state.1
+  15 minutes:
+    translation: 15 分钟
+    source: core
+    key: component.ecovacs.entity.select.auto_empty.state.min_15
+  24 hours:
+    translation: 24 小时
+    source: frontend
+    key: ui.panel.lovelace.editor.card.clock.time_formats.24
+  A:
+    translation: A
+    source: core
+    key: component.jvc_projector.entity.select.anamorphic.state.a
+  A device:
+    translation: 一个设备
+    source: spook
+    key: spook.config_panel.xray.legend.device
+  A hub:
+    translation: 一个集线器
+    source: spook
+    key: spook.config_panel.xray.legend.hub
   About:
     translation: 关于
     source: frontend
     key: ui.panel.config.info.caption
     reason: The entry under Settings.
+  Above:
+    translation: 高于
+    source: spook
+    key: spook.config_panel.state_badge.editor.above.name
+  Access points, switches and routers:
+    translation: 接入点、交换机和路由器
+    source: spook
+    key: spook.config_panel.xray.connections.network.passing_title
+  Across the home:
+    translation: 整个家
+    source: spook
+    key: spook.config_panel.repairs.across_home
+  Action:
+    translation: 动作
+    source: spook
+    key: spook.config_panel.action_buttons_feature.editor.tap_action.name
+  Activity:
+    translation: 活动
+    source: spook
+    key: spook.selector.generic_thermostat_preset.options.activity
+  Activity at the top:
+    translation: 活动置顶
+    source: spook
+    key: spook.config_panel.camera_wall.editor.promote_activity.name
+  Acts on it:
+    translation: 操作它
+    source: spook
+    key: spook.config_panel.xray.uses.device.groups.does.title
+  Add:
+    translation: 添加
+    source: spook
+    key: spook.config_panel.text_send_feature.send.todo
   Add action:
     translation: 添加动作
     source: frontend
     key: ui.panel.config.automation.editor.actions.add
+  Add an entity badge:
+    translation: 添加实体徽章
+    source: spook
+    key: spook.config_panel.badges_card.editor.add_entity.name
+  Add another badge:
+    translation: 添加其他徽章
+    source: spook
+    key: spook.config_panel.badges_card.editor.add_other.name
+  Add badge:
+    translation: 添加徽章
+    source: frontend
+    key: ui.panel.lovelace.editor.edit_badge.add
+  Add card:
+    translation: 添加卡片
+    source: frontend
+    key: ui.panel.lovelace.editor.edit_card.add
   Add condition:
     translation: 添加条件
     source: frontend
     key: ui.panel.config.automation.editor.conditions.add
+  Add dashboard:
+    translation: 添加仪表盘
+    source: frontend
+    key: ui.panel.config.lovelace.dashboards.dialog_new.header
+  Add device:
+    translation: 添加设备
+    source: frontend
+    key: ui.dialogs.matter-add-device.add_device
+  Add feature:
+    translation: 添加功能
+    source: frontend
+    key: ui.panel.lovelace.editor.features.add
+  Add integration:
+    translation: 添加集成
+    source: frontend
+    key: ui.panel.config.integrations.add_integration
+  Add shortcut:
+    translation: 添加快捷方式
+    source: spook
+    key: spook.config_panel.sidebar_page.shortcuts.add
   Add trigger:
     translation: 添加触发条件
     source: frontend
     key: ui.panel.config.automation.editor.triggers.add
+  Added:
+    translation: 添加时间
+    source: core
+    key: component.music_assistant.selector.order_by.options.timestamp_added
+  Admin only:
+    translation: 仅管理员
+    source: spook
+    key: spook.config_panel.sidebar_page.admin_only
+  Administrator:
+    translation: 管理员
+    source: spook
+    key: spook.config_panel.sessions_page.roles.admin
   After:
     translation: 之后
     source: spook
     key: spook.services.todo_move_item.fields.after.name
+  AI:
+    translation: AI
+    source: frontend
+    key: ui.dialogs.quick-bar.commands.navigation.ai
+  AI agents:
+    translation: AI 智能体
+    source: spook
+    key: spook.config_panel.shell.tabs.agents
+  "Alarm control panel: Set default code 👻":
+    translation: "警报控制面板: 设置默认密码 👻"
+    source: composite
+    key: component.alarm_control_panel.title + spook.services.alarm_control_panel_set_default_code.name
   Alexa:
     translation: Alexa
     source: frontend
@@ -54,22 +166,77 @@ labels:
     translation: 别名
     source: spook
     key: spook.services.homeassistant_create_area.fields.aliases.name
+  Alignment:
+    translation: 对齐方式
+    source: spook
+    key: spook.config_panel.badges_card.editor.alignment.name
+  All:
+    translation: 全部
+    source: spook
+    key: spook.config_panel.icons_page.all
+  All fine:
+    translation: 一切正常
+    source: spook
+    key: spook.config_panel.xray.look.tile.all_fine
   All of these happened:
     translation: 全部发生
     source: spook
     key: spook.triggers.all_of.name
+  All repairs:
+    translation: 全部修复
+    source: spook
+    key: spook.config_panel.repairs_card.issues.all
+  Also through the next restart:
+    translation: 也保留到下一次重启之后
+    source: spook
+    key: spook.selector.logger_persistence.options.once
+  Always on:
+    translation: 常开
+    source: spook
+    key: spook.config_panel.xray.energy.always_on.legend.share
   Amount:
     translation: 量
     source: spook
     key: spook.services.input_number_decrement.fields.amount.name
+    alternatives:
+      - 数量
   And if:
     translation: 且如果
     source: frontend
     key: ui.panel.config.automation.editor.conditions.header
+    reason: The heading in the automation editor. The automatic match came from X-ray in Spook's panel.
+  Answers:
+    translation: 答案
+    source: spook
+    key: spook.services.mobile_app_ask.fields.answers.name
+  Appliances:
+    translation: 家电
+    source: spook
+    key: spook.config_panel.xray.room.groups.appliances
+  Apps:
+    translation: 应用
+    source: spook
+    key: spook.config_panel.sidebar_page.targets.apps
+  area:
+    translation: 区域
+    source: spook
+    key: spook.config_panel.exclusions_page.kind_names.area
+  Area:
+    translation: 区域
+    source: spook
+    key: spook.config_panel.camera_wall.editor.group_by_options.area
+  Area controls:
+    translation: 区域控制
+    source: frontend
+    key: ui.panel.lovelace.editor.features.types.area-controls.label
   Area ID:
     translation: 区域 ID
     source: spook
     key: spook.services.homeassistant_add_alias_to_area.fields.area_id.name
+  Areas in Home Assistant:
+    translation: Home Assistant 中的区域
+    source: spook
+    key: spook.config_panel.xray.no_room.open_areas
   Areas, labels & zones:
     translation: 区域、标签与地点
     source: frontend
@@ -78,26 +245,92 @@ labels:
     translation: 启动
     source: spook
     key: spook.triggers.watchdog.fields.arm.name
+  Ask again:
+    translation: 再次请求
+    source: spook
+    key: spook.config_panel.xray.zigbee2mqtt_routes.ask_again
+  Ask before it runs:
+    translation: 执行前先确认
+    source: spook
+    key: spook.config_panel.action_buttons_feature.editor.confirmation.name
+  Ask for routes:
+    translation: 请求路由
+    source: spook
+    key: spook.config_panel.xray.zigbee2mqtt_routes.ask
+  Ask now:
+    translation: 现在请求
+    source: spook
+    key: spook.config_panel.xray.zigbee2mqtt_routes.confirm.ask_now
   Assist:
-    translation: 语音助手
+    translation: Assist
+    source: spook
+    key: spook.config_panel.rules_page.groups.assist_pipeline
+  "Assist pipeline: Set preferred pipeline 👻":
+    translation: "Assist pipeline: 设置首选管道 👻"
+    source: composite
+    key: spook.services.assist_pipeline_set_preferred.name
+  Assistant:
+    translation: 助手
     source: frontend
-    key: ui.dialogs.shortcuts.assist.title
+    key: ui.components.pipeline-picker.pipeline
   Assistants:
     translation: 助手
     source: spook
     key: spook.services.homeassistant_expose_entity.fields.assistants.name
+  At:
+    translation: 时间
+    source: spook
+    key: spook.services.script_run_at.fields.at.name
+  At least:
+    translation: 至少
+    source: spook
+    key: spook.config_panel.xray.energy.legend.at_least
+  At most:
+    translation: 最多
+    source: spook
+    key: spook.config_panel.batteries_card.editor.max_batteries.name
+    alternatives:
+      - 至多
   Attribute:
     translation: 属性
     source: spook
-    key: spook.triggers.state_changed.fields.attribute.name
+    key: spook_attribute_as_sensor.config.step.attribute.data.attribute
+  Attribute as sensor 👻:
+    translation: 属性传感器 👻
+    source: spook
+    key: spook_attribute_as_sensor.config.step.attribute.title
+  Authenticate:
+    translation: 认证
+    source: core
+    key: component.tplink.config.step.discovery_auth_confirm.title
+  Authentication:
+    translation: 身份验证
+    source: core
+    key: component.blue_current.config.step.user.title
   Auto:
     translation: 自动
     source: frontend
     key: ui.common.auto
+  Automatic backups:
+    translation: 自动备份
+    source: spook
+    key: spook.services.backup_purge.fields.automatic.name
+  Automatic section:
+    translation: 自动部件
+    source: frontend
+    key: ui.panel.lovelace.editor.create_section.automatic
   Automation turned off:
     translation: 自动化已关闭
     source: spook
     key: spook.triggers.automation_turned_off.name
+  "Automation: Get traces 👻":
+    translation: "自动化: 获取跟踪记录 👻"
+    source: composite
+    key: component.automation.title + spook.services.automation_get_traces.name
+  "Automation: Run 👻":
+    translation: "自动化: 运行 👻"
+    source: composite
+    key: component.automation.title + spook.services.automation_run.name
   "Automation: Snooze 👻":
     translation: "自动化: 打盹 👻"
     source: composite
@@ -114,14 +347,98 @@ labels:
     translation: 自动化与场景
     source: frontend
     key: ui.panel.config.dashboard.automations.main
+  Automations and scripts:
+    translation: 自动化和脚本
+    source: spook
+    key: spook.config_panel.happiness.lenses.parts.automations
+  Back to all networks:
+    translation: 返回所有网络
+    source: spook
+    key: spook.config_panel.xray.connections.side.all_networks
+  Back to default:
+    translation: 恢复默认
+    source: spook
+    key: spook.config_panel.sidebar_page.items.reset
+  Back to the repair:
+    translation: 返回此修复
+    source: spook
+    key: spook.config_panel.xray.from_repair.back
+  Backspace:
+    translation: Backspace
+    source: core
+    key: component.system_bridge.selector.key.options.backspace
+  backup:
+    translation: 备份
+    source: frontend
+    key: ui.panel.config.apps.dashboard.capability.role.backup
+  Backup:
+    translation: 备份
+    source: spook
+    key: spook.services.update_install_all.fields.backup.name
+  Backup ID:
+    translation: 备份 ID
+    source: spook
+    key: spook.services.backup_delete.fields.backup_id.name
+  "Backup: Create manual backup 👻":
+    translation: "Backup: 创建手动备份 👻"
+    source: composite
+    key: spook.services.backup_create_manual.name
+  "Backup: Delete backups 👻":
+    translation: "Backup: 删除备份 👻"
+    source: composite
+    key: spook.services.backup_delete.name
+  "Backup: List backups 👻":
+    translation: "Backup: 列出备份 👻"
+    source: composite
+    key: spook.services.backup_list.name
+  "Backup: Purge backups 👻":
+    translation: "Backup: 清理备份 👻"
+    source: composite
+    key: spook.services.backup_purge.name
+  backups:
+    translation: 个备份
+    source: frontend
+    key: ui.panel.config.backup.schedule.retention_units.copies
+  Backups:
+    translation: 备份
+    source: frontend
+    key: ui.dialogs.quick-bar.commands.navigation.backup
+  Badge:
+    translation: 角标
+    source: spook
+    key: spook.config_panel.icons_page.compose.badge
+  Badges:
+    translation: 徽章
+    source: spook
+    key: spook.config_panel.badges_card.editor.badges.name
+  Batteries:
+    translation: 电池
+    source: spook
+    key: spook.config_panel.settings_page.batteries.title
+  Battery low:
+    translation: 电量低
+    source: spook
+    key: spook.config_panel.xray.legend.low
   Behavior:
     translation: 行为
     source: spook
     key: spook.conditions.is_at_target_temperature.fields.behavior.name
+  Below:
+    translation: 低于
+    source: spook
+    key: spook.config_panel.state_badge.editor.below.name
   "Blueprint: Import blueprint 👻":
     translation: "Blueprint: 导入蓝图 👻"
     source: composite
     key: spook.services.blueprint_import.name
+  Bluetooth:
+    translation: Bluetooth
+    source: spook
+    key: spook.config_panel.xray.connections.protocols.bluetooth
+  Both as JSON:
+    translation: 两者（JSON）
+    source: spook
+    key: spook.config_panel.inventory.formats.json
   Bottom:
     translation: 底部
     source: spook
@@ -129,11 +446,35 @@ labels:
   Brightness:
     translation: 亮度
     source: spook
-    key: spook.services.light_set_brightness.fields.brightness_pct.name
+    key: spook.services.light_fade.fields.brightness_pct.name
+  Browser tab:
+    translation: 浏览器标签页
+    source: spook
+    key: spook.config_panel.settings_page.browser_tab.title
+  Builds on it:
+    translation: 基于它构建
+    source: spook
+    key: spook.config_panel.xray.uses.device.groups.builds.title
+  By cable:
+    translation: 通过网线
+    source: spook
+    key: spook.config_panel.xray.focus.route.strength.cable
+  By room:
+    translation: 按房间
+    source: spook
+    key: spook.config_panel.repairs.view.room
+  By thing:
+    translation: 按事项
+    source: spook
+    key: spook.config_panel.repairs.view.thing
   "Calendar: Delete event 👻":
     translation: "日历: 删除事件 👻"
     source: composite
     key: component.calendar.title + spook.services.calendar_delete_event.name
+  "Calendar: Find events 👻":
+    translation: "日历: 查找事件 👻"
+    source: composite
+    key: component.calendar.title + spook.services.calendar_find_events.name
   "Calendar: Update event 👻":
     translation: "日历: 更新事件 👻"
     source: composite
@@ -142,22 +483,62 @@ labels:
     translation: 校准 👻
     source: spook
     key: spook_calibration.config.step.user.title
+  Camera wall:
+    translation: 摄像机墙
+    source: spook
+    key: spook.config_panel.camera_wall.title
+  Cameras:
+    translation: 摄像机
+    source: spook
+    key: spook.config_panel.camera_wall.editor.cameras.name
+  Can change things:
+    translation: 可以更改
+    source: spook
+    key: spook.config_panel.agents_page.kinds.changes
+  Can overwrite or remove things:
+    translation: 可以覆盖或移除
+    source: spook
+    key: spook.config_panel.agents_page.kinds.removes
+  Cancel a planned script:
+    translation: 取消已计划的脚本
+    source: spook
+    key: spook.config_panel.agents_page.tools.cancel_scheduled_script_run
   Category:
     translation: 类别
     source: spook
     key: spook.services.homeassistant_add_category_to_entity.fields.category_id.name
+    alternatives:
+      - 分类
   Chance:
     translation: 概率
     source: spook
     key: spook.conditions.chance.name
+  Change it in Compose:
+    translation: 在创作中修改
+    source: spook
+    key: spook.config_panel.icons_page.detail.recompose
   Changes:
     translation: 变化次数
     source: spook
     key: spook.triggers.flapping.fields.changes.name
+    reason: The field of a trigger. The automatic match came from X-ray in Spook's panel.
+  Checks:
+    translation: 检查
+    source: spook
+    key: spook.config_panel.shell.tabs.checks
+    reason: The page of Spook's panel.
   Choose:
     translation: 选择
     source: frontend
     key: ui.components.device-picker.replace_choose
+  Clean it up:
+    translation: 清理它
+    source: spook
+    key: spook.config_panel.icons_page.unusable.clean_up
+  Clear stored MQTT messages:
+    translation: 清除已存储的 MQTT 消息
+    source: spook
+    key: spook.config_panel.agents_page.tools.mqtt_clear_retained
   Clear the extra copies, keep the most recent:
     translation: 清除多余副本，保留最新的
     source: spook
@@ -166,26 +547,130 @@ labels:
     translation: 清除此设置
     source: spook
     key: spook.issues.unknown_area_sensors_humidity.fix_flow.step.init.menu_options.remove
+  Clear the settings of deleted sensors:
+    translation: 清除这些设置
+    source: spook
+    key: spook.issues.unknown_area_sensors_both.fix_flow.step.init.menu_options.remove
   Clear these statistics:
     translation: 清除这些统计数据
     source: spook
     key: spook.issues.orphaned_statistics.fix_flow.step.init.menu_options.remove
+  Climate:
+    translation: 气候
+    source: spook
+    key: spook.config_panel.xray.room.groups.climate
+  "Climate: Decrease humidity 👻":
+    translation: "空调: 降低湿度 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_decrease_humidity.name
   "Climate: Decrease temperature 👻":
     translation: "空调: 降低温度 👻"
     source: composite
     key: component.climate.title + spook.services.climate_decrease_temperature.name
+  "Climate: Increase humidity 👻":
+    translation: "空调: 提高湿度 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_increase_humidity.name
   "Climate: Increase temperature 👻":
     translation: "空调: 提高温度 👻"
     source: composite
     key: component.climate.title + spook.services.climate_increase_temperature.name
+  "Climate: Next fan mode 👻":
+    translation: "空调: 下一个风扇模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_next_fan_mode.name
+  "Climate: Next horizontal swing mode 👻":
+    translation: "空调: 下一个水平摆风模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_next_swing_horizontal_mode.name
+  "Climate: Next HVAC mode 👻":
+    translation: "空调: 下一个 HVAC 模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_next_hvac_mode.name
+  "Climate: Next preset mode 👻":
+    translation: "空调: 下一个预设模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_next_preset_mode.name
+  "Climate: Next swing mode 👻":
+    translation: "空调: 下一个摆风模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_next_swing_mode.name
+  "Climate: Previous fan mode 👻":
+    translation: "空调: 上一个风扇模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_previous_fan_mode.name
+  "Climate: Previous horizontal swing mode 👻":
+    translation: "空调: 上一个水平摆风模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_previous_swing_horizontal_mode.name
+  "Climate: Previous HVAC mode 👻":
+    translation: "空调: 上一个 HVAC 模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_previous_hvac_mode.name
+  "Climate: Previous preset mode 👻":
+    translation: "空调: 上一个预设模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_previous_preset_mode.name
+  "Climate: Previous swing mode 👻":
+    translation: "空调: 上一个摆风模式 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_previous_swing_mode.name
+  "Climate: Set HVAC mode for 👻":
+    translation: "空调: 设置 HVAC 模式一段时间 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_set_hvac_mode_for.name
+  "Climate: Turn off for 👻":
+    translation: "空调: 关闭一段时间 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_turn_off_for.name
+  "Climate: Turn on for 👻":
+    translation: "空调: 开启一段时间 👻"
+    source: composite
+    key: component.climate.title + spook.services.climate_turn_on_for.name
+  Code editor:
+    translation: 代码编辑器
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.title
   Color:
     translation: 颜色
     source: spook
-    key: spook.services.homeassistant_create_label.fields.color.name
+    key: spook.config_panel.state_badge.editor.color.name
   Color temperature:
     translation: 色温
     source: spook
-    key: spook.services.light_set_color_temperature.fields.kelvin.name
+    key: spook.services.light_fade.fields.color_temp_kelvin.name
+  Column:
+    translation: 列
+    source: core
+    key: component.sql.config.step.options.data.column
+  Columns:
+    translation: 列数
+    source: spook
+    key: spook.config_panel.camera_wall.editor.max_columns.name
+  Combine:
+    translation: 组合
+    source: spook
+    key: spook.config_panel.icons_page.compose.steps.combine
+  Community dashboards:
+    translation: 社区仪表盘
+    source: frontend
+    key: ui.panel.config.lovelace.dashboards.dialog_new.heading.custom
+  Community sections:
+    translation: 社区版块
+    source: frontend
+    key: ui.panel.lovelace.editor.select_section_strategy.custom
+  Completed:
+    translation: 已完成
+    source: spook
+    key: spook.selector.todo_item_status.options.completed
+  Compose:
+    translation: 创作
+    source: spook
+    key: spook.config_panel.icons_page.compose.title
+  Compose from this:
+    translation: 以此为素材创作
+    source: spook
+    key: spook.config_panel.icons_page.detail.compose_from
   Condition:
     translation: 条件
     source: spook
@@ -196,20 +681,70 @@ labels:
     key: spook.triggers.condition_met.name
   Configuration:
     translation: 配置
-    source: frontend
-    key: ui.panel.config.apps.panel.configuration
+    source: spook
+    key: spook.entity.sensor.happiness_configuration.name
   Configure:
     translation: 配置
     source: frontend
     key: ui.dialogs.more_info_control.vacuum.configure
+  Connect:
+    translation: 连接
+    source: frontend
+    key: ui.panel.config.storage.network_mounts.connect
+  Connected:
+    translation: 已连接
+    source: frontend
+    key: ui.panel.config.cloud.account.connected
+  Connection:
+    translation: 连接
+    source: frontend
+    key: ui.panel.config.lorawan.connection
+  Connections:
+    translation: 连接
+    source: spook
+    key: spook.config_panel.xray.lenses.connections
   Continue:
     translation: 继续
-    source: frontend
-    key: ui.common.continue
+    source: spook
+    key: spook.config.step.accept_marketplace_warning.submit
   Cooldown:
     translation: 冷却时间
     source: spook
     key: spook.conditions.cooldown.name
+  Copy entry ID:
+    translation: 复制条目标识符
+    source: frontend
+    key: ui.panel.config.integrations.config_entry.copy
+  Copy name:
+    translation: 复制名称
+    source: spook
+    key: spook.config_panel.icons_page.detail.copy
+  Copy the key:
+    translation: 复制键
+    source: spook
+    key: spook.config_panel.rules_page.copy_key
+  Copy URL:
+    translation: 复制链接
+    source: frontend
+    key: ui.panel.config.mcp.copy_url
+  Could not look:
+    translation: 无法查看
+    source: spook
+    key: spook.config_panel.happiness.states.could_not_look
+    alternatives:
+      - 无法检查
+  Could not migrate its configuration:
+    translation: 无法迁移其配置
+    source: spook
+    key: spook.config_panel.failed_integrations_card.state.migration_error
+  Count 👻:
+    translation: 计数 👻
+    source: spook
+    key: spook_count.config.step.user.title
+  Count with:
+    translation: 计数依据
+    source: spook
+    key: spook_recurring_task.config.step.user.data.source
   Counter entity ID:
     translation: 计数器实体 ID
     source: spook
@@ -218,56 +753,170 @@ labels:
     translation: "计数器: 创建计数器 👻"
     source: composite
     key: component.counter.title + spook.services.counter_create.name
+  "Counter: Decrement counter 👻":
+    translation: "计数器: 减少计数器 👻"
+    source: composite
+    key: component.counter.title + spook.services.counter_decrement.name
   "Counter: Delete a counter 👻":
     translation: "计数器: 删除计数器 👻"
     source: composite
     key: component.counter.title + spook.services.counter_delete.name
+  "Counter: Increment counter 👻":
+    translation: "计数器: 增加计数器 👻"
+    source: composite
+    key: component.counter.title + spook.services.counter_increment.name
+  "Counter: Update a counter 👻":
+    translation: "计数器: 更新计数器 👻"
+    source: composite
+    key: component.counter.title + spook.services.counter_update.name
+  Counts after:
+    translation: 经过多久才计算
+    source: spook
+    key: spook.config_panel.settings_page.happiness.counts_after.name
+  Counts when it:
+    translation: 计数条件
+    source: spook
+    key: spook_count.config.step.user.data.rule
   "Cover: Decrease position 👻":
     translation: "卷帘: 减少位置 👻"
     source: composite
     key: component.cover.title + spook.services.cover_decrease_position.name
+  "Cover: Decrease tilt position 👻":
+    translation: "卷帘: 减小倾斜位置 👻"
+    source: composite
+    key: component.cover.title + spook.services.cover_decrease_tilt_position.name
   "Cover: Increase position 👻":
     translation: "卷帘: 增加位置 👻"
     source: composite
     key: component.cover.title + spook.services.cover_increase_position.name
+  "Cover: Increase tilt position 👻":
+    translation: "卷帘: 增大倾斜位置 👻"
+    source: composite
+    key: component.cover.title + spook.services.cover_increase_tilt_position.name
+  Covers and valves:
+    translation: 窗帘和阀门
+    source: spook
+    key: spook.config_panel.xray.room.groups.covers
+  Create:
+    translation: 创建
+    source: frontend
+    key: ui.common.create
   Create backup:
     translation: 创建备份
     source: frontend
     key: ui.dialogs.more_info_control.update.create_backup.generic
+    reason: The switch in the update dialog. The automatic match is the field of an action.
+  Create section:
+    translation: 创建部件
+    source: frontend
+    key: ui.panel.lovelace.editor.create_section.header
+  Create token:
+    translation: 创建令牌
+    source: frontend
+    key: ui.panel.profile.long_lived_access_tokens.create
+  Critical:
+    translation: 严重
+    source: spook
+    key: spook.config_panel.severity.critical
   Cron schedule:
     translation: Cron 计划
     source: spook
     key: spook.triggers.cron.name
+  Customize:
+    translation: 自定义
+    source: frontend
+    key: ui.components.data-table.settings.header
   Cycle:
     translation: 循环
     source: spook
-    key: spook.services.input_number_decrement.fields.cycle.name
+    key: spook.services.climate_next_fan_mode.fields.cycle.name
   Dark:
     translation: 深色
-    source: frontend
-    key: ui.panel.lovelace.editor.card.map.theme_modes.dark
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.mode.dark
   Dark theme override:
     translation: 深色主题覆盖
     source: core
     key: component.frontend.services.set_theme.fields.name_dark.name
+  Dashboard:
+    translation: 仪表盘
+    source: spook
+    key: spook.config_panel.browser_page.opens_on.name
   Dashboards:
     translation: 仪表盘
-    source: frontend
-    key: ui.components.navigation-picker.dashboards
+    source: spook
+    key: spook.config_panel.exclusions_page.kinds.dashboard
+  Dashboards and looks:
+    translation: 仪表板与外观
+    source: spook
+    key: spook.config_panel.agents_page.groups.dashboards.name
+  "Dashboards: Add a resource 👻":
+    translation: "Dashboards: 添加资源 👻"
+    source: composite
+    key: spook.services.lovelace_add_resource.name
+  "Dashboards: Create a dashboard 👻":
+    translation: "Dashboards: 创建仪表盘 👻"
+    source: composite
+    key: spook.services.lovelace_create_dashboard.name
+  "Dashboards: Delete a dashboard 👻":
+    translation: "Dashboards: 删除仪表盘 👻"
+    source: composite
+    key: spook.services.lovelace_delete_dashboard.name
+  "Dashboards: Get configuration 👻":
+    translation: "Dashboards: 获取配置 👻"
+    source: composite
+    key: spook.services.lovelace_get_config.name
+  "Dashboards: Remove a resource 👻":
+    translation: "Dashboards: 移除资源 👻"
+    source: composite
+    key: spook.services.lovelace_remove_resource.name
+  "Dashboards: Save configuration 👻":
+    translation: "Dashboards: 保存配置 👻"
+    source: composite
+    key: spook.services.lovelace_save_config.name
   Day:
     translation: 星期
     source: spook
     key: spook.services.schedule_set_day.fields.day.name
+  Default:
+    translation: 默认
+    source: spook
+    key: spook.selector.logger_level.options.notset
+  Default code:
+    translation: 默认密码
+    source: spook
+    key: spook.services.alarm_control_panel_set_default_code.fields.default_code.name
   Delete:
     translation: 删除
+    source: spook
+    key: spook.config_panel.icons_page.mine.delete
+  Delete all orphaned entities:
+    translation: 删除所有孤立实体
+    source: spook
+    key: spook.services.homeassistant_delete_all_orphaned_entities.name
+  Delete selected:
+    translation: 删除所选项
     source: frontend
-    key: ui.common.delete
+    key: ui.panel.config.application_credentials.picker.remove_selected.button
     alternatives:
-      - Delete
+      - Delete selected
+      - 删除所选备份
+  "Derivative: Set time window 👻":
+    translation: "Derivative: 设置时间窗口 👻"
+    source: composite
+    key: spook.services.derivative_set_time_window.name
   Description:
     translation: 描述
     source: spook
     key: spook.services.calendar_update_event.fields.description.name
+  Destination list:
+    translation: 目标清单
+    source: spook
+    key: spook.services.todo_copy_items.fields.to.name
+  Details:
+    translation: 详情
+    source: spook
+    key: spook.config_panel.count_badge.details
   Device:
     translation: 设备
     source: spook
@@ -276,6 +925,10 @@ labels:
     translation: 设备已添加
     source: spook
     key: spook.triggers.device_added.name
+  Device class:
+    translation: 设备类别
+    source: spook
+    key: spook_attribute_as_sensor.config.step.attribute.data.device_class
   Device classes:
     translation: 设备类别
     source: spook
@@ -284,42 +937,107 @@ labels:
     translation: 设备已发现
     source: spook
     key: spook.triggers.device_discovered.name
+  Device energy consumption:
+    translation: 设备能耗
+    source: spook
+    key: spook.services.energy_add_device.fields.stat_consumption.name
   Device ID:
     translation: 设备 ID
     source: spook
     key: spook.services.homeassistant_add_device_to_area.fields.device_id.name
+  Device power consumption:
+    translation: 设备功率消耗
+    source: spook
+    key: spook.services.energy_add_device.fields.stat_rate.name
   Device tracker:
     translation: 设备追踪器
     source: spook
     key: spook.services.person_add_device_tracker.fields.device_tracker.name
+  Device trackers:
+    translation: 设备追踪器
+    source: spook
+    key: spook.entity.sensor.homeassistant_device_tracker.name
   Devices:
     translation: 设备
     source: spook
-    key: spook.entity.sensor.homeassistant_device.name
+    key: spook.config_panel.exclusions_page.kinds.device
   Devices & services:
     translation: 设备与服务
     source: frontend
     key: ui.panel.config.dashboard.devices.main
+  Devices as CSV:
+    translation: 设备（CSV）
+    source: spook
+    key: spook.config_panel.inventory.formats.devices
+  Devices discovered:
+    translation: 已发现设备
+    source: frontend
+    key: ui.card.discovered-devices.title
   Diagnostic:
     translation: 诊断
     source: frontend
     key: ui.panel.config.devices.entities.diagnostic
+    reason: The heading on a device page.
+  Did not get there:
+    translation: 没送到
+    source: spook
+    key: spook.config_panel.xray.focus.route.strength.none
+  Did not set up, so it does not look:
+    translation: 未完成设置，因此不检查
+    source: spook
+    key: spook.config_panel.rule_health.look.failed_to_set_up
   Disable:
     translation: 禁用
     source: frontend
     key: ui.common.disable
+  Disable an entity:
+    translation: 禁用实体
+    source: spook
+    key: spook.services.homeassistant_disable_entity.name
+  Disable an integration:
+    translation: 禁用集成
+    source: spook
+    key: spook.services.homeassistant_disable_config_entry.name
+  Disable debug logging:
+    translation: 禁用调试日志
+    source: frontend
+    key: ui.panel.config.integrations.config_entry.disable_debug_logging
+  Disable new entities:
+    translation: 禁用新实体
+    source: spook
+    key: spook.services.homeassistant_update_config_entry.fields.disable_new_entities.name
+  Disable selected:
+    translation: 禁用所选项
+    source: frontend
+    key: ui.panel.config.entities.picker.disable_selected.button
+  disabled:
+    translation: 已禁用
+    source: frontend
+    key: ui.panel.config.automation.trace.graph.state.disabled
   Disabled by:
     translation: 禁用者
     source: spook
     key: spook.services.homeassistant_update_device.fields.disabled_by.name
+  Disabled entities:
+    translation: 已禁用实体
+    source: frontend
+    key: ui.panel.config.devices.entities.disabled_entities_list
   Discovered:
     translation: 已发现
     source: frontend
     key: ui.panel.config.integrations.discovered
+  Discovery:
+    translation: 发现
+    source: spook
+    key: spook.config_panel.settings_page.discovery.title
   Display mode:
     translation: 显示模式
     source: spook
     key: spook.services.input_number_create.fields.mode.name
+  Display name:
+    translation: 显示名称
+    source: spook
+    key: spook.services.energy_add_device.fields.name.name
   Display precision:
     translation: 显示精度
     source: spook
@@ -327,43 +1045,150 @@ labels:
   Domain:
     translation: 域
     source: spook
-    key: spook.services.repairs_create.fields.domain.name
+    key: spook.services.homeassistant_search_entities.fields.domain.name
+    alternatives:
+      - 域名
   Domains:
     translation: 域
     source: spook
     key: spook.triggers.state_changed.fields.domain.name
-  Download:
-    translation: 下载
+  Done:
+    translation: 完成
+    source: spook
+    key: spook_recurring_task.entity.button.done.name
+  Done on:
+    translation: 完成日期
+    source: spook
+    key: spook_recurring_task.options.step.init.data.last_done
+  Down:
+    translation: 下
+    source: core
+    key: component.system_bridge.selector.key.options.down
+    reason: The arrow key on a keyboard.
+  Download diagnostics:
+    translation: 下载诊断信息
     source: frontend
-    key: ui.common.download
+    key: ui.panel.config.devices.download_diagnostics
+  Dry run:
+    translation: 试运行
+    source: spook
+    key: spook.services.backup_purge.fields.dry_run.name
+  Due:
+    translation: 已到期
+    source: spook
+    key: spook_recurring_task.entity.binary_sensor.due.name
+  Due date:
+    translation: 到期日期
+    source: spook
+    key: spook.services.todo_add_items.fields.due_date.name
+  Due date and time:
+    translation: 到期日期和时间
+    source: spook
+    key: spook.services.todo_add_items.fields.due_datetime.name
   Duration:
     translation: 持续时间
     source: spook
     key: spook.conditions.cooldown.fields.duration.name
     alternatives:
       - 时长
+  Durations:
+    translation: 持续时间
+    source: spook
+    key: spook.config_panel.automation_actions_feature.editor.durations.name
+  Edit in YAML:
+    translation: YAML 编辑
+    source: frontend
+    key: ui.panel.config.apps.configuration.options.edit_in_yaml
+  Edit sidebar:
+    translation: 编辑侧边栏
+    source: frontend
+    key: ui.sidebar.edit_sidebar
+  Editor mode:
+    translation: 编辑器模式
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.mode.name
+  Editor theme:
+    translation: 编辑器主题
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.theme.name
   Effect:
     translation: 效果
     source: spook
     key: spook.services.light_set_effect.fields.effect.name
+  Enable:
+    translation: 启用
+    source: frontend
+    key: ui.common.enable
+  Enable debug logging:
+    translation: 启用调试日志
+    source: frontend
+    key: ui.panel.config.integrations.config_entry.enable_debug_logging
+  Enable newly added entities:
+    translation: 启用新增实体
+    source: frontend
+    key: ui.dialogs.config_entry_system_options.enable_new_entities_label
+  Enable polling for changes:
+    translation: 启用轮询更新
+    source: frontend
+    key: ui.dialogs.config_entry_system_options.enable_polling_label
   Enabled:
     translation: 已启用
     source: frontend
     key: ui.dialogs.entity_registry.editor.enabled_label
+  Encrypted:
+    translation: 加密
+    source: spook
+    key: spook.services.backup_create_manual.fields.encrypted.name
+  End:
+    translation: 结束
+    source: spook
+    key: spook.services.history_stats_set_period.fields.end.name
+    reason: The field of an action. The automatic match is the alignment of a card.
   Energy:
     translation: 能源
+    source: spook
+    key: spook.config_panel.agents_page.groups.energy.name
+  "Energy: Add an individual device 👻":
+    translation: "能源: 添加单个设备 👻"
+    source: composite
+    key: component.energy.title + spook.services.energy_add_device.name
+  "Energy: Remove an individual device 👻":
+    translation: "能源: 移除单个设备 👻"
+    source: composite
+    key: component.energy.title + spook.services.energy_remove_device.name
+  Enter:
+    translation: Enter
+    source: core
+    key: component.system_bridge.selector.key.options.enter
+    reason: The key on a keyboard, not entering a zone.
+  Enter selection mode:
+    translation: 进入选择模式
     source: frontend
-    key: panel.energy
-    alternatives:
-      - 用电量
+    key: ui.components.subpage-data-table.enter_selection_mode
+  Entities:
+    translation: 实体
+    source: spook
+    key: spook.config_panel.exclusions_page.kinds.entity
+  Entities as CSV:
+    translation: 实体（CSV）
+    source: spook
+    key: spook.config_panel.inventory.formats.entities
+  entity:
+    translation: 实体
+    source: spook
+    key: spook.config_panel.exclusions_page.kind_names.entity
   Entity:
     translation: 实体
     source: spook
-    key: spook.services.homeassistant_add_alias_to_entity.fields.entity_id.name
+    key: spook.config_panel.action_buttons_feature.editor.entity.name
   Entity came back:
     translation: 实体已恢复
     source: spook
     key: spook.triggers.recovered.name
+  Entity categories:
+    translation: 实体类别
+    source: spook
+    key: spook.triggers.state_changed.fields.entity_category.name
   Entity fell silent:
     translation: 实体已静默
     source: spook
@@ -384,35 +1209,162 @@ labels:
     translation: 条目
     source: spook
     key: spook.triggers.integration_failed.fields.entry_id.name
+  Error:
+    translation: 错误
+    source: spook
+    key: spook.config_panel.severity.error
+  Escape:
+    translation: Escape
+    source: core
+    key: component.system_bridge.selector.key.options.escape
+  Events:
+    translation: 事件
+    source: spook
+    key: spook.config_panel.camera_wall.editor.show_events.name
   Every:
     translation: 间隔
     source: spook
     key: spook.triggers.while.fields.every.name
+  Everything else:
+    translation: 其他所有内容
+    source: spook
+    key: spook.config_panel.agents_page.unknown_group
+    alternatives:
+      - 其他所有
+  Everything you have:
+    translation: 你拥有的全部
+    source: spook
+    key: spook.config_panel.inventory.title
+  Exactly:
+    translation: 恰好
+    source: spook
+    key: spook.selector.timer_set_remaining_mode.options.exact
+  Example:
+    translation: 示例
+    source: frontend
+    key: ui.panel.config.tools.tabs.actions.column_example
   Exclude:
     translation: 排除
     source: spook
     key: spook.triggers.state_changed.fields.exclude_target.name
+  Exclude target:
+    translation: 排除目标
+    source: frontend
+    key: ui.components.target-picker.exclude_target
+  Excluded:
+    translation: 已排除
+    source: frontend
+    key: ui.components.target-picker.excluded
+  Excluded from Spook:
+    translation: 从 Spook 中排除
+    source: spook
+    key: spook.config_panel.exclusions.label.name
   Expect:
     translation: 预期
     source: spook
     key: spook.triggers.watchdog.fields.expect.name
+  Export:
+    translation: 导出
+    source: spook
+    key: spook.config_panel.shell.tabs.export
   Expose:
     translation: 公开
     source: frontend
-    key: ui.dialogs.voice-settings.expose_header
+    key: ui.panel.config.voice_assistants.expose.caption
+    reason: The tab under Settings > Voice assistants.
   Factor:
     translation: 系数
     source: spook
     key: spook_calibration.config.step.user.data.factor
+  Failed after:
+    translation: 失败多久后显示
+    source: spook
+    key: spook.config_panel.settings_page.integrations.failed_after.name
+  Failed to set up:
+    translation: 设置失败
+    source: spook
+    key: spook.config_panel.failed_integrations_card.state.setup_error
+  Failed to unload:
+    translation: 卸载失败
+    source: spook
+    key: spook.selector.config_entry_state.options.failed_unload
+  "Fan: Next preset mode 👻":
+    translation: "风扇: 下一个预设模式 👻"
+    source: composite
+    key: component.fan.title + spook.services.fan_next_preset_mode.name
+  "Fan: Previous preset mode 👻":
+    translation: "风扇: 上一个预设模式 👻"
+    source: composite
+    key: component.fan.title + spook.services.fan_previous_preset_mode.name
+  "Fan: Turn off for 👻":
+    translation: "风扇: 关闭一段时间 👻"
+    source: composite
+    key: component.fan.title + spook.services.fan_turn_off_for.name
+  "Fan: Turn on for 👻":
+    translation: "风扇: 开启一段时间 👻"
+    source: composite
+    key: component.fan.title + spook.services.fan_turn_on_for.name
+  Features:
+    translation: 功能
+    source: frontend
+    key: ui.panel.lovelace.editor.card.generic.features
+  File:
+    translation: 文件
+    source: spook
+    key: spook.services.file_delete.fields.path.name
+  "File: Delete files 👻":
+    translation: "File: 删除文件 👻"
+    source: composite
+    key: spook.services.file_delete.name
+  "File: List files 👻":
+    translation: "File: 列出文件 👻"
+    source: composite
+    key: spook.services.file_list.name
+  "Filter: Set options 👻":
+    translation: "筛选: 设置选项 👻"
+    source: composite
+    key: component.filter.title + spook.services.filter_set_options.name
+  Filters:
+    translation: 筛选
+    source: frontend
+    key: ui.components.subpage-data-table.filters
+  Find devices:
+    translation: 查找设备
+    source: spook
+    key: spook.config_panel.settings_page.discovery.find_devices.name
+  Findings:
+    translation: 发现
+    source: spook
+    key: spook.config_panel.shell.tabs.findings
   Finish:
     translation: 完成
     source: frontend
     key: ui.panel.config.integrations.config_flow.finish
     reason: The button in the dialog that sets up an integration.
+  Fit into the live area:
+    translation: 适配到活动区域
+    source: spook
+    key: spook.config_panel.icons_page.upload.fit
+  Fix:
+    translation: 修复
+    source: spook
+    key: spook.config_panel.repairs.fix
+  Flip:
+    translation: 翻转
+    source: spook
+    key: spook.config_panel.icons_page.compose.steps.flip
+  Floor:
+    translation: 楼层
+    source: spook
+    key: spook.config_panel.camera_wall.editor.group_by_options.floor
   Floor ID:
     translation: 楼层 ID
     source: spook
     key: spook.services.homeassistant_add_alias_to_floor.fields.floor_id.name
+  Folder:
+    translation: 文件夹
+    source: spook
+    key: spook.services.file_list.fields.path.name
   For:
     translation: 持续时间
     source: spook
@@ -421,18 +1373,66 @@ labels:
     translation: 强制重启
     source: spook
     key: spook.services.homeassistant_restart.fields.force.name
+  Force scanning using DHCP:
+    translation: 使用 DHCP 强制扫描
+    source: core
+    key: component.mikrotik.options.step.device_tracker.data.force_dhcp
+  Format:
+    translation: 格式
+    source: frontend
+    key: ui.panel.config.entity_id_format.card.editor.label
   From:
     translation: 从
     source: spook
     key: spook.triggers.state_changed.fields.from.name
+  "Frontend: Update panel 👻":
+    translation: "Frontend: 更新面板 👻"
+    source: composite
+    key: spook.services.frontend_update_panel.name
+  Full access:
+    translation: 完全访问权限
+    source: frontend
+    key: ui.panel.config.matter.lock.users.user_types.unrestricted_user.label
+  General:
+    translation: 普通
+    source: frontend
+    key: ui.panel.config.zwave_js.credentials.users.user_types.general.label
+  "Generic hygrostat: Set tolerances 👻":
+    translation: "通用恒湿器: 设置容差 👻"
+    source: composite
+    key: component.generic_hygrostat.title + spook.services.generic_hygrostat_set_tolerances.name
+  "Generic thermostat: Set preset temperature 👻":
+    translation: "通用恒温器: 设置预设温度 👻"
+    source: composite
+    key: component.generic_thermostat.title + spook.services.generic_thermostat_set_preset_temperature.name
+  Give it a room:
+    translation: 给它分配房间
+    source: spook
+    key: spook.config_panel.xray.no_room.give
+  Give them a room:
+    translation: 给它们分配房间
+    source: spook
+    key: spook.config_panel.xray.corner.give
+  Gone for at least:
+    translation: 离线至少
+    source: spook
+    key: spook.config_panel.unavailable_devices_card.editor.unavailable_for.name
   Google Assistant:
     translation: Google Assistant
-    source: frontend
-    key: ui.panel.config.cloud.account.google.title
+    source: core
+    key: component.husqvarna_automower.entity.sensor.restricted_reason.state.google_assistant
+  Got it:
+    translation: 知道了
+    source: spook
+    key: spook.issues.welcome.fix_flow.step.confirm.submit
   Group:
     translation: 群组
     source: spook
-    key: spook.services.group_add_members.fields.group.name
+    key: spook.config_panel.xray.uses.device.kind.group
+  Group by:
+    translation: 分组方式
+    source: spook
+    key: spook.config_panel.camera_wall.editor.group_by.name
   "Group: Add members to a group 👻":
     translation: "群组: 向群组添加成员 👻"
     source: composite
@@ -445,6 +1445,14 @@ labels:
     translation: "群组: 设置群组的成员 👻"
     source: composite
     key: component.group.title + spook.services.group_set_members.name
+  Groups, group entities, and notify services:
+    translation: 群组、群组实体以及通知服务
+    source: frontend
+    key: ui.dialogs.quick-bar.commands.reload.group
+  Happiness:
+    translation: 幸福值
+    source: spook
+    key: spook.config_panel.settings_page.happiness.title
   Has a date:
     translation: 包含日期
     source: spook
@@ -463,16 +1471,54 @@ labels:
     key: spook.services.input_datetime_create.fields.has_time.name
   Helpers:
     translation: 辅助元素
-    source: frontend
-    key: ui.dialogs.quick-bar.commands.navigation.helpers
+    source: spook
+    key: spook.config_panel.sidebar_page.targets.helpers
+  Helpers and entities:
+    translation: 辅助元素和实体
+    source: spook
+    key: spook.config_panel.happiness.lenses.parts.helpers
+  Here without their device:
+    translation: 在这里却没有对应设备
+    source: spook
+    key: spook.config_panel.xray.room.loose.title
+  Hide:
+    translation: 隐藏
+    source: spook
+    key: spook.config_panel.repairs.hide
   Hide source entity:
     translation: 隐藏源实体
     source: spook
     key: spook_inverse.config.step.binary_sensor.data.hide_source
+  Hide unavailable cameras:
+    translation: 隐藏不可用的摄像机
+    source: spook
+    key: spook.config_panel.camera_wall.editor.hide_unavailable.name
+  Highest today:
+    translation: 今天最高
+    source: spook
+    key: spook.config_panel.xray.focus.power.highest
+  History:
+    translation: 历史
+    source: frontend
+    key: panel.history
+  "History stats: Set period 👻":
+    translation: "History stats: 设置周期 👻"
+    source: composite
+    key: spook.services.history_stats_set_period.name
+  Hold behavior:
+    translation: 长按行为
+    source: frontend
+    key: ui.panel.lovelace.editor.card.generic.hold_action
+  Home:
+    translation: 首页
+    source: spook
+    key: spook.config_panel.shell.tabs.home
+    alternatives:
+      - 在家
   Home Assistant:
     translation: Home Assistant
-    source: frontend
-    key: ui.components.logbook.trigger_type.homeassistant
+    source: spook
+    key: spook.config_panel.rules_page.groups.homeassistant
   "Home Assistant Core Integration: Add a category to an entity 👻":
     translation: "Home Assistant Core Integration: 为实体添加类别 👻"
     source: composite
@@ -593,6 +1639,10 @@ labels:
     translation: "Home Assistant Core Integration: 向助手公开实体 👻"
     source: composite
     key: spook.services.homeassistant_expose_entity.name
+  "Home Assistant Core Integration: Get an entity's settings 👻":
+    translation: "Home Assistant Core Integration: 获取实体的设置 👻"
+    source: composite
+    key: spook.services.homeassistant_get_entity_registry_entry.name
   "Home Assistant Core Integration: Hide an entity 👻":
     translation: "Home Assistant Core Integration: 隐藏实体 👻"
     source: composite
@@ -605,6 +1655,22 @@ labels:
     translation: "Home Assistant Core Integration: 列出所有数据库中的孤立实体 👻"
     source: composite
     key: spook.services.homeassistant_list_orphaned_database_entities.name
+  "Home Assistant Core Integration: List devices and entities 👻":
+    translation: "Home Assistant Core Integration: 列出设备和实体 👻"
+    source: composite
+    key: spook.services.homeassistant_list_devices_and_entities.name
+  "Home Assistant Core Integration: List integrations 👻":
+    translation: "Home Assistant Core Integration: 列出集成 👻"
+    source: composite
+    key: spook.services.homeassistant_list_config_entries.name
+  "Home Assistant Core Integration: List sessions 👻":
+    translation: "Home Assistant Core Integration: 列出会话 👻"
+    source: composite
+    key: spook.services.homeassistant_list_sessions.name
+  "Home Assistant Core Integration: List users 👻":
+    translation: "Home Assistant Core Integration: 列出用户 👻"
+    source: composite
+    key: spook.services.homeassistant_list_users.name
   "Home Assistant Core Integration: Remove a category from an entity 👻":
     translation: "Home Assistant Core Integration: 从实体移除类别 👻"
     source: composite
@@ -653,6 +1719,14 @@ labels:
     translation: "Home Assistant Core Integration: 重启 👻"
     source: composite
     key: spook.services.homeassistant_restart.name
+  "Home Assistant Core Integration: Search entities 👻":
+    translation: "Home Assistant Core Integration: 搜索实体 👻"
+    source: composite
+    key: spook.services.homeassistant_search_entities.name
+  "Home Assistant Core Integration: Set a user's language 👻":
+    translation: "Home Assistant Core Integration: 设置用户的语言 👻"
+    source: composite
+    key: spook.services.homeassistant_set_user_language.name
   "Home Assistant Core Integration: Set aliases for an entity 👻":
     translation: "Home Assistant Core Integration: 设置实体别名 👻"
     source: composite
@@ -661,6 +1735,14 @@ labels:
     translation: "Home Assistant Core Integration: 设置实体图标 👻"
     source: composite
     key: spook.services.homeassistant_set_entity_icon.name
+  "Home Assistant Core Integration: Set time zone 👻":
+    translation: "Home Assistant Core Integration: 设置时区 👻"
+    source: composite
+    key: spook.services.homeassistant_set_time_zone.name
+  "Home Assistant Core Integration: Set what an entity is shown as 👻":
+    translation: "Home Assistant Core Integration: 设置实体的显示类型 👻"
+    source: composite
+    key: spook.services.homeassistant_set_entity_device_class.name
   "Home Assistant Core Integration: Sets aliases for a floor 👻":
     translation: "Home Assistant Core Integration: 设置楼层别名 👻"
     source: composite
@@ -669,10 +1751,22 @@ labels:
     translation: "Home Assistant Core Integration: 设置区域别名 👻"
     source: composite
     key: spook.services.homeassistant_set_area_aliases.name
+  "Home Assistant Core Integration: Sign out a session 👻":
+    translation: "Home Assistant Core Integration: 注销会话 👻"
+    source: composite
+    key: spook.services.homeassistant_sign_out_session.name
+  "Home Assistant Core Integration: Sign out a user 👻":
+    translation: "Home Assistant Core Integration: 注销用户 👻"
+    source: composite
+    key: spook.services.homeassistant_sign_out_user.name
   "Home Assistant Core Integration: Stop exposing an entity to assistants 👻":
     translation: "Home Assistant Core Integration: 取消向助手公开实体 👻"
     source: composite
     key: spook.services.homeassistant_unexpose_entity.name
+  "Home Assistant Core Integration: Turn off for 👻":
+    translation: "Home Assistant Core Integration: 关闭一段时间 👻"
+    source: composite
+    key: spook.services.light_turn_off_for.name
   "Home Assistant Core Integration: Unhide an entity 👻":
     translation: "Home Assistant Core Integration: 取消隐藏实体 👻"
     source: composite
@@ -693,6 +1787,10 @@ labels:
     translation: "Home Assistant Core Integration: 更新标签 👻"
     source: composite
     key: spook.services.homeassistant_update_label.name
+  "Home Assistant Core Integration: Update a user 👻":
+    translation: "Home Assistant Core Integration: 更新用户 👻"
+    source: composite
+    key: spook.services.homeassistant_update_user.name
   "Home Assistant Core Integration: Update an area 👻":
     translation: "Home Assistant Core Integration: 更新区域 👻"
     source: composite
@@ -701,6 +1799,48 @@ labels:
     translation: "Home Assistant Core Integration: 更新实体的 ID 👻"
     source: composite
     key: spook.services.homeassistant_update_entity_id.name
+  "Home Assistant Core Integration: Update an integration 👻":
+    translation: "Home Assistant Core Integration: 更新集成 👻"
+    source: composite
+    key: spook.services.homeassistant_update_config_entry.name
+  "Home Assistant Labs: Disable preview feature 👻":
+    translation: "Home Assistant Labs: 停用预览功能 👻"
+    source: composite
+    key: component.labs.title + spook.services.labs_disable_preview_feature.name
+  "Home Assistant Labs: Enable preview feature 👻":
+    translation: "Home Assistant Labs: 启用预览功能 👻"
+    source: composite
+    key: component.labs.title + spook.services.labs_enable_preview_feature.name
+  Home Assistant Link:
+    translation: Home Assistant Link
+    source: frontend
+    key: ui.panel.config.cloud.account.onboarding.ha_cloud_title
+  HomeKit Bridge:
+    translation: HomeKit 桥接
+    source: spook
+    key: spook.config_panel.rules_page.groups.homekit
+  How I see your home:
+    translation: 我是怎么看你的家的
+    source: spook
+    key: spook.config_panel.happiness.lenses.title
+  HTTP:
+    translation: HTTP
+    source: core
+    key: component.asuswrt.selector.protocols.options.http
+  "HTTP: List IP bans 👻":
+    translation: "HTTP: 列出 IP 封禁 👻"
+    source: composite
+    key: spook.services.http_list_bans.name
+  "HTTP: Unban IP address 👻":
+    translation: "HTTP: 解除 IP 地址封禁 👻"
+    source: composite
+    key: spook.services.http_unban_ip.name
+  Hubs:
+    translation: 集线器
+    source: spook
+    key: spook.config_panel.xray.room.groups.hubs
+    alternatives:
+      - 中枢
   "Humidifier: Decrease humidity 👻":
     translation: "加湿器: 降低湿度 👻"
     source: composite
@@ -709,14 +1849,38 @@ labels:
     translation: "加湿器: 提高湿度 👻"
     source: composite
     key: component.humidifier.title + spook.services.humidifier_increase_humidity.name
-  I understand the risks and agree:
-    translation: I understand the risks and agree
-    source: frontend
-    key: ui.panel.marketplace.warning.understand
+  "Humidifier: Next mode 👻":
+    translation: "加湿器: 下一个模式 👻"
+    source: composite
+    key: component.humidifier.title + spook.services.humidifier_next_mode.name
+  "Humidifier: Previous mode 👻":
+    translation: "加湿器: 上一个模式 👻"
+    source: composite
+    key: component.humidifier.title + spook.services.humidifier_previous_mode.name
+  "Humidifier: Turn off for 👻":
+    translation: "加湿器: 关闭一段时间 👻"
+    source: composite
+    key: component.humidifier.title + spook.services.humidifier_turn_off_for.name
+  "Humidifier: Turn on for 👻":
+    translation: "加湿器: 开启一段时间 👻"
+    source: composite
+    key: component.humidifier.title + spook.services.humidifier_turn_on_for.name
+  HVAC mode:
+    translation: HVAC 模式
+    source: spook
+    key: spook.services.climate_set_hvac_mode_for.fields.hvac_mode.name
   Icon:
     translation: 图标
     source: spook
-    key: spook.services.counter_create.fields.icon.name
+    key: spook.config_panel.action_buttons_feature.editor.icon.name
+  Icons:
+    translation: 图标
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.parts.icon_previews.name
+  If a hub went away:
+    translation: 如果一个中枢不在了
+    source: spook
+    key: spook.config_panel.xray.uses.place.hubs_title
   If-then:
     translation: 如果-就
     source: frontend
@@ -726,10 +1890,36 @@ labels:
     source: frontend
     key: ui.panel.config.repairs.dialog.ignore
     reason: The button in a repair, not the one for a discovered integration.
+  Ignore all:
+    translation: 全部忽略
+    source: spook
+    key: spook.config_panel.repairs.ignore_all
+    alternatives:
+      - 忽略全部
+  Ignore all currently discovered devices:
+    translation: 忽略所有当前已发现的设备
+    source: spook
+    key: spook.services.homeassistant_ignore_all_discovered.name
   Include ignored:
     translation: 包含已忽略的
     source: spook
     key: spook.services.repairs_list.fields.include_ignored.name
+  Include long-lived access tokens:
+    translation: 包括长期访问令牌
+    source: spook
+    key: spook.services.homeassistant_sign_out_user.fields.include_long_lived_tokens.name
+  Include system users:
+    translation: 包括系统用户
+    source: spook
+    key: spook.services.homeassistant_list_users.fields.include_system_generated.name
+  Individual electrical devices:
+    translation: 单个电气设备
+    source: frontend
+    key: ui.panel.config.energy.device_consumption.title
+  Individual URLs:
+    translation: 各个网址
+    source: frontend
+    key: ui.panel.config.mcp.apis_header
   Initial option:
     translation: 初始选项
     source: spook
@@ -750,6 +1940,18 @@ labels:
     translation: "输入布尔值: 删除开关辅助元素 👻"
     source: composite
     key: component.input_boolean.title + spook.services.input_boolean_delete.name
+  "Input boolean: Turn off for 👻":
+    translation: "输入布尔值: 关闭一段时间 👻"
+    source: composite
+    key: component.input_boolean.title + spook.services.input_boolean_turn_off_for.name
+  "Input boolean: Turn on for 👻":
+    translation: "输入布尔值: 开启一段时间 👻"
+    source: composite
+    key: component.input_boolean.title + spook.services.input_boolean_turn_on_for.name
+  "Input boolean: Update an input boolean 👻":
+    translation: "输入布尔值: 更新输入布尔值 👻"
+    source: composite
+    key: component.input_boolean.title + spook.services.input_boolean_update.name
   Input button entity ID:
     translation: 按钮辅助元素实体 ID
     source: spook
@@ -762,6 +1964,10 @@ labels:
     translation: "输入按钮: 删除按钮辅助元素 👻"
     source: composite
     key: component.input_button.title + spook.services.input_button_delete.name
+  "Input button: Update an input button 👻":
+    translation: "输入按钮: 更新输入按钮 👻"
+    source: composite
+    key: component.input_button.title + spook.services.input_button_update.name
   Input datetime entity ID:
     translation: 日期时间辅助元素实体 ID
     source: spook
@@ -774,6 +1980,10 @@ labels:
     translation: "输入日期时间值: 删除日期时间辅助元素 👻"
     source: composite
     key: component.input_datetime.title + spook.services.input_datetime_delete.name
+  "Input datetime: Update an input datetime 👻":
+    translation: "输入日期时间值: 更新输入日期和时间 👻"
+    source: composite
+    key: component.input_datetime.title + spook.services.input_datetime_update.name
   Input number entity ID:
     translation: 数值输入辅助元素实体 ID
     source: spook
@@ -806,10 +2016,18 @@ labels:
     translation: "输入数值: 设置范围 👻"
     source: composite
     key: component.input_number.title + spook.services.input_number_set_range.name
+  "Input number: Update an input number 👻":
+    translation: "输入数值: 更新输入数字 👻"
+    source: composite
+    key: component.input_number.title + spook.services.input_number_update.name
   Input select entity ID:
     translation: 下拉选择辅助元素实体 ID
     source: spook
     key: spook.services.input_select_create.fields.input_select_id.name
+  "Input select: Add options 👻":
+    translation: "输入选择表: 添加选项 👻"
+    source: composite
+    key: component.input_select.title + spook.services.input_select_add_options.name
   "Input select: Create an input select 👻":
     translation: "输入选择表: 创建下拉选择辅助元素 👻"
     source: composite
@@ -818,6 +2036,10 @@ labels:
     translation: "输入选择表: 删除下拉选择辅助元素 👻"
     source: composite
     key: component.input_select.title + spook.services.input_select_delete.name
+  "Input select: Remove options 👻":
+    translation: "输入选择表: 移除选项 👻"
+    source: composite
+    key: component.input_select.title + spook.services.input_select_remove_options.name
   "Input select: Reverse options 👻":
     translation: "输入选择表: 反转选项 👻"
     source: composite
@@ -834,6 +2056,10 @@ labels:
     translation: "输入选择表: 排序选项 👻"
     source: composite
     key: component.input_select.title + spook.services.input_select_sort.name
+  "Input select: Update an input select 👻":
+    translation: "输入选择表: 更新输入选择 👻"
+    source: composite
+    key: component.input_select.title + spook.services.input_select_update.name
   Input sensor:
     translation: 输入传感器
     source: core
@@ -850,10 +2076,22 @@ labels:
     translation: "输入文本值: 删除文本输入辅助元素 👻"
     source: composite
     key: component.input_text.title + spook.services.input_text_delete.name
+  "Input text: Update an input text 👻":
+    translation: "输入文本值: 更新输入文本 👻"
+    source: composite
+    key: component.input_text.title + spook.services.input_text_update.name
   Install:
     translation: 安装
+    source: spook
+    key: spook.config.step.explain.submit
+  Installed:
+    translation: 已安装
     source: frontend
-    key: ui.dialogs.more_info_control.update.install
+    key: ui.panel.config.apps.state.installed
+  integration:
+    translation: 集成
+    source: frontend
+    key: ui.panel.config.devices.disabled_by.integration
   Integration:
     translation: 集成
     source: spook
@@ -866,6 +2104,10 @@ labels:
     translation: 集成域
     source: spook
     key: spook.services.homeassistant_ignore_all_discovered.fields.domain.name
+  Integration entries:
+    translation: 集成条目
+    source: spook
+    key: spook.config_panel.exclusions_page.kinds.config_entry
   Integration entry:
     translation: 集成条目
     source: spook
@@ -878,10 +2120,18 @@ labels:
     translation: 集成
     source: spook
     key: spook.conditions.repair_issue_present.fields.domain.name
+  Interval:
+    translation: 间隔
+    source: spook
+    key: spook_recurring_task.config.step.user.data.interval
   Inverse 👻:
     translation: 翻转 👻
     source: spook
     key: spook_inverse.config.step.binary_sensor.title
+  Invert:
+    translation: 反色
+    source: spook
+    key: spook.config_panel.icons_page.upload.trace.invert
   Invert a binary sensor:
     translation: 翻转二进制传感器
     source: spook
@@ -906,22 +2156,84 @@ labels:
     translation: 翻转倾斜
     source: spook
     key: spook_inverse.config.step.cover.data.inverse_tilt
+  IP address:
+    translation: IP 地址
+    source: spook
+    key: spook.services.http_unban_ip.fields.ip_address.name
+  Is above a number:
+    translation: 高于某个数值
+    source: spook
+    key: spook_count.selector.rule.options.above
+  Is below a number:
+    translation: 低于某个数值
+    source: spook
+    key: spook_count.selector.rule.options.below
+  Is one of these states:
+    translation: 处于这些状态之一
+    source: spook
+    key: spook_count.selector.rule.options.state
+  Is unavailable:
+    translation: 不可用
+    source: spook
+    key: spook_count.selector.rule.options.unavailable
   Issue ID:
     translation: 问题 ID
     source: spook
     key: spook.entity.event.repairs_event.state_attributes.issue_id.name
+  It is meant to be on:
+    translation: 它本来就该开着
+    source: spook
+    key: spook.config_panel.xray.focus.power.always_on.meant
   Item:
     translation: 项目
     source: spook
     key: spook.services.todo_move_item.fields.item.name
+  Items:
+    translation: 事项
+    source: spook
+    key: spook.services.todo_add_items.fields.items.name
+  Its power:
+    translation: 它的用电
+    source: spook
+    key: spook.config_panel.xray.focus.power.title
+  Keep:
+    translation: 保留数量
+    source: spook
+    key: spook.services.backup_purge.fields.keep.name
+    alternatives:
+      - 保留时间
   Keep it, stop telling me:
     translation: 保留，不要再提示我
     source: spook
     key: spook.issues.empty_areas.fix_flow.step.init.menu_options.ignore
+    alternatives:
+      - 保留它，不要再提示我
+  Keep last sample:
+    translation: 保留最后一个采样值
+    source: spook
+    key: spook.services.statistics_set_sampling.fields.keep_last_sample.name
   Keep them, stop telling me:
     translation: 保留，不要再提示我
     source: spook
     key: spook.issues.energy_unknown_references.fix_flow.step.init.menu_options.ignore
+    alternatives:
+      - 保留它们，不要再提示我
+  Key:
+    translation: 键
+    source: core
+    key: component.lcn.device_automation.extra_fields.key
+    alternatives:
+      - 密钥
+      - 按键
+      - 钥匙
+  label:
+    translation: 标签
+    source: spook
+    key: spook.config_panel.exclusions_page.kind_names.label
+  Label:
+    translation: 标签
+    source: spook
+    key: spook.config_panel.action_buttons_feature.editor.label.name
   Label ID:
     translation: 标签 ID
     source: spook
@@ -929,11 +2241,30 @@ labels:
   Labels:
     translation: 标签
     source: spook
-    key: spook.services.homeassistant_update_area.fields.labels.name
+    key: spook.config_panel.exclusions_page.kinds.label
+  Labs:
+    translation: 实验室
+    source: frontend
+    key: ui.dialogs.quick-bar.commands.navigation.labs
+  Language:
+    translation: 语言
+    source: spook
+    key: spook.services.homeassistant_set_user_language.fields.language.name
+  Last done:
+    translation: 上次完成
+    source: spook
+    key: spook_recurring_task.config.step.user.data.last_done
   Latitude:
     translation: 纬度
     source: spook
     key: spook.services.zone_create.fields.latitude.name
+  Learn more:
+    translation: 了解更多
+    source: frontend
+    key: ui.panel.config.apps.info.learn_more
+    alternatives:
+      - 了解更多信息
+      - 进一步了解
   Leave them, stop telling me:
     translation: 保留，不要再提示我
     source: spook
@@ -952,19 +2283,42 @@ labels:
     key: spook.services.homeassistant_create_floor.fields.level.name
   Light:
     translation: 浅色
-    source: frontend
-    key: ui.panel.lovelace.editor.card.map.theme_modes.light
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.mode.light
     alternatives:
-      - 光照
       - 灯光
+  Light layer:
+    translation: 浅色层
+    source: spook
+    key: spook.config_panel.icons_page.compose.steps.light
   "Light: Decrease brightness 👻":
     translation: "灯光: 降低亮度 👻"
     source: composite
     key: component.light.title + spook.services.light_decrease_brightness.name
+  "Light: Decrease color temperature 👻":
+    translation: "灯光: 降低色温 👻"
+    source: composite
+    key: component.light.title + spook.services.light_decrease_color_temperature.name
+  "Light: Fade 👻":
+    translation: "灯光: 渐变 👻"
+    source: composite
+    key: component.light.title + spook.services.light_fade.name
   "Light: Increase brightness 👻":
     translation: "灯光: 增加亮度 👻"
     source: composite
     key: component.light.title + spook.services.light_increase_brightness.name
+  "Light: Increase color temperature 👻":
+    translation: "灯光: 提高色温 👻"
+    source: composite
+    key: component.light.title + spook.services.light_increase_color_temperature.name
+  "Light: Next effect 👻":
+    translation: "灯光: 下一个效果 👻"
+    source: composite
+    key: component.light.title + spook.services.light_next_effect.name
+  "Light: Previous effect 👻":
+    translation: "灯光: 上一个效果 👻"
+    source: composite
+    key: component.light.title + spook.services.light_previous_effect.name
   "Light: Set brightness 👻":
     translation: "灯光: 设置亮度 👻"
     source: composite
@@ -981,71 +2335,308 @@ labels:
     translation: "灯光: 设置效果 👻"
     source: composite
     key: component.light.title + spook.services.light_set_effect.name
-  Limit:
-    translation: 上限
+  "Light: Stop fade 👻":
+    translation: "灯光: 停止渐变 👻"
+    source: composite
+    key: component.light.title + spook.services.light_stop_fade.name
+  "Light: Turn off for 👻":
+    translation: "灯光: 关闭一段时间 👻"
+    source: composite
+    key: component.light.title + spook.services.light_turn_off_for.name
+  "Light: Turn on for 👻":
+    translation: "灯光: 开启一段时间 👻"
+    source: composite
+    key: component.light.title + spook.services.light_turn_on_for.name
+  Lights:
+    translation: 灯
     source: spook
-    key: spook.conditions.quota.fields.limit.name
+    key: spook.config_panel.xray.room.groups.lights
+  Limit:
+    translation: 数量上限
+    source: spook
+    key: spook.services.automation_get_traces.fields.limit.name
+    alternatives:
+      - 上限
+  List:
+    translation: 列表
+    source: spook
+    key: spook.config_panel.xray.views.list
+  Local access only:
+    translation: 仅限本地访问
+    source: spook
+    key: spook.services.homeassistant_update_user.fields.local_only.name
   Location:
     translation: 地点
     source: spook
     key: spook.services.calendar_update_event.fields.location.name
+  Location & customizations:
+    translation: 位置和自定义
+    source: frontend
+    key: ui.dialogs.quick-bar.commands.reload.core
+  Locations:
+    translation: 位置
+    source: spook
+    key: spook.services.backup_create_manual.fields.locations.name
+  "Lock: Set default code 👻":
+    translation: "锁: 设置默认密码 👻"
+    source: composite
+    key: component.lock.title + spook.services.lock_set_default_code.name
+  Log level:
+    translation: 日志级别
+    source: spook
+    key: spook.services.logger_set_integration_level.fields.level.name
+  "Logbook: Get logbook entries 👻":
+    translation: "Logbook: 获取日志条目 👻"
+    source: composite
+    key: spook.services.logbook_get_events.name
+  "Logger: Set integration log level 👻":
+    translation: "Logger: 设置集成日志级别 👻"
+    source: composite
+    key: spook.services.logger_set_integration_level.name
   Logs:
     translation: 日志
     source: frontend
     key: ui.panel.config.logs.caption
     reason: The entry under Settings > System.
+  Long-lived access tokens:
+    translation: 长期访问令牌
+    source: frontend
+    key: ui.panel.profile.long_lived_access_tokens.header
   Longitude:
     translation: 经度
     source: spook
     key: spook.services.zone_create.fields.longitude.name
-  Marketplace:
-    translation: Marketplace
+  Look again at all of these:
+    translation: 重新检查全部
+    source: spook
+    key: spook.config_panel.rule_health.look_again_group
+  Look again now:
+    translation: 立即重新检查
+    source: spook
+    key: spook.config_panel.rule_health.look_again
+  Looked fine:
+    translation: 检查正常
+    source: spook
+    key: spook.config_panel.rule_health.look.fine
+  Low:
+    translation: 电量低
+    source: spook
+    key: spook.config_panel.batteries_card.low
+    alternatives:
+      - 低
+  Low at:
+    translation: 低于此值算电量低
+    source: spook
+    key: spook.config_panel.batteries_card.editor.threshold.name
+    alternatives:
+      - 低电量阈值
+  Lower bound:
+    translation: 下限
+    source: spook
+    key: spook.services.filter_set_options.fields.lower_bound.name
+  Main URL:
+    translation: 主网址
     source: frontend
-    key: panel.marketplace
+    key: ui.panel.config.mcp.your_api_header
+  Make it mine:
+    translation: 设为我的图标
+    source: spook
+    key: spook.config_panel.icons_page.detail.make_mine
+  Make my label again:
+    translation: 重新创建我的标签
+    source: spook
+    key: spook.config_panel.exclusions_page.label.make
+  Map:
+    translation: 地图
+    source: frontend
+    key: panel.map
   Maximum:
     translation: 最大值
     source: spook
     key: spook.services.counter_create.fields.maximum.name
+  Maximum age:
+    translation: 最长保留时间
+    source: spook
+    key: spook.services.statistics_set_sampling.fields.max_age.name
   Maximum length:
     translation: 最大长度
     source: spook
     key: spook.services.input_text_create.fields.max.name
+  Maximum samples:
+    translation: 最大采样数
+    source: spook
+    key: spook.services.trend_set_sampling.fields.max_samples.name
+  Meant to be on:
+    translation: 应当保持开启
+    source: spook
+    key: spook.config_panel.xray.energy.always_on.meant_title
+  Measured and counted:
+    translation: 已计量并计入
+    source: spook
+    key: spook.config_panel.xray.energy.room.groups.counted
+  Measurement:
+    translation: 测量值
+    source: core
+    key: component.sensor.entity_component._.state_attributes.state_class.state.measurement
+  Measures nothing:
+    translation: 没有计量
+    source: spook
+    key: spook.config_panel.xray.energy.room.groups.nothing
+    alternatives:
+      - 不测量任何东西
+  Media:
+    translation: 媒体
+    source: spook
+    key: spook.config_panel.xray.room.groups.media
+  "Media player: Announce 👻":
+    translation: "媒体播放器: 播报 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_announce.name
   "Media player: Decrease volume 👻":
     translation: "媒体播放器: 调低音量 👻"
     source: composite
     key: component.media_player.title + spook.services.media_player_decrease_volume.name
+  "Media player: Fade volume 👻":
+    translation: "媒体播放器: 音量渐变 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_fade_volume.name
   "Media player: Increase volume 👻":
     translation: "媒体播放器: 调高音量 👻"
     source: composite
     key: component.media_player.title + spook.services.media_player_increase_volume.name
+  "Media player: Next sound mode 👻":
+    translation: "媒体播放器: 下一个声音模式 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_next_sound_mode.name
+  "Media player: Next source 👻":
+    translation: "媒体播放器: 下一个音源 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_next_source.name
+  "Media player: Previous sound mode 👻":
+    translation: "媒体播放器: 上一个声音模式 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_previous_sound_mode.name
+  "Media player: Previous source 👻":
+    translation: "媒体播放器: 上一个音源 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_previous_source.name
+  "Media player: Seek backward 👻":
+    translation: "媒体播放器: 向后快退 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_seek_backward.name
+  "Media player: Seek forward 👻":
+    translation: "媒体播放器: 向前快进 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_seek_forward.name
+  "Media player: Stop fade volume 👻":
+    translation: "媒体播放器: 停止音量渐变 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_stop_fade_volume.name
+  "Media player: Turn off for 👻":
+    translation: "媒体播放器: 关闭一段时间 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_turn_off_for.name
+  "Media player: Turn on for 👻":
+    translation: "媒体播放器: 开启一段时间 👻"
+    source: composite
+    key: component.media_player.title + spook.services.media_player_turn_on_for.name
+  "Media source: Delete media 👻":
+    translation: "Media source: 删除媒体 👻"
+    source: composite
+    key: spook.services.media_source_delete_media.name
+  "Media source: List media 👻":
+    translation: "Media source: 列出媒体 👻"
+    source: composite
+    key: spook.services.media_source_list_media.name
   Members:
     translation: 成员
     source: spook
     key: spook.services.group_add_members.fields.members.name
+  Message:
+    translation: 消息
+    source: spook
+    key: spook.services.mobile_app_ask.fields.message.name
   Minimum:
     translation: 最小值
     source: spook
     key: spook.services.counter_create.fields.minimum.name
+  Minimum gradient:
+    translation: 最小梯度
+    source: spook
+    key: spook.services.trend_set_sampling.fields.min_gradient.name
   Minimum length:
     translation: 最小长度
     source: spook
     key: spook.services.input_text_create.fields.min.name
+  Minimum samples:
+    translation: 最小采样数
+    source: spook
+    key: spook.services.trend_set_sampling.fields.min_samples.name
   Minor:
     translation: 次要
     source: core
     key: component.nina.entity.sensor.severity.state.minor
+  Mirror:
+    translation: 镜像
+    source: spook
+    key: spook.config_panel.icons_page.compose.steps.mirror
+  "Mobile App: Ask 👻":
+    translation: "移动应用: 提问 👻"
+    source: composite
+    key: component.mobile_app.title + spook.services.mobile_app_ask.name
   Mode:
     translation: 模式
     source: spook
     key: spook.services.input_text_create.fields.mode.name
+  Model Context Protocol:
+    translation: Model Context Protocol
+    source: frontend
+    key: ui.panel.config.mcp.header
   Monday:
     translation: 星期一
     source: spook
     key: spook.selector.schedule_day.options.monday
+  More:
+    translation: 更多
+    source: spook
+    key: spook.config_panel.icons_page.iconify.more
+  More info:
+    translation: 更多信息
+    source: frontend
+    key: ui.panel.lovelace.editor.action-editor.actions.more-info
+    reason: A tap behavior in the dashboard editor.
+  Most urgent:
+    translation: 最紧急
+    source: spook
+    key: spook.config_panel.repairs.view.urgent
+  "MQTT: Clear retained messages 👻":
+    translation: "MQTT: 清除保留消息 👻"
+    source: composite
+    key: spook.services.mqtt_clear_retained.name
+  My items:
+    translation: 我的项目
+    source: spook
+    key: spook.config_panel.sidebar_page.own_items.title
   Name:
     translation: 名称
     source: spook
-    key: spook_calibration.config.step.user.data.name
+    key: spook_attribute_as_sensor.config.step.user.data.name
+  Name pattern:
+    translation: 名称模式
+    source: spook
+    key: spook.services.file_list.fields.pattern.name
+  Names it:
+    translation: 引用它
+    source: spook
+    key: spook.config_panel.xray.uses.device.groups.names.title
+  Need attention:
+    translation: 需要关注
+    source: spook
+    key: spook.config_panel.rule_health.filter
+  Network:
+    translation: 网络
+    source: spook
+    key: spook.services.zwave_js_rebuild_routes.fields.config_entry_id.name
   New end:
     translation: 新结束时间
     source: spook
@@ -1062,16 +2653,99 @@ labels:
     translation: 新标题
     source: spook
     key: spook.services.calendar_update_event.fields.new_summary.name
+  Next:
+    translation: 下一步
+    source: frontend
+    key: ui.common.next
+    alternatives:
+      - 前进
+  Next due:
+    translation: 下次到期
+    source: spook
+    key: spook_recurring_task.entity.sensor.next_due.name
+  No reading:
+    translation: 无读数
+    source: spook
+    key: spook.config_panel.batteries_card.silent
+    alternatives:
+      - 没有读数
+  No room yet:
+    translation: 还没有房间
+    source: spook
+    key: spook.config_panel.xray.corner.title
+  No thanks:
+    translation: 不用了
+    source: spook
+    key: spook.config_panel.overview.star_ask.no_thanks
+  No use on record:
+    translation: 没有使用记录
+    source: spook
+    key: spook.config_panel.sessions_page.no_use
   Not:
     translation: 非
     source: frontend
     key: ui.panel.config.automation.editor.conditions.type.not.label
     alternatives:
       - 否
+  Not completed:
+    translation: 未完成
+    source: spook
+    key: spook.selector.todo_item_status.options.needs_action
+  Not counted:
+    translation: 不计入
+    source: spook
+    key: spook.config_panel.happiness.waiting.alone_badge
+  Not counted yet:
+    translation: 尚未计入
+    source: spook
+    key: spook.config_panel.happiness.waiting.badge
   Not from:
     translation: 不从
     source: spook
     key: spook.triggers.state_changed.fields.not_from.name
+  Not in the sidebar:
+    translation: 不在侧边栏中
+    source: spook
+    key: spook.config_panel.sidebar_page.shortcuts.not_in_sidebar
+  Not looked yet:
+    translation: 尚未检查
+    source: spook
+    key: spook.config_panel.rule_health.look.not_looked_yet
+  Not now:
+    translation: 暂不
+    source: spook
+    key: spook.config_panel.xray.zigbee2mqtt_routes.confirm.not_now
+  Not on a floor:
+    translation: 不在任何楼层上
+    source: spook
+    key: spook.config_panel.xray.uses.hub.no_floor
+    alternatives:
+      - 不在楼层上
+      - 不属于任何楼层
+  Not on your energy dashboard:
+    translation: 不在你的能源仪表盘中
+    source: spook
+    key: spook.config_panel.xray.energy.room.groups.not_counted
+    alternatives:
+      - 不在你的能源仪表盘上
+  Not provided:
+    translation: 不再提供
+    source: frontend
+    key: ui.panel.config.entities.picker.status.not_provided
+  Not reachable:
+    translation: 无法访问
+    source: spook
+    key: spook.config_panel.xray.legend.unreachable
+    alternatives:
+      - 连不上
+  Not ready, keeps retrying:
+    translation: 尚未就绪，正在不断重试
+    source: spook
+    key: spook.config_panel.failed_integrations_card.state.setup_retry
+  Not scored:
+    translation: 未评分
+    source: spook
+    key: spook.config_panel.happiness_card.no_score
   Not to:
     translation: 不到
     source: spook
@@ -1080,6 +2754,35 @@ labels:
     translation: 非用户触发
     source: spook
     key: spook.conditions.not_triggered_by_user.name
+  Nothing:
+    translation: 无
+    source: frontend
+    key: ui.panel.lovelace.editor.action-editor.actions.none
+    reason: A tap behavior in the dashboard editor.
+  Nothing haunting you right now:
+    translation: 目前没有东西缠着你
+    source: spook
+    key: spook.config_panel.repairs.empty.title
+  Nothing in here yet:
+    translation: 这里还什么都没有
+    source: spook
+    key: spook.config_panel.xray.room.empty.title
+  Nothing to look at:
+    translation: 没有可检查的内容
+    source: spook
+    key: spook.config_panel.rule_health.look.nothing_to_look_at
+  Notifications:
+    translation: 通知
+    source: spook
+    key: spook.config_panel.rules_page.groups.notify
+  Now:
+    translation: 现在
+    source: spook
+    key: spook.config_panel.xray.energy.when.now
+  Number:
+    translation: 数值
+    source: spook
+    key: spook_count.config.step.user.data.number
   "Number: Decrease value 👻":
     translation: "数值输入器: 减少数值 👻"
     source: composite
@@ -1096,10 +2799,51 @@ labels:
     translation: "数值输入器: 设为最小值 👻"
     source: composite
     key: component.number.title + spook.services.number_min.name
+  "Number: Set unit of measurement 👻":
+    translation: "数值输入器: 设置计量单位 👻"
+    source: composite
+    key: component.number.title + spook.services.number_set_unit_of_measurement.name
+  off:
+    translation: 关
+    source: spook
+    key: spook.config_panel.rules_page.off
+  Off:
+    translation: 无
+    source: spook
+    key: spook.config_panel.icons_page.compose.steps.off
+    alternatives:
+      - 关
+      - 关闭
   Offset:
     translation: 偏移
     source: spook
     key: spook_calibration.config.step.user.data.offset
+  Okay:
+    translation: 还行
+    source: spook
+    key: spook.config_panel.xray.focus.route.strength.medium
+    alternatives:
+      - 一般
+  Older than:
+    translation: 早于
+    source: spook
+    key: spook.services.backup_purge.fields.older_than.name
+  on:
+    translation: 开
+    source: spook
+    key: spook.config_panel.rules_page.on
+  On:
+    translation: 开
+    source: spook
+    key: spook.config_panel.rules_page.filter.on
+  On the light layer:
+    translation: 放在浅色层上
+    source: spook
+    key: spook.config_panel.icons_page.compose.on_light_layer
+  On your network:
+    translation: 在你的网络上
+    source: spook
+    key: spook.config_panel.xray.connections.network.on_network
   Once it settles:
     translation: 稳定后触发
     source: spook
@@ -1108,10 +2852,117 @@ labels:
     translation: 仅统计进入这些状态
     source: spook
     key: spook_time_in_state.config.step.user.data.states
+  Only failed runs:
+    translation: 仅失败的运行
+    source: spook
+    key: spook.services.automation_get_traces.fields.only_failed.name
+  Only let AI agents look, never change:
+    translation: 只让 AI 智能体查看，不许改动
+    source: spook
+    key: spook.config_panel.agents_page.look_only.name
+  Only looks:
+    translation: 只查看
+    source: spook
+    key: spook.config_panel.agents_page.kinds.looks
+  Only on the network:
+    translation: 仅存在于网络中
+    source: spook
+    key: spook.config_panel.xray.connections.nodes.title
+  Only Spook's:
+    translation: 仅 Spook 的
+    source: spook
+    key: spook.config_panel.repairs_card.issues.spook
+  Only these device classes:
+    translation: 仅限这些设备类别
+    source: spook
+    key: spook_count.config.step.user.data.device_classes
+  Only these domains:
+    translation: 仅限这些域
+    source: spook
+    key: spook_count.config.step.user.data.domains
+  Open:
+    translation: 已打开
+    source: core
+    key: component.binary_sensor.entity_component.door.state.on
+    reason: The state of a door, not a button.
+  Open Areas:
+    translation: 打开区域
+    source: spook
+    key: spook.config_panel.xray.empty.open_areas
+  Open Devices:
+    translation: 打开设备
+    source: spook
+    key: spook.config_panel.xray.room.empty.open_devices
+  Open in Home Assistant:
+    translation: 在 Home Assistant 中打开
+    source: spook
+    key: spook.config_panel.xray.room.side.open_in
+  Open Spook:
+    translation: 打开 Spook
+    source: spook
+    key: spook.config_panel.xray.open_spook
+  Open the energy dashboard:
+    translation: 打开能源仪表盘
+    source: spook
+    key: spook.config_panel.xray.focus.power.open_energy
+  Opens on:
+    translation: 打开时显示
+    source: spook
+    key: spook.config_panel.browser_page.opens_on.title
   Options:
     translation: 选项
     source: spook
-    key: spook.services.input_select_create.fields.options.name
+    key: spook.services.climate_next_fan_mode.fields.options.name
+  Or:
+    translation: 或者
+    source: frontend
+    key: ui.panel.config.automation.editor.conditions.type.or.label
+  Organizing:
+    translation: 整理
+    source: spook
+    key: spook.config_panel.agents_page.groups.organizing.name
+  Other:
+    translation: 其他
+    source: spook
+    key: spook.config_panel.xray.room.groups.other
+  Other cameras:
+    translation: 其他摄像机
+    source: spook
+    key: spook.config_panel.camera_wall.no_place
+  Other devices:
+    translation: 其它设备
+    source: frontend
+    key: ui.panel.lovelace.strategy.climate.other_devices
+  Other problems:
+    translation: 其他问题：{count}
+    source: spook
+    key: spook.config_panel.xray.look.tile.other
+    reason: The tile in X-ray.
+  Outlet:
+    translation: 插座
+    source: spook
+    key: spook.selector.entity_device_class.options.outlet
+  Outside:
+    translation: 室外
+    source: spook
+    key: spook.config_panel.xray.outside.title
+    reason: The heading in X-ray.
+  Outside, by its floor:
+    translation: 室外，按楼层
+    source: spook
+    key: spook.config_panel.settings_page.outside.by_floor
+  Overview:
+    translation: 概览
+    source: spook
+    key: spook.config_panel.exclusions_page.default_dashboard
+  Page:
+    translation: 页面
+    source: spook
+    key: spook.config_panel.sidebar_page.fields.path
+  Panel:
+    translation: 面板
+    source: spook
+    key: spook.services.frontend_update_panel.fields.url_path.name
   Passive:
     translation: 被动
     source: spook
@@ -1120,14 +2971,24 @@ labels:
     translation: 正则表达式
     source: spook
     key: spook.services.input_text_create.fields.pattern.name
+    alternatives:
+      - 匹配模式
   People:
     translation: 人员
     source: spook
-    key: spook.conditions.triggered_by_user.fields.person.name
+    key: spook.conditions.is_signed_in.fields.person.name
   Percentage:
     translation: 百分比
     source: spook
     key: spook.conditions.chance.fields.percentage.name
+  Percentile:
+    translation: 百分位
+    source: spook
+    key: spook.services.statistics_set_sampling.fields.percentile.name
+  Perform action:
+    translation: 执行动作
+    source: frontend
+    key: ui.panel.config.automation.editor.actions.type.service.label
   Period:
     translation: 时间段
     source: spook
@@ -1136,18 +2997,53 @@ labels:
     translation: 持久性
     source: spook
     key: spook.services.repairs_create.fields.persistent.name
+  "Persistent notification: List notifications 👻":
+    translation: "Persistent notification: 列出通知 👻"
+    source: composite
+    key: spook.services.persistent_notification_list.name
   Person:
     translation: 人员
     source: spook
     key: spook.services.person_add_device_tracker.fields.entity_id.name
+  Person entity ID:
+    translation: 人员实体 ID
+    source: spook
+    key: spook.services.person_create.fields.person_id.name
   "Person: Add a device tracker 👻":
     translation: "人员: 添加设备追踪器 👻"
     source: composite
     key: component.person.title + spook.services.person_add_device_tracker.name
+  "Person: Create a person 👻":
+    translation: "人员: 创建人员 👻"
+    source: composite
+    key: component.person.title + spook.services.person_create.name
+  "Person: Delete a person 👻":
+    translation: "人员: 删除人员 👻"
+    source: composite
+    key: component.person.title + spook.services.person_delete.name
   "Person: Remove a device tracker 👻":
     translation: "人员: 移除设备追踪器 👻"
     source: composite
     key: component.person.title + spook.services.person_remove_device_tracker.name
+  "Person: Update a person 👻":
+    translation: "人员: 更新人员 👻"
+    source: composite
+    key: component.person.title + spook.services.person_update.name
+  Pick files:
+    translation: 选择文件
+    source: spook
+    key: spook.config_panel.icons_page.upload.pick
+  Picture:
+    translation: 图片
+    source: spook
+    key: spook.config_panel.template_badge.editor.picture.name
+    alternatives:
+      - 头像
+      - 画面
+  Pipeline:
+    translation: 管道
+    source: spook
+    key: spook.services.assist_pipeline_set_preferred.fields.pipeline.name
   Position:
     translation: 位置
     source: spook
@@ -1156,25 +3052,156 @@ labels:
     translation: 已到达位置
     source: spook
     key: spook.triggers.position_reached.name
+  Precision:
+    translation: 精度
+    source: spook
+    key: spook.services.filter_set_options.fields.precision.name
+  Preferred:
+    translation: 首选
+    source: core
+    key: component.assist_pipeline.entity.select.pipeline_n.state.preferred
+  Pressure unit:
+    translation: 气压单位
+    source: spook
+    key: spook.services.weather_set_units.fields.pressure_unit.name
+  Preview:
+    translation: 预览
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.preview.name
+  Preview feature:
+    translation: 预览功能
+    source: spook
+    key: spook.services.labs_disable_preview_feature.fields.preview_feature.name
+  probably:
+    translation: 大概
+    source: spook
+    key: spook.config_panel.xray.focus.route.probably
+  Problems:
+    translation: 问题
+    source: spook
+    key: spook.config_panel.xray.lenses.problems
+  Program:
+    translation: 程序
+    source: core
+    key: component.guntamatic.entity.sensor.program.name
   Proximity:
     translation: 接近
     source: core
-    key: component.proximity.config.flow_title
+    key: component.proximity.title
+    reason: The name of the integration, as the integrations page shows it.
   Radius:
     translation: 半径
     source: spook
-    key: spook.services.zone_create.fields.radius.name
+    key: spook.services.filter_set_options.fields.radius.name
+  Re-interview:
+    translation: 重新问询
+    source: frontend
+    key: ui.panel.config.zwave_js.device_info.reinterview_device
+  Read file:
+    translation: 读取文件
+    source: core
+    key: component.file.services.read_file.name
+  Read-only:
+    translation: 只读
+    source: frontend
+    key: ui.panel.config.storage.network_mounts.options.read_only.title
+  Read-only copy 👻:
+    translation: 只读副本 👻
+    source: spook
+    key: spook_read_only.config.step.user.title
+  Rebuild:
+    translation: 重建
+    source: frontend
+    key: ui.panel.config.apps.dashboard.rebuild
+  Rebuild routes:
+    translation: 重建路由
+    source: frontend
+    key: ui.panel.config.zwave_js.device_info.rebuild_routes
+  Reconnect:
+    translation: 重新连接
+    source: core
+    key: component.fritz.entity.button.reconnect.name
   "Recorder: Import statistics 👻":
     translation: "Recorder: 导入统计数据 👻"
     source: composite
     key: spook.services.recorder_import_statistics.name
+  Recoverable:
+    translation: 可恢复
+    source: spook
+    key: spook.entity.sensor.happiness_recoverable.name
+  Recurring task 👻:
+    translation: 周期任务 👻
+    source: spook
+    key: spook_recurring_task.config.step.user.title
+  Recursive:
+    translation: 递归
+    source: spook
+    key: spook.services.file_list.fields.recursive.name
+  Refresh tokens:
+    translation: 刷新令牌
+    source: frontend
+    key: ui.panel.profile.refresh_tokens.header
+  Reliable:
+    translation: 可靠
+    source: spook
+    key: spook.entity.sensor.happiness_reliable.name
+  Reload:
+    translation: 重新加载
+    source: spook
+    key: spook.config_panel.failed_integrations_card.reload
+  Remaining:
+    translation: 剩余
+    source: spook
+    key: spook_recurring_task.entity.sensor.remaining.name
+  Remaining time:
+    translation: 剩余时间
+    source: spook
+    key: spook.services.timer_set_remaining.fields.remaining.name
+  "Remote: Next activity 👻":
+    translation: "遥控: 下一个活动 👻"
+    source: composite
+    key: component.remote.title + spook.services.remote_next_activity.name
+  "Remote: Previous activity 👻":
+    translation: "遥控: 上一个活动 👻"
+    source: composite
+    key: component.remote.title + spook.services.remote_previous_activity.name
+  "Remote: Turn off for 👻":
+    translation: "遥控: 关闭一段时间 👻"
+    source: composite
+    key: component.remote.title + spook.services.remote_turn_off_for.name
+  "Remote: Turn on for 👻":
+    translation: "遥控: 开启一段时间 👻"
+    source: composite
+    key: component.remote.title + spook.services.remote_turn_on_for.name
   Remove:
     translation: 移除
     source: frontend
     key: ui.common.remove
-    alternatives:
-      - 删除
-      - 删除设备
+    reason: The button Home Assistant uses everywhere.
+  Remove a card:
+    translation: 移除卡片
+    source: spook
+    key: spook.config_panel.agents_page.tools.delete_card
+  Remove a custom card file:
+    translation: 移除自定义卡片文件
+    source: spook
+    key: spook.config_panel.agents_page.tools.delete_resource
+  Remove a note:
+    translation: 删除备注
+    source: spook
+    key: spook.config_panel.agents_page.tools.delete_note
+  Remove a sidebar shortcut:
+    translation: 移除侧边栏快捷方式
+    source: spook
+    key: spook.config_panel.agents_page.tools.delete_sidebar_shortcut
+  Remove a view:
+    translation: 移除视图
+    source: spook
+    key: spook.config_panel.agents_page.tools.delete_view
+  Remove it through the Marketplace:
+    translation: 通过市场移除它
+    source: spook
+    key: spook.issues.unused_custom_integrations.fix_flow.step.init.menu_options.remove
   Remove the deleted device trackers:
     translation: 移除这些设备追踪器
     source: spook
@@ -1191,6 +3218,10 @@ labels:
     translation: 移除此空楼层
     source: spook
     key: spook.issues.empty_floors.fix_flow.step.init.menu_options.remove
+  Remove this folder:
+    translation: 移除此文件夹
+    source: spook
+    key: spook.issues.unused_custom_integrations_by_hand.fix_flow.step.init.menu_options.remove
   Remove this helper:
     translation: 移除此辅助元素
     source: spook
@@ -1236,18 +3267,35 @@ labels:
     translation: "Repairs: 移除问题 👻"
     source: composite
     key: spook.services.repairs_remove.name
+  "Repairs: Snooze issue 👻":
+    translation: "Repairs: 稍后处理问题 👻"
+    source: composite
+    key: spook.services.repairs_snooze.name
   "Repairs: Unignore all issues 👻":
     translation: "Repairs: 取消忽略所有问题 👻"
     source: composite
     key: spook.services.repairs_unignore_all.name
+  Repeat:
+    translation: 重复
+    source: spook
+    key: spook_recurring_task.config.step.user.data.repeat
+  Replace it:
+    translation: 替换它
+    source: spook
+    key: spook.config_panel.icons_page.upload.replace
+  Replace the renamed members:
+    translation: 替换已重命名的成员
+    source: spook
+    key: spook.issues.group_unknown_members.fix_flow.step.init.menu_options.replace
   Required:
     translation: 必填
-    source: frontend
-    key: ui.common.error_required
+    source: spook
+    key: spook.config_panel.code_editor.action_help.required
   Reset:
     translation: 重置
     source: spook
     key: spook.triggers.sequence.fields.reset.name
+    reason: The field of a trigger. The automatic match came from Spook's panel.
   Resources:
     translation: 资源
     source: frontend
@@ -1256,32 +3304,81 @@ labels:
     translation: 响应变量
     source: frontend
     key: ui.panel.config.automation.editor.actions.type.service.response_variable
+  Restart:
+    translation: 重启
+    source: spook
+    key: spook.entity.button.homeassistant_restart.name
   Restart Home Assistant:
     translation: 重新启动 Home Assistant
     source: frontend
     key: ui.dialogs.restart.heading
     alternatives:
       - 重启 Home Assistant
+  Restart required:
+    translation: 需要重启
+    source: spook
+    key: spook.issues.restart_required.fix_flow.step.confirm_restart.title
   Restore:
     translation: 恢复
     source: spook
     key: spook.services.counter_create.fields.restore.name
+  Restore default name:
+    translation: 恢复默认名称
+    source: frontend
+    key: ui.components.entity.entity-name-picker.restore
+  Rooms:
+    translation: 房间
+    source: spook
+    key: spook.config_panel.xray.energy.list.rooms
+  Rules:
+    translation: 规则
+    source: spook
+    key: spook.config_panel.state_badge.editor.rules.name
+  Run:
+    translation: 运行
+    source: spook
+    key: spook.config_panel.automation_actions_feature.run
   Run allowance left:
     translation: 剩余运行配额
     source: spook
     key: spook.conditions.quota.name
+  Running low:
+    translation: 电量不足
+    source: spook
+    key: spook.config_panel.xray.look.legend.low
   Safe mode:
     translation: 安全模式
     source: spook
     key: spook.services.homeassistant_restart.fields.safe_mode.name
+  Sample duration:
+    translation: 采样持续时间
+    source: spook
+    key: spook.services.trend_set_sampling.fields.sample_duration.name
+  Sampling size:
+    translation: 采样数量
+    source: spook
+    key: spook.services.statistics_set_sampling.fields.sampling_size.name
   Save:
     translation: 保存
-    source: frontend
-    key: ui.common.save
+    source: spook
+    key: spook.config_panel.icons_page.mine.save
+  "Scene: Forget 👻":
+    translation: "场景: 遗忘 👻"
+    source: composite
+    key: component.scene.title + spook.services.scene_forget.name
+  "Scene: Restore 👻":
+    translation: "场景: 恢复 👻"
+    source: composite
+    key: component.scene.title + spook.services.scene_restore.name
+  "Scene: Snapshot 👻":
+    translation: "场景: 快照 👻"
+    source: composite
+    key: component.scene.title + spook.services.scene_snapshot.name
   Scenes:
     translation: 场景
-    source: spook
-    key: spook.entity.sensor.homeassistant_scene.name
+    source: frontend
+    key: ui.panel.config.scene.caption
+    reason: The page under Settings > Automations & scenes.
   Schedule:
     translation: 计划
     source: spook
@@ -1310,10 +3407,61 @@ labels:
     translation: 脚本已启动
     source: spook
     key: spook.triggers.script_started.name
+  "Script: Cancel scheduled run 👻":
+    translation: "脚本: 取消已计划的运行 👻"
+    source: composite
+    key: component.script.title + spook.services.script_cancel_scheduled_run.name
+  "Script: Get traces 👻":
+    translation: "脚本: 获取跟踪记录 👻"
+    source: composite
+    key: component.script.title + spook.services.script_get_traces.name
+  "Script: List scheduled runs 👻":
+    translation: "脚本: 列出已计划的运行 👻"
+    source: composite
+    key: component.script.title + spook.services.script_list_scheduled_runs.name
+  "Script: Run at 👻":
+    translation: "脚本: 定时运行 👻"
+    source: composite
+    key: component.script.title + spook.services.script_run_at.name
+  "Script: Run in 👻":
+    translation: "脚本: 延迟运行 👻"
+    source: composite
+    key: component.script.title + spook.services.script_run_in.name
   Scripts:
     translation: 脚本
     source: spook
-    key: spook.entity.sensor.homeassistant_script.name
+    key: spook.config_panel.rules_page.groups.script
+  Search:
+    translation: 搜索
+    source: spook
+    key: spook.config_panel.icons_page.iconify.search_button
+  search entities:
+    translation: 搜索实体
+    source: frontend
+    key: ui.dialogs.shortcuts.searching.search_entities
+  Seconds:
+    translation: 秒数
+    source: spook
+    key: spook.services.media_player_seek_backward.fields.seconds.name
+    alternatives:
+      - 秒
+  Secure:
+    translation: 安全
+    source: spook
+    key: spook.entity.sensor.happiness_secure.name
+  Security:
+    translation: 安全
+    source: frontend
+    key: ui.panel.profile.tabs.security
+    reason: The tab of the profile page.
+  See what has no room yet:
+    translation: 看看哪些还没有房间
+    source: spook
+    key: spook.config_panel.xray.empty.no_room
+  Seen by:
+    translation: 被谁看到
+    source: spook
+    key: spook.config_panel.xray.focus.side.seen_by
   "Select: Select random option 👻":
     translation: "选择: 选择随机选项 👻"
     source: composite
@@ -1322,10 +3470,35 @@ labels:
     translation: "传感器: 设置显示精度 👻"
     source: composite
     key: component.sensor.title + spook.services.sensor_set_display_precision.name
+  "Sensor: Set unit of measurement 👻":
+    translation: "传感器: 设置计量单位 👻"
+    source: composite
+    key: component.sensor.title + spook.services.sensor_set_unit_of_measurement.name
+  Sensors:
+    translation: 传感器
+    source: spook
+    key: spook.config_panel.xray.room.groups.sensors
+  Sensors that mark activity:
+    translation: 标记活动的传感器
+    source: spook
+    key: spook.config_panel.camera_wall.editor.detection_classes.name
+  Server URL:
+    translation: 服务器 URL
+    source: frontend
+    key: ui.panel.config.zwave_js.dashboard.server_url
+  Session ID:
+    translation: 会话 ID
+    source: spook
+    key: spook.services.homeassistant_sign_out_session.fields.session_id.name
+  Set up:
+    translation: 设置
+    source: spook
+    key: spook.config.step.explain_built_in.submit
   Settings:
     translation: 设置
     source: frontend
     key: panel.config
+    reason: Home Assistant's own settings. The automatic match is the tab of Spook's panel.
   Severity:
     translation: 严重程度
     source: spook
@@ -1340,14 +3513,139 @@ labels:
     translation: 偏移
     source: spook
     key: spook.services.calendar_update_event.fields.shift.name
+  Show as:
+    translation: 显示为
+    source: spook
+    key: spook.services.homeassistant_set_entity_device_class.fields.device_class.name
+  Show at zero:
+    translation: 为零时也显示
+    source: spook
+    key: spook.config_panel.count_badge.editor.show_zero.name
+  Show everything:
+    translation: 显示全部
+    source: spook
+    key: spook.config_panel.xray.list.marked.everything
+  Show icon:
+    translation: 显示图标
+    source: frontend
+    key: ui.panel.lovelace.editor.card.generic.show_icon
+  Show ignored integrations:
+    translation: 显示已忽略的集成
+    source: frontend
+    key: ui.panel.config.integrations.ignore.show_ignored
+  Show in sidebar:
+    translation: 在侧边栏中显示
+    source: spook
+    key: spook.services.frontend_update_panel.fields.show_in_sidebar.name
+  Show in the sidebar:
+    translation: 在侧边栏中显示
+    source: spook
+    key: spook.config_panel.sidebar_page.fields.shown
+  Show in X-ray:
+    translation: 在 X 光中显示
+    source: spook
+    key: spook.config_panel.code_editor.navigate.show_in_xray
+  Show its way home:
+    translation: 显示它的回家之路
+    source: spook
+    key: spook.config_panel.xray.room.side.way_home
+    alternatives:
+      - 显示它的归属路径
+  Show me in the sidebar:
+    translation: 在侧边栏中显示我
+    source: spook
+    key: spook.config_panel.sidebar_page.own_items.panel.name
+  Show name:
+    translation: 显示名称
+    source: frontend
+    key: ui.panel.lovelace.editor.card.generic.show_name
+  Show state:
+    translation: 显示状态
+    source: frontend
+    key: ui.panel.lovelace.editor.card.generic.show_state
+  Show the end time:
+    translation: 显示结束时间
+    source: spook
+    key: spook.config_panel.timer_adjust_feature.editor.show_end_time.name
+  Show X-ray in the sidebar:
+    translation: 在侧边栏中显示 X 光
+    source: spook
+    key: spook.config_panel.sidebar_page.own_items.xray.name
+  Shows it:
+    translation: 展示它
+    source: spook
+    key: spook.config_panel.xray.uses.device.groups.shows.title
+  Sidebar:
+    translation: 侧边栏
+    source: spook
+    key: spook.config_panel.icons_page.usages.kinds.sidebar
+  Sign in:
+    translation: 登录
+    source: frontend
+    key: ui.panel.config.cloud.login.sign_in
+  Signed in:
+    translation: 已登录
+    source: spook
+    key: spook.config_panel.shell.tabs.sessions
+  "Siren: Turn off for 👻":
+    translation: "警报器: 关闭一段时间 👻"
+    source: composite
+    key: component.siren.title + spook.services.siren_turn_off_for.name
+  "Siren: Turn on for 👻":
+    translation: "警报器: 开启一段时间 👻"
+    source: composite
+    key: component.siren.title + spook.services.siren_turn_on_for.name
+  Skip:
+    translation: 跳过
+    source: frontend
+    key: ui.common.skip
+    alternatives:
+      - 跳过此版本
+  Skip existing:
+    translation: 跳过已存在
+    source: spook
+    key: spook.services.todo_add_items.fields.skip_existing.name
+  Skip if missed:
+    translation: 错过则跳过
+    source: spook
+    key: spook.services.script_run_at.fields.skip_if_missed.name
+  Skip something:
+    translation: 跳过某个东西
+    source: spook
+    key: spook.config_panel.exclusions_page.keep_out.button
+  Skip the conditions:
+    translation: 跳过条件
+    source: spook
+    key: spook.config_panel.automation_actions_feature.editor.skip_condition.name
+  Snapshot ID:
+    translation: 快照 ID
+    source: spook
+    key: spook.services.scene_forget.fields.snapshot_id.name
+  Somebody is signed in:
+    translation: 有人已登录
+    source: spook
+    key: spook.conditions.is_signed_in.name
+  Somebody signed in:
+    translation: 有人已登录
+    source: spook
+    key: spook.triggers.signed_in.name
   Source:
     translation: 来源
     source: spook
     key: spook.services.recorder_import_statistics.fields.source.name
+    reason: The field of an action. The automatic match came from a helper.
   Source entity:
     translation: 源实体
     source: spook
-    key: spook_calibration.config.step.user.data.entity_id
+    key: spook_attribute_as_sensor.config.step.user.data.entity_id
+  Spook in the code editor:
+    translation: 代码编辑器中的 Spook
+    source: spook
+    key: spook.config_panel.settings_page.code_editor.help.name
+  "Spook moved in: start here":
+    translation: Spook 搬来了：从这里开始
+    source: spook
+    key: spook.issues.welcome.title
   "Spook: Boo! 👻":
     translation: "Spook: 吓一跳！ 👻"
     source: composite
@@ -1364,10 +3662,39 @@ labels:
     translation: Spook 的状态触发条件
     source: spook
     key: spook.triggers.state_changed.name
+  Start:
+    translation: 开始
+    source: spook
+    key: spook.services.history_stats_set_period.fields.start.name
+    reason: The field of an action. The automatic match is the alignment of a card.
   Start date and time:
     translation: 开始日期和时间
     source: spook
     key: spook.services.calendar_delete_event.fields.start_date_time.name
+  Starts:
+    translation: 触发
+    source: spook
+    key: spook.config_panel.xray.uses.device.groups.starts.title
+  State:
+    translation: 状态
+    source: spook
+    key: spook.services.homeassistant_list_config_entries.fields.state.name
+  State class:
+    translation: 状态类别
+    source: spook
+    key: spook_attribute_as_sensor.config.step.attribute.data.state_class
+  State is:
+    translation: 状态为
+    source: spook
+    key: spook.config_panel.state_badge.editor.state.name
+  State is not:
+    translation: 状态不为
+    source: spook
+    key: spook.config_panel.state_badge.editor.state_not.name
+  States:
+    translation: 状态
+    source: spook
+    key: spook_count.config.step.user.data.states
   Statistics:
     translation: 统计列表
     source: spook
@@ -1376,10 +3703,40 @@ labels:
     translation: 统计 ID
     source: spook
     key: spook.services.recorder_import_statistics.fields.statistic_id.name
+  "Statistics: Set sampling 👻":
+    translation: "统计信息: 设置采样 👻"
+    source: composite
+    key: component.statistics.title + spook.services.statistics_set_sampling.name
+  Status:
+    translation: 状态
+    source: spook
+    key: spook.services.todo_copy_items.fields.status.name
+  Stay when all is well:
+    translation: 一切正常时也保留
+    source: spook
+    key: spook.config_panel.failed_integrations_card.editor.show_empty.name
+  Stay when every battery is fine:
+    translation: 所有电池都正常时也保留
+    source: spook
+    key: spook.config_panel.batteries_card.editor.show_empty.name
+  Stay when every device is there:
+    translation: 所有设备都在时也保留
+    source: spook
+    key: spook.config_panel.unavailable_devices_card.editor.show_empty.name
+  Stay when nothing is on hold:
+    translation: 没有暂停项时也保留
+    source: spook
+    key: spook.config_panel.held_automations_card.editor.show_empty.name
   Step:
     translation: 步长
     source: spook
     key: spook.services.climate_decrease_temperature.fields.step.name
+    alternatives:
+      - 步进
+  Step in:
+    translation: 进入
+    source: spook
+    key: spook.config_panel.xray.room.door.step_in
   Step size:
     translation: 步进大小
     source: spook
@@ -1388,6 +3745,15 @@ labels:
     translation: 步骤
     source: spook
     key: spook.triggers.sequence.fields.steps.name
+    reason: The field of a trigger. The automatic match came from the icon composer.
+  Stop ignoring:
+    translation: 不再忽略
+    source: frontend
+    key: ui.panel.config.integrations.ignore.stop_ignore
+  Strong:
+    translation: 强
+    source: spook
+    key: spook.config_panel.xray.connections.legend.strong
   Submit:
     translation: 提交
     source: frontend
@@ -1397,15 +3763,92 @@ labels:
     translation: 标题
     source: spook
     key: spook.services.calendar_delete_event.fields.summary.name
+  Switch all off:
+    translation: 全部关闭
+    source: spook
+    key: spook.config_panel.rules_page.switch_all_off
+  Switch all on:
+    translation: 全部开启
+    source: spook
+    key: spook.config_panel.rules_page.switch_all_on
+  "Switch: Turn off for 👻":
+    translation: "开关: 关闭一段时间 👻"
+    source: composite
+    key: component.switch.title + spook.services.switch_turn_off_for.name
+  "Switch: Turn on for 👻":
+    translation: "开关: 开启一段时间 👻"
+    source: composite
+    key: component.switch.title + spook.services.switch_turn_on_for.name
+  Switched off:
+    translation: 已关闭
+    source: spook
+    key: spook.config_panel.xray.legend.off
+    reason: The legend of X-ray.
+  Switches:
+    translation: 开关
+    source: spook
+    key: spook.config_panel.xray.room.groups.switches
   System:
     translation: 系统
     source: frontend
     key: ui.panel.config.dashboard.system.main
     reason: The entry under Settings.
+  System information:
+    translation: 系统信息
+    source: frontend
+    key: ui.panel.config.repairs.system_information
+  "System log: List errors and warnings 👻":
+    translation: "System log: 列出错误和警告 👻"
+    source: composite
+    key: spook.services.system_log_list.name
+  System options:
+    translation: 系统选项
+    source: frontend
+    key: ui.panel.config.integrations.config_entry.system_options
+  Tag ID:
+    translation: 标签 ID
+    source: spook
+    key: spook.services.tag_create.fields.tag_id.name
+  "Tag: Create a tag 👻":
+    translation: "联动标签: 创建标签 👻"
+    source: composite
+    key: component.tag.title + spook.services.tag_create.name
+  "Tag: Delete a tag 👻":
+    translation: "联动标签: 删除标签 👻"
+    source: composite
+    key: component.tag.title + spook.services.tag_delete.name
+  "Tag: Update a tag 👻":
+    translation: "联动标签: 更新标签 👻"
+    source: composite
+    key: component.tag.title + spook.services.tag_update.name
+  Tags:
+    translation: 联动标签
+    source: frontend
+    key: ui.dialogs.quick-bar.commands.navigation.tags
+  Take a device off the energy dashboard:
+    translation: 把设备从能源仪表板移除
+    source: spook
+    key: spook.config_panel.agents_page.tools.remove_energy_device
+  Take off:
+    translation: 移出
+    source: spook
+    key: spook.config_panel.exclusions_page.remove
+  Take one from Iconify:
+    translation: 从 Iconify 取一个图标
+    source: spook
+    key: spook.config_panel.icons_page.iconify.title
   Take the deleted ones out of the energy configuration:
     translation: 从能源配置中移除这些
     source: spook
     key: spook.issues.energy_unknown_references.fix_flow.step.init.menu_options.remove
+  Take them out of the energy configuration:
+    translation: 从能源配置中移除它们
+    source: spook
+    key: spook.issues.energy_unknown_solar_forecasts.fix_flow.step.init.menu_options.remove
+  Tap behavior:
+    translation: 点击行为
+    source: frontend
+    key: ui.panel.lovelace.editor.card.generic.tap_action
   Target temperature reached:
     translation: 已达到目标温度
     source: spook
@@ -1414,6 +3857,18 @@ labels:
     translation: 目标
     source: frontend
     key: ui.components.service-control.target
+  Telegram:
+    translation: 电报
+    source: core
+    key: component.knx.device_automation.trigger_type.telegram
+  Tell AI agents something about this house:
+    translation: 告诉 AI 智能体一些关于这个家的事
+    source: spook
+    key: spook.config_panel.agents_page.instructions.title
+  Temperature:
+    translation: 温度
+    source: spook
+    key: spook.services.generic_thermostat_set_preset_temperature.fields.temperature.name
   Temperature at its target:
     translation: 温度已达到目标
     source: spook
@@ -1424,8 +3879,16 @@ labels:
     key: spook.services.homeassistant_update_area.fields.temperature_entity_id.name
   Template:
     translation: 模板
-    source: frontend
-    key: ui.components.logbook.trigger_type.template
+    source: spook
+    key: spook.config_panel.xray.uses.device.kind.template
+  Text:
+    translation: 文本
+    source: spook
+    key: spook.config_panel.state_badge.editor.text.name
+  The look failed:
+    translation: 检查失败
+    source: spook
+    key: spook.config_panel.rule_health.look.failed
   Theme:
     translation: 主题
     source: frontend
@@ -1434,18 +3897,54 @@ labels:
     translation: 主题模式
     source: frontend
     key: ui.panel.lovelace.editor.card.map.theme_mode
+  Then another network:
+    translation: 然后是另一个网络
+    source: spook
+    key: spook.config_panel.xray.focus.beyond.title
+  Things I noticed:
+    translation: 我注意到的事情
+    source: spook
+    key: spook.config_panel.happiness.noticed.title
+  This browser:
+    translation: 此浏览器
+    source: spook
+    key: spook.config_panel.settings_page.sections.browser.title
+  This session:
+    translation: 当前会话
+    source: spook
+    key: spook.config_panel.sessions_page.current
+  "Threshold: Set limits 👻":
+    translation: "Threshold: 设置限值 👻"
+    source: composite
+    key: spook.services.threshold_set_limits.name
   Time blocks:
     translation: 时间段
     source: spook
     key: spook.services.schedule_set_day.fields.blocks.name
+  Time constant:
+    translation: 时间常数
+    source: spook
+    key: spook.services.filter_set_options.fields.time_constant.name
   Time in state 👻:
     translation: 状态时长 👻
     source: spook
     key: spook_time_in_state.config.step.user.title
+  Time zone:
+    translation: 时区
+    source: spook
+    key: spook.services.homeassistant_set_time_zone.fields.time_zone.name
+  Timeline:
+    translation: 时间线
+    source: spook
+    key: spook.config_panel.shell.tabs.timeline
   Timeout:
     translation: 超时
     source: spook
-    key: spook.services.wait_for_condition.fields.timeout.name
+    key: spook.services.media_player_announce.fields.timeout.name
+  Timer actions:
+    translation: 计时器动作
+    source: frontend
+    key: ui.panel.lovelace.editor.features.types.timer-actions.label
   Timer entity ID:
     translation: 计时器实体 ID
     source: spook
@@ -1462,34 +3961,111 @@ labels:
     translation: "计时器: 设置时长 👻"
     source: composite
     key: component.timer.title + spook.services.timer_set_duration.name
+  "Timer: Set remaining time 👻":
+    translation: "计时器: 设置剩余时间 👻"
+    source: composite
+    key: component.timer.title + spook.services.timer_set_remaining.name
+  "Timer: Update a timer 👻":
+    translation: "计时器: 更新计时器 👻"
+    source: composite
+    key: component.timer.title + spook.services.timer_update.name
+  "Times of the Day: Set times 👻":
+    translation: "Times of the Day: 设置时间 👻"
+    source: composite
+    key: spook.services.tod_set_times.name
+  Timestamp:
+    translation: 时间戳
+    source: frontend
+    key: ui.panel.config.voice_assistants.debug.stages.timestamp
   Title:
     translation: 标题
     source: spook
-    key: spook.services.repairs_create.fields.title.name
+    key: spook.config_panel.batteries_card.editor.title.name
   To:
     translation: 到
     source: spook
     key: spook.triggers.state_changed.fields.to.name
+  "To-do list: Add items 👻":
+    translation: "待办事项清单: 添加事项 👻"
+    source: composite
+    key: component.todo.title + spook.services.todo_add_items.name
+  "To-do list: Copy items 👻":
+    translation: "待办事项清单: 复制事项 👻"
+    source: composite
+    key: component.todo.title + spook.services.todo_copy_items.name
   "To-do list: Move item 👻":
     translation: "待办事项清单: 移动项目 👻"
     source: composite
     key: component.todo.title + spook.services.todo_move_item.name
+  "To-do list: Move items 👻":
+    translation: "待办事项清单: 移动事项 👻"
+    source: composite
+    key: component.todo.title + spook.services.todo_move_items.name
+  "To-do list: Set items status 👻":
+    translation: "待办事项清单: 设置事项状态 👻"
+    source: composite
+    key: component.todo.title + spook.services.todo_set_items_status.name
+  "To-do list: Shift due 👻":
+    translation: "待办事项清单: 调整到期时间 👻"
+    source: composite
+    key: component.todo.title + spook.services.todo_shift_due.name
+  To-do lists:
+    translation: 待办清单
+    source: spook
+    key: spook.entity.sensor.homeassistant_todo.name
+  Today:
+    translation: 今天
+    source: spook
+    key: spook.config_panel.xray.energy.when.today
+  Toggle:
+    translation: 切换
+    source: frontend
+    key: ui.panel.lovelace.editor.action-editor.actions.toggle
+    reason: A tap behavior in the dashboard editor.
   Tolerance:
     translation: 容差
     source: spook
     key: spook.conditions.is_at_target_temperature.fields.tolerance.name
+  Too weak:
+    translation: 太弱
+    source: spook
+    key: spook.config_panel.xray.focus.route.strength.too_weak
   Tools:
     translation: 工具
-    source: frontend
-    key: ui.components.navigation-picker.route.tools
+    source: spook
+    key: spook.config_panel.shell.tabs.tools
   Top:
     translation: 顶部
     source: spook
     key: spook.selector.todo_move_position.options.top
+  Topic filter:
+    translation: 主题过滤器
+    source: spook
+    key: spook.services.mqtt_clear_retained.fields.topic.name
+  Total increasing:
+    translation: 总增量
+    source: core
+    key: component.sensor.entity_component._.state_attributes.state_class.state.total_increasing
   Transition:
     translation: 过渡
     source: spook
     key: spook.services.light_decrease_brightness.fields.transition.name
+  "Trend: Set sampling 👻":
+    translation: "趋势: 设置采样 👻"
+    source: composite
+    key: component.trend.title + spook.services.trend_set_sampling.name
+  Trigger:
+    translation: 触发器
+    source: spook
+    key: spook.services.automation_run.fields.trigger.name
+  Trigger data:
+    translation: 触发器数据
+    source: spook
+    key: spook.services.automation_run.fields.trigger_data.name
+  Trigger to run by:
+    translation: 运行所用的触发器
+    source: spook
+    key: spook.config_panel.automation_actions_feature.editor.trigger.name
   Triggered by a user:
     translation: 由用户触发
     source: spook
@@ -1506,23 +4082,76 @@ labels:
     translation: 按顺序触发
     source: spook
     key: spook.triggers.sequence.name
+  Troubleshooting:
+    translation: 故障排查
+    source: spook
+    key: spook.config_panel.agents_page.groups.troubleshooting.name
+  Turn:
+    translation: 旋转
+    source: spook
+    key: spook.config_panel.icons_page.compose.steps.rotate
+  Turn off:
+    translation: 关闭
+    source: spook
+    key: spook.config_panel.held_automations_card.turn_off
   Type:
     translation: 类型
+    source: spook
+    key: spook.services.lovelace_add_resource.fields.resource_type.name
+  Unavailable:
+    translation: 不可用
     source: frontend
-    key: ui.components.filter-entity-types.caption
+    key: state.default.unavailable
+    alternatives:
+      - Unavailable
   Unignore all:
     translation: 取消忽略全部
     source: spook
     key: spook.entity.button.repairs_unignore_all.name
-  Unit of measurement:
-    translation: 测量单位
+  Uninstall a Marketplace item:
+    translation: 卸载应用市场项目
     source: spook
-    key: spook.services.input_number_create.fields.unit_of_measurement.name
+    key: spook.config_panel.agents_page.tools.marketplace_uninstall
+  Unit of measurement:
+    translation: 计量单位
+    source: spook
+    key: spook_attribute_as_sensor.config.step.attribute.data.unit_of_measurement
+    alternatives:
+      - 测量单位
+  units:
+    translation: 单位
+    source: core
+    key: component.ista_ecotrend.entity.sensor.heating.unit_of_measurement
+  Unknown:
+    translation: 未知
+    source: frontend
+    key: state.default.unknown
   Unknown entity:
     translation: 未知实体
     source: frontend
     key: ui.panel.config.automation.editor.actions.type.service.description.target_unknown_entity
     reason: What the automation editor shows for an entity that no longer exists. The automatic match missed it.
+  Until:
+    translation: 截止时间
+    source: spook
+    key: spook.services.repairs_snooze.fields.until.name
+  Until Home Assistant restarts:
+    translation: 直到 Home Assistant 重启
+    source: spook
+    key: spook.selector.logger_persistence.options.none
+  Until you change it:
+    translation: 直到你更改它
+    source: spook
+    key: spook.selector.logger_persistence.options.permanent
+  Up:
+    translation: 上
+    source: core
+    key: component.system_bridge.selector.key.options.up
+    reason: The arrow key on a keyboard.
+  Up to date:
+    translation: 已是最新
+    source: spook
+    key: spook.entity.sensor.happiness_up_to_date.name
   Update:
     translation: 更新
     source: frontend
@@ -1532,10 +4161,38 @@ labels:
     translation: 更新已安装
     source: spook
     key: spook.triggers.update_installed.name
+  "Update: Get release notes 👻":
+    translation: "更新: 获取发行说明 👻"
+    source: composite
+    key: component.update.title + spook.services.update_get_release_notes.name
+  "Update: Install all updates 👻":
+    translation: "更新: 安装所有更新 👻"
+    source: composite
+    key: component.update.title + spook.services.update_install_all.name
+  Updates:
+    translation: 更新
+    source: frontend
+    key: ui.card.updates.title
+  Upstream device:
+    translation: 上游设备
+    source: spook
+    key: spook.services.energy_add_device.fields.included_in_stat.name
   URL:
     translation: URL
     source: spook
     key: spook.services.blueprint_import.fields.url.name
+  URL path:
+    translation: URL 路径
+    source: spook
+    key: spook.services.lovelace_create_dashboard.fields.url_path.name
+  Used in your home:
+    translation: 你家中已使用
+    source: spook
+    key: spook.config_panel.icons_page.used_filter
+  Used within:
+    translation: 最近使用
+    source: spook
+    key: spook.conditions.is_signed_in.fields.within.name
   User:
     translation: 用户
     source: frontend
@@ -1552,6 +4209,18 @@ labels:
     translation: 用户
     source: frontend
     key: groups.system-users
+  "Vacuum: Get segments 👻":
+    translation: "扫地机: 获取分区 👻"
+    source: composite
+    key: component.vacuum.title + spook.services.vacuum_get_segments.name
+  "Vacuum: Next fan speed 👻":
+    translation: "扫地机: 下一个风速 👻"
+    source: composite
+    key: component.vacuum.title + spook.services.vacuum_next_fan_speed.name
+  "Vacuum: Previous fan speed 👻":
+    translation: "扫地机: 上一个风速 👻"
+    source: composite
+    key: component.vacuum.title + spook.services.vacuum_previous_fan_speed.name
   "Valve: Decrease position 👻":
     translation: "阀门: 减少位置 👻"
     source: composite
@@ -1560,18 +4229,51 @@ labels:
     translation: "阀门: 增加位置 👻"
     source: composite
     key: component.valve.title + spook.services.valve_increase_position.name
+  Variables:
+    translation: 变量
+    source: spook
+    key: spook.services.automation_run.fields.variables.name
+  via label:
+    translation: 通过标签
+    source: spook
+    key: spook.config_panel.exclusions_page.via_label
+  Visibility:
+    translation: 可见性
+    source: spook
+    key: spook.config_panel.badges_card.editor.visibility.name
   Visible:
     translation: 可见
     source: frontend
     key: ui.dialogs.entity_registry.editor.visible_label
+    reason: The switch in the settings of an entity. The automatic match is a field of the template badge.
   Voice assistants:
     translation: 语音助手
     source: frontend
     key: ui.dialogs.entity_registry.editor.voice_assistants
+  Volume:
+    translation: 音量
+    source: spook
+    key: spook.services.media_player_announce.fields.volume.name
+  Wait:
+    translation: 等待
+    source: spook
+    key: spook.services.mqtt_clear_retained.fields.wait.name
   Wait for a trigger:
     translation: 等待某个触发条件
     source: frontend
     key: ui.panel.config.automation.editor.actions.type.wait_for_trigger.description.wait_for_a_trigger
+  Waiting to retry:
+    translation: 等待重试
+    source: spook
+    key: spook.selector.config_entry_state.options.setup_retry
+  Wake:
+    translation: 唤醒
+    source: spook
+    key: spook.config_panel.held_automations_card.wake
+  Warning:
+    translation: 警告
+    source: spook
+    key: spook.config_panel.severity.warning
   Watchdog:
     translation: 看门狗
     source: spook
@@ -1584,20 +4286,135 @@ labels:
     translation: "热水器: 提高温度 👻"
     source: composite
     key: component.water_heater.title + spook.services.water_heater_increase_temperature.name
+  "Water heater: Next operation mode 👻":
+    translation: "热水器: 下一个运行模式 👻"
+    source: composite
+    key: component.water_heater.title + spook.services.water_heater_next_operation_mode.name
+  "Water heater: Previous operation mode 👻":
+    translation: "热水器: 上一个运行模式 👻"
+    source: composite
+    key: component.water_heater.title + spook.services.water_heater_previous_operation_mode.name
+  Weak:
+    translation: 弱
+    source: spook
+    key: spook.config_panel.xray.connections.legend.weak_line
+  "Weather: Set units 👻":
+    translation: "天气: 设置单位 👻"
+    source: composite
+    key: component.weather.title + spook.services.weather_set_units.name
+  What Home Assistant says:
+    translation: Home Assistant 的说法
+    source: spook
+    key: spook.config_panel.xray.focus.route.registry.title
+  What I am not sure of:
+    translation: 我不确定的地方
+    source: spook
+    key: spook.config_panel.xray.uses.place.unsure_title
+  What I cannot see:
+    translation: 我看不到的东西
+    source: spook
+    key: spook.config_panel.xray.connections.side.cannot_see
+  What I found:
+    translation: 我发现了什么
+    source: spook
+    key: spook.config_panel.overview.found.title
+    alternatives:
+      - 我找到的内容
+  What I know:
+    translation: 我所知道的
+    source: spook
+    key: spook.config_panel.xray.room.side.what_i_know
+  What I skip:
+    translation: 我跳过的东西
+    source: spook
+    key: spook.config_panel.settings_page.sections.skipped.title
+  What is gone:
+    translation: 已消失的对象
+    source: spook
+    key: spook.config_panel.xray.from_repair.gone_title
+  What the picture means:
+    translation: 图是什么意思
+    source: spook
+    key: spook.config_panel.xray.connections.legend.label
+  What to count:
+    translation: 计数对象
+    source: spook
+    key: spook_count.config.step.user.data.target
+  What uses it:
+    translation: 什么在使用它
+    source: spook
+    key: spook.config_panel.xray.lenses.who_uses
+  What would cheer me up most:
+    translation: 什么最能让我开心起来
+    source: spook
+    key: spook.config_panel.happiness.cheer.title
   When:
     translation: 每当
     source: frontend
     key: ui.panel.config.automation.editor.triggers.header
+    reason: A trigger, and the heading of a table column. The automatic match came from X-ray in Spook's panel.
+  Where it came from:
+    translation: 来源
+    source: spook
+    key: spook.config_panel.icons_page.detail.origin
+  Where your energy comes from:
+    translation: 你的能源来自何处
+    source: spook
+    key: spook.config_panel.xray.energy.room.groups.sources
   While a condition holds:
     translation: 条件持续成立时
     source: spook
     key: spook.triggers.while.name
+  Wind speed unit:
+    translation: 风速单位
+    source: spook
+    key: spook.services.weather_set_units.fields.wind_speed_unit.name
+  Window size:
+    translation: 窗口大小
+    source: spook
+    key: spook.services.filter_set_options.fields.window_size.name
+  With open issues:
+    translation: 有未解决的问题
+    source: spook
+    key: spook.config_panel.rules_page.filter.open
   Within:
     translation: 时间窗口
     source: spook
     key: spook.triggers.all_of.fields.within.name
     alternatives:
       - 时限
+  X-ray:
+    translation: X 光
+    source: spook
+    key: spook.config_panel.agents_page.groups.xray.name
+  YAML:
+    translation: YAML
+    source: frontend
+    key: ui.dialogs.quick-bar.commands.navigation.server_control
+  Your file:
+    translation: 你的文件
+    source: spook
+    key: spook.config_panel.icons_page.upload.original
+  Your home has no rooms yet:
+    translation: 你的家还没有房间
+    source: spook
+    key: spook.config_panel.xray.empty.title
+  "Z-Wave: Re-interview devices 👻":
+    translation: "Z-Wave: 重新访谈设备 👻"
+    source: composite
+    key: spook.services.zwave_js_reinterview_node.name
+  "Z-Wave: Rebuild device routes 👻":
+    translation: "Z-Wave: 重建设备路由 👻"
+    source: composite
+    key: spook.services.zwave_js_rebuild_node_routes.name
+  "Z-Wave: Rebuild network routes 👻":
+    translation: "Z-Wave: 重建网络路由 👻"
+    source: composite
+    key: spook.services.zwave_js_rebuild_routes.name
+  Zigbee Home Automation:
+    translation: Zigbee 家庭自动化
+    source: core
+    key: component.homeassistant_connect_zbt2.config.step.zigbee_integration.menu_options.zigbee_integration_zha
   "Zone: Create a zone 👻":
     translation: "Zone: 创建地点 👻"
     source: composite
@@ -1611,27 +4428,93 @@ labels:
     source: composite
     key: spook.services.zone_update.name
 unmatched:
-  - label: 2026.8.0
+  - label: +
+    uses: 4
+    first: 15.ai-agents/07.connect-claude.md
+  - label: +1 min
+    uses: 3
+    first: 10.dashboards/11.timer-adjust.md
+  - label: +1m
     uses: 1
-    first: 09.guides/02.updating.md
-  - label: 2026.8.0 or newer
+    first: 10.dashboards/11.timer-adjust.md
+  - label: +5 min
+    uses: 1
+    first: 10.dashboards/11.timer-adjust.md
+  - label: +5m
+    uses: 1
+    first: 10.dashboards/11.timer-adjust.md
+  - label: 1 of 5
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: 20 percent
+    uses: 2
+    first: 10.dashboards/08.batteries-card.md
+  - label: 2026.11.0
+    uses: 1
+    first: 01.getting-started/05.updating.md
+  - label: 2026.11.0 or newer
     uses: 1
     first: 01.getting-started/02.installation.md
-  - label: Action data parameters
-    uses: 122
-    first: 02.features/02.other-features.md
-  - label: Action properties
-    uses: 133
-    first: 02.features/02.other-features.md
-  - label: Action response data
+  - label: 500 icons
     uses: 1
-    first: 03.core-extensions/07.entities.md
+    first: 14.icons/01.icons.md
+  - label: 7 days
+    uses: 1
+    first: 12.find-and-fix/03.panel.md
+  - label: A ,
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: A file you put in the folder yourself
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: A name of lower case letters, digits and hyphens
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: A renamed icon
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: A see-through picture
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: A small picture
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: A stylesheet
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: A tab that is open
+    uses: 1
+    first: 12.find-and-fix/03.panel.md
+  - label: A television, speakers or a projector
+    uses: 1
+    first: 12.find-and-fix/04.discovery.md
+  - label: A text or text helper
+    uses: 1
+    first: 10.dashboards/05.text-send.md
+  - label: action
+    uses: 1
+    first: 10.dashboards/02.action-buttons.md
+  - label: Action buttons (Spook)
+    uses: 1
+    first: 10.dashboards/02.action-buttons.md
+  - label: Action data parameters
+    uses: 254
+    first: 03.core-extensions/01.integrations.md
+  - label: Action properties
+    uses: 290
+    first: 03.core-extensions/01.integrations.md
+  - label: Action response data
+    uses: 7
+    first: 03.core-extensions/01.integrations.md
   - label: Adapted Material
     uses: 1
     first: 08.boring-stuff/03.license.md
   - label: add a category to an entity
     uses: 1
     first: 03.core-extensions/03.categories.md
+  - label: Add a custom connector
+    uses: 1
+    first: 15.ai-agents/12.connect-grok-bot.md
   - label: add a device to an area
     uses: 1
     first: 03.core-extensions/05.areas.md
@@ -1647,6 +4530,9 @@ unmatched:
   - label: add a label to an entity
     uses: 1
     first: 03.core-extensions/02.labels.md
+  - label: add a resource
+    uses: 1
+    first: 04.enhanced-integrations/07.lovelace.md
   - label: add an alias to a floor
     uses: 1
     first: 03.core-extensions/04.floors.md
@@ -1662,9 +4548,48 @@ unmatched:
   - label: add an entity to an area
     uses: 1
     first: 03.core-extensions/05.areas.md
+  - label: add an individual device
+    uses: 1
+    first: 04.enhanced-integrations/12.energy.md
+  - label: Add custom
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
+  - label: Add custom connector
+    uses: 1
+    first: 15.ai-agents/07.connect-claude.md
+  - label: Add custom MCP server
+    uses: 2
+    first: 15.ai-agents/06.connect-chatgpt.md
+  - label: Add header
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
+  - label: add items
+    uses: 1
+    first: 04.enhanced-integrations/39.todo.md
   - label: add members
     uses: 1
     first: 04.enhanced-integrations/08.group.md
+  - label: add options
+    uses: 1
+    first: 04.enhanced-integrations/20.input-select.md
+  - label: Add plugin
+    uses: 1
+    first: 15.ai-agents/12.connect-grok-bot.md
+  - label: Add server
+    uses: 3
+    first: 15.ai-agents/06.connect-chatgpt.md
+  - label: Add Server
+    uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: Adjust timer (Spook)
+    uses: 1
+    first: 10.dashboards/11.timer-adjust.md
+  - label: After done
+    uses: 1
+    first: 05.helpers/07.recurring-task.md
+  - label: AI tools
+    uses: 2
+    first: 01.getting-started/05.updating.md
   - label: aliases for a floor
     uses: 1
     first: 03.core-extensions/04.floors.md
@@ -1677,66 +4602,207 @@ unmatched:
   - label: all
     uses: 1
     first: 08.boring-stuff/03.license.md
+  - label: All 20 devices
+    uses: 1
+    first: 10.dashboards/09.unavailable-devices-card.md
   - label: all of these
     uses: 1
-    first: 02.features/02.other-features.md
-  - label: attribute mapping
+    first: 13.automate/04.other-features.md
+  - label: Allow once
     uses: 1
-    first: 04.enhanced-integrations/28.recorder.md
+    first: 15.ai-agents/12.connect-grok-bot.md
+  - label: already gone when Spook started keeping track
+    uses: 1
+    first: 10.dashboards/09.unavailable-devices-card.md
+  - label: Always allow
+    uses: 1
+    first: 15.ai-agents/12.connect-grok-bot.md
+  - label: An air conditioner
+    uses: 1
+    first: 12.find-and-fix/04.discovery.md
+  - label: An animation
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: An icon on screen already stays as it was
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: announce
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: Anything from outside the file
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: Area dimmer (Spook)
+    uses: 1
+    first: 10.dashboards/03.area-dimmer.md
+  - label: ask
+    uses: 1
+    first: 04.enhanced-integrations/50.mobile-app.md
+  - label: Ask first
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
+  - label: Asks first
+    uses: 1
+    first: 15.ai-agents/02.ai-agent-tools.md
+  - label: Assist duplicate names
+    uses: 1
+    first: 06.reference/03.previous-features.md
+  - label: At least since
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: At most 16 KB
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: At zero
+    uses: 1
+    first: 10.dashboards/16.count-badge.md
+  - label: attribute
+    uses: 1
+    first: 05.helpers/05.attribute-as-sensor.md
+  - label: Auth
+    uses: 1
+    first: 15.ai-agents/17.connect-open-webui.md
+  - label: Automation actions (Spook)
+    uses: 1
+    first: 10.dashboards/01.automation-actions.md
   - label: automation turned off
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: available
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Ayu 👻
+    uses: 1
+    first: 11.themes/13.ayu-theme.md
+  - label: Back at 14:30
+    uses: 2
+    first: 10.dashboards/01.automation-actions.md
+  - label: Badges (Spook)
+    uses: 1
+    first: 10.dashboards/17.badges-card.md
+  - label: bans
+    uses: 1
+    first: 04.enhanced-integrations/51.http.md
+  - label: Batteries (Spook)
+    uses: 3
+    first: 10.dashboards/08.batteries-card.md
+  - label: battery icon
+    uses: 1
+    first: 10.dashboards/08.batteries-card.md
+  - label: battery that went silent
+    uses: 1
+    first: 10.dashboards/08.batteries-card.md
   - label: be the rebel
     uses: 1
     first: 07.about-the-project/02.background-and-history.md
-  - label: binary sensor
+  - label: Bearer
     uses: 1
+    first: 15.ai-agents/17.connect-open-webui.md
+  - label: Before Home Assistant 2026.12
+    uses: 1
+    first: 10.dashboards/11.timer-adjust.md
+  - label: binary sensor
+    uses: 3
     first: 05.helpers/02.inverse.md
+  - label: Birthday 👻
+    uses: 1
+    first: 11.themes/36.birthday-theme.md
+  - label: Blue-yellow
+    uses: 1
+    first: 11.themes/03.colour-blind-themes.md
+  - label: Blueprint 👻
+    uses: 1
+    first: 11.themes/18.blueprint-theme.md
   - label: boo
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Build on some of them
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
   - label: calibration
     uses: 1
     first: 05.helpers/01.calibration.md
   - label: came back
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: cancel scheduled run
+    uses: 1
+    first: 04.enhanced-integrations/33.script.md
   - label: Categories by name
     uses: 1
     first: 03.core-extensions/03.categories.md
   - label: chance
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: changed
     uses: 6
     first: 04.enhanced-integrations/04.blueprint.md
+  - label: "Chat: Open Customizations"
+    uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: Checks that had their first look
+    uses: 2
+    first: 01.getting-started/06.troubleshooting.md
+  - label: Christmas 👻
+    uses: 1
+    first: 11.themes/22.christmas-theme.md
   - label: Community Impact
     uses: 4
     first: 08.boring-stuff/02.code-of-conduct.md
   - label: Condition options
-    uses: 8
-    first: 02.features/02.other-features.md
-  - label: Condition properties
     uses: 9
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Condition properties
+    uses: 10
+    first: 13.automate/04.other-features.md
   - label: condition turned true
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Connect apps
+    uses: 1
+    first: 15.ai-agents/12.connect-grok-bot.md
+  - label: Connection ID
+    uses: 1
+    first: 15.ai-agents/17.connect-open-webui.md
+  - label: Connectors
+    uses: 4
+    first: 15.ai-agents/07.connect-claude.md
   - label: Consequence
     uses: 4
     first: 08.boring-stuff/02.code-of-conduct.md
-  - label: Control Home Assistant
+  - label: Continue to Home Assistant
     uses: 1
-    first: 02.features/01.assistants.md
+    first: 15.ai-agents/06.connect-chatgpt.md
   - label: cooldown
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Copilot
+    uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: Copilot Global
+    uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: Copy Config File Path
+    uses: 1
+    first: 15.ai-agents/05.connect-antigravity.md
+  - label: copy items
+    uses: 1
+    first: 04.enhanced-integrations/39.todo.md
   - label: Copyright and Similar Rights
     uses: 1
     first: 08.boring-stuff/03.license.md
+  - label: count
+    uses: 1
+    first: 05.helpers/06.count.md
+  - label: Count (Spook)
+    uses: 1
+    first: 10.dashboards/16.count-badge.md
+  - label: Counted once
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Counts
+    uses: 1
+    first: 05.helpers/06.count.md
   - label: cover
     uses: 1
     first: 05.helpers/02.inverse.md
@@ -1746,15 +4812,24 @@ unmatched:
   - label: create a counter
     uses: 1
     first: 04.enhanced-integrations/10.counter.md
+  - label: create a dashboard
+    uses: 1
+    first: 04.enhanced-integrations/07.lovelace.md
   - label: create a floor
     uses: 1
     first: 03.core-extensions/04.floors.md
   - label: create a label
     uses: 1
     first: 03.core-extensions/02.labels.md
+  - label: create a person
+    uses: 1
+    first: 04.enhanced-integrations/26.person.md
   - label: create a schedule
     uses: 1
     first: 04.enhanced-integrations/32.schedule.md
+  - label: create a tag
+    uses: 1
+    first: 04.enhanced-integrations/73.tag.md
   - label: create a timer
     uses: 1
     first: 04.enhanced-integrations/38.timer.md
@@ -1782,51 +4857,90 @@ unmatched:
   - label: create an input text
     uses: 1
     first: 04.enhanced-integrations/21.input-text.md
+  - label: Create as a plugin
+    uses: 1
+    first: 15.ai-agents/06.connect-chatgpt.md
   - label: create issue
     uses: 1
     first: 04.enhanced-integrations/29.repairs.md
+  - label: Create Outlines
+    uses: 1
+    first: 14.icons/01.icons.md
   - label: cron
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Customizations
+    uses: 1
+    first: 15.ai-agents/05.connect-antigravity.md
+  - label: Cyberpunk 👻
+    uses: 1
+    first: 11.themes/16.cyberpunk-theme.md
+  - label: Date set
+    uses: 2
+    first: 10.dashboards/15.time-set.md
+  - label: Dead entities
+    uses: 1
+    first: 06.reference/03.previous-features.md
   - label: Debug logging
     uses: 1
-    first: 09.guides/03.troubleshooting.md
+    first: 01.getting-started/06.troubleshooting.md
   - label: decrease brightness
     uses: 1
     first: 04.enhanced-integrations/22.light.md
-  - label: decrease humidity
+  - label: decrease color temperature
     uses: 1
-    first: 04.enhanced-integrations/15.humidifier.md
+    first: 04.enhanced-integrations/22.light.md
+  - label: decrease humidity
+    uses: 2
+    first: 04.enhanced-integrations/06.climate.md
   - label: decrease position
     uses: 2
     first: 04.enhanced-integrations/11.cover.md
   - label: decrease temperature
     uses: 2
     first: 04.enhanced-integrations/06.climate.md
+  - label: decrease tilt position
+    uses: 1
+    first: 04.enhanced-integrations/11.cover.md
   - label: decrease value
     uses: 2
     first: 04.enhanced-integrations/19.input-number.md
   - label: decrease volume
     uses: 1
     first: 04.enhanced-integrations/23.media-player.md
+  - label: decrement counter
+    uses: 1
+    first: 04.enhanced-integrations/10.counter.md
   - label: Default / Example
-    uses: 147
-    first: 02.features/02.other-features.md
+    uses: 279
+    first: 03.core-extensions/01.integrations.md
+  - label: default code
+    uses: 2
+    first: 04.enhanced-integrations/70.lock.md
   - label: delete a category
     uses: 1
     first: 03.core-extensions/03.categories.md
   - label: delete a counter
     uses: 1
     first: 04.enhanced-integrations/10.counter.md
+  - label: delete a dashboard
+    uses: 1
+    first: 04.enhanced-integrations/07.lovelace.md
   - label: delete a floor
     uses: 1
     first: 03.core-extensions/04.floors.md
   - label: delete a label
     uses: 1
     first: 03.core-extensions/02.labels.md
+  - label: delete a person
+    uses: 1
+    first: 04.enhanced-integrations/26.person.md
   - label: delete a schedule
     uses: 1
     first: 04.enhanced-integrations/32.schedule.md
+  - label: delete a tag
+    uses: 1
+    first: 04.enhanced-integrations/73.tag.md
   - label: delete a timer
     uses: 1
     first: 04.enhanced-integrations/38.timer.md
@@ -1857,12 +4971,36 @@ unmatched:
   - label: delete event
     uses: 1
     first: 04.enhanced-integrations/05.calendar.md
+  - label: delete files
+    uses: 1
+    first: 04.enhanced-integrations/66.file.md
+  - label: Delete it
+    uses: 1
+    first: 01.getting-started/06.troubleshooting.md
+  - label: delete media
+    uses: 1
+    first: 04.enhanced-integrations/54.media-source.md
   - label: device added
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Device control
+    uses: 2
+    first: 15.ai-agents/01.ai-agents.md
   - label: device discovered
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: devices and entities
+    uses: 1
+    first: 03.core-extensions/10.misc.md
+  - label: Devices can show up as discovered,
+    uses: 1
+    first: 01.getting-started/05.updating.md
+  - label: devices it discovered
+    uses: 1
+    first: 10.dashboards/14.spook-dashboard.md
+  - label: Did not load
+    uses: 1
+    first: 10.dashboards/10.failed-integrations-card.md
   - label: disable a device
     uses: 1
     first: 03.core-extensions/06.devices.md
@@ -1870,20 +5008,41 @@ unmatched:
     uses: 1
     first: 03.core-extensions/09.users.md
   - label: disable an entity
-    uses: 1
+    uses: 2
     first: 03.core-extensions/07.entities.md
   - label: disable an integration
-    uses: 1
+    uses: 2
     first: 03.core-extensions/01.integrations.md
   - label: disable polling
     uses: 1
     first: 03.core-extensions/01.integrations.md
+  - label: Discord
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
   - label: display precision
     uses: 1
     first: 04.enhanced-integrations/35.sensor.md
+  - label: Diwali 👻
+    uses: 1
+    first: 11.themes/30.diwali-theme.md
   - label: Docs
     uses: 1
-    first: 06.reference/01.actions.md
+    first: 13.automate/01.actions.md
+  - label: Dracula 👻
+    uses: 1
+    first: 11.themes/26.dracula-theme.md
+  - label: Each item in
+    uses: 1
+    first: 04.enhanced-integrations/28.recorder.md
+  - label: Easter 👻
+    uses: 1
+    first: 11.themes/24.easter-theme.md
+  - label: Edit a badge
+    uses: 1
+    first: 10.dashboards/17.badges-card.md
+  - label: Edit mcp.json
+    uses: 1
+    first: 15.ai-agents/15.connect-lm-studio.md
   - label: Effective Technological Measures
     uses: 1
     first: 08.boring-stuff/03.license.md
@@ -1902,90 +5061,240 @@ unmatched:
   - label: enable polling
     uses: 1
     first: 03.core-extensions/01.integrations.md
+  - label: Ends at 14:35
+    uses: 1
+    first: 10.dashboards/11.timer-adjust.md
+  - label: entity's settings
+    uses: 1
+    first: 03.core-extensions/07.entities.md
+  - label: Enum
+    uses: 1
+    first: 05.helpers/05.attribute-as-sensor.md
+  - label: errors and warnings
+    uses: 1
+    first: 04.enhanced-integrations/68.system-log.md
+  - label: Everforest 👻
+    uses: 1
+    first: 11.themes/12.everforest-theme.md
+  - label: Every interval
+    uses: 2
+    first: 05.helpers/07.recurring-task.md
   - label: Exceptions and Limitations
     uses: 1
     first: 08.boring-stuff/03.license.md
+  - label: Expose all AI tools
+    uses: 2
+    first: 01.getting-started/05.updating.md
   - label: expose an entity
     uses: 1
     first: 03.core-extensions/07.entities.md
+  - label: fade
+    uses: 1
+    first: 04.enhanced-integrations/22.light.md
+  - label: fade volume
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: Failed integrations (Spook)
+    uses: 3
+    first: 10.dashboards/10.failed-integrations-card.md
   - label: failed to set up
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: fell silent
     uses: 1
-    first: 02.features/02.other-features.md
-  - label: From outside Home Assistant
+    first: 13.automate/04.other-features.md
+  - label: Files Spook cannot use
     uses: 1
-    first: 02.features/01.assistants.md
-  - label: Go to YAML mode
-    uses: 10
-    first: 03.core-extensions/01.integrations.md
-  - label: HACS
+    first: 14.icons/01.icons.md
+  - label: Filter by set
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: find events
+    uses: 1
+    first: 04.enhanced-integrations/05.calendar.md
+  - label: Flatten
     uses: 2
-    first: 01.getting-started/02.installation.md
+    first: 14.icons/01.icons.md
+  - label: forget
+    uses: 1
+    first: 04.enhanced-integrations/31.scene.md
+  - label: Forgotten long-lived access tokens
+    uses: 1
+    first: 06.reference/03.previous-features.md
+  - label: Found through a device, area, floor, label or domain
+    uses: 1
+    first: 05.helpers/06.count.md
+  - label: get configuration
+    uses: 1
+    first: 04.enhanced-integrations/07.lovelace.md
+  - label: get segments
+    uses: 1
+    first: 04.enhanced-integrations/65.vacuum.md
+  - label: Global
+    uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: Go to YAML mode
+    uses: 11
+    first: 03.core-extensions/01.integrations.md
+  - label: Gruvbox 👻
+    uses: 1
+    first: 11.themes/07.gruvbox-theme.md
+  - label: Guests
+    uses: 1
+    first: 04.enhanced-integrations/02.assist-pipeline.md
+  - label: HACS
+    uses: 1
+    first: 01.getting-started/07.uninstalling.md
+  - label: Halloween 👻
+    uses: 1
+    first: 11.themes/21.halloween-theme.md
+  - label: Hanukkah 👻
+    uses: 1
+    first: 11.themes/32.hanukkah-theme.md
+  - label: Happiness (Spook)
+    uses: 3
+    first: 10.dashboards/12.happiness-card.md
+  - label: Held automations (Spook)
+    uses: 3
+    first: 10.dashboards/06.held-automations-card.md
+  - label: Hidden entities
+    uses: 1
+    first: 10.dashboards/08.batteries-card.md
   - label: hide an entity
     uses: 1
     first: 03.core-extensions/07.entities.md
+  - label: Home Assistant Colour Blind Blue-Yellow 👻
+    uses: 1
+    first: 11.themes/03.colour-blind-themes.md
+  - label: Home Assistant Colour Blind Red-Green 👻
+    uses: 1
+    first: 11.themes/03.colour-blind-themes.md
   - label: "Home Assistant Core Integration: Reload config entry"
     uses: 2
     first: 03.core-extensions/01.integrations.md
-  - label: Home Assistant Link
-    uses: 2
-    first: 04.enhanced-integrations/09.cloud.md
-  - label: HomeKit Bridge
+  - label: "Home Assistant Core Integration: Turn on for 👻"
     uses: 1
-    first: 04.enhanced-integrations/14.homekit.md
+    first: 03.core-extensions/10.misc.md
+  - label: Home Assistant Dimmed 👻
+    uses: 1
+    first: 11.themes/04.dimmed-themes.md
+  - label: Home Assistant High Contrast 👻
+    uses: 1
+    first: 11.themes/02.high-contrast-themes.md
+  - label: Home Assistant installed as an app
+    uses: 1
+    first: 12.find-and-fix/03.panel.md
+  - label: Home Assistant Midnight 👻
+    uses: 1
+    first: 11.themes/05.midnight-themes.md
   - label: How to use it
-    uses: 167
-    first: 02.features/02.other-features.md
-  - label: ignore all
+    uses: 311
+    first: 03.core-extensions/01.integrations.md
+  - label: HTTP (HTTP or Server-Sent Events)
     uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: i
+    uses: 1
+    first: 12.find-and-fix/03.panel.md
+  - label: I am in 👻
+    uses: 1
+    first: 01.getting-started/02.installation.md
+  - label: I understand and want to continue
+    uses: 1
+    first: 15.ai-agents/06.connect-chatgpt.md
+  - label: icon
+    uses: 1
+    first: 10.dashboards/02.action-buttons.md
+  - label: icon and name
+    uses: 1
+    first: 10.dashboards/10.failed-integrations-card.md
+  - label: ignore all
+    uses: 2
     first: 03.core-extensions/01.integrations.md
   - label: ignore all issues
     uses: 1
     first: 04.enhanced-integrations/29.repairs.md
+  - label: Ignore the finding
+    uses: 1
+    first: 06.reference/01.glossary.md
+  - label: ignored
+    uses: 1
+    first: 10.dashboards/10.failed-integrations-card.md
   - label: Import
     uses: 1
-    first: 06.reference/06.blueprints.md
+    first: 13.automate/05.blueprints.md
   - label: import blueprint
     uses: 1
     first: 04.enhanced-integrations/04.blueprint.md
   - label: import statistics
     uses: 1
     first: 04.enhanced-integrations/28.recorder.md
-  - label: In Home Assistant
-    uses: 1
-    first: 02.features/01.assistants.md
   - label: in order
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: In the editor
+    uses: 1
+    first: 15.ai-agents/13.connect-grok-build.md
+  - label: In the terminal
+    uses: 1
+    first: 15.ai-agents/13.connect-grok-build.md
   - label: increase brightness
     uses: 1
     first: 04.enhanced-integrations/22.light.md
-  - label: increase humidity
+  - label: increase color temperature
     uses: 1
-    first: 04.enhanced-integrations/15.humidifier.md
+    first: 04.enhanced-integrations/22.light.md
+  - label: increase humidity
+    uses: 2
+    first: 04.enhanced-integrations/06.climate.md
   - label: increase position
     uses: 2
     first: 04.enhanced-integrations/11.cover.md
   - label: increase temperature
     uses: 2
     first: 04.enhanced-integrations/06.climate.md
+  - label: increase tilt position
+    uses: 1
+    first: 04.enhanced-integrations/11.cover.md
   - label: increase value
     uses: 2
     first: 04.enhanced-integrations/19.input-number.md
   - label: increase volume
     uses: 1
     first: 04.enhanced-integrations/23.media-player.md
+  - label: increment counter
+    uses: 1
+    first: 04.enhanced-integrations/10.counter.md
+  - label: install all
+    uses: 1
+    first: 04.enhanced-integrations/53.update.md
   - label: integration added
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: inverse
     uses: 1
     first: 05.helpers/02.inverse.md
+  - label: io-homecontrol, through Overkiz
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
   - label: Its helpers
     uses: 1
-    first: 09.guides/04.uninstalling.md
+    first: 01.getting-started/07.uninstalling.md
+  - label: Its settings
+    uses: 1
+    first: 04.enhanced-integrations/64.filter.md
+  - label: Kanagawa 👻
+    uses: 1
+    first: 11.themes/11.kanagawa-theme.md
+  - label: Kind of filter
+    uses: 1
+    first: 04.enhanced-integrations/64.filter.md
+  - label: King's Day 👻
+    uses: 1
+    first: 11.themes/25.kings-day-theme.md
+  - label: level
+    uses: 1
+    first: 10.dashboards/08.batteries-card.md
   - label: Licensed Material
     uses: 1
     first: 08.boring-stuff/03.license.md
@@ -1995,33 +5304,222 @@ unmatched:
   - label: Licensor
     uses: 1
     first: 08.boring-stuff/03.license.md
+  - label: list files
+    uses: 1
+    first: 04.enhanced-integrations/66.file.md
+  - label: list integrations
+    uses: 1
+    first: 03.core-extensions/01.integrations.md
   - label: list issues
     uses: 1
     first: 04.enhanced-integrations/29.repairs.md
+  - label: list media
+    uses: 1
+    first: 04.enhanced-integrations/54.media-source.md
+  - label: list notifications
+    uses: 1
+    first: 04.enhanced-integrations/55.persistent-notification.md
+  - label: list scheduled runs
+    uses: 1
+    first: 04.enhanced-integrations/33.script.md
+  - label: list sessions
+    uses: 1
+    first: 03.core-extensions/09.users.md
+  - label: list users
+    uses: 1
+    first: 03.core-extensions/09.users.md
+  - label: log in again
+    uses: 1
+    first: 10.dashboards/10.failed-integrations-card.md
+  - label: log level
+    uses: 1
+    first: 04.enhanced-integrations/67.logger.md
+  - label: Logbook
+    uses: 3
+    first: 04.enhanced-integrations/45.frontend.md
+  - label: logbook entries
+    uses: 1
+    first: 04.enhanced-integrations/75.logbook.md
+  - label: Lose a check
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Lose a trigger
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Lose something they change
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Lunar New Year 👻
+    uses: 1
+    first: 11.themes/29.lunar-new-year-theme.md
   - label: Major
     uses: 1
-    first: 09.guides/02.updating.md
+    first: 01.getting-started/05.updating.md
   - label: Make it everybody's
     uses: 1
-    first: 04.enhanced-integrations/45.frontend.md
+    first: 11.themes/00.themes.md
+  - label: Marketplace
+    uses: 7
+    first: 01.getting-started/02.installation.md
+  - label: Matter and Thread
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: MCP
+    uses: 2
+    first: 15.ai-agents/17.connect-open-webui.md
+  - label: MCP Server URL
+    uses: 1
+    first: 15.ai-agents/07.connect-claude.md
+  - label: MCP servers
+    uses: 2
+    first: 15.ai-agents/06.connect-chatgpt.md
+  - label: MCP Servers
+    uses: 3
+    first: 15.ai-agents/05.connect-antigravity.md
+  - label: MCP servers in Copilot
+    uses: 2
+    first: 15.ai-agents/10.connect-copilot-cli.md
+  - label: "MCP: Add Server"
+    uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: More below
+    uses: 7
+    first: 12.find-and-fix/05.xray.md
+  - label: More that would cheer me up
+    uses: 2
+    first: 12.find-and-fix/02.happiness.md
+  - label: More to the left
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: More to the right
+    uses: 4
+    first: 12.find-and-fix/05.xray.md
+  - label: Move a badge
+    uses: 1
+    first: 10.dashboards/17.badges-card.md
   - label: move item
     uses: 1
     first: 04.enhanced-integrations/39.todo.md
+  - label: move items
+    uses: 1
+    first: 04.enhanced-integrations/39.todo.md
+  - label: My media
+    uses: 1
+    first: 04.enhanced-integrations/54.media-source.md
+  - label: name
+    uses: 1
+    first: 10.dashboards/06.held-automations-card.md
+  - label: name of the device
+    uses: 2
+    first: 10.dashboards/08.batteries-card.md
+  - label: Name some of them
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Needs
+    uses: 1
+    first: 15.ai-agents/02.ai-agent-tools.md
+  - label: Needs auth
+    uses: 1
+    first: 15.ai-agents/12.connect-grok-bot.md
   - label: New settings
     uses: 3
     first: 04.enhanced-integrations/04.blueprint.md
+  - label: New Year's Eve 👻
+    uses: 1
+    first: 11.themes/23.new-years-eve-theme.md
+  - label: next activity
+    uses: 1
+    first: 04.enhanced-integrations/47.remote.md
+  - label: next effect
+    uses: 1
+    first: 04.enhanced-integrations/22.light.md
+  - label: next fan mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: next fan speed
+    uses: 1
+    first: 04.enhanced-integrations/65.vacuum.md
+  - label: next horizontal swing mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: next HVAC mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: next mode
+    uses: 1
+    first: 04.enhanced-integrations/15.humidifier.md
+  - label: next operation mode
+    uses: 1
+    first: 04.enhanced-integrations/43.water-heater.md
+  - label: next preset mode
+    uses: 2
+    first: 04.enhanced-integrations/06.climate.md
+  - label: next sound mode
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: next source
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: next swing mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: Night Owl 👻
+    uses: 1
+    first: 11.themes/14.night-owl-theme.md
   - label: no longer asks
     uses: 1
     first: 04.enhanced-integrations/04.blueprint.md
   - label: NonCommercial
     uses: 1
     first: 08.boring-stuff/03.license.md
+  - label: None of its badges showing
+    uses: 1
+    first: 10.dashboards/17.badges-card.md
+  - label: Nord 👻
+    uses: 1
+    first: 11.themes/08.nord-theme.md
   - label: not triggered by a user
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Nothing left
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: Nothing to see,
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: OAuth
+    uses: 2
+    first: 15.ai-agents/04.connect-your-ai-app.md
+  - label: OAuth 2.1 (CIMD)
+    uses: 1
+    first: 15.ai-agents/17.connect-open-webui.md
+  - label: OAuth client
+    uses: 1
+    first: 15.ai-agents/07.connect-claude.md
+  - label: Object to Path
+    uses: 2
+    first: 14.icons/01.icons.md
+  - label: On an area card
+    uses: 1
+    first: 10.dashboards/03.area-dimmer.md
   - label: On one dashboard view only
     uses: 1
-    first: 04.enhanced-integrations/45.frontend.md
+    first: 11.themes/00.themes.md
+  - label: On the tile of a light group
+    uses: 1
+    first: 10.dashboards/03.area-dimmer.md
+  - label: On the tile of a single light
+    uses: 1
+    first: 10.dashboards/03.area-dimmer.md
+  - label: On until 14:30
+    uses: 2
+    first: 10.dashboards/01.automation-actions.md
+  - label: One Dark 👻
+    uses: 1
+    first: 11.themes/28.one-dark-theme.md
+  - label: Open my panel
+    uses: 1
+    first: 01.getting-started/02.installation.md
   - label: Orange is your decision
     uses: 1
     first: 04.enhanced-integrations/04.blueprint.md
@@ -2031,27 +5529,135 @@ unmatched:
   - label: orphaned entities
     uses: 1
     first: 03.core-extensions/07.entities.md
+  - label: Outline Stroke
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: Over 2 MB,
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: Overlaps joined
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: P
+    uses: 1
+    first: 10.dashboards/15.time-set.md
+  - label: Paper 👻
+    uses: 1
+    first: 11.themes/19.paper-theme.md
   - label: Patch
     uses: 1
-    first: 09.guides/02.updating.md
+    first: 01.getting-started/05.updating.md
+  - label: Phosphor 👻
+    uses: 1
+    first: 11.themes/17.phosphor-theme.md
+  - label: Picked by hand
+    uses: 1
+    first: 05.helpers/06.count.md
+  - label: Plugins
+    uses: 1
+    first: 15.ai-agents/06.connect-chatgpt.md
   - label: position reached
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: preferred pipeline
+    uses: 1
+    first: 04.enhanced-integrations/02.assist-pipeline.md
+  - label: Preferred pipeline
+    uses: 1
+    first: 04.enhanced-integrations/02.assist-pipeline.md
+  - label: Presentation Attributes
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: preview feature
+    uses: 2
+    first: 04.enhanced-integrations/72.labs.md
+  - label: previous activity
+    uses: 1
+    first: 04.enhanced-integrations/47.remote.md
+  - label: previous effect
+    uses: 1
+    first: 04.enhanced-integrations/22.light.md
+  - label: previous fan mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: previous fan speed
+    uses: 1
+    first: 04.enhanced-integrations/65.vacuum.md
+  - label: previous horizontal swing mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: previous HVAC mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: previous mode
+    uses: 1
+    first: 04.enhanced-integrations/15.humidifier.md
+  - label: previous operation mode
+    uses: 1
+    first: 04.enhanced-integrations/43.water-heater.md
+  - label: previous preset mode
+    uses: 2
+    first: 04.enhanced-integrations/06.climate.md
+  - label: previous sound mode
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: previous source
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: previous swing mode
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: Pride 👻
+    uses: 1
+    first: 11.themes/34.pride-theme.md
+  - label: purge
+    uses: 1
+    first: 04.enhanced-integrations/52.backup.md
+  - label: Ramadan and Eid 👻
+    uses: 1
+    first: 11.themes/31.ramadan-and-eid-theme.md
   - label: random
     uses: 1
     first: 04.enhanced-integrations/34.select.md
   - label: random fail
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: re-interview
+    uses: 1
+    first: 04.enhanced-integrations/56.z-wave.md
   - label: Read more
     uses: 1
-    first: 06.reference/06.blueprints.md
+    first: 13.automate/05.blueprints.md
+  - label: read-only
+    uses: 1
+    first: 05.helpers/04.read-only-copy.md
+  - label: rebuild device routes
+    uses: 1
+    first: 04.enhanced-integrations/56.z-wave.md
+  - label: rebuild network routes
+    uses: 1
+    first: 04.enhanced-integrations/56.z-wave.md
+  - label: recurring
+    uses: 1
+    first: 05.helpers/07.recurring-task.md
   - label: Red is Spook's
     uses: 1
     first: 04.enhanced-integrations/04.blueprint.md
+  - label: Red-green
+    uses: 1
+    first: 11.themes/03.colour-blind-themes.md
+  - label: release notes
+    uses: 1
+    first: 04.enhanced-integrations/53.update.md
   - label: Reload all
     uses: 1
     first: 03.core-extensions/08.devices-entities.md
+  - label: Remote HTTPS
+    uses: 1
+    first: 15.ai-agents/12.connect-grok-bot.md
+  - label: Remove a badge
+    uses: 1
+    first: 10.dashboards/17.badges-card.md
   - label: remove a category from an entity
     uses: 1
     first: 03.core-extensions/03.categories.md
@@ -2070,6 +5676,9 @@ unmatched:
   - label: remove a label from an entity
     uses: 1
     first: 03.core-extensions/02.labels.md
+  - label: remove a resource
+    uses: 1
+    first: 04.enhanced-integrations/07.lovelace.md
   - label: remove an alias from a floor
     uses: 1
     first: 03.core-extensions/04.floors.md
@@ -2085,39 +5694,105 @@ unmatched:
   - label: remove an entity from an area
     uses: 1
     first: 03.core-extensions/05.areas.md
+  - label: remove an individual device
+    uses: 1
+    first: 04.enhanced-integrations/12.energy.md
   - label: remove issue
     uses: 1
     first: 04.enhanced-integrations/29.repairs.md
   - label: remove members
     uses: 1
     first: 04.enhanced-integrations/08.group.md
+  - label: remove options
+    uses: 1
+    first: 04.enhanced-integrations/20.input-select.md
   - label: rename an entity
     uses: 1
     first: 03.core-extensions/07.entities.md
+  - label: Rename it
+    uses: 1
+    first: 01.getting-started/06.troubleshooting.md
   - label: repair issue created
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: repair issue outstanding
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: repair issue resolved
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Repairs (Spook)
+    uses: 3
+    first: 10.dashboards/04.repairs-card.md
+  - label: Require an administrator account
+    uses: 1
+    first: 15.ai-agents/04.connect-your-ai-app.md
   - label: restart
     uses: 1
     first: 03.core-extensions/10.misc.md
+  - label: restore
+    uses: 1
+    first: 04.enhanced-integrations/31.scene.md
+  - label: retained
+    uses: 1
+    first: 04.enhanced-integrations/74.mqtt.md
   - label: reverse options
     uses: 1
     first: 04.enhanced-integrations/20.input-select.md
+  - label: Rosé Pine 👻
+    uses: 1
+    first: 11.themes/27.rose-pine-theme.md
+  - label: Routes from
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: run
+    uses: 1
+    first: 04.enhanced-integrations/03.automation.md
   - label: run allowance
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: run at
+    uses: 1
+    first: 04.enhanced-integrations/33.script.md
+  - label: run in
+    uses: 1
+    first: 04.enhanced-integrations/33.script.md
+  - label: save configuration
+    uses: 1
+    first: 04.enhanced-integrations/07.lovelace.md
+  - label: Scaled to the grid
+    uses: 1
+    first: 14.icons/01.icons.md
   - label: script started
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: See-through parts as the light layer
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: seek backward
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: seek forward
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: Select an icon
+    uses: 1
+    first: 14.icons/01.icons.md
   - label: select random option
     uses: 1
     first: 04.enhanced-integrations/20.input-select.md
+  - label: Send text (Spook)
+    uses: 1
+    first: 10.dashboards/05.text-send.md
+  - label: sensor
+    uses: 2
+    first: 05.helpers/06.count.md
+  - label: Session Target
+    uses: 1
+    first: 15.ai-agents/11.connect-copilot-in-vscode.md
+  - label: set a user's language
+    uses: 1
+    first: 03.core-extensions/09.users.md
   - label: set brightness
     uses: 1
     first: 04.enhanced-integrations/22.light.md
@@ -2133,15 +5808,39 @@ unmatched:
   - label: set effect
     uses: 1
     first: 04.enhanced-integrations/22.light.md
+  - label: set HVAC mode for
+    uses: 1
+    first: 04.enhanced-integrations/06.climate.md
+  - label: set items status
+    uses: 1
+    first: 04.enhanced-integrations/39.todo.md
+  - label: set limits
+    uses: 1
+    first: 04.enhanced-integrations/57.threshold.md
   - label: set maximum value
     uses: 2
     first: 04.enhanced-integrations/19.input-number.md
   - label: set minimum value
     uses: 2
     first: 04.enhanced-integrations/19.input-number.md
+  - label: set options
+    uses: 1
+    first: 04.enhanced-integrations/64.filter.md
+  - label: set period
+    uses: 1
+    first: 04.enhanced-integrations/63.history-stats.md
+  - label: set preset temperature
+    uses: 1
+    first: 04.enhanced-integrations/59.generic-thermostat.md
   - label: set range
     uses: 1
     first: 04.enhanced-integrations/19.input-number.md
+  - label: set remaining time
+    uses: 1
+    first: 04.enhanced-integrations/38.timer.md
+  - label: set sampling
+    uses: 2
+    first: 04.enhanced-integrations/40.trend.md
   - label: set the icon
     uses: 1
     first: 03.core-extensions/07.entities.md
@@ -2151,6 +5850,18 @@ unmatched:
   - label: set the time blocks
     uses: 1
     first: 04.enhanced-integrations/32.schedule.md
+  - label: Set time (Spook)
+    uses: 1
+    first: 10.dashboards/15.time-set.md
+  - label: set time window
+    uses: 1
+    first: 04.enhanced-integrations/62.derivative.md
+  - label: set times
+    uses: 1
+    first: 04.enhanced-integrations/58.tod.md
+  - label: set tolerances
+    uses: 1
+    first: 04.enhanced-integrations/60.generic-hygrostat.md
   - label: Settings changed
     uses: 1
     first: 04.enhanced-integrations/04.blueprint.md
@@ -2159,79 +5870,256 @@ unmatched:
     first: 04.enhanced-integrations/04.blueprint.md
   - label: settle
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: settles
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Shades of Purple 👻
+    uses: 1
+    first: 11.themes/10.shades-of-purple-theme.md
+  - label: shift due
+    uses: 1
+    first: 04.enhanced-integrations/39.todo.md
+  - label: Show it in
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Show some of them
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Show the 31
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: shown as
+    uses: 1
+    first: 03.core-extensions/07.entities.md
   - label: shuffle options
     uses: 1
     first: 04.enhanced-integrations/20.input-select.md
-  - label: snooze
+  - label: Sign in now
+    uses: 1
+    first: 15.ai-agents/07.connect-claude.md
+  - label: sign out a session
+    uses: 1
+    first: 03.core-extensions/09.users.md
+  - label: sign out a user
+    uses: 1
+    first: 03.core-extensions/09.users.md
+  - label: signed in
     uses: 2
+    first: 13.automate/04.other-features.md
+  - label: Since
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Since when
+    uses: 2
+    first: 10.dashboards/09.unavailable-devices-card.md
+  - label: "Siren: Turn off"
+    uses: 1
+    first: 04.enhanced-integrations/48.siren.md
+  - label: Skip the automation
+    uses: 1
+    first: 06.reference/01.glossary.md
+  - label: Slack
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
+  - label: snapshot
+    uses: 1
+    first: 04.enhanced-integrations/31.scene.md
+  - label: snooze
+    uses: 3
     first: 01.getting-started/03.usage.md
+  - label: snooze issue
+    uses: 1
+    first: 04.enhanced-integrations/29.repairs.md
+  - label: Soft 👻
+    uses: 1
+    first: 11.themes/20.soft-theme.md
+  - label: Solarized 👻
+    uses: 1
+    first: 11.themes/06.solarized-theme.md
+  - label: Some makers share an address
+    uses: 1
+    first: 12.find-and-fix/04.discovery.md
   - label: sort options
     uses: 1
     first: 04.enhanced-integrations/20.input-select.md
   - label: Spook
-    uses: 15
+    uses: 46
     first: 01.getting-started/02.installation.md
+  - label: Spook 👻
+    uses: 2
+    first: 11.themes/00.themes.md
+  - label: Spook Colour Blind Blue-Yellow 👻
+    uses: 1
+    first: 11.themes/03.colour-blind-themes.md
+  - label: Spook Colour Blind Red-Green 👻
+    uses: 1
+    first: 11.themes/03.colour-blind-themes.md
+  - label: Spook Dimmed 👻
+    uses: 1
+    first: 11.themes/04.dimmed-themes.md
+  - label: Spook High Contrast 👻
+    uses: 1
+    first: 11.themes/02.high-contrast-themes.md
+  - label: Spook is in the sidebar,
+    uses: 1
+    first: 01.getting-started/05.updating.md
+  - label: Spook Midnight 👻
+    uses: 1
+    first: 11.themes/05.midnight-themes.md
+  - label: Spook settings
+    uses: 1
+    first: 12.find-and-fix/03.panel.md
+  - label: State (Spook)
+    uses: 1
+    first: 10.dashboards/07.state-badge.md
   - label: state trigger
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: stop exposing
     uses: 1
     first: 03.core-extensions/07.entities.md
+  - label: stop fade
+    uses: 1
+    first: 04.enhanced-integrations/22.light.md
+  - label: stop fade volume
+    uses: 1
+    first: 04.enhanced-integrations/23.media-player.md
+  - label: Streamable HTTP
+    uses: 4
+    first: 15.ai-agents/04.connect-your-ai-app.md
+  - label: Stroke to Path
+    uses: 1
+    first: 14.icons/01.icons.md
   - label: Sui Generis Database Rights
     uses: 1
     first: 08.boring-stuff/03.license.md
   - label: switch
     uses: 1
     first: 05.helpers/02.inverse.md
+  - label: Synthwave 👻
+    uses: 1
+    first: 11.themes/15.synthwave-theme.md
+  - label: Tap
+    uses: 1
+    first: 10.dashboards/17.template-badge.md
   - label: target
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: target temperature
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Template (Spook)
+    uses: 1
+    first: 10.dashboards/17.template-badge.md
+  - label: Test connection
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
+  - label: The address
+    uses: 1
+    first: 15.ai-agents/04.connect-your-ai-app.md
+  - label: The background
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: The ghost in his ring
+    uses: 1
+    first: 12.find-and-fix/03.panel.md
+  - label: The icon
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: The icon picker
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: The keywords
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: The licence
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: The name
+    uses: 1
+    first: 14.icons/01.icons.md
   - label: The settings are arranged differently
     uses: 1
     first: 04.enhanced-integrations/04.blueprint.md
+  - label: Things
+    uses: 1
+    first: 12.find-and-fix/03.panel.md
   - label: time in state
     uses: 1
     first: 05.helpers/03.time-in-state.md
+  - label: time zone
+    uses: 1
+    first: 03.core-extensions/10.misc.md
+  - label: title
+    uses: 1
+    first: 10.dashboards/04.repairs-card.md
+  - label: Tokyo Night 👻
+    uses: 1
+    first: 11.themes/09.tokyo-night-theme.md
+  - label: too weak, or failed
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Tool access
+    uses: 1
+    first: 15.ai-agents/19.connect-openclaw.md
+  - label: traces
+    uses: 2
+    first: 04.enhanced-integrations/03.automation.md
+  - label: tried
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
   - label: Trigger options
-    uses: 16
-    first: 02.features/02.other-features.md
+    uses: 17
+    first: 13.automate/04.other-features.md
   - label: Trigger properties
-    uses: 23
-    first: 02.features/02.other-features.md
+    uses: 24
+    first: 13.automate/04.other-features.md
   - label: triggered by a user
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: triggered by an automation
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: Try it
     uses: 1
-    first: 06.reference/01.actions.md
+    first: 13.automate/01.actions.md
   - label: Try this action
-    uses: 130
-    first: 02.features/02.other-features.md
-  - label: turn on for
+    uses: 138
+    first: 03.core-extensions/01.integrations.md
+  - label: turn it on
     uses: 1
-    first: 04.enhanced-integrations/03.automation.md
+    first: 10.dashboards/01.automation-actions.md
+  - label: turn off for
+    uses: 10
+    first: 03.core-extensions/10.misc.md
+  - label: turn on for
+    uses: 11
+    first: 03.core-extensions/10.misc.md
+  - label: Unavailable devices (Spook)
+    uses: 3
+    first: 10.dashboards/09.unavailable-devices-card.md
+  - label: unban
+    uses: 1
+    first: 04.enhanced-integrations/51.http.md
   - label: unhide an entity
     uses: 1
     first: 03.core-extensions/07.entities.md
   - label: unignore all issues
     uses: 1
     first: 04.enhanced-integrations/29.repairs.md
-  - label: Unknown entities used in
-    uses: 1
-    first: 09.guides/01.fix-your-first-repair.md
+  - label: Union
+    uses: 2
+    first: 14.icons/01.icons.md
+  - label: unit of measurement
+    uses: 2
+    first: 04.enhanced-integrations/25.number.md
   - label: update a category
     uses: 1
     first: 03.core-extensions/03.categories.md
+  - label: update a counter
+    uses: 1
+    first: 04.enhanced-integrations/10.counter.md
   - label: update a device
     uses: 1
     first: 03.core-extensions/06.devices.md
@@ -2241,6 +6129,18 @@ unmatched:
   - label: update a label
     uses: 1
     first: 03.core-extensions/02.labels.md
+  - label: update a person
+    uses: 1
+    first: 04.enhanced-integrations/26.person.md
+  - label: update a tag
+    uses: 1
+    first: 04.enhanced-integrations/73.tag.md
+  - label: update a timer
+    uses: 1
+    first: 04.enhanced-integrations/38.timer.md
+  - label: update a user
+    uses: 1
+    first: 03.core-extensions/09.users.md
   - label: update a zone
     uses: 1
     first: 04.enhanced-integrations/44.zone.md
@@ -2250,45 +6150,165 @@ unmatched:
   - label: update an entity's ID
     uses: 1
     first: 03.core-extensions/07.entities.md
+  - label: update an input boolean
+    uses: 1
+    first: 04.enhanced-integrations/16.input-boolean.md
+  - label: update an input button
+    uses: 1
+    first: 04.enhanced-integrations/17.input-button.md
+  - label: update an input datetime
+    uses: 1
+    first: 04.enhanced-integrations/18.input-datetime.md
+  - label: update an input number
+    uses: 1
+    first: 04.enhanced-integrations/19.input-number.md
+  - label: update an input select
+    uses: 1
+    first: 04.enhanced-integrations/20.input-select.md
+  - label: update an input text
+    uses: 1
+    first: 04.enhanced-integrations/21.input-text.md
+  - label: update an integration
+    uses: 1
+    first: 03.core-extensions/01.integrations.md
   - label: update event
     uses: 1
     first: 04.enhanced-integrations/05.calendar.md
   - label: update installed
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: update panel
+    uses: 1
+    first: 04.enhanced-integrations/45.frontend.md
+  - label: updates
+    uses: 1
+    first: 10.dashboards/14.spook-dashboard.md
+  - label: upper bound
+    uses: 1
+    first: 04.enhanced-integrations/64.filter.md
+  - label: Use Claude's published identity
+    uses: 2
+    first: 15.ai-agents/07.connect-claude.md
   - label: user added
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: Using Creative Commons Public Licenses
     uses: 1
     first: 08.boring-stuff/03.license.md
+  - label: Using the most
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Valentine's Day 👻
+    uses: 1
+    first: 11.themes/33.valentines-day-theme.md
   - label: valve
     uses: 1
     first: 05.helpers/02.inverse.md
+  - label: Verify Connection
+    uses: 1
+    first: 15.ai-agents/17.connect-open-webui.md
+  - label: Visibility conditions
+    uses: 1
+    first: 10.dashboards/17.badges-card.md
   - label: wait for a condition
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
   - label: watchdog
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: Wedding 👻
+    uses: 1
+    first: 11.themes/35.wedding-theme.md
   - label: What an update is going to cost you comes first
     uses: 1
     first: 04.enhanced-integrations/04.blueprint.md
+  - label: What carries Spook's label
+    uses: 1
+    first: 10.dashboards/08.batteries-card.md
+  - label: What he changed or guessed
+    uses: 1
+    first: 14.icons/01.icons.md
+  - label: What is in it
+    uses: 2
+    first: 12.find-and-fix/03.panel.md
+  - label: What is wrong
+    uses: 1
+    first: 10.dashboards/10.failed-integrations-card.md
+  - label: What it holds
+    uses: 2
+    first: 04.enhanced-integrations/03.automation.md
+  - label: What you skip
+    uses: 1
+    first: 10.dashboards/08.batteries-card.md
+  - label: WhatsApp
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
   - label: Which automation
     uses: 1
-    first: 09.guides/01.fix-your-first-repair.md
+    first: 01.getting-started/04.fix-your-first-repair.md
   - label: Which entities
     uses: 1
-    first: 09.guides/01.fix-your-first-repair.md
+    first: 01.getting-started/04.fix-your-first-repair.md
   - label: while a condition
     uses: 1
-    first: 02.features/02.other-features.md
+    first: 13.automate/04.other-features.md
+  - label: While Home Assistant starts
+    uses: 1
+    first: 10.dashboards/16.count-badge.md
+  - label: while Home Assistant was off
+    uses: 1
+    first: 10.dashboards/09.unavailable-devices-card.md
+  - label: While you edit the dashboard
+    uses: 2
+    first: 10.dashboards/16.count-badge.md
+  - label: Who can use OpenBot
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
+  - label: Who can write
+    uses: 1
+    first: 15.ai-agents/18.connect-openbot.md
+  - label: Why
+    uses: 1
+    first: 10.dashboards/10.failed-integrations-card.md
+  - label: Wi-Fi and cable, through UniFi Network
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Wi-Fi through TP-Link Omada or Mikrotik, Wi-Fi and cable through FRITZ!Box
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: With 12 behind it
+    uses: 1
+    first: 10.dashboards/09.unavailable-devices-card.md
+  - label: With a response variable
+    uses: 2
+    first: 04.enhanced-integrations/53.update.md
+  - label: Without one
+    uses: 2
+    first: 04.enhanced-integrations/53.update.md
+  - label: Without the internet
+    uses: 1
+    first: 14.icons/01.icons.md
   - label: You
     uses: 1
     first: 08.boring-stuff/03.license.md
+  - label: You have a new label,
+    uses: 1
+    first: 01.getting-started/05.updating.md
   - label: Your
     uses: 1
     first: 08.boring-stuff/03.license.md
   - label: Your homie
-    uses: 4
-    first: 09.guides/03.troubleshooting.md
+    uses: 5
+    first: 01.getting-started/06.troubleshooting.md
+  - label: Z-Wave, through Z-Wave JS
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Zigbee, through Philips Hue
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Zigbee, through Zigbee Home Automation
+    uses: 1
+    first: 12.find-and-fix/05.xray.md
+  - label: Zigbee, through Zigbee2MQTT
+    uses: 1
+    first: 12.find-and-fix/05.xray.md

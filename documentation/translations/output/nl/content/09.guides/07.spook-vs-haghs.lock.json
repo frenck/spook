@@ -37,7 +37,7 @@
         "repair": "reparatie"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-spook-does",
@@ -62,9 +62,11 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "5a7bb40109c418b7",
+      "hash": "f9d39473f6f93165",
       "source": "3f934c825091c4a4",
       "glossary": {
+        "Excluded from Spook": "Uitgesloten van Spook",
+        "What I skip": "Wat ik oversla",
         "action": "actie",
         "AI agent": "AI-agent",
         "attribute": "attribuut",

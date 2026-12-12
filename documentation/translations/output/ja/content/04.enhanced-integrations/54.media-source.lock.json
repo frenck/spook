@@ -41,10 +41,14 @@
     },
     {
       "id": "list-media",
-      "hash": "b0d25813f073429e",
+      "hash": "018051b9f2f84ca2",
       "source": "20318a29267ccbcb",
       "glossary": {
+        "Recursive": "再帰的",
+        "Older than": "これより古い",
         "Add action": "アクションを追加",
+        "Media source: List media 👻": "Media source: メディアを一覧表示 👻",
+        "Folder": "フォルダ",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
@@ -77,14 +81,17 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "a458693b795a678d",
+      "hash": "f9c5ad69746f0807",
       "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media source: Delete media 👻": "Media source: メディアを削除 👻",
+        "File": "ファイル",
+        "Media source: List media 👻": "Media source: メディアを一覧表示 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -116,7 +123,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

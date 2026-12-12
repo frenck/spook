@@ -32,13 +32,16 @@
     },
     {
       "id": "disable-an-entity-in-home-assistant",
-      "hash": "2a09f748dd7cb231",
+      "hash": "65769b56c15ce972",
       "source": "84397000674c8386",
       "glossary": {
         "Settings": "設定",
         "Enabled": "有効",
         "Update": "アップデート",
         "Devices & services": "デバイスとサービス",
+        "Entities": "エンティティ",
+        "Enter selection mode": "選択モードに入る",
+        "Disable selected": "選択を無効にする",
         "area": "エリア",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -51,13 +54,14 @@
     },
     {
       "id": "disable-an-entity-from-an-automation",
-      "hash": "77d53122edf85ae3",
+      "hash": "1764074b7563bf3d",
       "source": "f3f8dbaebeb5bf7f",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Disable an entity 👻": "Home Assistant Core Integration: エンティティを無効化 👻",
         "Entity": "エンティティ",
         "Save": "保存",
+        "Disable an entity": "エンティティを無効化",
         "action": "アクション",
         "automation": "オートメーション",
         "entity": "エンティティ",

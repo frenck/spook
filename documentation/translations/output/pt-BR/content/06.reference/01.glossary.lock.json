@@ -138,15 +138,16 @@
     },
     {
       "id": "term-check",
-      "hash": "a305302f5529c75b",
+      "hash": "233234ca6641ea70",
       "source": "95883d11114fb5dd",
       "glossary": {
         "Repairs": "Reparos",
+        "Checks": "Verificações",
         "automation": "automação",
         "entity": "entidade",
         "repair": "reparo"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -237,14 +238,15 @@
     },
     {
       "id": "term-finding",
-      "hash": "fa4bfe81555cb411",
+      "hash": "6dc3dc5ba0229e45",
       "source": "078a4f52dae51309",
       "glossary": {
         "Repairs": "Reparos",
+        "Findings": "Descobertas",
         "automation": "automação",
         "repair": "reparo"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -418,8 +420,8 @@
         "dashboard": "dashboard",
         "integration": "integração"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "term-my-home-assistant",
@@ -532,18 +534,21 @@
     },
     {
       "id": "term-skip",
-      "hash": "1a34ede618389bbb",
+      "hash": "3e0e09659599c0b4",
       "source": "7cfa4a306aef3d7e",
       "glossary": {
         "Repairs": "Reparos",
+        "Skip something": "Pular algo",
         "Settings": "Configurações",
+        "What I skip": "O que eu pulo",
+        "Take off": "Tirar",
         "area": "área",
         "automation": "automação",
         "device": "dispositivo",
         "label": "etiqueta",
         "repair": "reparo"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -687,15 +692,16 @@
     },
     {
       "id": "term-yaml",
-      "hash": "0ba318088cc3bfe2",
+      "hash": "0c2c65e5a7a06dec",
       "source": "7d78628bd9f95271",
       "glossary": {
+        "Edit in YAML": "Editar em YAML",
         "action": "ação",
         "automation": "automação",
         "entity": "entidade"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

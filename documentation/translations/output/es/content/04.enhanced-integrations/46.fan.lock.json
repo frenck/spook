@@ -38,10 +38,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "4ee0361b2e088d46",
-      "source": "9dee952713f7fb73",
+      "hash": "7e6d116364fee9e3",
+      "source": "a017d2c307bc3db1",
       "glossary": {
         "Add action": "Añadir acción",
+        "Fan: Turn on for 👻": "Ventilador: Encender durante 👻",
         "Targets": "Objetivos",
         "Duration": "Duración",
         "Save": "Guardar",
@@ -73,15 +74,16 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "21abec5e1faaa2ae",
-      "source": "bcc8e630c402468e",
+      "hash": "1963df4bc8dde162",
+      "source": "b2d0067b4e9ff8cf",
       "glossary": {
         "Add action": "Añadir acción",
+        "Fan: Turn off for 👻": "Ventilador: Apagar durante 👻",
         "Targets": "Objetivos",
         "Duration": "Duración",
         "Save": "Guardar",
@@ -113,15 +115,17 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "92c32099ad781825",
+      "hash": "2867397aa46e7d2d",
       "source": "1e4ace88b7f34e48",
       "glossary": {
         "Add action": "Añadir acción",
+        "Fan: Next preset mode 👻": "Ventilador: Siguiente modo preestablecido 👻",
+        "Fan: Previous preset mode 👻": "Ventilador: Modo preestablecido anterior 👻",
         "Targets": "Objetivos",
         "Cycle": "Cíclico",
         "Options": "Opciones",
@@ -155,8 +159,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

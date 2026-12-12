@@ -49,8 +49,8 @@
         "state": "estado",
         "trigger": "gatilho"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-spook",
@@ -123,9 +123,10 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "1348313fea3d6859",
+      "hash": "13f2cf17482899c6",
       "source": "7567e6e1f8e1b349",
       "glossary": {
+        "X-ray": "X-ray",
         "action": "ação",
         "condition": "condição",
         "dashboard": "dashboard",
@@ -144,11 +145,13 @@
     },
     {
       "id": "what-stays",
-      "hash": "1bca5a28918bf82d",
+      "hash": "45c4cd56d590b268",
       "source": "021d40605ec1b8dc",
       "glossary": {
+        "Excluded from Spook": "Excluído do Spook",
         "Settings": "Configurações",
         "Areas, labels & zones": "Áreas, etiquetas e zonas",
+        "Skip if missed": "Pular se perdido",
         "action": "ação",
         "area": "área",
         "automation": "automação",

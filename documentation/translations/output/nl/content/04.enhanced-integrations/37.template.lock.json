@@ -24,27 +24,17 @@
     },
     {
       "id": "intro",
-      "hash": "169a9cfee33e68b9",
-      "source": "09823aaaf9e79c5d",
+      "hash": "67f01890f9be35de",
+      "source": "2ec555501e78718a",
       "glossary": {
-        "action": "actie",
-        "area": "ruimte",
-        "attribute": "attribuut",
-        "condition": "voorwaarde",
-        "device": "apparaat",
-        "entity": "entiteit",
-        "floor": "verdieping",
         "helper": "helper",
         "integration": "integratie",
-        "label": "label",
         "repair": "reparatie",
-        "script": "script",
-        "state": "status",
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -215,8 +205,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "afba3eda89fc15dd",
-      "source": "d6ce671bec3d8363",
+      "hash": "1a892c8ebf91bdd4",
+      "source": "8eb92c59335a05d6",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -233,8 +223,8 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "templates-that-can-never-pass",

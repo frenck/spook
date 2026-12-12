@@ -137,11 +137,15 @@
     },
     {
       "id": "run",
-      "hash": "84624d7d543cf9c5",
+      "hash": "5e9e965420bfe9d2",
       "source": "9c4464da66bb26ca",
       "glossary": {
+        "Variables": "変数",
+        "Trigger data": "トリガーデータ",
         "Add action": "アクションを追加",
+        "Automation: Run 👻": "オートメーション: 実行 👻",
         "Targets": "対象",
+        "Trigger": "トリガー",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -177,21 +181,24 @@
         "try this action": "このアクションを試す"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "8cc0eb70534088d4",
+      "hash": "934a3a09cf82702e",
       "source": "1d91093e8e69d71a",
       "glossary": {
+        "Only failed runs": "失敗した実行のみ",
         "Limit": "上限",
         "Add action": "アクションを追加",
+        "Automation: Get traces 👻": "オートメーション: トレースを取得 👻",
         "Targets": "対象",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Key": "キー",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -220,13 +227,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "9c953f707eef7136",
+      "hash": "a9efdcc841e52c3c",
       "source": "ccecf505588dc6f0",
       "glossary": {
+        "What I skip": "スキップするもの",
+        "Excluded from Spook": "Spook から除外",
         "area": "エリア",
         "automation": "オートメーション",
         "condition": "条件",
@@ -239,8 +248,8 @@
         "repairs dashboard": "修復ページ",
         "trigger": "トリガー"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -285,8 +294,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "e1051075392c7b48",
-      "source": "8bbc40e183534c87",
+      "hash": "39547895078f25e5",
+      "source": "934cfa3375ef8015",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -312,7 +321,7 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",

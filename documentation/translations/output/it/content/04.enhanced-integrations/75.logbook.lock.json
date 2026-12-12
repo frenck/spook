@@ -42,10 +42,12 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "9988d703eb1dd33c",
+      "hash": "322ebe0ecb6547b5",
       "source": "ba915de450149913",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Logbook: Get logbook entries 👻": "Logbook: Ottieni le voci del registro 👻",
+        "Entities": "Entità",
         "Duration": "Durata",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
@@ -87,7 +89,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

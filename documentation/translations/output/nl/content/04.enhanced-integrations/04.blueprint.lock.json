@@ -78,7 +78,7 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "064110110ea2a906",
+      "hash": "4e58c9514782d76f",
       "source": "69a6328e2b14707d",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -88,7 +88,7 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",

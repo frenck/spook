@@ -48,10 +48,12 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "9b383b60f837609b",
+      "hash": "efc256a189e65923",
       "source": "34ed795e6240a5a6",
       "glossary": {
         "Add action": "Ajouter une action",
+        "System log: List errors and warnings 👻": "System log: Lister les erreurs et avertissements 👻",
+        "Log level": "Niveau de journalisation",
         "Integration": "Intégration",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
@@ -90,8 +92,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

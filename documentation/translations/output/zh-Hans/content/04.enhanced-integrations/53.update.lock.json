@@ -45,10 +45,12 @@
     },
     {
       "id": "install-all-updates",
-      "hash": "d3d1d9afc179c77d",
+      "hash": "7abad3f71db238f2",
       "source": "c20c3d16811c5403",
       "glossary": {
+        "Backup": "备份",
         "Add action": "添加动作",
+        "Update: Install all updates 👻": "更新: 安装所有更新 👻",
         "Targets": "目标",
         "Save": "保存",
         "Attribute": "属性",
@@ -88,14 +90,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "get-release-notes",
-      "hash": "b6d26043891027c6",
+      "hash": "893d4710131d1432",
       "source": "1f7571cf89a161a3",
       "glossary": {
         "Add action": "添加动作",
+        "Update: Get release notes 👻": "更新: 获取发行说明 👻",
         "Targets": "目标",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -125,7 +128,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

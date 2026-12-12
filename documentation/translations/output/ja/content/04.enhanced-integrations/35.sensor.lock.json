@@ -36,7 +36,7 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "d7661b453fd8ffb4",
+      "hash": "2050234beb545283",
       "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "表示精度",
@@ -47,6 +47,7 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Default": "デフォルト",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -79,11 +80,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "192b8b5aad2e7e8b",
+      "hash": "b42eaf25d47f6717",
       "source": "a366be8776186b97",
       "glossary": {
         "Unit of measurement": "測定単位",
         "Add action": "アクションを追加",
+        "Sensor: Set unit of measurement 👻": "センサー: 測定単位を設定 👻",
         "Entity": "エンティティ",
         "Save": "保存",
         "Attribute": "属性",
@@ -116,13 +118,14 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
-      "hash": "481b89488bbfbdff",
+      "hash": "ef29d3b34d8233d1",
       "source": "f81166d80ba574c3",
       "glossary": {
+        "Default": "デフォルト",
         "action": "アクション",
         "integration": "統合",
         "use cases": "使用例"

@@ -42,25 +42,32 @@
     },
     {
       "id": "actions",
-      "hash": "183bb2086ab08193",
+      "hash": "c47a76aad44367a8",
       "source": "abf2e748350a10d4",
       "glossary": {
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
+        "Individual electrical devices": "Individuele elektrische apparaten",
         "action": "actie",
         "dashboard": "dashboard",
         "device": "apparaat"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-individual-device",
-      "hash": "fdeca210aef9cad8",
+      "hash": "1165c94d27dfd073",
       "source": "03a53909fb2acd3a",
       "glossary": {
+        "Add device": "Apparaat toevoegen",
         "Add action": "Actie toevoegen",
+        "Energy: Add an individual device 👻": "Energie: Een individueel apparaat toevoegen 👻",
+        "Device energy consumption": "Energieverbruik van het apparaat",
+        "Display name": "Weergavenaam",
+        "Device power consumption": "Stroomverbruik van het apparaat",
+        "Upstream device": "Bovenliggend apparaat",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -79,14 +86,16 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-individual-device",
-      "hash": "4f0597cb6819420a",
+      "hash": "ce4ca2d197e5f7fb",
       "source": "099fdff7bfb7fe61",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Energy: Remove an individual device 👻": "Energie: Een individueel apparaat verwijderen 👻",
+        "Device energy consumption": "Energieverbruik van het apparaat",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -104,7 +113,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -120,10 +129,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "9e3e260d7419c1bc",
+      "hash": "50729166fc91112b",
       "source": "40a12531207a20a7",
       "glossary": {
-        "Take the deleted ones out of the energy configuration": "Haal deze uit de energieconfiguratie",
+        "Take the deleted ones out of the energy configuration": "Haal de verwijderde uit de energieconfiguratie",
         "Let me do it myself": "Laat mij het zelf doen",
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
@@ -139,13 +148,14 @@
         "state": "status"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-solar-forecasts",
-      "hash": "e1b9debee890a5f5",
+      "hash": "8ea2cfd1314d88d6",
       "source": "fd9b3f097739542f",
       "glossary": {
+        "Take them out of the energy configuration": "Haal ze uit de energieconfiguratie",
         "Let me do it myself": "Laat mij het zelf doen",
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
@@ -158,7 +168,7 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

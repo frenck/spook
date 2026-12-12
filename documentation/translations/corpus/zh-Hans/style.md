@@ -32,3 +32,24 @@ Decided by Frenck, 2026-11-25: "你". The one place where the docs do not follow
 - Punctuation goes outside bold, never inside it: "**怎么修复**：", "**保存**。". Markdown does not close a `**` that follows punctuation when a character comes right after it, and Chinese has no space there, so "**怎么修复：**从修复里" shows its asterisks. A bold label that starts with punctuation, like "**+ 创建辅助元素**", takes a space in front of it: "选择 **+ 创建辅助元素**". The same holds for `_emphasis_` inside a sentence: write `*强调*`. The pipeline fixes what it can, and its check stops what it cannot.
 - Numbers as Arabic digits, like the English. Versions as in the English. Times in `code` are not touched.
 - Dates written out are "2026 年 11 月 25 日".
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "检查".
+- finding (what a check comes up with): "发现".
+- to skip (Spook leaves a thing alone): "跳过".
+- to ignore (one finding): "忽略".
+- Spook's happiness: "幸福值".
+- Spook's panel: "面板".
+- lens (a way to look at X-ray or at the happiness): "视角".
+- twin (the same thing on two networks): "孪生设备".
+- hub: "集线器".
+- room: "房间".
+- square (a device in X-ray): "方块".
+- hollow: "空心".
+- card: "卡片".
+- badge: "徽章".
+- on hold (an automation that is snoozed): "暂停中".
+- light layer (of an icon): "浅色层".

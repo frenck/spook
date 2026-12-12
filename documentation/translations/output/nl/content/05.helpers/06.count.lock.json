@@ -1,0 +1,144 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/06.count.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/06.count.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "2cb958cff73d5fdd",
+      "source": "9b274892771bdd26",
+      "glossary": {
+        "area": "ruimte",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "helper": "helper",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "12b0eaa86364c490",
+      "source": "633f55874097bdcd",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "helper": "helper",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-count-helper",
+      "hash": "3b8354e98f3620ba",
+      "source": "3e0737d99e7bcc82",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "Helpers": "Helpers",
+        "+ Create helper": "+ Maak helper aan",
+        "Count 👻": "Telling 👻",
+        "Name": "Naam",
+        "What to count": "Wat je wilt tellen",
+        "Only these domains": "Alleen deze domeinen",
+        "Only these device classes": "Alleen deze apparaatklassen",
+        "Counts when it": "Telt mee als de status",
+        "Is one of these states": "Een van deze statussen is",
+        "States": "Statussen",
+        "Is above a number": "Boven een getal ligt",
+        "Is below a number": "Onder een getal ligt",
+        "Number": "Getal",
+        "Is unavailable": "Onbeschikbaar is",
+        "Submit": "Verzend",
+        "area": "ruimte",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-few-to-start-with",
+      "hash": "a18ec6fa1dddb2a8",
+      "source": "9edbe69b99f4a4d9",
+      "glossary": {
+        "area": "ruimte",
+        "device": "apparaat",
+        "label": "label",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "ff4ee4fe3c8e77cd",
+      "source": "4d6c2d800a47f5df",
+      "glossary": {
+        "Is unavailable": "Onbeschikbaar is",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "helper": "helper",
+        "label": "label",
+        "restart": "herstarten",
+        "state": "status",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard",
+      "hash": "47d950ced88dc396",
+      "source": "62f633970e112cdb",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-and-what-does-not",
+      "hash": "cdcf1cbbe07e062b",
+      "source": "b9105053b4df311a",
+      "glossary": {
+        "Excluded": "Uitgesloten",
+        "Exclude target": "Doel uitsluiten",
+        "What to count": "Wat je wilt tellen",
+        "Disabled entities": "Uitgeschakelde entiteiten",
+        "action": "actie",
+        "area": "ruimte",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "40a911f0af39d9f7",
+      "source": "db877eef6a319b9d",
+      "glossary": {
+        "attribute": "attribuut"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -16,17 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "afdc21c187e05b9a",
-      "source": "281d4b8adb51f15e",
+      "hash": "6ae70be686245a53",
+      "source": "4ec5d35e92fcf7d8",
       "glossary": {
-        "entity": "entiteit",
+        "automation": "automatisering",
         "helper": "helper",
-        "integration": "integratie",
-        "issue": "probleem",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -47,8 +45,8 @@
     },
     {
       "id": "add-members-to-a-group",
-      "hash": "1bb5bed4865fc2fb",
-      "source": "c1226d3eb372c903",
+      "hash": "02bf3b4408a7f7ab",
+      "source": "bd6fade11d6070cf",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Group: Add members to a group 👻": "Groep: Leden aan een groep toevoegen 👻",
@@ -69,13 +67,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-members-from-a-group",
-      "hash": "b38d266108801bca",
-      "source": "c29a803af88b6e07",
+      "hash": "d56b897db6c453db",
+      "source": "cc7095939cf6d22e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Group: Remove members from a group 👻": "Groep: Leden uit een groep verwijderen 👻",
@@ -96,13 +94,13 @@
         "restart": "herstarten",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-members-of-a-group",
-      "hash": "cc7c8dac5cf70686",
-      "source": "02ca010b6758e57f",
+      "hash": "70b206d80c208240",
+      "source": "0850756682bdfdf8",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Group: Set the members of a group 👻": "Groep: De leden van een groep instellen 👻",
@@ -124,28 +122,31 @@
         "scene": "scène",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "ae54c01fe8055a1f",
+      "hash": "f940031e7614365a",
       "source": "63ef47c289c2a060",
       "glossary": {
+        "What I skip": "Wat ik oversla",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "dashboard": "dashboard",
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "dd136a4d3f0f320f",
+      "hash": "92b3e2ee02eca420",
       "source": "737564e3e46633fd",
       "glossary": {
-        "Remove the deleted members": "Verwijder deze leden",
+        "Replace the renamed members": "Vervang de hernoemde leden",
+        "Remove the deleted members": "Verwijder de verwijderde leden",
         "Let me fix it myself": "Ik los het zelf op",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -160,8 +161,8 @@
         "repair": "reparatie",
         "state": "status"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

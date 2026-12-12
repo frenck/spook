@@ -149,7 +149,7 @@
     "happinessText": "Um número de 0 a 100 para como está o seu Home Assistant inteiro, e o que corrigir primeiro. Coloque num dashboard ou use numa automação.",
     "discovery": "Descobrindo dispositivos",
     "discoveryText": "O Spook encontra dispositivos que precisam de uma integração personalizada, e controles remotos que seus receptores infravermelhos captam e para os quais o Home Assistant tem uma integração. Eles aparecem como descobertos, prontos para adicionar.",
-    "dashboardsText": "Cards, badges e botões para seus dashboards, e um dashboard pronto com o que precisa de você. Nada para configurar, nada de YAML.",
+    "dashboardsText": "Cartões, emblemas e botões para seus dashboards, e um dashboard pronto com o que precisa de você. Nada para configurar, nada de YAML.",
     "iconsText": "Encontre um ícone do Spook pelo nome e copie para o seu dashboard.",
     "integrations": "Integrações",
     "integrationsCount": "{count} integração | {count} integrações",
@@ -427,7 +427,7 @@
       "headline": "Felicidade 💛",
       "title": "Como está a sua casa?",
       "description": "Um número de 0 a 100, e um fantasma com o humor combinando. O Home Assistant está atualizado? Existe um backup que funciona? As baterias estão acabando? Quando o número cai, eu digo por quê, e o que resolver primeiro.",
-      "alt": "O card de felicidade do Spook em um dashboard: o fantasma, feliz, com 88 por cento, e seis lentes, duas delas com algo para olhar.",
+      "alt": "O cartão de felicidade do Spook em um dashboard: o fantasma, feliz, com 88 por cento, e seis lentes, duas delas com algo para olhar.",
       "more": "Como o número funciona",
       "panel": "O painel do Spook"
     },
@@ -473,9 +473,9 @@
       "iconsText": "Uma bomba de calor desligada. Uma persiana na metade. Uma lava-louças com a porta aberta. Eles se parecem com os ícones que você já usa, e estão no mesmo seletor de ícones.",
       "iconsFind": "Encontre um ícone",
       "cardsTitle": "Cartões para o que precisa de você.",
-      "cardsText": "Quais baterias estão acabando, quais dispositivos estão offline, quais integrações falharam e o que quebrou. Cartões e badges para o seu próprio dashboard, ou um dashboard inteiro deles, sem nada para configurar.",
-      "cardsAlt": "O dashboard do Spook: uma fileira de badges, o cartão de felicidade em 88 por cento, reparos, uma integração que falhou, um dispositivo indisponível, três baterias fracas e uma automação em pausa.",
-      "cardsAll": "Ver os cartões e badges"
+      "cardsText": "Quais baterias estão acabando, quais dispositivos estão offline, quais integrações falharam e o que quebrou. Cartões e emblemas para o seu próprio dashboard, ou um dashboard inteiro deles, sem nada para configurar.",
+      "cardsAlt": "O dashboard do Spook: uma fileira de emblemas, o cartão de felicidade em 88 por cento, reparos, uma integração que falhou, um dispositivo indisponível, três baterias fracas e uma automação em pausa.",
+      "cardsAll": "Ver os cartões e emblemas"
     },
     "agents": {
       "headline": "Agentes de IA 🤖",

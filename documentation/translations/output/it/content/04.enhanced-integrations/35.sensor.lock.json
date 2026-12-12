@@ -37,7 +37,7 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "5bd04bece8241e31",
+      "hash": "025f830aad634868",
       "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "Precisione di visualizzazione",
@@ -48,6 +48,7 @@
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Default": "Predefinito",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -81,11 +82,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "6c50264710ef320b",
+      "hash": "2d645de4b7d7c8f6",
       "source": "a366be8776186b97",
       "glossary": {
         "Unit of measurement": "Unità di misura",
         "Add action": "Aggiungi azione",
+        "Sensor: Set unit of measurement 👻": "Sensore: Imposta l'unità di misura 👻",
         "Entity": "Entità",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -118,13 +120,14 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
-      "hash": "a1497f6673844fc9",
+      "hash": "607c4d475bd18e38",
       "source": "f81166d80ba574c3",
       "glossary": {
+        "Default": "Predefinito",
         "action": "azione",
         "integration": "integrazione",
         "use cases": "casi d'uso",

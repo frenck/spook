@@ -73,3 +73,24 @@ Sentences that come back on many pages, written one way. Chosen for consistency 
 - "This action does all of that" is "Esta acción lo hace todo".
 - "An icon that was renamed or removed" is "un icono al que se le cambió el nombre o que se quitó".
 - "A frontend run from a development build" is "un frontend que se ejecuta desde una versión de desarrollo".
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "comprobación".
+- finding (what a check comes up with): "hallazgo".
+- to skip (Spook leaves a thing alone): "omitir".
+- to ignore (one finding): "ignorar".
+- Spook's happiness: "felicidad".
+- Spook's panel: "panel".
+- lens (a way to look at X-ray or at the happiness): "lente".
+- twin (the same thing on two networks): "gemelo".
+- hub: "hub".
+- room: "habitación".
+- square (a device in X-ray): "cuadrado".
+- hollow: "hueco".
+- card: "tarjeta".
+- badge: "insignia".
+- on hold (an automation that is snoozed): "en espera".
+- light layer (of an icon): "capa clara".

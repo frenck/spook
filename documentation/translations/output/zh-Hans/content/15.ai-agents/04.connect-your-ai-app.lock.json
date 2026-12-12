@@ -37,11 +37,16 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "5607a127d6d8e6dd",
+      "hash": "89dd984ed8073384",
       "source": "479ad06b86403b6b",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
+        "AI": "AI",
+        "Model Context Protocol": "Model Context Protocol",
+        "Enable": "启用",
+        "Main URL": "主网址",
+        "Copy URL": "复制链接",
         "Home Assistant": "Home Assistant",
         "Configure": "配置",
         "tools": "工具"
@@ -59,17 +64,23 @@
     },
     {
       "id": "signing-in",
-      "hash": "9e20d284271dfe95",
+      "hash": "4a5a047ea5b9248f",
       "source": "9fb9a33643b56e40",
-      "glossary": {},
+      "glossary": {
+        "Security": "安全",
+        "Refresh tokens": "刷新令牌"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "making-a-token",
-      "hash": "fc7c9d18dc3a3f98",
+      "hash": "e89d336cf88fbfa3",
       "source": "8d163bf25c118ce4",
       "glossary": {
+        "Security": "安全",
+        "Long-lived access tokens": "长期访问令牌",
+        "Create token": "创建令牌",
         "sidebar": "侧边栏"
       },
       "model": "claude-opus-5-5",
@@ -85,9 +96,10 @@
     },
     {
       "id": "another-app",
-      "hash": "e26ff1ed71eae2a1",
+      "hash": "84ffd9836886629b",
       "source": "4f9831627d8ac925",
       "glossary": {
+        "HTTP": "HTTP",
         "list": "列表"
       },
       "model": "claude-opus-5-5",
@@ -135,11 +147,12 @@
     },
     {
       "id": "signing-in-fails",
-      "hash": "c7ff5ef8683f8ad1",
+      "hash": "a83319f81287a203",
       "source": "4072a8845a717a4d",
       "glossary": {
         "Settings": "设置",
-        "System": "系统"
+        "System": "系统",
+        "Network": "网络"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -154,11 +167,13 @@
     },
     {
       "id": "it-connects-but-spooks-tools-are-not-there",
-      "hash": "2d1db22e8d0d2e9a",
+      "hash": "69e5d39b9562ba46",
       "source": "00656de5f9f29129",
       "glossary": {
         "Configure": "配置",
+        "Main URL": "主网址",
         "Settings": "设置",
+        "AI agents": "AI 智能体",
         "AI agent": "AI 智能体",
         "tools": "工具"
       },
@@ -177,12 +192,18 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "9ed62cbae253d837",
+      "hash": "d5274f110c617ac4",
       "source": "a481ca20dd75605f",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
+        "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
+        "Read-only": "只读",
         "System": "系统",
+        "AI": "AI",
         "Configure": "配置",
+        "Main URL": "主网址",
+        "Individual URLs": "各个网址",
         "AI agent": "AI 智能体",
         "tools": "工具"
       },

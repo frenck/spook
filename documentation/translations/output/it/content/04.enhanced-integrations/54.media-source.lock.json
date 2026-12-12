@@ -41,10 +41,14 @@
     },
     {
       "id": "list-media",
-      "hash": "51c44a0e8441fe25",
+      "hash": "317badb7103c3c09",
       "source": "20318a29267ccbcb",
       "glossary": {
+        "Recursive": "Ricorsivo",
+        "Older than": "Più vecchi di",
         "Add action": "Aggiungi azione",
+        "Media source: List media 👻": "Media source: Elenca i media 👻",
+        "Folder": "Cartella",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -77,14 +81,17 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "49ddff314260b348",
+      "hash": "212eefed3f01cadd",
       "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media source: Delete media 👻": "Media source: Elimina media 👻",
+        "File": "File",
+        "Media source: List media 👻": "Media source: Elenca i media 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -116,7 +123,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

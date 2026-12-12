@@ -66,7 +66,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-zone",
@@ -93,7 +93,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-zone",
@@ -116,7 +116,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

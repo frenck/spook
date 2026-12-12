@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-schedule",
-      "hash": "7bbfdafded250445",
-      "source": "1422cd64c37618f5",
+      "hash": "de513a097788dedd",
+      "source": "856bc38b4f5c982a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Schedule: Create a schedule 👻": "Zeitplan: Zeitplan anlegen 👻",
@@ -65,13 +65,13 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-schedule",
-      "hash": "aa488995a7c095a5",
-      "source": "d56e31e97fbd125f",
+      "hash": "a1ece09429ecbfb9",
+      "source": "e267aac0b0416dda",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Schedule: Delete a schedule 👻": "Zeitplan: Zeitplan löschen 👻",
@@ -89,8 +89,8 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-time-blocks-of-a-day",

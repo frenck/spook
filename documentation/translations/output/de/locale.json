@@ -144,8 +144,8 @@
   },
   "hub": {
     "panel": "Spooks Panel",
-    "panelText": "Sieh, was Spook gefunden hat, starte eine Prüfung erneut oder sag Spook, welche Dinge es überspringen soll.",
-    "happiness": "Das Glück von Spook",
+    "panelText": "Sieh, was Spook gefunden hat, starte eine Prüfung erneut oder sag Spook, welche Dinge es auslassen soll.",
+    "happiness": "Die Zufriedenheit von Spook",
     "happinessText": "Eine Zahl von 0 bis 100 dafür, wie es deinem ganzen Home Assistant geht, und was du zuerst beheben solltest. Leg sie auf ein Dashboard oder nutze sie in einer Automation.",
     "discovery": "Geräte entdecken",
     "discoveryText": "Spook findet Geräte, die eine benutzerdefinierte Integration brauchen, und Fernbedienungen, die deine Infrarotempfänger hören und für die Home Assistant eine Integration hat. Sie erscheinen als entdeckt, bereit zum Hinzufügen.",
@@ -427,15 +427,15 @@
       "headline": "Zufriedenheit 💛",
       "title": "Wie geht es deinem Zuhause?",
       "description": "Eine Zahl von 0 bis 100, und ein Geist mit der passenden Laune. Ist Home Assistant aktuell? Gibt es ein Backup, das funktioniert? Werden Batterien schwach? Sinkt die Zahl, sage ich dir, warum, und was du zuerst beheben solltest.",
-      "alt": "Die Zufriedenheitskarte von Spook auf einem Dashboard: der Geist, zufrieden, bei 88 Prozent, und sechs Linsen, zwei davon mit etwas zum Anschauen.",
+      "alt": "Die Zufriedenheitskarte von Spook auf einem Dashboard: der Geist, zufrieden, bei 88 Prozent, und sechs Blickwinkel, zwei davon mit etwas zum Anschauen.",
       "more": "So funktioniert die Zahl",
       "panel": "Spooks Panel"
     },
     "xray": {
       "headline": "X-ray 🩻",
       "title": "Ich sehe durch deine Wände.",
-      "description": "X-ray zeichnet dein Zuhause als Haus: jede Etage, jeden Raum und ein Quadrat für jedes Gerät. Sieh, was nicht erreichbar ist, welche Batterie schwach wird und was diese eine Lampe nutzt, bevor du sie ersetzt. X-ray schaut nur, es ändert nichts.",
-      "alt": "X-ray im Panel von Spook: ein Haus mit drei Etagen, ein Quadrat für jedes Gerät in jedem Raum, und der Garten unter dem Haus. Daneben die Zahlen des Zuhauses und was einen Blick wert ist, wie vier Geräte, die nicht erreichbar sind, und zwei schwache Batterien.",
+      "description": "X-ray zeichnet dein Zuhause als Haus: jede Etage, jeden Raum und ein Kästchen für jedes Gerät. Sieh, was nicht erreichbar ist, welche Batterie schwach wird und was diese eine Lampe nutzt, bevor du sie ersetzt. X-ray schaut nur, es ändert nichts.",
+      "alt": "X-ray im Panel von Spook: ein Haus mit drei Etagen, ein Kästchen für jedes Gerät in jedem Raum, und der Garten unter dem Haus. Daneben die Zahlen des Zuhauses und was einen Blick wert ist, wie vier Geräte, die nicht erreichbar sind, und zwei schwache Batterien.",
       "more": "So funktioniert X-ray"
     },
     "automations": {
@@ -474,7 +474,7 @@
       "iconsFind": "Symbol finden",
       "cardsTitle": "Karten für das, was dich braucht.",
       "cardsText": "Welche Batterien schwach sind, welche Geräte offline sind, welche Integrationen nicht gestartet sind, und was kaputt ist. Karten und Badges für dein eigenes Dashboard, oder ein ganzes Dashboard davon, ohne etwas einzurichten.",
-      "cardsAlt": "Das Spook-Dashboard: eine Reihe Badges, die Zufriedenheitskarte bei 88 Prozent, Reparaturen, eine Integration, die nicht gestartet ist, ein nicht verfügbares Gerät, drei schwache Batterien und eine pausierte Automation.",
+      "cardsAlt": "Das Spook-Dashboard: eine Reihe Badges, die Zufriedenheitskarte bei 88 Prozent, Reparaturen, eine Integration, die nicht gestartet ist, ein nicht verfügbares Gerät, drei schwache Batterien und eine angehaltene Automation.",
       "cardsAll": "Die Karten und Badges ansehen"
     },
     "agents": {

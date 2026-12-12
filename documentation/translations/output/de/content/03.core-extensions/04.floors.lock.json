@@ -72,7 +72,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-floor",
@@ -101,7 +101,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-floor",
@@ -126,7 +126,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-a-floor",
@@ -151,7 +151,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-alias-from-a-floor",
@@ -176,7 +176,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "set-aliases-for-a-floor",
@@ -227,7 +227,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-area-from-a-floor",
@@ -252,7 +252,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

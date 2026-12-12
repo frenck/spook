@@ -22,7 +22,7 @@
         "integration": "integrazione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -240,10 +240,11 @@
     },
     {
       "id": "increase-color-temperature",
-      "hash": "ced309ad6ad6ade9",
+      "hash": "f519655be7153f79",
       "source": "bd8042e4f5374c08",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Light: Increase color temperature 👻": "Luce: Aumenta la temperatura di colore 👻",
         "Targets": "Destinatari",
         "Step": "Passo",
         "Transition": "Transizione",
@@ -279,10 +280,11 @@
     },
     {
       "id": "decrease-color-temperature",
-      "hash": "a703b60a34c98e0b",
+      "hash": "5fef4708e15fed15",
       "source": "309056dcf21a62ee",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Light: Decrease color temperature 👻": "Luce: Riduci la temperatura di colore 👻",
         "Targets": "Destinatari",
         "Step": "Passo",
         "Transition": "Transizione",
@@ -357,11 +359,13 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "00cadc65c89544a9",
+      "hash": "494be4394755fdfd",
       "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
+        "Light: Next effect 👻": "Luce: Effetto successivo 👻",
+        "Light: Previous effect 👻": "Luce: Effetto precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Save": "Salva",
@@ -394,14 +398,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "67a5a39b159a91aa",
+      "hash": "c77c175267120afa",
       "source": "3e3172b45570d5c6",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Light: Turn on for 👻": "Luce: Accendi per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -435,14 +440,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "e53bf160e08669e9",
+      "hash": "2fd750b2b3cdfd75",
       "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Light: Turn off for 👻": "Luce: Spegni per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -476,18 +482,20 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "f79a38793fd7dc8e",
+      "hash": "19db06202338462b",
       "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Light: Fade 👻": "Luce: Sfuma 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Brightness": "Luminosità",
         "Color temperature": "Temperatura di colore",
+        "Interval": "Intervallo",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -522,14 +530,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "99e1982be85d1692",
+      "hash": "555c9c4899d58390",
       "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Light: Stop fade 👻": "Luce: Ferma la sfumatura 👻",
         "Targets": "Destinatari",
         "Save": "Salva",
         "action": "azione",
@@ -553,7 +562,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -25,13 +25,15 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "d21f9bffad911b4d",
+      "hash": "081a3bd07e79e7f2",
       "source": "cb795a66172cf6c0",
       "glossary": {
+        "Home": "Início",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "Repairs": "Reparos",
         "Marketplace": "Marketplace",
+        "Add integration": "Adicionar integração",
         "dashboard": "dashboard",
         "device": "dispositivo",
         "integration": "integração",
@@ -77,11 +79,14 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "dd194c4c2c45bb76",
+      "hash": "69f3b0ca5889b241",
       "source": "72d1afe6bbcf9251",
       "glossary": {
+        "What I skip": "O que eu pulo",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "Skip something": "Pular algo",
+        "Take off": "Tirar",
         "alert": "alerta",
         "area": "área",
         "automation": "automação",
@@ -106,23 +111,28 @@
     },
     {
       "id": "spooks-label",
-      "hash": "49e4bbd3781d3f00",
+      "hash": "10414d8fa30a5b88",
       "source": "907315721e2cf9dc",
       "glossary": {
+        "Excluded from Spook": "Excluído do Spook",
+        "What I skip": "O que eu pulo",
+        "via label": "pela etiqueta",
+        "Make my label again": "Criar minha etiqueta de novo",
         "area": "área",
         "device": "dispositivo",
         "entity": "entidade",
         "label": "etiqueta",
         "repair": "reparo"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "spook-asks-for-a-restart",
-      "hash": "3e339be42fa6eb8c",
+      "hash": "e1d86f288326c2f1",
       "source": "dcdbfb41fe9f078a",
       "glossary": {
+        "Restart required": "Reinicie necessário",
         "Submit": "Enviar",
         "helper": "helper",
         "repair": "reparo",
@@ -218,12 +228,13 @@
     },
     {
       "id": "system-information",
-      "hash": "442bab8253e39afd",
+      "hash": "298af7511dae7a27",
       "source": "0fd3603b42c0750f",
       "glossary": {
         "Settings": "Configurações",
         "System": "Sistema",
         "Repairs": "Reparos",
+        "System information": "Informações do sistema",
         "helper": "helper",
         "repair": "reparo"
       },

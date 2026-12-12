@@ -50,10 +50,12 @@
     },
     {
       "id": "get-configuration",
-      "hash": "ddcd9c42aafe1c7c",
+      "hash": "b7a108971a8b6378",
       "source": "5a50c1193a766e25",
       "glossary": {
         "Add action": "Añadir acción",
+        "Dashboards: Get configuration 👻": "Dashboards: Obtener la configuración 👻",
+        "Dashboard": "Panel de control",
         "Response variable": "Variable de respuesta",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -83,15 +85,17 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "save-configuration",
-      "hash": "439a9042c4b79438",
+      "hash": "a40c2ac8226b4359",
       "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "Añadir acción",
+        "Dashboards: Save configuration 👻": "Dashboards: Guardar la configuración 👻",
+        "Dashboard": "Panel de control",
         "Configuration": "Configuración",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -128,14 +132,16 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-dashboard",
-      "hash": "99d2f80389a15c33",
+      "hash": "60be3683a5bacafc",
       "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "Añadir acción",
+        "Dashboards: Create a dashboard 👻": "Dashboards: Crear un panel de control 👻",
+        "URL path": "Ruta URL",
         "Title": "Título",
         "Icon": "Icono",
         "Configuration": "Configuración",
@@ -173,15 +179,17 @@
         "boolean": "booleano",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "d176e60382269aae",
+      "hash": "1f986a15a6357962",
       "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "Añadir acción",
+        "Dashboards: Delete a dashboard 👻": "Dashboards: Eliminar un panel de control 👻",
+        "Dashboard": "Panel de control",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -213,18 +221,19 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-a-resource",
-      "hash": "40854d55facc38b4",
+      "hash": "87b15f6f22e1f729",
       "source": "568082dbc9af434c",
       "glossary": {
         "Resources": "Recursos",
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
         "Add action": "Añadir acción",
+        "Dashboards: Add a resource 👻": "Dashboards: Añadir un recurso 👻",
         "URL": "URL",
         "Type": "Tipo",
         "Save": "Guardar",
@@ -256,18 +265,19 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-resource",
-      "hash": "edb6e63c1a893972",
+      "hash": "74f142d27500b345",
       "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "Recursos",
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
         "Add action": "Añadir acción",
+        "Dashboards: Remove a resource 👻": "Dashboards: Quitar un recurso 👻",
         "URL": "URL",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -449,8 +459,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "d8a1af0d78fc77bb",
-      "source": "89ad221c19085471",
+      "hash": "84250ce35446729c",
+      "source": "218f36dfbf612e1e",
       "glossary": {
         "Save": "Guardar",
         "attribute": "atributo",
@@ -472,8 +482,8 @@
         "recorder": "registrador",
         "frontend": "frontend"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-actions",
@@ -494,7 +504,7 @@
         "known limitations": "limitaciones conocidas"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-views",

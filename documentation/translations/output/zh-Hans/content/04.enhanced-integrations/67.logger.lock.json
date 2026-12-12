@@ -18,9 +18,11 @@
     },
     {
       "id": "intro",
-      "hash": "c7391e5e6d6ec462",
+      "hash": "4cad41b783842ec9",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "启用调试日志",
+        "Disable debug logging": "禁用调试日志",
         "action": "动作",
         "automation": "自动化",
         "debug logging": "调试日志",
@@ -28,7 +30,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "1dd36c150952775f",
+      "hash": "abb171b4a4227707",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "启用调试日志",
+        "Disable debug logging": "禁用调试日志",
+        "Default": "默认",
+        "Until Home Assistant restarts": "直到 Home Assistant 重启",
+        "Also through the next restart": "也保留到下一次重启之后",
+        "Until you change it": "直到你更改它",
         "Add action": "添加动作",
+        "Logger: Set integration log level 👻": "Logger: 设置集成日志级别 👻",
         "Integration": "集成",
+        "Log level": "日志级别",
+        "Keep": "保留数量",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -83,7 +94,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

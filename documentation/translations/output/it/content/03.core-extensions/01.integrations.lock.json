@@ -256,12 +256,15 @@
     },
     {
       "id": "list-integrations",
-      "hash": "5bb9e99927976c66",
+      "hash": "ea9e2d9ee9a1142a",
       "source": "edf225a537e745e4",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: List integrations 👻": "Home Assistant Core Integration: Elenca le integrazioni 👻",
+        "State": "Stato",
+        "Waiting to retry": "In attesa di riprovare",
         "Integration": "Integrazione",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
@@ -302,16 +305,19 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-integration",
-      "hash": "d0a9503e8147c50d",
+      "hash": "c17114825a224010",
       "source": "505e7afaffab7abc",
       "glossary": {
+        "Enable newly added entities": "Abilita le nuove entità aggiunte.",
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: Update an integration 👻": "Home Assistant Core Integration: Aggiorna un'integrazione 👻",
         "Integration entry": "Voce di integrazione",
         "Name": "Nome",
+        "Disable new entities": "Disabilita le nuove entità",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -345,7 +351,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

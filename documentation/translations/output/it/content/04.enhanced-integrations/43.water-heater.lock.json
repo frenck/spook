@@ -25,15 +25,16 @@
     },
     {
       "id": "actions",
-      "hash": "530311ca6d0654e6",
+      "hash": "e92412eea73d21de",
       "source": "42011d7281a72197",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
+        "General": "Generale",
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-temperature",
@@ -115,11 +116,13 @@
     },
     {
       "id": "next-and-previous-operation-mode",
-      "hash": "fdf7c0a14f0f1df7",
+      "hash": "e9079dd1ffbf0fc2",
       "source": "9832599f2e73b5c4",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
+        "Water heater: Next operation mode 👻": "Water heater: Modalità operativa successiva 👻",
+        "Water heater: Previous operation mode 👻": "Water heater: Modalità operativa precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Save": "Salva",
@@ -153,7 +156,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -41,10 +41,11 @@
     },
     {
       "id": "set-times",
-      "hash": "f5d68940c85ba310",
+      "hash": "6fc7a899d29fbcdc",
       "source": "0203cb9d58577794",
       "glossary": {
         "Add action": "アクションを追加",
+        "Times of the Day: Set times 👻": "Times of the Day: 時刻を設定 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -79,7 +80,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

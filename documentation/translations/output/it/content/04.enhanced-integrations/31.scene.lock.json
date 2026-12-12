@@ -48,11 +48,13 @@
     },
     {
       "id": "snapshot",
-      "hash": "5236f13b79abd145",
+      "hash": "d2a4914f43de0706",
       "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Scene: Snapshot 👻": "Scena: Istantanea 👻",
         "Targets": "Destinatari",
+        "Snapshot ID": "ID istantanea",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -90,14 +92,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "747742aca20a8332",
+      "hash": "ba2ee16f2c7ba49f",
       "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Scene: Restore 👻": "Scena: Ripristina 👻",
+        "Snapshot ID": "ID istantanea",
         "Transition": "Transizione",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -132,14 +136,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "f05134a7438da98a",
+      "hash": "303ad5a0edb3dbea",
       "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Scene: Forget 👻": "Scena: Dimentica 👻",
+        "Snapshot ID": "ID istantanea",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -168,21 +174,23 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "c3476da83007c474",
+      "hash": "e8d8bb711f6bf718",
       "source": "39d78d78019740ad",
       "glossary": {
+        "What I skip": "Cosa salto",
+        "Excluded from Spook": "Escluso da Spook",
         "dashboard": "plancia",
         "label": "etichetta",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni",
         "scene": "scena"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-entities",

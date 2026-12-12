@@ -38,12 +38,15 @@
     },
     {
       "id": "ask",
-      "hash": "351b0f9ef636bfb7",
+      "hash": "852c029bf63b9fce",
       "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "アクションを追加",
+        "Mobile App: Ask 👻": "モバイルアプリ: 質問する 👻",
         "Devices": "デバイス",
+        "Message": "メッセージ",
         "Title": "タイトル",
+        "Answers": "答え",
         "Timeout": "タイムアウト",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -79,7 +82,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

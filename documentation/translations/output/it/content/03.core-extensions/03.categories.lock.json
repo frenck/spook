@@ -48,7 +48,7 @@
     },
     {
       "id": "create-a-category",
-      "hash": "af740b0b46eddd70",
+      "hash": "38ead35b9bddbba9",
       "source": "ae40da1aba6fd7c8",
       "glossary": {
         "Add action": "Aggiungi azione",
@@ -56,7 +56,7 @@
         "Scope": "Ambito",
         "Automations": "Automazioni",
         "Helpers": "Aiutanti",
-        "Scenes": "Scenari",
+        "Scenes": "Scene",
         "Scripts": "Script",
         "Name": "Nome",
         "Icon": "Icona",
@@ -91,7 +91,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-category",

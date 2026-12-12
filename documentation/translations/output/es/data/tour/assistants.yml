@@ -36,7 +36,7 @@ sections:
         description: Explica una reparación. Solo la arregla o la ignora cuando se lo pides.
         icon: i-mdi-hand-back-right-outline
       - title: Tú eliges
-        description: Desactiva lo que los agentes de IA no pueden hacer, un grupo entero de una vez, o deja que solo miren. En el panel de Spook, en AI agents.
+        description: Desactiva lo que los agentes de IA no pueden hacer, un grupo entero de una vez, o deja que solo miren. En el panel de Spook, en Agentes de IA.
         icon: i-mdi-toggle-switch-outline
 
 # Sketches of a conversation, plain text without an app around it, like the

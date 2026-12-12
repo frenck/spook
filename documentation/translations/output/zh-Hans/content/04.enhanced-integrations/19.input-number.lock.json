@@ -42,7 +42,7 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "1af099df421d5d73",
+      "hash": "691829a31ee179b7",
       "source": "9b5e8a8c2c4cead0",
       "glossary": {
         "Add action": "添加动作",
@@ -55,7 +55,7 @@
         "Step size": "步进大小",
         "Display mode": "显示模式",
         "Icon": "图标",
-        "Unit of measurement": "测量单位",
+        "Unit of measurement": "计量单位",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -90,7 +90,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-number",
@@ -133,14 +133,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-number",
-      "hash": "d4c462b94c76acc3",
+      "hash": "07f240c08ab35f5b",
       "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "添加动作",
+        "Input number: Update an input number 👻": "输入数值: 更新输入数字 👻",
         "Targets": "目标",
         "Name": "名称",
         "Minimum": "最小值",
@@ -148,7 +149,7 @@
         "Step size": "步进大小",
         "Display mode": "显示模式",
         "Icon": "图标",
-        "Unit of measurement": "测量单位",
+        "Unit of measurement": "计量单位",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -183,7 +184,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-value",

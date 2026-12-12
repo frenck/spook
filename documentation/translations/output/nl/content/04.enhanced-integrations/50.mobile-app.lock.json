@@ -38,19 +38,22 @@
     },
     {
       "id": "ask",
-      "hash": "37144736709dcdd3",
+      "hash": "c79e834d467ceb63",
       "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Mobile App: Ask 👻": "Mobiele app: Vragen 👻",
         "Devices": "Apparaten",
+        "Message": "Bericht",
         "Title": "Titel",
+        "Answers": "Antwoorden",
         "Timeout": "Time-out",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -60,7 +63,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

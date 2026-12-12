@@ -76,10 +76,12 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "75e193430e1492a4",
+      "hash": "9cbc0915a6d76176",
       "source": "550e4ce184f1f4d4",
       "glossary": {
         "Ignore": "Ignorar",
+        "Excluded from Spook": "Excluído do Spook",
+        "What I skip": "O que eu pulo",
         "action": "ação",
         "AI agent": "agente de IA",
         "area": "área",

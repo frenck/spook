@@ -42,7 +42,7 @@ groups:
     icon: i-mdi-door-open
     questions:
       - question: O que acontece quando eu removo?
-        answer: Os reparos, configurações, dispositivos e entidades dele vão junto. Helpers que você criou com o Spook ficam, mas não carregam mais, então exclua esses antes. Automações que usam ações, gatilhos ou condições do Spook param de funcionar, e o Spook não está mais lá para avisar. Então confira essas antes. Enquanto estiver fora, o Spook não retoma uma automação adiada nem apaga uma luz que ligou por um tempo. Um script que o Spook ia iniciar depois não inicia enquanto o Spook estiver fora. Os cards, badges, ícones e temas dele deixam de ser carregados. Os seus próprios dispositivos, entidades, automações e dashboards ficam.
+        answer: Os reparos, configurações, dispositivos e entidades dele vão junto. Helpers que você criou com o Spook ficam, mas não carregam mais, então exclua esses antes. Automações que usam ações, gatilhos ou condições do Spook param de funcionar, e o Spook não está mais lá para avisar. Então confira essas antes. Enquanto estiver fora, o Spook não retoma uma automação adiada nem apaga uma luz que ligou por um tempo. Um script que o Spook ia iniciar depois não inicia enquanto o Spook estiver fora. Os cartões, emblemas, ícones e temas dele deixam de ser carregados. Os seus próprios dispositivos, entidades, automações e dashboards ficam.
         link: { label: Como remover, to: /uninstalling }
       - question: Ele veio para ficar?
         answer: O Spook existe desde fevereiro de 2023, com uma versão nova sempre que há algo que valha a pena lançar. Quando o Home Assistant assume um recurso, ele sai do Spook, e as notas de versão e a documentação dizem para onde ele foi.

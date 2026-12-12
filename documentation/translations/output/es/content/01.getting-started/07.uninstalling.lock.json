@@ -49,8 +49,8 @@
         "trigger": "disparador",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-spook",
@@ -125,9 +125,10 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "8d6a3d4484b4ca85",
+      "hash": "ad8c2da1f48de91d",
       "source": "7567e6e1f8e1b349",
       "glossary": {
+        "X-ray": "X-ray",
         "action": "acción",
         "condition": "condición",
         "dashboard": "panel de control",
@@ -146,11 +147,13 @@
     },
     {
       "id": "what-stays",
-      "hash": "498453c13603f618",
+      "hash": "70df821f42c95a3d",
       "source": "021d40605ec1b8dc",
       "glossary": {
+        "Excluded from Spook": "Excluido de Spook",
         "Settings": "Configuración",
         "Areas, labels & zones": "Áreas, etiquetas y zonas",
+        "Skip if missed": "Saltar si se pierde",
         "action": "acción",
         "area": "área",
         "automation": "automatización",

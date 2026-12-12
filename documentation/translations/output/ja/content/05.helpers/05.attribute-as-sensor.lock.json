@@ -1,0 +1,122 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/05.attribute-as-sensor.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/05.attribute-as-sensor.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e9f8fd4d52f63578",
+      "source": "2911182895a0da2e",
+      "glossary": {
+        "attribute": "属性",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "09ec3a529de2d5f1",
+      "source": "53b69c41e44e4ad1",
+      "glossary": {
+        "attribute": "属性",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-an-attribute-as-sensor-helper",
+      "hash": "ed038ed1279d9cf0",
+      "source": "7324cb5f999d93c5",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Helpers": "ヘルパー",
+        "+ Create helper": "+ ヘルパーを作成",
+        "Attribute as sensor 👻": "属性のセンサー 👻",
+        "Name": "名前",
+        "Source entity": "ソースエンティティ",
+        "Next": "次",
+        "Attribute": "属性",
+        "Device class": "デバイスクラス",
+        "State class": "状態クラス",
+        "Unit of measurement": "測定単位",
+        "Submit": "送信",
+        "attribute": "属性",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "state": "状態",
+        "optional": "任意",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "150209efb9668e10",
+      "source": "3d5742e5fed921b0",
+      "glossary": {
+        "attribute": "属性",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "text-or-a-number",
+      "hash": "0cb7da895f6fb236",
+      "source": "c1322e70702e1d06",
+      "glossary": {
+        "Measurement": "測定",
+        "Total increasing": "合計増加",
+        "attribute": "属性",
+        "device": "デバイス",
+        "helper": "ヘルパー",
+        "state": "状態",
+        "zone": "ゾーン",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-schedules-setpoint",
+      "hash": "6b92ca2391e28ad2",
+      "source": "70fbd64d5dc4f1bc",
+      "glossary": {
+        "Temperature": "温度",
+        "Measurement": "測定",
+        "Timestamp": "タイムスタンプ",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "helper": "ヘルパー",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "cd1bb81309e239c3",
+      "source": "a32909b1aef29c11",
+      "glossary": {
+        "attribute": "属性",
+        "entity": "エンティティ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -59,7 +59,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-position",
@@ -83,14 +83,15 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "6590e1918b281d22",
+      "hash": "7f73ee52de4e2420",
       "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Cover: Increase tilt position 👻": "Cobertura: Aumentar inclinação 👻",
         "Targets": "Alvos",
         "Step": "Passo",
         "Save": "Salvar",
@@ -106,14 +107,15 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "2b79f92fc3061e71",
+      "hash": "2dfc233026acb31b",
       "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Cover: Decrease tilt position 👻": "Cobertura: Diminuir inclinação 👻",
         "Targets": "Alvos",
         "Step": "Passo",
         "Save": "Salvar",
@@ -129,7 +131,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

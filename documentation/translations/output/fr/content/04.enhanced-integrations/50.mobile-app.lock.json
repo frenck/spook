@@ -38,12 +38,15 @@
     },
     {
       "id": "ask",
-      "hash": "e890573c11035fa6",
+      "hash": "c7342027693314b2",
       "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Mobile App: Ask 👻": "Application mobile: Demander 👻",
         "Devices": "Appareils",
+        "Message": "Message",
         "Title": "Titre",
+        "Answers": "Réponses",
         "Timeout": "Délai d'attente",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
@@ -78,8 +81,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -85,10 +85,11 @@
     },
     {
       "id": "increase-tilt-position",
-      "hash": "c28542a072a521d3",
+      "hash": "b55e1b4a086ba2f0",
       "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Cover: Increase tilt position 👻": "Bedekking: Kantelpositie verhogen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Save": "Opslaan",
@@ -107,10 +108,11 @@
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "0dcb4de1cb484799",
+      "hash": "88356f3236fd1c30",
       "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Cover: Decrease tilt position 👻": "Bedekking: Kantelpositie verlagen 👻",
         "Targets": "Doelen",
         "Step": "Stap",
         "Save": "Opslaan",

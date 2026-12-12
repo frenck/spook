@@ -103,10 +103,11 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "e4ddfcc1051033ad",
+      "hash": "34a68699c29bfea1",
       "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input select: Update an input select 👻": "Entrada de seleção: Atualizar uma entrada de seleção 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Options": "Opções",
@@ -132,14 +133,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "6e006390e9064e0f",
+      "hash": "5687078980391c5b",
       "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input select: Add options 👻": "Entrada de seleção: Adicionar opções 👻",
         "Targets": "Alvos",
         "Options": "Opções",
         "Save": "Salvar",
@@ -159,14 +161,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "1ccf99f7e4cf44b9",
+      "hash": "753e76927f14a241",
       "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input select: Remove options 👻": "Entrada de seleção: Remover opções 👻",
         "Targets": "Alvos",
         "Options": "Opções",
         "Save": "Salvar",
@@ -186,7 +189,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "select-random-option",

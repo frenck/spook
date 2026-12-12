@@ -392,7 +392,7 @@
     "stats": {
       "installations": "Actieve installaties",
       "stars": "Sterren op GitHub",
-      "checks": "Checks op je huis",
+      "checks": "Controles op je huis",
       "actions": "Extra acties",
       "agentTools": "Tools voor je AI-agent",
       "icons": "Extra iconen"
@@ -470,7 +470,7 @@
       "themesAlt": "Een dashboard van Home Assistant in het Spook-thema, met tegels voor de lampen in de woonkamer, de keuken en boven.",
       "themesAll": "Bekijk alle thema's",
       "iconsTitle": "{count} iconen, gemaakt om naast de iconen te staan die je kent.",
-      "iconsText": "Een warmtepomp die uit staat. Een rolluik dat half dicht is. Een vaatwasser met de deur open. Ze zien eruit als de iconen die je al gebruikt, en ze staan in dezelfde iconenkiezer.",
+      "iconsText": "Een warmtepomp die uit staat. Een rolluik dat half dicht is. Een vaatwasser met de deur open. Ze zien eruit als de iconen die je al gebruikt, en ze staan in dezelfde iconkiezer.",
       "iconsFind": "Zoek een icoon",
       "cardsTitle": "Kaarten voor wat je aandacht nodig heeft.",
       "cardsText": "Welke batterijen bijna leeg zijn, welke apparaten offline zijn, welke integraties niet opstartten, en wat er stuk is. Kaarten en badges voor je eigen dashboard, of een heel dashboard vol, zonder iets in te stellen.",
@@ -492,7 +492,7 @@
       "headline": "Zo werkt het spoken 🕯️",
       "title": "Drie stappen tot gespookt.",
       "install": "Installeren",
-      "installText": "Zoek Spook in de Marktplaats van je Home Assistant en selecteer Installeren.",
+      "installText": "Zoek Spook in de Marketplace van je Home Assistant en selecteer Installeren.",
       "setUp": "Stel het in",
       "setUpText": "Voeg de Spook-integratie toe, lees waarmee hij je begroet, en selecteer Verzend.",
       "see": "Kijk wat hij vindt",
@@ -555,7 +555,7 @@
       "answersHeadline": "Eerlijke antwoorden 🙋",
       "answersText": "Wat het is, wat er stuk kan gaan, en wat er gebeurt als je hem verwijdert. Geen marketing."
     },
-    "end": "Gratis en MIT-gelicenseerd. Installeer hem vanuit de Marktplaats in je Home Assistant."
+    "end": "Gratis en MIT-gelicenseerd. Installeer hem vanuit de Marketplace in je Home Assistant."
   },
   "answers": {
     "headline": "Eerlijke antwoorden 🙋",

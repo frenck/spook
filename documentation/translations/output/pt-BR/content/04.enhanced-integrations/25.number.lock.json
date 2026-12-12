@@ -126,11 +126,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "5e7616ac68278405",
+      "hash": "9a9bb1325351f28c",
       "source": "c2f7df42b70ea3af",
       "glossary": {
         "Unit of measurement": "Unidade de medida",
         "Add action": "Adicionar ação",
+        "Number: Set unit of measurement 👻": "Número: Definir unidade de medida 👻",
         "Entity": "Entidade",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -148,7 +149,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

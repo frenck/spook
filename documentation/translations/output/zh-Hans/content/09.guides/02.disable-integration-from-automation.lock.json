@@ -34,12 +34,13 @@
     },
     {
       "id": "disable-an-integration-in-home-assistant",
-      "hash": "f70c1805647dd85a",
+      "hash": "30566ec4346bc85b",
       "source": "0d7f98579d745dbc",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Disable": "禁用",
+        "Enable": "启用",
         "area": "区域",
         "device": "设备",
         "integration": "集成",
@@ -51,14 +52,16 @@
     },
     {
       "id": "disable-an-integration-from-an-automation",
-      "hash": "95d6ff9bc5f1f9b8",
+      "hash": "dc4e7f37c7c23546",
       "source": "7d464e1da0c84743",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Disable an integration 👻": "Home Assistant Core Integration: 禁用集成 👻",
         "Integration entry": "集成条目",
         "Save": "保存",
+        "Copy entry ID": "复制条目标识符",
         "Disable": "禁用",
+        "Disable an integration": "禁用集成",
         "action": "动作",
         "automation": "自动化",
         "integration": "集成",
@@ -98,9 +101,11 @@
     },
     {
       "id": "stop-polling-instead",
-      "hash": "40d3e1922d3894bf",
+      "hash": "c8d39ed49bc3b7f5",
       "source": "d45d95061ed2343c",
       "glossary": {
+        "System options": "系统选项",
+        "Enable polling for changes": "启用轮询更新",
         "action": "动作",
         "automation": "自动化",
         "device": "设备",

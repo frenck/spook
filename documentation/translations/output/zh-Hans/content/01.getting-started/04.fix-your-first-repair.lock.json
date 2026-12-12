@@ -27,7 +27,7 @@
         "repairs dashboard": "修复页面"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "what-happened",
@@ -43,12 +43,14 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "51ed4741ee676f76",
+      "hash": "d894515b06eb49c9",
       "source": "c423f002dd0f5997",
       "glossary": {
         "Settings": "设置",
         "Repairs": "修复",
         "Spook moved in: start here": "Spook 搬来了：从这里开始",
+        "Findings": "发现",
+        "Fix": "修复",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "repair": "修复",
@@ -112,10 +114,12 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "be8478859a755292",
+      "hash": "547d22bc6b66d7e0",
       "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "忽略",
+        "What I skip": "我跳过的东西",
+        "Excluded from Spook": "从 Spook 中排除",
         "action": "动作",
         "area": "区域",
         "automation": "自动化",

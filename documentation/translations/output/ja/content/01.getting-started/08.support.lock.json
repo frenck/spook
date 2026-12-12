@@ -39,13 +39,14 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "aa57f2f007392494",
+      "hash": "0d13c8bd6a56c35d",
       "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
         "Logs": "ログ",
         "Devices & services": "デバイスとサービス",
+        "Download diagnostics": "診断結果をダウンロード",
         "device": "デバイス",
         "diagnostics": "診断",
         "logs": "ログ"

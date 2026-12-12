@@ -43,10 +43,12 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "8be034c6c6a0c2f7",
+      "hash": "1574e5e09a483f18",
       "source": "ba915de450149913",
       "glossary": {
         "Add action": "アクションを追加",
+        "Logbook: Get logbook entries 👻": "Logbook: ログブックのエントリを取得 👻",
+        "Entities": "エンティティ",
         "Duration": "期間",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -88,7 +90,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

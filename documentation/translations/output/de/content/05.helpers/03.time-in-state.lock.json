@@ -31,7 +31,7 @@
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "3d9d8046ad3ff780",
+      "hash": "9a67a02d02ed1edb",
       "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "Einstellungen",
@@ -42,7 +42,9 @@
         "Name": "Name",
         "Source entity": "Quell-Entität",
         "Only count becoming these states": "Nur den Wechsel in diese Zustände zählen",
+        "Open": "Geöffnet",
         "Tools": "Werkzeuge",
+        "States": "Zustände",
         "Submit": "OK",
         "device": "Gerät",
         "entity": "Entität",

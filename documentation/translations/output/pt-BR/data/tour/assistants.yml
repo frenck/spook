@@ -17,7 +17,7 @@ hero:
   title: Pergunte. Ele procura.
   description: '"Como está minha casa?" "Onde a luz da cozinha é usada?" "Confere esta automação antes de eu salvar." Pergunte ao app de IA que você já usa, como o ChatGPT, o Claude ou o Copilot. Ele se conecta pelo servidor MCP do Home Assistant, e as ferramentas do Spook vêm junto.'
   screenshot: assistants-mcp-server
-  alt: As opções do servidor MCP do Home Assistant, com as AI tools Home Assistant e Spook selecionadas, e uma conta de administrador exigida.
+  alt: As opções do servidor MCP do Home Assistant, com as ferramentas de IA Home Assistant e Spook selecionadas, e uma conta de administrador exigida.
 
 sections:
   - headline: Só administradores
@@ -36,7 +36,7 @@ sections:
         description: Ele explica um reparo. Ele só resolve ou ignora um quando você pede.
         icon: i-mdi-hand-back-right-outline
       - title: Você escolhe
-        description: Desligue o que os agentes de IA não podem fazer, um grupo inteiro de uma vez, ou deixe que eles só olhem. No painel do Spook, em AI agents.
+        description: Desligue o que os agentes de IA não podem fazer, um grupo inteiro de uma vez, ou deixe que eles só olhem. No painel do Spook, em Agentes de IA.
         icon: i-mdi-toggle-switch-outline
 
 # Sketches of a conversation, plain text without an app around it, like the

@@ -50,10 +50,12 @@
     },
     {
       "id": "get-configuration",
-      "hash": "50328a231ecc8a35",
+      "hash": "4a0d12387b0a2461",
       "source": "5a50c1193a766e25",
       "glossary": {
         "Add action": "添加动作",
+        "Dashboards: Get configuration 👻": "Dashboards: 获取配置 👻",
+        "Dashboard": "仪表盘",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
@@ -84,15 +86,17 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "save-configuration",
-      "hash": "1bc5854254573624",
+      "hash": "9dc112cc04a4826b",
       "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "添加动作",
+        "Dashboards: Save configuration 👻": "Dashboards: 保存配置 👻",
+        "Dashboard": "仪表盘",
         "Configuration": "配置",
         "Save": "保存",
         "Attribute": "属性",
@@ -130,14 +134,16 @@
         "try this action": "试试这个动作"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-dashboard",
-      "hash": "d68626c52bc3ed49",
+      "hash": "7ee61465a5f5fde8",
       "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "添加动作",
+        "Dashboards: Create a dashboard 👻": "Dashboards: 创建仪表盘 👻",
+        "URL path": "URL 路径",
         "Title": "标题",
         "Icon": "图标",
         "Configuration": "配置",
@@ -176,15 +182,17 @@
         "boolean": "布尔值",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "8457ae3b2e185f75",
+      "hash": "348afebf4ad2b07e",
       "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "添加动作",
+        "Dashboards: Delete a dashboard 👻": "Dashboards: 删除仪表盘 👻",
+        "Dashboard": "仪表盘",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -217,18 +225,19 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-a-resource",
-      "hash": "04acec794db3ace1",
+      "hash": "6440abe796e9e77e",
       "source": "568082dbc9af434c",
       "glossary": {
         "Resources": "资源",
         "Settings": "设置",
         "Dashboards": "仪表盘",
         "Add action": "添加动作",
+        "Dashboards: Add a resource 👻": "Dashboards: 添加资源 👻",
         "URL": "URL",
         "Type": "类型",
         "Save": "保存",
@@ -261,18 +270,19 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-resource",
-      "hash": "acd3f80da07e47ff",
+      "hash": "4df62261280a837c",
       "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "资源",
         "Settings": "设置",
         "Dashboards": "仪表盘",
         "Add action": "添加动作",
+        "Dashboards: Remove a resource 👻": "Dashboards: 移除资源 👻",
         "URL": "URL",
         "Save": "保存",
         "Attribute": "属性",
@@ -340,7 +350,7 @@
         "known limitations": "已知限制"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -359,7 +369,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",
@@ -382,7 +392,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-floors",
@@ -406,7 +416,7 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-labels",
@@ -427,7 +437,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-attributes",
@@ -448,12 +458,12 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "9971f2b54ee5bc12",
-      "source": "89ad221c19085471",
+      "hash": "55cdf3055ff0ffb2",
+      "source": "218f36dfbf612e1e",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -472,8 +482,8 @@
         "known limitations": "已知限制",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-actions",
@@ -494,7 +504,7 @@
         "known limitations": "已知限制"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-views",
@@ -513,7 +523,7 @@
         "known limitations": "已知限制"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-icons",
@@ -537,7 +547,7 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "removed-users",
@@ -557,7 +567,7 @@
         "known limitations": "已知限制"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-themes",
@@ -575,7 +585,7 @@
         "known limitations": "已知限制"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "missing-dashboard-resources",
@@ -595,7 +605,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "duplicate-dashboard-resources",

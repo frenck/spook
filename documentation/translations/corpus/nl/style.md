@@ -26,3 +26,24 @@ Dutch, as spoken in the Netherlands, the way one Home Assistant user explains so
 - Quotes: "dubbele" straight quotes, like the English.
 - A sentence after a colon starts lowercase, unless it is a name.
 - Numbers and versions as in the English. Times in `code` are not touched.
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "controle".
+- finding (what a check comes up with): "vondst".
+- to skip (Spook leaves a thing alone): "overslaan".
+- to ignore (one finding): "negeren".
+- Spook's happiness: "geluk".
+- Spook's panel: "paneel".
+- lens (a way to look at X-ray or at the happiness): "lens".
+- twin (the same thing on two networks): "tweeling".
+- hub: "hub".
+- room: "ruimte".
+- square (a device in X-ray): "vakje".
+- hollow: "hol".
+- card: "kaart".
+- badge: "badge".
+- on hold (an automation that is snoozed): "in de wacht".
+- light layer (of an icon): "lichte laag".

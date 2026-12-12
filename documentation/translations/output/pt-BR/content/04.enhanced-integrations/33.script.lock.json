@@ -43,9 +43,10 @@
     },
     {
       "id": "actions",
-      "hash": "813c4352ab49977e",
+      "hash": "0d18641a69edf6e9",
       "source": "fdbc220ce50e1f36",
       "glossary": {
+        "Skip if missed": "Pular se perdido",
         "action": "ação",
         "automation": "automação",
         "label": "etiqueta",
@@ -55,20 +56,23 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-in",
-      "hash": "3b9b8a3241a91d9d",
+      "hash": "2077e302c0bb6cae",
       "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Script: Run in 👻": "Script: Executar daqui a 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
+        "Variables": "Variáveis",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
+        "Skip if missed": "Pular se perdido",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -82,15 +86,17 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "3d6438a930ce93b9",
+      "hash": "8df9dc328f22e3ce",
       "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Script: Run at 👻": "Script: Executar às 👻",
         "Targets": "Alvos",
+        "At": "Às",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -107,14 +113,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "ca8ff55ede4c3c9d",
+      "hash": "535848ddd345c994",
       "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Script: Cancel scheduled run 👻": "Script: Cancelar execução agendada 👻",
         "Targets": "Alvos",
         "Save": "Salvar",
         "action": "ação",
@@ -124,14 +131,15 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "742a32af56894288",
+      "hash": "cb33869197bdd94a",
       "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Script: List scheduled runs 👻": "Script: Listar execuções agendadas 👻",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
         "action": "ação",
@@ -143,20 +151,22 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "415d4b223ee4e770",
+      "hash": "e2ae75805833ec14",
       "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Script: Get traces 👻": "Script: Obter rastreamentos 👻",
         "Targets": "Alvos",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
+        "Key": "Chave",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -165,13 +175,15 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "910b141b6d769c21",
+      "hash": "07041f4710bdbd61",
       "source": "b8cdd3e08e1bdf15",
       "glossary": {
+        "What I skip": "O que eu pulo",
+        "Excluded from Spook": "Excluído do Spook",
         "area": "área",
         "dashboard": "dashboard",
         "device": "dispositivo",
@@ -182,8 +194,8 @@
         "repairs dashboard": "página de reparos",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",

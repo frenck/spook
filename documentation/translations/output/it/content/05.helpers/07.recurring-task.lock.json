@@ -1,0 +1,145 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/07.recurring-task.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/07.recurring-task.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a88d86759d5f7d8f",
+      "source": "5d394bd457f600e7",
+      "glossary": {
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "758fb7bfb8c6ac53",
+      "source": "d1eac9f52dedba88",
+      "glossary": {
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-recurring-task-helper",
+      "hash": "4c11848f3bdb917c",
+      "source": "689030975cbb6af1",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
+        "Helpers": "Aiutanti",
+        "+ Create helper": "+ Crea aiutante",
+        "Recurring task 👻": "Attività ricorrente 👻",
+        "Name": "Nome",
+        "Interval": "Intervallo",
+        "Repeat": "Ripetizione",
+        "Count with": "Conta tramite",
+        "Last done": "Ultima volta",
+        "Submit": "Invia",
+        "device": "dispositivo",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "optional": "facoltativo",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "e35f891b80c3c833",
+      "source": "dc1d6ba7b4a9040f",
+      "glossary": {
+        "Due": "Da fare",
+        "Done": "Fatto",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "due-at-midnight",
+      "hash": "ce4491cc139f08a7",
+      "source": "4ac567464d251565",
+      "glossary": {
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-new-task",
+      "hash": "6708ab9b467ccb31",
+      "source": "8996f1e5de28db4f",
+      "glossary": {
+        "Done": "Fatto",
+        "Last done": "Ultima volta",
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "forgot-to-press-done",
+      "hash": "21a3f18507c72570",
+      "source": "72c729670e4fd519",
+      "glossary": {
+        "Done on": "Fatta il",
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "after-done-or-every-interval",
+      "hash": "8d9ddaea6414c6e6",
+      "source": "62e90c90d0dc264b",
+      "glossary": {
+        "Interval": "Intervallo",
+        "Repeat": "Ripetizione",
+        "Last done": "Ultima volta",
+        "Done": "Fatto",
+        "Done on": "Fatta il",
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "counting-hours-instead-of-days",
+      "hash": "49bc0c61840b2a17",
+      "source": "691aededc14044df",
+      "glossary": {
+        "Count with": "Conta tramite",
+        "Interval": "Intervallo",
+        "Remaining": "Rimanente",
+        "Next due": "Prossima scadenza",
+        "Due": "Da fare",
+        "Done": "Fatto",
+        "Done on": "Fatta il",
+        "helper": "aiutante"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "68dba4501a825d48",
+      "source": "e0c1f0575d6c4ac4",
+      "glossary": {
+        "Next due": "Prossima scadenza",
+        "Remaining": "Rimanente",
+        "attribute": "attributo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

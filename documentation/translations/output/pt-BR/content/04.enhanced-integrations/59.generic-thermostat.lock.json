@@ -42,10 +42,11 @@
     },
     {
       "id": "set-preset-temperature",
-      "hash": "a91134eb6c1e772f",
+      "hash": "af5ae1aa02b666ca",
       "source": "39a0279d677350a3",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Generic thermostat: Set preset temperature 👻": "Termostato genérico: Definir temperatura predefinida 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -65,7 +66,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

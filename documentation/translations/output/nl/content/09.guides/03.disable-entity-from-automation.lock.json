@@ -32,13 +32,16 @@
     },
     {
       "id": "disable-an-entity-in-home-assistant",
-      "hash": "f3242da6e85a41ff",
+      "hash": "787c5ec517dbbe51",
       "source": "84397000674c8386",
       "glossary": {
         "Settings": "Instellingen",
         "Enabled": "Ingeschakeld",
         "Update": "Bijwerken",
         "Devices & services": "Apparaten en diensten",
+        "Entities": "Entiteiten",
+        "Enter selection mode": "Open selectiemodus",
+        "Disable selected": "Schakel selectie uit",
         "area": "ruimte",
         "dashboard": "dashboard",
         "device": "apparaat",
@@ -51,13 +54,14 @@
     },
     {
       "id": "disable-an-entity-from-an-automation",
-      "hash": "cb6377da43b366ac",
+      "hash": "630ece92f3008797",
       "source": "f3f8dbaebeb5bf7f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Disable an entity 👻": "Home Assistant Core Integration: Een entiteit deactiveren 👻",
         "Entity": "Entiteit",
         "Save": "Opslaan",
+        "Disable an entity": "Een entiteit deactiveren",
         "action": "actie",
         "automation": "automatisering",
         "entity": "entiteit",

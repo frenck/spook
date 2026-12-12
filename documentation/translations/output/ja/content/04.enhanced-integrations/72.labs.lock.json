@@ -16,11 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "7398e2bd117bfc28",
+      "hash": "a924869fefa2693b",
       "source": "aa7afb7d70e6ceec",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
+        "Labs": "ラボ",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
@@ -45,10 +46,12 @@
     },
     {
       "id": "enable-preview-feature",
-      "hash": "ccf3760851a5bbc3",
+      "hash": "cf532a9579c83a35",
       "source": "9920e37488088378",
       "glossary": {
         "Add action": "アクションを追加",
+        "Home Assistant Labs: Enable preview feature 👻": "Home Assistant ラボ: プレビュー機能を有効にする 👻",
+        "Preview feature": "プレビュー機能",
         "Create backup": "バックアップを作成",
         "Save": "保存",
         "Attribute": "属性",
@@ -56,6 +59,7 @@
         "Required": "必須",
         "Settings": "設定",
         "System": "システム",
+        "Backups": "バックアップ",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -84,14 +88,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "disable-preview-feature",
-      "hash": "81cd1e3f6eb54f97",
+      "hash": "389fdbbd88cac3d0",
       "source": "14a1212519c2b30b",
       "glossary": {
         "Add action": "アクションを追加",
+        "Home Assistant Labs: Disable preview feature 👻": "Home Assistant ラボ: プレビュー機能を無効にする 👻",
+        "Preview feature": "プレビュー機能",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -120,7 +126,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "when-a-preview-feature-is-switched",

@@ -20,7 +20,7 @@
         "repair": "修復"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-haghs-does",
@@ -63,9 +63,11 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "ab6c12781e6e7dd1",
+      "hash": "224f1dc6f0c1fb17",
       "source": "3f934c825091c4a4",
       "glossary": {
+        "Excluded from Spook": "Spook から除外",
+        "What I skip": "スキップするもの",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "attribute": "属性",
@@ -115,7 +117,7 @@
         "state": "状態"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "running-both",
@@ -129,7 +131,7 @@
         "repairs dashboard": "修復ページ"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sources",
@@ -139,7 +141,7 @@
         "repair": "修復"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

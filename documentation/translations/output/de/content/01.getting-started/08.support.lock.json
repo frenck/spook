@@ -39,13 +39,14 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "bd4ffc87a61e9797",
+      "hash": "910f05a3ac93c7fa",
       "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "Einstellungen",
         "System": "System",
         "Logs": "Protokolle",
         "Devices & services": "Geräte & Dienste",
+        "Download diagnostics": "Diagnosedaten herunterladen",
         "device": "Gerät",
         "diagnostics": "Diagnosedaten",
         "logs": "Protokolle"

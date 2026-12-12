@@ -23,7 +23,7 @@
         "template": "modèle"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -113,12 +113,15 @@
     },
     {
       "id": "fade-volume",
-      "hash": "6fa5008086eefff3",
+      "hash": "b33be78ab9624f2a",
       "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Fade volume 👻": "Lecteur multimédia: Variation du volume 👻",
         "Targets": "Cibles",
+        "Volume": "Volume",
         "Duration": "Durée",
+        "Interval": "Intervalle",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -152,15 +155,16 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "fc1e883361df51ac",
+      "hash": "ae103c601bb96e41",
       "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Stop fade volume 👻": "Lecteur multimédia: Arrêter la variation du volume 👻",
         "Targets": "Cibles",
         "Save": "Enregistrer",
         "action": "action",
@@ -183,16 +187,19 @@
         "no response": "pas de réponse",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "fc33ec67526e08c9",
+      "hash": "03271e307ef6f9e8",
       "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Announce 👻": "Lecteur multimédia: Annoncer 👻",
         "Targets": "Cibles",
+        "Media": "Multimédia",
+        "Volume": "Volume",
         "Timeout": "Délai d'attente",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -227,15 +234,16 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "048868d01fdd595a",
+      "hash": "630b71cd3a08e255",
       "source": "9ce9eedfede93d4f",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Turn on for 👻": "Lecteur multimédia: Allumer pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -268,15 +276,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "7031c89d278a245e",
+      "hash": "966eadef716f60c4",
       "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Turn off for 👻": "Lecteur multimédia: Éteindre pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -309,15 +318,17 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "755e74d43350471d",
+      "hash": "585e1aa3b54e2495",
       "source": "5fb69ebdd24c2e6c",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Next source 👻": "Lecteur multimédia: Source suivante 👻",
+        "Media player: Previous source 👻": "Lecteur multimédia: Source précédente 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -352,15 +363,17 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "587575396be96ab4",
+      "hash": "19a9e74e99707c67",
       "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Next sound mode 👻": "Lecteur multimédia: Mode sonore suivant 👻",
+        "Media player: Previous sound mode 👻": "Lecteur multimédia: Mode sonore précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -395,16 +408,19 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "7a9e28db1f941052",
+      "hash": "49ad8a06f3bb2d4d",
       "source": "b07403bfd0eb5197",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Media player: Seek forward 👻": "Lecteur multimédia: Avancer 👻",
+        "Media player: Seek backward 👻": "Lecteur multimédia: Reculer 👻",
         "Targets": "Cibles",
+        "Seconds": "Secondes",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -436,8 +452,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

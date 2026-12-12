@@ -39,10 +39,14 @@
     },
     {
       "id": "list-media",
-      "hash": "4ae623ba8ab01d2f",
+      "hash": "2b8ca56e3be09ff1",
       "source": "20318a29267ccbcb",
       "glossary": {
+        "Recursive": "Rekursiv",
+        "Older than": "Älter als",
         "Add action": "Aktion hinzufügen",
+        "Media source: List media 👻": "Media source: Medien auflisten 👻",
+        "Folder": "Ordner",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -55,15 +59,18 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-media",
-      "hash": "bdbf0dc0ccc0d6c0",
+      "hash": "3523a78f92e385db",
       "source": "696662bb0a45025a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media source: Delete media 👻": "Media source: Medien löschen 👻",
+        "File": "Datei",
+        "Media source: List media 👻": "Media source: Medien auflisten 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -75,8 +82,8 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

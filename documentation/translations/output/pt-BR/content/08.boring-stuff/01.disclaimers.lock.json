@@ -1,0 +1,26 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/08.boring-stuff/01.disclaimers.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/08.boring-stuff/01.disclaimers.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "df88673c3ec4b6c5",
+      "source": "4bd6edd9c6b04e64",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "cf3f460b9d6b53ba",
+      "source": "592a4f9840264041",
+      "glossary": {
+        "custom integration": "integração personalizada",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

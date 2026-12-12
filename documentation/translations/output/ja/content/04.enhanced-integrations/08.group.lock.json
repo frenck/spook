@@ -16,17 +16,16 @@
     },
     {
       "id": "intro",
-      "hash": "221b6958ab04cf7e",
-      "source": "281d4b8adb51f15e",
+      "hash": "d9ab2e675ef69a49",
+      "source": "4ec5d35e92fcf7d8",
       "glossary": {
-        "entity": "エンティティ",
+        "automation": "オートメーション",
         "helper": "ヘルパー",
-        "integration": "統合",
-        "issue": "問題",
-        "repair": "修復"
+        "repair": "修復",
+        "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -47,8 +46,8 @@
     },
     {
       "id": "add-members-to-a-group",
-      "hash": "50987ce3fda8babe",
-      "source": "c1226d3eb372c903",
+      "hash": "579725656a4a2d3b",
+      "source": "bd6fade11d6070cf",
       "glossary": {
         "Add action": "アクションを追加",
         "Group: Add members to a group 👻": "グループ: グループにメンバーを追加 👻",
@@ -87,13 +86,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-members-from-a-group",
-      "hash": "454366f8262b2a56",
-      "source": "c29a803af88b6e07",
+      "hash": "c67e771c048f23c5",
+      "source": "cc7095939cf6d22e",
       "glossary": {
         "Add action": "アクションを追加",
         "Group: Remove members from a group 👻": "グループ: グループからメンバーを削除 👻",
@@ -132,13 +131,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-members-of-a-group",
-      "hash": "54dad94e813809f9",
-      "source": "02ca010b6758e57f",
+      "hash": "ba43633d9529e9fc",
+      "source": "0850756682bdfdf8",
       "glossary": {
         "Add action": "アクションを追加",
         "Group: Set the members of a group 👻": "グループ: グループのメンバーを設定 👻",
@@ -178,28 +177,31 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "025d4399751e2a19",
+      "hash": "30278d8132404c74",
       "source": "63ef47c289c2a060",
       "glossary": {
+        "What I skip": "スキップするもの",
+        "Excluded from Spook": "Spook から除外",
         "dashboard": "ダッシュボード",
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "9f7ef41b11be5cd4",
+      "hash": "9ab470d4d871cc48",
       "source": "737564e3e46633fd",
       "glossary": {
-        "Remove the deleted members": "これらのメンバーを削除する",
+        "Replace the renamed members": "名前が変更されたメンバーを置き換える",
+        "Remove the deleted members": "削除済みのメンバーを削除する",
         "Let me fix it myself": "自分で直す",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -217,8 +219,8 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

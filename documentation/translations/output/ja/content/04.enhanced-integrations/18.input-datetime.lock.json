@@ -136,10 +136,11 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "dc99e9743082efe4",
+      "hash": "183a027dab176bd3",
       "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "アクションを追加",
+        "Input datetime: Update an input datetime 👻": "日時入力: 日時入力を更新 👻",
         "Targets": "対象",
         "Name": "名前",
         "Has a date": "日付あり",
@@ -150,6 +151,7 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Example": "例",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -178,7 +180,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

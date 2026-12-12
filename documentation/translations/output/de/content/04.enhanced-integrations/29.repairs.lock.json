@@ -229,14 +229,16 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "73981ddae28f9910",
+      "hash": "e53b9dce044da829",
       "source": "2e4e58b46a3a210c",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: Probleme auflisten 👻",
         "Add action": "Aktion hinzufügen",
+        "Repairs: Snooze issue 👻": "Repairs: Problem schlummern lassen 👻",
         "Domain": "Domain",
         "Issue ID": "Problem-ID",
         "Duration": "Dauer",
+        "Until": "Bis",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -256,8 +258,8 @@
         "snooze": "schlummern",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unignore-all-issues",

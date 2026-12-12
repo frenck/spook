@@ -43,10 +43,12 @@
     },
     {
       "id": "list-backups",
-      "hash": "7d317d564afc4f12",
+      "hash": "0913181d44b533c9",
       "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "アクションを追加",
+        "backups": "バックアップ",
+        "Backup: List backups 👻": "Backup: バックアップを一覧表示 👻",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
@@ -76,14 +78,18 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "ebf3d34120f73b38",
+      "hash": "267d5a04ba2dc6c9",
       "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "アクションを追加",
+        "backups": "バックアップ",
+        "Backup: Delete backups 👻": "Backup: バックアップを削除 👻",
+        "Backup ID": "バックアップ ID",
+        "Backup: List backups 👻": "Backup: バックアップを一覧表示 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -115,14 +121,19 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "8ec64c078b2d5827",
+      "hash": "62cb588ff7e1b376",
       "source": "069fdb6a998a589d",
       "glossary": {
+        "Keep": "残す数",
+        "Older than": "これより古い",
+        "Automatic backups": "自動バックアップ",
+        "Dry run": "ドライラン",
         "Add action": "アクションを追加",
+        "Backup: Purge backups 👻": "Backup: バックアップを整理 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -155,14 +166,18 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "7a17dad1e0d0fef4",
+      "hash": "69809d45090ce063",
       "source": "b2062530e4231eea",
       "glossary": {
+        "Locations": "保存先",
+        "Encrypted": "暗号化",
         "Add action": "アクションを追加",
+        "backup": "バックアップ",
+        "Backup: Create manual backup 👻": "Backup: 手動バックアップを作成 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -195,7 +210,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

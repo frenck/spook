@@ -24,27 +24,17 @@
     },
     {
       "id": "intro",
-      "hash": "457cf26b95a67c58",
-      "source": "09823aaaf9e79c5d",
+      "hash": "46e1b76860c7099b",
+      "source": "2ec555501e78718a",
       "glossary": {
-        "action": "アクション",
-        "area": "エリア",
-        "attribute": "属性",
-        "condition": "条件",
-        "device": "デバイス",
-        "entity": "エンティティ",
-        "floor": "フロア",
         "helper": "ヘルパー",
         "integration": "統合",
-        "label": "ラベル",
         "repair": "修復",
-        "script": "スクリプト",
-        "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -238,8 +228,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "b3a7452edddfd940",
-      "source": "d6ce671bec3d8363",
+      "hash": "c669ac3797b0cb24",
+      "source": "8eb92c59335a05d6",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -259,8 +249,8 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "templates-that-can-never-pass",

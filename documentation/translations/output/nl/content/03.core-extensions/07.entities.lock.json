@@ -145,18 +145,18 @@
     },
     {
       "id": "expose-an-entity-to-assistants",
-      "hash": "8dee6c985f8497c9",
+      "hash": "378834286cc9818a",
       "source": "44ccf1bcc99a2300",
       "glossary": {
         "Settings": "Instellingen",
         "Voice assistants": "Spraakassistenten",
-        "Expose": "Ontsluit",
+        "Expose": "Beschikbaar maken",
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Expose an entity to assistants 👻": "Home Assistant Core Integration: Een entiteit beschikbaar maken voor assistenten 👻",
         "Entity": "Entiteit",
         "Assistants": "Assistenten",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
+        "Google Assistant": "Google Assistant",
         "Assist": "Assist",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -171,11 +171,11 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-exposing-an-entity-to-assistants",
-      "hash": "ff86b1055b639f4f",
+      "hash": "fd991ea98dc3057b",
       "source": "3f31553f6ff64f73",
       "glossary": {
         "Add action": "Actie toevoegen",
@@ -183,7 +183,7 @@
         "Entity": "Entiteit",
         "Assistants": "Assistenten",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
+        "Google Assistant": "Google Assistant",
         "Assist": "Assist",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -198,7 +198,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-entitys-id",
@@ -253,16 +253,16 @@
     },
     {
       "id": "list-all-orphaned-database-entities",
-      "hash": "75c121afc177d488",
+      "hash": "5c54d87b9bf956fe",
       "source": "dff6b9720e1e54cd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: List all orphaned database entities 👻": "Home Assistant Core Integration: Alle verweesde database-entiteiten tonen 👻",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "dashboard": "dashboard",
@@ -278,7 +278,7 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "923aeb1dae939997",
+      "hash": "b3b10ab5e89c73cc",
       "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Naam",
@@ -289,6 +289,7 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Restore default name": "Zet standaardnaam terug",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -299,7 +300,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -328,11 +329,14 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "091baccb1584ceff",
+      "hash": "9bf1ac8af4d4ff6a",
       "source": "380a2891acae2bd9",
       "glossary": {
+        "Show as": "Tonen als",
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Set what an entity is shown as 👻": "Home Assistant Core Integration: Instellen als wat een entiteit wordt getoond 👻",
         "Entity": "Entiteit",
+        "Outlet": "Stopcontact",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -350,7 +354,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -428,19 +432,25 @@
     },
     {
       "id": "search-entities",
-      "hash": "17081cedac7ac681",
+      "hash": "e067d55963347638",
       "source": "97940004e85f0b8f",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "search entities": "entiteiten zoeken",
+        "Home Assistant Core Integration: Search entities 👻": "Home Assistant Core Integration: Entiteiten zoeken 👻",
+        "Area": "Ruimte",
+        "Device class": "Apparaatklasse",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Floor": "Verdieping",
+        "Label": "Label",
         "Device": "Apparaat",
         "Domain": "Domein",
         "Integration": "Integratie",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
@@ -458,21 +468,22 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "6cb554498dc17989",
+      "hash": "999e454ed91408ac",
       "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Instellingen van een entiteit ophalen 👻",
         "Entity": "Entiteit",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
@@ -490,7 +501,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

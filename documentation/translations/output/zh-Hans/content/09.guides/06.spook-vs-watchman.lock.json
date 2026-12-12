@@ -79,10 +79,12 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "df3cd59d4dcf1d81",
+      "hash": "d346ecbb04a5f6a0",
       "source": "550e4ce184f1f4d4",
       "glossary": {
         "Ignore": "忽略",
+        "Excluded from Spook": "从 Spook 中排除",
+        "What I skip": "我跳过的东西",
         "action": "动作",
         "AI agent": "AI 智能体",
         "area": "区域",

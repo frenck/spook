@@ -26,17 +26,20 @@
     },
     {
       "id": "where-they-show-up",
-      "hash": "f5c37464175e83bb",
+      "hash": "d735b16c4a5c83c7",
       "source": "e1ff2515ba72ded7",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "Discovered": "Descoberto",
+        "Add": "Adicionar",
+        "Overview": "Visão geral",
+        "Devices discovered": "Dispositivos descobertos",
         "dashboard": "dashboard",
         "device": "dispositivo"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "ignore-one",
@@ -56,9 +59,11 @@
     },
     {
       "id": "ignore-them-all-at-once",
-      "hash": "8b5c8731e2b5c07a",
+      "hash": "2e9a3cca387385d3",
       "source": "0d4725fe30899b72",
       "glossary": {
+        "Perform action": "Executar ação",
+        "Ignore all currently discovered devices": "Ignorar todos os dispositivos descobertos",
         "action": "ação",
         "automation": "automação",
         "device": "dispositivo",
@@ -67,7 +72,7 @@
         "search for": "pesquise por"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "ignore-them-as-soon-as-they-turn-up",
@@ -92,11 +97,13 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "0a61ed26ee32925d",
+      "hash": "cad84690329f4a26",
       "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
+        "Show ignored integrations": "Mostrar integrações ignoradas",
+        "Stop ignoring": "Deixar de ignorar",
         "automation": "automação",
         "device": "dispositivo",
         "integration": "integração",
@@ -119,7 +126,7 @@
         "by hand": "à mão"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

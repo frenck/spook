@@ -28,21 +28,24 @@
     },
     {
       "id": "repairs",
-      "hash": "07c5b674021c4ea3",
+      "hash": "497342292e70d1a7",
       "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Proximity": "Prossimità",
         "Configure": "Configura",
+        "Skip something": "Salta qualcosa",
+        "What I skip": "Cosa salto",
+        "Integration entries": "Voci di integrazione",
         "dashboard": "plancia",
         "device": "dispositivo",
         "integration": "integrazione",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-zone",

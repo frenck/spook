@@ -18,9 +18,11 @@
     },
     {
       "id": "intro",
-      "hash": "8ef3afaf9e5d180f",
+      "hash": "56d2c9e045ea85e3",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "Habilitar el registro de depuración",
+        "Disable debug logging": "Deshabilitar el registro de depuración",
         "action": "acción",
         "automation": "automatización",
         "debug logging": "registro de depuración",
@@ -28,7 +30,7 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "538e2c817fe8d006",
+      "hash": "4b5078d8d16e8787",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "Habilitar el registro de depuración",
+        "Disable debug logging": "Deshabilitar el registro de depuración",
+        "Default": "Predeterminado",
+        "Until Home Assistant restarts": "Hasta que Home Assistant se reinicie",
+        "Also through the next restart": "También durante el próximo reinicio",
+        "Until you change it": "Hasta que lo cambies",
         "Add action": "Añadir acción",
+        "Logger: Set integration log level 👻": "Logger: Establecer nivel de registro de una integración 👻",
         "Integration": "Integración",
+        "Log level": "Nivel de registro",
+        "Keep": "Conservar",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -80,8 +91,8 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

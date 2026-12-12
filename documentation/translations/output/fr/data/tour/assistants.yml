@@ -36,7 +36,7 @@ sections:
         description: Il explique une correction. Il n'en applique ou n'en ignore une que si vous le lui demandez.
         icon: i-mdi-hand-back-right-outline
       - title: C'est vous qui choisissez
-        description: Désactivez ce que les agents IA n'ont pas le droit de faire, un groupe entier d'un coup, ou laissez-les seulement regarder. Dans le panneau de Spook, sous AI agents.
+        description: Désactivez ce que les agents IA n'ont pas le droit de faire, un groupe entier d'un coup, ou laissez-les seulement regarder. Dans le panneau de Spook, sous Agents IA.
         icon: i-mdi-toggle-switch-outline
 
 # Sketches of a conversation, plain text without an app around it, like the

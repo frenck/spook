@@ -14,7 +14,7 @@
         "state": "状态"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
@@ -27,11 +27,11 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "creating-a-time-in-state-helper",
-      "hash": "2f621cbe114b22b3",
+      "hash": "017d8965d640d09d",
       "source": "c85adacdcbf6f2ec",
       "glossary": {
         "Settings": "设置",
@@ -42,7 +42,9 @@
         "Name": "名称",
         "Source entity": "源实体",
         "Only count becoming these states": "仅统计进入这些状态",
+        "Open": "已打开",
         "Tools": "工具",
+        "States": "状态",
         "Submit": "提交",
         "device": "设备",
         "entity": "实体",
@@ -54,7 +56,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "how-it-works",
@@ -83,7 +85,7 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "attributes",

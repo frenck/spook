@@ -54,7 +54,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-position",
@@ -76,14 +76,15 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "faf68f87e4799e5e",
+      "hash": "9c0bdb79fd70238d",
       "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Cover: Increase tilt position 👻": "Abdeckung: Neigungsposition erhöhen 👻",
         "Targets": "Ziele",
         "Step": "Schritt",
         "Save": "Speichern",
@@ -97,14 +98,15 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "f3f5a289e3ef17b0",
+      "hash": "6ed29500c815d0c6",
       "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Cover: Decrease tilt position 👻": "Abdeckung: Neigungsposition verringern 👻",
         "Targets": "Ziele",
         "Step": "Schritt",
         "Save": "Speichern",
@@ -118,7 +120,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

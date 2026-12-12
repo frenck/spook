@@ -34,11 +34,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "916b50d9a876e5da",
+      "hash": "b50250286844de65",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Paramètres",
-        "System": "Système"
+        "System": "Système",
+        "AI": "IA",
+        "Main URL": "URL principale"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -53,17 +55,21 @@
     },
     {
       "id": "in-the-terminal",
-      "hash": "7d946c4f06b43625",
+      "hash": "de0ca5811ec9c215",
       "source": "50b1e21bcc54693c",
-      "glossary": {},
+      "glossary": {
+        "Authenticate": "Authenticate"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "in-the-app-or-the-ide",
-      "hash": "1e59f3e8f4046e22",
+      "hash": "07b2baa628a6edee",
       "source": "9c5c73c82ae6436b",
       "glossary": {
+        "Installed": "Installed",
+        "Restart": "Restart",
         "action": "action",
         "condition": "condition",
         "helper": "entrée",
@@ -86,18 +92,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "0126718e1d7ee299",
+      "hash": "58ed3887f042f9b5",
       "source": "20c05c4c952b8bcb",
-      "glossary": {},
+      "glossary": {
+        "Authenticate": "Authenticate"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "460e9a0ee1591f48",
+      "hash": "4c6d356ce4dc2ec5",
       "source": "63c37760505acca9",
       "glossary": {
         "Settings": "Paramètres",
+        "AI agents": "Agents IA",
         "AI agent": "agent IA"
       },
       "model": "claude-opus-5-5",

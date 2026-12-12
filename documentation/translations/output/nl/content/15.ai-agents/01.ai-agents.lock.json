@@ -28,11 +28,12 @@
     },
     {
       "id": "using-them",
-      "hash": "e13ce41cfd3262db",
+      "hash": "bcb0a9a85d3cb763",
       "source": "29ef65102c4ca787",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
+        "AI": "AI",
         "AI agent": "AI-agent",
         "automation": "automatisering"
       },
@@ -53,10 +54,12 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "e99bb840fed45bfa",
+      "hash": "58cd4d910544ee95",
       "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "Instellingen",
+        "AI agents": "AI-agents",
+        "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
         "AI agent": "AI-agent",
         "integration": "integratie"
       },
@@ -65,9 +68,16 @@
     },
     {
       "id": "groups",
-      "hash": "0b26074e7decd77c",
+      "hash": "af48886fec655fb1",
       "source": "06a8fc32a74e3760",
       "glossary": {
+        "Organizing": "Organiseren",
+        "Dashboards and looks": "Dashboards en uiterlijk",
+        "Troubleshooting": "Problemen oplossen",
+        "Only looks": "Kijkt alleen",
+        "Can change things": "Kan dingen wijzigen",
+        "Can overwrite or remove things": "Kan dingen overschrijven of verwijderen",
+        "Take a device off the energy dashboard": "Een apparaat van het energiedashboard halen",
         "AI agent": "AI-agent",
         "dashboard": "dashboard",
         "device": "apparaat"
@@ -77,9 +87,11 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "50d810de0fee01f1",
+      "hash": "752b33cf577c648f",
       "source": "87a81ce46f81e833",
       "glossary": {
+        "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
+        "Read-only": "Alleen-lezen",
         "action": "actie",
         "AI agent": "AI-agent"
       },
@@ -88,9 +100,10 @@
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "494f2ce8045c5a3d",
+      "hash": "1e43264e61c2d160",
       "source": "8528e3658b17f63e",
       "glossary": {
+        "Tell AI agents something about this house": "Vertel AI-agents iets over dit huis",
         "AI agent": "AI-agent"
       },
       "model": "claude-opus-5-5",
@@ -108,9 +121,19 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "40aec2a2a8bb44aa",
+      "hash": "436cbfc5d2931d3c",
       "source": "a4934828b7b73180",
       "glossary": {
+        "Remove a card": "Een kaart verwijderen",
+        "Remove a view": "Een weergave verwijderen",
+        "Remove a note": "Een notitie verwijderen",
+        "Remove a sidebar shortcut": "Een snelkoppeling uit de zijbalk verwijderen",
+        "Cancel a planned script": "Een gepland script annuleren",
+        "Uninstall a Marketplace item": "Een Marketplace-item verwijderen",
+        "Remove a custom card file": "Een bestand voor een aangepaste kaart verwijderen",
+        "Clear stored MQTT messages": "Bewaarde MQTT-berichten wissen",
+        "Can overwrite or remove things": "Kan dingen overschrijven of verwijderen",
+        "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
         "AI agent": "AI-agent",
         "automation": "automatisering",
         "dashboard": "dashboard",

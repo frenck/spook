@@ -26,17 +26,20 @@
     },
     {
       "id": "where-they-show-up",
-      "hash": "64c20575797a8dbd",
+      "hash": "74f9b518b5c03c32",
       "source": "e1ff2515ba72ded7",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Discovered": "Ontdekt",
+        "Add": "Toevoegen",
+        "Overview": "Overzicht",
+        "Devices discovered": "Ontdekte apparaten",
         "dashboard": "dashboard",
         "device": "apparaat"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "ignore-one",
@@ -56,9 +59,11 @@
     },
     {
       "id": "ignore-them-all-at-once",
-      "hash": "6f9e81bc4382134e",
+      "hash": "693c60eed847d00c",
       "source": "0d4725fe30899b72",
       "glossary": {
+        "Perform action": "Voer actie uit",
+        "Ignore all currently discovered devices": "Alle nu ontdekte apparaten negeren",
         "action": "actie",
         "automation": "automatisering",
         "device": "apparaat",
@@ -91,11 +96,13 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "cb186f8b5acbb007",
+      "hash": "95fe2c4c221438b8",
       "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "Show ignored integrations": "Toon genegeerde integraties",
+        "Stop ignoring": "Stop met negeren",
         "automation": "automatisering",
         "device": "apparaat",
         "integration": "integratie",

@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "feaca6ee558f476a",
+      "hash": "b7b2951014c0c4e9",
       "source": "e401ab135a8a626f",
       "glossary": {
+        "Default code": "Standaardcode",
         "Add action": "Actie toevoegen",
+        "Alarm control panel: Set default code 👻": "Alarmbedieningspaneel: Standaardcode instellen 👻",
         "Entity": "Entiteit",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -62,7 +64,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

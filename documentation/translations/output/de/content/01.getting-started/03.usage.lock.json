@@ -89,10 +89,14 @@
     },
     {
       "id": "panel",
-      "hash": "6d8b1e3eb08ebd96",
+      "hash": "9132f8559a6cd474",
       "source": "a7d8c7c76e102805",
       "glossary": {
+        "Home": "Start",
         "Repairs": "Reparaturen",
+        "Findings": "Funde",
+        "Skip": "Auslassen",
+        "X-ray": "X-ray",
         "automation": "Automation",
         "dashboard": "Dashboard",
         "device": "Gerät",
@@ -100,7 +104,7 @@
         "repair": "Reparatur",
         "sidebar": "Seitenleiste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

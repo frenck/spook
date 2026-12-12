@@ -36,7 +36,7 @@
     },
     {
       "id": "set-display-precision",
-      "hash": "496488ca90c87ccc",
+      "hash": "70a99648e4f5a78c",
       "source": "b58395a4bdd26383",
       "glossary": {
         "Display precision": "Anzeigegenauigkeit",
@@ -47,6 +47,7 @@
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Default": "Standard",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -61,11 +62,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "29d7d9d9e9d357b4",
+      "hash": "f6370b6c31241502",
       "source": "a366be8776186b97",
       "glossary": {
         "Unit of measurement": "Maßeinheit",
         "Add action": "Aktion hinzufügen",
+        "Sensor: Set unit of measurement 👻": "Sensor: Maßeinheit festlegen 👻",
         "Entity": "Entität",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -80,14 +82,15 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",
-      "hash": "3983fa2620ac4e98",
+      "hash": "3794a0f870e8cabd",
       "source": "f81166d80ba574c3",
       "glossary": {
+        "Default": "Standard",
         "action": "Aktion",
         "integration": "Integration"
       },

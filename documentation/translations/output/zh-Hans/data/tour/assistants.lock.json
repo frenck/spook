@@ -100,7 +100,7 @@
     },
     "sections.0.features.3.description": {
       "hash": "9f2430de3ef9bb31",
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     "conversations.headline": {

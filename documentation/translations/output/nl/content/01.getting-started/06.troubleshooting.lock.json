@@ -25,13 +25,15 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "33360593a276bb8e",
+      "hash": "53a9271328681188",
       "source": "cb795a66172cf6c0",
       "glossary": {
+        "Home": "Home",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Repairs": "Reparaties",
-        "Marketplace": "Marktplaats",
+        "Marketplace": "Marketplace",
+        "Add integration": "Integratie toevoegen",
         "dashboard": "dashboard",
         "device": "apparaat",
         "integration": "integratie",
@@ -56,16 +58,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
-      "hash": "b5cd94c53ec9a551",
+      "hash": "35743be828e386d4",
       "source": "ef1ae0cd31192f55",
       "glossary": {
-        "Unignore all": "Negeren van alles ongedaan maken",
+        "Unignore all": "Niets meer negeren",
         "Repairs": "Reparaties",
-        "Repairs: Unignore all issues 👻": "Repairs: Negeren van alle problemen ongedaan maken 👻",
+        "Repairs: Unignore all issues 👻": "Repairs: Geen problemen meer negeren 👻",
         "action": "actie",
         "automation": "automatisering",
         "device": "apparaat",
@@ -73,15 +75,18 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "excluded-from-spook",
-      "hash": "54a5b58b29c5624a",
+      "hash": "52e649e78174f971",
       "source": "72d1afe6bbcf9251",
       "glossary": {
+        "What I skip": "Wat ik oversla",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "Skip something": "Iets overslaan",
+        "Take off": "Eraf halen",
         "alert": "alert",
         "area": "ruimte",
         "automation": "automatisering",
@@ -106,9 +111,13 @@
     },
     {
       "id": "spooks-label",
-      "hash": "b505479111d3cbdc",
+      "hash": "19864b45493a8aae",
       "source": "907315721e2cf9dc",
       "glossary": {
+        "Excluded from Spook": "Uitgesloten van Spook",
+        "What I skip": "Wat ik oversla",
+        "via label": "via label",
+        "Make my label again": "Mijn label opnieuw maken",
         "area": "ruimte",
         "device": "apparaat",
         "entity": "entiteit",
@@ -116,13 +125,14 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-asks-for-a-restart",
-      "hash": "2902adfcad9e3ae3",
+      "hash": "d1e0135f70b21546",
       "source": "dcdbfb41fe9f078a",
       "glossary": {
+        "Restart required": "Herstart vereist",
         "Submit": "Verzend",
         "helper": "helper",
         "repair": "reparatie",
@@ -214,12 +224,13 @@
     },
     {
       "id": "system-information",
-      "hash": "8ae1ab4107e422f1",
+      "hash": "65e8b67376585831",
       "source": "0fd3603b42c0750f",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
         "Repairs": "Reparaties",
+        "System information": "Systeeminformatie",
         "helper": "helper",
         "repair": "reparatie"
       },

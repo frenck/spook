@@ -39,10 +39,11 @@
     },
     {
       "id": "list-ip-bans",
-      "hash": "c996d138a46d61cc",
+      "hash": "a7731016c730e277",
       "source": "0be6967d2530f77c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "HTTP: List IP bans 👻": "HTTP: IP-Sperren auflisten 👻",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -55,15 +56,17 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unban-ip-address",
-      "hash": "b087b1c6c5b4f5a5",
+      "hash": "903a401bf17a8a06",
       "source": "5ef0e8a1d5c6b2df",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "HTTP: Unban IP address 👻": "HTTP: IP-Adresse entsperren 👻",
+        "IP address": "IP-Adresse",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -77,8 +80,8 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

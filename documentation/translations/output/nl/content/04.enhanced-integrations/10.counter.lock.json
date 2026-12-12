@@ -42,10 +42,11 @@
     },
     {
       "id": "increment-counter",
-      "hash": "434fe10f993671fc",
+      "hash": "ae98590cc74152a9",
       "source": "7633a8e63710e63a",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Counter: Increment counter 👻": "Teller: Teller verhogen 👻",
         "Targets": "Doelen",
         "Amount": "Hoeveelheid",
         "Save": "Opslaan",
@@ -64,10 +65,11 @@
     },
     {
       "id": "decrement-counter",
-      "hash": "b13359e11ea8dda7",
+      "hash": "6634a23adc630bfe",
       "source": "21df09c14d048f09",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Counter: Decrement counter 👻": "Teller: Teller verlagen 👻",
         "Targets": "Doelen",
         "Amount": "Hoeveelheid",
         "Save": "Opslaan",
@@ -141,10 +143,11 @@
     },
     {
       "id": "update-a-counter",
-      "hash": "71be8eaacc43428c",
+      "hash": "0c3e1b3f7298a799",
       "source": "eb42ba268a1f728e",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Counter: Update a counter 👻": "Teller: Een teller bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Initial value": "Beginwaarde",
@@ -157,6 +160,7 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Example": "Voorbeeld",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -169,7 +173,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

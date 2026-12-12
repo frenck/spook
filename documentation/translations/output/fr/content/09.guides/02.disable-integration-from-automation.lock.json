@@ -34,12 +34,13 @@
     },
     {
       "id": "disable-an-integration-in-home-assistant",
-      "hash": "96998ab8bb19d39f",
+      "hash": "7165f4dea1242512",
       "source": "0d7f98579d745dbc",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
         "Disable": "Désactiver",
+        "Enable": "Activer",
         "area": "pièce",
         "device": "appareil",
         "integration": "intégration",
@@ -51,14 +52,16 @@
     },
     {
       "id": "disable-an-integration-from-an-automation",
-      "hash": "d70fd9ea522e2ce8",
+      "hash": "e77cb0378bc61f19",
       "source": "7d464e1da0c84743",
       "glossary": {
         "Add action": "Ajouter une action",
         "Home Assistant Core Integration: Disable an integration 👻": "Home Assistant Core Integration: Désactiver une intégration 👻",
         "Integration entry": "Entrée d'intégration",
         "Save": "Enregistrer",
+        "Copy entry ID": "Copier l'ID de l'entrée",
         "Disable": "Désactiver",
+        "Disable an integration": "Désactiver une intégration",
         "action": "action",
         "automation": "automatisation",
         "integration": "intégration",
@@ -98,9 +101,11 @@
     },
     {
       "id": "stop-polling-instead",
-      "hash": "56e1ccfc5f65b33b",
+      "hash": "d872593e852c89ea",
       "source": "d45d95061ed2343c",
       "glossary": {
+        "System options": "Options système",
+        "Enable polling for changes": "Activer l'interrogation périodique des changements",
         "action": "action",
         "automation": "automatisation",
         "device": "appareil",

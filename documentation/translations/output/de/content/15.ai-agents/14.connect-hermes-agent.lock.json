@@ -29,11 +29,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "152e7772c0187bfe",
+      "hash": "476af647c8947bd5",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Einstellungen",
-        "System": "System"
+        "System": "System",
+        "AI": "KI",
+        "Main URL": "Haupt-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -48,12 +50,17 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "75078dcd98fa3e1b",
+      "hash": "d5c1a0e8005f4253",
       "source": "c8433728202dad2e",
       "glossary": {
         "Settings": "Einstellungen",
+        "AI agents": "KI-Agenten",
+        "Only let AI agents look, never change": "KI-Agenten nur schauen lassen, nie ändern",
+        "Read-only": "Schreibgeschützt",
         "System": "System",
+        "AI": "KI",
         "Configure": "Konfigurieren",
+        "Main URL": "Haupt-URL",
         "action": "Aktion",
         "AI agent": "KI-Agent"
       },
@@ -100,9 +107,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "b4027ad78b04efbd",
+      "hash": "fc866031bf0f8dc3",
       "source": "b0da63fdcba17004",
       "glossary": {
+        "Only let AI agents look, never change": "KI-Agenten nur schauen lassen, nie ändern",
+        "Read-only": "Schreibgeschützt",
         "AI agent": "KI-Agent"
       },
       "model": "claude-opus-5-5",

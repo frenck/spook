@@ -69,7 +69,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-boolean",
@@ -93,14 +93,15 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "64ab055c4b38523b",
+      "hash": "bc47380ddd53efcb",
       "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Input boolean: Update an input boolean 👻": "Boolesche Eingabe: Schalter-Helfer aktualisieren 👻",
         "Targets": "Ziele",
         "Name": "Name",
         "Initial value": "Startwert",
@@ -120,15 +121,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "6c5e43b9e8b73940",
+      "hash": "e0e6db2a4efbd733",
       "source": "d31fdc62bc4baa75",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Input boolean: Turn on for 👻": "Boolesche Eingabe: Einschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -145,15 +147,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "16c871197a38710e",
+      "hash": "55c2c44245972d46",
       "source": "d69dd0bc48c933cf",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Input boolean: Turn off for 👻": "Boolesche Eingabe: Ausschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -170,8 +173,8 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -1,0 +1,147 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/06.count.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/06.count.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "66792f8250d340e2",
+      "source": "9b274892771bdd26",
+      "glossary": {
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "label": "ラベル"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "b6c2df72e1363b2d",
+      "source": "633f55874097bdcd",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "label": "ラベル"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-count-helper",
+      "hash": "75befda463335f80",
+      "source": "3e0737d99e7bcc82",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Helpers": "ヘルパー",
+        "+ Create helper": "+ ヘルパーを作成",
+        "Count 👻": "カウント 👻",
+        "Name": "名前",
+        "What to count": "カウントする対象",
+        "Only these domains": "これらのドメインのみ",
+        "Only these device classes": "これらのデバイスクラスのみ",
+        "Counts when it": "カウントする条件",
+        "Is one of these states": "次の状態のいずれか",
+        "States": "状態",
+        "Is above a number": "指定の数値より大きい",
+        "Is below a number": "指定の数値より小さい",
+        "Number": "数値",
+        "Is unavailable": "利用不可",
+        "Submit": "送信",
+        "area": "エリア",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "state": "状態",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-few-to-start-with",
+      "hash": "336437bd896ae7a6",
+      "source": "9edbe69b99f4a4d9",
+      "glossary": {
+        "area": "エリア",
+        "device": "デバイス",
+        "label": "ラベル",
+        "state": "状態"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "130db54f10d26b65",
+      "source": "4d6c2d800a47f5df",
+      "glossary": {
+        "Is unavailable": "利用不可",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "restart": "再起動",
+        "state": "状態",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard",
+      "hash": "e0cc252d526f0199",
+      "source": "62f633970e112cdb",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-and-what-does-not",
+      "hash": "a3832cf74ab900b2",
+      "source": "b9105053b4df311a",
+      "glossary": {
+        "Excluded": "除外",
+        "Exclude target": "対象を除外する",
+        "What to count": "カウントする対象",
+        "Disabled entities": "無効なエンティティ",
+        "action": "アクション",
+        "area": "エリア",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "state": "状態",
+        "action targets": "アクションの対象",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "9cf9d415322c3d2b",
+      "source": "db877eef6a319b9d",
+      "glossary": {
+        "attribute": "属性"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

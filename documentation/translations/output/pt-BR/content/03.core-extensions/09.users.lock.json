@@ -30,8 +30,8 @@
         "trigger": "gatilho",
         "user": "usuário"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -111,13 +111,15 @@
     },
     {
       "id": "list-users",
-      "hash": "e4ca2ec0b7f4276c",
+      "hash": "2d697ecc7b572a69",
       "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "Usuários",
         "Settings": "Configurações",
         "People": "Pessoas",
+        "Include system users": "Incluir usuários do sistema",
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: List users 👻": "Home Assistant Core Integration: Listar usuários 👻",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -136,14 +138,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "4b752c5f48e4b9d9",
+      "hash": "13ee7ad8145e3fa3",
       "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: Listar sessões 👻",
         "User ID": "ID do usuário",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
@@ -164,15 +167,17 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-session",
-      "hash": "2f64e34bcce6ee2e",
+      "hash": "49f0607f40e6219c",
       "source": "6a60319800c5d482",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: Encerrar uma sessão 👻",
+        "Session ID": "ID da sessão",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -190,14 +195,16 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "3d3ff9791ed062c3",
+      "hash": "9b4ccc9691d51df1",
       "source": "614467ba9b90ec65",
       "glossary": {
+        "Include long-lived access tokens": "Incluir tokens de acesso de longa duração",
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: Sign out a user 👻": "Home Assistant Core Integration: Fazer logout de um usuário 👻",
         "User ID": "ID do usuário",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -216,18 +223,21 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "140d9cacd48e1817",
+      "hash": "75bca83fcc907862",
       "source": "b66b2e5d64c3ff5c",
       "glossary": {
         "Settings": "Configurações",
         "People": "Pessoas",
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: Update a user 👻": "Home Assistant Core Integration: Atualizar um usuário 👻",
         "User ID": "ID do usuário",
         "Name": "Nome",
+        "Administrator": "Administrador",
+        "Local access only": "Só acesso local",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -246,15 +256,17 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "24c3f6a86fe083d2",
+      "hash": "dfc0486dde0d333d",
       "source": "34fa6f879ccb4b06",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: Definir o idioma de um usuário 👻",
         "User ID": "ID do usuário",
+        "Language": "Idioma",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -263,6 +275,7 @@
         "Automations & scenes": "Automações e cenas",
         "Scripts": "Scripts",
         "System": "Sistema",
+        "General": "Geral",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -281,7 +294,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

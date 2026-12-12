@@ -16,11 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "b93ba2ca7ca162d8",
+      "hash": "1d6934b50392d4c8",
       "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "Entities": "实体",
+        "Not provided": "不再提供",
+        "Delete selected": "删除所选项",
+        "Unavailable": "不可用",
         "action": "动作",
         "automation": "自动化",
         "custom integration": "自定义集成",
@@ -49,12 +53,17 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "fcff07ff25e8f66a",
+      "hash": "6f767b79c1d3481a",
       "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "Entities": "实体",
+        "Filters": "筛选",
+        "Status": "状态",
         "Enabled": "已启用",
+        "Not provided": "不再提供",
+        "Unavailable": "不可用",
         "Template": "模板",
         "device": "设备",
         "entity": "实体",
@@ -65,15 +74,19 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "04c0746bb59fa351",
+      "hash": "203440dc59599d05",
       "source": "d56428059833c031",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "Entities": "实体",
+        "Not provided": "不再提供",
+        "Enter selection mode": "进入选择模式",
+        "Delete selected": "删除所选项",
         "device": "设备",
         "helper": "辅助元素",
         "integration": "集成",
@@ -97,11 +110,13 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "15df71b0738ea49e",
+      "hash": "835aa8838766aeab",
       "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "Perform action": "执行动作",
+        "Delete all orphaned entities": "删除所有孤立实体",
         "action": "动作",
         "automation": "自动化",
         "device": "设备",

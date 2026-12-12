@@ -41,15 +41,19 @@
     },
     {
       "id": "set-preferred-pipeline",
-      "hash": "d32279f28bcce252",
+      "hash": "b04a02253fde4d00",
       "source": "d8d2ff13dc5daf47",
       "glossary": {
+        "Assistant": "Assistent",
+        "Preferred": "Voorkeur",
         "Add action": "Actie toevoegen",
+        "Assist pipeline: Set preferred pipeline 👻": "Assist pipeline: Voorkeurspipeline instellen 👻",
+        "Pipeline": "Pipeline",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -60,7 +64,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

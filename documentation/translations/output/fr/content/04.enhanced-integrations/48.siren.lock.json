@@ -38,10 +38,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "79a6fe92152cd54a",
-      "source": "63fc15a98538bbfb",
+      "hash": "4e888c031ea1dbee",
+      "source": "3b42812ab691dde8",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Siren: Turn on for 👻": "Sirène: Allumer pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -74,15 +75,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "bfa4061c81728e09",
-      "source": "8602d4853cb11c59",
+      "hash": "9143b26145e4892b",
+      "source": "43d7a4b735743ad8",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Siren: Turn off for 👻": "Sirène: Éteindre pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -115,8 +117,8 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

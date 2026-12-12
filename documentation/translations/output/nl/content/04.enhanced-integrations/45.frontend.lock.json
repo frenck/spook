@@ -40,17 +40,22 @@
     },
     {
       "id": "update-panel",
-      "hash": "34ab77543186c51b",
+      "hash": "407bf4c91eeaaa5c",
       "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
+        "History": "Geschiedenis",
         "Add action": "Actie toevoegen",
+        "Frontend: Update panel 👻": "Frontend: Paneel bijwerken 👻",
+        "Panel": "Paneel",
+        "Show in sidebar": "Tonen in zijbalk",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Hide": "Verbergen",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -62,7 +67,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     }
   ]
 }

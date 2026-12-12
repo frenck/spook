@@ -41,11 +41,15 @@
     },
     {
       "id": "set-units",
-      "hash": "17183c082a91eb21",
+      "hash": "6727ed20da284ea9",
       "source": "d74c79a363e59bb0",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "units": "unità",
+        "Weather: Set units 👻": "Tempo atmosferico: Imposta le unità 👻",
         "Entity": "Entità",
+        "Wind speed unit": "Unità della velocità del vento",
+        "Pressure unit": "Unità della pressione",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -76,7 +80,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

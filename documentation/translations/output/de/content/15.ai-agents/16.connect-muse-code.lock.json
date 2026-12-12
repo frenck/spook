@@ -33,11 +33,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "152e7772c0187bfe",
+      "hash": "476af647c8947bd5",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Einstellungen",
-        "System": "System"
+        "System": "System",
+        "AI": "KI",
+        "Main URL": "Haupt-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -74,10 +76,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "a70fa423b1fa4697",
+      "hash": "abe8076f070deb1f",
       "source": "109c4bb72c6ca102",
       "glossary": {
         "Settings": "Einstellungen",
+        "AI agents": "KI-Agenten",
         "AI agent": "KI-Agent"
       },
       "model": "claude-opus-5-5",

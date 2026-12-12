@@ -40,17 +40,22 @@
     },
     {
       "id": "update-panel",
-      "hash": "dd5581eed2255bb5",
+      "hash": "200889aef0289051",
       "source": "306879ba5d591b9d",
       "glossary": {
         "Settings": "设置",
         "Dashboards": "仪表盘",
         "Energy": "能源",
+        "History": "历史",
         "Add action": "添加动作",
+        "Frontend: Update panel 👻": "Frontend: 更新面板 👻",
+        "Panel": "面板",
+        "Show in sidebar": "在侧边栏中显示",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Hide": "隐藏",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -82,7 +87,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     }
   ]
 }

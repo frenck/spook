@@ -22,7 +22,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -81,12 +81,15 @@
     },
     {
       "id": "fade-volume",
-      "hash": "0b4ee147fbd4e273",
+      "hash": "8979404279145216",
       "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Fade volume 👻": "Mediaspeler: Volume faden 👻",
         "Targets": "Doelen",
+        "Volume": "Volume",
         "Duration": "Duur",
+        "Interval": "Interval",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -103,14 +106,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "34fbeb241a0baa5b",
+      "hash": "df39045074f5a0ed",
       "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Stop fade volume 👻": "Mediaspeler: Volumefade stoppen 👻",
         "Targets": "Doelen",
         "Save": "Opslaan",
         "action": "actie",
@@ -121,15 +125,18 @@
         "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "a91f40019ab9c0dd",
+      "hash": "edd6d1b4fc23e413",
       "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Announce 👻": "Mediaspeler: Aankondigen 👻",
         "Targets": "Doelen",
+        "Media": "Media",
+        "Volume": "Volume",
         "Timeout": "Time-out",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -148,14 +155,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "84d165239c9cc7bb",
+      "hash": "8e7e9c4e47d8d697",
       "source": "9ce9eedfede93d4f",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Turn on for 👻": "Mediaspeler: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -173,14 +181,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "fd55a45d986900a1",
+      "hash": "3e3b144c07be95e2",
       "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Turn off for 👻": "Mediaspeler: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -198,14 +207,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "056af29546f304f0",
+      "hash": "7edd2768085e6c54",
       "source": "5fb69ebdd24c2e6c",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Next source 👻": "Mediaspeler: Volgende bron 👻",
+        "Media player: Previous source 👻": "Mediaspeler: Vorige bron 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -224,14 +235,16 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "5db862173861ee5a",
+      "hash": "3e7ed2a8e7a5188c",
       "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Next sound mode 👻": "Mediaspeler: Volgende geluidsmodus 👻",
+        "Media player: Previous sound mode 👻": "Mediaspeler: Vorige geluidsmodus 👻",
         "Targets": "Doelen",
         "Cycle": "Cyclisch",
         "Options": "Opties",
@@ -250,15 +263,18 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "97223d13e95ace23",
+      "hash": "9e380e49f1afbd10",
       "source": "b07403bfd0eb5197",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Media player: Seek forward 👻": "Mediaspeler: Vooruitspoelen 👻",
+        "Media player: Seek backward 👻": "Mediaspeler: Terugspoelen 👻",
         "Targets": "Doelen",
+        "Seconds": "Seconden",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -274,7 +290,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

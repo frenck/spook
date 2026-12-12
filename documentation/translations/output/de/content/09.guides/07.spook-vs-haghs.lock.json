@@ -20,7 +20,7 @@
         "repair": "Reparatur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "what-haghs-does",
@@ -62,9 +62,11 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "b19046fb4df01b38",
+      "hash": "bc73ea00b0960307",
       "source": "3f934c825091c4a4",
       "glossary": {
+        "Excluded from Spook": "Von Spook ausgeschlossen",
+        "What I skip": "Was ich auslasse",
         "action": "Aktion",
         "AI agent": "KI-Agent",
         "attribute": "Attribut",
@@ -125,7 +127,7 @@
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sources",
@@ -135,7 +137,7 @@
         "repair": "Reparatur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

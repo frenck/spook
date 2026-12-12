@@ -42,10 +42,12 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "3f82eb7490a0cdc9",
+      "hash": "d3eb857b55c69dcd",
       "source": "08a9051c8daa6f51",
       "glossary": {
+        "Rebuild routes": "ルートを再構築する",
         "Add action": "アクションを追加",
+        "Z-Wave: Rebuild device routes 👻": "Z-Wave: デバイスのルートを再構築 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -81,14 +83,17 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "8f7eecef27b259c8",
+      "hash": "434c2e1bbbb3df71",
       "source": "8a2a7707f8cd6fcf",
       "glossary": {
+        "Rebuild": "再構築",
+        "Network": "ネットワーク",
         "Add action": "アクションを追加",
+        "Z-Wave: Rebuild network routes 👻": "Z-Wave: ネットワークのルートを再構築 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -119,14 +124,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "aee38105b683847a",
+      "hash": "5229db7046972ec2",
       "source": "c742ccf13c064141",
       "glossary": {
+        "Re-interview": "再インタビュー",
         "Add action": "アクションを追加",
+        "Z-Wave: Re-interview devices 👻": "Z-Wave: デバイスを再インタビュー 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -160,7 +167,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

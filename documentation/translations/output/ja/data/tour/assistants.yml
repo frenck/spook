@@ -17,7 +17,7 @@ hero:
   title: 聞けば、調べてくれます。
   description: '「家の調子はどう？」「キッチンの照明はどこで使われている？」「保存する前にこのオートメーションをチェックして。」ChatGPT、Claude、Copilotのような、いつも使っているAIアプリに聞いてください。アプリはHome AssistantのMCPサーバーを通じてつながり、Spookのツールも一緒に付いてきます。'
   screenshot: assistants-mcp-server
-  alt: Home AssistantのMCPサーバーのオプション。AI toolsでHome AssistantとSpookが選択され、管理者アカウントが必須になっています。
+  alt: Home AssistantのMCPサーバーのオプション。AIツールでHome AssistantとSpookが選択され、管理者アカウントが必須になっています。
 
 sections:
   - headline: 管理者だけ

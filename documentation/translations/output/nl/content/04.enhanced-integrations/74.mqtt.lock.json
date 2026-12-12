@@ -42,15 +42,19 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "6cd36c0b4b3c784c",
+      "hash": "10c5ed30c50ac89a",
       "source": "ca3fba451347c28c",
       "glossary": {
+        "Wait": "Wachten",
+        "Dry run": "Proefdraaien",
         "Add action": "Actie toevoegen",
+        "MQTT: Clear retained messages 👻": "MQTT: Retained berichten wissen 👻",
+        "Topic filter": "Topicfilter",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -65,7 +69,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -140,10 +140,11 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "147cc0226dad6bf0",
+      "hash": "cf31266b99caf338",
       "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Añadir acción",
+        "Input number: Update an input number 👻": "Entrada numérica: Actualizar una entrada numérica 👻",
         "Targets": "Objetivos",
         "Name": "Nombre",
         "Minimum": "Mínimo",
@@ -185,8 +186,8 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-value",

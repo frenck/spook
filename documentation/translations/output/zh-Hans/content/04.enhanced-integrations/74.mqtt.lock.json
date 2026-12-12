@@ -43,10 +43,14 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "422f4a7916cfd701",
+      "hash": "346fd81dff195fce",
       "source": "ca3fba451347c28c",
       "glossary": {
+        "Wait": "等待",
+        "Dry run": "试运行",
         "Add action": "添加动作",
+        "MQTT: Clear retained messages 👻": "MQTT: 清除保留消息 👻",
+        "Topic filter": "主题过滤器",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -86,7 +90,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

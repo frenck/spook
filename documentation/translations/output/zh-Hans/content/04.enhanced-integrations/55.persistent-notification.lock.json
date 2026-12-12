@@ -48,10 +48,11 @@
     },
     {
       "id": "list-notifications",
-      "hash": "5dff2b752597367d",
+      "hash": "2db7c9db275269f3",
       "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "添加动作",
+        "Persistent notification: List notifications 👻": "Persistent notification: 列出通知 👻",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
@@ -86,7 +87,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     }
   ]
 }

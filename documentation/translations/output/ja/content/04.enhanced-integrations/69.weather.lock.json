@@ -41,11 +41,15 @@
     },
     {
       "id": "set-units",
-      "hash": "3248872c21ff7309",
+      "hash": "eb640776d0dbbf5b",
       "source": "d74c79a363e59bb0",
       "glossary": {
         "Add action": "アクションを追加",
+        "units": "単位",
+        "Weather: Set units 👻": "天気: 単位を設定 👻",
         "Entity": "エンティティ",
+        "Wind speed unit": "風速の単位",
+        "Pressure unit": "気圧の単位",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -76,7 +80,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

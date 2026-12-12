@@ -15,7 +15,7 @@ menu:
 hero:
   headline: Come sta la casa? 👻
   title: Un numero per tutta la tua casa.
-  description: Più di 90 controlli guardano quello che hai costruito, quello che gira, aggiornamenti, backup, sicurezza e la macchina sotto. Costa punti solo quello che non va. Spook lo trasforma in un numero da 0 a 100, con il suo umore in cima, e ti dice cosa lo tirerebbe su di più.
+  description: Più di 120 controlli guardano quello che hai costruito, quello che gira, aggiornamenti, backup, sicurezza e la macchina sotto. Costa punti solo quello che non va. Spook lo trasforma in un numero da 0 a 100, con il suo umore in cima, e ti dice cosa lo tirerebbe su di più.
   screenshot: panel-guide-home
   alt: La home del pannello di Spook. Il fantasma è felice all'88 percento della casa, e quello che lo tirerebbe su di più è una pianificazione dei backup e un'automazione che usa cose che non ci sono più.
 
@@ -26,8 +26,8 @@ sections:
     screenshot: panel-guide-timeline
     alt: La cronologia nel pannello di Spook. Il numero nel tempo, e sotto cosa l'ha mosso, come il controllo delle entità sconosciute nelle automazioni che passa da fallito a superato.
     features:
-      - title: Sei lenti
-        description: Configurazione, Affidabile, Aggiornato, Recuperabile, Sicuro e Sistema. Ognuna con un numero suo.
+      - title: Sei punti di vista
+        description: Configurazione, Affidabile, Aggiornato, Ripristinabile, Sicuro e Sistema. Ognuno con un numero suo.
         icon: i-mdi-glasses
       - title: Sulla tua plancia
         description: La scheda della felicità mette il fantasma e il suo numero accanto alle tue luci.
@@ -38,15 +38,15 @@ sections:
 
   - headline: X-ray
     title: Guarda attraverso i muri.
-    description: X-ray disegna la tua casa come la conosce Home Assistant. Piani, aree, e un quadrato per ogni dispositivo. Quale area è piena, quale dispositivo non ha un'area, cosa non è raggiungibile o è quasi scarico. Legge la tua configurazione e non cambia niente.
+    description: X-ray disegna la tua casa come la conosce Home Assistant. Piani, stanze, e un quadrato per ogni dispositivo. Quale stanza è piena, quale dispositivo non ha una stanza, cosa non è raggiungibile o è quasi scarico. Legge la tua configurazione e non cambia niente.
     screenshot: panel-xray
-    alt: X-ray. Una casa con un primo piano e un piano terra, un quadrato per ogni dispositivo in ogni area, e il giardino fuori. Accanto, i conteggi della casa e quello che vale un'occhiata, come un dispositivo non raggiungibile e due batterie scariche.
+    alt: X-ray. Una casa con tre piani, un quadrato per ogni dispositivo in ogni stanza, e il giardino sotto la casa. Accanto, i conteggi della casa e quello che merita un'occhiata, come i dispositivi non raggiungibili e due batterie scariche.
     features:
-      - title: Chi lo usa
+      - title: Cosa lo usa
         description: Apri un dispositivo, e vedi ogni automazione, script, scena e plancia che lo usa.
         icon: i-mdi-transit-connection-variant
       - title: Da una riparazione
-        description: Show in X-ray apre ciò di cui parla una riparazione. L'automazione, il dispositivo, o l'area in cui si trova.
+        description: Mostra in X-ray apre ciò di cui parla una riparazione. L'automazione, il dispositivo, o la stanza in cui si trova.
         icon: i-mdi-map-marker-question-outline
       - title: Anche come elenco
         description: La stessa casa come elenco, per un telefono o un lettore di schermo.
@@ -56,7 +56,7 @@ more:
   title: Come vede la tua casa il fantasma
   links:
     - title: La felicità di Spook
-      description: Le sei lenti, ogni controllo dietro di loro, e quanto pesa ognuno.
+      description: I sei punti di vista, ogni controllo dietro di loro, e quanto pesa ognuno.
       icon: i-mdi-emoticon-happy-outline
       to: /happiness
     - title: Il pannello di Spook
@@ -64,7 +64,7 @@ more:
       icon: i-mdi-view-dashboard-variant-outline
       to: /panel
     - title: X-ray
-      description: Cosa vogliono dire i quadrati e i segni, le aree, e le lenti.
+      description: Cosa vogliono dire i quadrati e i segni, le stanze, e i punti di vista.
       icon: i-mdi-floor-plan
       to: /xray
     - title: La scheda della felicità

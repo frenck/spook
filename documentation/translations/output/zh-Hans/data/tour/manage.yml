@@ -37,24 +37,24 @@ sections:
         icon: i-mdi-view-dashboard-outline
 
   - headline: Home Assistant 没有的辅助元素
-    title: 反转、校准、计时。
+    title: 翻转、校准、计时。
     description: 一个反着工作的开关，一个读数高了一度的传感器，一扇你想知道是不是一整周都关着的门。Spook 的辅助元素能解决这些，和其他辅助元素一样在界面里创建。
     screenshot: helpers-ghost-search
-    alt: Home Assistant 的“创建辅助元素”对话框，搜索了幽灵表情符号，显示了 Spook 的 Calibration、Inverse 和 Time in state 辅助元素。
+    alt: Home Assistant 的“创建辅助元素”对话框，搜索了幽灵表情符号，显示了 Spook 的校准、翻转和状态时长辅助元素。
     features:
-      - title: Inverse（反转）
+      - title: 翻转
         description: 开变成关，打开变成关闭，动作也会反过来。适合电机装在另一侧的卷帘。
         icon: i-mdi-swap-horizontal
-      - title: Calibration（校准）
+      - title: 校准
         description: 用一个系数和一个偏移量，校正读数不准的传感器。
         icon: i-mdi-tune-variant
-      - title: Time in state（状态持续时间）
+      - title: 状态时长
         description: 门从什么时候起关着的。和“上次变化”不同，重启不会让它从头算起。
         icon: i-mdi-timer-sand
-      - title: Attribute as sensor（属性作为传感器）
+      - title: 属性传感器
         description: 看看恒温器的目标温度随时间如何变化。Spook 把这个额外的信息（属性）变成一个保留历史的传感器。
         icon: i-mdi-format-list-bulleted-type
-      - title: Recurring task（定期任务）
+      - title: 周期任务
         description: 每 90 天换一次滤网。是否到期、下次到期时间，还有一个做完时按的按钮。
         icon: i-mdi-calendar-refresh
 
@@ -70,7 +70,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: 辅助元素
-      description: 反转、校准、只读副本、状态持续时间、属性作为传感器、计数和定期任务，逐一讲解。
+      description: 翻转、校准、只读副本、状态时长、属性传感器、计数和周期任务，逐一讲解。
       icon: i-mdi-tools
       to: /helpers
     - title: 集成

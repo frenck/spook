@@ -41,8 +41,8 @@
     },
     {
       "id": "add-a-device-tracker",
-      "hash": "e07ea548267ab746",
-      "source": "40d1e9d86a345b70",
+      "hash": "63aeb6825624ddcf",
+      "source": "6c33546ccc158b56",
       "glossary": {
         "Add action": "添加动作",
         "Person: Add a device tracker 👻": "人员: 添加设备追踪器 👻",
@@ -77,13 +77,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-device-tracker",
-      "hash": "d8176994c611bf7e",
-      "source": "6c19120bf172d9a2",
+      "hash": "952318e6a6f0211b",
+      "source": "342086d54666d322",
       "glossary": {
         "Add action": "添加动作",
         "Person: Remove a device tracker 👻": "人员: 移除设备追踪器 👻",
@@ -118,17 +118,21 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-person",
-      "hash": "a30f21cbd90d6774",
+      "hash": "e5e8dba144a507de",
       "source": "2ab20826aa54a53b",
       "glossary": {
         "Add action": "添加动作",
+        "Person: Create a person 👻": "人员: 创建人员 👻",
         "Name": "名称",
         "User ID": "用户 ID",
+        "Device trackers": "设备追踪器",
+        "Picture": "头像",
+        "Person entity ID": "人员实体 ID",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -163,16 +167,17 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-person",
-      "hash": "3927a605a9086792",
+      "hash": "fb52710fb3bfe148",
       "source": "40bbf2a04cacb04d",
       "glossary": {
         "Users": "用户",
         "Add action": "添加动作",
+        "Person: Delete a person 👻": "人员: 删除人员 👻",
         "Entity ID": "实体 ID",
         "Save": "保存",
         "Attribute": "属性",
@@ -206,18 +211,21 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-person",
-      "hash": "3de434b89ab217ff",
+      "hash": "667ee268b4dd011e",
       "source": "5de33a718d0248d3",
       "glossary": {
         "Add action": "添加动作",
+        "Person: Update a person 👻": "人员: 更新人员 👻",
         "Targets": "目标",
         "Name": "名称",
         "User ID": "用户 ID",
+        "Device trackers": "设备追踪器",
+        "Picture": "头像",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -251,22 +259,24 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "28e80ab4e612979f",
+      "hash": "27dc33145e9dfe2b",
       "source": "167390ccdd5e2fe5",
       "glossary": {
+        "What I skip": "我跳过的东西",
+        "Excluded from Spook": "从 Spook 中排除",
         "dashboard": "仪表盘",
         "device": "设备",
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-device-trackers",
@@ -286,7 +296,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

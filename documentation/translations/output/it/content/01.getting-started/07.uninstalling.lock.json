@@ -49,8 +49,8 @@
         "trigger": "attivazione",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-spook",
@@ -125,9 +125,10 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "c84942de3062411b",
+      "hash": "026bcd5a786e76a5",
       "source": "7567e6e1f8e1b349",
       "glossary": {
+        "X-ray": "X-ray",
         "action": "azione",
         "condition": "condizione",
         "dashboard": "plancia",
@@ -146,11 +147,13 @@
     },
     {
       "id": "what-stays",
-      "hash": "ea4c21718e6914c1",
+      "hash": "bb361bdb83c1a847",
       "source": "021d40605ec1b8dc",
       "glossary": {
+        "Excluded from Spook": "Escluso da Spook",
         "Settings": "Impostazioni",
         "Areas, labels & zones": "Aree, etichette e zone",
+        "Skip if missed": "Salta se perso",
         "action": "azione",
         "area": "area",
         "automation": "automazione",

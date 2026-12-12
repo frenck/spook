@@ -17,9 +17,10 @@
     },
     {
       "id": "intro",
-      "hash": "25db294edb09c37d",
+      "hash": "0b079118c49399a2",
       "source": "88ed8a9e76ae42c4",
       "glossary": {
+        "Read file": "Bestand lezen",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "action": "actie",
@@ -29,7 +30,7 @@
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -44,16 +45,21 @@
     },
     {
       "id": "list-files",
-      "hash": "86a74e0a27dd907e",
+      "hash": "29867cf2bf89b7a3",
       "source": "76100b3465e8bd35",
       "glossary": {
+        "Recursive": "Recursief",
+        "Name pattern": "Naampatroon",
+        "Older than": "Ouder dan",
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "File: List files 👻": "File: Bestanden opsommen 👻",
+        "Folder": "Map",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -62,19 +68,22 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "1d3945f7fe5fc55f",
+      "hash": "b5f5a015ee2df3c6",
       "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "File: Delete files 👻": "File: Bestanden verwijderen 👻",
+        "File": "Bestand",
+        "File: List files 👻": "File: Bestanden opsommen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -82,7 +91,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

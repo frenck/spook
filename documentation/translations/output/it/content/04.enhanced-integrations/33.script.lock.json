@@ -43,9 +43,10 @@
     },
     {
       "id": "actions",
-      "hash": "38dd63cd8a961295",
+      "hash": "9ab1c3756583d8de",
       "source": "fdbc220ce50e1f36",
       "glossary": {
+        "Skip if missed": "Salta se perso",
         "action": "azione",
         "automation": "automazione",
         "label": "etichetta",
@@ -56,20 +57,23 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-in",
-      "hash": "250ec7e49c7f8cd6",
+      "hash": "192fdb8a750614b3",
       "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Script: Run in 👻": "Script: Esegui tra 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
+        "Variables": "Variabili",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Skip if missed": "Salta se perso",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -101,15 +105,17 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "dd191e88ee54e0a2",
+      "hash": "762b20993de8f75d",
       "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Script: Run at 👻": "Script: Esegui alle 👻",
         "Targets": "Destinatari",
+        "At": "Alle",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -141,14 +147,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "bf15c25087262d0d",
+      "hash": "52e5d054f4949e17",
       "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Script: Cancel scheduled run 👻": "Script: Annulla l'esecuzione pianificata 👻",
         "Targets": "Destinatari",
         "Save": "Salva",
         "action": "azione",
@@ -170,14 +177,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "aa42a7aef9cb6261",
+      "hash": "c2a2bf847d02ae00",
       "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Script: List scheduled runs 👻": "Script: Elenca le esecuzioni pianificate 👻",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "action": "azione",
@@ -199,20 +207,22 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "21df5c5a5d87a841",
+      "hash": "e323d2597a817556",
       "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Script: Get traces 👻": "Script: Ottieni le tracce 👻",
         "Targets": "Destinatari",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Key": "Chiave",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -236,13 +246,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "3dca8d030a31f1ca",
+      "hash": "dbfe3bcac4af4228",
       "source": "b8cdd3e08e1bdf15",
       "glossary": {
+        "What I skip": "Cosa salto",
+        "Excluded from Spook": "Escluso da Spook",
         "area": "area",
         "dashboard": "plancia",
         "device": "dispositivo",
@@ -253,8 +265,8 @@
         "repairs dashboard": "pagina delle riparazioni",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",

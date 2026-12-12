@@ -40,12 +40,17 @@
     },
     {
       "id": "add-items",
-      "hash": "b94d660bcc3588b4",
+      "hash": "8bcefaa3ea62ba3a",
       "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "添加动作",
+        "To-do list: Add items 👻": "待办事项清单: 添加事项 👻",
         "Targets": "目标",
+        "Items": "事项",
+        "Due date": "到期日期",
+        "Due date and time": "到期日期和时间",
         "Description": "描述",
+        "Skip existing": "跳过已存在",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -76,15 +81,20 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "c3460ad452d5c16a",
+      "hash": "666d81ff2b38ca4e",
       "source": "734aa7b0f58f66fe",
       "glossary": {
         "Add action": "添加动作",
+        "To-do list: Set items status 👻": "待办事项清单: 设置事项状态 👻",
         "Targets": "目标",
+        "Status": "状态",
+        "Completed": "已完成",
+        "Not completed": "未完成",
+        "Items": "事项",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -113,7 +123,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-item",
@@ -160,11 +170,16 @@
     },
     {
       "id": "copy-items",
-      "hash": "fb74b3c78de9b598",
+      "hash": "a49cf0ae9ce43832",
       "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "添加动作",
+        "To-do list: Copy items 👻": "待办事项清单: 复制事项 👻",
         "Targets": "目标",
+        "Destination list": "目标清单",
+        "Items": "事项",
+        "Status": "状态",
+        "Skip existing": "跳过已存在",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -197,15 +212,20 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "f0e91088c732a809",
+      "hash": "1a4db55ab65ccac7",
       "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "添加动作",
+        "To-do list: Move items 👻": "待办事项清单: 移动事项 👻",
         "Targets": "目标",
+        "Destination list": "目标清单",
+        "Items": "事项",
+        "Status": "状态",
+        "Skip existing": "跳过已存在",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -235,16 +255,19 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "5a22818b107d1ca7",
+      "hash": "257a53787c8a62e7",
       "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "添加动作",
+        "To-do list: Shift due 👻": "待办事项清单: 调整到期时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
+        "Items": "事项",
+        "Status": "状态",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -272,7 +295,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

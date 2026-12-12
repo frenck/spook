@@ -135,11 +135,15 @@
     },
     {
       "id": "run",
-      "hash": "23cc3a06481a68de",
+      "hash": "24530840249b5025",
       "source": "9c4464da66bb26ca",
       "glossary": {
+        "Variables": "Variables",
+        "Trigger data": "Datos del disparador",
         "Add action": "Añadir acción",
+        "Automation: Run 👻": "Automatización: Ejecutar 👻",
         "Targets": "Objetivos",
+        "Trigger": "Disparador",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -174,21 +178,24 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "7ec22189d7111a78",
+      "hash": "ba6f6f277696a2e5",
       "source": "1d91093e8e69d71a",
       "glossary": {
+        "Only failed runs": "Solo ejecuciones fallidas",
         "Limit": "Límite",
         "Add action": "Añadir acción",
+        "Automation: Get traces 👻": "Automatización: Obtener trazas 👻",
         "Targets": "Objetivos",
         "Response variable": "Variable de respuesta",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obligatorio",
+        "Key": "Clave",
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
@@ -215,13 +222,15 @@
         "try this action": "prueba esta acción"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "0a4a71315decbe08",
+      "hash": "36f34a4016bfa313",
       "source": "ccecf505588dc6f0",
       "glossary": {
+        "What I skip": "Lo que omito",
+        "Excluded from Spook": "Excluido de Spook",
         "area": "área",
         "automation": "automatización",
         "condition": "condición",
@@ -234,8 +243,8 @@
         "repairs dashboard": "página de reparaciones",
         "trigger": "disparador"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -281,8 +290,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "c7b1103231bf92cd",
-      "source": "8bbc40e183534c87",
+      "hash": "d674bc3232791634",
+      "source": "934cfa3375ef8015",
       "glossary": {
         "action": "acción",
         "attribute": "atributo",
@@ -308,7 +317,7 @@
         "recorder": "registrador"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",
@@ -424,7 +433,7 @@
         "how spook checks this": "cómo lo comprueba Spook"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-icons",

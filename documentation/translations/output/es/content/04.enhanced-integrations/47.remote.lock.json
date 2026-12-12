@@ -39,10 +39,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "56552ac4363a0070",
-      "source": "5637054c7b54f716",
+      "hash": "2c3929939e409389",
+      "source": "0595b36d133441a7",
       "glossary": {
         "Add action": "Añadir acción",
+        "Remote: Turn on for 👻": "Mando a distancia: Encender durante 👻",
         "Targets": "Objetivos",
         "Duration": "Duración",
         "Save": "Guardar",
@@ -74,15 +75,16 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "857f1c95ae7fe354",
-      "source": "9089dbfb53692d7a",
+      "hash": "25c4c277871dc040",
+      "source": "f2ee83f848c629fb",
       "glossary": {
         "Add action": "Añadir acción",
+        "Remote: Turn off for 👻": "Mando a distancia: Apagar durante 👻",
         "Targets": "Objetivos",
         "Duration": "Duración",
         "Save": "Guardar",
@@ -114,15 +116,17 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "a123fe043e79dc7c",
+      "hash": "b4caf2b2cfdd7123",
       "source": "0aad7ca27721b9dc",
       "glossary": {
         "Add action": "Añadir acción",
+        "Remote: Next activity 👻": "Mando a distancia: Siguiente actividad 👻",
+        "Remote: Previous activity 👻": "Mando a distancia: Actividad anterior 👻",
         "Targets": "Objetivos",
         "Cycle": "Cíclico",
         "Options": "Opciones",
@@ -156,8 +160,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

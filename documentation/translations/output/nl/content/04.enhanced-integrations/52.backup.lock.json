@@ -40,15 +40,17 @@
     },
     {
       "id": "list-backups",
-      "hash": "5997f242fbe43cf4",
+      "hash": "32a5ea4f6d8be61d",
       "source": "2e68401fe5fb81b6",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "backups": "back-ups",
+        "Backup: List backups 👻": "Backup: Back-ups opsommen 👻",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -56,19 +58,23 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-backups",
-      "hash": "2df52581557eb2f3",
+      "hash": "a711ea1ecb45a422",
       "source": "f367942d62ed9f86",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "backups": "back-ups",
+        "Backup: Delete backups 👻": "Backup: Back-ups verwijderen 👻",
+        "Backup ID": "Back-up-ID",
+        "Backup: List backups 👻": "Backup: Back-ups opsommen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -76,19 +82,24 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "purge-backups",
-      "hash": "2168ceb67a8209f5",
+      "hash": "4943e9885edf630c",
       "source": "069fdb6a998a589d",
       "glossary": {
+        "Keep": "Bewaren",
+        "Older than": "Ouder dan",
+        "Automatic backups": "Automatische back-ups",
+        "Dry run": "Proefdraaien",
         "Add action": "Actie toevoegen",
+        "Backup: Purge backups 👻": "Backup: Back-ups opruimen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -96,19 +107,23 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "create-manual-backup",
-      "hash": "40b7bc899efe871b",
+      "hash": "037c627779a32dba",
       "source": "b2062530e4231eea",
       "glossary": {
+        "Locations": "Locaties",
+        "Encrypted": "Versleuteld",
         "Add action": "Actie toevoegen",
+        "backup": "back-up",
+        "Backup: Create manual backup 👻": "Backup: Handmatige back-up maken 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -116,7 +131,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

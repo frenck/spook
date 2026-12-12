@@ -112,10 +112,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "356a91a9e0daf435",
+      "hash": "ec00cd813616b039",
       "source": "6e63c1bd36c48b6d",
       "glossary": {
         "Add action": "添加动作",
+        "Humidifier: Turn on for 👻": "加湿器: 开启一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -149,14 +150,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "c0ea475fdebc0780",
+      "hash": "1688aebb2979c428",
       "source": "ffee09448f203468",
       "glossary": {
         "Add action": "添加动作",
+        "Humidifier: Turn off for 👻": "加湿器: 关闭一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -190,14 +192,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "f4c2c514b821f8f7",
+      "hash": "c00911b0c52d33f4",
       "source": "966304d37d472891",
       "glossary": {
         "Add action": "添加动作",
+        "Humidifier: Next mode 👻": "加湿器: 下一个模式 👻",
+        "Humidifier: Previous mode 👻": "加湿器: 上一个模式 👻",
         "Targets": "目标",
         "Cycle": "循环",
         "Options": "选项",
@@ -232,7 +236,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

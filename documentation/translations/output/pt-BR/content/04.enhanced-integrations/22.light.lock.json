@@ -22,7 +22,7 @@
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -136,13 +136,13 @@
     },
     {
       "id": "set-color-temperature",
-      "hash": "79a34f25816fc795",
+      "hash": "f06b5d1f2f2c4154",
       "source": "ab3e80fd1fd9e2d0",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Set color temperature 👻": "Luz: Definir a temperatura da cor 👻",
         "Targets": "Alvos",
-        "Color temperature": "Temperatura da cor",
+        "Color temperature": "Temperatura de cor",
         "Transition": "Transição",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -157,14 +157,15 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-color-temperature",
-      "hash": "fdb1c5073d50f014",
+      "hash": "d3c201e47e2ad015",
       "source": "bd8042e4f5374c08",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Light: Increase color temperature 👻": "Luz: Aumentar a temperatura de cor 👻",
         "Targets": "Alvos",
         "Step": "Passo",
         "Transition": "Transição",
@@ -181,14 +182,15 @@
         "search for": "pesquise por"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-color-temperature",
-      "hash": "febaf0a45e2903b4",
+      "hash": "2958f1d15cea34fc",
       "source": "309056dcf21a62ee",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Light: Decrease color temperature 👻": "Luz: Diminuir a temperatura de cor 👻",
         "Targets": "Alvos",
         "Step": "Passo",
         "Transition": "Transição",
@@ -205,7 +207,7 @@
         "search for": "pesquise por"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-effect",
@@ -234,11 +236,13 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "4d55e5f5799ccb76",
+      "hash": "be2f235597a08c8d",
       "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Opções",
         "Add action": "Adicionar ação",
+        "Light: Next effect 👻": "Luz: Próximo efeito 👻",
+        "Light: Previous effect 👻": "Luz: Efeito anterior 👻",
         "Targets": "Alvos",
         "Cycle": "Cíclico",
         "Save": "Salvar",
@@ -255,14 +259,15 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "e26b7548af9c21d5",
+      "hash": "e120f10da85b9813",
       "source": "3e3172b45570d5c6",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Light: Turn on for 👻": "Luz: Ligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -282,14 +287,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "41c4bb9b788202b9",
+      "hash": "3a8f0b8c92e0f73a",
       "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Light: Turn off for 👻": "Luz: Desligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -309,18 +315,20 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "082af00a00247b9c",
+      "hash": "672b67793e72e3c0",
       "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Light: Fade 👻": "Luz: Transição lenta 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Brightness": "Brilho",
-        "Color temperature": "Temperatura da cor",
+        "Color temperature": "Temperatura de cor",
+        "Interval": "Intervalo",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -339,14 +347,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "8ee54b52608a9b2a",
+      "hash": "362466b0ae654e03",
       "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Light: Stop fade 👻": "Luz: Parar transição lenta 👻",
         "Targets": "Alvos",
         "Save": "Salvar",
         "action": "ação",
@@ -358,7 +367,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     }
   ]
 }

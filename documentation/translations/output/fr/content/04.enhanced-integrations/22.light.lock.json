@@ -21,8 +21,8 @@
         "action": "action",
         "integration": "intégration"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -235,10 +235,11 @@
     },
     {
       "id": "increase-color-temperature",
-      "hash": "c0e6eb6e8a960ff9",
+      "hash": "d12f7475033d0140",
       "source": "bd8042e4f5374c08",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Light: Increase color temperature 👻": "Lumière: Augmenter la température de couleur 👻",
         "Targets": "Cibles",
         "Step": "Palier",
         "Transition": "Transition",
@@ -269,14 +270,15 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-color-temperature",
-      "hash": "117213788c8e27f6",
+      "hash": "81cf47107f3fe2a1",
       "source": "309056dcf21a62ee",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Light: Decrease color temperature 👻": "Lumière: Diminuer la température de couleur 👻",
         "Targets": "Cibles",
         "Step": "Palier",
         "Transition": "Transition",
@@ -307,7 +309,7 @@
         "try this action": "essayer cette action"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-effect",
@@ -350,11 +352,13 @@
     },
     {
       "id": "next-and-previous-effect",
-      "hash": "d9e04eb95b616acb",
+      "hash": "d85b9010db9f88b0",
       "source": "d81a300e062ef79a",
       "glossary": {
         "Options": "Options",
         "Add action": "Ajouter une action",
+        "Light: Next effect 👻": "Lumière: Effet suivant 👻",
+        "Light: Previous effect 👻": "Lumière: Effet précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Save": "Enregistrer",
@@ -386,15 +390,16 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "01e2604b182b08bd",
+      "hash": "01fdffc4cc8fd779",
       "source": "3e3172b45570d5c6",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Light: Turn on for 👻": "Lumière: Allumer pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -427,15 +432,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "ba7ae405fafcd79f",
+      "hash": "06e92d3378e41a55",
       "source": "9dc80b7c1a80981b",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Light: Turn off for 👻": "Lumière: Éteindre pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -468,19 +474,21 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "fade",
-      "hash": "8406f7aafc367d6b",
+      "hash": "826d3ac1a4d3a35f",
       "source": "263e77266b694cfd",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Light: Fade 👻": "Lumière: Variation progressive 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Brightness": "Luminosité",
         "Color temperature": "Température de couleur",
+        "Interval": "Intervalle",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -513,15 +521,16 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade",
-      "hash": "3fadd1af23f6cc93",
+      "hash": "536dff815bd4d45f",
       "source": "0bef09725ed055fd",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Light: Stop fade 👻": "Lumière: Arrêter la variation 👻",
         "Targets": "Cibles",
         "Save": "Enregistrer",
         "action": "action",
@@ -544,8 +553,8 @@
         "no response": "pas de réponse",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -39,10 +39,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "c5cba7b7535e3225",
-      "source": "5637054c7b54f716",
+      "hash": "c12801f592c2ede3",
+      "source": "0595b36d133441a7",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Remote: Turn on for 👻": "Télécommande: Allumer pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -75,15 +76,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "49d3e9d043aa1a01",
-      "source": "9089dbfb53692d7a",
+      "hash": "060a6e8d964d7814",
+      "source": "f2ee83f848c629fb",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Remote: Turn off for 👻": "Télécommande: Éteindre pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -116,15 +118,17 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "616276ef56a12c19",
+      "hash": "6fb5d83e923c1537",
       "source": "0aad7ca27721b9dc",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Remote: Next activity 👻": "Télécommande: Activité suivante 👻",
+        "Remote: Previous activity 👻": "Télécommande: Activité précédente 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -159,8 +163,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

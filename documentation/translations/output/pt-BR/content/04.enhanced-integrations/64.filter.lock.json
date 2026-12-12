@@ -40,11 +40,16 @@
     },
     {
       "id": "set-options",
-      "hash": "9eabaa14c4a8fde3",
+      "hash": "4040bfe947978cc1",
       "source": "6279d22a2a855234",
       "glossary": {
+        "Window size": "Tamanho da janela",
         "Radius": "Raio",
+        "Time constant": "Constante de tempo",
+        "Lower bound": "Limite inferior",
+        "Precision": "Precisão",
         "Add action": "Adicionar ação",
+        "Filter: Set options 👻": "Filtro: Definir opções 👻",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -62,8 +67,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

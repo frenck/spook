@@ -97,8 +97,8 @@
         "issue": "problème",
         "repair": "correction"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "temperature-at-its-target",

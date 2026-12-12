@@ -39,7 +39,7 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "7438ea5b22bd2efc",
+      "hash": "f214868e83817004",
       "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
@@ -52,6 +52,7 @@
         "Required": "Erforderlich",
         "Settings": "Einstellungen",
         "System": "System",
+        "General": "Allgemein",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -62,11 +63,11 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-temperature",
-      "hash": "212ad82620077358",
+      "hash": "ae17dbcd0a56c1cb",
       "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "Aktion hinzufügen",
@@ -79,6 +80,7 @@
         "Required": "Erforderlich",
         "Settings": "Einstellungen",
         "System": "System",
+        "General": "Allgemein",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -87,14 +89,15 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-humidity",
-      "hash": "ceb7b2de434f2524",
+      "hash": "186e7dcca1050d55",
       "source": "a7f563c9e1fa5f6c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Increase humidity 👻": "Klima: Luftfeuchtigkeit erhöhen 👻",
         "Targets": "Ziele",
         "Step": "Schritt",
         "Save": "Speichern",
@@ -110,14 +113,15 @@
         "template": "Template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-humidity",
-      "hash": "cd3efac611969c1e",
+      "hash": "308bdf2c3979e003",
       "source": "79c17d9ad14a42ca",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Decrease humidity 👻": "Klima: Luftfeuchtigkeit verringern 👻",
         "Targets": "Ziele",
         "Step": "Schritt",
         "Save": "Speichern",
@@ -132,15 +136,17 @@
         "script": "Skript"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "3f6c26ad8e5332e8",
+      "hash": "68e85fd5eaa5f038",
       "source": "197078263db9d296",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Set HVAC mode for 👻": "Klima: HLK-Betriebsart setzen für 👻",
         "Targets": "Ziele",
+        "HVAC mode": "HLK-Betriebsart",
         "Duration": "Dauer",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -156,15 +162,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "c5de26928bf3bb9f",
+      "hash": "ca6c81a762d5b9d8",
       "source": "f7d3fc1fbcbe9ebf",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Turn on for 👻": "Klima: Einschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -181,15 +188,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "1dfb08b96488ce23",
+      "hash": "aef5f9365a0314f7",
       "source": "651385aa3d335192",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Turn off for 👻": "Klima: Ausschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -206,15 +214,17 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "adde748a92f2bd1c",
+      "hash": "c843665ae370b594",
       "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Next preset mode 👻": "Klima: Nächste Voreinstellung 👻",
+        "Climate: Previous preset mode 👻": "Klima: Vorherige Voreinstellung 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -232,16 +242,18 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "635fa58380670a6d",
+      "hash": "9d64156d9b7d6171",
       "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Optionen",
         "Add action": "Aktion hinzufügen",
+        "Climate: Next HVAC mode 👻": "Klima: Nächste HLK-Betriebsart 👻",
+        "Climate: Previous HVAC mode 👻": "Klima: Vorherige HLK-Betriebsart 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Save": "Speichern",
@@ -254,15 +266,17 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "a76f65dc2a3b2fbf",
+      "hash": "6d00f1f8d673580a",
       "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Next fan mode 👻": "Klima: Nächster Lüftermodus 👻",
+        "Climate: Previous fan mode 👻": "Klima: Vorheriger Lüftermodus 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -280,15 +294,17 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "17956626af16be5f",
+      "hash": "3afbb97b604d9ae3",
       "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Next swing mode 👻": "Klima: Nächste Oszillationsart 👻",
+        "Climate: Previous swing mode 👻": "Klima: Vorherige Oszillationsart 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -307,15 +323,17 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "aaa12e9ad57dedf0",
+      "hash": "47075e854c370990",
       "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Climate: Next horizontal swing mode 👻": "Klima: Nächste horizontale Oszillationsart 👻",
+        "Climate: Previous horizontal swing mode 👻": "Klima: Vorherige horizontale Oszillationsart 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -332,8 +350,8 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

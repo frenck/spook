@@ -42,10 +42,12 @@
     },
     {
       "id": "rebuild-device-routes",
-      "hash": "40347e9684d615cf",
+      "hash": "59ce98f6a1205b49",
       "source": "08a9051c8daa6f51",
       "glossary": {
+        "Rebuild routes": "Reconstruire les routes",
         "Add action": "Ajouter une action",
+        "Z-Wave: Rebuild device routes 👻": "Z-Wave: Reconstruire les routes des appareils 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -79,15 +81,18 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "rebuild-network-routes",
-      "hash": "899b5a4e44f5c3c3",
+      "hash": "e1d4e3aa56c4d2d2",
       "source": "8a2a7707f8cd6fcf",
       "glossary": {
+        "Rebuild": "Reconstruire",
+        "Network": "Réseau",
         "Add action": "Ajouter une action",
+        "Z-Wave: Rebuild network routes 👻": "Z-Wave: Reconstruire les routes du réseau 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -117,15 +122,17 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "re-interview-devices",
-      "hash": "53c355c4740e101e",
+      "hash": "31c9f0c2a57bb797",
       "source": "c742ccf13c064141",
       "glossary": {
+        "Re-interview": "Réinterrogation",
         "Add action": "Ajouter une action",
+        "Z-Wave: Re-interview devices 👻": "Z-Wave: Réinterroger des appareils 👻",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -157,8 +164,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-09"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

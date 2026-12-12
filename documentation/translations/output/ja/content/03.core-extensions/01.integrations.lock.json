@@ -255,12 +255,15 @@
     },
     {
       "id": "list-integrations",
-      "hash": "8fdc66cdb140a69c",
+      "hash": "eefd047c8cf0f5ec",
       "source": "edf225a537e745e4",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: List integrations 👻": "Home Assistant Core Integration: 統合を一覧表示 👻",
+        "State": "状態",
+        "Waiting to retry": "再試行待ち",
         "Integration": "統合",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -301,16 +304,19 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-integration",
-      "hash": "c3f55ad2e3b35eef",
+      "hash": "121e21839306e536",
       "source": "505e7afaffab7abc",
       "glossary": {
+        "Enable newly added entities": "新しく追加されたエンティティを有効にする",
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: Update an integration 👻": "Home Assistant Core Integration: 統合を更新 👻",
         "Integration entry": "統合エントリ",
         "Name": "名前",
+        "Disable new entities": "新しいエンティティを無効にする",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -344,7 +350,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

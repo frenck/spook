@@ -104,10 +104,11 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "0025d354304fb9d1",
+      "hash": "761fc14faeaf198d",
       "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input boolean: Update an input boolean 👻": "Entrada booleana: Atualizar uma entrada booleana 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Initial value": "Valor inicial",
@@ -131,14 +132,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "f5279dc42ab2f616",
+      "hash": "fdd84798a6f161a3",
       "source": "d31fdc62bc4baa75",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input boolean: Turn on for 👻": "Entrada booleana: Ligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -158,14 +160,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "fa308f6c58adb752",
+      "hash": "fbf3cef4d5d0859c",
       "source": "d69dd0bc48c933cf",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Input boolean: Turn off for 👻": "Entrada booleana: Desligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -185,7 +188,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

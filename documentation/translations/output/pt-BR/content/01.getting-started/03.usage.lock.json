@@ -90,10 +90,14 @@
     },
     {
       "id": "panel",
-      "hash": "344c70f74d3d1132",
+      "hash": "b712988b4038c269",
       "source": "a7d8c7c76e102805",
       "glossary": {
+        "Home": "Início",
         "Repairs": "Reparos",
+        "Findings": "Descobertas",
+        "Skip": "Pular",
+        "X-ray": "X-ray",
         "automation": "automação",
         "dashboard": "dashboard",
         "device": "dispositivo",

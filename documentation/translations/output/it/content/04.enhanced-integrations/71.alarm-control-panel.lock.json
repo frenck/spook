@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "c12f5b1fc435fc30",
+      "hash": "529099ea793944de",
       "source": "e401ab135a8a626f",
       "glossary": {
+        "Default code": "Codice predefinito",
         "Add action": "Aggiungi azione",
+        "Alarm control panel: Set default code 👻": "Pannello di controllo degli allarmi: Imposta il codice predefinito 👻",
         "Entity": "Entità",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -80,7 +82,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

@@ -100,10 +100,11 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "6756246e62c2a3dd",
+      "hash": "507f9b88d32bf0a3",
       "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input datetime: Update an input datetime 👻": "Datum en tijd invoeren: Een invoerdatum/-tijd bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Has a date": "Heeft een datum",
@@ -114,6 +115,7 @@
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Example": "Voorbeeld",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -126,7 +128,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

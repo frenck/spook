@@ -31,11 +31,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "58898c39180c7568",
+      "hash": "d45c93ebd13a7db0",
       "source": "3a93a87e6f432b79",
       "glossary": {
         "Settings": "Paramètres",
-        "System": "Système"
+        "System": "Système",
+        "AI": "IA",
+        "Main URL": "URL principale"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -50,13 +52,21 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "b787009a0ce46c1f",
+      "hash": "d329fe1ba725145a",
       "source": "722f4fff5df14244",
       "glossary": {
         "Settings": "Paramètres",
+        "AI agents": "Agents IA",
+        "Only let AI agents look, never change": "Laisser les agents IA seulement regarder, jamais changer",
+        "Read-only": "Lecture seule",
         "System": "Système",
+        "AI": "IA",
         "Configure": "Configurer",
+        "Main URL": "URL principale",
         "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Telegram": "Telegram",
+        "Full access": "Full access",
         "action": "action",
         "AI agent": "agent IA",
         "cover": "ouverture",
@@ -67,10 +77,14 @@
     },
     {
       "id": "add-your-home",
-      "hash": "66a83c6513e1c7e8",
+      "hash": "7648a501c1616852",
       "source": "f464589d09c5857e",
       "glossary": {
         "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Server URL": "Server URL",
+        "Sign in": "Sign in",
+        "Connected": "Connected",
         "tools": "outils"
       },
       "model": "claude-opus-5-5",
@@ -86,17 +100,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "47d1b360ec264786",
+      "hash": "553d47e4e56c3aeb",
       "source": "79f4131c3593b88c",
-      "glossary": {},
+      "glossary": {
+        "Sign in": "Sign in"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "8919dd52494e99dd",
+      "hash": "1b5ca74e1c0639de",
       "source": "e8e2890aef90886a",
       "glossary": {
+        "Only let AI agents look, never change": "Laisser les agents IA seulement regarder, jamais changer",
+        "Read-only": "Lecture seule",
         "AI agent": "agent IA"
       },
       "model": "claude-opus-5-5",

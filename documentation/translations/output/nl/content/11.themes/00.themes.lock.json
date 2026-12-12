@@ -23,7 +23,7 @@
     },
     {
       "id": "picking-a-theme",
-      "hash": "6b7510057ff794e1",
+      "hash": "5773186c7ece758a",
       "source": "f6c3022548a5bad7",
       "glossary": {
         "Theme": "Thema",
@@ -31,6 +31,7 @@
         "Auto": "Automatisch",
         "Light": "Licht",
         "Dark": "Donker",
+        "Dark theme override": "Thema voor donkere modus",
         "action": "actie",
         "dashboard": "dashboard",
         "device": "apparaat",
@@ -40,7 +41,7 @@
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-theme",

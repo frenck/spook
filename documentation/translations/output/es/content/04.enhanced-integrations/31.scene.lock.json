@@ -48,11 +48,13 @@
     },
     {
       "id": "snapshot",
-      "hash": "7609728434124b7c",
+      "hash": "03f4d5f1fcc4d92f",
       "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Añadir acción",
+        "Scene: Snapshot 👻": "Escena: Instantánea 👻",
         "Targets": "Objetivos",
+        "Snapshot ID": "ID de instantánea",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -87,15 +89,17 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "1fff2ecd2a7ad13d",
+      "hash": "4f37854cf805f980",
       "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Añadir acción",
+        "Scene: Restore 👻": "Escena: Restaurar 👻",
+        "Snapshot ID": "ID de instantánea",
         "Transition": "Transición",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -127,15 +131,17 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "5fcfcbf46153bb4b",
+      "hash": "0703f5bbebabf675",
       "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Añadir acción",
+        "Scene: Forget 👻": "Escena: Olvidar 👻",
+        "Snapshot ID": "ID de instantánea",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -162,22 +168,24 @@
         "string": "cadena",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "e2b53a42af824b91",
+      "hash": "d3b4839ec5ce4b10",
       "source": "39d78d78019740ad",
       "glossary": {
+        "What I skip": "Lo que omito",
+        "Excluded from Spook": "Excluido de Spook",
         "dashboard": "panel de control",
         "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
         "scene": "escena"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-entities",

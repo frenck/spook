@@ -29,11 +29,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "6b386779882b73ca",
+      "hash": "8f5896362ff6976d",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Instellingen",
-        "System": "Systeem"
+        "System": "Systeem",
+        "AI": "AI",
+        "Main URL": "Hoofd-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -48,9 +50,10 @@
     },
     {
       "id": "in-the-editor",
-      "hash": "a588904be802d4f3",
+      "hash": "671e8c5a669e3b07",
       "source": "7cd0dfbd0b4a5cda",
       "glossary": {
+        "Customize": "Customize",
         "sidebar": "zijbalk"
       },
       "model": "claude-opus-5-5",
@@ -96,10 +99,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "cdcba0ec2b4a0922",
+      "hash": "aa50cf8544fa0ff2",
       "source": "17d0a2c3599e426f",
       "glossary": {
         "Settings": "Instellingen",
+        "AI agents": "AI-agents",
         "AI agent": "AI-agent"
       },
       "model": "claude-opus-5-5",

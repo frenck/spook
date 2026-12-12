@@ -46,7 +46,7 @@
     },
     {
       "id": "create-an-input-text",
-      "hash": "9195b8e9eae043dd",
+      "hash": "c96a8f2b975ef212",
       "source": "2e4faea01618d551",
       "glossary": {
         "Add action": "添加动作",
@@ -59,7 +59,7 @@
         "Pattern": "正则表达式",
         "Mode": "模式",
         "Icon": "图标",
-        "Unit of measurement": "测量单位",
+        "Unit of measurement": "计量单位",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -92,7 +92,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-text",
@@ -135,14 +135,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-text",
-      "hash": "016cd648dabcd006",
+      "hash": "3895a5bb6ac95b13",
       "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "添加动作",
+        "Input text: Update an input text 👻": "输入文本值: 更新输入文本 👻",
         "Targets": "目标",
         "Name": "名称",
         "Initial value": "初始值",
@@ -151,7 +152,7 @@
         "Pattern": "正则表达式",
         "Mode": "模式",
         "Icon": "图标",
-        "Unit of measurement": "测量单位",
+        "Unit of measurement": "计量单位",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -186,7 +187,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

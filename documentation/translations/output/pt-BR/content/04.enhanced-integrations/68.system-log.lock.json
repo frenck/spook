@@ -46,10 +46,12 @@
     },
     {
       "id": "list-errors-and-warnings",
-      "hash": "ce74e1ef00b6f3ff",
+      "hash": "a5e8ad0b398d524d",
       "source": "34ed795e6240a5a6",
       "glossary": {
         "Add action": "Adicionar ação",
+        "System log: List errors and warnings 👻": "System log: Listar erros e avisos 👻",
+        "Log level": "Nível de log",
         "Integration": "Integração",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
@@ -72,7 +74,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

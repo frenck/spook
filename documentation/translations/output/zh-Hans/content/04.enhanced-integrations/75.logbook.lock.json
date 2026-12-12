@@ -42,10 +42,12 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "b545e5bd7439d094",
+      "hash": "d582c71bd66cec98",
       "source": "ba915de450149913",
       "glossary": {
         "Add action": "添加动作",
+        "Logbook: Get logbook entries 👻": "Logbook: 获取日志条目 👻",
+        "Entities": "实体",
         "Duration": "持续时间",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -86,7 +88,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

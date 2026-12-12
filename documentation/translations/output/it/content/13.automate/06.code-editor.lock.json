@@ -32,8 +32,8 @@
     },
     {
       "id": "where-you-see-it",
-      "hash": "662e4e96468429cc",
-      "source": "0f38a8c4e75e61e1",
+      "hash": "ec8b534a9e608402",
+      "source": "07c8850a82ef3258",
       "glossary": {
         "Settings": "Impostazioni",
         "Tools": "Strumenti",
@@ -47,7 +47,7 @@
         "tools": "strumenti"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "names-behind-ids",
@@ -76,8 +76,8 @@
     },
     {
       "id": "template-checks",
-      "hash": "cc32f84feb4d429a",
-      "source": "d416f2a61f190afc",
+      "hash": "3af0192c576a91e6",
+      "source": "48f787b5645ab15f",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -102,9 +102,11 @@
     },
     {
       "id": "format-and-problems",
-      "hash": "e9cb745dc94ece25",
+      "hash": "2d1f0ecb096cff56",
       "source": "10c437fc88e25622",
       "glossary": {
+        "Format": "Formatta",
+        "Problems": "Problemi",
         "automation": "automazione",
         "condition": "condizione",
         "dashboard": "plancia",
@@ -115,29 +117,32 @@
         "list": "lista"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "hovers-and-completions",
-      "hash": "ed99676105157655",
-      "source": "d2a2f624331dfda1",
+      "hash": "4d06167265babca9",
+      "source": "b33d558ae4938ee0",
       "glossary": {
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
+        "blueprint": "progetto",
         "entity": "entità",
         "script": "script",
         "state": "stato",
-        "template": "modello"
+        "template": "modello",
+        "trigger": "attivazione"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "going-there",
-      "hash": "da991282f9d5ab87",
+      "hash": "e89bbee724d75b6b",
       "source": "84db50a546df403a",
       "glossary": {
+        "Show in X-ray": "Mostra in X-ray",
         "automation": "automazione",
         "dashboard": "plancia",
         "entity": "entità",
@@ -166,10 +171,15 @@
     },
     {
       "id": "settings",
-      "hash": "4678664fb8e35017",
+      "hash": "9f751776230b0933",
       "source": "56b77065b4c8e321",
       "glossary": {
         "Settings": "Impostazioni",
+        "Code editor": "Editor del codice",
+        "Spook in the code editor": "Spook nell'editor del codice",
+        "Editor theme": "Tema dell'editor",
+        "Editor mode": "Modalità dell'editor",
+        "Preview": "Anteprima",
         "area": "area",
         "automation": "automazione",
         "condition": "condizione",

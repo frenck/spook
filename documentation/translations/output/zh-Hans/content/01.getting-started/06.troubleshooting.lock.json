@@ -25,13 +25,15 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "168f1eda8fecde38",
+      "hash": "860cc58a23c44ec5",
       "source": "cb795a66172cf6c0",
       "glossary": {
+        "Home": "首页",
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Repairs": "修复",
         "Marketplace": "Marketplace",
+        "Add integration": "添加集成",
         "dashboard": "仪表盘",
         "device": "设备",
         "integration": "集成",
@@ -56,7 +58,7 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -78,11 +80,14 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "bdae7c85c45416d9",
+      "hash": "069901c2cc68ce31",
       "source": "72d1afe6bbcf9251",
       "glossary": {
+        "What I skip": "我跳过的东西",
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "Skip something": "跳过某个东西",
+        "Take off": "移出",
         "alert": "警报",
         "area": "区域",
         "automation": "自动化",
@@ -108,9 +113,13 @@
     },
     {
       "id": "spooks-label",
-      "hash": "b543835991e99b26",
+      "hash": "cc6830e82b709bf9",
       "source": "907315721e2cf9dc",
       "glossary": {
+        "Excluded from Spook": "从 Spook 中排除",
+        "What I skip": "我跳过的东西",
+        "via label": "通过标签",
+        "Make my label again": "重新创建我的标签",
         "area": "区域",
         "device": "设备",
         "entity": "实体",
@@ -119,13 +128,14 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "spook-asks-for-a-restart",
-      "hash": "2fb06237de05099b",
+      "hash": "0bc8d00d5eea8de9",
       "source": "dcdbfb41fe9f078a",
       "glossary": {
+        "Restart required": "需要重启",
         "Submit": "提交",
         "helper": "辅助元素",
         "repair": "修复",
@@ -214,16 +224,17 @@
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "system-information",
-      "hash": "6044c99b8e17cb46",
+      "hash": "66fe7923b115b26d",
       "source": "0fd3603b42c0750f",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
         "Repairs": "修复",
+        "System information": "系统信息",
         "helper": "辅助元素",
         "repair": "修复"
       },

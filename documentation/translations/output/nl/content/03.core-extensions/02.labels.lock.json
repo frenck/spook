@@ -50,13 +50,13 @@
     },
     {
       "id": "create-a-label",
-      "hash": "97222bd6f8c03f5e",
+      "hash": "776b7d79207e607f",
       "source": "f435cbbc8bc759b7",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Create a label 👻": "Home Assistant Core Integration: Een label aanmaken 👻",
         "Name": "Naam",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "Icon": "Icoon",
         "Color": "Kleur",
         "Save": "Opslaan",
@@ -73,18 +73,18 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-label",
-      "hash": "2041cae812699370",
+      "hash": "153f50f4dee8539f",
       "source": "ee8ab1258e6c30fc",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Update a label 👻": "Home Assistant Core Integration: Een label bijwerken 👻",
         "Label ID": "Label-ID",
         "Name": "Naam",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "Icon": "Icoon",
         "Color": "Kleur",
         "Save": "Opslaan",
@@ -100,7 +100,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-label",

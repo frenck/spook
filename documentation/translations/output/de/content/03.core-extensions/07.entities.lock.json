@@ -69,7 +69,7 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "enable-an-entity",
@@ -92,7 +92,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "hide-an-entity",
@@ -118,7 +118,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "unhide-an-entity",
@@ -141,22 +141,22 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "expose-an-entity-to-assistants",
-      "hash": "a10621391c720e4b",
+      "hash": "a1b0a50aac581891",
       "source": "44ccf1bcc99a2300",
       "glossary": {
         "Settings": "Einstellungen",
         "Voice assistants": "Sprachassistenten",
-        "Expose": "Verfügbar machen",
+        "Expose": "Verfügbarkeit",
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Expose an entity to assistants 👻": "Home Assistant Core Integration: Eine Entität für Assistenten freigeben 👻",
         "Entity": "Entität",
         "Assistants": "Assistenten",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
+        "Google Assistant": "Google Assistant",
         "Assist": "Assist",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -171,11 +171,11 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-exposing-an-entity-to-assistants",
-      "hash": "cb5230d7d47aa9a1",
+      "hash": "a8570112e1ba87c7",
       "source": "3f31553f6ff64f73",
       "glossary": {
         "Add action": "Aktion hinzufügen",
@@ -183,7 +183,7 @@
         "Entity": "Entität",
         "Assistants": "Assistenten",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
+        "Google Assistant": "Google Assistant",
         "Assist": "Assist",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -198,7 +198,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-entitys-id",
@@ -278,7 +278,7 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "b5b4ab37f8e34ce7",
+      "hash": "da41defaf245e379",
       "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Name",
@@ -289,6 +289,7 @@
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Restore default name": "Standardnamen wiederherstellen",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -299,7 +300,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -324,15 +325,18 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "38a9f276b03d58ec",
+      "hash": "3e8cf86d6e016e79",
       "source": "380a2891acae2bd9",
       "glossary": {
+        "Show as": "Anzeigen als",
         "Add action": "Aktion hinzufügen",
+        "Home Assistant Core Integration: Set what an entity is shown as 👻": "Home Assistant Core Integration: Festlegen, als was eine Entität angezeigt wird 👻",
         "Entity": "Entität",
+        "Outlet": "Steckdose",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -349,7 +353,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -423,19 +427,25 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "search-entities",
-      "hash": "5b6b5809b587684f",
+      "hash": "e762b426755b64ba",
       "source": "97940004e85f0b8f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "search entities": "Entitäten suchen",
+        "Home Assistant Core Integration: Search entities 👻": "Home Assistant Core Integration: Entitäten suchen 👻",
+        "Area": "Bereich",
+        "Device class": "Geräteklasse",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Floor": "Etage",
+        "Label": "Beschriftung",
         "Device": "Gerät",
         "Domain": "Domain",
         "Integration": "Integration",
@@ -457,14 +467,15 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "bec2533ed3a3231b",
+      "hash": "40da90411f0bcc92",
       "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Einstellungen einer Entität abrufen 👻",
         "Entity": "Entität",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
@@ -489,7 +500,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

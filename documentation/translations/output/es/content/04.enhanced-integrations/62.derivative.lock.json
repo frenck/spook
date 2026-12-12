@@ -40,10 +40,11 @@
     },
     {
       "id": "set-time-window",
-      "hash": "7e2771f6737af085",
+      "hash": "bf37535f8f2e0b0c",
       "source": "0057172b4b905f91",
       "glossary": {
         "Add action": "Añadir acción",
+        "Derivative: Set time window 👻": "Derivative: Establecer ventana de tiempo 👻",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -76,8 +77,8 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

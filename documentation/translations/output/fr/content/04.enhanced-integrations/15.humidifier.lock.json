@@ -114,10 +114,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "aec4151d178958b1",
+      "hash": "1c8ed1324eb1b303",
       "source": "6e63c1bd36c48b6d",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Humidifier: Turn on for 👻": "Humidificateur: Allumer pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -150,15 +151,16 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "f5143015b0141db7",
+      "hash": "b0a5ba675863757d",
       "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Humidifier: Turn off for 👻": "Humidificateur: Éteindre pendant 👻",
         "Targets": "Cibles",
         "Duration": "Durée",
         "Save": "Enregistrer",
@@ -191,15 +193,17 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-mode",
-      "hash": "3c0fd5fceecd81af",
+      "hash": "a8fe62b06e70b215",
       "source": "966304d37d472891",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Humidifier: Next mode 👻": "Humidificateur: Mode suivant 👻",
+        "Humidifier: Previous mode 👻": "Humidificateur: Mode précédent 👻",
         "Targets": "Cibles",
         "Cycle": "Cyclique",
         "Options": "Options",
@@ -233,8 +237,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

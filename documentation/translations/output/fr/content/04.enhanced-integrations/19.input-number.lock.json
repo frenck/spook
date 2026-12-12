@@ -141,10 +141,11 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "8d563cece7cb8b24",
+      "hash": "91652ef29b3ac9ac",
       "source": "43c290a70ba357ba",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Input number: Update an input number 👻": "Nombre: Mettre à jour une entrée numérique 👻",
         "Targets": "Cibles",
         "Name": "Nom",
         "Minimum": "Minimum",
@@ -187,8 +188,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-value",
@@ -299,8 +300,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-value-to-minimum",
@@ -329,8 +330,8 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-range",

@@ -31,23 +31,33 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "efb6a33b266624bc",
+      "hash": "20fdffe2a81e5ed8",
       "source": "cc665cdc111ad7b2",
       "glossary": {
         "Settings": "設定",
-        "System": "システム"
+        "System": "システム",
+        "AI": "AI",
+        "Main URL": "メインURL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-grok-bot",
-      "hash": "3cd0b6da322ef758",
+      "hash": "d7e106391f0336b8",
       "source": "26d179d9131788cd",
       "glossary": {
         "Settings": "設定",
+        "AI agents": "AIエージェント",
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
         "System": "システム",
+        "AI": "AI",
         "Configure": "設定",
+        "Main URL": "メインURL",
+        "Server URL": "Server URL",
+        "Authenticate": "Authenticate",
+        "Added": "Added",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "cover": "カバー",
@@ -69,17 +79,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "8e9238517518a3ff",
+      "hash": "2d549b55c6ed21e3",
       "source": "c7d68fcd72d6b7c1",
-      "glossary": {},
+      "glossary": {
+        "Reconnect": "Reconnect"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "20161f9af0e113a3",
+      "hash": "c8091643829d0ebf",
       "source": "e23c057a8483debe",
       "glossary": {
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
         "action": "アクション",
         "AI agent": "AIエージェント"
       },

@@ -41,10 +41,11 @@
     },
     {
       "id": "set-limits",
-      "hash": "8131a219a344d46f",
-      "source": "d1d9de27c282374d",
+      "hash": "74b8a4b44cbd96f2",
+      "source": "a6e8406c080ac6b9",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Threshold: Set limits 👻": "Threshold: Grenzen instellen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -62,8 +63,8 @@
         "trigger": "trigger",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

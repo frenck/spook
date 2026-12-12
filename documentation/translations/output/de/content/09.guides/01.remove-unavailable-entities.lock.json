@@ -16,11 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "652134f4b460edb0",
+      "hash": "5fd17b2b1a6a56d4",
       "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
+        "Entities": "Entitäten",
+        "Not provided": "Nicht bereitgestellt",
+        "Delete selected": "Ausgewählte löschen",
+        "Unavailable": "Nicht verfügbar",
         "action": "Aktion",
         "automation": "Automation",
         "custom integration": "benutzerdefinierte Integration",
@@ -49,12 +53,17 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "e73d25b688b10112",
+      "hash": "6f0e874f3307a6e4",
       "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
+        "Entities": "Entitäten",
+        "Filters": "Filter",
+        "Status": "Status",
         "Enabled": "Aktiviert",
+        "Not provided": "Nicht bereitgestellt",
+        "Unavailable": "Nicht verfügbar",
         "Template": "Template",
         "device": "Gerät",
         "entity": "Entität",
@@ -67,11 +76,15 @@
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "c2bf6bfe316e7094",
+      "hash": "aae5cb778713fdfa",
       "source": "d56428059833c031",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
+        "Entities": "Entitäten",
+        "Not provided": "Nicht bereitgestellt",
+        "Enter selection mode": "Auswahlmodus aufrufen",
+        "Delete selected": "Ausgewählte löschen",
         "device": "Gerät",
         "helper": "Helfer",
         "integration": "Integration"
@@ -93,11 +106,13 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "1d4945faa0e734dd",
+      "hash": "8f923d0080bba13d",
       "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
+        "Perform action": "Aktion ausführen",
+        "Delete all orphaned entities": "Alle verwaisten Entitäten löschen",
         "action": "Aktion",
         "automation": "Automation",
         "device": "Gerät",

@@ -32,8 +32,8 @@
         "user": "utente",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -142,13 +142,15 @@
     },
     {
       "id": "list-users",
-      "hash": "45be1db8b6d6b9b2",
+      "hash": "fb1f4f2b0c0d2c7b",
       "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "Utenti",
         "Settings": "Impostazioni",
         "People": "Persone",
+        "Include system users": "Includi gli utenti di sistema",
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: List users 👻": "Home Assistant Core Integration: Elenca gli utenti 👻",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -181,14 +183,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "39159fc11e339ba8",
+      "hash": "292eb0e18f5fef7d",
       "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: Elenca le sessioni 👻",
         "User ID": "ID utente",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
@@ -222,15 +225,17 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-session",
-      "hash": "9242baeecaccef79",
+      "hash": "2fff7aba35f698e0",
       "source": "6a60319800c5d482",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: Disconnetti una sessione 👻",
+        "Session ID": "ID sessione",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -263,14 +268,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "a80ac45180a38913",
+      "hash": "29296740bb8d4adb",
       "source": "614467ba9b90ec65",
       "glossary": {
+        "Include long-lived access tokens": "Includi i token di accesso a lungo termine",
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: Sign out a user 👻": "Home Assistant Core Integration: Disconnetti un utente 👻",
         "User ID": "ID utente",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -305,18 +312,21 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "32506d65bfa61b7b",
+      "hash": "f0a87fe2b3cf95e5",
       "source": "b66b2e5d64c3ff5c",
       "glossary": {
         "Settings": "Impostazioni",
         "People": "Persone",
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: Update a user 👻": "Home Assistant Core Integration: Aggiorna un utente 👻",
         "User ID": "ID utente",
         "Name": "Nome",
+        "Administrator": "Amministratore",
+        "Local access only": "Solo accesso locale",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -350,15 +360,17 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "72cc8579eea64e6a",
+      "hash": "fd19a518a6fc9329",
       "source": "34fa6f879ccb4b06",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: Imposta la lingua di un utente 👻",
         "User ID": "ID utente",
+        "Language": "Lingua",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -367,6 +379,7 @@
         "Automations & scenes": "Automazioni e scenari",
         "Scripts": "Script",
         "System": "Sistema",
+        "General": "Generale",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -400,7 +413,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

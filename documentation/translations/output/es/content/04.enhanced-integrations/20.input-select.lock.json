@@ -133,10 +133,11 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "f67cad2e685c2b13",
+      "hash": "fca8f78593c60412",
       "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Añadir acción",
+        "Input select: Update an input select 👻": "Entrada de selección: Actualizar una entrada de selección 👻",
         "Targets": "Objetivos",
         "Name": "Nombre",
         "Options": "Opciones",
@@ -174,15 +175,16 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "b4e28c382bb3e78a",
+      "hash": "8ca52fb58f560fbf",
       "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Añadir acción",
+        "Input select: Add options 👻": "Entrada de selección: Añadir opciones 👻",
         "Targets": "Objetivos",
         "Options": "Opciones",
         "Save": "Guardar",
@@ -214,15 +216,16 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "6c35c0095c1299e2",
+      "hash": "4d9a60d3be560d7d",
       "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Añadir acción",
+        "Input select: Remove options 👻": "Entrada de selección: Quitar opciones 👻",
         "Targets": "Objetivos",
         "Options": "Opciones",
         "Save": "Guardar",
@@ -254,8 +257,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "select-random-option",

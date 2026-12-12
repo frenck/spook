@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "151f03a4d48f2595",
-      "source": "92fc02acf93d673e",
+      "hash": "b3ba7f098ce64f3d",
+      "source": "0f957052f3ffd48b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Timer: Create a timer 👻": "Timer: Timer anlegen 👻",
@@ -66,13 +66,13 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-timer",
-      "hash": "7ea4fd5d456a66eb",
-      "source": "e4d8e42c5f7ff223",
+      "hash": "58afa657792db609",
+      "source": "d7e9e085425b10f6",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Timer: Delete a timer 👻": "Timer: Timer löschen 👻",
@@ -90,15 +90,16 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-timer",
-      "hash": "f58e00bf2008f2a3",
+      "hash": "bc023baa46b4dd12",
       "source": "6523d02582f83ab3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Timer: Update a timer 👻": "Timer: Timer aktualisieren 👻",
         "Targets": "Ziele",
         "Name": "Name",
         "Duration": "Dauer",
@@ -120,8 +121,8 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-duration",
@@ -144,16 +145,21 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "set-remaining-time",
-      "hash": "5c90626bce02be56",
+      "hash": "0000c9f5d90fc03b",
       "source": "fddb4c336e359ca1",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Timer: Set remaining time 👻": "Timer: Verbleibende Zeit setzen 👻",
         "Targets": "Ziele",
+        "Remaining time": "Verbleibende Zeit",
         "Mode": "Modus",
+        "Exactly": "Genau",
+        "At least": "Mindestens",
+        "At most": "Höchstens",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -170,8 +176,8 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

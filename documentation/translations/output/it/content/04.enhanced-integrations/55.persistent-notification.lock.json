@@ -48,10 +48,11 @@
     },
     {
       "id": "list-notifications",
-      "hash": "594b26dab886aa15",
+      "hash": "79602a02d7a8144f",
       "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Persistent notification: List notifications 👻": "Persistent notification: Elenca le notifiche 👻",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -87,7 +88,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     }
   ]
 }

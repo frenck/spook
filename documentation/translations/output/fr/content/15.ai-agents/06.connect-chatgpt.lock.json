@@ -33,11 +33,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "ef60209767fdf77b",
+      "hash": "c3d6f2ca6e1e7b74",
       "source": "9f1c9e9cb4bb2714",
       "glossary": {
         "Settings": "Paramètres",
-        "System": "Système"
+        "System": "Système",
+        "AI": "IA",
+        "Main URL": "URL principale"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -52,10 +54,12 @@
     },
     {
       "id": "in-the-desktop-app",
-      "hash": "b9a1331999905d64",
+      "hash": "0ac84e6f661a3903",
       "source": "e1af8bda412e63b3",
       "glossary": {
         "Settings": "Paramètres",
+        "Restart": "Restart",
+        "Authenticate": "Authenticate",
         "restart": "redémarrer"
       },
       "model": "claude-opus-5-5",
@@ -63,9 +67,12 @@
     },
     {
       "id": "on-the-web",
-      "hash": "0c8291938555fb91",
+      "hash": "7950eaf713a50fbc",
       "source": "fd9c204e46e3d13d",
-      "glossary": {},
+      "glossary": {
+        "Add": "Add",
+        "Connection": "Connection"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
@@ -89,10 +96,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "52f789dd3bc95df9",
+      "hash": "bdfe4423a4e5cae0",
       "source": "e53c97b62b32d3c6",
       "glossary": {
         "Settings": "Paramètres",
+        "AI agents": "Agents IA",
         "AI agent": "agent IA"
       },
       "model": "claude-opus-5-5",

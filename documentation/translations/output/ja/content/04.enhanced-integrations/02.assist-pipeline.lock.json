@@ -43,10 +43,14 @@
     },
     {
       "id": "set-preferred-pipeline",
-      "hash": "1307ab7d43908ee3",
+      "hash": "e3b6a0d5c6737246",
       "source": "d8d2ff13dc5daf47",
       "glossary": {
+        "Assistant": "アシスタント",
+        "Preferred": "優先",
         "Add action": "アクションを追加",
+        "Assist pipeline: Set preferred pipeline 👻": "Assist pipeline: 優先パイプラインを設定 👻",
+        "Pipeline": "パイプライン",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -82,7 +86,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

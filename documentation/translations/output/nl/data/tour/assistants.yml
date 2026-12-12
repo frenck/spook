@@ -17,7 +17,7 @@ hero:
   title: Vraag het. Hij zoekt het op.
   description: '"Hoe gaat het met mijn huis?" "Waar wordt de keukenlamp gebruikt?" "Controleer deze automatisering voordat ik hem opsla." Vraag het de AI-app die je al gebruikt, zoals ChatGPT, Claude of Copilot. Hij maakt verbinding via de MCP-server van Home Assistant, en de tools van Spook komen mee.'
   screenshot: assistants-mcp-server
-  alt: De opties van de MCP-server van Home Assistant, met Home Assistant en Spook geselecteerd onder AI tools, en een beheerdersaccount verplicht.
+  alt: De opties van de MCP-server van Home Assistant, met Home Assistant en Spook geselecteerd onder AI-tools, en een beheerdersaccount verplicht.
 
 sections:
   - headline: Alleen beheerders
@@ -36,7 +36,7 @@ sections:
         description: Hij legt een reparatie uit. Oplossen of negeren doet hij alleen als je het hem vraagt.
         icon: i-mdi-hand-back-right-outline
       - title: Jij kiest
-        description: Zet uit wat AI-agents niet mogen doen, een hele groep tegelijk, of laat ze alleen kijken. In het paneel van Spook, onder AI agents.
+        description: Zet uit wat AI-agents niet mogen doen, een hele groep tegelijk, of laat ze alleen kijken. In het paneel van Spook, onder AI-agents.
         icon: i-mdi-toggle-switch-outline
 
 # Sketches of a conversation, plain text without an app around it, like the

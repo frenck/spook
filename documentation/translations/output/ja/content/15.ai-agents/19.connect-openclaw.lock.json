@@ -31,11 +31,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "80eeec3ba24ef9ee",
+      "hash": "bf0cb3f2899e44cc",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "設定",
-        "System": "システム"
+        "System": "システム",
+        "AI": "AI",
+        "Main URL": "メインURL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -50,12 +52,17 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "64e9c7ea3f4cdae8",
+      "hash": "b333f6924cb49a9b",
       "source": "f3615333f74ddedb",
       "glossary": {
         "Settings": "設定",
+        "AI agents": "AIエージェント",
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
         "System": "システム",
+        "AI": "AI",
         "Configure": "設定",
+        "Main URL": "メインURL",
         "action": "アクション",
         "AI agent": "AIエージェント",
         "cover": "カバー",
@@ -101,9 +108,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "64ebdaa7e42e83fb",
+      "hash": "bab2741521718282",
       "source": "4098140599490d7a",
       "glossary": {
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
         "AI agent": "AIエージェント"
       },
       "model": "claude-opus-5-5",

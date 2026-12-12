@@ -40,12 +40,17 @@
     },
     {
       "id": "add-items",
-      "hash": "204f4451efb5b914",
+      "hash": "88fc86bf5f2d4305",
       "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "To-do list: Add items 👻": "Elenco delle attività: Aggiungi elementi 👻",
         "Targets": "Destinatari",
+        "Items": "Elementi",
+        "Due date": "Data di scadenza",
+        "Due date and time": "Data e ora di scadenza",
         "Description": "Descrizione",
+        "Skip existing": "Salta quelli esistenti",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -76,15 +81,20 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "94b85578a2f9a9cb",
+      "hash": "3f56e89efbd9014e",
       "source": "734aa7b0f58f66fe",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "To-do list: Set items status 👻": "Elenco delle attività: Imposta lo stato degli elementi 👻",
         "Targets": "Destinatari",
+        "Status": "Stato",
+        "Completed": "Completato",
+        "Not completed": "Non completato",
+        "Items": "Elementi",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -113,7 +123,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-item",
@@ -160,11 +170,16 @@
     },
     {
       "id": "copy-items",
-      "hash": "ee91950962eaa5a2",
+      "hash": "9fdee6827b29f3ff",
       "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "To-do list: Copy items 👻": "Elenco delle attività: Copia elementi 👻",
         "Targets": "Destinatari",
+        "Destination list": "Lista di destinazione",
+        "Items": "Elementi",
+        "Status": "Stato",
+        "Skip existing": "Salta quelli esistenti",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -197,15 +212,20 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "857c25ca124f4555",
+      "hash": "6c96bceffcfd2d60",
       "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "To-do list: Move items 👻": "Elenco delle attività: Sposta elementi 👻",
         "Targets": "Destinatari",
+        "Destination list": "Lista di destinazione",
+        "Items": "Elementi",
+        "Status": "Stato",
+        "Skip existing": "Salta quelli esistenti",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -235,16 +255,19 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "c302b63bf4205fe3",
+      "hash": "74787037bfaeb19c",
       "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "To-do list: Shift due 👻": "Elenco delle attività: Sposta la scadenza 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
+        "Items": "Elementi",
+        "Status": "Stato",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -274,7 +297,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

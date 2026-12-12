@@ -29,21 +29,24 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "152e7772c0187bfe",
+      "hash": "476af647c8947bd5",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Einstellungen",
-        "System": "System"
+        "System": "System",
+        "AI": "KI",
+        "Main URL": "Haupt-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-copilot-in-vs-code",
-      "hash": "c61c6e94e6642a55",
+      "hash": "950c0878abad4037",
       "source": "6d63c55ee7066822",
       "glossary": {
         "User": "Benutzer",
+        "Authenticate": "Authenticate",
         "action": "Aktion",
         "condition": "Bedingung",
         "helper": "Helfer",
@@ -72,10 +75,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "eb17faab5ae01806",
+      "hash": "95bce0f9e33d65c0",
       "source": "cb422e1621676710",
       "glossary": {
         "Settings": "Einstellungen",
+        "AI agents": "KI-Agenten",
         "AI agent": "KI-Agent"
       },
       "model": "claude-opus-5-5",

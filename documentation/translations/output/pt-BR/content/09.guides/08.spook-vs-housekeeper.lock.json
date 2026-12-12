@@ -78,10 +78,12 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "d975e9c52ba1aee7",
+      "hash": "b135a112fa457bb0",
       "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Ignorar",
+        "Excluded from Spook": "Excluído do Spook",
+        "What I skip": "O que eu pulo",
         "action": "ação",
         "AI agent": "agente de IA",
         "area": "área",

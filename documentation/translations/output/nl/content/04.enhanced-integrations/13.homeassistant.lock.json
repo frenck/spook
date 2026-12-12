@@ -64,9 +64,11 @@
     },
     {
       "id": "repairs",
-      "hash": "c31024e9d6a84649",
-      "source": "2473346b3aa8856f",
+      "hash": "7218a49708f7783d",
+      "source": "d04d9432ab9b72b9",
       "glossary": {
+        "What I skip": "Wat ik oversla",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "area": "ruimte",
         "blueprint": "blueprint",
         "custom integration": "aangepaste integratie",
@@ -78,17 +80,19 @@
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "904fd0d3b5b36095",
-      "source": "16294dc34a33da50",
+      "hash": "f3ff93d54fe1a786",
+      "source": "406590303221f1ae",
       "glossary": {
         "Clear the setting": "Instelling wissen",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
+        "Clear the settings of deleted sensors": "Wis de instellingen van verwijderde sensoren",
+        "Keep them, stop telling me": "Houden, zeg er niets meer over",
         "area": "ruimte",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
@@ -97,17 +101,18 @@
         "repair": "reparatie",
         "state": "status"
       },
-      "model": "manual",
-      "date": "2026-11-27"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-customized-entities",
-      "hash": "4276738725535827",
+      "hash": "0725a5c00ab63ea9",
       "source": "44284c389382bbb6",
       "glossary": {
         "Location & customizations": "Locatie & aanpassingen",
         "Settings": "Instellingen",
         "Tools": "Hulpmiddelen",
+        "YAML": "YAML",
         "attribute": "attribuut",
         "entity": "entiteit",
         "icon": "icoon",
@@ -156,10 +161,10 @@
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "188aaea7a479aa30",
+      "hash": "d5d5df4f27a9944d",
       "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove the deleted members": "Verwijder deze leden",
+        "Remove the deleted members": "Verwijder de verwijderde leden",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep them, stop telling me": "Houden, zeg er niets meer over",
         "entity": "entiteit",
@@ -169,8 +174,8 @@
         "repair": "reparatie",
         "state": "status"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-entities-in-integration-options",
@@ -191,11 +196,12 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "42fb4d97e0c0cb26",
+      "hash": "ffa89495c24aa893",
       "source": "e587f4124452e336",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "Entities": "Entiteiten",
         "Delete": "Verwijderen",
         "cover": "bedekking",
         "custom integration": "aangepaste integratie",
@@ -228,7 +234,7 @@
         "repair": "reparatie"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "empty-areas",
@@ -252,7 +258,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "empty-floors",
@@ -274,12 +280,13 @@
     },
     {
       "id": "unused-labels",
-      "hash": "c477f3341d8dee23",
+      "hash": "16ca35172a872601",
       "source": "9d14c410ac535e10",
       "glossary": {
         "Remove this unused label": "Verwijder dit ongebruikte label",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "area": "ruimte",
         "device": "apparaat",
         "entity": "entiteit",
@@ -288,8 +295,8 @@
         "repair": "reparatie",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unused-blueprints",
@@ -310,9 +317,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "3189f209bd8948d9",
+      "hash": "c4d1abf382bb4bb1",
       "source": "db4eabc835f123a3",
       "glossary": {
+        "Remove it through the Marketplace": "Verwijderen via de Marketplace",
+        "Remove this folder": "Deze map verwijderen",
         "Let me do it myself": "Laat mij het zelf doen",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
         "automation": "automatisering",
@@ -324,8 +333,8 @@
         "restart": "herstarten",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

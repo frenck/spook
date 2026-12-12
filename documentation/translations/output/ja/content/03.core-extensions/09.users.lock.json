@@ -33,7 +33,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -143,13 +143,15 @@
     },
     {
       "id": "list-users",
-      "hash": "b84310f4f2b93bc5",
+      "hash": "987f475c205eb79e",
       "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "ユーザー",
         "Settings": "設定",
         "People": "人",
+        "Include system users": "システムユーザーを含める",
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: List users 👻": "Home Assistant Core Integration: ユーザーを一覧表示 👻",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
@@ -182,14 +184,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "f31bbd88eec9650b",
+      "hash": "1833eebb8bb634ec",
       "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: セッションを一覧表示 👻",
         "User ID": "ユーザー ID",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -224,14 +227,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-session",
-      "hash": "e8cf6fee55ba21e7",
+      "hash": "d57ff8f71480d619",
       "source": "6a60319800c5d482",
       "glossary": {
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: セッションをサインアウト 👻",
+        "Session ID": "セッション ID",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -264,14 +269,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "6565a4e55a5a0237",
+      "hash": "28eb9d59bd53219d",
       "source": "614467ba9b90ec65",
       "glossary": {
+        "Include long-lived access tokens": "長期間有効なアクセストークンを含める",
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: Sign out a user 👻": "Home Assistant Core Integration: ユーザーをサインアウト 👻",
         "User ID": "ユーザー ID",
         "Save": "保存",
         "Attribute": "属性",
@@ -306,18 +313,21 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "198f2edad3276d98",
+      "hash": "ae4f63705525e999",
       "source": "b66b2e5d64c3ff5c",
       "glossary": {
         "Settings": "設定",
         "People": "人",
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: Update a user 👻": "Home Assistant Core Integration: ユーザーを更新 👻",
         "User ID": "ユーザー ID",
         "Name": "名前",
+        "Administrator": "管理者",
+        "Local access only": "ローカルアクセスのみ",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -352,15 +362,17 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "c44e7514abf3ce9c",
+      "hash": "41cc1c2b966fa177",
       "source": "34fa6f879ccb4b06",
       "glossary": {
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: ユーザーの言語を設定 👻",
         "User ID": "ユーザー ID",
+        "Language": "言語",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -369,6 +381,7 @@
         "Automations & scenes": "オートメーションとシーン",
         "Scripts": "スクリプト",
         "System": "システム",
+        "General": "一般設定",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -401,7 +414,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

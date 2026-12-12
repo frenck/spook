@@ -41,10 +41,11 @@
     },
     {
       "id": "list-ip-bans",
-      "hash": "af47e8f600bca1c7",
+      "hash": "1548b3bcc28f2143",
       "source": "0be6967d2530f77c",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "HTTP: List IP bans 👻": "HTTP: Elenca gli IP bloccati 👻",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -72,14 +73,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "unban-ip-address",
-      "hash": "01e3030c8e2c196e",
+      "hash": "09c456ee89f717ae",
       "source": "5ef0e8a1d5c6b2df",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "HTTP: Unban IP address 👻": "HTTP: Sblocca un indirizzo IP 👻",
+        "IP address": "Indirizzo IP",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -113,7 +116,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     }
   ]
 }

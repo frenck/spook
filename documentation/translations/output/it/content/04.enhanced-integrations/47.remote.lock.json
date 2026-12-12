@@ -39,10 +39,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "db29be7dcb8468b7",
-      "source": "5637054c7b54f716",
+      "hash": "e87140df2127b0bd",
+      "source": "0595b36d133441a7",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Remote: Turn on for 👻": "Telecomando: Accendi per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -75,15 +76,16 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "71b52ce06c3cfca5",
-      "source": "9089dbfb53692d7a",
+      "hash": "f77d5471c3271ac5",
+      "source": "f2ee83f848c629fb",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Remote: Turn off for 👻": "Telecomando: Spegni per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -116,15 +118,17 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-activity",
-      "hash": "06d725d824a95142",
+      "hash": "9575576113e1ea06",
       "source": "0aad7ca27721b9dc",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Remote: Next activity 👻": "Telecomando: Attività successiva 👻",
+        "Remote: Previous activity 👻": "Telecomando: Attività precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -159,8 +163,8 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

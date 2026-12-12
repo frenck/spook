@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "f6bd5558cd99cf4d",
-      "source": "92fc02acf93d673e",
+      "hash": "9bca6a099a691e4f",
+      "source": "0f957052f3ffd48b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Timer: Create a timer 👻": "Timer: Crea un timer 👻",
@@ -84,13 +84,13 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-timer",
-      "hash": "52be0971351ade34",
-      "source": "e4d8e42c5f7ff223",
+      "hash": "19a005f2aae01e4e",
+      "source": "d7e9e085425b10f6",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Timer: Delete a timer 👻": "Timer: Elimina un timer 👻",
@@ -128,15 +128,16 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-timer",
-      "hash": "36519d5a2ae29efe",
+      "hash": "5a513c75e9b973c8",
       "source": "6523d02582f83ab3",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Timer: Update a timer 👻": "Timer: Aggiorna un timer 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Duration": "Durata",
@@ -176,8 +177,8 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-duration",
@@ -221,12 +222,17 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "21eae519feb04c72",
+      "hash": "4e2359b557fb4750",
       "source": "fddb4c336e359ca1",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Timer: Set remaining time 👻": "Timer: Imposta il tempo rimanente 👻",
         "Targets": "Destinatari",
+        "Remaining time": "Tempo rimanente",
         "Mode": "Modalità",
+        "Exactly": "Esattamente",
+        "At least": "Almeno",
+        "At most": "Al massimo",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -260,8 +266,8 @@
         "string": "stringa",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

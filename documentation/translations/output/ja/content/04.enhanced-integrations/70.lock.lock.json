@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "bbc53a0214216c42",
+      "hash": "7501d11d83bfd13b",
       "source": "d9f624fb1a6a6700",
       "glossary": {
+        "Default code": "デフォルトコード",
         "Add action": "アクションを追加",
+        "Lock: Set default code 👻": "ロック: デフォルトコードを設定 👻",
         "Entity": "エンティティ",
         "Save": "保存",
         "Attribute": "属性",
@@ -79,7 +81,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

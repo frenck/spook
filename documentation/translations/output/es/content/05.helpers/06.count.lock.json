@@ -1,0 +1,151 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/06.count.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/06.count.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d33222fffc4a7248",
+      "source": "9b274892771bdd26",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "planta",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "11141ea1b5438cc0",
+      "source": "633f55874097bdcd",
+      "glossary": {
+        "action": "acción",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "planta",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-count-helper",
+      "hash": "664ff2a361133b7e",
+      "source": "3e0737d99e7bcc82",
+      "glossary": {
+        "Settings": "Configuración",
+        "Devices & services": "Dispositivos y servicios",
+        "Helpers": "Ayudantes",
+        "+ Create helper": "+ Crear ayudante",
+        "Count 👻": "Recuento 👻",
+        "Name": "Nombre",
+        "What to count": "Qué contar",
+        "Only these domains": "Solo estos dominios",
+        "Only these device classes": "Solo estas clases de dispositivo",
+        "Counts when it": "Cuenta cuando la entidad",
+        "Is one of these states": "Está en uno de estos estados",
+        "States": "Estados",
+        "Is above a number": "Está por encima de un número",
+        "Is below a number": "Está por debajo de un número",
+        "Number": "Número",
+        "Is unavailable": "No está disponible",
+        "Submit": "Enviar",
+        "area": "área",
+        "device": "dispositivo",
+        "floor": "planta",
+        "helper": "ayudante",
+        "integration": "integración",
+        "label": "etiqueta",
+        "state": "estado",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-few-to-start-with",
+      "hash": "9253b594ebe067bb",
+      "source": "9edbe69b99f4a4d9",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "state": "estado",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "9586c5cfd3987dd7",
+      "source": "4d6c2d800a47f5df",
+      "glossary": {
+        "Is unavailable": "No está disponible",
+        "area": "área",
+        "automation": "automatización",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "floor": "planta",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "state": "estado",
+        "trigger": "disparador"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-a-dashboard",
+      "hash": "a06e2123de7cf1ec",
+      "source": "62f633970e112cdb",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-counts-and-what-does-not",
+      "hash": "0f3a3ecb5eed3e97",
+      "source": "b9105053b4df311a",
+      "glossary": {
+        "Excluded": "Excluido",
+        "Exclude target": "Excluir objetivo",
+        "What to count": "Qué contar",
+        "Disabled entities": "Entidades deshabilitadas",
+        "action": "acción",
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "floor": "planta",
+        "helper": "ayudante",
+        "integration": "integración",
+        "label": "etiqueta",
+        "state": "estado",
+        "action targets": "objetivos de la acción",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "724d7a1dbb4fc9d6",
+      "source": "db877eef6a319b9d",
+      "glossary": {
+        "attribute": "atributo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

@@ -60,8 +60,8 @@
     },
     "tools.spook__next_steps.description": {
       "hash": "556cc651cd164717",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__ignore_ghost.description": {
       "hash": "c26efd59fd6efd15",
@@ -155,8 +155,8 @@
     },
     "tools.spook__network_devices.description": {
       "hash": "b7fca873e1efdb95",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__describe.description": {
       "hash": "0e67d042cd25d279",
@@ -225,8 +225,8 @@
     },
     "tools.spook__xray_path.description": {
       "hash": "ed87cc2f4ffcad61",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__xray_between.description": {
       "hash": "6f8b2d2bc856bb1f",
@@ -240,8 +240,8 @@
     },
     "tools.spook__xray_connections.description": {
       "hash": "b4c79d3285fd875d",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__xray_impact.description": {
       "hash": "88b2704422ae3f5e",
@@ -265,8 +265,8 @@
     },
     "tools.spook__xray_power_now.description": {
       "hash": "8dbbe94325839250",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__xray_energy_today.description": {
       "hash": "9f90be5a58f54194",
@@ -280,8 +280,8 @@
     },
     "tools.spook__xray_problems.description": {
       "hash": "0da27f1d1f41dd99",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__notes.description": {
       "hash": "acd2733cd54a7a61",
@@ -570,8 +570,8 @@
     },
     "tools.spook__compose_icon.description": {
       "hash": "aa525160a1036d6a",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__update_my_icon.description": {
       "hash": "edfd7c3ab899578e",
@@ -1035,8 +1035,8 @@
     },
     "tools.spook__zha_reconfigure.description": {
       "hash": "d69443c227344a7d",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "tools.spook__matter_network.description": {
       "hash": "7ef53235a7f3188d",

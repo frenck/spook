@@ -38,29 +38,36 @@
         "script": "Skript"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
-      "hash": "386b1d91b63327b5",
+      "hash": "135daf7a1a6f14fc",
       "source": "abf2e748350a10d4",
       "glossary": {
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
+        "Individual electrical devices": "Einzelne elektrische Geräte",
         "action": "Aktion",
         "dashboard": "Dashboard",
         "device": "Gerät"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-individual-device",
-      "hash": "a23a55d9ceeee688",
+      "hash": "bd51c19987abfab3",
       "source": "03a53909fb2acd3a",
       "glossary": {
+        "Add device": "Gerät hinzufügen",
         "Add action": "Aktion hinzufügen",
+        "Energy: Add an individual device 👻": "Energie: Einzelnes Gerät hinzufügen 👻",
+        "Device energy consumption": "Energieverbrauch des Geräts",
+        "Display name": "Anzeigename",
+        "Device power consumption": "Leistungsaufnahme des Geräts",
+        "Upstream device": "Übergeordnetes Gerät",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -78,15 +85,17 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-an-individual-device",
-      "hash": "ceb0eea2839d9779",
+      "hash": "0c7328d1a87513ec",
       "source": "099fdff7bfb7fe61",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Energy: Remove an individual device 👻": "Energie: Einzelnes Gerät entfernen 👻",
+        "Device energy consumption": "Energieverbrauch des Geräts",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -103,8 +112,8 @@
         "script": "Skript",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -120,10 +129,10 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "7d3b9e7de887c9ce",
+      "hash": "15ef0fbb3dd22286",
       "source": "40a12531207a20a7",
       "glossary": {
-        "Take the deleted ones out of the energy configuration": "Aus der Energiekonfiguration nehmen",
+        "Take the deleted ones out of the energy configuration": "Gelöschte aus der Energiekonfiguration nehmen",
         "Let me do it myself": "Lass es mich selbst machen",
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
@@ -139,13 +148,14 @@
         "state": "Zustand"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-solar-forecasts",
-      "hash": "9564d32921dc0ad8",
+      "hash": "acd6127198bf5954",
       "source": "fd9b3f097739542f",
       "glossary": {
+        "Take them out of the energy configuration": "Aus der Energiekonfiguration nehmen",
         "Let me do it myself": "Lass es mich selbst machen",
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
@@ -158,7 +168,7 @@
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

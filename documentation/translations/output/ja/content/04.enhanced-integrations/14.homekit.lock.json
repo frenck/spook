@@ -41,11 +41,12 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "851e8994090fc40e",
+      "hash": "cd502b80e0369a20",
       "source": "5b9b93d7e8f647bc",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "HomeKit Bridge": "HomeKit Bridge",
         "Configure": "設定",
         "device": "デバイス",
         "entity": "エンティティ",

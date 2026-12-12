@@ -28,13 +28,16 @@
     },
     {
       "id": "repairs",
-      "hash": "0585fb9503907fcf",
+      "hash": "b381a7f3ade070f3",
       "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Proximity": "Nabijheid",
         "Configure": "Configureren",
+        "Skip something": "Iets overslaan",
+        "What I skip": "Wat ik oversla",
+        "Integration entries": "Integratie-instanties",
         "dashboard": "dashboard",
         "device": "apparaat",
         "integration": "integratie",
@@ -42,7 +45,7 @@
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-zone",

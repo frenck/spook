@@ -48,11 +48,13 @@
     },
     {
       "id": "snapshot",
-      "hash": "b9445d25905a2c82",
+      "hash": "b4995ecf7550e9a1",
       "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Scene: Snapshot 👻": "Szene: Schnappschuss 👻",
         "Targets": "Ziele",
+        "Snapshot ID": "Schnappschuss-ID",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -72,15 +74,17 @@
         "script": "Skript",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "e4476766020f6393",
+      "hash": "f0f3fa5cd98dfe3c",
       "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Scene: Restore 👻": "Szene: Wiederherstellen 👻",
+        "Snapshot ID": "Schnappschuss-ID",
         "Transition": "Übergang",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -96,15 +100,17 @@
         "script": "Skript",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "9701c823b3c8d301",
+      "hash": "195e35886dd12f66",
       "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Scene: Forget 👻": "Szene: Vergessen 👻",
+        "Snapshot ID": "Schnappschuss-ID",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -116,22 +122,24 @@
         "scene": "Szene",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "4ad0cc1142db0695",
+      "hash": "1cceabc2fb8aba32",
       "source": "39d78d78019740ad",
       "glossary": {
+        "What I skip": "Was ich auslasse",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "dashboard": "Dashboard",
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
         "scene": "Szene"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-entities",

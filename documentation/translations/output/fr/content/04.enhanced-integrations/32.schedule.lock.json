@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-schedule",
-      "hash": "b00fb7b08afcbfb4",
-      "source": "1422cd64c37618f5",
+      "hash": "63aeb8a3ba9249d2",
+      "source": "856bc38b4f5c982a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Schedule: Create a schedule 👻": "Planification: Créer une planification 👻",
@@ -82,13 +82,13 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-schedule",
-      "hash": "bb47cf66abf10fc7",
-      "source": "d56e31e97fbd125f",
+      "hash": "564045fa8b6f6f4c",
+      "source": "e267aac0b0416dda",
       "glossary": {
         "Add action": "Ajouter une action",
         "Schedule: Delete a schedule 👻": "Planification: Supprimer une planification 👻",
@@ -125,8 +125,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-time-blocks-of-a-day",

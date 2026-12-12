@@ -41,10 +41,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "35bf1a96aa0bb27c",
+      "hash": "faaf4b0f9cfb2ecf",
       "source": "2e41117532427d74",
       "glossary": {
+        "Minimum gradient": "最小勾配",
+        "Sample duration": "サンプル期間",
+        "Maximum samples": "最大サンプル数",
+        "Minimum samples": "最小サンプル数",
         "Add action": "アクションを追加",
+        "Trend: Set sampling 👻": "トレンド: サンプリングを設定 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -80,7 +85,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",

@@ -18,9 +18,11 @@
     },
     {
       "id": "intro",
-      "hash": "5796238303611cbb",
+      "hash": "fd8235b8705df862",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "Abilita la registrazione di debug",
+        "Disable debug logging": "Disabilita la registrazione di debug",
         "action": "azione",
         "automation": "automazione",
         "debug logging": "registrazione di debug",
@@ -28,7 +30,7 @@
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "1781c4c283d946db",
+      "hash": "04c051fb2244289b",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "Abilita la registrazione di debug",
+        "Disable debug logging": "Disabilita la registrazione di debug",
+        "Default": "Predefinito",
+        "Until Home Assistant restarts": "Finché Home Assistant non si riavvia",
+        "Also through the next restart": "Anche dopo il prossimo riavvio",
+        "Until you change it": "Finché non lo cambi",
         "Add action": "Aggiungi azione",
+        "Logger: Set integration log level 👻": "Logger: Imposta il livello di registro di un'integrazione 👻",
         "Integration": "Integrazione",
+        "Log level": "Livello di registro",
+        "Keep": "Mantieni",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -83,7 +94,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

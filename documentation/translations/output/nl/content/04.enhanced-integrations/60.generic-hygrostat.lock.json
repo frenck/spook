@@ -41,10 +41,11 @@
     },
     {
       "id": "set-tolerances",
-      "hash": "a9542cd69b35de0f",
+      "hash": "881dcfdb9fd926a4",
       "source": "2bb2f5edb72df473",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Generic hygrostat: Set tolerances 👻": "Generieke hygrostaat: Toleranties instellen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -61,7 +62,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

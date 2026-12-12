@@ -23,7 +23,7 @@
         "template": "modello"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -113,12 +113,15 @@
     },
     {
       "id": "fade-volume",
-      "hash": "7fdbe6801c7dabad",
+      "hash": "892db1ff25c3df1c",
       "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Fade volume 👻": "Lettore multimediale: Sfuma il volume 👻",
         "Targets": "Destinatari",
+        "Volume": "Volume",
         "Duration": "Durata",
+        "Interval": "Intervallo",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -154,14 +157,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "4cc2ebffb14550fe",
+      "hash": "6575d1ffea4383f3",
       "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Stop fade volume 👻": "Lettore multimediale: Ferma la sfumatura del volume 👻",
         "Targets": "Destinatari",
         "Save": "Salva",
         "action": "azione",
@@ -185,15 +189,18 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "37e6bf09d6fea3d6",
+      "hash": "eb49268fb005ab12",
       "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Announce 👻": "Lettore multimediale: Annuncia 👻",
         "Targets": "Destinatari",
+        "Media": "Media",
+        "Volume": "Volume",
         "Timeout": "Tempo massimo",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -230,14 +237,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "071899b2704db945",
+      "hash": "e2e45a3010426b55",
       "source": "9ce9eedfede93d4f",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Turn on for 👻": "Lettore multimediale: Accendi per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -271,14 +279,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "4da50b57a511903e",
+      "hash": "75249b4a47ac19d0",
       "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Turn off for 👻": "Lettore multimediale: Spegni per 👻",
         "Targets": "Destinatari",
         "Duration": "Durata",
         "Save": "Salva",
@@ -312,14 +321,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "bf800bf74e82873c",
+      "hash": "f3c8de1897fda06b",
       "source": "5fb69ebdd24c2e6c",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Next source 👻": "Lettore multimediale: Sorgente successiva 👻",
+        "Media player: Previous source 👻": "Lettore multimediale: Sorgente precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -355,14 +366,16 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "1272b3f127a3bcdc",
+      "hash": "da4e3d5dcd349802",
       "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Next sound mode 👻": "Lettore multimediale: Modalità audio successiva 👻",
+        "Media player: Previous sound mode 👻": "Lettore multimediale: Modalità audio precedente 👻",
         "Targets": "Destinatari",
         "Cycle": "Ciclico",
         "Options": "Opzioni",
@@ -398,15 +411,18 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "20d8482e5f00ed57",
+      "hash": "87cd890cb9bfb0b1",
       "source": "b07403bfd0eb5197",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Media player: Seek forward 👻": "Lettore multimediale: Vai avanti 👻",
+        "Media player: Seek backward 👻": "Lettore multimediale: Torna indietro 👻",
         "Targets": "Destinatari",
+        "Seconds": "Secondi",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -439,7 +455,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -74,7 +74,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-position",
@@ -113,14 +113,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-tilt-position",
-      "hash": "30503707aa4ceecd",
+      "hash": "73e4a3e8e14245f3",
       "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "添加动作",
+        "Cover: Increase tilt position 👻": "卷帘: 增大倾斜位置 👻",
         "Targets": "目标",
         "Step": "步长",
         "Save": "保存",
@@ -151,14 +152,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "2a98e7251af39d4c",
+      "hash": "b59f661a99b11d95",
       "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "添加动作",
+        "Cover: Decrease tilt position 👻": "卷帘: 减小倾斜位置 👻",
         "Targets": "目标",
         "Step": "步长",
         "Save": "保存",
@@ -189,7 +191,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

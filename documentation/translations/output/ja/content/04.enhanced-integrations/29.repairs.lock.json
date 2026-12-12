@@ -306,14 +306,16 @@
     },
     {
       "id": "snooze-issue",
-      "hash": "670c974e9408a6b0",
+      "hash": "3ab9b96421293f1a",
       "source": "2e4e58b46a3a210c",
       "glossary": {
         "Repairs: List issues 👻": "Repairs: 問題を一覧表示 👻",
         "Add action": "アクションを追加",
+        "Repairs: Snooze issue 👻": "Repairs: 問題をスヌーズ 👻",
         "Domain": "ドメイン",
         "Issue ID": "問題 ID",
         "Duration": "期間",
+        "Until": "終了時刻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -353,7 +355,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "unignore-all-issues",

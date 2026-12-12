@@ -50,10 +50,12 @@
     },
     {
       "id": "get-configuration",
-      "hash": "7e4787e856e271b8",
+      "hash": "42eaff08eb0d2d6d",
       "source": "5a50c1193a766e25",
       "glossary": {
         "Add action": "アクションを追加",
+        "Dashboards: Get configuration 👻": "Dashboards: 設定を取得 👻",
+        "Dashboard": "ダッシュボード",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
@@ -84,15 +86,17 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "save-configuration",
-      "hash": "2ea96765ba53dd98",
+      "hash": "026834288fcd0a46",
       "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "アクションを追加",
+        "Dashboards: Save configuration 👻": "Dashboards: 設定を保存 👻",
+        "Dashboard": "ダッシュボード",
         "Configuration": "設定",
         "Save": "保存",
         "Attribute": "属性",
@@ -130,14 +134,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-dashboard",
-      "hash": "ed8e8acb37e13185",
+      "hash": "92e0f47a9ade2e7b",
       "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "アクションを追加",
+        "Dashboards: Create a dashboard 👻": "Dashboards: ダッシュボードを作成 👻",
+        "URL path": "URL パス",
         "Title": "タイトル",
         "Icon": "アイコン",
         "Configuration": "設定",
@@ -176,15 +182,17 @@
         "boolean": "ブール値",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "3cbaf35cbe614cc1",
+      "hash": "9c6b9cea2fc08207",
       "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "アクションを追加",
+        "Dashboards: Delete a dashboard 👻": "Dashboards: ダッシュボードを削除 👻",
+        "Dashboard": "ダッシュボード",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -217,18 +225,19 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-a-resource",
-      "hash": "d6158ce6e4f3de02",
+      "hash": "867b40d766a50901",
       "source": "568082dbc9af434c",
       "glossary": {
         "Resources": "リソース",
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
         "Add action": "アクションを追加",
+        "Dashboards: Add a resource 👻": "Dashboards: リソースを追加 👻",
         "URL": "URL",
         "Type": "タイプ",
         "Save": "保存",
@@ -261,18 +270,19 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-resource",
-      "hash": "b45795008c781be3",
+      "hash": "4b9d9ef16bd90747",
       "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "リソース",
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
         "Add action": "アクションを追加",
+        "Dashboards: Remove a resource 👻": "Dashboards: リソースを削除 👻",
         "URL": "URL",
         "Save": "保存",
         "Attribute": "属性",
@@ -453,8 +463,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "d26542dfa605cb8f",
-      "source": "89ad221c19085471",
+      "hash": "d559c7b237bafc96",
+      "source": "218f36dfbf612e1e",
       "glossary": {
         "Save": "保存",
         "attribute": "属性",
@@ -473,8 +483,8 @@
         "known limitations": "既知の制限",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-actions",

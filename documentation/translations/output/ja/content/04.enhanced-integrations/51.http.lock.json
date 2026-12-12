@@ -41,10 +41,11 @@
     },
     {
       "id": "list-ip-bans",
-      "hash": "baa2c40f83b91c40",
+      "hash": "574fc468f97c20ca",
       "source": "0be6967d2530f77c",
       "glossary": {
         "Add action": "アクションを追加",
+        "HTTP: List IP bans 👻": "HTTP: IP の禁止を一覧表示 👻",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
@@ -72,14 +73,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "unban-ip-address",
-      "hash": "4f1536c979301d32",
+      "hash": "bc20c6f9866ba811",
       "source": "5ef0e8a1d5c6b2df",
       "glossary": {
         "Add action": "アクションを追加",
+        "HTTP: Unban IP address 👻": "HTTP: IP アドレスの禁止を解除 👻",
+        "IP address": "IP アドレス",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -113,7 +116,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     }
   ]
 }

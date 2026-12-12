@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "d9c31669e03aff40",
+      "hash": "8dd619965b3c470c",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "Configurações",
+        "Tags": "Tags",
         "action": "ação",
         "AI agent": "agente de IA",
         "automation": "automação",
@@ -44,11 +45,13 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "fffe3b2ec7a9f448",
+      "hash": "5c44fc29a9f04a48",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Tag: Create a tag 👻": "Tag: Criar uma tag 👻",
         "Name": "Nome",
+        "Tag ID": "ID da tag",
         "Description": "Descrição",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -66,14 +69,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "41fde854ce9bd64e",
+      "hash": "c2802bdfdcfbcc75",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Tag: Delete a tag 👻": "Tag: Excluir uma tag 👻",
         "Entity ID": "ID da entidade",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -92,14 +96,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "e1ee3e2d9bcd1ff7",
+      "hash": "cc391e44189dc6b9",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Tag: Update a tag 👻": "Tag: Atualizar uma tag 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Description": "Descrição",
@@ -120,7 +125,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

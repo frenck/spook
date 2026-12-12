@@ -24,27 +24,17 @@
     },
     {
       "id": "intro",
-      "hash": "ee46197e3a14c448",
-      "source": "09823aaaf9e79c5d",
+      "hash": "85f0d037143ea091",
+      "source": "2ec555501e78718a",
       "glossary": {
-        "action": "Aktion",
-        "area": "Bereich",
-        "attribute": "Attribut",
-        "condition": "Bedingung",
-        "device": "Gerät",
-        "entity": "Entität",
-        "floor": "Etage",
         "helper": "Helfer",
         "integration": "Integration",
-        "label": "Label",
         "repair": "Reparatur",
-        "script": "Skript",
-        "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -215,8 +205,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "261448fc62e4b43e",
-      "source": "d6ce671bec3d8363",
+      "hash": "e71f07ae43c001db",
+      "source": "8eb92c59335a05d6",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -233,8 +223,8 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "templates-that-can-never-pass",

@@ -39,3 +39,24 @@ Sentences that come back on every action page, written one way. Chosen for consi
 
 - "Just want to see it work?" is "Vuoi solo vederla funzionare?".
 - "New to repairs?" is "Nuovo con le riparazioni?".
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "controllo".
+- finding (what a check comes up with): "segnalazione".
+- to skip (Spook leaves a thing alone): "saltare".
+- to ignore (one finding): "ignorare".
+- Spook's happiness: "felicità".
+- Spook's panel: "pannello".
+- lens (a way to look at X-ray or at the happiness): "punto di vista".
+- twin (the same thing on two networks): "gemello".
+- hub: "hub".
+- room: "stanza".
+- square (a device in X-ray): "quadrato".
+- hollow: "vuoto".
+- card: "scheda".
+- badge: "badge".
+- on hold (an automation that is snoozed): "in pausa".
+- light layer (of an icon): "livello leggero".

@@ -127,3 +127,189 @@ labels:
   Got it:
     translation: "Begrepen"
     reason: The button that puts Spook's welcome note away, issues.welcome.fix_flow.step.confirm.submit in Spook's own strings. The generated glossary does not have it yet.
+  Settings:
+    key: panel.config
+    reason: Home Assistant's own settings. The automatic match is the tab of Spook's panel.
+  When:
+    key: ui.panel.config.automation.editor.triggers.header
+    reason: A trigger, and the heading of a table column. The automatic match came from X-ray in Spook's panel.
+  And if:
+    key: ui.panel.config.automation.editor.conditions.header
+    reason: The heading in the automation editor. The automatic match came from X-ray in Spook's panel.
+  Changes:
+    key: spook.triggers.flapping.fields.changes.name
+    reason: The field of a trigger. The automatic match came from X-ray in Spook's panel.
+  Reset:
+    key: spook.triggers.sequence.fields.reset.name
+    reason: The field of a trigger. The automatic match came from Spook's panel.
+  Steps:
+    key: spook.triggers.sequence.fields.steps.name
+    reason: The field of a trigger. The automatic match came from the icon composer.
+  Expose:
+    key: ui.panel.config.voice_assistants.expose.caption
+    reason: The tab under Settings > Voice assistants.
+  Create backup:
+    key: ui.dialogs.more_info_control.update.create_backup.generic
+    reason: The switch in the update dialog. The automatic match is the field of an action.
+  Remove:
+    key: ui.common.remove
+    reason: The button Home Assistant uses everywhere.
+  Visible:
+    key: ui.dialogs.entity_registry.editor.visible_label
+    reason: The switch in the settings of an entity. The automatic match is a field of the template badge.
+  Checks:
+    key: spook.config_panel.shell.tabs.checks
+    reason: The page of Spook's panel.
+  Diagnostic:
+    key: ui.panel.config.devices.entities.diagnostic
+    reason: The heading on a device page.
+  Open:
+    key: component.binary_sensor.entity_component.door.state.on
+    reason: The state of a door, not a button.
+  Enter:
+    key: component.system_bridge.selector.key.options.enter
+    reason: The key on a keyboard, not entering a zone.
+  Up:
+    key: component.system_bridge.selector.key.options.up
+    reason: The arrow key on a keyboard.
+  Down:
+    key: component.system_bridge.selector.key.options.down
+    reason: The arrow key on a keyboard.
+  Start:
+    key: spook.services.history_stats_set_period.fields.start.name
+    reason: The field of an action. The automatic match is the alignment of a card.
+  End:
+    key: spook.services.history_stats_set_period.fields.end.name
+    reason: The field of an action. The automatic match is the alignment of a card.
+  Nothing:
+    key: ui.panel.lovelace.editor.action-editor.actions.none
+    reason: A tap behavior in the dashboard editor.
+  Toggle:
+    key: ui.panel.lovelace.editor.action-editor.actions.toggle
+    reason: A tap behavior in the dashboard editor.
+  More info:
+    key: ui.panel.lovelace.editor.action-editor.actions.more-info
+    reason: A tap behavior in the dashboard editor.
+  Security:
+    key: ui.panel.profile.tabs.security
+    reason: The tab of the profile page.
+  Switched off:
+    key: spook.config_panel.xray.legend.off
+    reason: The legend of X-ray.
+  Outside:
+    key: spook.config_panel.xray.outside.title
+    reason: The heading in X-ray.
+  Other problems:
+    key: spook.config_panel.xray.look.tile.other
+    reason: The tile in X-ray.
+  Google Assistant:
+    translation: Google Assistant
+    reason: A product name. Home Assistant writes it the same in every language.
+  Marketplace:
+    translation: Marketplace
+    reason: Home Assistant calls it this in every language, in the sidebar and under Settings.
+  24 hours:
+    translation: 24 uur
+    reason: A period. The automatic match is the 24-hour clock.
+  Authenticate:
+    translation: Authenticate
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Authentication:
+    translation: Authentication
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Added:
+    translation: Added
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Connect:
+    translation: Connect
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Connected:
+    translation: Connected
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Connection:
+    translation: Connection
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Customize:
+    translation: Customize
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Installed:
+    translation: Installed
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Program:
+    translation: Program
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Reconnect:
+    translation: Reconnect
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Full access:
+    translation: Full access
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Sign in:
+    translation: Sign in
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Telegram:
+    translation: Telegram
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Server URL:
+    translation: Server URL
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Restart:
+    translation: Restart
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Apps:
+    translation: Apps
+    reason: A button or a name in somebody else's app, on the pages that connect one. Not a Home Assistant screen.
+  Format:
+    translation: Opmaken
+    reason: The button Spook adds to the toolbar of a template editor, config_panel.code_editor.format.label. The automatic match is a field of another screen.
+  Source:
+    key: spook.services.recorder_import_statistics.fields.source.name
+    reason: The field of an action. The automatic match came from a helper.
+  Scenes:
+    key: ui.panel.config.scene.caption
+    reason: The page under Settings > Automations & scenes.
+  Proximity:
+    key: component.proximity.title
+    reason: The name of the integration, as the integrations page shows it.
+  Share:
+    translation: Share
+    reason: A defined term in the license text, which stays in English.
+  label:
+    translation: label
+    reason: The text on an action button, config_panel.action_buttons_feature.editor.label. The automatic match was Home Assistant's label, the tag.
+  Camera wall:
+    translation: Camera wall
+    reason: The picker of community dashboards shows this name in English, in every language.
+  Create section:
+    translation: Maak sectie aan
+    reason: The button on a dashboard with sections, ui.panel.lovelace.editor.section.create_section. The automatic match was the title of a dialog.
+
+# A label that is another word on the screen of one page, or of one section of it
+# (page#section), than the one above. What the panel or the repair shows there.
+pages:
+  10.dashboards/17.camera-wall.md:
+    Picture: Beeld
+  10.dashboards/14.spook-dashboard.md:
+    Admin only: Alleen beheerder
+  # Buttons of ChatGPT and Claude, not of Home Assistant.
+  15.ai-agents/06.connect-chatgpt.md:
+    Add: Add
+  15.ai-agents/07.connect-claude.md:
+    Add: Add
+  12.find-and-fix/05.xray.md:
+    All: Alles
+    Other problems: Andere problemen
+  "12.find-and-fix/05.xray.md#what-uses-one-device":
+    Checks: Controleert
+  12.find-and-fix/03.panel.md:
+    Remove: Verwijderen
+  "12.find-and-fix/03.panel.md#checks":
+    Off: Uit
+    On: Aan
+  "12.find-and-fix/05.xray.md#the-way-home-as-measured":
+    No reading: Geen meting
+  "12.find-and-fix/05.xray.md#problems":
+    More: Meer
+  "12.find-and-fix/03.panel.md#sidebar":
+    To-do lists: Takenlijsten
+    Media: Media

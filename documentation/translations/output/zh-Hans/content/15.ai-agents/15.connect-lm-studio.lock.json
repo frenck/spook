@@ -35,21 +35,26 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "5e1bb1cc38e2c980",
+      "hash": "f7f3eee48a21e3ee",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "设置",
-        "System": "系统"
+        "System": "系统",
+        "AI": "AI",
+        "Main URL": "主网址"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-lm-studio",
-      "hash": "4420ed6e1340be92",
+      "hash": "6fc427427d0f1a77",
       "source": "6989d4b1f113e495",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
+        "Only let AI agents look, never change": "只让 AI 智能体查看，不许改动",
+        "Program": "Program",
         "Install": "安装",
         "AI agent": "AI 智能体",
         "sidebar": "侧边栏",
@@ -80,10 +85,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "a894daea23ddd560",
+      "hash": "6ee7e5d965d079e3",
       "source": "4af821a567f3a85e",
       "glossary": {
         "Settings": "设置",
+        "AI agents": "AI 智能体",
         "AI agent": "AI 智能体"
       },
       "model": "claude-opus-5-5",

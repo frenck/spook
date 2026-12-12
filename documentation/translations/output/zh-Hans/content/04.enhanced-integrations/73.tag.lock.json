@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "ea6b9d1100c70ae9",
+      "hash": "b2c2b0a8a32a4a3d",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "设置",
+        "Tags": "联动标签",
         "action": "动作",
         "AI agent": "AI 智能体",
         "automation": "自动化",
@@ -29,7 +30,7 @@
         "tools": "工具"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -44,11 +45,13 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "72dcc9525009219c",
+      "hash": "06329c630a635260",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "添加动作",
+        "Tag: Create a tag 👻": "联动标签: 创建标签 👻",
         "Name": "名称",
+        "Tag ID": "标签 ID",
         "Description": "描述",
         "Save": "保存",
         "Attribute": "属性",
@@ -81,14 +84,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "03f3848b0d958d62",
+      "hash": "ccfb7c1c8373da11",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "添加动作",
+        "Tag: Delete a tag 👻": "联动标签: 删除标签 👻",
         "Entity ID": "实体 ID",
         "Save": "保存",
         "Attribute": "属性",
@@ -123,14 +127,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "c78cb25065604c26",
+      "hash": "01b7f9b598a046bb",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "添加动作",
+        "Tag: Update a tag 👻": "联动标签: 更新标签 👻",
         "Targets": "目标",
         "Name": "名称",
         "Description": "描述",
@@ -165,7 +170,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

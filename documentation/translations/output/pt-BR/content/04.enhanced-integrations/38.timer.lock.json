@@ -42,8 +42,8 @@
     },
     {
       "id": "create-a-timer",
-      "hash": "3c8ff48264aaf54b",
-      "source": "92fc02acf93d673e",
+      "hash": "80ef2b6d51fa1579",
+      "source": "0f957052f3ffd48b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Timer: Create a timer 👻": "Temporizador: Criar um temporizador 👻",
@@ -66,16 +66,17 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
+        "by hand": "à mão",
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-timer",
-      "hash": "89ad42917d4e18e8",
-      "source": "e4d8e42c5f7ff223",
+      "hash": "afe1dac12151af2a",
+      "source": "d7e9e085425b10f6",
       "glossary": {
         "Add action": "Adicionar ação",
         "Timer: Delete a timer 👻": "Temporizador: Excluir um temporizador 👻",
@@ -92,19 +93,21 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-timer",
-      "hash": "0686bb91c3309f3c",
+      "hash": "44c4c9c8c9307270",
       "source": "6523d02582f83ab3",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Timer: Update a timer 👻": "Temporizador: Atualizar um temporizador 👻",
         "Targets": "Alvos",
         "Name": "Nome",
         "Duration": "Duração",
@@ -128,8 +131,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-duration",
@@ -158,12 +161,17 @@
     },
     {
       "id": "set-remaining-time",
-      "hash": "6effca2be1b02433",
+      "hash": "84edd6c10bb9f7a8",
       "source": "fddb4c336e359ca1",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Timer: Set remaining time 👻": "Temporizador: Definir tempo restante 👻",
         "Targets": "Alvos",
+        "Remaining time": "Tempo restante",
         "Mode": "Modo",
+        "Exactly": "Exatamente",
+        "At least": "Pelo menos",
+        "At most": "No máximo",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -182,8 +190,8 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

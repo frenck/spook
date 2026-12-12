@@ -87,7 +87,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-an-input-select",
@@ -130,14 +130,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-input-select",
-      "hash": "11163e8bfe8b9e98",
+      "hash": "418681a8d7b1e8b0",
       "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "添加动作",
+        "Input select: Update an input select 👻": "输入选择表: 更新输入选择 👻",
         "Targets": "目标",
         "Name": "名称",
         "Options": "选项",
@@ -177,14 +178,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "e7f0691699a05c8d",
+      "hash": "07efc421752eb9b1",
       "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "添加动作",
+        "Input select: Add options 👻": "输入选择表: 添加选项 👻",
         "Targets": "目标",
         "Options": "选项",
         "Save": "保存",
@@ -218,14 +220,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "98ec4140def7d986",
+      "hash": "2f88e6bc8bea8f44",
       "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "添加动作",
+        "Input select: Remove options 👻": "输入选择表: 移除选项 👻",
         "Targets": "目标",
         "Options": "选项",
         "Save": "保存",
@@ -259,7 +262,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "select-random-option",

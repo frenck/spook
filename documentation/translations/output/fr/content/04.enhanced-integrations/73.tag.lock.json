@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "81b1a76adad63ce4",
+      "hash": "32d188886fb4004c",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "Paramètres",
+        "Tags": "Tags",
         "action": "action",
         "AI agent": "agent IA",
         "automation": "automatisation",
@@ -44,11 +45,13 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "a25d3cb0c22b9ec3",
+      "hash": "04de3d662a5f43a6",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Tag: Create a tag 👻": "Tag: Créer un tag 👻",
         "Name": "Nom",
+        "Tag ID": "ID du tag",
         "Description": "Description",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -80,15 +83,16 @@
         "number": "nombre",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "2bccc271ce7e4f62",
+      "hash": "fbd77895015abe88",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Tag: Delete a tag 👻": "Tag: Supprimer un tag 👻",
         "Entity ID": "ID d'entité",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -122,15 +126,16 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "c69616627027d3ab",
+      "hash": "ddfaa8e3f531d553",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "Ajouter une action",
+        "Tag: Update a tag 👻": "Tag: Mettre à jour un tag 👻",
         "Targets": "Cibles",
         "Name": "Nom",
         "Description": "Description",
@@ -164,8 +169,8 @@
         "string": "chaîne",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

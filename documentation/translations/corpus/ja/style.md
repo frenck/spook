@@ -50,3 +50,24 @@ Sentences that come back on many pages, written one way. Chosen for consistency 
 - "How to fix it:" is a bold run-in label with the colon outside the bold: "**直し方**：".
 - A table cell "Optional, the …" starts with "任意。".
 - Repair headings "Unknown referenced X" are "参照先が不明なX"; "Unknown X" without "referenced" is "不明なX".
+
+## Words of Spook's panel
+
+One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
+
+- check (what Spook looks for): "チェック".
+- finding (what a check comes up with): "検出結果".
+- to skip (Spook leaves a thing alone): "スキップ".
+- to ignore (one finding): "無視".
+- Spook's happiness: "満足度".
+- Spook's panel: "パネル".
+- lens (a way to look at X-ray or at the happiness): "レンズ".
+- twin (the same thing on two networks): "双子".
+- hub: "ハブ".
+- room: "部屋".
+- square (a device in X-ray): "四角".
+- hollow: "中抜き".
+- card: "カード".
+- badge: "バッジ".
+- on hold (an automation that is snoozed): "保留中".
+- light layer (of an icon): "ライトレイヤー".

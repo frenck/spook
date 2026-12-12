@@ -93,10 +93,14 @@
     },
     {
       "id": "panel",
-      "hash": "434293cb065d622c",
+      "hash": "3c07f5b4ec608e2a",
       "source": "a7d8c7c76e102805",
       "glossary": {
+        "Home": "ホーム",
         "Repairs": "修復",
+        "Findings": "検出結果",
+        "Skip": "スキップ",
+        "X-ray": "X-ray",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "device": "デバイス",

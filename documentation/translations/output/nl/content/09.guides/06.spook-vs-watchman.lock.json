@@ -76,10 +76,12 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "56cc43931ac0b82e",
+      "hash": "5cf2cb9ad76e3ea6",
       "source": "550e4ce184f1f4d4",
       "glossary": {
         "Ignore": "Negeer",
+        "Excluded from Spook": "Uitgesloten van Spook",
+        "What I skip": "Wat ik oversla",
         "action": "actie",
         "AI agent": "AI-agent",
         "area": "ruimte",

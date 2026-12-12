@@ -39,7 +39,7 @@
     },
     {
       "id": "increase-temperature",
-      "hash": "4baba6de3dbc43f9",
+      "hash": "099350f951dc0487",
       "source": "8c9dab759a4a116b",
       "glossary": {
         "Add action": "アクションを追加",
@@ -52,6 +52,7 @@
         "Required": "必須",
         "Settings": "設定",
         "System": "システム",
+        "General": "一般設定",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -78,11 +79,11 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-temperature",
-      "hash": "5bd9a443bf0f4fa7",
+      "hash": "f99fde1328e9337b",
       "source": "ff22daa4d903b465",
       "glossary": {
         "Add action": "アクションを追加",
@@ -95,6 +96,7 @@
         "Required": "必須",
         "Settings": "設定",
         "System": "システム",
+        "General": "一般設定",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -119,14 +121,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "increase-humidity",
-      "hash": "4ee1da9790c03d80",
+      "hash": "f4d88d48b193e520",
       "source": "a7f563c9e1fa5f6c",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Increase humidity 👻": "空調: 湿度を上げる 👻",
         "Targets": "対象",
         "Step": "ステップ",
         "Save": "保存",
@@ -162,10 +165,11 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "f5f5f9744647929c",
+      "hash": "573f4198e8dda60f",
       "source": "79c17d9ad14a42ca",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Decrease humidity 👻": "空調: 湿度を下げる 👻",
         "Targets": "対象",
         "Step": "ステップ",
         "Save": "保存",
@@ -200,11 +204,13 @@
     },
     {
       "id": "set-hvac-mode-for",
-      "hash": "55272d28f5dece56",
+      "hash": "fe28f55e0e1f3528",
       "source": "197078263db9d296",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Set HVAC mode for 👻": "空調: 一定時間 HVAC モードを設定 👻",
         "Targets": "対象",
+        "HVAC mode": "HVAC モード",
         "Duration": "期間",
         "Save": "保存",
         "Attribute": "属性",
@@ -237,14 +243,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "48898efa5f8ea94f",
+      "hash": "3009adb3519602d3",
       "source": "f7d3fc1fbcbe9ebf",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Turn on for 👻": "空調: 一定時間オンにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -278,14 +285,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "4283af2cd52ae89a",
+      "hash": "4960e93a5967cd6f",
       "source": "651385aa3d335192",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Turn off for 👻": "空調: 一定時間オフにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -319,14 +327,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "90028e3770d8e15e",
+      "hash": "efcc5696cdbad458",
       "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Next preset mode 👻": "空調: 次のプリセットモード 👻",
+        "Climate: Previous preset mode 👻": "空調: 前のプリセットモード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -362,15 +372,17 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "99160604a99f7520",
+      "hash": "22314ffa3fae7c15",
       "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "オプション",
         "Add action": "アクションを追加",
+        "Climate: Next HVAC mode 👻": "空調: 次のHVAC モード 👻",
+        "Climate: Previous HVAC mode 👻": "空調: 前のHVAC モード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Save": "保存",
@@ -401,14 +413,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "aab2ba922e3e3248",
+      "hash": "74548d087ff19156",
       "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Next fan mode 👻": "空調: 次のファンモード 👻",
+        "Climate: Previous fan mode 👻": "空調: 前のファンモード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -444,14 +458,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "385dbc7a02ac9575",
+      "hash": "862e6808166faeff",
       "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Next swing mode 👻": "空調: 次のスイングモード 👻",
+        "Climate: Previous swing mode 👻": "空調: 前のスイングモード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -488,14 +504,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "47a4e3606a99dd98",
+      "hash": "a386c8844bd95601",
       "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "アクションを追加",
+        "Climate: Next horizontal swing mode 👻": "空調: 次の水平スイングモード 👻",
+        "Climate: Previous horizontal swing mode 👻": "空調: 前の水平スイングモード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -530,7 +548,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

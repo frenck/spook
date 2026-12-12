@@ -44,10 +44,12 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "aed51a178363b097",
+      "hash": "8643a066daa26513",
       "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "アクションを追加",
+        "Vacuum: Next fan speed 👻": "掃除機: 次のファン速度 👻",
+        "Vacuum: Previous fan speed 👻": "掃除機: 前のファン速度 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -84,14 +86,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "14161e7f4cafea3b",
+      "hash": "0b3220a410627490",
       "source": "d99f35fffe70b7dc",
       "glossary": {
         "Add action": "アクションを追加",
+        "Vacuum: Get segments 👻": "掃除機: セグメントを取得 👻",
         "Targets": "対象",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -127,7 +130,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

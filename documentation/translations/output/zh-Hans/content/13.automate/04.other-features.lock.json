@@ -685,7 +685,7 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "f74e5802f30761da",
+      "hash": "71ca48eeff1a52d1",
       "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "每当",
@@ -695,6 +695,7 @@
         "Domains": "域",
         "Integrations": "集成",
         "Device classes": "设备类别",
+        "Entity categories": "实体类别",
         "Exclude": "排除",
         "To": "到",
         "From": "从",
@@ -737,7 +738,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "user-added",
@@ -769,11 +770,12 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "8ffe04af0d0e571a",
+      "hash": "08a99dd480df42be",
       "source": "34cc69c058db00f7",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
+        "Somebody signed in": "有人已登录",
         "People": "人员",
         "Save": "保存",
         "Attribute": "属性",
@@ -802,7 +804,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "all-of-these-happened",
@@ -1149,7 +1151,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "not-triggered-by-a-user",
@@ -1182,12 +1184,14 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "42df3b34b202e6ca",
+      "hash": "dccdade525fb5e3b",
       "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
+        "Somebody is signed in": "有人已登录",
         "People": "人员",
+        "Used within": "最近使用",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -1214,7 +1218,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cooldown",
@@ -1415,13 +1419,13 @@
     },
     {
       "id": "run-allowance-left",
-      "hash": "527ac3b5e2dfc20b",
+      "hash": "e9b5e646449195d6",
       "source": "bc77261267a6e8ab",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
         "Run allowance left": "剩余运行配额",
-        "Limit": "上限",
+        "Limit": "数量上限",
         "Period": "时间段",
         "Save": "保存",
         "Attribute": "属性",
@@ -1449,7 +1453,7 @@
         "integer": "整数"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "entity-is-available",

@@ -16,17 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "d977f65b53ed1663",
-      "source": "281d4b8adb51f15e",
+      "hash": "15080b27402b88cb",
+      "source": "4ec5d35e92fcf7d8",
       "glossary": {
-        "entity": "Entität",
+        "automation": "Automation",
         "helper": "Helfer",
-        "integration": "Integration",
-        "issue": "Problem",
         "repair": "Reparatur"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -47,8 +45,8 @@
     },
     {
       "id": "add-members-to-a-group",
-      "hash": "24db4624d6c701d1",
-      "source": "c1226d3eb372c903",
+      "hash": "987ecc9ddfe6fd45",
+      "source": "bd6fade11d6070cf",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Group: Add members to a group 👻": "Gruppe: Mitglieder zu einer Gruppe hinzufügen 👻",
@@ -69,13 +67,13 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-members-from-a-group",
-      "hash": "578a1ae2f6e4d304",
-      "source": "c29a803af88b6e07",
+      "hash": "e881959d97e775fc",
+      "source": "cc7095939cf6d22e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Group: Remove members from a group 👻": "Gruppe: Mitglieder aus Gruppe entfernen 👻",
@@ -96,13 +94,13 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-members-of-a-group",
-      "hash": "6f04dd42af351b61",
-      "source": "02ca010b6758e57f",
+      "hash": "d1f71b95e7a8788b",
+      "source": "0850756682bdfdf8",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Group: Set the members of a group 👻": "Gruppe: Die Mitglieder einer Gruppe festlegen 👻",
@@ -124,28 +122,31 @@
         "scene": "Szene",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "d4fe6780e0f4fad5",
+      "hash": "e172a762763583fe",
       "source": "63ef47c289c2a060",
       "glossary": {
+        "What I skip": "Was ich auslasse",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "dashboard": "Dashboard",
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "8171cf1b5b5f3407",
+      "hash": "1dd0a8121bbe9c6c",
       "source": "737564e3e46633fd",
       "glossary": {
-        "Remove the deleted members": "Entferne diese Mitglieder",
+        "Replace the renamed members": "Umbenannte Mitglieder ersetzen",
+        "Remove the deleted members": "Gelöschte Mitglieder entfernen",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -160,8 +161,8 @@
         "repair": "Reparatur",
         "state": "Zustand"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

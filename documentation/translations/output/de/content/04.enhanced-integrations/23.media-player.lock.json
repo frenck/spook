@@ -22,7 +22,7 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -81,12 +81,15 @@
     },
     {
       "id": "fade-volume",
-      "hash": "b0ebf16268c8ee78",
+      "hash": "aef8cde097299ad8",
       "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Fade volume 👻": "Mediaplayer: Lautstärke überblenden 👻",
         "Targets": "Ziele",
+        "Volume": "Lautstärke",
         "Duration": "Dauer",
+        "Interval": "Intervall",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -102,15 +105,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "2396b4b9d4225ab5",
+      "hash": "909904e96b0d03d2",
       "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Stop fade volume 👻": "Mediaplayer: Lautstärke-Überblendung stoppen 👻",
         "Targets": "Ziele",
         "Save": "Speichern",
         "action": "Aktion",
@@ -120,16 +124,19 @@
         "script": "Skript",
         "snooze": "schlummern"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "f7fa435bed6888b9",
+      "hash": "92f4e88f7f73a870",
       "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Announce 👻": "Mediaplayer: Durchsage 👻",
         "Targets": "Ziele",
+        "Media": "Medien",
+        "Volume": "Lautstärke",
         "Timeout": "Zeitlimit",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -147,15 +154,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "71b442bb3503dbcd",
+      "hash": "3d1d1669f1208d24",
       "source": "9ce9eedfede93d4f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Turn on for 👻": "Mediaplayer: Einschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -172,15 +180,16 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "21a1609d4a731e4d",
+      "hash": "aca92e259799e616",
       "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Turn off for 👻": "Mediaplayer: Ausschalten für 👻",
         "Targets": "Ziele",
         "Duration": "Dauer",
         "Save": "Speichern",
@@ -197,15 +206,17 @@
         "restart": "neu starten",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "8cd64b9317ce9ed8",
+      "hash": "3d6800f88e9ee0ab",
       "source": "5fb69ebdd24c2e6c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Next source 👻": "Mediaplayer: Nächste Quelle 👻",
+        "Media player: Previous source 👻": "Mediaplayer: Vorherige Quelle 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -223,15 +234,17 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "da4d9996edc89068",
+      "hash": "b022d31d287a894a",
       "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Next sound mode 👻": "Mediaplayer: Nächster Soundmodus 👻",
+        "Media player: Previous sound mode 👻": "Mediaplayer: Vorheriger Soundmodus 👻",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
@@ -249,16 +262,19 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "70c5b4686ef1f0f9",
+      "hash": "352d20c176d3e59f",
       "source": "b07403bfd0eb5197",
       "glossary": {
         "Add action": "Aktion hinzufügen",
+        "Media player: Seek forward 👻": "Mediaplayer: Vorspulen 👻",
+        "Media player: Seek backward 👻": "Mediaplayer: Zurückspulen 👻",
         "Targets": "Ziele",
+        "Seconds": "Sekunden",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",

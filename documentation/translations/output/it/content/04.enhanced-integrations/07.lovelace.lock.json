@@ -50,10 +50,12 @@
     },
     {
       "id": "get-configuration",
-      "hash": "9809a4fc9c4a8d6d",
+      "hash": "5b853310ac68b7f4",
       "source": "5a50c1193a766e25",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Dashboards: Get configuration 👻": "Dashboards: Ottieni la configurazione 👻",
+        "Dashboard": "Plancia",
         "Response variable": "Variabile di risposta",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -84,15 +86,17 @@
         "list": "lista",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "save-configuration",
-      "hash": "c0eb2cc73fdd5f37",
+      "hash": "da8a8842605451f7",
       "source": "8f7adca01cca0206",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Dashboards: Save configuration 👻": "Dashboards: Salva la configurazione 👻",
+        "Dashboard": "Plancia",
         "Configuration": "Configurazione",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -130,14 +134,16 @@
         "try this action": "prova questa azione"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "create-a-dashboard",
-      "hash": "8d247618cc02d243",
+      "hash": "06a78f2646d1caf3",
       "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Dashboards: Create a dashboard 👻": "Dashboards: Crea una plancia 👻",
+        "URL path": "Percorso URL",
         "Title": "Titolo",
         "Icon": "Icona",
         "Configuration": "Configurazione",
@@ -176,15 +182,17 @@
         "boolean": "booleano",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "1e148e6460b369eb",
+      "hash": "765c7e8aec06ddee",
       "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Dashboards: Delete a dashboard 👻": "Dashboards: Elimina una plancia 👻",
+        "Dashboard": "Plancia",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -217,18 +225,19 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "add-a-resource",
-      "hash": "431f35e9a16e8d8b",
+      "hash": "f1ea0dc7c3f51168",
       "source": "568082dbc9af434c",
       "glossary": {
         "Resources": "Risorse",
         "Settings": "Impostazioni",
         "Dashboards": "Plance",
         "Add action": "Aggiungi azione",
+        "Dashboards: Add a resource 👻": "Dashboards: Aggiungi una risorsa 👻",
         "URL": "URL",
         "Type": "Tipo",
         "Save": "Salva",
@@ -261,18 +270,19 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-a-resource",
-      "hash": "d80215bfe1973004",
+      "hash": "dd657428b3ff0333",
       "source": "625038340bdb64cc",
       "glossary": {
         "Resources": "Risorse",
         "Settings": "Impostazioni",
         "Dashboards": "Plance",
         "Add action": "Aggiungi azione",
+        "Dashboards: Remove a resource 👻": "Dashboards: Rimuovi una risorsa 👻",
         "URL": "URL",
         "Save": "Salva",
         "Attribute": "Attributo",
@@ -452,8 +462,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "32c5a890e616632b",
-      "source": "89ad221c19085471",
+      "hash": "5e3ac39dd537e6d3",
+      "source": "218f36dfbf612e1e",
       "glossary": {
         "Save": "Salva",
         "attribute": "attributo",
@@ -473,8 +483,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-actions",

@@ -378,8 +378,8 @@
         "restart": "neu starten",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repair-issue-resolved",
@@ -485,7 +485,7 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "aa9ab04618e12618",
+      "hash": "353f8422c682708b",
       "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Sobald",
@@ -495,6 +495,7 @@
         "Domains": "Domänen",
         "Integrations": "Integrationen",
         "Device classes": "Geräteklassen",
+        "Entity categories": "Entitätskategorien",
         "Exclude": "Ausschließen",
         "To": "Nach",
         "From": "Von",
@@ -522,7 +523,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "user-added",
@@ -546,11 +547,12 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "cfe681ae2f27a724",
+      "hash": "d49cc6eeef3e6b48",
       "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
+        "Somebody signed in": "Jemand hat sich angemeldet",
         "People": "Personen",
         "Save": "Speichern",
         "Attribute": "Attribut",
@@ -565,7 +567,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "all-of-these-happened",
@@ -835,12 +837,14 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "dd83c45830d60d98",
+      "hash": "4587ee3417f87e99",
       "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
+        "Somebody is signed in": "Jemand ist angemeldet",
         "People": "Personen",
+        "Used within": "Verwendet innerhalb",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -852,8 +856,8 @@
         "label": "Label",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "cooldown",

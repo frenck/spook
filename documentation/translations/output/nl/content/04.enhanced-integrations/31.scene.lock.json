@@ -48,11 +48,13 @@
     },
     {
       "id": "snapshot",
-      "hash": "06bd3237a219a455",
+      "hash": "4113b512cb460012",
       "source": "09ef1b736543b692",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Scene: Snapshot 👻": "Scène: Snapshot 👻",
         "Targets": "Doelen",
+        "Snapshot ID": "Snapshot-ID",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -73,14 +75,16 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "restore",
-      "hash": "d353063b36bc32ee",
+      "hash": "7f56e389823c3e37",
       "source": "2269a8a32d9f3bc8",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Scene: Restore 👻": "Scène: Herstellen 👻",
+        "Snapshot ID": "Snapshot-ID",
         "Transition": "Overgang",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -97,14 +101,16 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "forget",
-      "hash": "71cffe6cffb5ea89",
+      "hash": "78f0165b2adf57ad",
       "source": "11a2479e2dfee351",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Scene: Forget 👻": "Scène: Vergeten 👻",
+        "Snapshot ID": "Snapshot-ID",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -117,13 +123,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "b772dd81f4514ad5",
+      "hash": "031e7fcb782ed7a7",
       "source": "39d78d78019740ad",
       "glossary": {
+        "What I skip": "Wat ik oversla",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "dashboard": "dashboard",
         "label": "label",
         "repair": "reparatie",
@@ -131,7 +139,7 @@
         "scene": "scène"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-entities",

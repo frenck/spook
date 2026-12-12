@@ -41,11 +41,15 @@
     },
     {
       "id": "set-units",
-      "hash": "527d055692df519d",
+      "hash": "0ee89e25be47e926",
       "source": "d74c79a363e59bb0",
       "glossary": {
         "Add action": "添加动作",
+        "units": "单位",
+        "Weather: Set units 👻": "天气: 设置单位 👻",
         "Entity": "实体",
+        "Wind speed unit": "风速单位",
+        "Pressure unit": "气压单位",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -76,7 +80,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

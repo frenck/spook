@@ -18,9 +18,10 @@
     },
     {
       "id": "intro",
-      "hash": "386fbca9c27722b1",
+      "hash": "2e5fc9ba68b4c5f0",
       "source": "88ed8a9e76ae42c4",
       "glossary": {
+        "Read file": "读取文件",
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "action": "动作",
@@ -31,7 +32,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -46,10 +47,15 @@
     },
     {
       "id": "list-files",
-      "hash": "d44a7e60e1e63d83",
+      "hash": "c6c368a25bc35d32",
       "source": "76100b3465e8bd35",
       "glossary": {
+        "Recursive": "递归",
+        "Name pattern": "名称模式",
+        "Older than": "早于",
         "Add action": "添加动作",
+        "File: List files 👻": "File: 列出文件 👻",
+        "Folder": "文件夹",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
@@ -83,14 +89,17 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-files",
-      "hash": "2c251bdce339df4c",
+      "hash": "8e7f6c8e12d224b4",
       "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "添加动作",
+        "File: Delete files 👻": "File: 删除文件 👻",
+        "File": "文件",
+        "File: List files 👻": "File: 列出文件 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -123,7 +132,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

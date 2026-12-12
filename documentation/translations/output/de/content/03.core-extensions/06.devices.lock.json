@@ -71,7 +71,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "enable-a-device",
@@ -94,7 +94,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-device",
@@ -124,7 +124,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

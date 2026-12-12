@@ -42,11 +42,14 @@
     },
     {
       "id": "set-period",
-      "hash": "8f87bc7cba0e2fca",
+      "hash": "6733560993b6aa72",
       "source": "7b3f160fd4c5ee51",
       "glossary": {
+        "Start": "Begin",
+        "End": "Einde",
         "Duration": "Duur",
         "Add action": "Actie toevoegen",
+        "History stats: Set period 👻": "History stats: Periode instellen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -64,7 +67,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

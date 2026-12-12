@@ -43,19 +43,21 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "70ecd5c68b897d4e",
+      "hash": "84c3450a45650877",
       "source": "c423f002dd0f5997",
       "glossary": {
         "Settings": "Einstellungen",
         "Repairs": "Reparaturen",
         "Spook moved in: start here": "Spook ist eingezogen: Fang hier an",
+        "Findings": "Funde",
+        "Fix": "Beheben",
         "automation": "Automation",
         "dashboard": "Dashboard",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
         "sidebar": "Seitenleiste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -108,10 +110,12 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "39a225ebcb59ad32",
+      "hash": "5bdcf4cb33380db7",
       "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "Ignorieren",
+        "What I skip": "Was ich auslasse",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "action": "Aktion",
         "area": "Bereich",
         "automation": "Automation",

@@ -136,10 +136,11 @@
     },
     {
       "id": "update-an-input-select",
-      "hash": "5d042ebcf358f072",
+      "hash": "8cd8fad32a627bd4",
       "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input select: Update an input select 👻": "Input selezione: Aggiorna un input di selezione 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Options": "Opzioni",
@@ -180,14 +181,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-options",
-      "hash": "a72356c4f1df35f2",
+      "hash": "6ba4b1534e7e1baa",
       "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input select: Add options 👻": "Input selezione: Aggiungi opzioni 👻",
         "Targets": "Destinatari",
         "Options": "Opzioni",
         "Save": "Salva",
@@ -222,14 +224,15 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-options",
-      "hash": "a744af7bf11bccf3",
+      "hash": "ea349539aeaa688f",
       "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input select: Remove options 👻": "Input selezione: Rimuovi opzioni 👻",
         "Targets": "Destinatari",
         "Options": "Opzioni",
         "Save": "Salva",
@@ -264,7 +267,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "select-random-option",

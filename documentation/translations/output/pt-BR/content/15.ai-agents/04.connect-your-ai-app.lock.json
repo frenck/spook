@@ -31,13 +31,21 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "9d1a661720839ccb",
+      "hash": "4498772a38b83370",
       "source": "479ad06b86403b6b",
       "glossary": {
         "Settings": "Configurações",
         "System": "Sistema",
+        "AI": "IA",
+        "Model Context Protocol": "Model Context Protocol",
+        "Enable": "Habilitar",
+        "Main URL": "URL principal",
+        "Copy URL": "Copiar URL",
         "Home Assistant": "Home Assistant",
-        "Configure": "Configurar"
+        "Configure": "Configurar",
+        "Expose all AI tools": "Expor todas as ferramentas de IA",
+        "AI tools": "Ferramentas de IA",
+        "Require an administrator account": "Exigir uma conta de administrador"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -52,17 +60,23 @@
     },
     {
       "id": "signing-in",
-      "hash": "9e20d284271dfe95",
+      "hash": "d47af70fa62c379e",
       "source": "9fb9a33643b56e40",
-      "glossary": {},
+      "glossary": {
+        "Security": "Segurança",
+        "Refresh tokens": "Tokens de atualização"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "making-a-token",
-      "hash": "e8f6ed8884bb29af",
+      "hash": "af1ffac203b9c30c",
       "source": "8d163bf25c118ce4",
       "glossary": {
+        "Security": "Segurança",
+        "Long-lived access tokens": "Tokens de acesso de longa duração",
+        "Create token": "Criar token",
         "sidebar": "barra lateral"
       },
       "model": "claude-opus-5-5",
@@ -78,9 +92,11 @@
     },
     {
       "id": "another-app",
-      "hash": "acc94bcc28656e83",
+      "hash": "5abab8796a5209a7",
       "source": "4f9831627d8ac925",
-      "glossary": {},
+      "glossary": {
+        "HTTP": "HTTP"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
@@ -124,11 +140,12 @@
     },
     {
       "id": "signing-in-fails",
-      "hash": "fc6747672aad647b",
+      "hash": "bf67be35ad491ec8",
       "source": "4072a8845a717a4d",
       "glossary": {
         "Settings": "Configurações",
-        "System": "Sistema"
+        "System": "Sistema",
+        "Network": "Rede"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -143,11 +160,13 @@
     },
     {
       "id": "it-connects-but-spooks-tools-are-not-there",
-      "hash": "7470205308b9780e",
+      "hash": "6b565ccfd6038e14",
       "source": "00656de5f9f29129",
       "glossary": {
         "Configure": "Configurar",
+        "Main URL": "URL principal",
         "Settings": "Configurações",
+        "AI agents": "Agentes de IA",
         "AI agent": "agente de IA"
       },
       "model": "claude-opus-5-5",
@@ -163,12 +182,18 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "1e378347724ef8fe",
+      "hash": "5643997e2eba9321",
       "source": "a481ca20dd75605f",
       "glossary": {
         "Settings": "Configurações",
+        "AI agents": "Agentes de IA",
+        "Only let AI agents look, never change": "Deixar os agentes de IA só olharem, nunca mudarem",
+        "Read-only": "Somente leitura",
         "System": "Sistema",
+        "AI": "IA",
         "Configure": "Configurar",
+        "Main URL": "URL principal",
+        "Individual URLs": "URLs individuais",
         "AI agent": "agente de IA"
       },
       "model": "claude-opus-5-5",

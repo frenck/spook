@@ -16,11 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "cf32c361471cda0a",
+      "hash": "ea44e1c5cd65ef4d",
       "source": "9c4d3b631546982b",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "Entities": "エンティティ",
+        "Not provided": "提供されていません",
+        "Delete selected": "選択削除",
+        "Unavailable": "切断",
         "action": "アクション",
         "automation": "オートメーション",
         "custom integration": "カスタム統合",
@@ -32,7 +36,7 @@
         "script": "スクリプト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "unavailable-or-no-longer-provided",
@@ -49,12 +53,17 @@
     },
     {
       "id": "find-unavailable-entities",
-      "hash": "fb8062045437bbf3",
+      "hash": "f7a5351b9a24abe1",
       "source": "649c5eafa47b5ea6",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "Entities": "エンティティ",
+        "Filters": "フィルター",
+        "Status": "ステータス",
         "Enabled": "有効",
+        "Not provided": "提供されていません",
+        "Unavailable": "切断",
         "Template": "テンプレート",
         "device": "デバイス",
         "entity": "エンティティ",
@@ -65,15 +74,19 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-entities-that-are-no-longer-provided",
-      "hash": "b221dc14bb61dfc3",
+      "hash": "2d2df384ec66ea70",
       "source": "d56428059833c031",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "Entities": "エンティティ",
+        "Not provided": "提供されていません",
+        "Enter selection mode": "選択モードに入る",
+        "Delete selected": "選択削除",
         "device": "デバイス",
         "helper": "ヘルパー",
         "integration": "統合",
@@ -97,11 +110,13 @@
     },
     {
       "id": "delete-all-unavailable-entities-at-once",
-      "hash": "510dc2666bdf204d",
+      "hash": "ac78bae54b682adf",
       "source": "21bb87a67104f040",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
+        "Perform action": "アクションの実行",
+        "Delete all orphaned entities": "孤立したエンティティをすべて削除",
         "action": "アクション",
         "automation": "オートメーション",
         "device": "デバイス",

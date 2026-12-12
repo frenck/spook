@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "37b60a455179de70",
+      "hash": "2ec6acc775a38e33",
       "source": "e401ab135a8a626f",
       "glossary": {
+        "Default code": "デフォルトコード",
         "Add action": "アクションを追加",
+        "Alarm control panel: Set default code 👻": "アラームコントロールパネル: デフォルトコードを設定 👻",
         "Entity": "エンティティ",
         "Save": "保存",
         "Attribute": "属性",
@@ -80,7 +82,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

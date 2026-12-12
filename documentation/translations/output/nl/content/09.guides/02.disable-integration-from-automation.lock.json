@@ -34,12 +34,13 @@
     },
     {
       "id": "disable-an-integration-in-home-assistant",
-      "hash": "89f4c356f417e65e",
+      "hash": "264eafc7df90ed88",
       "source": "0d7f98579d745dbc",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Disable": "Schakel uit",
+        "Enable": "Inschakelen",
         "area": "ruimte",
         "device": "apparaat",
         "integration": "integratie",
@@ -51,14 +52,16 @@
     },
     {
       "id": "disable-an-integration-from-an-automation",
-      "hash": "d60cd9601c0d7d49",
+      "hash": "5973f4aa60fb8697",
       "source": "7d464e1da0c84743",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Disable an integration 👻": "Home Assistant Core Integration: Een integratie deactiveren 👻",
         "Integration entry": "Integratie-instantie",
         "Save": "Opslaan",
+        "Copy entry ID": "Kopieer item-ID",
         "Disable": "Schakel uit",
+        "Disable an integration": "Een integratie deactiveren",
         "action": "actie",
         "automation": "automatisering",
         "integration": "integratie",
@@ -97,9 +100,11 @@
     },
     {
       "id": "stop-polling-instead",
-      "hash": "8ef269ef6a19cc92",
+      "hash": "a87e2906340e5d1a",
       "source": "d45d95061ed2343c",
       "glossary": {
+        "System options": "Systeeminstellingen",
+        "Enable polling for changes": "Schakel polling voor wijzigingen in",
         "action": "actie",
         "automation": "automatisering",
         "device": "apparaat",

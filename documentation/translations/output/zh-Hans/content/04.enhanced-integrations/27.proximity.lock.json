@@ -28,13 +28,16 @@
     },
     {
       "id": "repairs",
-      "hash": "d65a8f7190e26650",
+      "hash": "b9dcd66a87e0aac1",
       "source": "d650ba68ba6801c0",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Proximity": "接近",
         "Configure": "配置",
+        "Skip something": "跳过某个东西",
+        "What I skip": "我跳过的东西",
+        "Integration entries": "集成条目",
         "dashboard": "仪表盘",
         "device": "设备",
         "integration": "集成",
@@ -42,7 +45,7 @@
         "repairs dashboard": "修复页面"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-zone",
@@ -75,7 +78,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-ignored-zones",
@@ -91,7 +94,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     }
   ]
 }

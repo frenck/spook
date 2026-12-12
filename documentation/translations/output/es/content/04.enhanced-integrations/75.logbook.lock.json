@@ -42,10 +42,12 @@
     },
     {
       "id": "get-logbook-entries",
-      "hash": "9add4738cdb0e44e",
+      "hash": "850c1f11bb05084d",
       "source": "ba915de450149913",
       "glossary": {
         "Add action": "Añadir acción",
+        "Logbook: Get logbook entries 👻": "Logbook: Obtener entradas del registro 👻",
+        "Entities": "Entidades",
         "Duration": "Duración",
         "Response variable": "Variable de respuesta",
         "Save": "Guardar",
@@ -84,8 +86,8 @@
         "try this action": "prueba esta acción",
         "recorder": "registrador"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

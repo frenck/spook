@@ -133,15 +133,19 @@
         "try this action": "试试这个动作"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run",
-      "hash": "16678bfb7df5b12f",
+      "hash": "264943df5a843849",
       "source": "9c4464da66bb26ca",
       "glossary": {
+        "Variables": "变量",
+        "Trigger data": "触发器数据",
         "Add action": "添加动作",
+        "Automation: Run 👻": "自动化: 运行 👻",
         "Targets": "目标",
+        "Trigger": "触发器",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -177,21 +181,24 @@
         "try this action": "试试这个动作"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "d3f07ab8d0528d5b",
+      "hash": "c77c26db0f66dd80",
       "source": "1d91093e8e69d71a",
       "glossary": {
-        "Limit": "上限",
+        "Only failed runs": "仅失败的运行",
+        "Limit": "数量上限",
         "Add action": "添加动作",
+        "Automation: Get traces 👻": "自动化: 获取跟踪记录 👻",
         "Targets": "目标",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Key": "键",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -219,13 +226,15 @@
         "try this action": "试试这个动作"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "de0141e543801d5d",
+      "hash": "62c9fa6f3dce780a",
       "source": "ccecf505588dc6f0",
       "glossary": {
+        "What I skip": "我跳过的东西",
+        "Excluded from Spook": "从 Spook 中排除",
         "area": "区域",
         "automation": "自动化",
         "condition": "条件",
@@ -238,8 +247,8 @@
         "repairs dashboard": "修复页面",
         "trigger": "触发条件"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -284,8 +293,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "8f4b8df1d19db917",
-      "source": "8bbc40e183534c87",
+      "hash": "fd73f3c3af0f4ad7",
+      "source": "934cfa3375ef8015",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -309,7 +318,7 @@
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",

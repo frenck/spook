@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "ae23e3de6ae0d7d1",
+      "hash": "3678a9015a30d79d",
       "source": "e401ab135a8a626f",
       "glossary": {
+        "Default code": "默认密码",
         "Add action": "添加动作",
+        "Alarm control panel: Set default code 👻": "警报控制面板: 设置默认密码 👻",
         "Entity": "实体",
         "Save": "保存",
         "Attribute": "属性",
@@ -79,7 +81,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

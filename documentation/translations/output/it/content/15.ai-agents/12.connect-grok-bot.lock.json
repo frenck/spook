@@ -31,23 +31,33 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "8028db1b298dd993",
+      "hash": "2f6d6007301d8a90",
       "source": "cc665cdc111ad7b2",
       "glossary": {
         "Settings": "Impostazioni",
-        "System": "Sistema"
+        "System": "Sistema",
+        "AI": "IA",
+        "Main URL": "URL principale"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-grok-bot",
-      "hash": "e0d94718f2fab723",
+      "hash": "5e6d9f2120509b74",
       "source": "26d179d9131788cd",
       "glossary": {
         "Settings": "Impostazioni",
+        "AI agents": "Agenti IA",
+        "Only let AI agents look, never change": "Lascia solo guardare gli agenti IA, mai cambiare",
+        "Read-only": "Sola lettura",
         "System": "Sistema",
+        "AI": "IA",
         "Configure": "Configura",
+        "Main URL": "URL principale",
+        "Server URL": "Server URL",
+        "Authenticate": "Authenticate",
+        "Added": "Added",
         "action": "azione",
         "AI agent": "agente IA",
         "cover": "copertura",
@@ -69,17 +79,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "8e9238517518a3ff",
+      "hash": "2d549b55c6ed21e3",
       "source": "c7d68fcd72d6b7c1",
-      "glossary": {},
+      "glossary": {
+        "Reconnect": "Reconnect"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "bfd5686a31ae26e7",
+      "hash": "80f37e8d9d27567d",
       "source": "e23c057a8483debe",
       "glossary": {
+        "Only let AI agents look, never change": "Lascia solo guardare gli agenti IA, mai cambiare",
+        "Read-only": "Sola lettura",
         "action": "azione",
         "AI agent": "agente IA"
       },

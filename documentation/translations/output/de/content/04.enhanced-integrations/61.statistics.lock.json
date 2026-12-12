@@ -40,10 +40,15 @@
     },
     {
       "id": "set-sampling",
-      "hash": "040843f931a2849a",
+      "hash": "22a098145401985a",
       "source": "7ced2d085c1421e4",
       "glossary": {
+        "Sampling size": "Stichprobengröße",
+        "Maximum age": "Höchstalter",
+        "Keep last sample": "Letzten Messwert behalten",
+        "Percentile": "Perzentil",
         "Add action": "Aktion hinzufügen",
+        "Statistics: Set sampling 👻": "Statistik: Stichproben setzen 👻",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -58,8 +63,8 @@
         "state": "Zustand",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

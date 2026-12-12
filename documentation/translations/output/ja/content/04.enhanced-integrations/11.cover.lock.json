@@ -117,10 +117,11 @@
     },
     {
       "id": "increase-tilt-position",
-      "hash": "4b432f72f25ab514",
+      "hash": "d126436a1b81c005",
       "source": "f4afa446fddda0ef",
       "glossary": {
         "Add action": "アクションを追加",
+        "Cover: Increase tilt position 👻": "カバー: チルト位置を上げる 👻",
         "Targets": "対象",
         "Step": "ステップ",
         "Save": "保存",
@@ -151,14 +152,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "decrease-tilt-position",
-      "hash": "c0f67ee5f227846b",
+      "hash": "68a6209836f67b86",
       "source": "b5b2f641e745386c",
       "glossary": {
         "Add action": "アクションを追加",
+        "Cover: Decrease tilt position 👻": "カバー: チルト位置を下げる 👻",
         "Targets": "対象",
         "Step": "ステップ",
         "Save": "保存",
@@ -189,7 +191,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     }
   ]
 }

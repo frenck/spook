@@ -37,10 +37,11 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "e09ebc723b6423d6",
-      "source": "db55ddd180a78741",
+      "hash": "27a104b9ffb8134b",
+      "source": "2027bb9f50e28517",
       "glossary": {
         "Add action": "添加动作",
+        "Switch: Turn on for 👻": "开关: 开启一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -73,15 +74,16 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "60ea06bceb1d928a",
-      "source": "513f87ee5d8aca23",
+      "hash": "95970a414625adc3",
+      "source": "b4484c9f4fb07cc2",
       "glossary": {
         "Add action": "添加动作",
+        "Switch: Turn off for 👻": "开关: 关闭一段时间 👻",
         "Targets": "目标",
         "Duration": "持续时间",
         "Save": "保存",
@@ -114,8 +116,8 @@
         "string": "字符串",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

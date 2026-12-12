@@ -158,7 +158,7 @@
     },
     {
       "id": "expose-an-entity-to-assistants",
-      "hash": "dffa569c8d4a25a5",
+      "hash": "5a8bef7295dd961f",
       "source": "44ccf1bcc99a2300",
       "glossary": {
         "Settings": "Configurações",
@@ -169,7 +169,7 @@
         "Entity": "Entidade",
         "Assistants": "Assistentes",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
+        "Google Assistant": "Google Assistant",
         "Assist": "Assist",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -187,11 +187,11 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-exposing-an-entity-to-assistants",
-      "hash": "f728bd672ec46ced",
+      "hash": "9f23b2f93d82582c",
       "source": "3f31553f6ff64f73",
       "glossary": {
         "Add action": "Adicionar ação",
@@ -199,7 +199,7 @@
         "Entity": "Entidade",
         "Assistants": "Assistentes",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
+        "Google Assistant": "Google Assistant",
         "Assist": "Assist",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -217,7 +217,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-entitys-id",
@@ -301,7 +301,7 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "f7b93938b7f2450b",
+      "hash": "149781e4e10625cc",
       "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Nome",
@@ -312,6 +312,7 @@
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
+        "Restore default name": "Restaurar o nome padrão",
         "action": "ação",
         "attribute": "atributo",
         "automation": "automação",
@@ -325,7 +326,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -357,11 +358,14 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "be2dc088a26855f9",
+      "hash": "15f8be99c6290642",
       "source": "380a2891acae2bd9",
       "glossary": {
+        "Show as": "Mostrar como",
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: Set what an entity is shown as 👻": "Home Assistant Core Integration: Definir como uma entidade é mostrada 👻",
         "Entity": "Entidade",
+        "Outlet": "Tomada",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -382,7 +386,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -469,15 +473,21 @@
     },
     {
       "id": "search-entities",
-      "hash": "70eaeec0ec3ba0a8",
+      "hash": "57ee6b6da6ece6d4",
       "source": "97940004e85f0b8f",
       "glossary": {
         "Add action": "Adicionar ação",
+        "search entities": "pesquisar entidades",
+        "Home Assistant Core Integration: Search entities 👻": "Home Assistant Core Integration: Pesquisar entidades 👻",
+        "Area": "Área",
+        "Device class": "Classe do dispositivo",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
         "Required": "Obrigatório",
+        "Floor": "Andar",
+        "Label": "Rótulo",
         "Device": "Dispositivo",
         "Domain": "Domínio",
         "Integration": "Integração",
@@ -502,14 +512,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "ce169ada15651290",
+      "hash": "d6d174b240f71393",
       "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: Obter as configurações de uma entidade 👻",
         "Entity": "Entidade",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
@@ -536,7 +547,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

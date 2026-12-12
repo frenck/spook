@@ -41,8 +41,8 @@
     },
     {
       "id": "create-a-schedule",
-      "hash": "622ce1a006f498c8",
-      "source": "1422cd64c37618f5",
+      "hash": "7690b1dee9e86f2a",
+      "source": "856bc38b4f5c982a",
       "glossary": {
         "Add action": "添加动作",
         "Schedule: Create a schedule 👻": "计划表（schedule）: 创建计划表 👻",
@@ -82,13 +82,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-schedule",
-      "hash": "efbd8b60a7bf0813",
-      "source": "d56e31e97fbd125f",
+      "hash": "b38906d844a68f33",
+      "source": "e267aac0b0416dda",
       "glossary": {
         "Add action": "添加动作",
         "Schedule: Delete a schedule 👻": "计划表（schedule）: 删除计划表 👻",
@@ -125,8 +125,8 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-time-blocks-of-a-day",

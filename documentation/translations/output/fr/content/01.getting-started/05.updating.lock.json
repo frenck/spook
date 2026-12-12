@@ -72,18 +72,20 @@
     },
     {
       "id": "ai-agents-select-spook",
-      "hash": "bc048d523f7dcb68",
+      "hash": "cda4c68fc17a0a25",
       "source": "7a93172e2eb775ef",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Settings": "Paramètres",
         "System": "Système",
+        "AI": "IA",
         "Configure": "Configurer",
+        "Main URL": "URL principale",
         "AI agent": "agent IA",
         "repair": "correction",
         "tools": "outils"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {

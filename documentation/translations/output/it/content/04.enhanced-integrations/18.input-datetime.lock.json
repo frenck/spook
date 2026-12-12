@@ -143,10 +143,11 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "ecd111cd5a13ea98",
+      "hash": "29b339831244dd42",
       "source": "a2b927187fa3b7ab",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input datetime: Update an input datetime 👻": "Input di data/ora: Aggiorna un input data/ora 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Has a date": "Ha una data",
@@ -157,6 +158,7 @@
         "Attribute": "Attributo",
         "Type": "Tipo",
         "Required": "Obbligatorio",
+        "Example": "Esempio",
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
@@ -187,7 +189,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

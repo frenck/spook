@@ -51,10 +51,10 @@ sections:
       - title: 状態の継続時間
         description: ドアがいつから閉まっているか。「最終変更」と違って、再起動してもやり直しになりません。
         icon: i-mdi-timer-sand
-      - title: 属性をセンサーに
+      - title: 属性のセンサー
         description: サーモスタットの設定温度が時間とともにどう変わるかを確認できます。Spookはその追加の情報（属性）を、履歴が残るセンサーにします。
         icon: i-mdi-format-list-bulleted-type
-      - title: 定期タスク
+      - title: 繰り返しタスク
         description: フィルターを90日ごとに交換。期限、次の期限、そして終わったら押すボタン。
         icon: i-mdi-calendar-refresh
 
@@ -70,7 +70,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: ヘルパー
-      description: 反転、キャリブレーション、読み取り専用コピー、状態の継続時間、属性をセンサーに、カウント、定期タスクの説明。
+      description: 反転、キャリブレーション、読み取り専用コピー、状態の継続時間、属性のセンサー、カウント、繰り返しタスクの説明。
       icon: i-mdi-tools
       to: /helpers
     - title: 統合

@@ -43,9 +43,10 @@
     },
     {
       "id": "actions",
-      "hash": "ab2fa97b458a6948",
+      "hash": "4a3480e2388ce369",
       "source": "fdbc220ce50e1f36",
       "glossary": {
+        "Skip if missed": "Overslaan als gemist",
         "action": "actie",
         "automation": "automatisering",
         "label": "label",
@@ -55,20 +56,23 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-in",
-      "hash": "915375bbece0e891",
+      "hash": "f7bf04a8b9df3fbe",
       "source": "4acddaaf9de75cbe",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Script: Run in 👻": "Script: Uitvoeren over 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
+        "Variables": "Variabelen",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Skip if missed": "Overslaan als gemist",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -80,15 +84,17 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "run-at",
-      "hash": "9697bcbb5115dee0",
+      "hash": "9e401838d0d2fe12",
       "source": "4f4412a67a00dcd8",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Script: Run at 👻": "Script: Uitvoeren om 👻",
         "Targets": "Doelen",
+        "At": "Om",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -103,14 +109,15 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cancel-scheduled-run",
-      "hash": "0d2db97dce502a06",
+      "hash": "08d3e804eb1c692d",
       "source": "86bcf8f0c279fb7f",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Script: Cancel scheduled run 👻": "Script: Ingeplande uitvoering annuleren 👻",
         "Targets": "Doelen",
         "Save": "Opslaan",
         "action": "actie",
@@ -119,15 +126,16 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "list-scheduled-runs",
-      "hash": "104975b079f8c057",
+      "hash": "20100acef68d8972",
       "source": "a85c9bffe8c101a8",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "Script: List scheduled runs 👻": "Script: Ingeplande uitvoeringen opsommen 👻",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "action": "actie",
         "automation": "automatisering",
@@ -136,20 +144,22 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "9892632594552f35",
+      "hash": "607aa343d1fe92e8",
       "source": "0ba4c1f2ddf4e6ff",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Script: Get traces 👻": "Script: Traces ophalen 👻",
         "Targets": "Doelen",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Key": "Sleutel",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -157,13 +167,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "8aa08c9511d14f06",
+      "hash": "eb6f2a9673e835e3",
       "source": "b8cdd3e08e1bdf15",
       "glossary": {
+        "What I skip": "Wat ik oversla",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "area": "ruimte",
         "dashboard": "dashboard",
         "device": "apparaat",
@@ -175,7 +187,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",

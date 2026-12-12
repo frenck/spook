@@ -104,11 +104,15 @@
     },
     {
       "id": "run",
-      "hash": "a2c903cedaaf09d6",
+      "hash": "8e16734972c47f8d",
       "source": "9c4464da66bb26ca",
       "glossary": {
+        "Variables": "Variablen",
+        "Trigger data": "Auslöserdaten",
         "Add action": "Aktion hinzufügen",
+        "Automation: Run 👻": "Automation: Ausführen 👻",
         "Targets": "Ziele",
+        "Trigger": "Auslöser",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
@@ -126,21 +130,24 @@
         "trigger ID": "Auslöser-ID"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "e8d185a7456500f1",
+      "hash": "a827dd4b880f7d51",
       "source": "1d91093e8e69d71a",
       "glossary": {
+        "Only failed runs": "Nur fehlgeschlagene Ausführungen",
         "Limit": "Limit",
         "Add action": "Aktion hinzufügen",
+        "Automation: Get traces 👻": "Automation: Traces abrufen 👻",
         "Targets": "Ziele",
         "Response variable": "Antwortvariable",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",
         "Required": "Erforderlich",
+        "Key": "Schlüssel",
         "action": "Aktion",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -151,13 +158,15 @@
         "user": "Benutzer"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "70e2a08866b3d236",
+      "hash": "3db6d15ff0d39dbb",
       "source": "ccecf505588dc6f0",
       "glossary": {
+        "What I skip": "Was ich auslasse",
+        "Excluded from Spook": "Von Spook ausgeschlossen",
         "area": "Bereich",
         "automation": "Automation",
         "condition": "Bedingung",
@@ -170,8 +179,8 @@
         "repairs dashboard": "Reparaturen-Dashboard",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -211,8 +220,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "2cbec9ec2be4dc67",
-      "source": "8bbc40e183534c87",
+      "hash": "7d50898ac918aa12",
+      "source": "934cfa3375ef8015",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -231,7 +240,7 @@
         "trigger": "Auslöser"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",

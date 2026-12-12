@@ -606,7 +606,7 @@
     "hub.dashboardsText": {
       "hash": "0a0bf301fa17bfe1",
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "hub.iconsText": {
       "hash": "3030b5df5afc1c97",
@@ -1710,8 +1710,8 @@
     },
     "home.happiness.alt": {
       "hash": "1a956aaea0adfbbc",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.happiness.more": {
       "hash": "4bbb6e7149618f9d",
@@ -1900,18 +1900,18 @@
     },
     "home.looks.cardsText": {
       "hash": "f423dab32614a954",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.looks.cardsAlt": {
       "hash": "f01147295c55d1ea",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.looks.cardsAll": {
       "hash": "0f271b492a11a65c",
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     "home.agents.headline": {
       "hash": "bc78216a5765284c",

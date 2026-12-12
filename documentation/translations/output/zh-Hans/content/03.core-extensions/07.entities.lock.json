@@ -217,7 +217,7 @@
     },
     {
       "id": "expose-an-entity-to-assistants",
-      "hash": "da9ff61b6675e1ac",
+      "hash": "e6b7e2cc837931bc",
       "source": "44ccf1bcc99a2300",
       "glossary": {
         "Settings": "设置",
@@ -229,7 +229,7 @@
         "Assistants": "助手",
         "Alexa": "Alexa",
         "Google Assistant": "Google Assistant",
-        "Assist": "语音助手",
+        "Assist": "Assist",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -261,11 +261,11 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-exposing-an-entity-to-assistants",
-      "hash": "6970115212257044",
+      "hash": "388dde520de7ba1a",
       "source": "3f31553f6ff64f73",
       "glossary": {
         "Add action": "添加动作",
@@ -274,7 +274,7 @@
         "Assistants": "助手",
         "Alexa": "Alexa",
         "Google Assistant": "Google Assistant",
-        "Assist": "语音助手",
+        "Assist": "Assist",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -306,7 +306,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-entitys-id",
@@ -428,7 +428,7 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "528606c2a6cc8bb6",
+      "hash": "3c17c643befad1a1",
       "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "名称",
@@ -439,6 +439,7 @@
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Restore default name": "恢复默认名称",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -467,7 +468,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -514,11 +515,14 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "265fc52a84da3a5e",
+      "hash": "8ae0aa8903f09f57",
       "source": "380a2891acae2bd9",
       "glossary": {
+        "Show as": "显示为",
         "Add action": "添加动作",
+        "Home Assistant Core Integration: Set what an entity is shown as 👻": "Home Assistant Core Integration: 设置实体的显示类型 👻",
         "Entity": "实体",
+        "Outlet": "插座",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -554,7 +558,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -683,15 +687,21 @@
     },
     {
       "id": "search-entities",
-      "hash": "f50373a3509f5ff1",
+      "hash": "c8f362b037a78fe4",
       "source": "97940004e85f0b8f",
       "glossary": {
         "Add action": "添加动作",
+        "search entities": "搜索实体",
+        "Home Assistant Core Integration: Search entities 👻": "Home Assistant Core Integration: 搜索实体 👻",
+        "Area": "区域",
+        "Device class": "设备类别",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
         "Required": "必填",
+        "Floor": "楼层",
+        "Label": "标签",
         "Device": "设备",
         "Domain": "域",
         "Integration": "集成",
@@ -730,14 +740,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "f43625b80207a225",
+      "hash": "c0c6130ff76b7f5a",
       "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "添加动作",
+        "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: 获取实体的设置 👻",
         "Entity": "实体",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -778,7 +789,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

@@ -44,10 +44,12 @@
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "57abe2cb598b9021",
+      "hash": "078cfdc91c8fe5b6",
       "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "添加动作",
+        "Vacuum: Next fan speed 👻": "扫地机: 下一个风速 👻",
+        "Vacuum: Previous fan speed 👻": "扫地机: 上一个风速 👻",
         "Targets": "目标",
         "Cycle": "循环",
         "Options": "选项",
@@ -84,14 +86,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "get-segments",
-      "hash": "91da7bd54916ac08",
+      "hash": "d5d2e2eecca79a99",
       "source": "d99f35fffe70b7dc",
       "glossary": {
         "Add action": "添加动作",
+        "Vacuum: Get segments 👻": "扫地机: 获取分区 👻",
         "Targets": "目标",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -127,7 +130,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -18,9 +18,11 @@
     },
     {
       "id": "intro",
-      "hash": "c6bf6c5e69a0947c",
+      "hash": "20603875109c52c5",
       "source": "d5c1ec12942f7c92",
       "glossary": {
+        "Enable debug logging": "デバッグログを有効にする",
+        "Disable debug logging": "デバッグログを無効にする",
         "action": "アクション",
         "automation": "オートメーション",
         "debug logging": "デバッグログ",
@@ -28,7 +30,7 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -43,11 +45,20 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "b2e607d3332160cf",
+      "hash": "5d0cd6efabd9075a",
       "source": "1e7230eb754824e2",
       "glossary": {
+        "Enable debug logging": "デバッグログを有効にする",
+        "Disable debug logging": "デバッグログを無効にする",
+        "Default": "デフォルト",
+        "Until Home Assistant restarts": "Home Assistant が再起動するまで",
+        "Also through the next restart": "次の再起動の後も",
+        "Until you change it": "変更するまで",
         "Add action": "アクションを追加",
+        "Logger: Set integration log level 👻": "Logger: 統合のログレベルを設定 👻",
         "Integration": "統合",
+        "Log level": "ログレベル",
+        "Keep": "残す数",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -83,7 +94,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

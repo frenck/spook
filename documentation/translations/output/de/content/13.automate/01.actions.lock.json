@@ -46,7 +46,7 @@
         "area": "Bereich"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "areas-update-an-area",
@@ -57,7 +57,7 @@
         "area": "Bereich"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "areas-delete-an-area",
@@ -68,7 +68,7 @@
         "area": "Bereich"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "areas-add-an-alias-to-an-area",
@@ -79,7 +79,7 @@
         "area": "Bereich"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "areas-remove-an-alias-from-an-area",
@@ -90,7 +90,7 @@
         "area": "Bereich"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "areas-set-aliases-for-an-area",
@@ -276,7 +276,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "calendar-delete-event",
@@ -310,7 +310,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "categories-update-a-category",
@@ -321,7 +321,7 @@
         "icon": "Symbol"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "categories-delete-a-category",
@@ -331,7 +331,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "categories-add-a-category-to-an-entity",
@@ -346,7 +346,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "categories-remove-a-category-from-an-entity",
@@ -361,7 +361,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-increase-temperature",
@@ -431,7 +431,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-hvac-mode",
@@ -441,7 +441,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-next-fan-mode",
@@ -512,7 +512,7 @@
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-turn-on-for",
@@ -616,7 +616,7 @@
         "action": "Aktion"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "cover-decrease-tilt-position",
@@ -626,7 +626,7 @@
         "action": "Aktion"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-get-configuration",
@@ -661,7 +661,7 @@
         "dashboard": "Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-delete-a-dashboard",
@@ -672,7 +672,7 @@
         "dashboard": "Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-add-a-resource",
@@ -683,7 +683,7 @@
         "dashboard": "Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-remove-a-resource",
@@ -694,7 +694,7 @@
         "dashboard": "Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "derivative-set-time-window",
@@ -704,7 +704,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "device-disable",
@@ -752,7 +752,7 @@
         "device": "Gerät"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "energy-remove-an-individual-device",
@@ -764,7 +764,7 @@
         "device": "Gerät"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-all-orphaned-entities",
@@ -857,8 +857,8 @@
         "entity": "Entität",
         "integration": "Integration"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "entity-add-an-alias",
@@ -1039,7 +1039,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "frontend-update-panel",
@@ -1063,7 +1063,7 @@
         "floor": "Etage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "floors-update-a-floor",
@@ -1075,7 +1075,7 @@
         "floor": "Etage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "floors-delete-a-floor",
@@ -1086,7 +1086,7 @@
         "floor": "Etage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "floors-add-an-alias-to-a-floor",
@@ -1097,7 +1097,7 @@
         "floor": "Etage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "floors-remove-an-alias-from-a-floor",
@@ -1108,7 +1108,7 @@
         "floor": "Etage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "floors-set-aliases-for-a-floor",
@@ -1153,7 +1153,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "generic-thermostat-set-preset-temperature",
@@ -1163,7 +1163,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "group-add-members",
@@ -1206,7 +1206,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "restart",
@@ -1250,7 +1250,7 @@
         "automation": "Automation"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-list-devices-and-entities",
@@ -1318,7 +1318,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "humidifier-previous-mode",
@@ -1328,7 +1328,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "humidifier-turn-on-for",
@@ -1533,7 +1533,7 @@
         "entity": "Entität"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "input-number-set-minimum-value",
@@ -1544,7 +1544,7 @@
         "entity": "Entität"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "input-number-set-range",
@@ -1734,7 +1734,7 @@
         "integration entry": "Integrationseintrag"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "integration-enable-polling-for-updates",
@@ -1745,7 +1745,7 @@
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "integration-list",
@@ -1792,7 +1792,7 @@
         "label": "Label"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "labels-delete-a-label",
@@ -2028,7 +2028,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "light-stop-fade",
@@ -2038,7 +2038,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "lock-set-default-code",
@@ -2072,8 +2072,8 @@
         "debug logging": "Debug-Protokoll",
         "integration": "Integration"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-increase-volume",
@@ -2113,7 +2113,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-announce",
@@ -2246,8 +2246,8 @@
         "device": "Gerät",
         "integration": "Integration"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "number-decrease-value",
@@ -2280,7 +2280,7 @@
         "entity": "Entität"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "number-set-minimum-value",
@@ -2291,7 +2291,7 @@
         "entity": "Entität"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "number-set-unit-of-measurement",
@@ -2500,7 +2500,7 @@
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "scene-snapshot",
@@ -2512,7 +2512,7 @@
         "scene": "Szene"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "scene-restore",
@@ -2602,7 +2602,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "script-list-scheduled-runs",
@@ -2702,7 +2702,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "random-fail",
@@ -2712,7 +2712,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "statistics-set-sampling",
@@ -2723,7 +2723,7 @@
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "switch-turn-on-for",
@@ -2799,7 +2799,7 @@
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "timer-create",
@@ -2853,7 +2853,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "times-of-the-day-set-times",
@@ -2864,7 +2864,7 @@
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-add-items",
@@ -2915,7 +2915,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-list-shift-due",
@@ -2936,7 +2936,7 @@
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "update-install-all-updates",
@@ -2959,7 +2959,7 @@
         "automation": "Automation"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "user-disable",
@@ -3015,7 +3015,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "user-sign-out-everywhere",
@@ -3060,7 +3060,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "vacuum-previous-fan-speed",
@@ -3070,7 +3070,7 @@
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "vacuum-get-segments",
@@ -3192,7 +3192,7 @@
         "device": "Gerät"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "z-wave-rebuild-network-routes",
@@ -3203,7 +3203,7 @@
         "automation": "Automation"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "z-wave-re-interview-devices",
@@ -3215,7 +3215,7 @@
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

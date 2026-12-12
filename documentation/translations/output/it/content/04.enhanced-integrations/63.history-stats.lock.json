@@ -42,11 +42,14 @@
     },
     {
       "id": "set-period",
-      "hash": "e94b3bfeb22d9e45",
+      "hash": "e674a06510237da2",
       "source": "7b3f160fd4c5ee51",
       "glossary": {
+        "Start": "Inizio",
+        "End": "Fine",
         "Duration": "Durata",
         "Add action": "Aggiungi azione",
+        "History stats: Set period 👻": "History stats: Imposta il periodo 👻",
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
@@ -82,7 +85,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

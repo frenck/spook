@@ -35,8 +35,8 @@
         "action": "ação",
         "automation": "automação"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "areas-create-an-area",
@@ -162,7 +162,7 @@
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "automation-get-traces",
@@ -413,7 +413,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-preset-mode",
@@ -433,7 +433,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-hvac-mode",
@@ -453,7 +453,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-fan-mode",
@@ -473,7 +473,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-swing-mode",
@@ -493,7 +493,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-previous-horizontal-swing-mode",
@@ -514,7 +514,7 @@
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "climate-turn-on-for",
@@ -621,7 +621,7 @@
         "cover": "cobertura"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "cover-decrease-tilt-position",
@@ -632,7 +632,7 @@
         "cover": "cobertura"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-get-configuration",
@@ -644,7 +644,7 @@
         "dashboard": "dashboard"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-save-configuration",
@@ -655,7 +655,7 @@
         "dashboard": "dashboard"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards-create-a-dashboard",
@@ -984,7 +984,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "fan-previous-preset-mode",
@@ -1059,7 +1059,7 @@
         "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "floors-create-a-floor",
@@ -1170,7 +1170,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "group-add-members",
@@ -1258,7 +1258,7 @@
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-list-devices-and-entities",
@@ -1326,7 +1326,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "humidifier-previous-mode",
@@ -1894,7 +1894,7 @@
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "labs-disable-preview-feature",
@@ -1904,7 +1904,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "light-set-brightness",
@@ -1964,7 +1964,7 @@
         "action": "ação"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "light-decrease-color-temperature",
@@ -1974,7 +1974,7 @@
         "action": "ação"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "light-set-effect",
@@ -1994,7 +1994,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "light-previous-effect",
@@ -2036,7 +2036,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "light-stop-fade",
@@ -2046,7 +2046,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "lock-set-default-code",
@@ -2056,8 +2056,8 @@
         "action": "ação",
         "dashboard": "dashboard"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "logbook-get-logbook-entries",
@@ -2068,7 +2068,7 @@
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "logger-set-integration-log-level",
@@ -2080,8 +2080,8 @@
         "debug logging": "log de depuração",
         "integration": "integração"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-increase-volume",
@@ -2111,7 +2111,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-stop-fade-volume",
@@ -2121,7 +2121,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-30"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-announce",
@@ -2131,7 +2131,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-next-source",
@@ -2141,7 +2141,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-previous-source",
@@ -2161,7 +2161,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-previous-sound-mode",
@@ -2191,7 +2191,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "media-player-turn-on-for",
@@ -2223,7 +2223,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "media-source-delete-media",
@@ -2233,7 +2233,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "mobile-app-ask",
@@ -2309,7 +2309,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "persistent-notification-list-notifications",
@@ -2396,7 +2396,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "remote-previous-activity",
@@ -2442,7 +2442,7 @@
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs-ignore-all-issues",
@@ -2481,7 +2481,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs-snooze-issue",
@@ -2495,7 +2495,7 @@
         "snooze": "adiar"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs-unignore-all-issues",
@@ -2519,8 +2519,8 @@
         "restart": "reiniciar",
         "scene": "cena"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "scene-restore",
@@ -2531,8 +2531,8 @@
         "entity": "entidade",
         "scene": "cena"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "scene-forget",
@@ -2542,8 +2542,8 @@
         "action": "ação",
         "scene": "cena"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "schedule-create",
@@ -2599,7 +2599,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "script-cancel-scheduled-run",
@@ -2664,7 +2664,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "siren-turn-on-for",
@@ -2710,7 +2710,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "random-fail",
@@ -2861,7 +2861,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "times-of-the-day-set-times",
@@ -2967,7 +2967,7 @@
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "user-disable",
@@ -3023,7 +3023,7 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "user-sign-out-everywhere",
@@ -3068,7 +3068,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "vacuum-previous-fan-speed",
@@ -3139,7 +3139,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "water-heater-previous-operation-mode",
@@ -3159,7 +3159,7 @@
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "zone-create",
@@ -3200,7 +3200,7 @@
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     },
     {
       "id": "z-wave-rebuild-network-routes",
@@ -3211,7 +3211,7 @@
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "z-wave-re-interview-devices",

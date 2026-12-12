@@ -43,10 +43,12 @@
     },
     {
       "id": "set-default-code",
-      "hash": "8746a3286189f82a",
+      "hash": "012d31bae37fdf26",
       "source": "d9f624fb1a6a6700",
       "glossary": {
+        "Default code": "Standaardcode",
         "Add action": "Actie toevoegen",
+        "Lock: Set default code 👻": "Slot: Standaardcode instellen 👻",
         "Entity": "Entiteit",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -62,7 +64,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

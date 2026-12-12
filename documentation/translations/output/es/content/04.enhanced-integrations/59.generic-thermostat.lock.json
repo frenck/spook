@@ -42,10 +42,11 @@
     },
     {
       "id": "set-preset-temperature",
-      "hash": "9244588682c0bab6",
+      "hash": "6be1686231b25b66",
       "source": "39a0279d677350a3",
       "glossary": {
         "Add action": "Añadir acción",
+        "Generic thermostat: Set preset temperature 👻": "Termostato genérico: Establecer temperatura preestablecida 👻",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -79,8 +80,8 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

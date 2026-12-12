@@ -104,11 +104,15 @@
     },
     {
       "id": "run",
-      "hash": "7f91c0f61acb8b4a",
+      "hash": "4681cb5c4fcc3a2f",
       "source": "9c4464da66bb26ca",
       "glossary": {
+        "Variables": "Variabelen",
+        "Trigger data": "Triggerdata",
         "Add action": "Actie toevoegen",
+        "Automation: Run 👻": "Automatisering: Uitvoeren 👻",
         "Targets": "Doelen",
+        "Trigger": "Trigger",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -126,21 +130,24 @@
         "trigger ID": "trigger-ID"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "get-traces",
-      "hash": "965eba9e2fd13132",
+      "hash": "bf36e0d09edec4d7",
       "source": "1d91093e8e69d71a",
       "glossary": {
+        "Only failed runs": "Alleen mislukte runs",
         "Limit": "Limiet",
         "Add action": "Actie toevoegen",
+        "Automation: Get traces 👻": "Automatisering: Traces ophalen 👻",
         "Targets": "Doelen",
-        "Response variable": "Antwoord-variabele",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
         "Required": "Verplicht",
+        "Key": "Sleutel",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -151,13 +158,15 @@
         "user": "gebruiker"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
-      "hash": "e7ae0602f051fbd8",
+      "hash": "b7abe8d842d2940f",
       "source": "ccecf505588dc6f0",
       "glossary": {
+        "What I skip": "Wat ik oversla",
+        "Excluded from Spook": "Uitgesloten van Spook",
         "area": "ruimte",
         "automation": "automatisering",
         "condition": "voorwaarde",
@@ -170,8 +179,8 @@
         "repairs dashboard": "reparatiedashboard",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-areas",
@@ -211,8 +220,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "d169e384f99599fb",
-      "source": "8bbc40e183534c87",
+      "hash": "e350a77a2e2db3c3",
+      "source": "934cfa3375ef8015",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -232,7 +241,7 @@
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-devices",
@@ -352,7 +361,7 @@
         "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "unknown-referenced-floors",

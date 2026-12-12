@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "b1eeb76ed323dd22",
+      "hash": "3c2d089e0c59ab5a",
       "source": "4ae8ad04bfbc18d3",
       "glossary": {
         "Settings": "Instellingen",
+        "Tags": "Tags",
         "action": "actie",
         "AI agent": "AI-agent",
         "automation": "automatisering",
@@ -43,12 +44,14 @@
     },
     {
       "id": "create-a-tag",
-      "hash": "c80804989b6cabd6",
+      "hash": "e2f18649fab97a10",
       "source": "c95210d14e5c4dec",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Tag: Create a tag 👻": "Tag: Een tag aanmaken 👻",
         "Name": "Naam",
-        "Description": "Omschrijving",
+        "Tag ID": "Tag-ID",
+        "Description": "Beschrijving",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -63,14 +66,15 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-a-tag",
-      "hash": "d33e9bf3d7c0236b",
+      "hash": "813c59a3210fdf6b",
       "source": "85595f949932c958",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Tag: Delete a tag 👻": "Tag: Een tag verwijderen 👻",
         "Entity ID": "Entiteit-ID",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
@@ -86,17 +90,18 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-tag",
-      "hash": "6e0be3e1dd344c2d",
+      "hash": "7c54d3c230b33cf9",
       "source": "6d7f2cab03641e57",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Tag: Update a tag 👻": "Tag: Een tag bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -112,7 +117,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

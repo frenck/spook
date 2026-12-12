@@ -49,8 +49,8 @@
         "trigger": "déclencheur",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "remove-spook",
@@ -125,9 +125,10 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "28116a5edea4d9ce",
+      "hash": "a65dee9c79b38ece",
       "source": "7567e6e1f8e1b349",
       "glossary": {
+        "X-ray": "X-ray",
         "action": "action",
         "condition": "condition",
         "dashboard": "tableau de bord",
@@ -146,11 +147,13 @@
     },
     {
       "id": "what-stays",
-      "hash": "ac0ec1a83fe1f3f6",
+      "hash": "244f19527ed419cd",
       "source": "021d40605ec1b8dc",
       "glossary": {
+        "Excluded from Spook": "Exclu de Spook",
         "Settings": "Paramètres",
         "Areas, labels & zones": "Pièces, étiquettes et zones",
+        "Skip if missed": "Ignorer si manquée",
         "action": "action",
         "area": "pièce",
         "automation": "automatisation",

@@ -97,10 +97,11 @@
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "8517fcd34a42ed6d",
+      "hash": "572c60709dfa7821",
       "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input boolean: Update an input boolean 👻": "Boolean invoer: Een invoerboolean bijwerken 👻",
         "Targets": "Doelen",
         "Name": "Naam",
         "Initial value": "Beginwaarde",
@@ -121,14 +122,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "4f230ceeca3b0533",
+      "hash": "dbb62ae9c1a22284",
       "source": "d31fdc62bc4baa75",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input boolean: Turn on for 👻": "Boolean invoer: Aanzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -146,14 +148,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "a3970fce47ea6af7",
+      "hash": "c3fe85ba44233a72",
       "source": "d69dd0bc48c933cf",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Input boolean: Turn off for 👻": "Boolean invoer: Uitzetten voor 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
         "Save": "Opslaan",
@@ -171,7 +174,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

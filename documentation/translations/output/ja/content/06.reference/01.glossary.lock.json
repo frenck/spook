@@ -144,10 +144,11 @@
     },
     {
       "id": "term-check",
-      "hash": "7d9725995c453e39",
+      "hash": "4f2c9aa58d636f84",
       "source": "95883d11114fb5dd",
       "glossary": {
         "Repairs": "修復",
+        "Checks": "チェック",
         "automation": "オートメーション",
         "entity": "エンティティ",
         "repair": "修復"
@@ -244,10 +245,11 @@
     },
     {
       "id": "term-finding",
-      "hash": "7d52c1710d45eec9",
+      "hash": "5742cccbe3b1074a",
       "source": "078a4f52dae51309",
       "glossary": {
         "Repairs": "修復",
+        "Findings": "検出結果",
         "automation": "オートメーション",
         "repair": "修復"
       },
@@ -312,7 +314,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "term-home-assistant",
@@ -422,16 +424,16 @@
     },
     {
       "id": "term-marketplace",
-      "hash": "f92977678c72ec42",
+      "hash": "6eae53350b04d81e",
       "source": "436650a0da9095a0",
       "glossary": {
         "Settings": "設定",
-        "Marketplace": "マーケットプレイス",
+        "Marketplace": "Marketplace",
         "dashboard": "ダッシュボード",
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "term-my-home-assistant",
@@ -546,11 +548,14 @@
     },
     {
       "id": "term-skip",
-      "hash": "eb797038fa05212b",
+      "hash": "5bebbff5125626e6",
       "source": "7cfa4a306aef3d7e",
       "glossary": {
         "Repairs": "修復",
+        "Skip something": "何かをスキップする",
         "Settings": "設定",
+        "What I skip": "スキップするもの",
+        "Take off": "外す",
         "area": "エリア",
         "automation": "オートメーション",
         "device": "デバイス",
@@ -707,15 +712,16 @@
     },
     {
       "id": "term-yaml",
-      "hash": "53e63ffaa9b14e82",
+      "hash": "66557f42a226c51c",
       "source": "7d78628bd9f95271",
       "glossary": {
+        "Edit in YAML": "YAMLで編集",
         "action": "アクション",
         "automation": "オートメーション",
         "entity": "エンティティ"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

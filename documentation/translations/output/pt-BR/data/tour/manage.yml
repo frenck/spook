@@ -33,7 +33,7 @@ sections:
         description: Estatísticas de longo prazo, como qualquer outro sensor. Veja sua casa crescer, ou diminuir depois de uma boa faxina.
         icon: i-mdi-chart-line
       - title: Prontos para o seu dashboard
-        description: Sensores comuns, então qualquer card e qualquer automação pode usá-los.
+        description: Sensores comuns, então qualquer cartão e qualquer automação pode usá-los.
         icon: i-mdi-view-dashboard-outline
 
   - headline: Helpers que o Home Assistant não tem

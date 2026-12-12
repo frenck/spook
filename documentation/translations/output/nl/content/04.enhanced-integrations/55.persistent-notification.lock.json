@@ -46,15 +46,16 @@
     },
     {
       "id": "list-notifications",
-      "hash": "7c97c3ad4b172ab3",
+      "hash": "18ffba80f5743f97",
       "source": "438cac2e9bcda394",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "Response variable": "Antwoord-variabele",
+        "Persistent notification: List notifications 👻": "Persistent notification: Meldingen opsommen 👻",
+        "Response variable": "Antwoordvariabele",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
-        "Description": "Omschrijving",
+        "Description": "Beschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -69,7 +70,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-12"
     }
   ]
 }

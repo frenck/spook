@@ -37,12 +37,17 @@
     },
     {
       "id": "add-items",
-      "hash": "28a832370b269736",
+      "hash": "8e97baa5d977c25f",
       "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Adicionar ação",
+        "To-do list: Add items 👻": "Lista de tarefas: Adicionar itens 👻",
         "Targets": "Alvos",
+        "Items": "Itens",
+        "Due date": "Data de vencimento",
+        "Due date and time": "Data e hora de vencimento",
         "Description": "Descrição",
+        "Skip existing": "Pular existentes",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -56,15 +61,20 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "cb59c6ca45f15d89",
+      "hash": "9e3adc67f97094b0",
       "source": "734aa7b0f58f66fe",
       "glossary": {
         "Add action": "Adicionar ação",
+        "To-do list: Set items status 👻": "Lista de tarefas: Definir status dos itens 👻",
         "Targets": "Alvos",
+        "Status": "Status",
+        "Completed": "Concluído",
+        "Not completed": "Não concluído",
+        "Items": "Itens",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -78,7 +88,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-item",
@@ -110,11 +120,16 @@
     },
     {
       "id": "copy-items",
-      "hash": "985f968154ea5149",
+      "hash": "9a43b844245e725c",
       "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Adicionar ação",
+        "To-do list: Copy items 👻": "Lista de tarefas: Copiar itens 👻",
         "Targets": "Alvos",
+        "Destination list": "Lista de destino",
+        "Items": "Itens",
+        "Status": "Status",
+        "Skip existing": "Pular existentes",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -131,15 +146,20 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "fafceb37acaabda2",
+      "hash": "2c5fe1bf40faa84a",
       "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Adicionar ação",
+        "To-do list: Move items 👻": "Lista de tarefas: Mover itens 👻",
         "Targets": "Alvos",
+        "Destination list": "Lista de destino",
+        "Items": "Itens",
+        "Status": "Status",
+        "Skip existing": "Pular existentes",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -154,16 +174,19 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "655ad3febb19bc01",
+      "hash": "2e5ccd3ff67c389f",
       "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Adicionar ação",
+        "To-do list: Shift due 👻": "Lista de tarefas: Deslocar vencimento 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
+        "Items": "Itens",
+        "Status": "Status",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -176,7 +199,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

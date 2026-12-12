@@ -40,10 +40,11 @@
     },
     {
       "id": "set-time-window",
-      "hash": "9fac62d03d0bd746",
+      "hash": "25f267d1b82aa420",
       "source": "0057172b4b905f91",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "Derivative: Set time window 👻": "Derivative: Tijdvenster instellen 👻",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -60,7 +61,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

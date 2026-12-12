@@ -43,12 +43,14 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "7c0ba6cb5b0998fe",
+      "hash": "3882267af88dc526",
       "source": "c423f002dd0f5997",
       "glossary": {
         "Settings": "設定",
         "Repairs": "修復",
         "Spook moved in: start here": "Spook が引っ越してきました: ここから始めましょう",
+        "Findings": "検出結果",
+        "Fix": "直す",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "repair": "修復",
@@ -112,10 +114,12 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "a6fe2ca077d89411",
+      "hash": "9006106696302d35",
       "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "無視",
+        "What I skip": "スキップするもの",
+        "Excluded from Spook": "Spook から除外",
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",

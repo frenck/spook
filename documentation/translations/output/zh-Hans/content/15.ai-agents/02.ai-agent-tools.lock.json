@@ -16,9 +16,12 @@
     },
     {
       "id": "intro",
-      "hash": "c061ceb5fbe5b183",
+      "hash": "54eb44716592ffe3",
       "source": "5020328f48fc485e",
       "glossary": {
+        "Only looks": "只查看",
+        "Can change things": "可以更改",
+        "Can overwrite or remove things": "可以覆盖或移除",
         "AI agent": "AI 智能体",
         "integration": "集成",
         "tools": "工具"

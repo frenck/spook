@@ -37,12 +37,17 @@
     },
     {
       "id": "add-items",
-      "hash": "c53846ea2c32f71d",
+      "hash": "00779151668deb78",
       "source": "2bf320871ff80aae",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "To-do list: Add items 👻": "Takenlijst: Items toevoegen 👻",
         "Targets": "Doelen",
-        "Description": "Omschrijving",
+        "Items": "Items",
+        "Due date": "Vervaldatum",
+        "Due date and time": "Vervaldatum en -tijd",
+        "Description": "Beschrijving",
+        "Skip existing": "Bestaande overslaan",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -54,15 +59,20 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "set-items-status",
-      "hash": "06621d94641bda03",
+      "hash": "b6dda245e780fc8c",
       "source": "734aa7b0f58f66fe",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "To-do list: Set items status 👻": "Takenlijst: Status van items instellen 👻",
         "Targets": "Doelen",
+        "Status": "Status",
+        "Completed": "Voltooid",
+        "Not completed": "Niet voltooid",
+        "Items": "Items",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -74,15 +84,15 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-item",
-      "hash": "075a8f342be0207a",
+      "hash": "80eed2d096eaf51c",
       "source": "f549b83b430657e0",
       "glossary": {
         "Add action": "Actie toevoegen",
-        "To-do list: Move item 👻": "To-do list: Een item verplaatsen 👻",
+        "To-do list: Move item 👻": "Takenlijst: Een item verplaatsen 👻",
         "Targets": "Doelen",
         "Item": "Item",
         "Position": "Positie",
@@ -100,15 +110,20 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "copy-items",
-      "hash": "da1d64720c820f5d",
+      "hash": "92602d66d263e51c",
       "source": "ef135762e4a1e765",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "To-do list: Copy items 👻": "Takenlijst: Items kopiëren 👻",
         "Targets": "Doelen",
+        "Destination list": "Doellijst",
+        "Items": "Items",
+        "Status": "Status",
+        "Skip existing": "Bestaande overslaan",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -123,15 +138,20 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "move-items",
-      "hash": "f8e6d7244c6af850",
+      "hash": "467477b08d5a2dac",
       "source": "208446ddd248c67c",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "To-do list: Move items 👻": "Takenlijst: Items verplaatsen 👻",
         "Targets": "Doelen",
+        "Destination list": "Doellijst",
+        "Items": "Items",
+        "Status": "Status",
+        "Skip existing": "Bestaande overslaan",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -143,16 +163,19 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "shift-due",
-      "hash": "8c2581cc5fb48d2c",
+      "hash": "95720a80db471879",
       "source": "71c33b2f658ae9a9",
       "glossary": {
         "Add action": "Actie toevoegen",
+        "To-do list: Shift due 👻": "Takenlijst: Vervaldatum verschuiven 👻",
         "Targets": "Doelen",
         "Duration": "Duur",
+        "Items": "Items",
+        "Status": "Status",
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
@@ -164,7 +187,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

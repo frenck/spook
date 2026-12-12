@@ -217,7 +217,7 @@
     },
     {
       "id": "expose-an-entity-to-assistants",
-      "hash": "41d696f315817bb0",
+      "hash": "dbdf7f7daa48a838",
       "source": "44ccf1bcc99a2300",
       "glossary": {
         "Settings": "設定",
@@ -228,8 +228,8 @@
         "Entity": "エンティティ",
         "Assistants": "アシスタント",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
-        "Assist": "アシスト",
+        "Google Assistant": "Google Assistant",
+        "Assist": "Assist",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -261,11 +261,11 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-exposing-an-entity-to-assistants",
-      "hash": "911915354af26e26",
+      "hash": "894388edf1f85724",
       "source": "3f31553f6ff64f73",
       "glossary": {
         "Add action": "アクションを追加",
@@ -273,8 +273,8 @@
         "Entity": "エンティティ",
         "Assistants": "アシスタント",
         "Alexa": "Alexa",
-        "Google Assistant": "Google Home",
-        "Assist": "アシスト",
+        "Google Assistant": "Google Assistant",
+        "Assist": "Assist",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -306,7 +306,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-12"
     },
     {
       "id": "update-an-entitys-id",
@@ -351,7 +351,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "delete-all-orphaned-entities",
@@ -429,7 +429,7 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "c05c88c58297cca2",
+      "hash": "c9f0dd3c2b6a5576",
       "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "名前",
@@ -440,6 +440,7 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Restore default name": "デフォルト名に戻す",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -468,7 +469,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -515,11 +516,14 @@
     },
     {
       "id": "set-what-an-entity-is-shown-as",
-      "hash": "6ec10c1d935c4aab",
+      "hash": "e82b54afd61791ad",
       "source": "380a2891acae2bd9",
       "glossary": {
+        "Show as": "表示形式",
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: Set what an entity is shown as 👻": "Home Assistant Core Integration: エンティティの表示形式を設定 👻",
         "Entity": "エンティティ",
+        "Outlet": "コンセント",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -555,7 +559,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -684,15 +688,21 @@
     },
     {
       "id": "search-entities",
-      "hash": "e15507d1e7852470",
+      "hash": "bf869b741a6df447",
       "source": "97940004e85f0b8f",
       "glossary": {
         "Add action": "アクションを追加",
+        "search entities": "エンティティを検索",
+        "Home Assistant Core Integration: Search entities 👻": "Home Assistant Core Integration: エンティティを検索 👻",
+        "Area": "エリア",
+        "Device class": "デバイスクラス",
         "Response variable": "応答変数",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Floor": "フロア",
+        "Label": "ラベル",
         "Device": "デバイス",
         "Domain": "ドメイン",
         "Integration": "統合",
@@ -731,14 +741,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "785a4f5ac98b92fb",
+      "hash": "d1afa49e65f0fb6c",
       "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "アクションを追加",
+        "Home Assistant Core Integration: Get an entity's settings 👻": "Home Assistant Core Integration: エンティティの設定を取得 👻",
         "Entity": "エンティティ",
         "Response variable": "応答変数",
         "Save": "保存",
@@ -779,7 +790,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

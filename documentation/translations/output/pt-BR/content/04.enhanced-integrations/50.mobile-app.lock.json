@@ -38,12 +38,15 @@
     },
     {
       "id": "ask",
-      "hash": "f96186e109f4f207",
+      "hash": "ba84e80fbcdfad54",
       "source": "f07fe2892a14a4fd",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Mobile App: Ask 👻": "Aplicativo móvel: Perguntar 👻",
         "Devices": "Dispositivos",
+        "Message": "Mensagem",
         "Title": "Título",
+        "Answers": "Respostas",
         "Timeout": "Tempo limite",
         "Response variable": "Variável de resposta",
         "Save": "Salvar",
@@ -63,7 +66,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

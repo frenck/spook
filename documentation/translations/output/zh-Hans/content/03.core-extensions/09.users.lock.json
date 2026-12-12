@@ -33,7 +33,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -142,13 +142,15 @@
     },
     {
       "id": "list-users",
-      "hash": "07cde31f47ada47e",
+      "hash": "a0794d5c377e4292",
       "source": "29f7837a6e143cad",
       "glossary": {
         "Users": "用户",
         "Settings": "设置",
         "People": "人员",
+        "Include system users": "包括系统用户",
         "Add action": "添加动作",
+        "Home Assistant Core Integration: List users 👻": "Home Assistant Core Integration: 列出用户 👻",
         "Response variable": "响应变量",
         "Save": "保存",
         "Attribute": "属性",
@@ -181,14 +183,15 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "list-sessions",
-      "hash": "a80d18eb99424e56",
+      "hash": "ae8978260f62b647",
       "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "添加动作",
+        "Home Assistant Core Integration: List sessions 👻": "Home Assistant Core Integration: 列出会话 👻",
         "User ID": "用户 ID",
         "Response variable": "响应变量",
         "Save": "保存",
@@ -223,14 +226,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-session",
-      "hash": "ae77dd270b8e171b",
+      "hash": "049bfda4824c268c",
       "source": "6a60319800c5d482",
       "glossary": {
         "Add action": "添加动作",
+        "Home Assistant Core Integration: Sign out a session 👻": "Home Assistant Core Integration: 注销会话 👻",
+        "Session ID": "会话 ID",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -263,14 +268,16 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "sign-out-a-user",
-      "hash": "ba047f4b833e1a4d",
+      "hash": "ef21ba57429e6ff1",
       "source": "614467ba9b90ec65",
       "glossary": {
+        "Include long-lived access tokens": "包括长期访问令牌",
         "Add action": "添加动作",
+        "Home Assistant Core Integration: Sign out a user 👻": "Home Assistant Core Integration: 注销用户 👻",
         "User ID": "用户 ID",
         "Save": "保存",
         "Attribute": "属性",
@@ -305,18 +312,21 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "update-a-user",
-      "hash": "005fe6e97af348f1",
+      "hash": "19b26e80f0abf478",
       "source": "b66b2e5d64c3ff5c",
       "glossary": {
         "Settings": "设置",
         "People": "人员",
         "Add action": "添加动作",
+        "Home Assistant Core Integration: Update a user 👻": "Home Assistant Core Integration: 更新用户 👻",
         "User ID": "用户 ID",
         "Name": "名称",
+        "Administrator": "管理员",
+        "Local access only": "仅限本地访问",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -350,15 +360,17 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "set-a-users-language",
-      "hash": "f7213396e578b625",
+      "hash": "1401ad376fae6ce8",
       "source": "34fa6f879ccb4b06",
       "glossary": {
         "Add action": "添加动作",
+        "Home Assistant Core Integration: Set a user's language 👻": "Home Assistant Core Integration: 设置用户的语言 👻",
         "User ID": "用户 ID",
+        "Language": "语言",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "类型",
@@ -367,6 +379,7 @@
         "Automations & scenes": "自动化与场景",
         "Scripts": "脚本",
         "System": "系统",
+        "General": "通用",
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
@@ -399,7 +412,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "blueprints-tutorials",

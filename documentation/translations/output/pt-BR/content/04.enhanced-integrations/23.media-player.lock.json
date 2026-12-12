@@ -22,7 +22,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "actions",
@@ -83,12 +83,15 @@
     },
     {
       "id": "fade-volume",
-      "hash": "e20620865bd756c1",
+      "hash": "47de36b740d30795",
       "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Fade volume 👻": "Reprodutor de mídia: Transição lenta de volume 👻",
         "Targets": "Alvos",
+        "Volume": "Volume",
         "Duration": "Duração",
+        "Interval": "Intervalo",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -107,14 +110,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "57d730590e236b9f",
+      "hash": "1462ea826c6d3c60",
       "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Stop fade volume 👻": "Reprodutor de mídia: Parar transição lenta de volume 👻",
         "Targets": "Alvos",
         "Save": "Salvar",
         "action": "ação",
@@ -126,15 +130,18 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "7938cb2dc630ecf2",
+      "hash": "7f45d5ac50838fe4",
       "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Announce 👻": "Reprodutor de mídia: Anunciar 👻",
         "Targets": "Alvos",
+        "Media": "Mídia",
+        "Volume": "Volume",
         "Timeout": "Tempo limite",
         "Save": "Salvar",
         "Attribute": "Atributo",
@@ -155,14 +162,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "9166593706426cb8",
+      "hash": "4a008dd40795007a",
       "source": "9ce9eedfede93d4f",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Turn on for 👻": "Reprodutor de mídia: Ligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -182,14 +190,15 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "1c0f322359380be2",
+      "hash": "d67cac802a3386ba",
       "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Turn off for 👻": "Reprodutor de mídia: Desligar por 👻",
         "Targets": "Alvos",
         "Duration": "Duração",
         "Save": "Salvar",
@@ -209,14 +218,16 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "4f96b257d2265637",
+      "hash": "889f387f8165f856",
       "source": "5fb69ebdd24c2e6c",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Next source 👻": "Reprodutor de mídia: Próxima fonte 👻",
+        "Media player: Previous source 👻": "Reprodutor de mídia: Fonte anterior 👻",
         "Targets": "Alvos",
         "Cycle": "Cíclico",
         "Options": "Opções",
@@ -236,14 +247,16 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "b5e04d203f1305b6",
+      "hash": "117d8b13aace563b",
       "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Next sound mode 👻": "Reprodutor de mídia: Próximo modo de som 👻",
+        "Media player: Previous sound mode 👻": "Reprodutor de mídia: Modo de som anterior 👻",
         "Targets": "Alvos",
         "Cycle": "Cíclico",
         "Options": "Opções",
@@ -263,15 +276,18 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "e19ef731aea0cb9d",
+      "hash": "8e847f83cc4dd957",
       "source": "b07403bfd0eb5197",
       "glossary": {
         "Add action": "Adicionar ação",
+        "Media player: Seek forward 👻": "Reprodutor de mídia: Avançar 👻",
+        "Media player: Seek backward 👻": "Reprodutor de mídia: Voltar 👻",
         "Targets": "Alvos",
+        "Seconds": "Segundos",
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -288,7 +304,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

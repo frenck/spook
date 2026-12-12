@@ -1,0 +1,144 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/05.helpers/07.recurring-task.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/05.helpers/07.recurring-task.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "18609b3a1041bb19",
+      "source": "5d394bd457f600e7",
+      "glossary": {
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "f7356cc169d97414",
+      "source": "d1eac9f52dedba88",
+      "glossary": {
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creating-a-recurring-task-helper",
+      "hash": "af1b0ffb6b75c189",
+      "source": "689030975cbb6af1",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Helpers": "辅助元素",
+        "+ Create helper": "+ 创建辅助元素",
+        "Recurring task 👻": "周期任务 👻",
+        "Name": "名称",
+        "Interval": "间隔",
+        "Repeat": "重复",
+        "Count with": "计数依据",
+        "Last done": "上次完成",
+        "Submit": "提交",
+        "device": "设备",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "optional": "可选"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "how-it-works",
+      "hash": "2fcba58ce3912b3d",
+      "source": "dc1d6ba7b4a9040f",
+      "glossary": {
+        "Due": "已到期",
+        "Done": "完成",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "due-at-midnight",
+      "hash": "881235c400f54fe4",
+      "source": "4ac567464d251565",
+      "glossary": {
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "a-new-task",
+      "hash": "9692551fb2a48e98",
+      "source": "8996f1e5de28db4f",
+      "glossary": {
+        "Done": "完成",
+        "Last done": "上次完成",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "forgot-to-press-done",
+      "hash": "6003b73118521538",
+      "source": "72c729670e4fd519",
+      "glossary": {
+        "Done on": "完成日期",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "after-done-or-every-interval",
+      "hash": "d839da79b7572b3c",
+      "source": "62e90c90d0dc264b",
+      "glossary": {
+        "Interval": "间隔",
+        "Repeat": "重复",
+        "Last done": "上次完成",
+        "Done": "完成",
+        "Done on": "完成日期",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "counting-hours-instead-of-days",
+      "hash": "4c3ca54305c26114",
+      "source": "691aededc14044df",
+      "glossary": {
+        "Count with": "计数依据",
+        "Interval": "间隔",
+        "Remaining": "剩余",
+        "Next due": "下次到期",
+        "Due": "已到期",
+        "Done": "完成",
+        "Done on": "完成日期",
+        "helper": "辅助元素"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "attributes",
+      "hash": "029bc113122ec086",
+      "source": "e0c1f0575d6c4ac4",
+      "glossary": {
+        "Next due": "下次到期",
+        "Remaining": "剩余",
+        "attribute": "属性"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

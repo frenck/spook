@@ -112,12 +112,15 @@
     },
     {
       "id": "fade-volume",
-      "hash": "87b827ea70020e81",
+      "hash": "0c70f7bfeb9d1e55",
       "source": "f3d6415ed2fd08b6",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Fade volume 👻": "メディアプレーヤー: 音量をフェード 👻",
         "Targets": "対象",
+        "Volume": "音量",
         "Duration": "期間",
+        "Interval": "間隔",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -152,14 +155,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-06"
+      "date": "2026-12-12"
     },
     {
       "id": "stop-fade-volume",
-      "hash": "d16ea466fbd6e31a",
+      "hash": "ce7ebd757622f285",
       "source": "445286ef8de4188e",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Stop fade volume 👻": "メディアプレーヤー: 音量のフェードを停止 👻",
         "Targets": "対象",
         "Save": "保存",
         "action": "アクション",
@@ -183,15 +187,18 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-12"
     },
     {
       "id": "announce",
-      "hash": "f5ec11740013adf3",
+      "hash": "a630f4ce0fdd15d9",
       "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Announce 👻": "メディアプレーヤー: アナウンス 👻",
         "Targets": "対象",
+        "Media": "メディア",
+        "Volume": "音量",
         "Timeout": "タイムアウト",
         "Save": "保存",
         "Attribute": "属性",
@@ -227,14 +234,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-on-for",
-      "hash": "f89e018ec37bb064",
+      "hash": "68313d27f5e7fe89",
       "source": "9ce9eedfede93d4f",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Turn on for 👻": "メディアプレーヤー: 一定時間オンにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -268,14 +276,15 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-12"
     },
     {
       "id": "turn-off-for",
-      "hash": "777283a304ba4912",
+      "hash": "1454a879b75b96b8",
       "source": "c5e7902abb34aff4",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Turn off for 👻": "メディアプレーヤー: 一定時間オフにする 👻",
         "Targets": "対象",
         "Duration": "期間",
         "Save": "保存",
@@ -309,14 +318,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-source",
-      "hash": "781ae1a602a5d9fd",
+      "hash": "e0079b0a18b230e3",
       "source": "5fb69ebdd24c2e6c",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Next source 👻": "メディアプレーヤー: 次のソース 👻",
+        "Media player: Previous source 👻": "メディアプレーヤー: 前のソース 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -352,14 +363,16 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "de9ce46d05d74dc6",
+      "hash": "7be55d576bfbd070",
       "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Next sound mode 👻": "メディアプレーヤー: 次のサウンドモード 👻",
+        "Media player: Previous sound mode 👻": "メディアプレーヤー: 前のサウンドモード 👻",
         "Targets": "対象",
         "Cycle": "循環",
         "Options": "オプション",
@@ -395,15 +408,18 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     },
     {
       "id": "seek-forward-and-backward",
-      "hash": "d1a84ef7b69743cb",
+      "hash": "6c5df9a11917f30c",
       "source": "b07403bfd0eb5197",
       "glossary": {
         "Add action": "アクションを追加",
+        "Media player: Seek forward 👻": "メディアプレーヤー: 早送り 👻",
+        "Media player: Seek backward 👻": "メディアプレーヤー: 巻き戻し 👻",
         "Targets": "対象",
+        "Seconds": "秒",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -435,7 +451,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -40,11 +40,16 @@
     },
     {
       "id": "set-options",
-      "hash": "b693c26337f89648",
+      "hash": "4df1b8b7058de5b3",
       "source": "6279d22a2a855234",
       "glossary": {
+        "Window size": "ウィンドウサイズ",
         "Radius": "半径",
+        "Time constant": "時定数",
+        "Lower bound": "下限",
+        "Precision": "精度",
         "Add action": "アクションを追加",
+        "Filter: Set options 👻": "フィルター: オプションを設定 👻",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -79,7 +84,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-09"
+      "date": "2026-12-12"
     }
   ]
 }

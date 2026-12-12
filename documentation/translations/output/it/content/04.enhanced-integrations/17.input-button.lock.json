@@ -134,10 +134,11 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "2d1bda374a96fd84",
+      "hash": "9ba7837e5e76a69b",
       "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "Aggiungi azione",
+        "Input button: Update an input button 👻": "Pulsante di input: Aggiorna un input pulsante 👻",
         "Targets": "Destinatari",
         "Name": "Nome",
         "Icon": "Icona",
@@ -175,7 +176,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

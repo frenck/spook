@@ -29,11 +29,13 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "c9d3b429b65c092b",
+      "hash": "09727a0673acddd9",
       "source": "3a93a87e6f432b79",
       "glossary": {
         "Settings": "Instellingen",
-        "System": "Systeem"
+        "System": "Systeem",
+        "AI": "AI",
+        "Main URL": "Hoofd-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -48,13 +50,21 @@
     },
     {
       "id": "who-can-talk-to-it",
-      "hash": "4b858a08150a6235",
+      "hash": "f3af89ee83754d3b",
       "source": "722f4fff5df14244",
       "glossary": {
         "Settings": "Instellingen",
+        "AI agents": "AI-agents",
+        "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
+        "Read-only": "Alleen-lezen",
         "System": "Systeem",
+        "AI": "AI",
         "Configure": "Configureren",
-        "Marketplace": "Marktplaats",
+        "Main URL": "Hoofd-URL",
+        "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Telegram": "Telegram",
+        "Full access": "Full access",
         "action": "actie",
         "AI agent": "AI-agent",
         "cover": "bedekking"
@@ -64,10 +74,14 @@
     },
     {
       "id": "add-your-home",
-      "hash": "011fbe8a6167e8a1",
+      "hash": "b3662c433690b9a4",
       "source": "f464589d09c5857e",
       "glossary": {
-        "Marketplace": "Marktplaats"
+        "Marketplace": "Marketplace",
+        "Apps": "Apps",
+        "Server URL": "Server URL",
+        "Sign in": "Sign in",
+        "Connected": "Connected"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
@@ -82,17 +96,21 @@
     },
     {
       "id": "when-it-does-not-work",
-      "hash": "47d1b360ec264786",
+      "hash": "553d47e4e56c3aeb",
       "source": "79f4131c3593b88c",
-      "glossary": {},
+      "glossary": {
+        "Sign in": "Sign in"
+      },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "a1690b517914a183",
+      "hash": "6fe0998c59039bfd",
       "source": "e8e2890aef90886a",
       "glossary": {
+        "Only let AI agents look, never change": "AI-agents alleen laten kijken, nooit wijzigen",
+        "Read-only": "Alleen-lezen",
         "AI agent": "AI-agent"
       },
       "model": "claude-opus-5-5",

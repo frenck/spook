@@ -41,10 +41,11 @@
     },
     {
       "id": "list-ip-bans",
-      "hash": "ae8f99405a1f95ec",
+      "hash": "a46e21b84a4f950b",
       "source": "0be6967d2530f77c",
       "glossary": {
         "Add action": "Ajouter une action",
+        "HTTP: List IP bans 👻": "HTTP: Lister les IP bannies 👻",
         "Response variable": "Variable de réponse",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
@@ -71,15 +72,17 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "unban-ip-address",
-      "hash": "48d436b8fef54869",
+      "hash": "d119b6571b4c27ea",
       "source": "5ef0e8a1d5c6b2df",
       "glossary": {
         "Add action": "Ajouter une action",
+        "HTTP: Unban IP address 👻": "HTTP: Débannir une adresse IP 👻",
+        "IP address": "Adresse IP",
         "Save": "Enregistrer",
         "Attribute": "Attribut",
         "Type": "Type",
@@ -111,8 +114,8 @@
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

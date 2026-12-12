@@ -29,21 +29,24 @@
     },
     {
       "id": "set-up-home-assistant",
-      "hash": "6b386779882b73ca",
+      "hash": "8f5896362ff6976d",
       "source": "f9fd577f471e75e3",
       "glossary": {
         "Settings": "Instellingen",
-        "System": "Systeem"
+        "System": "Systeem",
+        "AI": "AI",
+        "Main URL": "Hoofd-URL"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "connect-copilot-in-vs-code",
-      "hash": "19aa2d4625664afe",
+      "hash": "d3236ce07132e399",
       "source": "6d63c55ee7066822",
       "glossary": {
         "User": "Gebruiker",
+        "Authenticate": "Authenticate",
         "action": "actie",
         "condition": "voorwaarde",
         "helper": "helper",
@@ -72,10 +75,11 @@
     },
     {
       "id": "choose-what-it-may-do",
-      "hash": "bcbb2a8d9b118dab",
+      "hash": "e2a9a50bf064ecfd",
       "source": "cb422e1621676710",
       "glossary": {
         "Settings": "Instellingen",
+        "AI agents": "AI-agents",
         "AI agent": "AI-agent"
       },
       "model": "claude-opus-5-5",

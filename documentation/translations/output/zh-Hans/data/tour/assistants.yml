@@ -36,7 +36,7 @@ sections:
         description: 它会解释一个修复。只有在你要求时，它才会修复或忽略它。
         icon: i-mdi-hand-back-right-outline
       - title: 由你决定
-        description: 关掉 AI 智能体不该做的事，可以一次关掉一整组，也可以只让它们看。在 Spook 的面板里，AI agents 下面。
+        description: 关掉 AI 智能体不该做的事，可以一次关掉一整组，也可以只让它们看。在 Spook 的面板里，AI 智能体下面。
         icon: i-mdi-toggle-switch-outline
 
 # Sketches of a conversation, plain text without an app around it, like the

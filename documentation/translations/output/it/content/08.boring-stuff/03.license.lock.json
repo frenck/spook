@@ -1,0 +1,78 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/08.boring-stuff/03.license.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/08.boring-stuff/03.license.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fed89cdbbf3b7357",
+      "source": "3adfe5921c71d2c6",
+      "glossary": {
+        "integration": "integrazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "9efeddba2284264d",
+      "source": "7e937ec7746da729",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "mit",
+      "hash": "a66363665aa6cad9",
+      "source": "e9e731bd0d98742e",
+      "glossary": {
+        "action": "azione",
+        "condition": "condizione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "translations",
+      "hash": "e1bf4e24cf96341e",
+      "source": "dd1867e76a5a384d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creative-commons-cc0-1-0-universal",
+      "hash": "ae9794e67f569ae5",
+      "source": "ddce1cede7e0d449",
+      "glossary": {
+        "action": "azione",
+        "state": "stato",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "documentation",
+      "hash": "2a4d2291c77d4d83",
+      "source": "96338af01c5eea40",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "creative-commons-attribution-noncommercial-noderivatives-4-0-international",
+      "hash": "dd15c38f356aedd6",
+      "source": "7c6d04ebc165cec7",
+      "glossary": {
+        "Share": "Share",
+        "condition": "condizione",
+        "entity": "entità",
+        "label": "etichetta",
+        "state": "stato"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

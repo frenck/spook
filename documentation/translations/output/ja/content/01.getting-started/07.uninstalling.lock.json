@@ -50,7 +50,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-12"
     },
     {
       "id": "remove-spook",
@@ -98,17 +98,17 @@
     },
     {
       "id": "id-3-remove-the-files",
-      "hash": "74ba72c307aa1323",
+      "hash": "239a8e9ecacb8b21",
       "source": "8b91c8fe156ab9b4",
       "glossary": {
         "Settings": "設定",
-        "Marketplace": "マーケットプレイス",
+        "Marketplace": "Marketplace",
         "Remove": "削除",
         "label": "ラベル",
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "id-4-restart-home-assistant",
@@ -125,9 +125,10 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "b116a91de554299d",
+      "hash": "529621823b515819",
       "source": "7567e6e1f8e1b349",
       "glossary": {
+        "X-ray": "X-ray",
         "action": "アクション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
@@ -146,11 +147,13 @@
     },
     {
       "id": "what-stays",
-      "hash": "44442860939ebfdb",
+      "hash": "4ce8b1a931df47af",
       "source": "021d40605ec1b8dc",
       "glossary": {
+        "Excluded from Spook": "Spook から除外",
         "Settings": "設定",
         "Areas, labels & zones": "エリア、ラベル、ゾーン",
+        "Skip if missed": "逃したらスキップ",
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",

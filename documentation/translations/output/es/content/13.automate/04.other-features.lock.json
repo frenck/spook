@@ -662,7 +662,7 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "dc619a663e38601f",
+      "hash": "9802da4248234ecc",
       "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "Cuando",
@@ -672,6 +672,7 @@
         "Domains": "Dominios",
         "Integrations": "Integraciones",
         "Device classes": "Clases de dispositivo",
+        "Entity categories": "Categorías de entidad",
         "Exclude": "Excluir",
         "To": "Hacia",
         "From": "Desde",
@@ -712,7 +713,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "user-added",
@@ -743,11 +744,12 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "9b2cc23df72db0ff",
+      "hash": "b4c4c53f2215c464",
       "source": "34cc69c058db00f7",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
+        "Somebody signed in": "Alguien ha iniciado sesión",
         "People": "Personas",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -774,7 +776,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "all-of-these-happened",
@@ -1143,12 +1145,14 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "21c719a1f0bd1498",
+      "hash": "49deb64d6c48ec34",
       "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
+        "Somebody is signed in": "Alguien tiene la sesión iniciada",
         "People": "Personas",
+        "Used within": "Usada en los últimos",
         "Save": "Guardar",
         "Attribute": "Atributo",
         "Type": "Tipo",
@@ -1172,8 +1176,8 @@
         "list of strings": "lista de cadenas",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "cooldown",

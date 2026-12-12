@@ -181,11 +181,12 @@
     },
     {
       "id": "set-unit-of-measurement",
-      "hash": "6c40ef21640de678",
+      "hash": "489cf95e61cf474b",
       "source": "c2f7df42b70ea3af",
       "glossary": {
         "Unit of measurement": "Unidad de medida",
         "Add action": "Añadir acción",
+        "Number: Set unit of measurement 👻": "Número: Establecer la unidad de medida 👻",
         "Entity": "Entidad",
         "Save": "Guardar",
         "Attribute": "Atributo",
@@ -217,8 +218,8 @@
         "number": "número",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

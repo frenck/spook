@@ -15,9 +15,12 @@
     },
     {
       "id": "intro",
-      "hash": "ef4c7c51cc157372",
+      "hash": "5724f48fff2c98a7",
       "source": "5020328f48fc485e",
       "glossary": {
+        "Only looks": "Kijkt alleen",
+        "Can change things": "Kan dingen wijzigen",
+        "Can overwrite or remove things": "Kan dingen overschrijven of verwijderen",
         "AI agent": "AI-agent",
         "integration": "integratie"
       },

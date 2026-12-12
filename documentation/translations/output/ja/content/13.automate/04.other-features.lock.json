@@ -688,7 +688,7 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "1e8992b196d04284",
+      "hash": "d333ee6c7240cbca",
       "source": "95fa34b2d88edb8f",
       "glossary": {
         "When": "いつ（When）",
@@ -698,6 +698,7 @@
         "Domains": "ドメイン",
         "Integrations": "統合",
         "Device classes": "デバイスクラス",
+        "Entity categories": "エンティティカテゴリー",
         "Exclude": "除外",
         "To": "変化後",
         "From": "変化前",
@@ -740,7 +741,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "user-added",
@@ -773,11 +774,12 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "18bec8695d596844",
+      "hash": "764e8780a6d1ee53",
       "source": "34cc69c058db00f7",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
+        "Somebody signed in": "誰かがサインインした",
         "People": "人",
         "Save": "保存",
         "Attribute": "属性",
@@ -808,7 +810,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "all-of-these-happened",
@@ -1195,12 +1197,14 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "e23d9070c0136adc",
+      "hash": "a2b5874815a831e6",
       "source": "e77fe5b51abbedf6",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
+        "Somebody is signed in": "誰かがサインインしている",
         "People": "人",
+        "Used within": "使用からの時間",
         "Save": "保存",
         "Attribute": "属性",
         "Type": "タイプ",
@@ -1228,7 +1232,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-07"
+      "date": "2026-12-12"
     },
     {
       "id": "cooldown",
