@@ -275,8 +275,8 @@
     },
     {
       "id": "list-all-orphaned-database-entities",
-      "hash": "2c8aaa2efb7c7074",
-      "source": "d45ddcd8dddf5809",
+      "hash": "9ba1173d1d17c63c",
+      "source": "dff6b9720e1e54cd",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: List all orphaned database entities 👻": "Home Assistant Core Integration: Listar todas as entidades órfãs do banco de dados 👻",
@@ -284,6 +284,7 @@
         "Save": "Salvar",
         "Attribute": "Atributo",
         "Type": "Tipo",
+        "Description": "Descrição",
         "action": "ação",
         "attribute": "atributo",
         "dashboard": "dashboard",
@@ -295,8 +296,8 @@
         "state": "estado",
         "search for": "pesquise por"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "rename-an-entity",

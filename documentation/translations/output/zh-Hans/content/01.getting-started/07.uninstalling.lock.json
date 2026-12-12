@@ -125,8 +125,8 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "b7df5d9759cbad30",
-      "source": "6bb11d0172d1416e",
+      "hash": "60258443b82a3d3d",
+      "source": "7567e6e1f8e1b349",
       "glossary": {
         "action": "动作",
         "condition": "条件",
@@ -141,13 +141,13 @@
         "sidebar": "侧边栏",
         "trigger": "触发条件"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "what-stays",
-      "hash": "6500171f95344557",
-      "source": "61f8e681e9897fff",
+      "hash": "7a43cbb7b1bf6b94",
+      "source": "021d40605ec1b8dc",
       "glossary": {
         "Settings": "设置",
         "Areas, labels & zones": "区域、标签与地点",
@@ -156,19 +156,20 @@
         "automation": "自动化",
         "dashboard": "仪表盘",
         "device": "设备",
+        "icon": "图标",
         "label": "标签",
         "repair": "修复",
         "scene": "场景",
         "script": "脚本",
         "state": "状态"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "what-breaks",
-      "hash": "90a04e04a7a7d223",
-      "source": "539368079f1e44fc",
+      "hash": "dcd360ac8277604a",
+      "source": "712087f35d33bd59",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -180,8 +181,8 @@
         "script": "脚本",
         "trigger": "触发条件"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

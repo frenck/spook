@@ -43,18 +43,19 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "fa2b06fbbbd1bd0c",
-      "source": "983708e1d3a857e7",
+      "hash": "262917441edbb808",
+      "source": "51bede829d8c4c6e",
       "glossary": {
         "Settings": "Instellingen",
         "Repairs": "Reparaties",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "repair": "reparatie",
-        "repairs dashboard": "reparatiedashboard"
+        "repairs dashboard": "reparatiedashboard",
+        "sidebar": "zijbalk"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "step-2-read-what-spook-found",
@@ -106,20 +107,23 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "8d0ba93739cd674f",
-      "source": "c4876f6e1a06ec03",
+      "hash": "78ba74faffa201ef",
+      "source": "63c6c389585a4325",
       "glossary": {
         "Ignore": "Negeer",
+        "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
+        "issue": "probleem",
         "label": "label",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "snooze": "snoozen"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "whats-next",

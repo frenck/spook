@@ -125,8 +125,8 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "d47c0132b5f7360e",
-      "source": "6bb11d0172d1416e",
+      "hash": "8d6a3d4484b4ca85",
+      "source": "7567e6e1f8e1b349",
       "glossary": {
         "action": "acción",
         "condition": "condición",
@@ -141,13 +141,13 @@
         "sidebar": "panel lateral",
         "trigger": "disparador"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "what-stays",
-      "hash": "636fc8c93f921d78",
-      "source": "61f8e681e9897fff",
+      "hash": "498453c13603f618",
+      "source": "021d40605ec1b8dc",
       "glossary": {
         "Settings": "Configuración",
         "Areas, labels & zones": "Áreas, etiquetas y zonas",
@@ -156,19 +156,20 @@
         "automation": "automatización",
         "dashboard": "panel de control",
         "device": "dispositivo",
+        "icon": "icono",
         "label": "etiqueta",
         "repair": "reparación",
         "scene": "escena",
         "script": "script",
         "state": "estado"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "what-breaks",
-      "hash": "00c7be1573e99d28",
-      "source": "539368079f1e44fc",
+      "hash": "adcb38f5ea8fa6ca",
+      "source": "712087f35d33bd59",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -180,8 +181,8 @@
         "script": "script",
         "trigger": "disparador"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

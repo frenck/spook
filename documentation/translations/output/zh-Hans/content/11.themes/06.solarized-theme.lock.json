@@ -13,14 +13,14 @@
     },
     {
       "id": "intro",
-      "hash": "433046686b958fab",
-      "source": "d8acf78748380031",
+      "hash": "7c291600bbd3955b",
+      "source": "f33ae135c56f927c",
       "glossary": {
         "dashboard": "仪表盘",
         "template": "模板"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

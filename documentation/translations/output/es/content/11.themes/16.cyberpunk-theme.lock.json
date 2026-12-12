@@ -15,16 +15,16 @@
     },
     {
       "id": "intro",
-      "hash": "b9878f572a5d4439",
-      "source": "091128a41e49695c",
+      "hash": "958d0656a746723e",
+      "source": "8769c3545e10d829",
       "glossary": {
         "dashboard": "panel de control",
         "device": "dispositivo",
         "sidebar": "panel lateral",
         "template": "plantilla"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

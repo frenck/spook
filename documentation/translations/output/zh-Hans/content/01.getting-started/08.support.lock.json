@@ -39,17 +39,19 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "5ed84ae5eceda6fc",
-      "source": "0faa47ea01d628ca",
+      "hash": "ebfc8e1f951306d0",
+      "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "设置",
         "System": "系统",
         "Logs": "日志",
-        "issue": "问题",
+        "Devices & services": "设备与服务",
+        "device": "设备",
+        "diagnostics": "诊断信息",
         "logs": "日志"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "i-have-a-feature-request",

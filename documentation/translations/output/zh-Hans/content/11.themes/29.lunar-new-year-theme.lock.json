@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "17e823fc09a303fa",
-      "source": "09bf578eb25bb881",
+      "hash": "802efcd15a3c0f7e",
+      "source": "ea0cd53a9492bf51",
       "glossary": {
         "dashboard": "仪表盘",
         "scene": "场景",
@@ -25,7 +25,7 @@
         "string": "字符串"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

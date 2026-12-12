@@ -16,15 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "0610f40a88b45d6a",
-      "source": "2b019e8ab701a58d",
+      "hash": "a9ef01069bb65dad",
+      "source": "86afb47622b88eab",
       "glossary": {
         "blueprint": "blueprint",
         "dashboard": "tableau de bord",
         "template": "modèle"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

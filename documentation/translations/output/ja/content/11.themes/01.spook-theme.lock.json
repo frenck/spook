@@ -13,16 +13,16 @@
     },
     {
       "id": "intro",
-      "hash": "302136dcce04293c",
-      "source": "b4e56c414273e836",
+      "hash": "a75cd59b1dda6f6e",
+      "source": "16024a6fe5b0d516",
       "glossary": {
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "template": "テンプレート",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

@@ -18,13 +18,14 @@
     },
     {
       "id": "intro",
-      "hash": "a26fe92d2175b9e7",
-      "source": "968535e40bcd6c50",
+      "hash": "16c8ada0d1c46e59",
+      "source": "9efd9a5dfc28b7c6",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Helpers": "Helpers",
         "+ Create helper": "+ Maak helper aan",
+        "AI agent": "AI-agent",
         "area": "ruimte",
         "attribute": "attribuut",
         "cover": "bedekking",
@@ -38,8 +39,8 @@
         "state": "status",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

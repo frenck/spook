@@ -15,16 +15,16 @@
     },
     {
       "id": "intro",
-      "hash": "678ed1ad5060806e",
-      "source": "451d2a92a2e93290",
+      "hash": "339698ed385624e4",
+      "source": "bff3847780290b1b",
       "glossary": {
         "dashboard": "dashboard",
         "device": "dispositivo",
         "scene": "cena",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

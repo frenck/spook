@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "5a7ef6c8035accb4",
-      "source": "36953cd08fcdc17d",
+      "hash": "377205e379bc501e",
+      "source": "b750016661101db3",
       "glossary": {
         "dashboard": "plancia",
         "floor": "piano",
@@ -24,7 +24,7 @@
         "template": "modello"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

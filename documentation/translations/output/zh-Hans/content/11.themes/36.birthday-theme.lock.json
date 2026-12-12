@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "d1934eb554e02922",
-      "source": "36953cd08fcdc17d",
+      "hash": "29f0b81f44368409",
+      "source": "b750016661101db3",
       "glossary": {
         "dashboard": "仪表盘",
         "floor": "楼层",
@@ -24,7 +24,7 @@
         "template": "模板"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

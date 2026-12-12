@@ -44,15 +44,18 @@
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "3c175daa00449f12",
-      "source": "450f2aa2f9013bc0",
+      "hash": "42d4b06a4cd95769",
+      "source": "9aeb27f691a8f145",
       "glossary": {
         "Submit": "Verzend",
+        "Repairs": "Reparaties",
         "Finish": "Voltooien",
-        "integration": "integratie"
+        "integration": "integratie",
+        "repair": "reparatie",
+        "sidebar": "zijbalk"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "date": "2026-12-12"
     }
   ]
 }

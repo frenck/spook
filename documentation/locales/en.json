@@ -162,6 +162,8 @@
     "triggersConditions": "Triggers & conditions",
     "triggersConditionsCount": "{triggers} triggers, {conditions} conditions",
     "triggersConditionsText": "For the automations Home Assistant cannot quite express, like a cron schedule or several things happening together. Plus a few things that are mostly fun.",
+    "codeEditor": "Code editor",
+    "codeEditorText": "Spook reads along when you write YAML or a template: names behind IDs, checks before you save, and what happens in your home right now.",
     "assistants": "AI agents",
     "assistantsCount": "For administrators",
     "assistantsText": "Let an AI agent ask Spook what is wrong in your home, where something is used, and whether a draft automation holds up.",

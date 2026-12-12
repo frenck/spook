@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "a883f26b52fc93ee",
-      "source": "767b3a32ca6e9d4d",
+      "hash": "8e5a11284b866f60",
+      "source": "c122f1078220f28a",
       "glossary": {
         "dashboard": "dashboard",
         "scene": "cena",
@@ -25,7 +25,7 @@
         "string": "texto"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -39,17 +39,19 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "7dca326941fdcafd",
-      "source": "0faa47ea01d628ca",
+      "hash": "70817bdc823b7558",
+      "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "Paramètres",
         "System": "Système",
         "Logs": "Journaux",
-        "issue": "problème",
+        "Devices & services": "Appareils et services",
+        "device": "appareil",
+        "diagnostics": "diagnostics",
         "logs": "journaux"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "i-have-a-feature-request",

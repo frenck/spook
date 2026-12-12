@@ -13,16 +13,16 @@
     },
     {
       "id": "intro",
-      "hash": "90a82d7800171ff2",
-      "source": "80016ef06ee4c5d3",
+      "hash": "f33d69c690ecc2fa",
+      "source": "9bc4b8aa34286d9c",
       "glossary": {
         "dashboard": "dashboard",
         "device": "apparaat",
         "sidebar": "zijbalk",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

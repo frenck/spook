@@ -253,8 +253,8 @@
     },
     {
       "id": "list-all-orphaned-database-entities",
-      "hash": "2ac8ec4cdee734f9",
-      "source": "d45ddcd8dddf5809",
+      "hash": "75c121afc177d488",
+      "source": "dff6b9720e1e54cd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: List all orphaned database entities 👻": "Home Assistant Core Integration: Alle verweesde database-entiteiten tonen 👻",
@@ -262,6 +262,7 @@
         "Save": "Opslaan",
         "Attribute": "Attribuut",
         "Type": "Type",
+        "Description": "Omschrijving",
         "action": "actie",
         "attribute": "attribuut",
         "dashboard": "dashboard",
@@ -272,8 +273,8 @@
         "script": "script",
         "state": "status"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "rename-an-entity",

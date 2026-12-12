@@ -75,16 +75,18 @@
     },
     {
       "id": "template-checks",
-      "hash": "5fcbeedafeb8cf6c",
-      "source": "843a6e3a81a5e5b1",
+      "hash": "52b31d87a52f85d3",
+      "source": "d416f2a61f190afc",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "attribute": "属性",
         "automation": "自动化",
+        "condition": "条件",
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "floor": "楼层",
         "label": "标签",
         "repair": "修复",
@@ -94,7 +96,7 @@
         "trigger": "触发条件"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "format-and-problems",
@@ -131,8 +133,8 @@
     },
     {
       "id": "going-there",
-      "hash": "6084a3db09696d19",
-      "source": "dd03e80d15531cae",
+      "hash": "95080160715ae5e3",
+      "source": "84db50a546df403a",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
@@ -140,10 +142,11 @@
         "entity ID": "实体标识符",
         "helper": "辅助元素",
         "scene": "场景",
-        "script": "脚本"
+        "script": "脚本",
+        "template": "模板"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "live-triggers-and-conditions",
@@ -161,8 +164,8 @@
     },
     {
       "id": "settings",
-      "hash": "eab8c28061eefb3e",
-      "source": "c249d1aa5f8d43aa",
+      "hash": "c7f512b42cefca76",
+      "source": "56b77065b4c8e321",
       "glossary": {
         "Settings": "设置",
         "area": "区域",
@@ -176,21 +179,24 @@
         "trigger": "触发条件"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "what-it-never-does",
-      "hash": "492f8be1c44dbc08",
-      "source": "fe4a028ed81daadf",
+      "hash": "3df3171c0bf9faaa",
+      "source": "6083f21ddff10fa8",
       "glossary": {
+        "AI agent": "AI 智能体",
         "automation": "自动化",
         "automation editor": "自动化编辑器",
         "condition": "条件",
+        "template": "模板",
         "trigger": "触发条件",
+        "tools": "工具",
         "list": "列表"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -13,16 +13,16 @@
     },
     {
       "id": "intro",
-      "hash": "e2b06a5a6fda168f",
-      "source": "b4e56c414273e836",
+      "hash": "ea6cf1af22d3ea91",
+      "source": "16024a6fe5b0d516",
       "glossary": {
         "automation": "自动化",
         "dashboard": "仪表盘",
         "template": "模板",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

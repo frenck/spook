@@ -74,16 +74,18 @@
     },
     {
       "id": "template-checks",
-      "hash": "aecdcbce52e49180",
-      "source": "843a6e3a81a5e5b1",
+      "hash": "3d620aaf67710e2f",
+      "source": "d416f2a61f190afc",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "attribute": "attribuut",
         "automation": "automatisering",
+        "condition": "voorwaarde",
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "floor": "verdieping",
         "label": "label",
         "repair": "reparatie",
@@ -93,7 +95,7 @@
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "format-and-problems",
@@ -129,8 +131,8 @@
     },
     {
       "id": "going-there",
-      "hash": "24120396e00b7583",
-      "source": "dd03e80d15531cae",
+      "hash": "6c2d034f506c287d",
+      "source": "84db50a546df403a",
       "glossary": {
         "automation": "automatisering",
         "dashboard": "dashboard",
@@ -138,10 +140,11 @@
         "entity ID": "entiteit-ID",
         "helper": "helper",
         "scene": "scène",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "live-triggers-and-conditions",
@@ -159,8 +162,8 @@
     },
     {
       "id": "settings",
-      "hash": "3125608a2395895a",
-      "source": "c249d1aa5f8d43aa",
+      "hash": "9aa0cd6cc580d55c",
+      "source": "56b77065b4c8e321",
       "glossary": {
         "Settings": "Instellingen",
         "area": "ruimte",
@@ -174,20 +177,22 @@
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "what-it-never-does",
-      "hash": "114cc2c347910cce",
-      "source": "fe4a028ed81daadf",
+      "hash": "9fd5455c1a7cb713",
+      "source": "6083f21ddff10fa8",
       "glossary": {
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "automation editor": "automatiseringseditor",
         "condition": "voorwaarde",
+        "template": "template",
         "trigger": "trigger"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

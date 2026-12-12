@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "b83bdcb2d246226d",
-      "source": "d9d3540b66692dd4",
+      "hash": "c6d66214c98862bb",
+      "source": "20cb252a6848288c",
       "glossary": {
         "dashboard": "tableau de bord",
         "device": "appareil",
@@ -22,8 +22,8 @@
         "template": "modèle",
         "string": "chaîne"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

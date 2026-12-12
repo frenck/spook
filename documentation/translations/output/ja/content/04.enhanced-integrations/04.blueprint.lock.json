@@ -82,8 +82,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "384cfbbcb44a62d8",
-      "source": "50aa3326aa92f843",
+      "hash": "d85dffe13be3bb06",
+      "source": "69a6328e2b14707d",
       "glossary": {
         "Add action": "アクションを追加",
         "Blueprint: Import blueprint 👻": "Blueprint: ブループリントをインポート 👻",
@@ -92,6 +92,7 @@
         "Attribute": "属性",
         "Type": "タイプ",
         "Required": "必須",
+        "Description": "説明",
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -113,14 +114,14 @@
         "Spook's influence": "Spookの影響",
         "tools": "ツール",
         "newly added action": "新しく追加されたアクション",
-        "no response": "レスポンスなし",
         "no targets": "対象なし",
+        "optional": "任意",
         "string": "文字列",
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

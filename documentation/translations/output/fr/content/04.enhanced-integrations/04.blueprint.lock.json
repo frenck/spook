@@ -83,8 +83,8 @@
     },
     {
       "id": "import-blueprint",
-      "hash": "0acfb9b593172f69",
-      "source": "50aa3326aa92f843",
+      "hash": "4078853bb3eac8b3",
+      "source": "69a6328e2b14707d",
       "glossary": {
         "Add action": "Ajouter une action",
         "Blueprint: Import blueprint 👻": "Blueprint: Importer un blueprint 👻",
@@ -93,6 +93,7 @@
         "Attribute": "Attribut",
         "Type": "Type",
         "Required": "Obligatoire",
+        "Description": "Description",
         "action": "action",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -114,14 +115,13 @@
         "Spook's influence": "influence de Spook",
         "tools": "outils",
         "newly added action": "nouvelle action",
-        "no response": "pas de réponse",
         "no targets": "pas de cibles",
         "string": "chaîne",
         "list": "liste",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-12-06"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "use-cases",

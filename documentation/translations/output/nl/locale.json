@@ -163,6 +163,8 @@
     "triggersConditions": "Triggers en voorwaarden",
     "triggersConditionsCount": "{triggers} triggers, {conditions} voorwaarden",
     "triggersConditionsText": "Voor de automatiseringen die Home Assistant niet helemaal kan uitdrukken, zoals een cron-schema of een paar dingen die tegelijk gebeuren. Plus een paar dingen die vooral leuk zijn.",
+    "codeEditor": "Code-editor",
+    "codeEditorText": "Spook leest mee als je YAML of een template schrijft: namen achter ID's, controles voordat je opslaat, en wat er nu in je huis gebeurt.",
     "assistants": "AI-agents",
     "assistantsCount": "Voor beheerders",
     "assistantsText": "Laat een AI-agent aan Spook vragen wat er mis is in je huis, waar iets gebruikt wordt, en of een concept-automatisering klopt.",

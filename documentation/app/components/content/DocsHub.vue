@@ -59,6 +59,12 @@ const parts = computed(() => [
     description: t("hub.triggersConditionsText"),
   },
   {
+    title: t("hub.codeEditor"),
+    to: "/code-editor",
+    icon: "i-mdi-code-braces",
+    description: t("hub.codeEditorText"),
+  },
+  {
     title: t("hub.panel"),
     to: "/panel",
     icon: "i-mdi-ghost-outline",

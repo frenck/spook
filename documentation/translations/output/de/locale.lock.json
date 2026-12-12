@@ -643,6 +643,16 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "hub.codeEditor": {
+      "hash": "b860a4b0fd73cb87",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    "hub.codeEditorText": {
+      "hash": "7a79cc94fcccb32e",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
     "hub.assistants": {
       "hash": "d92b552f01cbc746",
       "model": "manual",

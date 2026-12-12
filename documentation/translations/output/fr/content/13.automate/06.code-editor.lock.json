@@ -76,16 +76,18 @@
     },
     {
       "id": "template-checks",
-      "hash": "a5c6ba4ddd1ee229",
-      "source": "843a6e3a81a5e5b1",
+      "hash": "ac35f992f1a70422",
+      "source": "d416f2a61f190afc",
       "glossary": {
         "action": "action",
         "area": "pièce",
         "attribute": "attribut",
         "automation": "automatisation",
+        "condition": "condition",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "entity": "entité",
+        "entity ID": "ID d'entité",
         "floor": "étage",
         "label": "étiquette",
         "repair": "correction",
@@ -96,7 +98,7 @@
         "number": "nombre"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "format-and-problems",
@@ -133,8 +135,8 @@
     },
     {
       "id": "going-there",
-      "hash": "e50e9b8a98e7a7ae",
-      "source": "dd03e80d15531cae",
+      "hash": "5208e65325a0f78b",
+      "source": "84db50a546df403a",
       "glossary": {
         "automation": "automatisation",
         "dashboard": "tableau de bord",
@@ -142,10 +144,11 @@
         "entity ID": "ID d'entité",
         "helper": "entrée",
         "scene": "scène",
-        "script": "script"
+        "script": "script",
+        "template": "modèle"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "live-triggers-and-conditions",
@@ -163,8 +166,8 @@
     },
     {
       "id": "settings",
-      "hash": "84426251626225fd",
-      "source": "c249d1aa5f8d43aa",
+      "hash": "ad4b6e2dadb18baa",
+      "source": "56b77065b4c8e321",
       "glossary": {
         "Settings": "Paramètres",
         "area": "pièce",
@@ -178,21 +181,24 @@
         "trigger": "déclencheur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "what-it-never-does",
-      "hash": "94427ed104636381",
-      "source": "fe4a028ed81daadf",
+      "hash": "68639dc45b1eec89",
+      "source": "6083f21ddff10fa8",
       "glossary": {
+        "AI agent": "agent IA",
         "automation": "automatisation",
         "automation editor": "éditeur d'automatisation",
         "condition": "condition",
+        "template": "modèle",
         "trigger": "déclencheur",
+        "tools": "outils",
         "list": "liste"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

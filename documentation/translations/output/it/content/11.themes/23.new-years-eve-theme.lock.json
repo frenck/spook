@@ -15,16 +15,16 @@
     },
     {
       "id": "intro",
-      "hash": "5dce1d6f9ae71038",
-      "source": "451d2a92a2e93290",
+      "hash": "512a11e549987662",
+      "source": "bff3847780290b1b",
       "glossary": {
         "dashboard": "plancia",
         "device": "dispositivo",
         "scene": "scena",
         "template": "modello"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

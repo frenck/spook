@@ -39,17 +39,19 @@
     },
     {
       "id": "im-sure-ive-found-a-bug",
-      "hash": "a9275b543f044117",
-      "source": "0faa47ea01d628ca",
+      "hash": "740d59cb65949f3e",
+      "source": "3c281e702cbbd0f8",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
         "Logs": "Registri",
-        "issue": "problema",
+        "Devices & services": "Dispositivi e servizi",
+        "device": "dispositivo",
+        "diagnostics": "diagnostica",
         "logs": "registri"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "i-have-a-feature-request",

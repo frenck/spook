@@ -15,15 +15,15 @@
     },
     {
       "id": "intro",
-      "hash": "d337c2da04ce8856",
-      "source": "868c21453fc1be72",
+      "hash": "450849e755a9e50d",
+      "source": "73931e74dbc752a8",
       "glossary": {
         "dashboard": "tableau de bord",
         "scene": "scène",
         "template": "modèle"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "4705c0b1db843ed2",
-      "source": "36953cd08fcdc17d",
+      "hash": "e916e4bc4b4ca94b",
+      "source": "b750016661101db3",
       "glossary": {
         "dashboard": "dashboard",
         "floor": "verdieping",
@@ -24,7 +24,7 @@
         "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-12"
     }
   ]
 }

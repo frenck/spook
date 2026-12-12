@@ -19,18 +19,21 @@
     },
     {
       "id": "intro",
-      "hash": "d0f8e6e15ae1399d",
-      "source": "a938845dd42f5090",
+      "hash": "ef4de1281312d0a1",
+      "source": "bf1c7e5ddc00dc61",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "automation editor": "オートメーションエディタ",
         "condition": "条件",
         "integration": "統合",
-        "trigger": "トリガー"
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "tools": "ツール"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "actions",

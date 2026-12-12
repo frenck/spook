@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "ab390f0f8def4981",
-      "source": "d9d3540b66692dd4",
+      "hash": "8041de93dd90bd3a",
+      "source": "20cb252a6848288c",
       "glossary": {
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -22,8 +22,8 @@
         "template": "テンプレート",
         "string": "文字列"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

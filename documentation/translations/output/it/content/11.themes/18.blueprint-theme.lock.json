@@ -16,15 +16,15 @@
     },
     {
       "id": "intro",
-      "hash": "050103f04772036e",
-      "source": "2b019e8ab701a58d",
+      "hash": "836c9ecfa54e0bfe",
+      "source": "86afb47622b88eab",
       "glossary": {
         "blueprint": "progetto",
         "dashboard": "plancia",
         "template": "modello"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

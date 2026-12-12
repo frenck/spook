@@ -390,8 +390,8 @@
     },
     {
       "id": "list-all-orphaned-database-entities",
-      "hash": "0c18e33bf5b98c00",
-      "source": "d45ddcd8dddf5809",
+      "hash": "a53a8cc746bf534f",
+      "source": "dff6b9720e1e54cd",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: List all orphaned database entities 👻": "Home Assistant Core Integration: Elenca tutte le entità orfane del database 👻",
@@ -399,6 +399,7 @@
         "Save": "Salva",
         "Attribute": "Attributo",
         "Type": "Tipo",
+        "Description": "Descrizione",
         "action": "azione",
         "attribute": "attributo",
         "dashboard": "plancia",
@@ -423,8 +424,8 @@
         "number": "numero",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-04"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "rename-an-entity",
