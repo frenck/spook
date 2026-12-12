@@ -1,0 +1,178 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/04.connect-your-ai-app.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/04.connect-your-ai-app.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "7dc0fd51d6e975f2",
+      "source": "8faf20c469a33e1a",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "591a10ed582d5097",
+      "source": "8ca16654fc261b81",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "baee85dffd447b5c",
+      "source": "81c2e49763a71364",
+      "glossary": {
+        "AI agent": "agente de IA"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "9d1a661720839ccb",
+      "source": "479ad06b86403b6b",
+      "glossary": {
+        "Settings": "Configurações",
+        "System": "Sistema",
+        "Home Assistant": "Home Assistant",
+        "Configure": "Configurar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "which-address",
+      "hash": "619814bb87ef896b",
+      "source": "99cce0061ba6f3b6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signing-in",
+      "hash": "9e20d284271dfe95",
+      "source": "9fb9a33643b56e40",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "making-a-token",
+      "hash": "e8f6ed8884bb29af",
+      "source": "8d163bf25c118ce4",
+      "glossary": {
+        "sidebar": "barra lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "pick-your-app",
+      "hash": "b2a857aad6ba5872",
+      "source": "9fa089d6a2209cd3",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "another-app",
+      "hash": "acc94bcc28656e83",
+      "source": "4f9831627d8ac925",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "not-yet",
+      "hash": "658cf92f05c3febb",
+      "source": "c3c19ea67f245e2a",
+      "glossary": {
+        "issue": "problema",
+        "state": "estado"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "8b61a25d985e78b1",
+      "source": "0df7e9bb38f64ce1",
+      "glossary": {
+        "AI agent": "agente de IA",
+        "automation": "automação"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "63109a5b5ce53588",
+      "source": "f06e002a703b42f9",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-app-cannot-reach-your-home",
+      "hash": "971cd24385c29193",
+      "source": "651e1724ce389fc8",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "signing-in-fails",
+      "hash": "fc6747672aad647b",
+      "source": "4072a8845a717a4d",
+      "glossary": {
+        "Settings": "Configurações",
+        "System": "Sistema"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-app-gets-a-400-or-403-error",
+      "hash": "d175cd319f1dbc6b",
+      "source": "4621ac7a7292614b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "it-connects-but-spooks-tools-are-not-there",
+      "hash": "7470205308b9780e",
+      "source": "00656de5f9f29129",
+      "glossary": {
+        "Configure": "Configurar",
+        "Settings": "Configurações",
+        "AI agent": "agente de IA"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-app-complains-about-too-many-tools",
+      "hash": "0c7c9b31f152d06a",
+      "source": "d6dcc33b6cdb295d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "1e378347724ef8fe",
+      "source": "a481ca20dd75605f",
+      "glossary": {
+        "Settings": "Configurações",
+        "System": "Sistema",
+        "Configure": "Configurar",
+        "AI agent": "agente de IA"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

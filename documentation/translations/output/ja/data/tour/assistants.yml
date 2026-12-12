@@ -5,7 +5,7 @@
 
 order: 6
 title: 家のどこが問題なのか、AIエージェントに聞きましょう
-description: AIエージェントをSpookにつなげば、何が壊れているか、何がどこで使われているか、下書きのオートメーションが存在しないものを指していないかを答えられます。管理者だけが使えます。
+description: ChatGPT、Claude、Copilotのような、いつも使っているAIアプリをつなげば、何が壊れているか、何がどこで使われているか、下書きのオートメーションが存在しないものを指していないかを答えられます。管理者だけが使えます。
 
 # Its card in the Tour menu of the header: a name, and one short line.
 menu:
@@ -15,14 +15,14 @@ menu:
 hero:
   headline: ゴーストハント、相棒付きで 🤖
   title: 聞けば、調べてくれます。
-  description: '「家の調子はどう？」「キッチンの照明はどこで使われている？」「保存する前にこのオートメーションをチェックして。」Home Assistant APIの隣でSpookを選択すれば、AIエージェントは答えるためのツールを手に入れます。Home Assistantの中では会話エージェントで、AIアプリからはMCPサーバー経由で使えます。'
+  description: '「家の調子はどう？」「キッチンの照明はどこで使われている？」「保存する前にこのオートメーションをチェックして。」ChatGPT、Claude、Copilotのような、いつも使っているAIアプリに聞いてください。アプリはHome AssistantのMCPサーバーを通じてつながり、Spookのツールも一緒に付いてきます。'
   screenshot: assistants-mcp-server
   alt: Home AssistantのMCPサーバーのオプション。AI toolsでHome AssistantとSpookが選択され、管理者アカウントが必須になっています。
 
 sections:
   - headline: 管理者だけ
     title: キッチンのスピーカーに話しかけて修復を片付ける人はいません。
-    description: Spookは毎回、誰が尋ねているかを確認します。ツールは管理者向けなので、ユーザーのいない音声アシスタントには何も渡りません。以前は選択されていた場所で、Spookの選択を忘れましたか？Spookが修復を作成し、その場所を伝えます。
+    description: Spookは毎回、誰が尋ねているかを確認します。ツールは、自分のAIアプリで自分が使うためのものです。Home Assistantの音声アシスタント、Assist用ではありません。MCPサーバーでSpookの選択を忘れましたか？Spookが修復を作成し、その場所を伝えます。
     screenshot: repair-spook-tools-not-selected
     alt: Spookからの修復。MCPサーバーでHome Assistant APIは選択されているのにSpook APIは選択されていないことと、どこで選択するかを示しています。
     features:
@@ -68,10 +68,10 @@ conversations:
 more:
   title: エージェントと話し始める
   links:
-    - title: 設定する
-      description: 会話エージェントまたはMCPサーバーを、順を追って。
+    - title: AIアプリをつなぐ
+      description: ChatGPT、Claude、Copilot、Codex、Grok Botなどを、順を追って。
       icon: i-mdi-robot-outline
-      to: /ai-agents#using-them
+      to: /connect-your-ai-app
     - title: ツール
       description: Spookがエージェントに渡すすべてのツールと、その働き。
       icon: i-mdi-toolbox-outline
@@ -81,7 +81,7 @@ more:
       icon: i-mdi-toggle-switch-outline
       to: /ai-agents#choose-what-ai-agents-may-do
     - title: エージェントスキルもあります
-      description: Spookのすべてのアクション、トリガー、条件、ヘルパー、修復を、外から作業するエージェントのために。
+      description: Spookのすべてのアクション、トリガー、条件、ヘルパー、修復を、スキルを読み込むAIアプリのために。
       icon: i-mdi-school-outline
       to: /ai-agents#an-agent-skill-too
     - title: Spookのツールが選択されていない

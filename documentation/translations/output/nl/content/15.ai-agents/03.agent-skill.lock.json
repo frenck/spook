@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "40093c3c13ec9654",
-      "source": "25babafbc5cd1175",
+      "hash": "4884cb835cc35b55",
+      "source": "6e7c35b407b1dfa5",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -15,13 +15,13 @@
         "repair": "reparatie",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "13bea6b382c4698c",
-      "source": "90a3f33c517ac453",
+      "hash": "fe824bc3b92e5f8a",
+      "source": "1b88fc59f63e8afb",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -30,13 +30,13 @@
         "repair": "reparatie",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "what-it-is",
-      "hash": "c4dd351e56189c6d",
-      "source": "b69a2cdac92866f2",
+      "hash": "8d618c6db2943482",
+      "source": "050ef105827fca29",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -55,21 +55,19 @@
     },
     {
       "id": "who-it-is-for",
-      "hash": "c756e536b8a0f76e",
-      "source": "67e206d673e7e969",
-      "glossary": {
-        "AI agent": "AI-agent"
-      },
-      "model": "manual",
-      "date": "2026-12-11"
+      "hash": "ec5863fe8aa5752f",
+      "source": "890f76122a8aaedb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "installing-it",
-      "hash": "d7be3b39776d3cce",
-      "source": "6eafd01dc59295f8",
+      "hash": "adf43a05320f28cb",
+      "source": "8e71ca341470a26f",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "what-is-in-it",
@@ -102,14 +100,14 @@
     },
     {
       "id": "the-skill-and-the-tools",
-      "hash": "50c48e641e16d539",
-      "source": "c4a591e20d7046d6",
+      "hash": "137c3e2f8ac14eca",
+      "source": "fbbd88f78562599f",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

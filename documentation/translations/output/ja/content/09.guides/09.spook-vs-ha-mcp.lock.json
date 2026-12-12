@@ -17,8 +17,8 @@
     },
     {
       "id": "intro",
-      "hash": "6814939cbaacf72d",
-      "source": "d4ad667540be98f1",
+      "hash": "46e1211d4d34705c",
+      "source": "efd6e2f31c63932f",
       "glossary": {
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
@@ -33,8 +33,8 @@
     },
     {
       "id": "what-ha-mcp-does",
-      "hash": "9fd8d178de7d90a6",
-      "source": "75ad490d1892b68d",
+      "hash": "6a2dca2895eff82e",
+      "source": "71b32ea220809bb9",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -57,8 +57,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "74774d55aff06546",
-      "source": "a56cf8008c440049",
+      "hash": "dcf4be3453bfeff1",
+      "source": "fc45127e2aae7f85",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
@@ -91,8 +91,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "3db3d5f5113a31c8",
-      "source": "c9f7ce44f42e0c6c",
+      "hash": "4da201e5c4632fd7",
+      "source": "bed322d338b70d9c",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -119,14 +119,16 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "662ad8d38e5262bd",
-      "source": "c1ab8b8236afce96",
+      "hash": "422b0c10cea314df",
+      "source": "d1c848acb8131914",
       "glossary": {
         "automation": "オートメーション",
         "custom integration": "カスタム統合",
         "dashboard": "ダッシュボード",
         "helper": "ヘルパー",
+        "icon": "アイコン",
         "integration": "統合",
+        "logs": "ログ",
         "scene": "シーン",
         "script": "スクリプト"
       },

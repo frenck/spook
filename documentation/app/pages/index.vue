@@ -748,7 +748,7 @@ const { data: example } = await useAsyncData("home-example", () =>
       :links="[
         {
           label: t('home.agents.more'),
-          to: localTo('/ai-agents'),
+          to: localTo('/connect-your-ai-app'),
           variant: 'link',
           color: 'neutral',
           trailingIcon: 'i-mdi-arrow-right',

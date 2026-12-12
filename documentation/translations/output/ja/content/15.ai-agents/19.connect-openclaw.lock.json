@@ -1,0 +1,121 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/19.connect-openclaw.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/19.connect-openclaw.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ac1c3f0acdbfabf8",
+      "source": "61d93115b6b8fb04",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "4b2856fdf6067c86",
+      "source": "b8c33a1458cc89ab",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "985dd0174f85a8dc",
+      "source": "d340a432e65c26e2",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "80eeec3ba24ef9ee",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-openclaw",
+      "hash": "31090001f1301582",
+      "source": "aa567d415b8cca28",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-talk-to-it",
+      "hash": "64e9c7ea3f4cdae8",
+      "source": "f3615333f74ddedb",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Configure": "設定",
+        "action": "アクション",
+        "AI agent": "AIエージェント",
+        "cover": "カバー",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "add-your-home",
+      "hash": "65c61e3eb7a7856e",
+      "source": "c46179d8d4400da3",
+      "glossary": {
+        "Settings": "設定",
+        "action": "アクション",
+        "condition": "条件",
+        "helper": "ヘルパー",
+        "repair": "修復",
+        "restart": "再起動",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "f57d03b5e97ad779",
+      "source": "47b0de7989594eca",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "413a8c499f9df26e",
+      "source": "4193617e6ab1cfc9",
+      "glossary": {
+        "restart": "再起動",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "64ebdaa7e42e83fb",
+      "source": "4098140599490d7a",
+      "glossary": {
+        "AI agent": "AIエージェント"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "ae931231de70eea0",
+      "source": "ef182fe4cd3ff6b7",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

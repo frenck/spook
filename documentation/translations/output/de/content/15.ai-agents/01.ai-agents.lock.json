@@ -5,43 +5,51 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "bb5eba11d49d2463",
-      "source": "828d7a4ce51a586e",
+      "hash": "1c691861e2df6330",
+      "source": "f7640110dabde90c",
       "glossary": {
         "AI agent": "KI-Agent",
         "automation": "Automation"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "9ed3c26e7f8e6160",
-      "source": "5f443a3e47478033",
+      "hash": "6fbb64bbb4ac070c",
+      "source": "9a506b53811edd4c",
       "glossary": {
         "AI agent": "KI-Agent",
         "automation": "Automation",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "using-them",
+      "hash": "3bde061b8de90e93",
+      "source": "29ef65102c4ca787",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "System": "System",
+        "AI agent": "KI-Agent",
+        "automation": "Automation"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sets-of-tools",
+      "hash": "1f787ad6b6a533a0",
+      "source": "330b7eb33727f67a",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
         "device": "Gerät",
         "repair": "Reparatur"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
-    },
-    {
-      "id": "using-them",
-      "hash": "6d1332faee979c4e",
-      "source": "b414b3b48d9c95da",
-      "glossary": {
-        "Home Assistant": "Home Assistant",
-        "AI agent": "KI-Agent",
-        "automation": "Automation",
-        "device": "Gerät",
-        "issue": "Problem",
-        "repair": "Reparatur",
-        "user": "Benutzer"
-      },
-      "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     },
     {
       "id": "choose-what-ai-agents-may-do",
@@ -69,23 +77,23 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "573d2950593db3f4",
-      "source": "89808db6d20a26cc",
+      "hash": "7dd79f42814030c3",
+      "source": "87a81ce46f81e833",
       "glossary": {
-        "AI agent": "KI-Agent",
-        "device": "Gerät"
+        "action": "Aktion",
+        "AI agent": "KI-Agent"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "efd514a588145cb0",
-      "source": "6540ff106f14da40",
+      "hash": "9cb785726ffe83dd",
+      "source": "8528e3658b17f63e",
       "glossary": {
         "AI agent": "KI-Agent"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -100,8 +108,8 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "290d77a2ce01a694",
-      "source": "cc5509f574f0d151",
+      "hash": "0788cff26747f2d2",
+      "source": "a4934828b7b73180",
       "glossary": {
         "AI agent": "KI-Agent",
         "automation": "Automation",
@@ -110,7 +118,7 @@
         "script": "Skript",
         "sidebar": "Seitenleiste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -336,18 +344,17 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "a3a174ef77157b1d",
-      "source": "725beda9db95c044",
+      "hash": "3487bb68685c997a",
+      "source": "091a18dd0f236f46",
       "glossary": {
         "action": "Aktion",
-        "AI agent": "KI-Agent",
         "condition": "Bedingung",
         "helper": "Helfer",
         "repair": "Reparatur",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -361,15 +368,28 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "5aaaf46dd62fc9d3",
-      "source": "da0ed9826265f8f1",
+      "hash": "ff64287b4d53e33a",
+      "source": "16987457345e0630",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "Problem",
         "repair": "Reparatur"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "conversation-agents-in-home-assistant",
+      "hash": "46290255983165d4",
+      "source": "f739de833c074818",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "KI-Agent",
+        "device": "Gerät",
+        "user": "Benutzer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

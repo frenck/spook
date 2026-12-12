@@ -167,7 +167,7 @@
     "codeEditorText": "O Spook lê junto quando você escreve YAML ou um template: nomes por trás dos IDs, verificações antes de salvar e o que está acontecendo na sua casa agora.",
     "assistants": "Agentes de IA",
     "assistantsCount": "Para administradores",
-    "assistantsText": "Deixe um agente de IA perguntar ao Spook o que está errado na sua casa, onde algo é usado, e se o rascunho de uma automação se sustenta.",
+    "assistantsText": "Conecte o app de IA que você já usa, como o ChatGPT, o Claude ou o Copilot, e pergunte o que está errado na sua casa, onde algo é usado ou se o rascunho de uma automação se sustenta.",
     "themes": "Temas",
     "themesText": "Mais de trinta temas para o Home Assistant, no claro e no escuro: para seus olhos, para sua tela, clássicos do seu editor de código e alguns só por diversão.",
     "open": "Abrir",
@@ -468,10 +468,10 @@
     "agents": {
       "headline": "Agentes de IA 🤖",
       "title": "Ei, o que há de errado com a minha casa?",
-      "description": "Usa um agente de IA com o Home Assistant? Eu passo para ele o que eu sei. Ele pode me perguntar o que está quebrado, onde uma luz é usada e por que uma automação não rodou.",
-      "admins": "Só para administradores, e nunca por um assistente de voz.",
+      "description": "Usa o ChatGPT, o Claude, o Copilot ou outro app de IA? Conecte-o à sua casa, e eu passo para ele o que eu sei. Ele pode me perguntar o que está quebrado, onde uma luz é usada e por que uma automação não rodou.",
+      "admins": "Só para administradores, e não para o Assist, seu assistente de voz.",
       "wink": "Assustadoramente poderoso. Ainda seu mano.",
-      "more": "Como funciona com agentes de IA",
+      "more": "Conecte seu app de IA",
       "question": "O que há de errado com a minha casa?",
       "answer": "O Spook 👻 encontrou duas coisas. A integração Garden hub não foi configurada e continua tentando de novo. E três baterias estão fracas: os sensores da varanda, da temperatura externa e do galpão.",
       "sketch": "Um esboço de uma conversa, não uma captura de tela."

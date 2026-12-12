@@ -1,0 +1,115 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/10.connect-copilot-cli.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/10.connect-copilot-cli.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "3ffb31fe4d3f35a0",
+      "source": "d9ea797fcff62f7b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "c9b28e20b1094569",
+      "source": "2f5e31e51023a42d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "5620b7f79e23e10c",
+      "source": "dc2c62c0e0cd1e77",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "7b6cb97565bcad4e",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "Configurações",
+        "System": "Sistema"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-copilot-cli",
+      "hash": "704b9bc793ed9a63",
+      "source": "21f9e90adbe573b4",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "with-a-token",
+      "hash": "6b7b71b6099a9240",
+      "source": "4e1370eabf262b18",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "by-signing-in",
+      "hash": "2316d914d4cf4989",
+      "source": "f7c1c7e504c952af",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-agent-skill",
+      "hash": "7e8058b5991c6c31",
+      "source": "5c27ef576401b111",
+      "glossary": {
+        "action": "ação",
+        "condition": "condição",
+        "helper": "helper",
+        "repair": "reparo",
+        "trigger": "gatilho"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "279f6e7a690881f9",
+      "source": "4bd90cb5dbf1032b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "311fc2352304a05c",
+      "source": "059b669e31a85130",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "da96e382db310e47",
+      "source": "2bedcf7a8ec35df4",
+      "glossary": {
+        "Settings": "Configurações",
+        "AI agent": "agente de IA"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "c8bfa150dbff17dc",
+      "source": "297fb17f5bb84dfe",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

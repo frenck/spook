@@ -5,7 +5,7 @@
 
 order: 6
 title: Pregúntale a tu agente de IA qué falla en tu casa
-description: Conecta un agente de IA a Spook, y te puede decir qué está roto, dónde se usa algo y si un borrador de automatización nombra cosas que no existen. Solo para administradores.
+description: Conecta la app de IA que ya usas, como ChatGPT, Claude o Copilot, y te puede decir qué está roto, dónde se usa algo y si un borrador de automatización nombra cosas que no existen. Solo para administradores.
 
 # Its card in the Tour menu of the header: a name, and one short line.
 menu:
@@ -15,14 +15,14 @@ menu:
 hero:
   headline: Cazando fantasmas, con un compañero 🤖
   title: Pregunta. Lo busca por ti.
-  description: '"¿Qué tal está mi casa?" "¿Dónde se usa la luz de la cocina?" "Revisa esta automatización antes de que la guarde." Selecciona Spook junto a la API Home Assistant, y tu agente de IA recibe las herramientas para responder. En Home Assistant con un agente de conversación, o desde una app de IA a través del servidor MCP.'
+  description: '"¿Qué tal está mi casa?" "¿Dónde se usa la luz de la cocina?" "Revisa esta automatización antes de que la guarde." Pregúntale a la app de IA que ya usas, como ChatGPT, Claude o Copilot. Se conecta a través del servidor MCP de Home Assistant, y las herramientas de Spook vienen con él.'
   screenshot: assistants-mcp-server
   alt: Las opciones del servidor MCP de Home Assistant, con Home Assistant y Spook seleccionados en AI tools, y una cuenta de administrador obligatoria.
 
 sections:
   - headline: Solo administradores
     title: Nadie arregla una reparación hablándole al altavoz de la cocina.
-    description: Spook comprueba quién pregunta, cada vez. Sus herramientas son para administradores, así que un asistente de voz sin usuario no recibe nada. ¿Se te olvidó seleccionar Spook en algún sitio donde antes estaba? Spook crea una reparación, y dice dónde.
+    description: Spook comprueba quién pregunta, cada vez. Sus herramientas son para ti, en tu app de IA. No son para Assist, el asistente de voz de Home Assistant. ¿Se te olvidó seleccionar Spook en el servidor MCP? Spook crea una reparación, y dice dónde.
     screenshot: repair-spook-tools-not-selected
     alt: Una reparación de Spook. El servidor MCP tiene seleccionada la API Home Assistant pero no la API Spook, con dónde seleccionarla.
     features:
@@ -68,10 +68,10 @@ conversations:
 more:
   title: Haz que tu agente hable
   links:
-    - title: Configúralo
-      description: El agente de conversación o el servidor MCP, paso a paso.
+    - title: Conecta tu app de IA
+      description: ChatGPT, Claude, Copilot, Codex, Grok Bot y más, paso a paso.
       icon: i-mdi-robot-outline
-      to: /ai-agents#using-them
+      to: /connect-your-ai-app
     - title: Las herramientas
       description: Cada herramienta que Spook le da a tu agente, y lo que hace.
       icon: i-mdi-toolbox-outline
@@ -81,7 +81,7 @@ more:
       icon: i-mdi-toggle-switch-outline
       to: /ai-agents#choose-what-ai-agents-may-do
     - title: También una skill para agentes
-      description: Cada acción, disparador, condición, ayudante y reparación que tiene Spook, para un agente que trabaja desde fuera.
+      description: Cada acción, disparador, condición, ayudante y reparación que tiene Spook, para apps de IA que cargan skills.
       icon: i-mdi-school-outline
       to: /ai-agents#an-agent-skill-too
     - title: Herramientas de Spook no seleccionadas

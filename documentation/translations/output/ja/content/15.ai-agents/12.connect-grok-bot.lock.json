@@ -1,0 +1,98 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/12.connect-grok-bot.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/12.connect-grok-bot.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "312fbbf8cc8dc7f9",
+      "source": "a2ae24924e5eeb90",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "3a35463e695261c6",
+      "source": "8cdf2df06b01b581",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "5688c3b5287e3341",
+      "source": "c30b3a6fb7b60e6d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "efb6a33b266624bc",
+      "source": "cc665cdc111ad7b2",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-grok-bot",
+      "hash": "3cd0b6da322ef758",
+      "source": "26d179d9131788cd",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Configure": "設定",
+        "action": "アクション",
+        "AI agent": "AIエージェント",
+        "cover": "カバー",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "38fad535403226ba",
+      "source": "98ac94773653058f",
+      "glossary": {
+        "Home Assistant": "Home Assistant"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "8e9238517518a3ff",
+      "source": "c7d68fcd72d6b7c1",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "20161f9af0e113a3",
+      "source": "e23c057a8483debe",
+      "glossary": {
+        "action": "アクション",
+        "AI agent": "AIエージェント"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "886b7b5ff9da7cbb",
+      "source": "75deb9b5585e0177",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}
