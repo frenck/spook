@@ -35,6 +35,35 @@ sections:
       - title: Solo quando lo chiedi
         description: Spiega una riparazione. La applica o la ignora solo quando glielo chiedi.
         icon: i-mdi-hand-back-right-outline
+      - title: Scegli tu
+        description: Disattiva quello che gli agenti IA non devono fare, un intero gruppo alla volta, o lasciali solo guardare. Nel pannello di Spook, sotto AI agents.
+        icon: i-mdi-toggle-switch-outline
+
+# Sketches of a conversation, plain text without an app around it, like the
+# one on the homepage. There is no screenshot of a real one yet.
+conversations:
+  headline: In pratica
+  title: Tu chiedi. Spook cerca.
+  description: Alcune domande che le persone fanno, e cosa torna indietro. Il tuo agente lo dice con parole sue, e dice quale parte ha trovato Spook.
+  examples:
+    - question: Dove si usa la luce della cucina?
+      answer: Spook 👻 l'ha trovata in tre automazioni e in una plancia. Movimento cucina, Buonanotte e Alba la usano, e anche la vista Cucina. Il passaggio in Alba è disattivato, quindi quello si rompe il giorno in cui qualcuno lo riattiva.
+    - question: Perché ieri sera l'automazione del corridoio non è partita?
+      answer: Spook 👻 ha guardato la sua ultima esecuzione. Si è attivata, alle 23:14, quando il sensore di movimento ha visto qualcuno. Poi la sua condizione ha detto no. Accende la luce solo quando il corridoio è buio, e il sensore di luce diceva 140 lux. La lampada del soggiorno era ancora accesa.
+    - question: Controlla questa bozza prima che la salvi.
+      answer: Spook 👻 ha trovato un problema. Accende light.hallway_lamp, che non esiste. light.hallway_ceiling esiste, nella stessa stanza. Uso quella?
+    - question: Qualche idea per la mia casa?
+      answer: Spook 👻 ha idee dalla community di Home Assistant adatte a quello che hai. La migliore, 92 su 100, ti avvisa quando la lavatrice ha finito, dalla potenza che misura la sua presa. Poi, 88, un avviso quando una finestra è aperta con il riscaldamento acceso. Ne sviluppo una?
+    - question: Sviluppa quella della lavatrice.
+      answer: Spook 👻 dice che la tua presa "Lavatrice" può fare la parte, e adesso usa 3 watt, quindi è ferma. Quando scende sotto i 5 watt per qualche minuto, il lavaggio è finito. La tua casa manda le notifiche a due telefoni. Ho scritto l'automazione, dai un'occhiata prima che la salvi.
+    - question: Cosa è sempre acceso in casa mia?
+      answer: Spook 👻 dice che la tua casa non scende mai sotto i 210 watt, circa 5 kWh al giorno. Il soggiorno ne fa metà. La TV e la soundbar lì usano 48 watt senza fare niente. Il frigorifero e l'armadio di rete li hai segnati come accesi apposta.
+    - question: Cosa consuma così tanto adesso?
+      answer: Spook 👻 dice che la tua casa usa 3.4 kW adesso. La maggior parte è la cucina, 2.1 kW, e quasi tutto è la lavastoviglie che scalda. Di sopra, lo studio usa 260 watt.
+    - question: Cosa dovrei fare adesso?
+      answer: "Spook 👻 elenca tre cose. Prima sistema l'integrazione Garden hub, che non si è configurata. Poi la manutenzione: il tuo ultimo backup ha dodici giorni e c'è un aggiornamento in attesa. E quando ti va, due dispositivi potrebbero andare nella plancia energia."
+    - question: Cosa succede se rinomino la cucina in sala da pranzo?
+      answer: Spook 👻 dice che l'area si rinomina ovunque, e quattro automazioni e la vista Cucina la seguono da sole. Un modello nomina l'area come testo, quindi quello si rompe. Vuoi che ti mostri quale?
 
 more:
   title: Fai parlare il tuo agente
@@ -46,7 +75,11 @@ more:
     - title: Gli strumenti
       description: Ogni strumento che Spook dà al tuo agente, e cosa fa.
       icon: i-mdi-toolbox-outline
-      to: /ai-agents#the-tools
+      to: /ai-agent-tools
+    - title: Scegli cosa possono fare
+      description: Disattiva gruppi, lascia gli agenti solo guardare, e racconta loro della tua casa.
+      icon: i-mdi-toggle-switch-outline
+      to: /ai-agents#choose-what-ai-agents-may-do
     - title: Anche una skill per agenti
       description: Ogni azione, attivazione, condizione, aiutante e riparazione di Spook, per un agente che lavora da fuori.
       icon: i-mdi-school-outline

@@ -49,54 +49,120 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "a1ebb021bdb8e58c",
-      "source": "0ca0f1f818775267",
+      "hash": "a5c28b6c6b4ececc",
+      "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "設定",
-        "Energy": "エネルギー",
         "AI agent": "AIエージェント",
-        "dashboard": "ダッシュボード",
-        "device": "デバイス",
         "integration": "統合",
         "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "groups",
+      "hash": "f3a8186d6735c6de",
+      "source": "06a8fc32a74e3760",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "tools": "ツール"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "only-let-ai-agents-look-never-change",
+      "hash": "9bd33d1f99f65713",
+      "source": "89808db6d20a26cc",
+      "glossary": {
+        "AI agent": "AIエージェント",
+        "device": "デバイス",
+        "tools": "ツール"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "tell-ai-agents-something-about-this-house",
+      "hash": "27babc522d3e6108",
+      "source": "6540ff106f14da40",
+      "glossary": {
+        "AI agent": "AIエージェント"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off-in-the-middle-of-a-conversation",
+      "hash": "2823a4ab1eef0667",
+      "source": "783bb5f69c4858b2",
+      "glossary": {
+        "AI agent": "AIエージェント"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-asks-first",
-      "hash": "75a4fb5bdf0e4cc5",
-      "source": "6a3b296fd66f6618",
+      "hash": "fc0036878338ca7d",
+      "source": "cc5509f574f0d151",
       "glossary": {
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "script": "スクリプト",
         "sidebar": "サイドバー",
         "zone": "ゾーン",
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "the-tools",
-      "hash": "a7d6b4f3c12bb3de",
-      "source": "1430c333b8e0d85a",
+      "hash": "04e33ac89035d5a6",
+      "source": "d651bad1d681c162",
       "glossary": {
         "AI agent": "AIエージェント",
         "area": "エリア",
         "dashboard": "ダッシュボード",
         "floor": "フロア",
+        "integration": "統合",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
         "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "integrations-and-devices",
+      "hash": "f89b1f9ab934e894",
+      "source": "ce8f4e1e1a37da7c",
+      "glossary": {
+        "device": "デバイス",
+        "integration": "統合",
+        "repair": "修復"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ideas-and-next-steps",
+      "hash": "93c6a57bb4ef6281",
+      "source": "f8b05589db084bc2",
+      "glossary": {
+        "repair": "修復"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "notes",
@@ -108,7 +174,7 @@
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "your-home-at-a-glance",
@@ -119,7 +185,7 @@
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "automations-and-scripts",
@@ -131,7 +197,7 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "helpers",
@@ -143,7 +209,7 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards",
@@ -155,7 +221,7 @@
         "sidebar": "サイドバー"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "energy",
@@ -166,7 +232,7 @@
         "device": "デバイス"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "updates-and-backups",
@@ -174,7 +240,7 @@
       "source": "0ff803c3b6dd963a",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "apps",
@@ -188,7 +254,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "the-system",
@@ -196,7 +262,7 @@
       "source": "0e1ce81f2fd64d96",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "the-marketplace",
@@ -207,7 +273,7 @@
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "people-users-and-zones",
@@ -218,7 +284,7 @@
         "zone": "ゾーン"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "voice",
@@ -226,7 +292,15 @@
       "source": "4d63172d7e9ce01a",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "announcements",
+      "hash": "de9af8952a635000",
+      "source": "239b99e6749d5054",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-lists",
@@ -239,7 +313,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "calendars-and-vacuums",
@@ -247,7 +321,7 @@
       "source": "0f680c590c6c4bae",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "diagnostics-and-the-database",
@@ -259,7 +333,7 @@
         "logs": "ログ"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "radios",
@@ -269,7 +343,7 @@
         "device": "デバイス"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-labs",
@@ -279,7 +353,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "an-agent-skill-too",

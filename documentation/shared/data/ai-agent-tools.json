@@ -18,1291 +18,1773 @@
       "name": "spook__access_audit",
       "group": "people_and_access",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__add_icon",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__add_note",
       "group": "organizing",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__add_resource",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__add_to_energy",
       "group": "energy",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__add_todo_items",
       "group": "automations",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__adjust_statistic",
       "group": "troubleshooting",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__announce",
       "group": "voice_and_ai",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__app_info",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__app_install",
       "group": "apps_and_updates",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__app_search",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__app_set_options",
       "group": "apps_and_updates",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__app_set_settings",
       "group": "apps_and_updates",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__app_stats",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__app_uninstall",
       "group": "apps_and_updates",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__apply_suggestion",
       "group": "apps_and_updates",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__assistant_setup_check",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__automation_reach",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__automation_runs",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__best_practices",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__camera_look",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__cancel_scheduled_script_run",
       "group": "automations",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__catalog_detail",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__change_statistics_unit",
       "group": "troubleshooting",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__check_draft",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__check_template",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__clear_statistics",
       "group": "troubleshooting",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__cloud_entity_settings",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Home Assistant Cloud"
     },
     {
       "name": "spook__cloud_status",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Home Assistant Cloud"
     },
     {
       "name": "spook__compose_icon",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__copy_todo_items",
       "group": "automations",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__create_backup",
       "group": "apps_and_updates",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__create_dashboard",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__create_energy_sensor",
       "group": "energy",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__create_helper",
       "group": "automations",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__create_pipeline",
       "group": "voice_and_ai",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__create_sidebar_shortcut",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__create_zone",
       "group": "people_and_access",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__dashboard_problems",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__database_usage",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__debug_read",
       "group": "troubleshooting",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__debug_start",
       "group": "troubleshooting",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__delete_blueprint",
       "group": "automations",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__delete_card",
       "group": "dashboards",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__delete_config",
       "group": "automations",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__delete_dashboard",
       "group": "dashboards",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__delete_helper",
       "group": "automations",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__delete_note",
       "group": "organizing",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__delete_pipeline",
       "group": "voice_and_ai",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__delete_resource",
       "group": "dashboards",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__delete_sidebar_shortcut",
       "group": "dashboards",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__delete_view",
       "group": "dashboards",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__describe",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__device_automations",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__diagnose_automation",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__disable_config_entry",
       "group": "repairs_and_ideas",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__dry_run",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__enable_config_entry",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__energy_gaps",
       "group": "energy",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__energy_report",
       "group": "energy",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__energy_setup",
       "group": "energy",
       "kind": "changes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__energy_validate",
       "group": "energy",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__entity_usage_ranking",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__esphome_device",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "ESPHome"
     },
     {
       "name": "spook__esphome_logs",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "ESPHome"
     },
     {
       "name": "spook__event_listen",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__explain_ghost",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__exposure_audit",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__find_calendar_events",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__find_icon_usages",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__find_usages",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__fire_event",
       "group": "automations",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__fix_ghost",
       "group": "repairs_and_ideas",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__format_template",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__get_browser_tab",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__get_dashboard",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__get_diagnostics",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__get_states",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__health",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__helper_candidates",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__host_info",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__house_layout",
       "group": "organizing",
       "kind": "changes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__ignore_discovery",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__ignore_ghost",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__ignore_idea",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__install_update",
       "group": "apps_and_updates",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_backups",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_categories",
       "group": "organizing",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_conversation_agents",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_dashboards",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_devices_and_entities",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_features",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_ghosts",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_helpers",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_ideas",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_people",
       "group": "people_and_access",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_pipelines",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_preview_features",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_resources",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_scheduled_script_runs",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_sessions",
       "group": "people_and_access",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_sidebar",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_themes",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_updates",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_users",
       "group": "people_and_access",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__list_zones",
       "group": "people_and_access",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__manifest",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__marketplace_add_repository",
       "group": "apps_and_updates",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__marketplace_info",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__marketplace_install",
       "group": "apps_and_updates",
       "kind": "changes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__marketplace_installed",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__marketplace_search",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__marketplace_set_version",
       "group": "apps_and_updates",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__marketplace_uninstall",
       "group": "apps_and_updates",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__marketplace_warnings",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Marketplace"
     },
     {
       "name": "spook__matter_interview",
       "group": "troubleshooting",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Matter"
     },
     {
       "name": "spook__matter_network",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Matter"
     },
     {
       "name": "spook__matter_node",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Matter"
     },
     {
       "name": "spook__matter_ping",
       "group": "troubleshooting",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Matter"
     },
     {
       "name": "spook__migration_check",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__move_card",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__move_view",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__mqtt_clear_retained",
       "group": "troubleshooting",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": true,
+      "needs": "MQTT"
     },
     {
       "name": "spook__mqtt_listen",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "MQTT"
     },
     {
       "name": "spook__network_devices",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__new_devices_review",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__next_steps",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__notes",
       "group": "organizing",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__order_areas",
       "group": "organizing",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__order_floors",
       "group": "organizing",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__organizing_audit",
       "group": "organizing",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__overview",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__pipeline_runs",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__reauth_needed",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__release_notes",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__remove_config_entry",
       "group": "repairs_and_ideas",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__remove_config_subentry",
       "group": "repairs_and_ideas",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__remove_device",
       "group": "repairs_and_ideas",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__remove_energy_device",
       "group": "energy",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__remove_reference",
       "group": "repairs_and_ideas",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__rename_entities",
       "group": "organizing",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__rename_impact",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__replace_reference",
       "group": "repairs_and_ideas",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__save_blueprint",
       "group": "automations",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__save_card",
       "group": "dashboards",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__save_config",
       "group": "automations",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__save_view",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__schedule_script_run",
       "group": "automations",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__search",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__search_catalog",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__search_iconify",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__search_icons",
       "group": "dashboards",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_browser_tab",
       "group": "dashboards",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_category",
       "group": "organizing",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_exposure",
       "group": "voice_and_ai",
       "kind": "changes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__set_outside",
       "group": "organizing",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_preferred_pipeline",
       "group": "voice_and_ai",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_preview_feature",
       "group": "apps_and_updates",
       "kind": "removes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_timer_remaining",
       "group": "automations",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_todo_items_status",
       "group": "automations",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__set_update_channel",
       "group": "apps_and_updates",
       "kind": "changes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__setup_info",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__shift_todo_due",
       "group": "automations",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__sign_out",
       "group": "people_and_access",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__skip_update",
       "group": "apps_and_updates",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__start_idea",
       "group": "repairs_and_ideas",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__statistics_problems",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__suggest_helper",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__system_issues",
       "group": "apps_and_updates",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Supervisor"
     },
     {
       "name": "spook__take_control",
       "group": "automations",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__test_condition",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__test_sentence",
       "group": "voice_and_ai",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__test_trigger",
       "group": "automations",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__thread_network",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Thread"
     },
     {
       "name": "spook__thread_set_preferred_network",
       "group": "troubleshooting",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Thread"
     },
     {
       "name": "spook__timeline",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__unignore_discovery",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__unignore_ghost",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__unignore_idea",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_cloud_entity_settings",
       "group": "voice_and_ai",
       "kind": "changes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": "Home Assistant Cloud"
     },
     {
       "name": "spook__update_cloud_settings",
       "group": "voice_and_ai",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Home Assistant Cloud"
     },
     {
       "name": "spook__update_config_entry",
       "group": "repairs_and_ideas",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_conversation_agent",
       "group": "voice_and_ai",
       "kind": "removes",
-      "asks_first": true
+      "asks_first": true,
+      "needs": null
     },
     {
       "name": "spook__update_entity_settings",
       "group": "organizing",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_helper",
       "group": "automations",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_my_icon",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_pipeline",
       "group": "voice_and_ai",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_sidebar_item",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_sidebar_shortcut",
       "group": "dashboards",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_user",
       "group": "people_and_access",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__update_zone",
       "group": "people_and_access",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__vacuum_segments",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__whoami",
       "group": "people_and_access",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__why",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__why_not",
       "group": "home_at_a_glance",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_always_on",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_between",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_connections",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_energy_today",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_impact",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_neighbours",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_overview",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_path",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_power_now",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_problems",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_single_points",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_uses",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__xray_weak_links",
       "group": "xray",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": null
     },
     {
       "name": "spook__zha_device",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "ZHA"
     },
     {
       "name": "spook__zha_network",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "ZHA"
     },
     {
       "name": "spook__zha_reconfigure",
       "group": "troubleshooting",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "ZHA"
     },
     {
       "name": "spook__zwave_config_parameters",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Z-Wave JS"
     },
     {
       "name": "spook__zwave_network",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Z-Wave JS"
     },
     {
       "name": "spook__zwave_node",
       "group": "troubleshooting",
       "kind": "looks",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Z-Wave JS"
     },
     {
       "name": "spook__zwave_ping",
       "group": "troubleshooting",
       "kind": "changes",
-      "asks_first": false
+      "asks_first": false,
+      "needs": "Z-Wave JS"
     }
-  ]
+  ],
+  "panel": {
+    "en": {
+      "groups": {
+        "repairs_and_ideas": {
+          "title": "Repairs and ideas",
+          "description": "Find what needs fixing or cleaning up, and suggest what to do next."
+        },
+        "home_at_a_glance": {
+          "title": "Your home at a glance",
+          "description": "Look around the house and explain what happened, and why."
+        },
+        "xray": {
+          "title": "X-ray",
+          "description": "See how devices connect, what depends on what, and what uses power."
+        },
+        "organizing": {
+          "title": "Organizing",
+          "description": "Rename things, sort them into floors, rooms and categories, keep notes."
+        },
+        "automations": {
+          "title": "Automations, scripts and helpers",
+          "description": "Write, check, test and run automations and scripts, and handle helpers, timers and to-do lists."
+        },
+        "dashboards": {
+          "title": "Dashboards and looks",
+          "description": "Build dashboards, and change the sidebar, icons and themes."
+        },
+        "energy": {
+          "title": "Energy",
+          "description": "Set up the energy dashboard and report what you used."
+        },
+        "apps_and_updates": {
+          "title": "Apps, updates and backups",
+          "description": "Install apps and updates, make backups, try preview features."
+        },
+        "people_and_access": {
+          "title": "People and access",
+          "description": "Who lives here, who can sign in, and from where."
+        },
+        "voice_and_ai": {
+          "title": "Voice and AI",
+          "description": "Set up voice assistants, AI agents and Home Assistant Cloud."
+        },
+        "troubleshooting": {
+          "title": "Troubleshooting",
+          "description": "Dig into logs, stored history and your Z-Wave, Zigbee, Matter and Thread networks when something is off."
+        }
+      },
+      "tools": {
+        "spook__overview": "Summarize what Spook found",
+        "spook__list_ghosts": "List the problems Spook found",
+        "spook__explain_ghost": "Explain one problem",
+        "spook__ignore_ghost": "Ignore a problem",
+        "spook__unignore_ghost": "Bring back an ignored problem",
+        "spook__fix_ghost": "Fix a problem",
+        "spook__find_usages": "Find where something is used",
+        "spook__entity_usage_ranking": "Count how often each thing is used",
+        "spook__replace_reference": "Swap an old name for a new one everywhere",
+        "spook__remove_reference": "Take removed things out of groups and scenes",
+        "spook__remove_config_entry": "Remove an integration",
+        "spook__remove_config_subentry": "Remove part of an integration",
+        "spook__remove_device": "Remove a device that is gone",
+        "spook__disable_config_entry": "Switch an integration off",
+        "spook__enable_config_entry": "Switch an integration back on",
+        "spook__update_config_entry": "Rename an integration or change its options",
+        "spook__ignore_discovery": "Ignore a discovered device",
+        "spook__unignore_discovery": "Stop ignoring a discovered device",
+        "spook__next_steps": "Say what to do next in this house",
+        "spook__list_ideas": "Suggest ideas for this house",
+        "spook__start_idea": "Work out one idea in full",
+        "spook__ignore_idea": "Stop suggesting an idea",
+        "spook__unignore_idea": "Suggest an idea again",
+        "spook__best_practices": "Share good habits for automations and more",
+        "spook__list_features": "Tell what Spook adds",
+        "spook__manifest": "Describe this house on one page",
+        "spook__health": "Tell what is broken right now",
+        "spook__setup_info": "Explain slow starts and failing integrations",
+        "spook__reauth_needed": "List integrations that need you to sign in again",
+        "spook__new_devices_review": "Review devices that arrived lately",
+        "spook__network_devices": "List what is on your network",
+        "spook__describe": "Tell everything about one thing",
+        "spook__search": "Find devices, rooms and automations",
+        "spook__list_devices_and_entities": "List devices and entities",
+        "spook__get_states": "Read what things are doing now",
+        "spook__timeline": "Tell what happened between two moments",
+        "spook__why": "Explain why something changed",
+        "spook__why_not": "Explain why something did not change",
+        "spook__camera_look": "Look through a camera",
+        "spook__rename_impact": "Show what a rename would touch",
+        "spook__find_calendar_events": "Find events in your calendars",
+        "spook__vacuum_segments": "List the rooms your robot vacuum knows",
+        "spook__xray_overview": "Show how your devices hang together",
+        "spook__xray_neighbours": "Show what one device is connected to",
+        "spook__xray_path": "Show how one device reaches Home Assistant",
+        "spook__xray_between": "Show how two devices are linked",
+        "spook__xray_weak_links": "Find weak wireless links",
+        "spook__xray_connections": "Show how every device connects",
+        "spook__xray_impact": "Show what breaks if a device fails",
+        "spook__xray_uses": "Show what is used where",
+        "spook__automation_reach": "Show everything an automation touches",
+        "spook__xray_single_points": "Find devices everything depends on",
+        "spook__xray_power_now": "Tell how much power the house uses now",
+        "spook__xray_energy_today": "Tell how much energy was used today",
+        "spook__xray_always_on": "Find what is always on",
+        "spook__xray_problems": "Find connection problems",
+        "spook__notes": "Read the notes on things in the house",
+        "spook__add_note": "Write a note on something",
+        "spook__delete_note": "Remove a note",
+        "spook__update_entity_settings": "Change entity settings, many at once",
+        "spook__rename_entities": "Rename many things at once",
+        "spook__house_layout": "Set up floors and rooms",
+        "spook__order_floors": "Put floors in order",
+        "spook__order_areas": "Put rooms in order",
+        "spook__list_categories": "List categories",
+        "spook__set_category": "Put things in a category",
+        "spook__set_outside": "Mark places as outside",
+        "spook__organizing_audit": "Check how tidy the house is",
+        "spook__save_config": "Create or change automations, scripts and scenes",
+        "spook__delete_config": "Delete an automation, script or scene",
+        "spook__check_draft": "Check a draft before saving",
+        "spook__migration_check": "Check everything saved for old habits",
+        "spook__check_template": "Check a template for mistakes",
+        "spook__format_template": "Tidy up a template",
+        "spook__catalog_detail": "Explain one action, trigger or condition",
+        "spook__search_catalog": "Find the right action, trigger or condition",
+        "spook__save_blueprint": "Save a blueprint",
+        "spook__delete_blueprint": "Delete a blueprint",
+        "spook__take_control": "Turn a blueprint automation into your own",
+        "spook__diagnose_automation": "Tell what is wrong with an automation",
+        "spook__automation_runs": "Show how an automation ran lately",
+        "spook__dry_run": "Walk through an automation without running it",
+        "spook__test_condition": "Test a condition right now",
+        "spook__test_trigger": "Wait and see if a trigger fires",
+        "spook__event_listen": "Listen to what happens in Home Assistant",
+        "spook__fire_event": "Send an event",
+        "spook__device_automations": "List what a device can trigger and do",
+        "spook__schedule_script_run": "Run a script later",
+        "spook__list_scheduled_script_runs": "List scripts planned for later",
+        "spook__cancel_scheduled_script_run": "Cancel a planned script",
+        "spook__list_helpers": "List your helpers",
+        "spook__suggest_helper": "Suggest the right helper",
+        "spook__helper_candidates": "Find templates a helper could replace",
+        "spook__create_helper": "Create a helper",
+        "spook__update_helper": "Change a helper",
+        "spook__delete_helper": "Remove a helper",
+        "spook__set_timer_remaining": "Change how long a timer has left",
+        "spook__add_todo_items": "Add items to a to-do list",
+        "spook__copy_todo_items": "Copy or move to-do items",
+        "spook__set_todo_items_status": "Tick off to-do items",
+        "spook__shift_todo_due": "Move due dates of to-do items",
+        "spook__list_dashboards": "List your dashboards",
+        "spook__get_dashboard": "Read a dashboard view or card",
+        "spook__create_dashboard": "Create a dashboard",
+        "spook__delete_dashboard": "Delete a dashboard",
+        "spook__save_card": "Add or change a card",
+        "spook__delete_card": "Remove a card",
+        "spook__move_card": "Move a card",
+        "spook__save_view": "Add or change a view",
+        "spook__delete_view": "Remove a view",
+        "spook__move_view": "Move a view",
+        "spook__list_resources": "List custom card files",
+        "spook__add_resource": "Add a custom card file",
+        "spook__delete_resource": "Remove a custom card file",
+        "spook__dashboard_problems": "Find broken cards",
+        "spook__list_sidebar": "List what is in the sidebar",
+        "spook__update_sidebar_item": "Change a sidebar item",
+        "spook__create_sidebar_shortcut": "Add a shortcut to the sidebar",
+        "spook__update_sidebar_shortcut": "Change a sidebar shortcut",
+        "spook__delete_sidebar_shortcut": "Remove a sidebar shortcut",
+        "spook__get_browser_tab": "Read the browser tab title",
+        "spook__set_browser_tab": "Change the browser tab title",
+        "spook__list_themes": "List your themes",
+        "spook__search_icons": "Find an icon",
+        "spook__search_iconify": "Find an icon online",
+        "spook__find_icon_usages": "Find where icons are used",
+        "spook__add_icon": "Add your own icon",
+        "spook__compose_icon": "Make a new icon from an existing one",
+        "spook__update_my_icon": "Change one of your own icons",
+        "spook__energy_validate": "Check the energy dashboard settings",
+        "spook__energy_gaps": "Find what is missing on the energy dashboard",
+        "spook__create_energy_sensor": "Make an energy sensor from a power sensor",
+        "spook__add_to_energy": "Put a sensor on the energy dashboard",
+        "spook__energy_setup": "Put devices on the energy dashboard",
+        "spook__remove_energy_device": "Take a device off the energy dashboard",
+        "spook__energy_report": "Report energy use over a period",
+        "spook__app_search": "Search the app store",
+        "spook__app_info": "Tell about one installed app",
+        "spook__app_stats": "Show what apps use of the machine",
+        "spook__app_install": "Install an app",
+        "spook__app_uninstall": "Uninstall an app",
+        "spook__app_set_options": "Change an app's options",
+        "spook__app_set_settings": "Change an app's settings",
+        "spook__marketplace_search": "Search the Marketplace",
+        "spook__marketplace_info": "Tell about one Marketplace item",
+        "spook__marketplace_installed": "List what came from the Marketplace",
+        "spook__marketplace_warnings": "List Marketplace warnings for this house",
+        "spook__marketplace_install": "Install from the Marketplace",
+        "spook__marketplace_set_version": "Update or roll back a Marketplace item",
+        "spook__marketplace_uninstall": "Uninstall a Marketplace item",
+        "spook__marketplace_add_repository": "Add a repository to the Marketplace",
+        "spook__list_updates": "List waiting updates",
+        "spook__release_notes": "Read release notes",
+        "spook__install_update": "Install an update",
+        "spook__skip_update": "Skip an update",
+        "spook__list_backups": "List your backups",
+        "spook__create_backup": "Make a backup now",
+        "spook__system_issues": "List system problems",
+        "spook__apply_suggestion": "Apply a system fix",
+        "spook__set_update_channel": "Switch to beta or back",
+        "spook__list_preview_features": "List preview features",
+        "spook__set_preview_feature": "Switch a preview feature on or off",
+        "spook__whoami": "Tell who is talking",
+        "spook__list_people": "Tell who is home",
+        "spook__list_users": "List users",
+        "spook__update_user": "Change a user",
+        "spook__list_sessions": "List where people are signed in",
+        "spook__sign_out": "Sign out a session",
+        "spook__access_audit": "Check who can reach Home Assistant from outside",
+        "spook__list_zones": "List your zones",
+        "spook__create_zone": "Add a zone",
+        "spook__update_zone": "Change a zone",
+        "spook__list_pipelines": "List voice assistants",
+        "spook__pipeline_runs": "Show what voice assistants heard lately",
+        "spook__create_pipeline": "Create a voice assistant",
+        "spook__update_pipeline": "Change a voice assistant",
+        "spook__set_preferred_pipeline": "Pick the main voice assistant",
+        "spook__delete_pipeline": "Delete a voice assistant",
+        "spook__test_sentence": "Test how a sentence is understood",
+        "spook__exposure_audit": "Show what voice assistants can control",
+        "spook__set_exposure": "Show or hide things for voice assistants",
+        "spook__assistant_setup_check": "Find AI setups that cannot work",
+        "spook__list_conversation_agents": "List your AI agents",
+        "spook__update_conversation_agent": "Change how an AI agent is set up",
+        "spook__cloud_status": "Tell how Home Assistant Cloud is doing",
+        "spook__update_cloud_settings": "Change Home Assistant Cloud settings",
+        "spook__cloud_entity_settings": "Show cloud voice settings for a device",
+        "spook__update_cloud_entity_settings": "Change cloud voice settings for a device",
+        "spook__announce": "Play an announcement on speakers",
+        "spook__host_info": "Tell about the machine Home Assistant runs on",
+        "spook__get_diagnostics": "Read an integration's diagnostics",
+        "spook__debug_start": "Turn on detailed logging",
+        "spook__debug_read": "Read the detailed logs",
+        "spook__database_usage": "Show what fills the database",
+        "spook__statistics_problems": "Find broken history graphs",
+        "spook__clear_statistics": "Delete stored history",
+        "spook__change_statistics_unit": "Fix the unit of stored history",
+        "spook__adjust_statistic": "Fix a jump in a meter's history",
+        "spook__esphome_device": "Tell about one ESPHome device",
+        "spook__esphome_logs": "Read an ESPHome device's logs",
+        "spook__zwave_network": "Tell how the Z-Wave network is doing",
+        "spook__zwave_node": "Tell about one Z-Wave device",
+        "spook__zwave_config_parameters": "Read a Z-Wave device's settings",
+        "spook__zwave_ping": "Ping Z-Wave devices",
+        "spook__zha_network": "Tell how the Zigbee network is doing",
+        "spook__zha_device": "Tell about one Zigbee device",
+        "spook__zha_reconfigure": "Reconfigure a Zigbee device",
+        "spook__matter_network": "Tell how the Matter network is doing",
+        "spook__matter_node": "Tell about one Matter device",
+        "spook__matter_ping": "Ping Matter devices",
+        "spook__matter_interview": "Ask a Matter device to introduce itself again",
+        "spook__thread_network": "Tell how the Thread network is doing",
+        "spook__thread_set_preferred_network": "Pick the main Thread network",
+        "spook__mqtt_listen": "Listen to MQTT messages",
+        "spook__mqtt_clear_retained": "Clear stored MQTT messages"
+      }
+    }
+  }
 }

@@ -93,6 +93,121 @@
       "model": "manual",
       "date": "2026-12-08"
     },
+    "sections.0.features.3.title": {
+      "hash": "9b8f378e7fab525e",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.0.features.3.description": {
+      "hash": "9f2430de3ef9bb31",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.headline": {
+      "hash": "afee705219b3f69d",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.title": {
+      "hash": "65bac1af8ca7e6dd",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.description": {
+      "hash": "e8c7be1b3d2a8822",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.0.question": {
+      "hash": "93f76be619016646",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.0.answer": {
+      "hash": "1bc6b0a6c9e0e5d0",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.1.question": {
+      "hash": "482f1c1ed76d30c3",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.1.answer": {
+      "hash": "6208b25be57f58ae",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.2.question": {
+      "hash": "18f77e832f9c08c3",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.2.answer": {
+      "hash": "ce8c9154d2999d77",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.3.question": {
+      "hash": "e627d207e9009871",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.3.answer": {
+      "hash": "a342f33e5c238765",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.4.question": {
+      "hash": "bfd1e7c70e5ad372",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.4.answer": {
+      "hash": "cf03ea331b660ebe",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.5.question": {
+      "hash": "47b4f668e6cdb75d",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.5.answer": {
+      "hash": "a1c9e0194a6318d5",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.6.question": {
+      "hash": "bc03cc9153ffd1cd",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.6.answer": {
+      "hash": "92cc02779c4f85e4",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.7.question": {
+      "hash": "a2ead2c604161a0e",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.7.answer": {
+      "hash": "8d7a3b8bd3798557",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.8.question": {
+      "hash": "ea049ab3e031287c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "conversations.examples.8.answer": {
+      "hash": "e882442dcfeb5ae2",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "more.title": {
       "hash": "aa60d63d2841e5b5",
       "model": "manual",
@@ -119,24 +234,34 @@
       "date": "2026-12-08"
     },
     "more.links.2.title": {
-      "hash": "d9ebbacfd4b48de3",
+      "hash": "8dc15c0b15001018",
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     },
     "more.links.2.description": {
-      "hash": "55299e5d86b7b870",
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "hash": "0fdfa1ce5034a02a",
+      "model": "manual",
+      "date": "2026-12-12"
     },
     "more.links.3.title": {
-      "hash": "f9acc796543f00f4",
+      "hash": "d9ebbacfd4b48de3",
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     },
     "more.links.3.description": {
+      "hash": "55299e5d86b7b870",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "more.links.4.title": {
+      "hash": "f9acc796543f00f4",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "more.links.4.description": {
       "hash": "6c7cd2f2ed0e3296",
       "model": "manual",
-      "date": "2026-12-08"
+      "date": "2026-12-12"
     }
   }
 }

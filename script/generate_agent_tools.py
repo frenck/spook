@@ -1,10 +1,15 @@
 """Rebuild the list of Spook's tools for AI agents that the website shows.
 
 `/ai-agent-tools` lists every tool with its group, what it can do to the
-house, and whether it asks first. All three are in the code, so they are
-generated rather than written, and a test fails when somebody adds a tool and
-forgets to run this. What a tool does, in a sentence for people, is written
-by hand next to it: `documentation/content/data/ai-agent-tools.yml`.
+house, whether it asks first, and the integration it needs. All of that is in
+the code, so it is generated rather than written, and a test fails when
+somebody adds a tool and forgets to run this.
+
+What a tool and a group are called comes from the AI agents page of Spook's
+panel, in every language it has: the page promises the same names, and
+somebody looks for a tool there by them. What a tool does, in a sentence for
+people, is written by hand next to it:
+`documentation/content/data/ai-agent-tools.yml`.
 
 The tools are imported the way Spook finds them, so this needs Home
 Assistant installed. Run it from anywhere, with the project's environment:
@@ -23,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 ROOT = Path(__file__).parents[1]
 SPOOK = ROOT / "custom_components" / "spook"
+TRANSLATIONS = SPOOK / "translations"
 OUTPUT = ROOT / "documentation" / "shared" / "data" / "ai-agent-tools.json"
 
 GENERATED = (
@@ -36,6 +42,53 @@ if str(ROOT) not in sys.path:
 
 if TYPE_CHECKING:
     from custom_components.spook.llm_tools.base import AbstractSpookTool
+
+
+# The integrations a tool needs that a home does not have by itself, by the
+# name people know them by. The badge on `/ai-agent-tools` says "Needs" it.
+NEEDS = {
+    "cloud": "Home Assistant Cloud",
+    "esphome": "ESPHome",
+    "hassio": "Supervisor",
+    "marketplace": "Marketplace",
+    "matter": "Matter",
+    "mqtt": "MQTT",
+    "thread": "Thread",
+    "zha": "ZHA",
+    "zwave_js": "Z-Wave JS",
+}
+
+# What every Home Assistant has, or what a tool is about anyway: a camera
+# tool needs a camera, and saying so adds nothing. A test fails on a tool
+# whose integration is in neither, so a new one gets a decision.
+NEEDS_NOTHING = {
+    "assist_pipeline",
+    "automation",
+    "backup",
+    "blueprint",
+    "calendar",
+    "camera",
+    "conversation",
+    "diagnostics",
+    "energy",
+    "frontend",
+    "homeassistant",
+    "labs",
+    "logbook",
+    "logger",
+    "lovelace",
+    "media_player",
+    "person",
+    "recorder",
+    "repairs",
+    "script",
+    "spook",
+    "timer",
+    "todo",
+    "update",
+    "vacuum",
+    "zone",
+}
 
 
 def tool_classes() -> list[type[AbstractSpookTool]]:
@@ -54,10 +107,46 @@ def tool_classes() -> list[type[AbstractSpookTool]]:
 def asks_first(tool: type[AbstractSpookTool]) -> bool:
     """Return whether a tool shows first, and acts on a second call.
 
-    Those take a `confirm`: without it they change nothing and hand back a
-    token, with that token they do what they showed.
+    Most take a `confirm`: without it they change nothing and hand back a
+    token, with that token they do what they showed. A few take a `dry_run`
+    that is on unless the agent turns it off: they list first, the same way.
     """
-    return any(str(key) == "confirm" for key in tool.parameters.schema)
+    return any(str(key) in ("confirm", "dry_run") for key in tool.parameters.schema)
+
+
+def needs(tool: type[AbstractSpookTool]) -> str | None:
+    """Return the integration a tool needs, if a home can be without it."""
+    return NEEDS.get(str(tool.domain))
+
+
+def panel_words() -> dict[str, dict[str, Any]]:
+    """Return the names of the groups and the tools, as the panel has them.
+
+    By language, the way Home Assistant names its translation files. English
+    has every name; another language only the ones translated so far, and
+    the website falls back to English for the rest, the way the panel does.
+    """
+    words: dict[str, dict[str, Any]] = {}
+    for path in sorted(TRANSLATIONS.glob("*.json")):
+        page = (
+            json.loads(path.read_text(encoding="utf-8"))
+            .get("config_panel", {})
+            .get("agents_page", {})
+        )
+        groups = {
+            key: {"title": group["name"], "description": group["description"]}
+            for key, group in page.get("groups", {}).items()
+            if group.get("name") and group.get("description")
+        }
+        tools = {
+            f"spook__{key}": title
+            for key, title in page.get("tools", {}).items()
+            if title
+        }
+        if groups or tools:
+            words[path.stem] = {"groups": groups, "tools": tools}
+
+    return words
 
 
 def render() -> str:
@@ -79,9 +168,11 @@ def render() -> str:
                 "group": tool.group.value,
                 "kind": tool_kind(tool).value,
                 "asks_first": asks_first(tool),
+                "needs": needs(tool),
             }
             for tool in tool_classes()
         ],
+        "panel": panel_words(),
     }
     return f"{json.dumps(data, indent=2, ensure_ascii=False)}\n"
 

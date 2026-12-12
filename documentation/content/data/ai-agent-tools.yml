@@ -2,45 +2,12 @@
 # for the list on /ai-agent-tools. Hand-edited, and translated like the rest
 # of the site.
 #
-# Which group a tool is in, what it can do, and whether it asks first come
-# from the code, not from here: see script/generate_agent_tools.py. A test
+# What a tool and its group are called, which group it is in, what it can
+# do, whether it asks first and what it needs come from Spook itself, not
+# from here: see script/generate_agent_tools.py. The names are the panel's,
+# so the page and the AI agents page of Spook's panel never disagree. A test
 # fails when a tool has no sentence here, or one here names a tool that is
-# gone. The groups say what the panel says: the same title and description
-# as on the AI agents page of Spook's panel.
-groups:
-  repairs_and_ideas:
-    title: Repairs and ideas
-    description: Find what needs fixing or cleaning up, and suggest what to do next.
-  home_at_a_glance:
-    title: Your home at a glance
-    description: Look around the house and explain what happened, and why.
-  xray:
-    title: X-ray
-    description: See how devices connect, what depends on what, and what uses power.
-  organizing:
-    title: Organizing
-    description: Rename things, sort them into floors, rooms and categories, keep notes.
-  automations:
-    title: Automations, scripts and helpers
-    description: Write, check, test and run automations and scripts, and handle helpers, timers and to-do lists.
-  dashboards:
-    title: Dashboards and looks
-    description: Build dashboards, and change the sidebar, icons and themes.
-  energy:
-    title: Energy
-    description: Set up the energy dashboard and report what you used.
-  apps_and_updates:
-    title: Apps, updates and backups
-    description: Install apps and updates, make backups, try preview features.
-  people_and_access:
-    title: People and access
-    description: Who lives here, who can sign in, and from where.
-  voice_and_ai:
-    title: Voice and AI
-    description: Set up voice assistants, AI agents and Home Assistant Cloud.
-  troubleshooting:
-    title: Troubleshooting
-    description: Dig into logs, stored history and your Z-Wave, Zigbee, Matter and Thread networks when something is off.
+# gone.
 tools:
   spook__overview:
     description: "A short summary: open and ignored ghosts per kind, and the oldest ones."
@@ -179,7 +146,7 @@ tools:
   spook__organizing_audit:
     description: "Checks how your home is organized against the best practices: names you gave that repeat their room or device, floors and areas with nothing in them, devices without an area, and labels that copy a room or a domain. It changes nothing."
   spook__check_draft:
-    description: "Checks a draft automation, script, scene or dashboard card before it is saved: first the way Home Assistant's editor validates it, the same check `spook__save_config` refuses by, then for references to things that don't exist, and for how it is written. A step that fails every time it runs, a setting that does nothing, and what Home Assistant removed, deprecated or renamed. It also gives advice on what works but the documentation writes another way now, and never holds a draft back for it."
+    description: "Checks a draft automation, script, scene or dashboard card before it is saved: first the way Home Assistant's editor validates it, the same check **Create or change automations, scripts and scenes** refuses by, then for references to things that don't exist, and for how it is written. A step that fails every time it runs, a setting that does nothing, and what Home Assistant removed, deprecated or renamed. It also gives advice on what works but the documentation writes another way now, and never holds a draft back for it."
   spook__migration_check:
     description: "Holds every saved automation, script, scene and dashboard to those same rules, and lists what it finds and where. It changes nothing. It cannot see an old `service:` in a step: Home Assistant rewrites that to `action:` as it loads. Advice is left out unless you ask for it, and always for what a blueprint made."
   spook__format_template:
@@ -189,7 +156,7 @@ tools:
   spook__catalog_detail:
     description: "Everything Home Assistant says about one action, trigger or condition, to write it right: what its target takes, and per field its description, whether it is required, its default, its example, and the kind of value with its range, unit or choices. Names come in your home's language. Where the documented examples and defaults allow, it adds a short YAML example. A classic trigger or condition, like `state`, only comes with its keys: Home Assistant describes those in its frontend."
   spook__save_config:
-    description: "Saves a new or changed automation, script or scene made in the UI, through the same code as Home Assistant's own editor. One that names something that does not exist is not saved. How it is written is linted the way `spook__check_draft` lints a draft, and what that finds comes back without holding the save back. It returns what was there before too, so the AI agent can undo the save. It gives a new one an icon and a category too: in the configuration for a script or scene, on its entity for an automation, which has no icon in its configuration."
+    description: "Saves a new or changed automation, script or scene made in the UI, through the same code as Home Assistant's own editor. One that names something that does not exist is not saved. How it is written is linted the way **Check a draft before saving** lints a draft, and what that finds comes back without holding the save back. It returns what was there before too, so the AI agent can undo the save. It gives a new one an icon and a category too: in the configuration for a script or scene, on its entity for an automation, which has no icon in its configuration."
   spook__delete_config:
     description: Deletes an automation, script or scene made in the UI. It first shows what uses it, and deletes only once you agree. It returns what it deleted, so the AI agent can make it again.
   spook__save_blueprint:

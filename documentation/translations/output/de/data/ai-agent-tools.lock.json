@@ -3,116 +3,6 @@
   "source": "documentation/content/data/ai-agent-tools.yml",
   "language": "de",
   "strings": {
-    "groups.repairs_and_ideas.title": {
-      "hash": "2f488fefcf5cc81a",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.repairs_and_ideas.description": {
-      "hash": "322ca4b6d5ad18dc",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.home_at_a_glance.title": {
-      "hash": "83a2232f92c5dba7",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.home_at_a_glance.description": {
-      "hash": "3ecf64557ad7b2c1",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.xray.title": {
-      "hash": "683f5fdfd8495787",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.xray.description": {
-      "hash": "7be73d91b12e37d0",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.organizing.title": {
-      "hash": "f970155d1857a6f6",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.organizing.description": {
-      "hash": "e40ac8babde20b8a",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.automations.title": {
-      "hash": "19c9cb997b1c782d",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.automations.description": {
-      "hash": "653f47233ded1b40",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.dashboards.title": {
-      "hash": "61f570cf8d5d4127",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.dashboards.description": {
-      "hash": "f7849285f06b8797",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.energy.title": {
-      "hash": "d0327729e19c39e9",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.energy.description": {
-      "hash": "550ae5b1eaa20a5d",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.apps_and_updates.title": {
-      "hash": "a0ab3e7973ad0ca4",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.apps_and_updates.description": {
-      "hash": "206a800a1be20535",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.people_and_access.title": {
-      "hash": "c83ffcdba0bd12cc",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.people_and_access.description": {
-      "hash": "31cb113e16c409af",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.voice_and_ai.title": {
-      "hash": "1c4c026c577f9420",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.voice_and_ai.description": {
-      "hash": "602033d7919ec930",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.troubleshooting.title": {
-      "hash": "6134e62d68424247",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.troubleshooting.description": {
-      "hash": "a28660f029406684",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
     "tools.spook__overview.description": {
       "hash": "c059b417225603dc",
       "model": "manual",
@@ -454,9 +344,9 @@
       "date": "2026-12-11"
     },
     "tools.spook__check_draft.description": {
-      "hash": "0fca514e8c0670df",
+      "hash": "ddaac9eac2de9632",
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "tools.spook__migration_check.description": {
       "hash": "abda5b49a22862fd",
@@ -479,9 +369,9 @@
       "date": "2026-12-11"
     },
     "tools.spook__save_config.description": {
-      "hash": "cea4a9b06193348a",
+      "hash": "d4eb459fe8a18a30",
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     "tools.spook__delete_config.description": {
       "hash": "609e8acbac734086",

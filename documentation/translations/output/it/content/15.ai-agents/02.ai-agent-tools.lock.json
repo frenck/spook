@@ -5,25 +5,26 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dd9fc5f8ff545089",
-      "source": "3c6303fc97f7211b",
+      "hash": "ada9cfaa64c19ab6",
+      "source": "e752071c4fbbe3a2",
       "glossary": {
         "AI agent": "agente IA",
         "tools": "strumenti"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "9f9393f232b0900b",
-      "source": "01c9edee005055b4",
+      "hash": "9da0a61c3d5d7676",
+      "source": "67d3f1e778861209",
       "glossary": {
         "AI agent": "agente IA",
+        "integration": "integrazione",
         "tools": "strumenti"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

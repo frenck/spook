@@ -223,6 +223,16 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "page.inShort": {
+      "hash": "5af479f0b4b75240",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "page.entryIndex": {
+      "hash": "030e066241e91e05",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "page.updated": {
       "hash": "37643fb276f538af",
       "model": "manual",
@@ -403,6 +413,11 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "footer.columns.blog": {
+      "hash": "b2e9883a432d7d15",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "footer.columns.history": {
       "hash": "81076cbe4e18f4ae",
       "model": "manual-pilot",
@@ -558,6 +573,16 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "hub.panel": {
+      "hash": "7b01e5d356934592",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "hub.panelText": {
+      "hash": "c714947c57db5f6c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "hub.happiness": {
       "hash": "69097ec3d3f26209",
       "model": "claude-opus-5-5",
@@ -582,6 +607,11 @@
       "hash": "0a0bf301fa17bfe1",
       "model": "claude-opus-5-5",
       "date": "2026-12-11"
+    },
+    "hub.iconsText": {
+      "hash": "3030b5df5afc1c97",
+      "model": "manual",
+      "date": "2026-12-12"
     },
     "hub.integrations": {
       "hash": "7f5b41ca1d71a4d5",
@@ -783,6 +813,61 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "blog.title": {
+      "hash": "b2e9883a432d7d15",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.headline": {
+      "hash": "b2e9883a432d7d15",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.description": {
+      "hash": "2828bed70cdff975",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.feed": {
+      "hash": "0e4b037067d18aff",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.updated": {
+      "hash": "37643fb276f538af",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.kinds.release": {
+      "hash": "bdf4a17961f38fc8",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.kinds.article": {
+      "hash": "2e66acb47013282d",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.kinds.announcement": {
+      "hash": "1130415fe5c18f52",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.empty.title": {
+      "hash": "907100c7a7060b5f",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.empty.description": {
+      "hash": "62c246413bccc00c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "blog.empty.whatsNew": {
+      "hash": "6b4c44b4d36d4b0c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "catalog.all": {
       "hash": "e8d7b7432c3535a9",
       "model": "manual-pilot",
@@ -818,6 +903,61 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "discovery.placeholder": {
+      "hash": "0dfc5b6dbd74fbef",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.label": {
+      "hash": "6289b853c7ae3612",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.builtIn": {
+      "hash": "e3ad4345f7f4eb23",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.none": {
+      "hash": "ebadd744dd4ce872",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.protocol.all": {
+      "hash": "e8d7b7432c3535a9",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.protocol.zeroconf": {
+      "hash": "6169caa04c6c7598",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.protocol.ssdp": {
+      "hash": "89cc12e22507326c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.protocol.bluetooth": {
+      "hash": "09f5bda53e6e2164",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.protocol.dhcp": {
+      "hash": "c99027069c51795e",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.protocol.apps": {
+      "hash": "81a6fa19615c6275",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "discovery.protocol.infrared": {
+      "hash": "818745a00ec8db64",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "agentTools.find": {
       "hash": "997022fc357eca04",
       "model": "manual",
@@ -837,6 +977,11 @@
       "hash": "6a95757cc5d50828",
       "model": "manual",
       "date": "2026-12-11"
+    },
+    "agentTools.needs": {
+      "hash": "cc26d2cd47035399",
+      "model": "manual",
+      "date": "2026-12-12"
     },
     "agentTools.kinds.looks": {
       "hash": "bbb9ae1f393e96e8",
@@ -893,15 +1038,185 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "icons.label": {
+      "hash": "aa51a12ab9db2241",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.searchLabel": {
+      "hash": "114c24690ede6e8f",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "icons.placeholder": {
       "hash": "de43b2071fc8ac05",
       "model": "manual",
       "date": "2026-12-11"
     },
+    "icons.browseHint": {
+      "hash": "45cba3857c8d3b64",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.showMore": {
+      "hash": "0bd9b9255ad48d67",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groupsLabel": {
+      "hash": "222989bc88a9d75b",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "icons.more": {
       "hash": "3b248ee71570c58c",
       "model": "manual",
       "date": "2026-12-11"
+    },
+    "icons.all": {
+      "hash": "e8d7b7432c3535a9",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.lights": {
+      "hash": "2fe085d86571e58a",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.switches": {
+      "hash": "57ab8e71a587eb5c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.air-and-heat": {
+      "hash": "5c52b07270b84d69",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.covers": {
+      "hash": "f86845c1776efcaa",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.security": {
+      "hash": "ed9d71ac1b507e9e",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.rooms": {
+      "hash": "185db88bc23b570d",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.furniture": {
+      "hash": "10bb9a5e108de5eb",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.water": {
+      "hash": "cb37b142a957c9ef",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.outdoors": {
+      "hash": "9bda15808352255f",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.pets": {
+      "hash": "06db0cc2b4b6f3a7",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.vehicles": {
+      "hash": "9f2e9d549735bcee",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.power": {
+      "hash": "2a1815e3435ea475",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.appliances": {
+      "hash": "83ec24e6515e692b",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.cleaning": {
+      "hash": "a3d9824137c51199",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.media": {
+      "hash": "dfc09dda615a88b7",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.computing": {
+      "hash": "163600ce9bef368b",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.sensors": {
+      "hash": "4c98292d7a941605",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.measurements": {
+      "hash": "aeb2b478ad9d8ff2",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.weather": {
+      "hash": "f2574dd71286783a",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.health": {
+      "hash": "a129d5fca0524d8e",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.workshop": {
+      "hash": "9e8ea72df5a5c086",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.scenes": {
+      "hash": "351baaab443775fb",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.home-assistant": {
+      "hash": "aa611a676363b8c0",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.groups.protocols": {
+      "hash": "6d597082c4187184",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.count": {
+      "hash": "71c9fc902280b456",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.shown": {
+      "hash": "b001eafe36d61c6c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.loading": {
+      "hash": "87e06af1800bb2db",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.failed": {
+      "hash": "d07a6cd679489166",
+      "model": "manual",
+      "date": "2026-12-12"
     },
     "icons.none": {
       "hash": "d3fdcf79b7de1260",
@@ -933,6 +1248,26 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "icons.hint": {
+      "hash": "b91e220b760b5bed",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.copy": {
+      "hash": "4c492fc3582b944c",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.copied": {
+      "hash": "33e708c9af7030f9",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.copyName": {
+      "hash": "f72066ee90ddf39f",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "icons.previewLarge": {
       "hash": "249c1236449ad7b5",
       "model": "manual",
@@ -947,6 +1282,21 @@
       "hash": "07a438fde26b540c",
       "model": "manual",
       "date": "2026-12-11"
+    },
+    "icons.keywords": {
+      "hash": "3b319ebd039e5a10",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.nextTo": {
+      "hash": "55b7fe6016042ab8",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "icons.showGroup": {
+      "hash": "9d6acbed7d50785b",
+      "model": "manual",
+      "date": "2026-12-12"
     },
     "themeFilter.label": {
       "hash": "e4b8c3fdbbb7c473",
@@ -1707,6 +2057,11 @@
       "hash": "1f1283f378c4757f",
       "model": "manual-pilot",
       "date": "2026-11-25"
+    },
+    "tour.sketches": {
+      "hash": "1bc770404eb907d8",
+      "model": "manual",
+      "date": "2026-12-12"
     },
     "tour.pickLabel": {
       "hash": "439bf8f250922354",

@@ -5,23 +5,24 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b5580dd22ba380c1",
-      "source": "3c6303fc97f7211b",
+      "hash": "972b1e6e737a9304",
+      "source": "e752071c4fbbe3a2",
       "glossary": {
         "AI agent": "KI-Agent"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "edf7ee861ceec3a1",
-      "source": "01c9edee005055b4",
+      "hash": "8aad62ff82b74d18",
+      "source": "67d3f1e778861209",
       "glossary": {
-        "AI agent": "KI-Agent"
+        "AI agent": "KI-Agent",
+        "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

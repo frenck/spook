@@ -83,7 +83,7 @@ export default defineNuxtModule({
     const english = readSentences(SENTENCES)!;
 
     const byCollection = new Map<string, AgentToolGroup[]>([
-      ["docs", agentToolGroups(generated, english, english)],
+      ["docs", agentToolGroups(generated, english, english, "en")],
     ]);
     for (const { code } of TRANSLATED_LANGUAGES) {
       byCollection.set(
@@ -92,6 +92,7 @@ export default defineNuxtModule({
           generated,
           readSentences(translated(code)) ?? english,
           english,
+          code,
         ),
       );
     }

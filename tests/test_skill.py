@@ -148,6 +148,27 @@ def test_every_action_is_in_the_references() -> None:
     assert actions == _headings("actions.md")
 
 
+def test_every_agent_tool_is_in_the_references() -> None:
+    """Every tool Spook hands AI agents has a line, and none is of a tool gone.
+
+    Read from the tools themselves, the way Spook finds them, not from the
+    file the references are made of: that one can fall behind too.
+    """
+    path = ROOT / "script" / "generate_agent_tools.py"
+    spec = importlib.util.spec_from_file_location("generate_agent_tools", path)
+    assert spec is not None
+    assert spec.loader is not None
+    agent_tools = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(agent_tools)
+
+    tools = {tool.name for tool in agent_tools.tool_classes()}
+    text = (REFERENCES / "tools.md").read_text(encoding="utf-8")
+    listed = set(re.findall(r"^- `(spook__[a-z_]+)`: \S", text, re.MULTILINE))
+
+    assert tools
+    assert tools == listed
+
+
 @pytest.mark.parametrize("kind", ["triggers", "conditions"])
 def test_every_trigger_and_condition_is_in_the_references(kind: str) -> None:
     """Every trigger and condition Spook describes has an entry."""

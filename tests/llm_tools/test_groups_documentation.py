@@ -1,8 +1,9 @@
 """Tests for the list of Spook's tools on the website, `/ai-agent-tools`.
 
-The group, kind and whether a tool asks first come from the code, through
-`script/generate_agent_tools.py`. What a tool does comes from a sentence
-written by hand. Both fall behind without anybody noticing by reading them.
+The group, kind, whether a tool asks first and what it needs come from the
+code and the panel, through `script/generate_agent_tools.py`. What a tool
+does comes from a sentence written by hand. Both fall behind without anybody
+noticing by reading them.
 """
 
 from __future__ import annotations
@@ -81,16 +82,52 @@ def test_every_sentence_has_a_description() -> None:
     assert not empty, f"no description: {', '.join(empty)}"
 
 
-def test_groups_say_what_the_panel_says() -> None:
-    """The page names every group, the way the AI agents page of the panel does."""
-    translations = json.loads(TRANSLATIONS.read_text(encoding="utf-8"))
-    panel = translations["config_panel"]["agents_page"]["groups"]
-    groups = _sentences()["groups"]
+def test_the_panel_names_every_group_and_tool() -> None:
+    """The page takes its names from the panel, so the panel has one for each."""
+    generated = json.loads(_generator().OUTPUT.read_text(encoding="utf-8"))
+    english = generated["panel"]["en"]
 
-    assert list(groups) == [group.value for group in ToolGroup]
-    for key, group in groups.items():
-        assert group["title"] == panel[key]["name"], key
-        assert group["description"] == panel[key]["description"], key
+    assert list(english["groups"]) == [group.value for group in ToolGroup]
+    assert sorted(english["tools"]) == sorted(_tools())
+
+
+def test_names_are_the_panels() -> None:
+    """A group or a tool is called on the page what the panel calls it."""
+    translations = json.loads(TRANSLATIONS.read_text(encoding="utf-8"))
+    panel = translations["config_panel"]["agents_page"]
+    english = _generator().panel_words()["en"]
+
+    assert english["groups"]["energy"] == {
+        "title": panel["groups"]["energy"]["name"],
+        "description": panel["groups"]["energy"]["description"],
+    }
+    assert english["tools"]["spook__delete_card"] == panel["tools"]["delete_card"]
+
+
+def test_sentences_leave_the_names_to_the_panel() -> None:
+    """Names written here as well would drift from the panel, and be translated apart."""
+    sentences = _sentences()
+
+    assert set(sentences) == {"tools"}
+    assert all(set(tool) == {"description"} for tool in sentences["tools"].values())
+
+
+def test_every_integration_is_decided() -> None:
+    """A tool for a new integration says whether a home can be without it."""
+    generator = _generator()
+    undecided = sorted(
+        {
+            str(tool.domain)
+            for tool in generator.tool_classes()
+            if str(tool.domain) not in generator.NEEDS
+            and str(tool.domain) not in generator.NEEDS_NOTHING
+        }
+    )
+
+    assert not undecided, (
+        f"add to NEEDS or NEEDS_NOTHING in {Path(generator.__file__).name}: "
+        f"{', '.join(undecided)}"
+    )
 
 
 def test_badges_say_what_the_panel_says() -> None:
@@ -111,7 +148,22 @@ def test_kind_and_asking_first_come_from_the_code() -> None:
         "group": "repairs_and_ideas",
         "kind": "looks",
         "asks_first": False,
+        "needs": None,
     }
     assert tools["spook__delete_pipeline"]["asks_first"]
     assert tools["spook__delete_pipeline"]["kind"] == "removes"
     assert not tools["spook__delete_note"]["asks_first"]
+
+    # Lists first, unless the agent turns its `dry_run` off.
+    assert tools["spook__mqtt_clear_retained"]["asks_first"]
+
+
+def test_needs_names_the_integration() -> None:
+    """A tool for an integration a home can be without says which."""
+    tools = _tools()
+
+    assert tools["spook__zwave_ping"]["needs"] == "Z-Wave JS"
+    assert tools["spook__app_install"]["needs"] == "Supervisor"
+    assert tools["spook__marketplace_install"]["needs"] == "Marketplace"
+    assert tools["spook__cloud_status"]["needs"] == "Home Assistant Cloud"
+    assert tools["spook__list_dashboards"]["needs"] is None

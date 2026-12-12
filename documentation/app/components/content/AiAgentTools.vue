@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Every tool Spook hands AI agents, by group, to search through: its name,
- * what it does, what it can do to the house, and whether it asks first.
+ * Every tool Spook hands AI agents, by group, to search through: what it is
+ * called on the AI agents page of Spook's panel, what it does, what it can do
+ * to the house, whether it asks first, and the integration it needs.
  *
  * Written as `::ai-agent-tools` in the Markdown. The groups come along when
  * the site builds, see `modules/ai-agent-tools.ts`: what the code says about
@@ -21,7 +22,9 @@ const KIND_COLORS: Record<AgentToolKind, "success" | "warning" | "error"> = {
 const search = ref("");
 
 // Every word has to be in there somewhere, so "delete dashboard" finds
-// `spook__delete_dashboard`, and "statistics" finds what fixes them.
+// "Delete a dashboard", and "statistics" finds what fixes them. The name
+// Spook gives a tool is in there too, unseen, for whoever saw it in a reply
+// of their AI agent: as it is, so `find_usages` finds it, and in words.
 const words = computed(() =>
   search.value.toLowerCase().split(/\s+/).filter(Boolean),
 );
@@ -32,7 +35,16 @@ const groups = computed(() =>
     tools: group.tools.map((tool) => ({
       ...tool,
       content: { body: { type: "minimark", value: [["p", {}, ...tool.body]] } },
-      searchable: `${tool.name} ${tool.text} ${group.title}`.toLowerCase(),
+      searchable: [
+        tool.title,
+        tool.text,
+        tool.needs ?? "",
+        group.title,
+        tool.name,
+        tool.name.replace(/^spook__/, "").replaceAll("_", " "),
+      ]
+        .join("\n")
+        .toLowerCase(),
     })),
   })),
 );
@@ -122,11 +134,9 @@ const shownCount = computed(() =>
           class="px-4 py-3.5 sm:px-5"
         >
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <code
-              class="min-w-0 font-mono text-sm font-semibold break-all text-highlighted"
-            >
-              {{ tool.name }}
-            </code>
+            <p class="min-w-0 font-semibold text-highlighted">
+              {{ tool.title }}
+            </p>
             <span class="flex flex-wrap gap-1.5">
               <UBadge
                 :color="KIND_COLORS[tool.kind]"
@@ -141,6 +151,14 @@ const shownCount = computed(() =>
                 size="sm"
                 icon="i-mdi-hand-back-left-outline"
                 :label="t('agentTools.asksFirst')"
+              />
+              <UBadge
+                v-if="tool.needs"
+                color="neutral"
+                variant="soft"
+                size="sm"
+                icon="i-mdi-puzzle-outline"
+                :label="t('agentTools.needs', { integration: tool.needs })"
               />
             </span>
           </div>
