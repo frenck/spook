@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Olen sees 👻\n\nAnna mulle paar minutit ringi vaatamiseks. Tõenäoliselt leian ühtteist. Need asjad olid juba enne siin. Täna ei läinud midagi katki. Leiad need jaotisest [Parandused](/config/repairs).\n\nTahad näha, kuidas su kodul läheb, koos numbriga? [Ava minu paneel](/spook). Hiljem leiad selle jaotisest **Seaded** > **Seadmed ja teenused** > **Spook**: vali **Spooki seaded**.\n\nOled minuga alles tutvumas? [Sinu esimesed kümme minutit]({documentation_url}/usage) teeb sulle ringkäigu."
+            "welcome": "Olen sees 👻\n\nAnna mulle paar minutit ringi vaatamiseks. Tõenäoliselt leian ühtteist. Need asjad olid juba enne siin. Täna ei läinud midagi katki. Leiad need jaotisest [Parandused](/config/repairs).\n\nTahad näha, kuidas su kodul läheb, koos numbriga? [Ava minu paneel](/spook). Hiljem leiad selle külgribalt nime **Spook** alt. Seda pole seal? Ava **Seaded** > **Seadmed ja teenused** > **Spook** ja vali **Spooki seaded**.\n\nOled minuga alles tutvumas? [Sinu esimesed kümme minutit]({documentation_url}/usage) teeb sulle ringkäigu."
         },
         "error": {
             "not_installed": "{name} pole veel paigaldatud. Paigalda see kõigepealt Marketplace'is, seejärel vali Jätka."
