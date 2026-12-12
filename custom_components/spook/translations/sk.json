@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Som dnu 👻\n\nDaj mi pár minút, nech sa rozhliadnem. Asi nájdem zopár vecí. Boli tam už predtým. Dnes sa nič nepokazilo. Nájdeš ich v časti [Opravy](/config/repairs).\n\nChceš vidieť, ako sa darí tvojej domácnosti, aj s číslom? [Otvor môj panel](/spook). Neskôr ho nájdeš v časti **Nastavenia** > **Zariadenia a služby** > **Spook**: vyber **Nastavenia Spook**.\n\nSi tu nový? [Tvojich prvých desať minút]({documentation_url}/usage) ti všetko ukáže."
+            "welcome": "Som dnu 👻\n\nDaj mi pár minút, nech sa rozhliadnem. Asi nájdem zopár vecí. Boli tam už predtým. Dnes sa nič nepokazilo. Nájdeš ich v časti [Opravy](/config/repairs).\n\nChceš vidieť, ako sa darí tvojej domácnosti, aj s číslom? [Otvor môj panel](/spook). Neskôr ho nájdeš ako **Spook** v bočnom paneli. Nie je tam? Prejdi do časti **Nastavenia** > **Zariadenia a služby** > **Spook** a vyber **Nastavenia Spook**.\n\nSi tu nový? [Tvojich prvých desať minút]({documentation_url}/usage) ti všetko ukáže."
         },
         "error": {
             "not_installed": "{name} ešte nie je nainštalovaná. Najprv ju nainštaluj v Marketplace a potom vyber Pokračovať."
