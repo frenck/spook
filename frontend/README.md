@@ -48,8 +48,13 @@ stale one never sits next to a fresh file.
 
 One file in `dashboard/src/elements/`, with a default export made by
 `defineCard`, `defineCardFeature` or `defineBadge` from
-`dashboard/src/registration.ts`. That is all: the entry finds every file in
-that directory and registers it, and nothing else lists them.
+`dashboard/src/registration.ts`. The entry finds every file in that directory
+and registers it.
+
+One thing does list them: the agent skill, for AI agents that write a
+dashboard. Say in `script/skill/cards.yaml` when to use the element and what
+each option takes, and run `script/generate_skill.py`. A test fails without
+it, and when an option is added or goes. The same for a strategy.
 
 ```ts
 import { LitElement, html } from "lit";

@@ -11,12 +11,13 @@ import importlib.util
 import json
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from types import ModuleType
 
 ROOT = Path(__file__).parents[1]
@@ -201,6 +202,110 @@ def test_every_repair_is_in_the_references() -> None:
 
     listed = set(re.findall(r"^- `([a-z_]+)`:", text, re.MULTILINE))
     assert listed == set(issues)
+
+
+def _written_cards() -> dict[str, dict[str, Any]]:
+    """Return what is written by hand about Spook's cards, by type."""
+    return yaml.safe_load(
+        (ROOT / "script" / "skill" / "cards.yaml").read_text(encoding="utf-8")
+    )
+
+
+def _blocks(node: object) -> Iterator[dict[str, Any]]:
+    """Yield every block of an example that is an element of Spook."""
+    if isinstance(node, dict):
+        if str(node.get("type", "")).startswith("custom:spook"):
+            yield node
+        node = list(node.values())
+    if isinstance(node, list):
+        for item in node:
+            yield from _blocks(item)
+
+
+def test_every_dashboard_element_is_in_the_references() -> None:
+    """Every card, badge, feature and strategy has an entry, and none is gone.
+
+    Counted from the files, as each holds one: an element the generator reads
+    wrong would be missing from both sides otherwise.
+    """
+    source = ROOT / "frontend" / "dashboard" / "src"
+    files = [*source.glob("elements/*.ts"), *source.glob("strategies/*.ts")]
+    text = (REFERENCES / "spook-cards.md").read_text(encoding="utf-8")
+    listed = re.findall(r"^### `(custom:spook[a-z-]*)`: \S", text, re.MULTILINE)
+
+    assert files
+    assert len(listed) == len(files)
+    assert set(listed) == set(_generator().dashboard_elements())
+
+
+def test_the_source_of_an_element_gives_its_options() -> None:
+    """The options come from the configuration the element itself reads."""
+    elements = _generator().dashboard_elements()
+
+    assert elements["custom:spook-badges-card"].options == {
+        "badges": set(),
+        "alignment": set(),
+    }
+    assert "above" in elements["custom:spook-state-badge"].options["rules"]
+    assert "group_by" in elements["custom:spook-camera-wall"].options
+    assert elements["custom:spook-happiness-badge"].options == {}
+    assert elements["custom:spook"].options == {}
+
+
+def test_an_element_can_write_its_tag_out(tmp_path: Path) -> None:
+    """A tag is read from the definition too, the way frontend/README.md has it."""
+    (tmp_path / "elements").mkdir()
+    (tmp_path / "elements" / "timer-adjust-feature.ts").write_text(
+        "export default defineCardFeature({\n"
+        '  tag: "spook-timer-adjust-feature",\n'
+        "  element: SpookTimerAdjustFeature,\n"
+        '  name: "Adjust timer (Spook)",\n'
+        "});\n",
+        encoding="utf-8",
+    )
+    generator = _generator()
+    generator.DASHBOARD_SOURCE = tmp_path
+
+    assert set(generator.dashboard_elements()) == {"custom:spook-timer-adjust-feature"}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "problem"),
+    [
+        ("custom:spook-count-badge:", "custom:spook-tally-badge:", "is missing"),
+        ("custom:spook-count-badge:", "custom:spook-tally-badge:", "is gone"),
+        ("    show_zero:", "    show_none:", "the options of"),
+        ("        above:", "        over:", "the options of"),
+    ],
+)
+def test_a_card_that_does_not_match_its_source_stops_the_generator(
+    tmp_path: Path, before: str, after: str, problem: str
+) -> None:
+    """An element or option added, renamed or dropped does not slip through."""
+    generator = _generator()
+    written = generator.CARDS.read_text(encoding="utf-8")
+    assert before in written
+    generator.CARDS = tmp_path / "cards.yaml"
+    generator.CARDS.write_text(written.replace(before, after), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=problem):
+        generator.written_cards()
+
+
+@pytest.mark.parametrize("card", sorted(_written_cards()))
+def test_a_card_example_only_has_options_that_exist(card: str) -> None:
+    """An example shows the element, with nothing on it that does nothing."""
+    elements = _generator().dashboard_elements()
+    blocks = list(_blocks(yaml.safe_load(_written_cards()[card]["example"])))
+
+    assert card in [block["type"] for block in blocks]
+    for block in blocks:
+        options = elements[block["type"]].options
+        assert block.keys() - {"type"} <= options.keys()
+
+        for option, fields in options.items():
+            if fields:
+                assert all(item.keys() <= fields for item in block.get(option, []))
 
 
 def test_every_topic_of_the_guide_is_in_the_references() -> None:

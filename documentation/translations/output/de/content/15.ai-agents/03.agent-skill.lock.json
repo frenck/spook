@@ -71,10 +71,11 @@
     },
     {
       "id": "what-is-in-it",
-      "hash": "5972898b820f353e",
-      "source": "e6710d44f272c380",
+      "hash": "356ddf289317a155",
+      "source": "3a09baa6a1019b00",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "condition": "Bedingung",
         "dashboard": "Dashboard",
@@ -85,8 +86,8 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "which-home-assistant",
