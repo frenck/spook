@@ -276,7 +276,7 @@
                 "name": "Raspoloženje",
                 "state": {
                     "over_the_moon": "Na sedmom nebu",
-                    "happy": "Zadovoljstvo",
+                    "happy": "Zadovoljan",
                     "okay": "Dobro je",
                     "uneasy": "Uznemiren",
                     "spooked": "Uplašen"
@@ -2279,7 +2279,7 @@
                 },
                 "force": {
                     "name": "Prisilno ponovo pokreni",
-                    "description": "Primorava ponovno pokretanje. Home Assistant se ne gasi uredno, preskače proveru konfiguracije i ignoriše migracije baze podataka koje su još u toku. Samo za slučajeve kada obično ponovno pokretanje ne radi. Ne može se kombinovati sa bezbednim režimom."
+                    "description": "Prinudno ponovo pokreće. Home Assistant se ne isključuje uredno, preskače proveru konfiguracije i zanemaruje migracije baze podataka koje su još u toku. Samo za situacije kada uobičajeno ponovno pokretanje ne radi. Ne može se kombinovati sa bezbednim režimom."
                 }
             }
         },
@@ -6958,7 +6958,7 @@
         "repairs": {
             "empty": {
                 "title": "Trenutno vas ništa ne opseda",
-                "text": "Pogledao sam svuda. Vreme je za dremku: probudiću se kada se nešto promeni."
+                "text": "Svuda sam proverio. Vreme je za dremku: probudiću se kada se nešto promeni."
             },
             "open_in_repairs": "Ispravi u Popravkama",
             "ignore": "Ignoriši",
@@ -7906,7 +7906,7 @@
                 "gain_title": "Koliko ovo dodaje broju kada prođe",
                 "show_fewer": "Prikaži manje",
                 "more": "Još sličnih: {count}",
-                "show_more": "Još stvari koje bi me razveselile: {count}"
+                "show_more": "Još onoga što bi me obradovalo: {count}"
             },
             "noticed": {
                 "title": "Stvari koje sam primetio",
@@ -8275,7 +8275,7 @@
                 "groups": {
                     "names": {
                         "title": "Nazivi iza ID-ova",
-                        "description": "Naziv koji Home Assistant prikazuje, nenametljivo nakon ID-a, da biste znali šta je to. Samo tamo gde sam siguran da je tekst taj ID, i samo kada naziv govori više od ID-a."
+                        "description": "Naziv koji prikazuje Home Assistant, diskretno nakon ID-ja, kako biste znali o čemu se radi. Samo tamo gde sam siguran da taj tekst predstavlja taj ID i samo kada naziv govori više od samog ID-ja."
                     },
                     "previews": {
                         "title": "Pregledi",
@@ -8313,7 +8313,7 @@
                     },
                     "icon_previews": {
                         "name": "Ikone",
-                        "description": "Sama ikona, ispred naziva poput mdi:lightbulb."
+                        "description": "Sama ikona, pre naziva kao što je mdi:lightbulb."
                     },
                     "color_previews": {
                         "name": "Boje",
@@ -8321,24 +8321,24 @@
                     },
                     "template_checks": {
                         "name": "Provere šablona",
-                        "description": "Šta se u šablonu može bolje napisati, uz dugme koje to uradi umesto vas."
+                        "description": "Ono što može da se napiše bolje u šablonu, uz dugme koje to obavlja umesto vas."
                     },
                     "live_triggers": {
                         "name": "Pokretači i uslovi",
-                        "description": "U YAML-u automatizacije, bljesak na pokretaču koji se aktivira, i kvačica ili krstić na uslovu kako se menja.",
+                        "description": "U YAML-u automatizacije, bljesak na pokretaču koji se aktivira i kvačica ili krstić na uslovu dok se menja.",
                         "note": "Samo u uređivaču automatizacija: pregled nema automatizaciju koju bi pratio."
                     }
                 },
                 "preview": {
                     "name": "Pregled",
-                    "description": "Isprobajte ovde: ono što uključite ili izaberete odmah se prikazuje. Kucajte šta god želite, ništa se ne čuva.",
+                    "description": "Isprobajte ovde: ono što uključite ili izaberete prikazuje se odmah. Upišite šta god želite, ništa se ne čuva.",
                     "reset": "Resetuj",
                     "alias": "Večernja svetla"
                 }
             },
             "outside": {
-                "area_label": "{area} je na otvorenom",
-                "floor_label": "{floor} je na otvorenom",
+                "area_label": "{area} je spolja",
+                "floor_label": "{floor} je spolja",
                 "problems": {
                     "not_set_up": "Home Assistant se još pokreće. Prikazaću vaše spratove i prostorije čim se pokrene.",
                     "failed": "Nisam mogao da pitam Home Assistant za vaše spratove i prostorije. Ponovo učitajte ovu stranicu da biste pokušali ponovo.",
@@ -8346,8 +8346,8 @@
                 },
                 "no_areas": "Još uvek nema prostorija na ovom spratu.",
                 "no_floor": "Ni na jednom spratu",
-                "floor": "Na otvorenom",
-                "by_floor": "Na otvorenom, prema spratu",
+                "floor": "Spolja",
+                "by_floor": "Spolja, prema spratu",
                 "empty": "Vaš dom još nema spratove ni prostorije. Napravite ih pod Podešavanja > Prostorije, oznake i zone u Home Assistant-u."
             }
         },
@@ -8850,7 +8850,7 @@
                         "description": "Poput bašte, trema ili šupe. Pamtim to za sve koji koriste ovaj dom.",
                         "title": "Na otvorenom",
                         "by_floor": "Na otvorenom, prema spratu",
-                        "name": "Ova prostorija je na otvorenom"
+                        "name": "Ova prostorija je spolja"
                     }
                 },
                 "door": {
@@ -10100,17 +10100,17 @@
                 },
                 "side": {
                     "outside": {
-                        "title": "Napolju",
-                        "name": "Ovaj sprat je napolju",
-                        "description": "Svaka prostorija na njemu je takođe napolju. Pamtim to za sve koji koriste ovaj dom."
+                        "title": "Spolja",
+                        "name": "Ovaj sprat je spolja",
+                        "description": "Svaka prostorija u okviru njega je takođe spolja. Zapamtiću to za sve koji koriste ovaj dom."
                     }
                 }
             },
             "outside": {
-                "title": "Napolju",
-                "text": "Ono što ste označili kao spoljašnje nije u kući. Promenite to pod Napolju u mojim podešavanjima.",
-                "nothing_inside": "Sve ovde je napolju.",
-                "label": "Prostorije van kuće"
+                "title": "Spolja",
+                "text": "Ono što ste označili da je na otvorenom nije u kući. Ono što ste označili kao spoljašnje nije u kući. Izmenite to pod „Spolja“ u mojim podešavanjima.",
+                "nothing_inside": "Sve ovde je spolja.",
+                "label": "Prostorije van doma"
             }
         },
         "icons_page": {
