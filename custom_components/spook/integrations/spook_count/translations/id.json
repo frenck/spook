@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Pilih sesuatu untuk dihitung, atau setidaknya sebuah domain.",
+            "number_needed": "\"Di atas suatu angka\" atau \"Di bawah suatu angka\" memerlukan angka.",
+            "states_needed": "\"Dalam salah satu status ini\" memerlukan setidaknya satu status."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Hanya kelas perangkat ini",
+                    "domains": "Hanya domain ini",
+                    "name": "Nama",
+                    "number": "Angka",
+                    "rule": "Dihitung jika",
+                    "states": "Status",
+                    "target": "Yang dihitung"
+                },
+                "data_description": {
+                    "device_classes": "Seperti `window` atau `battery`. Biarkan kosong untuk semua kelas perangkat.",
+                    "domains": "Seperti `light` atau `binary_sensor`. Jika \"Yang dihitung\" kosong, domain inilah seluruh pilihannya: semua lampu di rumah, kecuali yang tersembunyi, konfigurasi, dan diagnostik.",
+                    "number": "Untuk \"Di atas suatu angka\" atau \"Di bawah suatu angka\".",
+                    "states": "Untuk \"Dalam salah satu status ini\", seperti `on` atau `open`.",
+                    "target": "Entitas, perangkat, area, lantai, atau label. Entitas tersembunyi, konfigurasi, dan diagnostik hanya dihitung jika dipilih langsung, atau sebagai anggota grup yang dipilih. Grup menghitung anggotanya, tidak pernah dirinya sendiri."
+                },
+                "description": "Pembantu ini menghitung entitas yang cocok dengan sebuah aturan: berapa lampu yang menyala, jendela yang terbuka, atau benda yang tidak tersedia. Anda mendapat sensor berisi jumlahnya, dan sensor biner yang menyala saat ada entitas yang terhitung.",
+                "title": "Hitungan 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Pilih sesuatu untuk dihitung, atau setidaknya sebuah domain.",
+            "number_needed": "\"Di atas suatu angka\" atau \"Di bawah suatu angka\" memerlukan angka.",
+            "states_needed": "\"Dalam salah satu status ini\" memerlukan setidaknya satu status."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Hanya kelas perangkat ini",
+                    "domains": "Hanya domain ini",
+                    "number": "Angka",
+                    "rule": "Dihitung jika",
+                    "states": "Status",
+                    "target": "Yang dihitung"
+                },
+                "data_description": {
+                    "device_classes": "Seperti `window` atau `battery`. Biarkan kosong untuk semua kelas perangkat.",
+                    "domains": "Seperti `light` atau `binary_sensor`. Jika \"Yang dihitung\" kosong, domain inilah seluruh pilihannya: semua lampu di rumah, kecuali yang tersembunyi, konfigurasi, dan diagnostik.",
+                    "number": "Untuk \"Di atas suatu angka\" atau \"Di bawah suatu angka\".",
+                    "states": "Untuk \"Dalam salah satu status ini\", seperti `on` atau `open`.",
+                    "target": "Entitas, perangkat, area, lantai, atau label. Entitas tersembunyi, konfigurasi, dan diagnostik hanya dihitung jika dipilih langsung, atau sebagai anggota grup yang dipilih. Grup menghitung anggotanya, tidak pernah dirinya sendiri."
+                },
+                "title": "Hitungan 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Di atas suatu angka",
+                "below": "Di bawah suatu angka",
+                "state": "Dalam salah satu status ini",
+                "unavailable": "Tidak tersedia"
+            }
+        }
+    },
+    "title": "Hitungan 👻"
+}

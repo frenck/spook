@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Choisissez quelque chose à compter, ou au moins un domaine.",
+            "number_needed": "« Est au-dessus d'un nombre » et « Est en dessous d'un nombre » ont besoin d'un nombre.",
+            "states_needed": "« Est dans l'un de ces états » a besoin d'au moins un état."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Seulement ces classes d'appareil",
+                    "domains": "Seulement ces domaines",
+                    "name": "Nom",
+                    "number": "Nombre",
+                    "rule": "Compte quand l'entité",
+                    "states": "États",
+                    "target": "Que compter"
+                },
+                "data_description": {
+                    "device_classes": "Comme `window` ou `battery`. Laissez vide pour toutes les classes d'appareil.",
+                    "domains": "Comme `light` ou `binary_sensor`. Si « Que compter » est vide, ces domaines forment toute la sélection : toutes les lumières de la maison, sauf les entités masquées, de configuration et de diagnostic.",
+                    "number": "Pour « Est au-dessus d'un nombre » et « Est en dessous d'un nombre ».",
+                    "states": "Pour « Est dans l'un de ces états », comme `on` ou `open`.",
+                    "target": "Des entités, des appareils, des pièces, des étages ou des étiquettes. Les entités masquées, de configuration et de diagnostic ne comptent que si vous les choisissez vous-même, ou si elles font partie d'un groupe de la sélection. Un groupe compte ses membres, jamais lui-même."
+                },
+                "description": "Cette entrée compte les entités qui répondent à une règle : combien de lumières sont allumées, de fenêtres sont ouvertes ou de choses sont indisponibles. Vous obtenez un capteur avec le total, et un capteur binaire qui est activé dès qu'une entité compte.",
+                "title": "Comptage 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Choisissez quelque chose à compter, ou au moins un domaine.",
+            "number_needed": "« Est au-dessus d'un nombre » et « Est en dessous d'un nombre » ont besoin d'un nombre.",
+            "states_needed": "« Est dans l'un de ces états » a besoin d'au moins un état."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Seulement ces classes d'appareil",
+                    "domains": "Seulement ces domaines",
+                    "number": "Nombre",
+                    "rule": "Compte quand l'entité",
+                    "states": "États",
+                    "target": "Que compter"
+                },
+                "data_description": {
+                    "device_classes": "Comme `window` ou `battery`. Laissez vide pour toutes les classes d'appareil.",
+                    "domains": "Comme `light` ou `binary_sensor`. Si « Que compter » est vide, ces domaines forment toute la sélection : toutes les lumières de la maison, sauf les entités masquées, de configuration et de diagnostic.",
+                    "number": "Pour « Est au-dessus d'un nombre » et « Est en dessous d'un nombre ».",
+                    "states": "Pour « Est dans l'un de ces états », comme `on` ou `open`.",
+                    "target": "Des entités, des appareils, des pièces, des étages ou des étiquettes. Les entités masquées, de configuration et de diagnostic ne comptent que si vous les choisissez vous-même, ou si elles font partie d'un groupe de la sélection. Un groupe compte ses membres, jamais lui-même."
+                },
+                "title": "Comptage 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Est au-dessus d'un nombre",
+                "below": "Est en dessous d'un nombre",
+                "state": "Est dans l'un de ces états",
+                "unavailable": "Est indisponible"
+            }
+        }
+    },
+    "title": "Comptage 👻"
+}

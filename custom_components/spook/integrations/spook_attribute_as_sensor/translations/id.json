@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Kelas perangkat enum memerlukan daftar nilai yang mungkin sejak awal, dan atribut tidak membawa daftar itu. Pilih kelas perangkat lain, atau kosongkan.",
+            "state_class_does_not_fit": "Kelas status ini tidak cocok dengan kelas perangkatnya. Pilih yang lain, atau kosongkan.",
+            "unit_does_not_fit": "Satuan ini tidak cocok dengan kelas perangkatnya. Pilih yang lain, atau kosongkan."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Kelas perangkat",
+                    "state_class": "Kelas status",
+                    "unit_of_measurement": "Satuan pengukuran"
+                },
+                "data_description": {
+                    "attribute": "Atribut yang ingin dijadikan sensor.",
+                    "device_class": "Apa arti nilainya, seperti suhu atau suatu waktu. Opsional.",
+                    "state_class": "Atur ini untuk menyimpan statistik jangka panjang. Sensor lalu hanya menerima angka. Opsional.",
+                    "unit_of_measurement": "Satuan yang dipakai atribut. Opsional."
+                },
+                "description": "Pilih atributnya. Biarkan sisanya kosong, dan sensor menyimpan atribut apa adanya, termasuk teks. Isi satuan, kelas perangkat, atau kelas status, dan sensor menyimpan angka.",
+                "title": "Atribut sebagai sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Entitas sumber",
+                    "name": "Nama"
+                },
+                "data_description": {
+                    "entity_id": "Entitas yang memiliki atribut itu. Anda memilih atributnya di langkah berikutnya."
+                },
+                "description": "Pembantu ini mengubah satu atribut entitas menjadi sensor tersendiri. Seperti suhu yang diatur pada termostat, atau setpoint yang diinginkan jadwal saat ini. Lengkap dengan satuan, kelas perangkat, dan statistik jangka panjang, kalau Anda mau.",
+                "title": "Atribut sebagai sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Kelas perangkat enum memerlukan daftar nilai yang mungkin sejak awal, dan atribut tidak membawa daftar itu. Pilih kelas perangkat lain, atau kosongkan.",
+            "state_class_does_not_fit": "Kelas status ini tidak cocok dengan kelas perangkatnya. Pilih yang lain, atau kosongkan.",
+            "unit_does_not_fit": "Satuan ini tidak cocok dengan kelas perangkatnya. Pilih yang lain, atau kosongkan."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Kelas perangkat",
+                    "entity_id": "Entitas sumber",
+                    "state_class": "Kelas status",
+                    "unit_of_measurement": "Satuan pengukuran"
+                },
+                "data_description": {
+                    "attribute": "Atribut yang ingin dijadikan sensor.",
+                    "device_class": "Apa arti nilainya, seperti suhu atau suatu waktu. Opsional.",
+                    "entity_id": "Sumbernya tetap sama. Mau yang lain? Buat pembantu baru.",
+                    "state_class": "Atur ini untuk menyimpan statistik jangka panjang. Sensor lalu hanya menerima angka. Opsional.",
+                    "unit_of_measurement": "Satuan yang dipakai atribut. Opsional."
+                },
+                "title": "Atribut sebagai sensor 👻"
+            }
+        }
+    },
+    "title": "Atribut sebagai sensor 👻"
+}

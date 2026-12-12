@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Vælg noget at tælle, eller i det mindste et domæne.",
+            "number_needed": "\"Er over et tal\" og \"Er under et tal\" kræver et tal.",
+            "states_needed": "\"Er i en af disse tilstande\" kræver mindst én tilstand."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Kun disse enhedsklasser",
+                    "domains": "Kun disse domæner",
+                    "name": "Navn",
+                    "number": "Tal",
+                    "rule": "Tæller med, når entiteten",
+                    "states": "Tilstande",
+                    "target": "Hvad der skal tælles"
+                },
+                "data_description": {
+                    "device_classes": "For eksempel `window` eller `battery`. Lad stå tomt for alle enhedsklasser.",
+                    "domains": "For eksempel `light` eller `binary_sensor`. Er der ikke valgt noget under \"Hvad der skal tælles\", er disse domæner hele udvalget: alle lamper i hjemmet, bortset fra skjulte entiteter og dem til konfiguration og diagnostik.",
+                    "number": "Til \"Er over et tal\" og \"Er under et tal\".",
+                    "states": "Til \"Er i en af disse tilstande\", for eksempel `on` eller `open`.",
+                    "target": "Entiteter, enheder, områder, etager eller labels. Skjulte entiteter og dem til konfiguration og diagnostik tæller kun med, når du selv vælger dem, eller når de er medlem af en gruppe i udvalget. En gruppe tæller sine medlemmer, aldrig sig selv."
+                },
+                "description": "Denne hjælper tæller de entiteter, der opfylder en regel: hvor mange lamper der er tændt, hvor mange vinduer der er åbne, eller hvor meget der er utilgængeligt. Du får en sensor med antallet og en binær sensor, der er tændt, når mindst én entitet tæller med.",
+                "title": "Optælling 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Vælg noget at tælle, eller i det mindste et domæne.",
+            "number_needed": "\"Er over et tal\" og \"Er under et tal\" kræver et tal.",
+            "states_needed": "\"Er i en af disse tilstande\" kræver mindst én tilstand."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Kun disse enhedsklasser",
+                    "domains": "Kun disse domæner",
+                    "number": "Tal",
+                    "rule": "Tæller med, når entiteten",
+                    "states": "Tilstande",
+                    "target": "Hvad der skal tælles"
+                },
+                "data_description": {
+                    "device_classes": "For eksempel `window` eller `battery`. Lad stå tomt for alle enhedsklasser.",
+                    "domains": "For eksempel `light` eller `binary_sensor`. Er der ikke valgt noget under \"Hvad der skal tælles\", er disse domæner hele udvalget: alle lamper i hjemmet, bortset fra skjulte entiteter og dem til konfiguration og diagnostik.",
+                    "number": "Til \"Er over et tal\" og \"Er under et tal\".",
+                    "states": "Til \"Er i en af disse tilstande\", for eksempel `on` eller `open`.",
+                    "target": "Entiteter, enheder, områder, etager eller labels. Skjulte entiteter og dem til konfiguration og diagnostik tæller kun med, når du selv vælger dem, eller når de er medlem af en gruppe i udvalget. En gruppe tæller sine medlemmer, aldrig sig selv."
+                },
+                "title": "Optælling 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Er over et tal",
+                "below": "Er under et tal",
+                "state": "Er i en af disse tilstande",
+                "unavailable": "Er utilgængelig"
+            }
+        }
+    },
+    "title": "Optælling 👻"
+}

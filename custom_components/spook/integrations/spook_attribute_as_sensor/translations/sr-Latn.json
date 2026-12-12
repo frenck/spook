@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Klasi uređaja enum unapred je potreban spisak mogućih vrednosti, a atribut ga nema. Izaberite drugu klasu uređaja ili nijednu.",
+            "state_class_does_not_fit": "Ova klasa stanja ne ide uz klasu uređaja. Izaberite drugu ili nijednu.",
+            "unit_does_not_fit": "Ova jedinica ne ide uz klasu uređaja. Izaberite drugu ili nijednu."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Klasa uređaja",
+                    "state_class": "Klasa stanja",
+                    "unit_of_measurement": "Jedinica mere"
+                },
+                "data_description": {
+                    "attribute": "Atribut koji treba da postane senzor.",
+                    "device_class": "Šta vrednost predstavlja, na primer temperaturu ili trenutak u vremenu. Opciono.",
+                    "state_class": "Podesite ovo da bi se čuvala dugoročna statistika. Senzor tada prihvata samo brojeve. Opciono.",
+                    "unit_of_measurement": "Jedinica u kojoj je atribut. Opciono."
+                },
+                "description": "Izaberite atribut. Ako ostalo ostavite prazno, senzor preuzima atribut takav kakav jeste, uključujući i tekst. Ako unesete jedinicu, klasu uređaja ili klasu stanja, sadržaće broj.",
+                "title": "Atribut kao senzor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Izvorni entitet",
+                    "name": "Naziv"
+                },
+                "data_description": {
+                    "entity_id": "Entitet koji ima atribut. Sam atribut birate u sledećem koraku."
+                },
+                "description": "Ovaj pomoćnik pravi zaseban senzor od jednog atributa entiteta. Na primer, od temperature na koju je termostat podešen ili od zadate vrednosti koju raspored traži upravo sada. Ako želite, sa jedinicom, klasom uređaja i dugoročnom statistikom.",
+                "title": "Atribut kao senzor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Klasi uređaja enum unapred je potreban spisak mogućih vrednosti, a atribut ga nema. Izaberite drugu klasu uređaja ili nijednu.",
+            "state_class_does_not_fit": "Ova klasa stanja ne ide uz klasu uređaja. Izaberite drugu ili nijednu.",
+            "unit_does_not_fit": "Ova jedinica ne ide uz klasu uređaja. Izaberite drugu ili nijednu."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Klasa uređaja",
+                    "entity_id": "Izvorni entitet",
+                    "state_class": "Klasa stanja",
+                    "unit_of_measurement": "Jedinica mere"
+                },
+                "data_description": {
+                    "attribute": "Atribut koji treba da postane senzor.",
+                    "device_class": "Šta vrednost predstavlja, na primer temperaturu ili trenutak u vremenu. Opciono.",
+                    "entity_id": "Izvor ostaje isti. Želite drugi? Kreirajte novog pomoćnika.",
+                    "state_class": "Podesite ovo da bi se čuvala dugoročna statistika. Senzor tada prihvata samo brojeve. Opciono.",
+                    "unit_of_measurement": "Jedinica u kojoj je atribut. Opciono."
+                },
+                "title": "Atribut kao senzor 👻"
+            }
+        }
+    },
+    "title": "Atribut kao senzor 👻"
+}

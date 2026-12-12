@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Källentitet",
+                    "name": "Namn"
+                },
+                "data_description": {
+                    "entity_id": "Låset, skyddet, ventilen, brytaren, lampan eller liknande som ska visas. Kopian följer originalet, men kan inte styra det."
+                },
+                "description": "Denna hjälpare visar tillståndet för ett lås, en garageport eller en brytare, utan att kunna ändra det. Lägg kopian på en kontrollpanel, eller exponera den för en röstassistent, så förblir originalet utom räckhåll.",
+                "title": "Skrivskyddad kopia 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Källentitet"
+                },
+                "data_description": {
+                    "entity_id": "Låset, skyddet, ventilen, brytaren, lampan eller liknande som ska visas. Kopian följer originalet, men kan inte styra det."
+                },
+                "title": "Skrivskyddad kopia 👻"
+            }
+        }
+    },
+    "title": "Skrivskyddad kopia 👻"
+}

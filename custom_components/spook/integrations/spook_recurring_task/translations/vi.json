@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Ngày đó còn chưa tới. Hãy chọn hôm nay, hoặc một ngày đã qua."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Khoảng cách",
+                    "last_done": "Lần làm gần nhất",
+                    "name": "Tên",
+                    "repeat": "Lặp lại",
+                    "source": "Đếm bằng"
+                },
+                "data_description": {
+                    "interval": "Số ngày giữa hai lần. Nếu đếm bằng cảm biến thì là mức cảm biến đó tăng thêm giữa hai lần, theo đơn vị của chính nó, như 500 giờ.",
+                    "last_done": "Ngày bạn làm việc này lần gần nhất, nếu bạn biết. Để trống thì việc đến hạn ngay: hãy làm, rồi nhấn \"Đã xong\".",
+                    "name": "Việc cần làm, như \"Thay bộ lọc không khí\".",
+                    "repeat": "Đếm lại từ đầu khi làm xong, hoặc giữ một nhịp đều đặn.",
+                    "source": "Một cảm biến đếm tăng dần, như tổng số giờ máy bơm nhiệt đã chạy. Đếm theo nó thay vì theo ngày trên lịch. Không bắt buộc."
+                },
+                "description": "Một việc cứ lặp lại, như thay bộ lọc không khí mỗi 90 ngày. Bạn có một cảm biến cho biết khi nào đến hạn, và một nút để nhấn khi đã xong.",
+                "title": "Việc định kỳ 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Đến hạn",
+                "state": {
+                    "off": "Chưa đến hạn",
+                    "on": "Đến hạn"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Đã xong"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Lần đến hạn tiếp theo",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Lần làm gần nhất"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Còn lại",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Nguồn"
+                    },
+                    "last_done": {
+                        "name": "Lần làm gần nhất"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Ngày đó còn chưa tới. Hãy chọn hôm nay, hoặc một ngày đã qua."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Khoảng cách",
+                    "last_done": "Ngày đã làm",
+                    "repeat": "Lặp lại",
+                    "source": "Đếm bằng"
+                },
+                "data_description": {
+                    "interval": "Số ngày giữa hai lần. Nếu đếm bằng cảm biến thì là mức cảm biến đó tăng thêm giữa hai lần, theo đơn vị của chính nó, như 500 giờ.",
+                    "last_done": "Đã làm mà quên nhấn \"Đã xong\"? Hãy chọn ngày đó, và việc sẽ được tính từ đó. Để trống để giữ những gì đã ghi nhận.",
+                    "repeat": "Đếm lại từ đầu khi làm xong, hoặc giữ một nhịp đều đặn.",
+                    "source": "Một cảm biến đếm tăng dần, như tổng số giờ máy bơm nhiệt đã chạy. Đếm theo nó thay vì theo ngày trên lịch. Không bắt buộc."
+                },
+                "title": "Việc định kỳ 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Sau khi xong: lần tiếp theo cách lúc làm xong đúng một khoảng",
+                "every": "Theo từng khoảng: dù làm trễ, lần tiếp theo vẫn giữ đúng lịch ban đầu"
+            }
+        }
+    },
+    "title": "Việc định kỳ 👻"
+}

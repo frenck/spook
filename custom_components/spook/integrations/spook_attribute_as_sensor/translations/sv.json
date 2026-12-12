@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Enhetsklassen enum behöver en lista över möjliga värden på förhand, och någon sådan följer inte med ett attribut. Välj en annan enhetsklass, eller ingen.",
+            "state_class_does_not_fit": "Den här tillståndsklassen passar inte ihop med enhetsklassen. Välj en annan, eller ingen.",
+            "unit_does_not_fit": "Den här måttenheten passar inte ihop med enhetsklassen. Välj en annan, eller ingen."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Enhetsklass",
+                    "state_class": "Tillståndsklass",
+                    "unit_of_measurement": "Måttenhet"
+                },
+                "data_description": {
+                    "attribute": "Attributet som ska bli en sensor.",
+                    "device_class": "Vad värdet är, som en temperatur eller en tidpunkt. Valfritt.",
+                    "state_class": "Ange detta för att spara långtidsstatistik. Sensorn tar då bara emot tal. Valfritt.",
+                    "unit_of_measurement": "Måttenheten som attributet är i. Valfritt."
+                },
+                "description": "Välj attributet. Lämnar du resten tomt visar sensorn attributet som det är, även om det är text. Fyller du i en måttenhet, enhetsklass eller tillståndsklass innehåller den ett tal.",
+                "title": "Attribut som sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Källentitet",
+                    "name": "Namn"
+                },
+                "data_description": {
+                    "entity_id": "Entiteten som har attributet. Du väljer attributet i nästa steg."
+                },
+                "description": "Denna hjälpare gör ett attribut hos en entitet till en egen sensor. Som temperaturen en termostat är inställd på, eller börvärdet ett schema vill ha just nu. Med en måttenhet, en enhetsklass och långtidsstatistik, om du vill.",
+                "title": "Attribut som sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Enhetsklassen enum behöver en lista över möjliga värden på förhand, och någon sådan följer inte med ett attribut. Välj en annan enhetsklass, eller ingen.",
+            "state_class_does_not_fit": "Den här tillståndsklassen passar inte ihop med enhetsklassen. Välj en annan, eller ingen.",
+            "unit_does_not_fit": "Den här måttenheten passar inte ihop med enhetsklassen. Välj en annan, eller ingen."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Enhetsklass",
+                    "entity_id": "Källentitet",
+                    "state_class": "Tillståndsklass",
+                    "unit_of_measurement": "Måttenhet"
+                },
+                "data_description": {
+                    "attribute": "Attributet som ska bli en sensor.",
+                    "device_class": "Vad värdet är, som en temperatur eller en tidpunkt. Valfritt.",
+                    "entity_id": "Källan förblir densamma. Vill du ha en annan? Skapa en ny hjälpare.",
+                    "state_class": "Ange detta för att spara långtidsstatistik. Sensorn tar då bara emot tal. Valfritt.",
+                    "unit_of_measurement": "Måttenheten som attributet är i. Valfritt."
+                },
+                "title": "Attribut som sensor 👻"
+            }
+        }
+    },
+    "title": "Attribut som sensor 👻"
+}

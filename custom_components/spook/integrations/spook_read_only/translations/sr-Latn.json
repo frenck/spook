@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Izvorni entitet",
+                    "name": "Naziv"
+                },
+                "data_description": {
+                    "entity_id": "Brava, roletna, ventil, prekidač, svetlo ili nešto slično što treba prikazati. Kopija prati original, ali ne može da upravlja njime."
+                },
+                "description": "Ovaj pomoćnik prikazuje stanje brave, garažnih vrata ili prekidača, ali ne može da ga promeni. Stavite kopiju na kontrolnu tablu ili je izložite glasovnom asistentu, a original ostaje van domašaja.",
+                "title": "Kopija samo za čitanje 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Izvorni entitet"
+                },
+                "data_description": {
+                    "entity_id": "Brava, roletna, ventil, prekidač, svetlo ili nešto slično što treba prikazati. Kopija prati original, ali ne može da upravlja njime."
+                },
+                "title": "Kopija samo za čitanje 👻"
+            }
+        }
+    },
+    "title": "Kopija samo za čitanje 👻"
+}

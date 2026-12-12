@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Enhedsklassen enum skal have en liste over mulige værdier på forhånd, og sådan en følger ikke med en attribut. Vælg en anden enhedsklasse, eller ingen.",
+            "state_class_does_not_fit": "Denne tilstandsklasse passer ikke til enhedsklassen. Vælg en anden, eller ingen.",
+            "unit_does_not_fit": "Denne måleenhed passer ikke til enhedsklassen. Vælg en anden, eller ingen."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Enhedsklasse",
+                    "state_class": "Tilstandsklasse",
+                    "unit_of_measurement": "Måleenhed"
+                },
+                "data_description": {
+                    "attribute": "Den attribut, der skal blive til en sensor.",
+                    "device_class": "Hvad værdien er, for eksempel en temperatur eller et tidspunkt. Valgfrit.",
+                    "state_class": "Angiv den for at gemme langtidsstatistikker. Sensoren tager så kun imod tal. Valgfrit.",
+                    "unit_of_measurement": "Den måleenhed, attributten er i. Valgfrit."
+                },
+                "description": "Vælg attributten. Lader du resten stå tomt, viser sensoren attributten, som den er, også hvis det er tekst. Udfylder du en måleenhed, enhedsklasse eller tilstandsklasse, indeholder den et tal.",
+                "title": "Attribut som sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Kildeentitet",
+                    "name": "Navn"
+                },
+                "data_description": {
+                    "entity_id": "Den entitet, der har attributten. Du vælger attributten i næste trin."
+                },
+                "description": "Denne hjælper gør en enkelt attribut på en entitet til sin egen sensor. For eksempel den temperatur, en termostat er indstillet til, eller det sætpunkt, en tidsplan vil have lige nu. Med en måleenhed, en enhedsklasse og langtidsstatistikker, hvis du vil.",
+                "title": "Attribut som sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Enhedsklassen enum skal have en liste over mulige værdier på forhånd, og sådan en følger ikke med en attribut. Vælg en anden enhedsklasse, eller ingen.",
+            "state_class_does_not_fit": "Denne tilstandsklasse passer ikke til enhedsklassen. Vælg en anden, eller ingen.",
+            "unit_does_not_fit": "Denne måleenhed passer ikke til enhedsklassen. Vælg en anden, eller ingen."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Enhedsklasse",
+                    "entity_id": "Kildeentitet",
+                    "state_class": "Tilstandsklasse",
+                    "unit_of_measurement": "Måleenhed"
+                },
+                "data_description": {
+                    "attribute": "Den attribut, der skal blive til en sensor.",
+                    "device_class": "Hvad værdien er, for eksempel en temperatur eller et tidspunkt. Valgfrit.",
+                    "entity_id": "Kilden forbliver den samme. Vil du have en anden? Så opret en ny hjælper.",
+                    "state_class": "Angiv den for at gemme langtidsstatistikker. Sensoren tager så kun imod tal. Valgfrit.",
+                    "unit_of_measurement": "Den måleenhed, attributten er i. Valgfrit."
+                },
+                "title": "Attribut som sensor 👻"
+            }
+        }
+    },
+    "title": "Attribut som sensor 👻"
+}

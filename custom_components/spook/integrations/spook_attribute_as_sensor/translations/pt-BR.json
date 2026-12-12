@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "A classe de dispositivo enum precisa de uma lista de valores possíveis definida antes, e um atributo não traz uma. Escolha outra classe de dispositivo, ou nenhuma.",
+            "state_class_does_not_fit": "Esta classe de estado não combina com a classe de dispositivo. Escolha outra, ou nenhuma.",
+            "unit_does_not_fit": "Esta unidade não combina com a classe de dispositivo. Escolha outra, ou nenhuma."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atributo",
+                    "device_class": "Classe do dispositivo",
+                    "state_class": "Classe de estado",
+                    "unit_of_measurement": "Unidade de medida"
+                },
+                "data_description": {
+                    "attribute": "O atributo que vai virar um sensor.",
+                    "device_class": "O que o valor é, como uma temperatura ou um momento no tempo. Opcional.",
+                    "state_class": "Defina para guardar estatísticas de longo prazo. O sensor passa a aceitar só números. Opcional.",
+                    "unit_of_measurement": "A unidade em que o atributo está. Opcional."
+                },
+                "description": "Escolha o atributo. Se você deixar o resto vazio, o sensor mostra o atributo como ele é, mesmo que seja texto. Se preencher uma unidade, uma classe de dispositivo ou uma classe de estado, ele guarda um número.",
+                "title": "Atributo como sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Entidade de origem",
+                    "name": "Nome"
+                },
+                "data_description": {
+                    "entity_id": "A entidade que tem o atributo. Você escolhe o atributo na próxima etapa."
+                },
+                "description": "Este helper transforma um atributo de uma entidade em um sensor próprio. Como a temperatura definida em um termostato, ou a que um agendamento quer neste momento. Com uma unidade, uma classe de dispositivo e estatísticas de longo prazo, se você quiser.",
+                "title": "Atributo como sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "A classe de dispositivo enum precisa de uma lista de valores possíveis definida antes, e um atributo não traz uma. Escolha outra classe de dispositivo, ou nenhuma.",
+            "state_class_does_not_fit": "Esta classe de estado não combina com a classe de dispositivo. Escolha outra, ou nenhuma.",
+            "unit_does_not_fit": "Esta unidade não combina com a classe de dispositivo. Escolha outra, ou nenhuma."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atributo",
+                    "device_class": "Classe do dispositivo",
+                    "entity_id": "Entidade de origem",
+                    "state_class": "Classe de estado",
+                    "unit_of_measurement": "Unidade de medida"
+                },
+                "data_description": {
+                    "attribute": "O atributo que vai virar um sensor.",
+                    "device_class": "O que o valor é, como uma temperatura ou um momento no tempo. Opcional.",
+                    "entity_id": "A origem continua a mesma. Quer outra? Crie um novo helper.",
+                    "state_class": "Defina para guardar estatísticas de longo prazo. O sensor passa a aceitar só números. Opcional.",
+                    "unit_of_measurement": "A unidade em que o atributo está. Opcional."
+                },
+                "title": "Atributo como sensor 👻"
+            }
+        }
+    },
+    "title": "Atributo como sensor 👻"
+}

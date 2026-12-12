@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Quel giorno deve ancora arrivare. Scegli oggi, o un giorno già passato."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Intervallo",
+                    "last_done": "Ultima volta",
+                    "name": "Nome",
+                    "repeat": "Ripetizione",
+                    "source": "Conta tramite"
+                },
+                "data_description": {
+                    "interval": "Quanti giorni passano tra una volta e l'altra. Se a contare è un sensore, quanto conta nel frattempo, nella sua unità, come 500 ore.",
+                    "last_done": "L'ultimo giorno in cui l'hai fatta, se lo sai. Se lo lasci vuoto, l'attività è da fare subito: falla, e premi \"Fatto\".",
+                    "name": "Cosa c'è da fare, come \"Cambiare il filtro dell'aria\".",
+                    "repeat": "Ricomincia a contare quando è fatta, o mantieni un ritmo fisso.",
+                    "source": "Un sensore che conta in avanti, come le ore totali di funzionamento di una pompa di calore. Conta quelle invece dei giorni sul calendario. Facoltativo."
+                },
+                "description": "Un'attività che si ripete, come cambiare il filtro dell'aria ogni 90 giorni. Ottieni un sensore che dice quando è ora di farla, e un pulsante da premere quando è fatta.",
+                "title": "Attività ricorrente 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Da fare",
+                "state": {
+                    "off": "Non ancora da fare",
+                    "on": "Da fare"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Fatto"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Prossima scadenza",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Ultima volta"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Rimanente",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Sorgente"
+                    },
+                    "last_done": {
+                        "name": "Ultima volta"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Quel giorno deve ancora arrivare. Scegli oggi, o un giorno già passato."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Intervallo",
+                    "last_done": "Fatta il",
+                    "repeat": "Ripetizione",
+                    "source": "Conta tramite"
+                },
+                "data_description": {
+                    "interval": "Quanti giorni passano tra una volta e l'altra. Se a contare è un sensore, quanto conta nel frattempo, nella sua unità, come 500 ore.",
+                    "last_done": "L'hai fatta, ma hai dimenticato di premere \"Fatto\"? Scegli il giorno, e l'attività conta da lì. Lascia vuoto per mantenere quello che l'attività sa già.",
+                    "repeat": "Ricomincia a contare quando è fatta, o mantieni un ritmo fisso.",
+                    "source": "Un sensore che conta in avanti, come le ore totali di funzionamento di una pompa di calore. Conta quelle invece dei giorni sul calendario. Facoltativo."
+                },
+                "title": "Attività ricorrente 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Dopo averla fatta: la prossima volta è un intervallo dopo",
+                "every": "Ogni intervallo: anche se la fai in ritardo, la prossima volta resta dove sarebbe stata"
+            }
+        }
+    },
+    "title": "Attività ricorrente 👻"
+}

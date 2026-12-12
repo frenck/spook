@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Egun hori ez da oraindik iritsi. Aukeratu gaur, edo igarotako egun bat."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Tartea",
+                    "last_done": "Azkenekoz egina",
+                    "name": "Izena",
+                    "repeat": "Errepikapena",
+                    "source": "Zerekin zenbatu"
+                },
+                "data_description": {
+                    "interval": "Zenbat egun igarotzen diren aldi batetik bestera. Sentsore batekin zenbatuz gero, sentsore horrek bitartean zenbat zenbatzen duen, bere unitatean, adibidez 500 ordu.",
+                    "last_done": "Azkenekoz egin zenuen eguna, baldin badakizu. Utzi hutsik, eta zeregina egiteko garaia berehala izango da: egin, eta sakatu \"Eginda\".",
+                    "name": "Zer egin, adibidez \"Aldatu aire-iragazkia\".",
+                    "repeat": "Hasi berriro zenbatzen egindakoan, edo eutsi erritmo finkoari.",
+                    "source": "Gorantz zenbatzen duen sentsore bat, adibidez bero-ponpa batek guztira egindako orduak. Hori zenbatzen du, egutegiko egunen ordez. Aukerakoa."
+                },
+                "description": "Behin eta berriz itzultzen den zeregin bat, adibidez 90 egunean behin aire-iragazkia aldatzea. Egiteko garaia noiz den esaten duen sentsore bat lortuko duzu, eta egindakoan sakatzeko botoi bat.",
+                "title": "Zeregin errepikakorra 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Egiteko garaia",
+                "state": {
+                    "off": "Oraindik ez da garaia",
+                    "on": "Egiteko garaia"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Eginda"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Hurrengo aldia",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Azkenekoz egina"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Geratzen dena",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Iturburua"
+                    },
+                    "last_done": {
+                        "name": "Azkenekoz egina"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Egun hori ez da oraindik iritsi. Aukeratu gaur, edo igarotako egun bat."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Tartea",
+                    "last_done": "Egindako eguna",
+                    "repeat": "Errepikapena",
+                    "source": "Zerekin zenbatu"
+                },
+                "data_description": {
+                    "interval": "Zenbat egun igarotzen diren aldi batetik bestera. Sentsore batekin zenbatuz gero, sentsore horrek bitartean zenbat zenbatzen duen, bere unitatean, adibidez 500 ordu.",
+                    "last_done": "Egin duzu, baina \"Eginda\" sakatzea ahaztu zaizu? Aukeratu eguna, eta zereginak hortik aurrera zenbatuko du. Utzi hutsik zereginak dakiena gordetzeko.",
+                    "repeat": "Hasi berriro zenbatzen egindakoan, edo eutsi erritmo finkoari.",
+                    "source": "Gorantz zenbatzen duen sentsore bat, adibidez bero-ponpa batek guztira egindako orduak. Hori zenbatzen du, egutegiko egunen ordez. Aukerakoa."
+                },
+                "title": "Zeregin errepikakorra 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Egin ondoren: hurrengo aldia egin eta tarte bat geroago da",
+                "every": "Tarte bakoitzean: berandu eginda ere, hurrengo aldia zegokion lekuan geratzen da"
+            }
+        }
+    },
+    "title": "Zeregin errepikakorra 👻"
+}

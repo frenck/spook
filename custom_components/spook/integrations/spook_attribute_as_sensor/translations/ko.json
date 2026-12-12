@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "enum 기기 클래스에는 가능한 값의 목록이 미리 필요한데, 속성에는 그런 목록이 없습니다. 다른 기기 클래스를 고르거나 비워 두세요.",
+            "state_class_does_not_fit": "이 상태 클래스는 기기 클래스와 맞지 않습니다. 다른 것을 고르거나 비워 두세요.",
+            "unit_does_not_fit": "이 단위는 기기 클래스와 맞지 않습니다. 다른 것을 고르거나 비워 두세요."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "속성",
+                    "device_class": "기기 클래스",
+                    "state_class": "상태 클래스",
+                    "unit_of_measurement": "측정 단위"
+                },
+                "data_description": {
+                    "attribute": "센서로 만들 속성입니다.",
+                    "device_class": "온도나 시각처럼 값이 무엇을 나타내는지입니다. 선택 사항입니다.",
+                    "state_class": "장기 통계를 남기려면 설정하세요. 그러면 센서는 숫자만 받습니다. 선택 사항입니다.",
+                    "unit_of_measurement": "속성 값의 단위입니다. 선택 사항입니다."
+                },
+                "description": "속성을 고르세요. 나머지를 비워 두면 센서는 텍스트를 포함해 속성 값을 그대로 담습니다. 단위, 기기 클래스, 상태 클래스 중 하나라도 입력하면 숫자를 담습니다.",
+                "title": "속성 센서 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "소스 엔티티",
+                    "name": "이름"
+                },
+                "data_description": {
+                    "entity_id": "속성이 있는 엔티티입니다. 속성은 다음 단계에서 고릅니다."
+                },
+                "description": "이 도우미는 엔티티의 속성 하나를 독립된 센서로 만듭니다. 온도 조절기의 설정 온도나, 일정이 지금 원하는 설정값 같은 것입니다. 원하면 단위, 기기 클래스, 장기 통계도 붙일 수 있습니다.",
+                "title": "속성 센서 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "enum 기기 클래스에는 가능한 값의 목록이 미리 필요한데, 속성에는 그런 목록이 없습니다. 다른 기기 클래스를 고르거나 비워 두세요.",
+            "state_class_does_not_fit": "이 상태 클래스는 기기 클래스와 맞지 않습니다. 다른 것을 고르거나 비워 두세요.",
+            "unit_does_not_fit": "이 단위는 기기 클래스와 맞지 않습니다. 다른 것을 고르거나 비워 두세요."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "속성",
+                    "device_class": "기기 클래스",
+                    "entity_id": "소스 엔티티",
+                    "state_class": "상태 클래스",
+                    "unit_of_measurement": "측정 단위"
+                },
+                "data_description": {
+                    "attribute": "센서로 만들 속성입니다.",
+                    "device_class": "온도나 시각처럼 값이 무엇을 나타내는지입니다. 선택 사항입니다.",
+                    "entity_id": "소스는 바꿀 수 없습니다. 다른 소스를 원하시나요? 새 도우미를 만드세요.",
+                    "state_class": "장기 통계를 남기려면 설정하세요. 그러면 센서는 숫자만 받습니다. 선택 사항입니다.",
+                    "unit_of_measurement": "속성 값의 단위입니다. 선택 사항입니다."
+                },
+                "title": "속성 센서 👻"
+            }
+        }
+    },
+    "title": "속성 센서 👻"
+}

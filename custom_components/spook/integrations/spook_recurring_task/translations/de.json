@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Dieser Tag kommt erst noch. Wähle heute oder einen vergangenen Tag."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Intervall",
+                    "last_done": "Zuletzt erledigt",
+                    "name": "Name",
+                    "repeat": "Wiederholen",
+                    "source": "Zählen mit"
+                },
+                "data_description": {
+                    "interval": "Wie viele Tage zwischen zwei Malen liegen. Zählt ein Sensor, dann wie viel er dazwischen zählt, in seiner eigenen Einheit, zum Beispiel 500 Stunden.",
+                    "last_done": "Der Tag, an dem du es zuletzt gemacht hast, falls du ihn kennst. Lässt du das leer, ist die Aufgabe sofort fällig: Mach sie und drück auf „Erledigt“.",
+                    "name": "Was zu tun ist, zum Beispiel „Luftfilter wechseln“.",
+                    "repeat": "Neu zu zählen beginnen, wenn es erledigt ist, oder einen festen Rhythmus einhalten.",
+                    "source": "Ein Sensor, der hochzählt, zum Beispiel die gesamten Betriebsstunden einer Wärmepumpe. Dann zählt er statt der Tage im Kalender. Optional."
+                },
+                "description": "Eine Aufgabe, die immer wiederkommt, zum Beispiel alle 90 Tage den Luftfilter wechseln. Du bekommst einen Sensor, der sagt, wann sie fällig ist, und einen Button zum Drücken, wenn sie erledigt ist.",
+                "title": "Wiederkehrende Aufgabe 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Fällig",
+                "state": {
+                    "off": "Nicht fällig",
+                    "on": "Fällig"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Erledigt"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Nächste Fälligkeit",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Zuletzt erledigt"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Verbleibend",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Quelle"
+                    },
+                    "last_done": {
+                        "name": "Zuletzt erledigt"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Dieser Tag kommt erst noch. Wähle heute oder einen vergangenen Tag."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Intervall",
+                    "last_done": "Erledigt am",
+                    "repeat": "Wiederholen",
+                    "source": "Zählen mit"
+                },
+                "data_description": {
+                    "interval": "Wie viele Tage zwischen zwei Malen liegen. Zählt ein Sensor, dann wie viel er dazwischen zählt, in seiner eigenen Einheit, zum Beispiel 500 Stunden.",
+                    "last_done": "Gemacht, aber vergessen, auf „Erledigt“ zu drücken? Wähle den Tag, und die Aufgabe zählt von da an. Leer lassen, um zu behalten, was die Aufgabe schon weiß.",
+                    "repeat": "Neu zu zählen beginnen, wenn es erledigt ist, oder einen festen Rhythmus einhalten.",
+                    "source": "Ein Sensor, der hochzählt, zum Beispiel die gesamten Betriebsstunden einer Wärmepumpe. Dann zählt er statt der Tage im Kalender. Optional."
+                },
+                "title": "Wiederkehrende Aufgabe 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Nach dem Erledigen: Das nächste Mal ist ein Intervall nach dem Erledigen",
+                "every": "Jedes Intervall: Auch wenn du spät dran bist, bleibt das nächste Mal dort, wo es ohnehin gewesen wäre"
+            }
+        }
+    },
+    "title": "Wiederkehrende Aufgabe 👻"
+}

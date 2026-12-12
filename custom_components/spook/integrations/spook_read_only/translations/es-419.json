@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entidad de origen",
+                    "name": "Nombre"
+                },
+                "data_description": {
+                    "entity_id": "La cerradura, persiana, válvula, interruptor, luz o similar que quieres mostrar. La copia sigue al original, pero no puede controlarlo."
+                },
+                "description": "Este ayudante muestra el estado de una cerradura, una puerta de garaje o un interruptor, sin poder cambiarlo. Pon la copia en un panel, o exponla a un asistente de voz, y el original queda fuera de alcance.",
+                "title": "Copia de solo lectura 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entidad de origen"
+                },
+                "data_description": {
+                    "entity_id": "La cerradura, persiana, válvula, interruptor, luz o similar que quieres mostrar. La copia sigue al original, pero no puede controlarlo."
+                },
+                "title": "Copia de solo lectura 👻"
+            }
+        }
+    },
+    "title": "Copia de solo lectura 👻"
+}

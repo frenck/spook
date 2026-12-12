@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "La clase de dispositivo enum necesita de antemano una lista de valores posibles, y un atributo no la trae. Elige otra clase de dispositivo, o ninguna.",
+            "state_class_does_not_fit": "Esta clase de estado no encaja con la clase de dispositivo. Elige otra, o ninguna.",
+            "unit_does_not_fit": "Esta unidad no encaja con la clase de dispositivo. Elige otra, o ninguna."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atributo",
+                    "device_class": "Clase de dispositivo",
+                    "state_class": "Clase de estado",
+                    "unit_of_measurement": "Unidad de medida"
+                },
+                "data_description": {
+                    "attribute": "El atributo que quieres convertir en un sensor.",
+                    "device_class": "Qué es el valor, como una temperatura o un momento concreto. Opcional.",
+                    "state_class": "Configúralo para guardar estadísticas a largo plazo. El sensor solo aceptará números. Opcional.",
+                    "unit_of_measurement": "La unidad en la que está el atributo. Opcional."
+                },
+                "description": "Elige el atributo. Si dejas el resto vacío, el sensor toma el atributo tal cual, aunque sea texto. Si rellenas una unidad, una clase de dispositivo o una clase de estado, contiene un número.",
+                "title": "Atributo como sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Entidad de origen",
+                    "name": "Nombre"
+                },
+                "data_description": {
+                    "entity_id": "La entidad que tiene el atributo. El atributo lo eliges en el siguiente paso."
+                },
+                "description": "Este ayudante convierte un atributo de una entidad en un sensor propio. Como la temperatura a la que está puesto un termostato, o la consigna que pide ahora mismo una programación. Con una unidad, una clase de dispositivo y estadísticas a largo plazo, si quieres.",
+                "title": "Atributo como sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "La clase de dispositivo enum necesita de antemano una lista de valores posibles, y un atributo no la trae. Elige otra clase de dispositivo, o ninguna.",
+            "state_class_does_not_fit": "Esta clase de estado no encaja con la clase de dispositivo. Elige otra, o ninguna.",
+            "unit_does_not_fit": "Esta unidad no encaja con la clase de dispositivo. Elige otra, o ninguna."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atributo",
+                    "device_class": "Clase de dispositivo",
+                    "entity_id": "Entidad de origen",
+                    "state_class": "Clase de estado",
+                    "unit_of_measurement": "Unidad de medida"
+                },
+                "data_description": {
+                    "attribute": "El atributo que quieres convertir en un sensor.",
+                    "device_class": "Qué es el valor, como una temperatura o un momento concreto. Opcional.",
+                    "entity_id": "El origen no cambia. ¿Quieres otro? Crea un ayudante nuevo.",
+                    "state_class": "Configúralo para guardar estadísticas a largo plazo. El sensor solo aceptará números. Opcional.",
+                    "unit_of_measurement": "La unidad en la que está el atributo. Opcional."
+                },
+                "title": "Atributo como sensor 👻"
+            }
+        }
+    },
+    "title": "Atributo como sensor 👻"
+}

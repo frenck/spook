@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Entitat d'origen",
+                    "name": "Nom"
+                },
+                "data_description": {
+                    "entity_id": "El pany, la coberta, la vàlvula, l'interruptor, el llum o similar que vols mostrar. La còpia segueix l'original, però no el pot controlar."
+                },
+                "description": "Aquest ajudant mostra l'estat d'un pany, una porta de garatge o un interruptor, sense poder canviar-lo. Posa la còpia en un panell, o exposa-la a un assistent de veu, i l'original queda fora de l'abast.",
+                "title": "Còpia de només lectura 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Entitat d'origen"
+                },
+                "data_description": {
+                    "entity_id": "El pany, la coberta, la vàlvula, l'interruptor, el llum o similar que vols mostrar. La còpia segueix l'original, però no el pot controlar."
+                },
+                "title": "Còpia de només lectura 👻"
+            }
+        }
+    },
+    "title": "Còpia de només lectura 👻"
+}

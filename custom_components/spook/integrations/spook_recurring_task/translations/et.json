@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "See päev alles tuleb. Vali tänane või mõni möödunud päev."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Intervall",
+                    "last_done": "Viimati tehtud",
+                    "name": "Nimi",
+                    "repeat": "Kordamine",
+                    "source": "Loenda anduri järgi"
+                },
+                "data_description": {
+                    "interval": "Mitu päeva jääb kahe korra vahele. Kui loendad anduri järgi, siis kui palju see andur vahepeal juurde loeb, oma mõõtühikus, näiteks 500 tundi.",
+                    "last_done": "Päev, millal sa seda viimati tegid, kui tead. Kui jätad tühjaks, on ülesande aeg kohe käes: tee see ära ja vajuta „Tehtud“.",
+                    "name": "Mida teha, näiteks „Vaheta õhufilter“.",
+                    "repeat": "Alusta lugemist uuesti, kui see on tehtud, või hoia kindlat rütmi.",
+                    "source": "Andur, mis loeb kasvavalt, näiteks soojuspumba töötundide koguarv. Loendatakse selle, mitte kalendripäevade järgi. Valikuline."
+                },
+                "description": "Üks ülesanne, mis tuleb ikka tagasi, näiteks õhufiltri vahetus iga 90 päeva järel. Saad anduri, mis ütleb, millal on aeg see ära teha, ja nupu, mida vajutada, kui see on tehtud.",
+                "title": "Korduv ülesanne 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Aeg teha",
+                "state": {
+                    "off": "Pole veel aeg",
+                    "on": "Aeg teha"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Tehtud"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Järgmine tähtaeg",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Viimati tehtud"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Jäänud",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Allikas"
+                    },
+                    "last_done": {
+                        "name": "Viimati tehtud"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "See päev alles tuleb. Vali tänane või mõni möödunud päev."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Intervall",
+                    "last_done": "Tegemise kuupäev",
+                    "repeat": "Kordamine",
+                    "source": "Loenda anduri järgi"
+                },
+                "data_description": {
+                    "interval": "Mitu päeva jääb kahe korra vahele. Kui loendad anduri järgi, siis kui palju see andur vahepeal juurde loeb, oma mõõtühikus, näiteks 500 tundi.",
+                    "last_done": "Tegid ära, aga unustasid vajutada „Tehtud“? Vali päev ja ülesanne loeb sealt edasi. Jäta tühjaks, et alles jääks see, mida ülesanne juba teab.",
+                    "repeat": "Alusta lugemist uuesti, kui see on tehtud, või hoia kindlat rütmi.",
+                    "source": "Andur, mis loeb kasvavalt, näiteks soojuspumba töötundide koguarv. Loendatakse selle, mitte kalendripäevade järgi. Valikuline."
+                },
+                "title": "Korduv ülesanne 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Pärast tegemist: järgmine tähtaeg on ühe intervalli pärast tegemisest",
+                "every": "Iga intervall: ka hilinenud tegemise järel jääb järgmine tähtaeg sinna, kus see oleks olnud"
+            }
+        }
+    },
+    "title": "Korduv ülesanne 👻"
+}

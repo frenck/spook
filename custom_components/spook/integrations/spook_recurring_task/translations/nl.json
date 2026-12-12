@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Die dag moet nog komen. Kies vandaag, of een dag die al geweest is."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Laatst gedaan",
+                    "name": "Naam",
+                    "repeat": "Herhalen",
+                    "source": "Tellen met"
+                },
+                "data_description": {
+                    "interval": "Hoeveel dagen er tussen twee keren zitten. Telt er een sensor, dan is dit hoeveel die sensor er tussendoor bij telt, in zijn eigen eenheid, zoals 500 uur.",
+                    "last_done": "De dag waarop je het voor het laatst deed, als je die weet. Laat je dit leeg, dan is de taak meteen aan de beurt: doe hem, en druk op \"Gedaan\".",
+                    "name": "Wat er moet gebeuren, zoals \"Luchtfilter vervangen\".",
+                    "repeat": "Opnieuw beginnen met tellen als het gedaan is, of een vast ritme aanhouden.",
+                    "source": "Een sensor die optelt, zoals het totale aantal uren dat een warmtepomp heeft gedraaid. Dan telt die, in plaats van de dagen op de kalender. Optioneel."
+                },
+                "description": "Eén taak die steeds terugkomt, zoals elke 90 dagen het luchtfilter vervangen. Je krijgt een sensor die zegt wanneer de taak aan de beurt is, en een knop om op te drukken als je klaar bent.",
+                "title": "Terugkerende taak 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Aan de beurt",
+                "state": {
+                    "off": "Niet aan de beurt",
+                    "on": "Aan de beurt"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Gedaan"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Volgende keer",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Laatst gedaan"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Resterend",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Bron"
+                    },
+                    "last_done": {
+                        "name": "Laatst gedaan"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Die dag moet nog komen. Kies vandaag, of een dag die al geweest is."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Gedaan op",
+                    "repeat": "Herhalen",
+                    "source": "Tellen met"
+                },
+                "data_description": {
+                    "interval": "Hoeveel dagen er tussen twee keren zitten. Telt er een sensor, dan is dit hoeveel die sensor er tussendoor bij telt, in zijn eigen eenheid, zoals 500 uur.",
+                    "last_done": "Wel gedaan, maar vergeten op \"Gedaan\" te drukken? Kies de dag, en de taak telt vanaf daar. Laat leeg om te houden wat de taak al weet.",
+                    "repeat": "Opnieuw beginnen met tellen als het gedaan is, of een vast ritme aanhouden.",
+                    "source": "Een sensor die optelt, zoals het totale aantal uren dat een warmtepomp heeft gedraaid. Dan telt die, in plaats van de dagen op de kalender. Optioneel."
+                },
+                "title": "Terugkerende taak 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Na afronding: de volgende keer is één interval nadat het gedaan is",
+                "every": "Elk interval: ben je te laat, dan blijft de volgende keer staan waar die al stond"
+            }
+        }
+    },
+    "title": "Terugkerende taak 👻"
+}

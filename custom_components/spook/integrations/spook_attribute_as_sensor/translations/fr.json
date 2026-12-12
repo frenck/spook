@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "La classe d'appareil enum a besoin d'une liste de valeurs possibles définie à l'avance, et un attribut n'en fournit pas. Choisissez une autre classe d'appareil, ou aucune.",
+            "state_class_does_not_fit": "Cette classe d'état ne va pas avec la classe d'appareil. Choisissez-en une autre, ou aucune.",
+            "unit_does_not_fit": "Cette unité ne va pas avec la classe d'appareil. Choisissez-en une autre, ou aucune."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Classe d'appareil",
+                    "state_class": "Classe d'état",
+                    "unit_of_measurement": "Unité de mesure"
+                },
+                "data_description": {
+                    "attribute": "L'attribut à transformer en capteur.",
+                    "device_class": "Ce que représente la valeur, comme une température ou un moment précis. Facultatif.",
+                    "state_class": "À définir pour conserver des statistiques à long terme. Le capteur n'accepte alors que des nombres. Facultatif.",
+                    "unit_of_measurement": "L'unité dans laquelle l'attribut est exprimé. Facultatif."
+                },
+                "description": "Choisissez l'attribut. Si vous laissez le reste vide, le capteur reprend l'attribut tel quel, même si c'est du texte. Si vous indiquez une unité, une classe d'appareil ou une classe d'état, il contient un nombre.",
+                "title": "Attribut en capteur 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Entité source",
+                    "name": "Nom"
+                },
+                "data_description": {
+                    "entity_id": "L'entité qui possède l'attribut. Vous choisirez l'attribut à l'étape suivante."
+                },
+                "description": "Cette entrée transforme un attribut d'une entité en un capteur à part entière. Par exemple la température réglée sur un thermostat, ou la consigne qu'une planification demande en ce moment. Avec une unité, une classe d'appareil et des statistiques à long terme, si vous le souhaitez.",
+                "title": "Attribut en capteur 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "La classe d'appareil enum a besoin d'une liste de valeurs possibles définie à l'avance, et un attribut n'en fournit pas. Choisissez une autre classe d'appareil, ou aucune.",
+            "state_class_does_not_fit": "Cette classe d'état ne va pas avec la classe d'appareil. Choisissez-en une autre, ou aucune.",
+            "unit_does_not_fit": "Cette unité ne va pas avec la classe d'appareil. Choisissez-en une autre, ou aucune."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Classe d'appareil",
+                    "entity_id": "Entité source",
+                    "state_class": "Classe d'état",
+                    "unit_of_measurement": "Unité de mesure"
+                },
+                "data_description": {
+                    "attribute": "L'attribut à transformer en capteur.",
+                    "device_class": "Ce que représente la valeur, comme une température ou un moment précis. Facultatif.",
+                    "entity_id": "L'entité source reste la même. Vous en voulez une autre ? Créez une nouvelle entrée.",
+                    "state_class": "À définir pour conserver des statistiques à long terme. Le capteur n'accepte alors que des nombres. Facultatif.",
+                    "unit_of_measurement": "L'unité dans laquelle l'attribut est exprimé. Facultatif."
+                },
+                "title": "Attribut en capteur 👻"
+            }
+        }
+    },
+    "title": "Attribut en capteur 👻"
+}

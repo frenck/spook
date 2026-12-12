@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Escolhe algo para contar, ou pelo menos um domínio.",
+            "number_needed": "\"Está acima de um número\" e \"Está abaixo de um número\" precisam de um número.",
+            "states_needed": "\"Está num destes estados\" precisa de pelo menos um estado."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Só estas classes de dispositivo",
+                    "domains": "Só estes domínios",
+                    "name": "Nome",
+                    "number": "Número",
+                    "rule": "Conta quando a entidade",
+                    "states": "Estados",
+                    "target": "O que contar"
+                },
+                "data_description": {
+                    "device_classes": "Como `window` ou `battery`. Deixa vazio para qualquer classe de dispositivo.",
+                    "domains": "Como `light` ou `binary_sensor`. Sem nada em \"O que contar\", estes domínios são a seleção toda: todas as luzes da casa, exceto as entidades escondidas, de configuração e de diagnóstico.",
+                    "number": "Para \"Está acima de um número\" e \"Está abaixo de um número\".",
+                    "states": "Para \"Está num destes estados\", como `on` ou `open`.",
+                    "target": "Entidades, dispositivos, áreas, pisos ou etiquetas. As entidades escondidas, de configuração e de diagnóstico só contam quando és tu a escolhê-las, ou quando são membros de um grupo da seleção. Um grupo conta os seus membros, nunca a si próprio."
+                },
+                "description": "Este assistente conta as entidades que cumprem uma regra: quantas luzes estão acesas, quantas janelas estão abertas ou quantas coisas estão indisponíveis. Ficas com um sensor com o total, e um sensor binário que está ligado quando alguma entidade conta.",
+                "title": "Contagem 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Escolhe algo para contar, ou pelo menos um domínio.",
+            "number_needed": "\"Está acima de um número\" e \"Está abaixo de um número\" precisam de um número.",
+            "states_needed": "\"Está num destes estados\" precisa de pelo menos um estado."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Só estas classes de dispositivo",
+                    "domains": "Só estes domínios",
+                    "number": "Número",
+                    "rule": "Conta quando a entidade",
+                    "states": "Estados",
+                    "target": "O que contar"
+                },
+                "data_description": {
+                    "device_classes": "Como `window` ou `battery`. Deixa vazio para qualquer classe de dispositivo.",
+                    "domains": "Como `light` ou `binary_sensor`. Sem nada em \"O que contar\", estes domínios são a seleção toda: todas as luzes da casa, exceto as entidades escondidas, de configuração e de diagnóstico.",
+                    "number": "Para \"Está acima de um número\" e \"Está abaixo de um número\".",
+                    "states": "Para \"Está num destes estados\", como `on` ou `open`.",
+                    "target": "Entidades, dispositivos, áreas, pisos ou etiquetas. As entidades escondidas, de configuração e de diagnóstico só contam quando és tu a escolhê-las, ou quando são membros de um grupo da seleção. Um grupo conta os seus membros, nunca a si próprio."
+                },
+                "title": "Contagem 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Está acima de um número",
+                "below": "Está abaixo de um número",
+                "state": "Está num destes estados",
+                "unavailable": "Está indisponível"
+            }
+        }
+    },
+    "title": "Contagem 👻"
+}

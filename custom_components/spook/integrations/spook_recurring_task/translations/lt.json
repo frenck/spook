@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Ta diena dar neatėjo. Pasirinkite šiandieną arba jau praėjusią dieną."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Intervalas",
+                    "last_done": "Paskutinį kartą atlikta",
+                    "name": "Pavadinimas",
+                    "repeat": "Kartojimas",
+                    "source": "Skaičiuoti pagal"
+                },
+                "data_description": {
+                    "interval": "Kiek dienų praeina tarp dviejų kartų. Jei skaičiuojama pagal jutiklį, kiek jis per tą laiką turi priskaičiuoti savo vienetais, pavyzdžiui, 500 valandų.",
+                    "last_done": "Diena, kada tai darėte paskutinį kartą, jei žinote. Jei paliksite tuščią, užduotį atlikti bus laikas iš karto: atlikite ją ir paspauskite „Atlikta“.",
+                    "name": "Ką reikia padaryti, pavyzdžiui, „Pakeisti oro filtrą“.",
+                    "repeat": "Pradėti skaičiuoti iš naujo, kai atliekama, arba laikytis pastovaus ritmo.",
+                    "source": "Didėjančią reikšmę skaičiuojantis jutiklis, pavyzdžiui, bendras šilumos siurblio darbo valandų skaičius. Skaičiuojama pagal jį, o ne pagal kalendoriaus dienas. Neprivaloma."
+                },
+                "description": "Viena užduotis, kuri vis grįžta, pavyzdžiui, oro filtro keitimas kas 90 dienų. Gausite jutiklį, kuris pasako, kada laikas ją atlikti, ir mygtuką, kurį paspausite, kai ji bus atlikta.",
+                "title": "Pasikartojanti užduotis 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Laikas atlikti",
+                "state": {
+                    "off": "Dar ne laikas",
+                    "on": "Laikas atlikti"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Atlikta"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Kitas terminas",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Paskutinį kartą atlikta"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Liko",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Šaltinis"
+                    },
+                    "last_done": {
+                        "name": "Paskutinį kartą atlikta"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Ta diena dar neatėjo. Pasirinkite šiandieną arba jau praėjusią dieną."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Intervalas",
+                    "last_done": "Atlikimo data",
+                    "repeat": "Kartojimas",
+                    "source": "Skaičiuoti pagal"
+                },
+                "data_description": {
+                    "interval": "Kiek dienų praeina tarp dviejų kartų. Jei skaičiuojama pagal jutiklį, kiek jis per tą laiką turi priskaičiuoti savo vienetais, pavyzdžiui, 500 valandų.",
+                    "last_done": "Atlikote, bet pamiršote paspausti „Atlikta“? Pasirinkite dieną, ir užduotis skaičiuos nuo jos. Palikite tuščią, kad liktų tai, ką užduotis jau žino.",
+                    "repeat": "Pradėti skaičiuoti iš naujo, kai atliekama, arba laikytis pastovaus ritmo.",
+                    "source": "Didėjančią reikšmę skaičiuojantis jutiklis, pavyzdžiui, bendras šilumos siurblio darbo valandų skaičius. Skaičiuojama pagal jį, o ne pagal kalendoriaus dienas. Neprivaloma."
+                },
+                "title": "Pasikartojanti užduotis 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Po atlikimo: kitas terminas yra po vieno intervalo nuo atlikimo",
+                "every": "Kas intervalą: net ir atlikus vėliau, kitas terminas lieka ten, kur būtų buvęs"
+            }
+        }
+    },
+    "title": "Pasikartojanti užduotis 👻"
+}

@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Ce jour n'est pas encore arrivé. Choisissez aujourd'hui, ou un jour passé."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Intervalle",
+                    "last_done": "Fait pour la dernière fois",
+                    "name": "Nom",
+                    "repeat": "Répétition",
+                    "source": "Compter à l'aide de"
+                },
+                "data_description": {
+                    "interval": "Le nombre de jours entre deux fois. Si un capteur fait le décompte, ce qu'il compte entre les deux, dans sa propre unité, comme 500 heures.",
+                    "last_done": "Le dernier jour où vous l'avez fait, si vous le connaissez. Si vous laissez ce champ vide, la tâche est à faire tout de suite : faites-la, puis appuyez sur « Fait ».",
+                    "name": "Ce qu'il faut faire, comme « Changer le filtre à air ».",
+                    "repeat": "Recommencer à compter une fois la tâche faite, ou garder un rythme régulier.",
+                    "source": "Un capteur dont la valeur ne fait que monter, comme le nombre total d'heures de marche d'une pompe à chaleur. C'est lui qui compte, à la place des jours du calendrier. Facultatif."
+                },
+                "description": "Une tâche qui revient, comme changer le filtre à air tous les 90 jours. Vous obtenez un capteur qui dit quand il faut la faire, et un bouton sur lequel appuyer quand c'est fait.",
+                "title": "Tâche récurrente 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "À faire",
+                "state": {
+                    "off": "Pas encore à faire",
+                    "on": "À faire"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Fait"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Prochaine échéance",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Fait pour la dernière fois"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Restant",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Source"
+                    },
+                    "last_done": {
+                        "name": "Fait pour la dernière fois"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Ce jour n'est pas encore arrivé. Choisissez aujourd'hui, ou un jour passé."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Intervalle",
+                    "last_done": "Fait le",
+                    "repeat": "Répétition",
+                    "source": "Compter à l'aide de"
+                },
+                "data_description": {
+                    "interval": "Le nombre de jours entre deux fois. Si un capteur fait le décompte, ce qu'il compte entre les deux, dans sa propre unité, comme 500 heures.",
+                    "last_done": "C'est fait, mais vous avez oublié d'appuyer sur « Fait » ? Choisissez le jour, et la tâche compte à partir de là. Laissez vide pour garder ce que la tâche sait déjà.",
+                    "repeat": "Recommencer à compter une fois la tâche faite, ou garder un rythme régulier.",
+                    "source": "Un capteur dont la valeur ne fait que monter, comme le nombre total d'heures de marche d'une pompe à chaleur. C'est lui qui compte, à la place des jours du calendrier. Facultatif."
+                },
+                "title": "Tâche récurrente 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Une fois fait : la prochaine fois arrive un intervalle après",
+                "every": "À chaque intervalle : même en cas de retard, la prochaine fois reste à la date prévue"
+            }
+        }
+    },
+    "title": "Tâche récurrente 👻"
+}

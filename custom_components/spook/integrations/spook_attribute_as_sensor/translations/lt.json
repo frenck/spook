@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Prietaiso klasei enum iš anksto reikia galimų reikšmių sąrašo, o atributas jo neturi. Pasirinkite kitą prietaiso klasę arba nesirinkite jokios.",
+            "state_class_does_not_fit": "Ši būsenos klasė nedera su prietaiso klase. Pasirinkite kitą arba nesirinkite jokios.",
+            "unit_does_not_fit": "Šis vienetas nedera su prietaiso klase. Pasirinkite kitą arba nesirinkite jokio."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atributas",
+                    "device_class": "Prietaiso klasė",
+                    "state_class": "Būsenos klasė",
+                    "unit_of_measurement": "Matavimo vienetas"
+                },
+                "data_description": {
+                    "attribute": "Atributas, kurį reikia paversti jutikliu.",
+                    "device_class": "Kas tai per reikšmė, pavyzdžiui, temperatūra ar laiko momentas. Neprivaloma.",
+                    "state_class": "Nustatykite, kad būtų saugoma ilgalaikė statistika. Tada jutiklis priima tik skaičius. Neprivaloma.",
+                    "unit_of_measurement": "Vienetas, kuriuo pateikiamas atributas. Neprivaloma."
+                },
+                "description": "Pasirinkite atributą. Jei visa kita paliksite tuščia, jutiklis perims atributą tokį, koks yra, įskaitant tekstą. Jei nurodysite vienetą, prietaiso klasę ar būsenos klasę, jame bus skaičius.",
+                "title": "Atributas kaip jutiklis 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Šaltinio subjektas",
+                    "name": "Pavadinimas"
+                },
+                "data_description": {
+                    "entity_id": "Subjektas, kuris turi šį atributą. Patį atributą pasirinksite kitame žingsnyje."
+                },
+                "description": "Šis pagalbininkas vieną subjekto atributą paverčia atskiru jutikliu. Pavyzdžiui, temperatūrą, į kurią nustatytas termostatas, arba vertę, kurios dabar nori tvarkaraštis. Jei norite, su matavimo vienetu, prietaiso klase ir ilgalaike statistika.",
+                "title": "Atributas kaip jutiklis 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Prietaiso klasei enum iš anksto reikia galimų reikšmių sąrašo, o atributas jo neturi. Pasirinkite kitą prietaiso klasę arba nesirinkite jokios.",
+            "state_class_does_not_fit": "Ši būsenos klasė nedera su prietaiso klase. Pasirinkite kitą arba nesirinkite jokios.",
+            "unit_does_not_fit": "Šis vienetas nedera su prietaiso klase. Pasirinkite kitą arba nesirinkite jokio."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atributas",
+                    "device_class": "Prietaiso klasė",
+                    "entity_id": "Šaltinio subjektas",
+                    "state_class": "Būsenos klasė",
+                    "unit_of_measurement": "Matavimo vienetas"
+                },
+                "data_description": {
+                    "attribute": "Atributas, kurį reikia paversti jutikliu.",
+                    "device_class": "Kas tai per reikšmė, pavyzdžiui, temperatūra ar laiko momentas. Neprivaloma.",
+                    "entity_id": "Šaltinis lieka tas pats. Norite kito? Sukurkite naują pagalbininką.",
+                    "state_class": "Nustatykite, kad būtų saugoma ilgalaikė statistika. Tada jutiklis priima tik skaičius. Neprivaloma.",
+                    "unit_of_measurement": "Vienetas, kuriuo pateikiamas atributas. Neprivaloma."
+                },
+                "title": "Atributas kaip jutiklis 👻"
+            }
+        }
+    },
+    "title": "Atributas kaip jutiklis 👻"
+}

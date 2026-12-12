@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Sayılacak bir şey ya da en azından bir alan adı seçin.",
+            "number_needed": "\"Bir sayının üstündeyse\" ve \"Bir sayının altındaysa\" için bir sayı gerekir.",
+            "states_needed": "\"Bu durumlardan birindeyse\" için en az bir durum gerekir."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Yalnızca bu cihaz sınıfları",
+                    "domains": "Yalnızca bu alan adları",
+                    "name": "İsim",
+                    "number": "Sayı",
+                    "rule": "Ne zaman sayılsın",
+                    "states": "Durumlar",
+                    "target": "Ne sayılsın"
+                },
+                "data_description": {
+                    "device_classes": "Örneğin `window` ya da `battery`. Tüm cihaz sınıfları için boş bırakın.",
+                    "domains": "Örneğin `light` ya da `binary_sensor`. \"Ne sayılsın\" boşsa seçimin tamamı bu alan adlarıdır: gizli, yapılandırma ve tanılama varlıkları dışında evdeki her ışık.",
+                    "number": "\"Bir sayının üstündeyse\" ve \"Bir sayının altındaysa\" için.",
+                    "states": "\"Bu durumlardan birindeyse\" için, örneğin `on` ya da `open`.",
+                    "target": "Varlıklar, cihazlar, alanlar, katlar ya da etiketler. Gizli, yapılandırma ve tanılama varlıkları yalnızca elle seçildiklerinde ya da seçimdeki bir grubun üyesi olduklarında sayılır. Bir grubun üyeleri sayılır, kendisi asla."
+                },
+                "description": "Bu yardımcı, bir kurala uyan varlıkları sayar: kaç ışık yanıyor, kaç pencere açık ya da kaç şey kullanım dışı. Sayıyı gösteren bir sensörünüz ve en az bir varlık sayıldığında açık olan bir ikili sensörünüz olur.",
+                "title": "Sayım 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Sayılacak bir şey ya da en azından bir alan adı seçin.",
+            "number_needed": "\"Bir sayının üstündeyse\" ve \"Bir sayının altındaysa\" için bir sayı gerekir.",
+            "states_needed": "\"Bu durumlardan birindeyse\" için en az bir durum gerekir."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Yalnızca bu cihaz sınıfları",
+                    "domains": "Yalnızca bu alan adları",
+                    "number": "Sayı",
+                    "rule": "Ne zaman sayılsın",
+                    "states": "Durumlar",
+                    "target": "Ne sayılsın"
+                },
+                "data_description": {
+                    "device_classes": "Örneğin `window` ya da `battery`. Tüm cihaz sınıfları için boş bırakın.",
+                    "domains": "Örneğin `light` ya da `binary_sensor`. \"Ne sayılsın\" boşsa seçimin tamamı bu alan adlarıdır: gizli, yapılandırma ve tanılama varlıkları dışında evdeki her ışık.",
+                    "number": "\"Bir sayının üstündeyse\" ve \"Bir sayının altındaysa\" için.",
+                    "states": "\"Bu durumlardan birindeyse\" için, örneğin `on` ya da `open`.",
+                    "target": "Varlıklar, cihazlar, alanlar, katlar ya da etiketler. Gizli, yapılandırma ve tanılama varlıkları yalnızca elle seçildiklerinde ya da seçimdeki bir grubun üyesi olduklarında sayılır. Bir grubun üyeleri sayılır, kendisi asla."
+                },
+                "title": "Sayım 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Bir sayının üstündeyse",
+                "below": "Bir sayının altındaysa",
+                "state": "Bu durumlardan birindeyse",
+                "unavailable": "Kullanım dışıysa"
+            }
+        }
+    },
+    "title": "Sayım 👻"
+}

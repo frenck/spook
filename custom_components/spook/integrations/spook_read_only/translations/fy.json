@@ -1,0 +1,31 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "data": {
+                    "entity_id": "Boarne-entiteit",
+                    "name": "Namme"
+                },
+                "data_description": {
+                    "entity_id": "It slot, de bedekking, klep, skeakeler, lampe of soksawat om sjen te litten. De kopy folget it orizjineel, mar kin it net betsjinje."
+                },
+                "description": "Dizze helper lit de steat fan in slot, in garaazjedoar of in skeakeler sjen, sûnder datst der wat mei feroarje kinst. Set de kopy op in dashboerd of ûntslút him foar in spraakassistint, en it orizjineel bliuwt bûten berik.",
+                "title": "Allinnich-lêzen kopy 👻"
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "entity_id": "Boarne-entiteit"
+                },
+                "data_description": {
+                    "entity_id": "It slot, de bedekking, klep, skeakeler, lampe of soksawat om sjen te litten. De kopy folget it orizjineel, mar kin it net betsjinje."
+                },
+                "title": "Allinnich-lêzen kopy 👻"
+            }
+        }
+    },
+    "title": "Allinnich-lêzen kopy 👻"
+}

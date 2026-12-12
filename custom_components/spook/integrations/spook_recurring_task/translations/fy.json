@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Dy dei moat noch komme. Kies hjoed, of in dei dy't al west hat."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Ynterfal",
+                    "last_done": "Foar it lêst dien",
+                    "name": "Namme",
+                    "repeat": "Werhelje",
+                    "source": "Telle fia"
+                },
+                "data_description": {
+                    "interval": "Hoefolle dagen der tusken twa kear sitte. Telt der in sensor, dan is dit hoefolle dy sensor dêrtusken telt, yn syn eigen ienheid, lykas 500 oeren.",
+                    "last_done": "De dei datst it foar it lêst dien hast, ast dy witst. Litst dit leech, dan is de taak daliks oan bar: doch him, en druk op \"Dien\".",
+                    "name": "Wat der barre moat, lykas \"Loftfilter ferfange\".",
+                    "repeat": "Opnij begjinne te tellen as it dien is, of in fêst ritme oanhâlde.",
+                    "source": "In sensor dy't optelt, lykas it totale tal oeren dat in waarmtepomp draaid hat. Dan telt dy, yn stee fan de dagen op de kalinder. Opsjoneel."
+                },
+                "description": "Ien taak dy't hieltyd weromkomt, lykas alle 90 dagen it loftfilter ferfange. Do krijst in sensor dy't seit wannear't de taak oan bar is, en in knop om op te drukken as it dien is.",
+                "title": "Weromkommende taak 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Oan bar",
+                "state": {
+                    "off": "Net oan bar",
+                    "on": "Oan bar"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Dien"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Folgjende kear",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Foar it lêst dien"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Noch te gean",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Boarne"
+                    },
+                    "last_done": {
+                        "name": "Foar it lêst dien"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Dy dei moat noch komme. Kies hjoed, of in dei dy't al west hat."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Ynterfal",
+                    "last_done": "Dien op",
+                    "repeat": "Werhelje",
+                    "source": "Telle fia"
+                },
+                "data_description": {
+                    "interval": "Hoefolle dagen der tusken twa kear sitte. Telt der in sensor, dan is dit hoefolle dy sensor dêrtusken telt, yn syn eigen ienheid, lykas 500 oeren.",
+                    "last_done": "Wol dien, mar fergetten op \"Dien\" te drukken? Kies de dei, en de taak telt fan dêr ôf. Lit leech om te hâlden wat de taak al wit.",
+                    "repeat": "Opnij begjinne te tellen as it dien is, of in fêst ritme oanhâlde.",
+                    "source": "In sensor dy't optelt, lykas it totale tal oeren dat in waarmtepomp draaid hat. Dan telt dy, yn stee fan de dagen op de kalinder. Opsjoneel."
+                },
+                "title": "Weromkommende taak 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Nei it dwaan: de folgjende kear is ien ynterfal nei't it dien is",
+                "every": "Elk ynterfal: bist te let, dan bliuwt de folgjende kear stean dêr't er al stie"
+            }
+        }
+    },
+    "title": "Weromkommende taak 👻"
+}

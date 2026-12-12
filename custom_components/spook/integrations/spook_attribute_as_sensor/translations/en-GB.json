@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "The enum device class needs a list of possible values up front, and an attribute does not come with one. Pick another device class, or none.",
+            "state_class_does_not_fit": "This state class does not go with the device class. Pick another one, or none.",
+            "unit_does_not_fit": "This unit does not go with the device class. Pick another one, or none."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribute",
+                    "device_class": "Device class",
+                    "state_class": "State class",
+                    "unit_of_measurement": "Unit of measurement"
+                },
+                "data_description": {
+                    "attribute": "The attribute to turn into a sensor.",
+                    "device_class": "What the value is, like a temperature or a moment in time. Optional.",
+                    "state_class": "Set this to keep long-term statistics. The sensor then only takes numbers. Optional.",
+                    "unit_of_measurement": "The unit the attribute is in. Optional."
+                },
+                "description": "Pick the attribute. Leave the rest empty, and the sensor holds the attribute as it is, text included. Fill in a unit, device class or state class, and it holds a number.",
+                "title": "Attribute as sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Source entity",
+                    "name": "Name"
+                },
+                "data_description": {
+                    "entity_id": "The entity that has the attribute. You pick the attribute in the next step."
+                },
+                "description": "This helper turns one attribute of an entity into a sensor of its own. Like the temperature a thermostat is set to, or the setpoint a schedule wants right now. With a unit, a device class and long-term statistics, if you like.",
+                "title": "Attribute as sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "The enum device class needs a list of possible values up front, and an attribute does not come with one. Pick another device class, or none.",
+            "state_class_does_not_fit": "This state class does not go with the device class. Pick another one, or none.",
+            "unit_does_not_fit": "This unit does not go with the device class. Pick another one, or none."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribute",
+                    "device_class": "Device class",
+                    "entity_id": "Source entity",
+                    "state_class": "State class",
+                    "unit_of_measurement": "Unit of measurement"
+                },
+                "data_description": {
+                    "attribute": "The attribute to turn into a sensor.",
+                    "device_class": "What the value is, like a temperature or a moment in time. Optional.",
+                    "entity_id": "The source stays the same. Want another one? Create a new helper.",
+                    "state_class": "Set this to keep long-term statistics. The sensor then only takes numbers. Optional.",
+                    "unit_of_measurement": "The unit the attribute is in. Optional."
+                },
+                "title": "Attribute as sensor 👻"
+            }
+        }
+    },
+    "title": "Attribute as sensor 👻"
+}

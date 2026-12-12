@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "De apparaatklasse enum heeft vooraf een lijst met mogelijke waarden nodig, en die zit niet bij een attribuut. Kies een andere apparaatklasse, of geen.",
+            "state_class_does_not_fit": "Deze statusklasse past niet bij de apparaatklasse. Kies een andere, of geen.",
+            "unit_does_not_fit": "Deze eenheid past niet bij de apparaatklasse. Kies een andere, of geen."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribuut",
+                    "device_class": "Apparaatklasse",
+                    "state_class": "Statusklasse",
+                    "unit_of_measurement": "Meeteenheid"
+                },
+                "data_description": {
+                    "attribute": "Het attribuut waar je een sensor van wilt maken.",
+                    "device_class": "Wat de waarde is, zoals een temperatuur of een tijdstip. Optioneel.",
+                    "state_class": "Stel dit in om langetermijnstatistieken bij te houden. De sensor accepteert dan alleen getallen. Optioneel.",
+                    "unit_of_measurement": "De eenheid waarin het attribuut staat. Optioneel."
+                },
+                "description": "Kies het attribuut. Laat je de rest leeg, dan neemt de sensor het attribuut over zoals het is, ook als het tekst is. Vul je een eenheid, apparaatklasse of statusklasse in, dan wordt het een getal.",
+                "title": "Attribuut als sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Bronentiteit",
+                    "name": "Naam"
+                },
+                "data_description": {
+                    "entity_id": "De entiteit die het attribuut heeft. Het attribuut kies je in de volgende stap."
+                },
+                "description": "Deze helper maakt van één attribuut van een entiteit een eigen sensor. Zoals de temperatuur waarop een thermostaat is ingesteld, of het instelpunt dat een schema op dit moment wil. Met een eenheid, een apparaatklasse en langetermijnstatistieken, als je dat wilt.",
+                "title": "Attribuut als sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "De apparaatklasse enum heeft vooraf een lijst met mogelijke waarden nodig, en die zit niet bij een attribuut. Kies een andere apparaatklasse, of geen.",
+            "state_class_does_not_fit": "Deze statusklasse past niet bij de apparaatklasse. Kies een andere, of geen.",
+            "unit_does_not_fit": "Deze eenheid past niet bij de apparaatklasse. Kies een andere, of geen."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribuut",
+                    "device_class": "Apparaatklasse",
+                    "entity_id": "Bronentiteit",
+                    "state_class": "Statusklasse",
+                    "unit_of_measurement": "Meeteenheid"
+                },
+                "data_description": {
+                    "attribute": "Het attribuut waar je een sensor van wilt maken.",
+                    "device_class": "Wat de waarde is, zoals een temperatuur of een tijdstip. Optioneel.",
+                    "entity_id": "De bron blijft hetzelfde. Wil je een andere? Maak dan een nieuwe helper.",
+                    "state_class": "Stel dit in om langetermijnstatistieken bij te houden. De sensor accepteert dan alleen getallen. Optioneel.",
+                    "unit_of_measurement": "De eenheid waarin het attribuut staat. Optioneel."
+                },
+                "title": "Attribuut als sensor 👻"
+            }
+        }
+    },
+    "title": "Attribuut als sensor 👻"
+}

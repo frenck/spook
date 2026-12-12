@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Třída zařízení enum potřebuje předem seznam možných hodnot a ten atribut nemá. Vyberte jinou třídu zařízení, nebo žádnou.",
+            "state_class_does_not_fit": "Tato třída stavu se k třídě zařízení nehodí. Vyberte jinou, nebo žádnou.",
+            "unit_does_not_fit": "Tato jednotka se k třídě zařízení nehodí. Vyberte jinou, nebo žádnou."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Třída zařízení",
+                    "state_class": "Třída stavu",
+                    "unit_of_measurement": "Jednotka měření"
+                },
+                "data_description": {
+                    "attribute": "Atribut, ze kterého se má stát senzor.",
+                    "device_class": "Co hodnota znamená, například teplotu nebo okamžik v čase. Nepovinné.",
+                    "state_class": "Nastavte, pokud chcete uchovávat dlouhodobé statistiky. Senzor pak přijímá jen čísla. Nepovinné.",
+                    "unit_of_measurement": "Jednotka, ve které atribut je. Nepovinné."
+                },
+                "description": "Vyberte atribut. Když necháte zbytek prázdný, senzor převezme atribut tak, jak je, včetně textu. Když vyplníte jednotku, třídu zařízení nebo třídu stavu, bude obsahovat číslo.",
+                "title": "Atribut jako senzor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Zdrojová entita",
+                    "name": "Název"
+                },
+                "data_description": {
+                    "entity_id": "Entita, která má daný atribut. Atribut vyberete v dalším kroku."
+                },
+                "description": "Tento pomocník udělá z jednoho atributu entity samostatný senzor. Třeba z teploty, na kterou je nastavený termostat, nebo z cílové hodnoty, kterou právě teď chce plán. Pokud chcete, i s jednotkou, třídou zařízení a dlouhodobými statistikami.",
+                "title": "Atribut jako senzor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Třída zařízení enum potřebuje předem seznam možných hodnot a ten atribut nemá. Vyberte jinou třídu zařízení, nebo žádnou.",
+            "state_class_does_not_fit": "Tato třída stavu se k třídě zařízení nehodí. Vyberte jinou, nebo žádnou.",
+            "unit_does_not_fit": "Tato jednotka se k třídě zařízení nehodí. Vyberte jinou, nebo žádnou."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atribut",
+                    "device_class": "Třída zařízení",
+                    "entity_id": "Zdrojová entita",
+                    "state_class": "Třída stavu",
+                    "unit_of_measurement": "Jednotka měření"
+                },
+                "data_description": {
+                    "attribute": "Atribut, ze kterého se má stát senzor.",
+                    "device_class": "Co hodnota znamená, například teplotu nebo okamžik v čase. Nepovinné.",
+                    "entity_id": "Zdroj zůstává stejný. Chcete jiný? Vytvořte nového pomocníka.",
+                    "state_class": "Nastavte, pokud chcete uchovávat dlouhodobé statistiky. Senzor pak přijímá jen čísla. Nepovinné.",
+                    "unit_of_measurement": "Jednotka, ve které atribut je. Nepovinné."
+                },
+                "title": "Atribut jako senzor 👻"
+            }
+        }
+    },
+    "title": "Atribut jako senzor 👻"
+}

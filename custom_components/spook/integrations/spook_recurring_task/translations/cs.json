@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Ten den teprve přijde. Vyberte dnešek, nebo den, který už byl."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Naposledy provedeno",
+                    "name": "Název",
+                    "repeat": "Opakování",
+                    "source": "Počítat podle"
+                },
+                "data_description": {
+                    "interval": "Kolik dní je mezi dvěma provedeními. Když se počítá podle senzoru, pak kolik na něm mezitím přibude v jeho vlastní jednotce, například 500 hodin.",
+                    "last_done": "Den, kdy jste to dělali naposledy, pokud ho víte. Když pole necháte prázdné, je na úkol čas hned: udělejte ho a stiskněte „Hotovo“.",
+                    "name": "Co se má udělat, například „Vyměnit vzduchový filtr“.",
+                    "repeat": "Začít počítat znovu od provedení, nebo držet pravidelný rytmus.",
+                    "source": "Senzor, který počítá nahoru, například celkový počet hodin provozu tepelného čerpadla. Počítá se podle něj místo dnů v kalendáři. Nepovinné."
+                },
+                "description": "Jeden úkol, který se vrací, například výměna vzduchového filtru každých 90 dní. Dostanete senzor, který řekne, kdy je na něj čas, a tlačítko, které stisknete, když je hotovo.",
+                "title": "Opakovaný úkol 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Je čas",
+                "state": {
+                    "off": "Ještě není čas",
+                    "on": "Je čas"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Hotovo"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Příští termín",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Naposledy provedeno"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Zbývá",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Zdroj"
+                    },
+                    "last_done": {
+                        "name": "Naposledy provedeno"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Ten den teprve přijde. Vyberte dnešek, nebo den, který už byl."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Interval",
+                    "last_done": "Provedeno dne",
+                    "repeat": "Opakování",
+                    "source": "Počítat podle"
+                },
+                "data_description": {
+                    "interval": "Kolik dní je mezi dvěma provedeními. Když se počítá podle senzoru, pak kolik na něm mezitím přibude v jeho vlastní jednotce, například 500 hodin.",
+                    "last_done": "Máte to za sebou, ale zapomněli jste stisknout „Hotovo“? Vyberte den a úkol se bude počítat od něj. Ponechte prázdné, pokud má platit to, co úkol už ví.",
+                    "repeat": "Začít počítat znovu od provedení, nebo držet pravidelný rytmus.",
+                    "source": "Senzor, který počítá nahoru, například celkový počet hodin provozu tepelného čerpadla. Počítá se podle něj místo dnů v kalendáři. Nepovinné."
+                },
+                "title": "Opakovaný úkol 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Po provedení: příští termín je jeden interval po provedení",
+                "every": "Každý interval: i při pozdním provedení zůstane příští termín tam, kde by byl"
+            }
+        }
+    },
+    "title": "Opakovaný úkol 👻"
+}

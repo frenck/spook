@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "Ten dzień dopiero nadejdzie. Wybierz dzisiejszy albo taki, który już minął."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "Odstęp",
+                    "last_done": "Ostatnio zrobione",
+                    "name": "Nazwa",
+                    "repeat": "Powtarzanie",
+                    "source": "Licz według"
+                },
+                "data_description": {
+                    "interval": "Ile dni mija między kolejnymi razami. Jeśli liczysz według czujnika, to ile ma na nim w tym czasie przybyć, w jego własnej jednostce, na przykład 500 godzin.",
+                    "last_done": "Dzień, w którym zrobiono to ostatnio, jeśli go znasz. Zostaw puste, a na zadanie będzie pora od razu: zrób je i naciśnij „Gotowe”.",
+                    "name": "Co trzeba zrobić, na przykład „Wymienić filtr powietrza”.",
+                    "repeat": "Zacznij liczyć od nowa po wykonaniu albo trzymaj stały rytm.",
+                    "source": "Czujnik, który liczy w górę, na przykład łączną liczbę godzin pracy pompy ciepła. Liczy się według niego zamiast dni w kalendarzu. Opcjonalne."
+                },
+                "description": "Jedno zadanie, które wraca, na przykład wymiana filtra powietrza co 90 dni. Dostajesz czujnik, który mówi, kiedy na nie pora, i przycisk do naciśnięcia, gdy będzie zrobione.",
+                "title": "Zadanie cykliczne 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "Już pora",
+                "state": {
+                    "off": "Jeszcze nie pora",
+                    "on": "Już pora"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "Gotowe"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "Następny termin",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "Ostatnio zrobione"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "Pozostało",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "Źródło"
+                    },
+                    "last_done": {
+                        "name": "Ostatnio zrobione"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "Ten dzień dopiero nadejdzie. Wybierz dzisiejszy albo taki, który już minął."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "Odstęp",
+                    "last_done": "Zrobione dnia",
+                    "repeat": "Powtarzanie",
+                    "source": "Licz według"
+                },
+                "data_description": {
+                    "interval": "Ile dni mija między kolejnymi razami. Jeśli liczysz według czujnika, to ile ma na nim w tym czasie przybyć, w jego własnej jednostce, na przykład 500 godzin.",
+                    "last_done": "Zadanie zrobione, ale przycisk „Gotowe” nienaciśnięty? Wybierz dzień, a zadanie zacznie liczyć od niego. Zostaw puste, aby zachować to, co zadanie już wie.",
+                    "repeat": "Zacznij liczyć od nowa po wykonaniu albo trzymaj stały rytm.",
+                    "source": "Czujnik, który liczy w górę, na przykład łączną liczbę godzin pracy pompy ciepła. Liczy się według niego zamiast dni w kalendarzu. Opcjonalne."
+                },
+                "title": "Zadanie cykliczne 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "Po wykonaniu: następny termin wypada jeden odstęp po wykonaniu",
+                "every": "Co odstęp: nawet po spóźnionym wykonaniu następny termin zostaje tam, gdzie miał być"
+            }
+        }
+    },
+    "title": "Zadanie cykliczne 👻"
+}

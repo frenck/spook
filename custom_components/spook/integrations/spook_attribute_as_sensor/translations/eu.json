@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "enum gailu-klaseak balio posibleen zerrenda behar du aldez aurretik, eta atributu batek ez du halakorik ekartzen. Aukeratu beste gailu-klase bat, edo bat ere ez.",
+            "state_class_does_not_fit": "Egoera-klase hau ez dator bat gailu-klasearekin. Aukeratu beste bat, edo bat ere ez.",
+            "unit_does_not_fit": "Unitate hau ez dator bat gailu-klasearekin. Aukeratu beste bat, edo bat ere ez."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Atributua",
+                    "device_class": "Gailu-klasea",
+                    "state_class": "Egoera-klasea",
+                    "unit_of_measurement": "Neurri-unitatea"
+                },
+                "data_description": {
+                    "attribute": "Sentsore bihurtu beharreko atributua.",
+                    "device_class": "Balioa zer den, hala nola tenperatura bat edo une bat. Aukerakoa.",
+                    "state_class": "Ezarri hau epe luzeko estatistikak gordetzeko. Orduan sentsoreak zenbakiak soilik onartzen ditu. Aukerakoa.",
+                    "unit_of_measurement": "Atributuaren unitatea. Aukerakoa."
+                },
+                "description": "Aukeratu atributua. Utzi gainerakoa hutsik, eta sentsoreak atributua dagoen bezala gordeko du, testua barne. Bete unitate, gailu-klase edo egoera-klase bat, eta zenbaki bat gordeko du.",
+                "title": "Atributua sentsore gisa 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Iturburu-entitatea",
+                    "name": "Izena"
+                },
+                "data_description": {
+                    "entity_id": "Atributua duen entitatea. Atributua hurrengo urratsean aukeratuko duzu."
+                },
+                "description": "Laguntzaile honek entitate baten atributu bat berezko sentsore bihurtzen du. Adibidez, termostato batean ezarritako tenperatura, edo ordutegi batek une honetan nahi duen ezarpen-puntua. Nahi baduzu, unitatearekin, gailu-klasearekin eta epe luzeko estatistikekin.",
+                "title": "Atributua sentsore gisa 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "enum gailu-klaseak balio posibleen zerrenda behar du aldez aurretik, eta atributu batek ez du halakorik ekartzen. Aukeratu beste gailu-klase bat, edo bat ere ez.",
+            "state_class_does_not_fit": "Egoera-klase hau ez dator bat gailu-klasearekin. Aukeratu beste bat, edo bat ere ez.",
+            "unit_does_not_fit": "Unitate hau ez dator bat gailu-klasearekin. Aukeratu beste bat, edo bat ere ez."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Atributua",
+                    "device_class": "Gailu-klasea",
+                    "entity_id": "Iturburu-entitatea",
+                    "state_class": "Egoera-klasea",
+                    "unit_of_measurement": "Neurri-unitatea"
+                },
+                "data_description": {
+                    "attribute": "Sentsore bihurtu beharreko atributua.",
+                    "device_class": "Balioa zer den, hala nola tenperatura bat edo une bat. Aukerakoa.",
+                    "entity_id": "Iturburua ez da aldatzen. Beste bat nahi duzu? Sortu laguntzaile berri bat.",
+                    "state_class": "Ezarri hau epe luzeko estatistikak gordetzeko. Orduan sentsoreak zenbakiak soilik onartzen ditu. Aukerakoa.",
+                    "unit_of_measurement": "Atributuaren unitatea. Aukerakoa."
+                },
+                "title": "Atributua sentsore gisa 👻"
+            }
+        }
+    },
+    "title": "Atributua sentsore gisa 👻"
+}

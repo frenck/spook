@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Scegli qualcosa da contare, o almeno un dominio.",
+            "number_needed": "\"È sopra un numero\" e \"È sotto un numero\" richiedono un numero.",
+            "states_needed": "\"È in uno di questi stati\" richiede almeno uno stato."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Solo queste classi di dispositivo",
+                    "domains": "Solo questi domini",
+                    "name": "Nome",
+                    "number": "Numero",
+                    "rule": "Conta quando l'entità",
+                    "states": "Stati",
+                    "target": "Cosa contare"
+                },
+                "data_description": {
+                    "device_classes": "Come `window` o `battery`. Lascia vuoto per qualsiasi classe di dispositivo.",
+                    "domains": "Come `light` o `binary_sensor`. Se non c'è niente in \"Cosa contare\", questi domini sono l'intera selezione: tutte le luci di casa, tranne le entità nascoste, di configurazione e di diagnostica.",
+                    "number": "Per \"È sopra un numero\" e \"È sotto un numero\".",
+                    "states": "Per \"È in uno di questi stati\", come `on` o `open`.",
+                    "target": "Entità, dispositivi, aree, piani o etichette. Le entità nascoste, di configurazione e di diagnostica contano solo se le scegli tu, o se fanno parte di un gruppo nella selezione. Un gruppo conta i suoi membri, mai se stesso."
+                },
+                "description": "Questo aiutante conta le entità che rispettano una regola: quante luci sono accese, quante finestre sono aperte o quante cose non sono disponibili. Ottieni un sensore con il totale, e un sensore binario che è acceso quando almeno un'entità conta.",
+                "title": "Conteggio 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Scegli qualcosa da contare, o almeno un dominio.",
+            "number_needed": "\"È sopra un numero\" e \"È sotto un numero\" richiedono un numero.",
+            "states_needed": "\"È in uno di questi stati\" richiede almeno uno stato."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Solo queste classi di dispositivo",
+                    "domains": "Solo questi domini",
+                    "number": "Numero",
+                    "rule": "Conta quando l'entità",
+                    "states": "Stati",
+                    "target": "Cosa contare"
+                },
+                "data_description": {
+                    "device_classes": "Come `window` o `battery`. Lascia vuoto per qualsiasi classe di dispositivo.",
+                    "domains": "Come `light` o `binary_sensor`. Se non c'è niente in \"Cosa contare\", questi domini sono l'intera selezione: tutte le luci di casa, tranne le entità nascoste, di configurazione e di diagnostica.",
+                    "number": "Per \"È sopra un numero\" e \"È sotto un numero\".",
+                    "states": "Per \"È in uno di questi stati\", come `on` o `open`.",
+                    "target": "Entità, dispositivi, aree, piani o etichette. Le entità nascoste, di configurazione e di diagnostica contano solo se le scegli tu, o se fanno parte di un gruppo nella selezione. Un gruppo conta i suoi membri, mai se stesso."
+                },
+                "title": "Conteggio 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "È sopra un numero",
+                "below": "È sotto un numero",
+                "state": "È in uno di questi stati",
+                "unavailable": "Non è disponibile"
+            }
+        }
+    },
+    "title": "Conteggio 👻"
+}

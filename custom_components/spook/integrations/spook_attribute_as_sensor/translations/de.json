@@ -1,0 +1,65 @@
+{
+    "config": {
+        "error": {
+            "enum_not_supported": "Die Geräteklasse enum braucht vorab eine Liste möglicher Werte, und die bringt ein Attribut nicht mit. Wähle eine andere Geräteklasse oder keine.",
+            "state_class_does_not_fit": "Diese Zustandsklasse passt nicht zur Geräteklasse. Wähle eine andere oder keine.",
+            "unit_does_not_fit": "Diese Einheit passt nicht zur Geräteklasse. Wähle eine andere oder keine."
+        },
+        "step": {
+            "attribute": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Geräteklasse",
+                    "state_class": "Zustandsklasse",
+                    "unit_of_measurement": "Maßeinheit"
+                },
+                "data_description": {
+                    "attribute": "Das Attribut, aus dem ein Sensor werden soll.",
+                    "device_class": "Was der Wert ist, zum Beispiel eine Temperatur oder ein Zeitpunkt. Optional.",
+                    "state_class": "Lege das fest, um Langzeitstatistiken zu führen. Der Sensor nimmt dann nur noch Zahlen an. Optional.",
+                    "unit_of_measurement": "Die Einheit, in der das Attribut angegeben ist. Optional."
+                },
+                "description": "Wähle das Attribut. Lässt du den Rest leer, übernimmt der Sensor das Attribut so, wie es ist, auch Text. Gibst du eine Einheit, Geräteklasse oder Zustandsklasse an, enthält er eine Zahl.",
+                "title": "Attribut als Sensor 👻"
+            },
+            "user": {
+                "data": {
+                    "entity_id": "Quell-Entität",
+                    "name": "Name"
+                },
+                "data_description": {
+                    "entity_id": "Die Entität mit dem Attribut. Das Attribut wählst du im nächsten Schritt."
+                },
+                "description": "Dieser Helfer macht aus einem Attribut einer Entität einen eigenen Sensor. Zum Beispiel aus der Temperatur, auf die ein Thermostat eingestellt ist, oder aus dem Sollwert, den ein Zeitplan gerade vorgibt. Auf Wunsch mit Einheit, Geräteklasse und Langzeitstatistiken.",
+                "title": "Attribut als Sensor 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "enum_not_supported": "Die Geräteklasse enum braucht vorab eine Liste möglicher Werte, und die bringt ein Attribut nicht mit. Wähle eine andere Geräteklasse oder keine.",
+            "state_class_does_not_fit": "Diese Zustandsklasse passt nicht zur Geräteklasse. Wähle eine andere oder keine.",
+            "unit_does_not_fit": "Diese Einheit passt nicht zur Geräteklasse. Wähle eine andere oder keine."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "attribute": "Attribut",
+                    "device_class": "Geräteklasse",
+                    "entity_id": "Quell-Entität",
+                    "state_class": "Zustandsklasse",
+                    "unit_of_measurement": "Maßeinheit"
+                },
+                "data_description": {
+                    "attribute": "Das Attribut, aus dem ein Sensor werden soll.",
+                    "device_class": "Was der Wert ist, zum Beispiel eine Temperatur oder ein Zeitpunkt. Optional.",
+                    "entity_id": "Die Quelle bleibt dieselbe. Du willst eine andere? Dann erstelle einen neuen Helfer.",
+                    "state_class": "Lege das fest, um Langzeitstatistiken zu führen. Der Sensor nimmt dann nur noch Zahlen an. Optional.",
+                    "unit_of_measurement": "Die Einheit, in der das Attribut angegeben ist. Optional."
+                },
+                "title": "Attribut als Sensor 👻"
+            }
+        }
+    },
+    "title": "Attribut als Sensor 👻"
+}

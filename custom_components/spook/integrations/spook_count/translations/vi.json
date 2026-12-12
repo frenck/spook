@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Hãy chọn thứ cần đếm, hoặc ít nhất một tên miền.",
+            "number_needed": "\"Lớn hơn một số\" hoặc \"Nhỏ hơn một số\" cần có một số.",
+            "states_needed": "\"Ở một trong các trạng thái này\" cần ít nhất một trạng thái."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Chỉ các lớp thiết bị này",
+                    "domains": "Chỉ các tên miền này",
+                    "name": "Tên",
+                    "number": "Số",
+                    "rule": "Đếm khi thực thể",
+                    "states": "Trạng thái",
+                    "target": "Đếm những gì"
+                },
+                "data_description": {
+                    "device_classes": "Như `window` hoặc `battery`. Để trống để tính mọi lớp thiết bị.",
+                    "domains": "Như `light` hoặc `binary_sensor`. Nếu \"Đếm những gì\" để trống, các tên miền này là toàn bộ lựa chọn: mọi đèn trong nhà, trừ những thực thể ẩn, cấu hình và chẩn đoán.",
+                    "number": "Dùng cho \"Lớn hơn một số\" hoặc \"Nhỏ hơn một số\".",
+                    "states": "Dùng cho \"Ở một trong các trạng thái này\", như `on` hoặc `open`.",
+                    "target": "Thực thể, thiết bị, khu vực, tầng hoặc nhãn. Thực thể ẩn, cấu hình và chẩn đoán chỉ được đếm khi bạn tự tay chọn, hoặc khi là thành viên của một nhóm đã chọn. Nhóm thì đếm các thành viên, không bao giờ đếm chính nó."
+                },
+                "description": "Biến trợ giúp này đếm các thực thể khớp với một quy tắc: bao nhiêu đèn đang bật, bao nhiêu cửa sổ đang mở, hay bao nhiêu thứ không khả dụng. Bạn có một cảm biến cho biết số lượng, và một cảm biến nhị phân bật khi có ít nhất một thực thể được đếm.",
+                "title": "Đếm số lượng 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Hãy chọn thứ cần đếm, hoặc ít nhất một tên miền.",
+            "number_needed": "\"Lớn hơn một số\" hoặc \"Nhỏ hơn một số\" cần có một số.",
+            "states_needed": "\"Ở một trong các trạng thái này\" cần ít nhất một trạng thái."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Chỉ các lớp thiết bị này",
+                    "domains": "Chỉ các tên miền này",
+                    "number": "Số",
+                    "rule": "Đếm khi thực thể",
+                    "states": "Trạng thái",
+                    "target": "Đếm những gì"
+                },
+                "data_description": {
+                    "device_classes": "Như `window` hoặc `battery`. Để trống để tính mọi lớp thiết bị.",
+                    "domains": "Như `light` hoặc `binary_sensor`. Nếu \"Đếm những gì\" để trống, các tên miền này là toàn bộ lựa chọn: mọi đèn trong nhà, trừ những thực thể ẩn, cấu hình và chẩn đoán.",
+                    "number": "Dùng cho \"Lớn hơn một số\" hoặc \"Nhỏ hơn một số\".",
+                    "states": "Dùng cho \"Ở một trong các trạng thái này\", như `on` hoặc `open`.",
+                    "target": "Thực thể, thiết bị, khu vực, tầng hoặc nhãn. Thực thể ẩn, cấu hình và chẩn đoán chỉ được đếm khi bạn tự tay chọn, hoặc khi là thành viên của một nhóm đã chọn. Nhóm thì đếm các thành viên, không bao giờ đếm chính nó."
+                },
+                "title": "Đếm số lượng 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Lớn hơn một số",
+                "below": "Nhỏ hơn một số",
+                "state": "Ở một trong các trạng thái này",
+                "unavailable": "Không khả dụng"
+            }
+        }
+    },
+    "title": "Đếm số lượng 👻"
+}

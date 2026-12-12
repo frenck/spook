@@ -1,0 +1,95 @@
+{
+    "config": {
+        "error": {
+            "last_done_in_the_future": "那一天還沒到。請選擇今天或過去的某一天。"
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "interval": "間隔",
+                    "last_done": "上次完成",
+                    "name": "名稱",
+                    "repeat": "重複",
+                    "source": "計數依據"
+                },
+                "data_description": {
+                    "interval": "兩次之間相隔多少天。如果選擇了作為計數依據的感測器，則填寫兩次之間該感測器增加多少，以它自己的單位計算，例如 500 小時。",
+                    "last_done": "上次做這件事的日期，如果您知道的話。留空則任務立即到期：做完後按下「完成」。",
+                    "name": "要做什麼，例如「更換空氣濾網」。",
+                    "repeat": "做完後重新開始計算，或者維持固定的節奏。",
+                    "source": "數值持續累加的感測器，例如熱泵的總運轉時數。用它來計算，而不是按日曆天數。選填。"
+                },
+                "description": "一項會反覆出現的任務，例如每 90 天更換一次空氣濾網。您會得到一個告訴您何時到期的感測器，以及一個做完後按下的按鈕。",
+                "title": "週期任務 👻"
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "due": {
+                "name": "已到期",
+                "state": {
+                    "off": "未到期",
+                    "on": "已到期"
+                }
+            }
+        },
+        "button": {
+            "done": {
+                "name": "完成"
+            }
+        },
+        "sensor": {
+            "next_due": {
+                "name": "下次到期",
+                "state_attributes": {
+                    "last_done": {
+                        "name": "上次完成"
+                    }
+                }
+            },
+            "remaining": {
+                "name": "剩餘",
+                "state_attributes": {
+                    "entity_id": {
+                        "name": "源"
+                    },
+                    "last_done": {
+                        "name": "上次完成"
+                    }
+                }
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "last_done_in_the_future": "那一天還沒到。請選擇今天或過去的某一天。"
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "interval": "間隔",
+                    "last_done": "完成日期",
+                    "repeat": "重複",
+                    "source": "計數依據"
+                },
+                "data_description": {
+                    "interval": "兩次之間相隔多少天。如果選擇了作為計數依據的感測器，則填寫兩次之間該感測器增加多少，以它自己的單位計算，例如 500 小時。",
+                    "last_done": "做完了，卻忘了按「完成」？選擇那一天，任務就會從那天算起。留空則保留任務現有的記錄。",
+                    "repeat": "做完後重新開始計算，或者維持固定的節奏。",
+                    "source": "數值持續累加的感測器，例如熱泵的總運轉時數。用它來計算，而不是按日曆天數。選填。"
+                },
+                "title": "週期任務 👻"
+            }
+        }
+    },
+    "selector": {
+        "repeat": {
+            "options": {
+                "after_done": "完成後：下次時間為完成後再過一個間隔",
+                "every": "每個間隔：即使較晚完成，下次時間仍依原定安排"
+            }
+        }
+    },
+    "title": "週期任務 👻"
+}

@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Elige algo que contar, o al menos un dominio.",
+            "number_needed": "\"Está por encima de un número\" y \"Está por debajo de un número\" necesitan un número.",
+            "states_needed": "\"Está en uno de estos estados\" necesita al menos un estado."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Solo estas clases de dispositivo",
+                    "domains": "Solo estos dominios",
+                    "name": "Nombre",
+                    "number": "Número",
+                    "rule": "Cuenta cuando la entidad",
+                    "states": "Estados",
+                    "target": "Qué contar"
+                },
+                "data_description": {
+                    "device_classes": "Como `window` o `battery`. Déjalo vacío para cualquier clase de dispositivo.",
+                    "domains": "Como `light` o `binary_sensor`. Si no hay nada en \"Qué contar\", estos dominios son toda la selección: todas las luces de la casa, salvo las entidades ocultas, de configuración y de diagnóstico.",
+                    "number": "Para \"Está por encima de un número\" y \"Está por debajo de un número\".",
+                    "states": "Para \"Está en uno de estos estados\", como `on` u `open`.",
+                    "target": "Entidades, dispositivos, áreas, plantas o etiquetas. Las entidades ocultas, de configuración y de diagnóstico solo cuentan si las eliges tú, o si son miembros de un grupo de la selección. Un grupo cuenta sus miembros, nunca a sí mismo."
+                },
+                "description": "Este ayudante cuenta las entidades que cumplen una regla: cuántas luces están encendidas, cuántas ventanas están abiertas o cuántas cosas no están disponibles. Obtienes un sensor con el total, y un sensor binario que está encendido cuando alguna entidad cuenta.",
+                "title": "Recuento 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Elige algo que contar, o al menos un dominio.",
+            "number_needed": "\"Está por encima de un número\" y \"Está por debajo de un número\" necesitan un número.",
+            "states_needed": "\"Está en uno de estos estados\" necesita al menos un estado."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Solo estas clases de dispositivo",
+                    "domains": "Solo estos dominios",
+                    "number": "Número",
+                    "rule": "Cuenta cuando la entidad",
+                    "states": "Estados",
+                    "target": "Qué contar"
+                },
+                "data_description": {
+                    "device_classes": "Como `window` o `battery`. Déjalo vacío para cualquier clase de dispositivo.",
+                    "domains": "Como `light` o `binary_sensor`. Si no hay nada en \"Qué contar\", estos dominios son toda la selección: todas las luces de la casa, salvo las entidades ocultas, de configuración y de diagnóstico.",
+                    "number": "Para \"Está por encima de un número\" y \"Está por debajo de un número\".",
+                    "states": "Para \"Está en uno de estos estados\", como `on` u `open`.",
+                    "target": "Entidades, dispositivos, áreas, plantas o etiquetas. Las entidades ocultas, de configuración y de diagnóstico solo cuentan si las eliges tú, o si son miembros de un grupo de la selección. Un grupo cuenta sus miembros, nunca a sí mismo."
+                },
+                "title": "Recuento 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Está por encima de un número",
+                "below": "Está por debajo de un número",
+                "state": "Está en uno de estos estados",
+                "unavailable": "No está disponible"
+            }
+        }
+    },
+    "title": "Recuento 👻"
+}

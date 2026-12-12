@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "Vyberte, co se má počítat, nebo aspoň doménu.",
+            "number_needed": "Volby „Je nad číslem“ a „Je pod číslem“ potřebují číslo.",
+            "states_needed": "Volba „Je v jednom z těchto stavů“ potřebuje aspoň jeden stav."
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "Jen tyto třídy zařízení",
+                    "domains": "Jen tyto domény",
+                    "name": "Název",
+                    "number": "Číslo",
+                    "rule": "Počítá se, když",
+                    "states": "Stavy",
+                    "target": "Co počítat"
+                },
+                "data_description": {
+                    "device_classes": "Například `window` nebo `battery`. Ponechte prázdné pro všechny třídy zařízení.",
+                    "domains": "Například `light` nebo `binary_sensor`. Když v poli „Co počítat“ nic není, tvoří celý výběr tyto domény: každé světlo v domě, kromě skrytých, konfiguračních a diagnostických entit.",
+                    "number": "Pro volby „Je nad číslem“ a „Je pod číslem“.",
+                    "states": "Pro volbu „Je v jednom z těchto stavů“, například `on` nebo `open`.",
+                    "target": "Entity, zařízení, oblasti, patra nebo štítky. Skryté, konfigurační a diagnostické entity se počítají, jen když je vyberete ručně nebo když jsou členy vybrané skupiny. U skupiny se počítají její členové, nikdy ona sama."
+                },
+                "description": "Tento pomocník počítá entity, které odpovídají pravidlu: kolik světel svítí, kolik oken je otevřených nebo co všechno je nedostupné. Dostanete senzor s počtem a binární senzor, který je zapnutý, když se započítá aspoň jedna entita.",
+                "title": "Počet 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "Vyberte, co se má počítat, nebo aspoň doménu.",
+            "number_needed": "Volby „Je nad číslem“ a „Je pod číslem“ potřebují číslo.",
+            "states_needed": "Volba „Je v jednom z těchto stavů“ potřebuje aspoň jeden stav."
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "Jen tyto třídy zařízení",
+                    "domains": "Jen tyto domény",
+                    "number": "Číslo",
+                    "rule": "Počítá se, když",
+                    "states": "Stavy",
+                    "target": "Co počítat"
+                },
+                "data_description": {
+                    "device_classes": "Například `window` nebo `battery`. Ponechte prázdné pro všechny třídy zařízení.",
+                    "domains": "Například `light` nebo `binary_sensor`. Když v poli „Co počítat“ nic není, tvoří celý výběr tyto domény: každé světlo v domě, kromě skrytých, konfiguračních a diagnostických entit.",
+                    "number": "Pro volby „Je nad číslem“ a „Je pod číslem“.",
+                    "states": "Pro volbu „Je v jednom z těchto stavů“, například `on` nebo `open`.",
+                    "target": "Entity, zařízení, oblasti, patra nebo štítky. Skryté, konfigurační a diagnostické entity se počítají, jen když je vyberete ručně nebo když jsou členy vybrané skupiny. U skupiny se počítají její členové, nikdy ona sama."
+                },
+                "title": "Počet 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "Je nad číslem",
+                "below": "Je pod číslem",
+                "state": "Je v jednom z těchto stavů",
+                "unavailable": "Je nedostupná"
+            }
+        }
+    },
+    "title": "Počet 👻"
+}

@@ -1,0 +1,69 @@
+{
+    "config": {
+        "error": {
+            "nothing_to_count": "請選擇要計數的對象，或者至少選擇一個領域。",
+            "number_needed": "「高於某個數值」或「低於某個數值」需要填寫數值。",
+            "states_needed": "「處於這些狀態之一」至少需要一個狀態。"
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "device_classes": "僅限這些裝置類別",
+                    "domains": "僅限這些領域",
+                    "name": "名稱",
+                    "number": "數值",
+                    "rule": "計數條件",
+                    "states": "狀態",
+                    "target": "計數對象"
+                },
+                "data_description": {
+                    "device_classes": "例如 `window` 或 `battery`。留空則不限裝置類別。",
+                    "domains": "例如 `light` 或 `binary_sensor`。如果「計數對象」是空的，這些領域就是全部範圍：例如家裡的所有燈，但隱藏、設定和診斷實體除外。",
+                    "number": "用於「高於某個數值」或「低於某個數值」。",
+                    "states": "用於「處於這些狀態之一」，例如 `on` 或 `open`。",
+                    "target": "實體、裝置、區域、樓層或標籤。隱藏、設定和診斷實體只有在手動選擇，或屬於所選群組的成員時才會計入。群組只計算其成員，不計群組本身。"
+                },
+                "description": "這項輔助項目會計算符合條件的實體數量：開著多少盞燈、開著多少扇窗，或有多少東西無法使用。您會得到一個顯示數量的感測器，以及一個只要有實體計入就會開啟的二元感測器。",
+                "title": "計數 👻"
+            }
+        }
+    },
+    "options": {
+        "error": {
+            "nothing_to_count": "請選擇要計數的對象，或者至少選擇一個領域。",
+            "number_needed": "「高於某個數值」或「低於某個數值」需要填寫數值。",
+            "states_needed": "「處於這些狀態之一」至少需要一個狀態。"
+        },
+        "step": {
+            "init": {
+                "data": {
+                    "device_classes": "僅限這些裝置類別",
+                    "domains": "僅限這些領域",
+                    "number": "數值",
+                    "rule": "計數條件",
+                    "states": "狀態",
+                    "target": "計數對象"
+                },
+                "data_description": {
+                    "device_classes": "例如 `window` 或 `battery`。留空則不限裝置類別。",
+                    "domains": "例如 `light` 或 `binary_sensor`。如果「計數對象」是空的，這些領域就是全部範圍：例如家裡的所有燈，但隱藏、設定和診斷實體除外。",
+                    "number": "用於「高於某個數值」或「低於某個數值」。",
+                    "states": "用於「處於這些狀態之一」，例如 `on` 或 `open`。",
+                    "target": "實體、裝置、區域、樓層或標籤。隱藏、設定和診斷實體只有在手動選擇，或屬於所選群組的成員時才會計入。群組只計算其成員，不計群組本身。"
+                },
+                "title": "計數 👻"
+            }
+        }
+    },
+    "selector": {
+        "rule": {
+            "options": {
+                "above": "高於某個數值",
+                "below": "低於某個數值",
+                "state": "處於這些狀態之一",
+                "unavailable": "無法使用"
+            }
+        }
+    },
+    "title": "計數 👻"
+}
