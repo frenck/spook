@@ -391,7 +391,11 @@
     "heroAlt": "Home AssistantのSpookのパネル。ほぼいっぱいのリングの中のおばけが、この家に88パーセント満足していると伝えています。",
     "stats": {
       "installations": "有効なインストール数",
-      "stars": "GitHubのスター"
+      "stars": "GitHubのスター",
+      "checks": "家のチェック項目",
+      "actions": "追加のアクション",
+      "agentTools": "AIエージェント用のツール",
+      "icons": "追加のアイコン"
     },
     "madeBy": "作者は{frenck}。Home Assistant本体の開発にも携わっています。",
     "estimate": "Home Assistantのオプトイン方式の分析データからの推定です。データを共有しているのはおよそ4台に1台なので、そこでの数を4倍しています。",

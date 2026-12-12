@@ -391,7 +391,11 @@
     "heroAlt": "El panel de Spook en Home Assistant: el fantasma en un anillo casi lleno, que dice estar feliz al 88 por ciento con tu casa.",
     "stats": {
       "installations": "Instalaciones activas",
-      "stars": "Estrellas en GitHub"
+      "stars": "Estrellas en GitHub",
+      "checks": "Comprobaciones en tu casa",
+      "actions": "Acciones extra",
+      "agentTools": "Herramientas para tu agente de IA",
+      "icons": "Iconos extra"
     },
     "madeBy": "Hecho por {frenck}, que también trabaja en el propio Home Assistant.",
     "estimate": "Estimado a partir de las analíticas opcionales de Home Assistant: más o menos una de cada cuatro instalaciones comparte sus datos, así que la cifra de ahí se multiplica por cuatro.",

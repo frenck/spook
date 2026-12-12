@@ -390,7 +390,11 @@
     "heroAlt": "Spook's panel in Home Assistant: the ghost in a ring that is almost full, saying “I am 88 percent happy with your home”.",
     "stats": {
       "installations": "Active installations",
-      "stars": "Stars on GitHub"
+      "stars": "Stars on GitHub",
+      "checks": "Checks on your home",
+      "actions": "Extra actions",
+      "agentTools": "Tools for your AI agent",
+      "icons": "Extra icons"
     },
     "madeBy": "Made by {frenck}, who also works on Home Assistant itself.",
     "estimate": "Estimated from Home Assistant's opt-in analytics: about one in four installations shares its data, so the count there is multiplied by four.",

@@ -391,7 +391,11 @@
     "heroAlt": "Le panneau de Spook dans Home Assistant : le fantôme dans un anneau presque plein, qui se dit heureux à 88 pour cent de votre maison.",
     "stats": {
       "installations": "Installations actives",
-      "stars": "Étoiles sur GitHub"
+      "stars": "Étoiles sur GitHub",
+      "checks": "Vérifications chez vous",
+      "actions": "Actions en plus",
+      "agentTools": "Outils pour votre agent IA",
+      "icons": "Icônes en plus"
     },
     "madeBy": "Fait par {frenck}, qui travaille aussi sur Home Assistant lui-même.",
     "estimate": "Estimé à partir des statistiques facultatives de Home Assistant : environ une installation sur quatre partage ses données, le nombre est donc multiplié par quatre.",
