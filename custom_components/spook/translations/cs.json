@@ -636,7 +636,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Jsem tu 👻\n\nDejte mi pár minut, ať se rozhlédnu. Nejspíš pár věcí najdu. Byly tu už předtím. Dnes se nic nerozbilo. Najdete je v [Opravách](/config/repairs).\n\nChcete vidět, jak se vaší domácnosti daří, i s číslem? [Otevřete můj panel](/spook). Později ho najdete v **Nastavení** > **Zařízení a služby** > **Spook**: vyberte **Nastavení Spooku**.\n\nJste tu se mnou noví? [Vašich prvních deset minut]({documentation_url}/usage) vás provede."
+            "welcome": "Jsem tu 👻\n\nDejte mi pár minut, ať se rozhlédnu. Nejspíš pár věcí najdu. Byly tu už předtím. Dnes se nic nerozbilo. Najdete je v [Opravách](/config/repairs).\n\nChcete vidět, jak se vaší domácnosti daří, i s číslem? [Otevřete můj panel](/spook). Později ho najdete jako **Spook** v postranním panelu. Není tam? Přejděte do **Nastavení** > **Zařízení a služby** > **Spook** a vyberte **Nastavení Spooku**.\n\nJste tu se mnou noví? [Vašich prvních deset minut]({documentation_url}/usage) vás provede."
         },
         "error": {
             "not_installed": "{name} ještě není nainstalováno. Nejdřív ho nainstalujte v Marketplace, pak vyberte Pokračovat."
