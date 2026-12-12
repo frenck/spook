@@ -79,6 +79,7 @@ Sentences that come back on many pages, written one way. Chosen for consistency 
 
 One word for each, the one the panel itself shows in this language. The docs and the screen have to say the same thing.
 
+- Settings is two words: Home Assistant's own page is "Configuración", the tab in Spook's panel is "Ajustes". A section that sends people to both says once that the tab in the panel is called Ajustes.
 - check (what Spook looks for): "comprobación".
 - finding (what a check comes up with): "hallazgo".
 - to skip (Spook leaves a thing alone): "omitir".
