@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Olen sisällä 👻\n\nAnna minulle muutama minuutti katsella ympärilleni. Löydän todennäköisesti muutaman asian. Ne olivat siellä jo ennestään. Mikään ei hajonnut tänään. Löydät ne kohdasta [Korjaukset](/config/repairs).\n\nHaluatko nähdä, miten kotisi voi, numerona? [Avaa paneelini](/spook). Myöhemmin löydät sen kohdasta **Asetukset** > **Laitteet ja palvelut** > **Spook**: valitse **Spookin asetukset**.\n\nOlenko sinulle uusi? [Ensimmäiset kymmenen minuuttiasi]({documentation_url}/usage) näyttää paikat."
+            "welcome": "Olen sisällä 👻\n\nAnna minulle muutama minuutti katsella ympärilleni. Löydän todennäköisesti muutaman asian. Ne olivat siellä jo ennestään. Mikään ei hajonnut tänään. Löydät ne kohdasta [Korjaukset](/config/repairs).\n\nHaluatko nähdä, miten kotisi voi, numerona? [Avaa paneelini](/spook). Myöhemmin löydät sen sivupalkista nimellä **Spook**. Eikö se ole siellä? Siirry kohtaan **Asetukset** > **Laitteet ja palvelut** > **Spook** ja valitse **Spookin asetukset**.\n\nOlenko sinulle uusi? [Ensimmäiset kymmenen minuuttiasi]({documentation_url}/usage) näyttää paikat."
         },
         "error": {
             "not_installed": "{name} ei ole vielä asennettu. Asenna se ensin Marketplacesta ja valitse sitten Jatka."
