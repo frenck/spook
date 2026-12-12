@@ -8931,6 +8931,7 @@
         "unknown_attribute_suggestion": "{entity_id} never has the attribute {attribute}. Did you mean {suggestion}?",
         "unknown_state": "{entity_id} is never {state}.",
         "unknown_state_suggestion": "{entity_id} is never {state}. Did you mean {suggestion}?",
+        "unknown_state_always_a_number": "{entity_id} is always a number, so it is never {state}.",
         "unknown_action": "Home Assistant has no action {action}.",
         "unknown_function": "Home Assistant has no function {name}. This fails every time it gets here.",
         "state_used_as_number": "A state is text, so {comparison} fails every time. Make it a number first, like with float(0).",

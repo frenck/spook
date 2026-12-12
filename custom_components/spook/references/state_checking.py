@@ -1,8 +1,10 @@
 """Spook - Your homie. Telling a state an entity can be in from one it never is.
 
 Only for entities whose states are a fixed set: what Home Assistant itself
-says the kind of entity can be, or the options the entity offers. A plain
-sensor can be anything, so nothing it is asked to be is ever impossible.
+says the kind of entity can be, or the options the entity offers. And for
+entities core holds to a number, like a sensor with a unit: those are never
+text. Any other sensor can be anything, so nothing it is asked to be is ever
+impossible.
 
 On top of that set comes everything the entity was: right now, every state
 Spook saw it in, and every state the recorder remembers.
@@ -14,6 +16,9 @@ from a template can be in any state it likes, and a select can get new
 options at any moment. No amount of history proves either never will be
 in a state. Those only get a state reported that differs from
 a known one in case alone, and only when the whole history agrees.
+
+For an entity held to a number, the whole history has to agree as well. One
+bit of text in it, and nothing about the entity is reported.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 import importlib
 import inspect
+from math import isfinite
 import sys
 from typing import TYPE_CHECKING, Any, Final
 
@@ -174,6 +180,24 @@ _KEPT_BY: Final = {
     "climate": ("homeassistant.components.climate", "ClimateEntity"),
 }
 
+# Where core holds an entity to a number: the class whose `state` is only ever
+# one, read in core's source. The same goes as above: only while the `state` of
+# the entity is that very one. Left out on purpose: a number entity, whose
+# `state` hands on whatever the integration gives it, without looking.
+_NUMBER_KEPT_BY: Final = {
+    # Raises for anything but a finite number, when it expects one. See
+    # `_expects_a_number`.
+    "sensor": ("homeassistant.components.sensor", "SensorEntity"),
+    # Every way to set one goes through `float`.
+    "input_number": ("homeassistant.components.input_number", "InputNumber"),
+    # Every way to set one goes through `int`.
+    "counter": ("homeassistant.components.counter", "Counter"),
+}
+
+#: Said of a state named for an entity that is always a number, in place of a
+#: suggestion: no state of it is close to what was written.
+ALWAYS_A_NUMBER_HINT: Final = "which is always a number"
+
 # States any entity can be in, whatever its domain: Home Assistant's own for
 # an entity that cannot say, or does not know.
 _ALWAYS_VALID: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
@@ -197,6 +221,8 @@ class UnknownState:
     # As it was handed in: with how it was compared, where that was said.
     state: str | ComparedState
     suggestion: str | None
+    # Whether that is because the entity is always a number.
+    always_a_number: bool = False
 
 
 @dataclass(slots=True)
@@ -292,7 +318,8 @@ def async_listen_for_awaited_states(
     An entity offers it as an option now, or is in it. A select or an input
     select gets new options without anything else happening to it, by
     `set_options`, an edit in the UI or a reload, and what was reported as
-    never possible for it stays reported until the next look otherwise.
+    never possible for it stays reported until the next look otherwise. The
+    same goes for a sensor that was always a number, and no longer is.
 
     Only the update it shows up in: an enum sensor that updates every second
     must not bring a look, and the recorder question that comes with it,
@@ -314,6 +341,11 @@ def async_listen_for_awaited_states(
             if state is None:
                 return set()
             return ({state.state} | _offered(domain, state)) & states
+
+        # Asked of the entity as it is now, not of what changed: the look that
+        # follows no longer reports it, and then it is no longer waited on.
+        if _stopped_being_a_number(hass, new_state):
+            return True
 
         return bool(_possible(new_state) - _possible(event_data.get("old_state")))
 
@@ -352,15 +384,83 @@ def _set_is_kept(domain: str, entity: object) -> bool:
     Only for a domain where core does, and only while the entity's `state`
     is core's own: a subclass with a `state` of its own can say anything.
     """
-    if (where := _KEPT_BY.get(domain)) is None:
-        return False
+    return (where := _KEPT_BY.get(domain)) is not None and _has_state_of(where, entity)
 
+
+def _has_state_of(where: tuple[str, str], entity: object) -> bool:
+    """Return whether the `state` of an entity is the one of a class of core."""
     keeper = getattr(sys.modules.get(where[0]), where[1], None)
     if not isinstance(keeper, type) or not isinstance(entity, keeper):
         return False
 
     kept = inspect.getattr_static(keeper, "state", None)
     return kept is not None and inspect.getattr_static(type(entity), "state") is kept
+
+
+def _is_held_to_a_number(domain: str, entity: object) -> bool:
+    """Return whether core writes nothing but a number for this entity."""
+    if (where := _NUMBER_KEPT_BY.get(domain)) is None:
+        return False
+    if not _has_state_of(where, entity):
+        return False
+    return domain != "sensor" or _expects_a_number(entity)
+
+
+def _expects_a_number(sensor: object) -> bool:
+    """Return whether core expects a sensor to be a number right now.
+
+    Core's own answer: by its device class, state class, unit and precision.
+    Asked of the entity and not read from its attributes, which can be
+    customized without changing what core holds the sensor to. A release of
+    core without it means no sensor is held to a number, rather than held to
+    a guess.
+    """
+    try:
+        return getattr(sensor, "_numeric_state_expected", False) is True
+    # What it goes by are properties of the integration, which can fail in any
+    # way they like. None of them are a reason to fail an inspection.
+    # pylint: disable-next=broad-exception-caught
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _reads_as_a_number(domain: str, state: str) -> bool:
+    """Return whether an entity held to a number can have this state.
+
+    Read the way core reads it, and generously: `" 5 "` and `"1e3"` are
+    numbers to core, and end up in the state as they are. Only a sensor is
+    refused `nan`. An input number takes it.
+    """
+    try:
+        number = float(state)
+    except ValueError:
+        return False
+    return isfinite(number) or domain != "sensor"
+
+
+def _contradicts_a_number(domain: str, state: str) -> bool:
+    """Return whether a state an entity had shows it is not held to a number.
+
+    Written from outside, by a REST call or a script, or from before the
+    entity got its unit.
+    """
+    return state not in _ALWAYS_VALID and not _reads_as_a_number(domain, state)
+
+
+def _stopped_being_a_number(hass: HomeAssistant, state: State) -> bool:
+    """Return whether an entity that can be held to a number is not, as it is now.
+
+    One that offers options is judged by those. One its domain does not hold
+    right now, like halfway through a reload, says nothing either way.
+    """
+    domain = split_entity_id(state.entity_id)[0]
+    if domain not in _NUMBER_KEPT_BY or _offered(domain, state):
+        return False
+    if (entity := entity_object(hass, state.entity_id)) is None:
+        return False
+    return not _is_held_to_a_number(domain, entity) or _contradicts_a_number(
+        domain, state.state
+    )
 
 
 def _knowledge(hass: HomeAssistant, entity_id: str) -> _Knowledge:
@@ -486,6 +586,14 @@ class _Look:
     unknown: set[str]
     # Whether core writes nothing outside of what is known.
     kept: bool
+    # Whether it can be any number too, on top of what is known.
+    always_a_number: bool = False
+
+    def can_be(self, state: str) -> bool:
+        """Return whether the entity can be in a state."""
+        return state in self.known or (
+            self.always_a_number and _reads_as_a_number(self.state.domain, state)
+        )
 
 
 async def _async_look(
@@ -513,6 +621,8 @@ async def _async_look(
     # an enum once may be a plain one now, under the same entity ID.
     offered = _offered(domain, state)
     if fixed is None and not offered:
+        if _is_held_to_a_number(domain, entity):
+            return _look_at_a_number(hass, domain, state, states)
         return None
 
     knowledge = _knowledge(hass, entity_id)
@@ -526,6 +636,38 @@ async def _async_look(
         unknown=states - known,
         kept=_set_is_kept(domain, entity),
     )
+
+
+def _look_at_a_number(
+    hass: HomeAssistant, domain: str, state: State, states: set[str]
+) -> _Look | None:
+    """Look at an entity core holds to a number, or not if it was ever text.
+
+    A number is no news, so it is not noted: a sensor has a new one all day,
+    and each would have its whole history read again.
+    """
+    knowledge = _knowledge(hass, state.entity_id)
+    if _contradicts_a_number(domain, state.state):
+        knowledge.see(state.state)
+
+    look = _Look(
+        state=state,
+        known={*_ALWAYS_VALID},
+        unknown=set(),
+        kept=True,
+        always_a_number=True,
+    )
+    look.unknown = {named for named in states if not look.can_be(named)}
+
+    # It was something else before, like an enum, or something outside of its
+    # integration writes its state. Core holding it to a number says little
+    # then.
+    if look.unknown and (
+        knowledge.offered
+        or any(_contradicts_a_number(domain, seen) for seen in knowledge.seen)
+    ):
+        return None
+    return look
 
 
 async def async_unknown_states(
@@ -544,6 +686,9 @@ async def async_unknown_states(
     reads core wrong. Where core does not keep it, only the case slip, and
     only with the whole history: such an entity can be in anything, and the
     history is all there is to say what it has been.
+
+    An entity core holds to a number is kept to that the same way. Text that
+    is no number is reported, unless its history has any.
 
     A state compared as what it must not be, or as one of a list, can be
     one the entity is never in, and work fine all the same: see
@@ -592,7 +737,7 @@ def _state_of(named: str | ComparedState) -> str:
     return named.state if isinstance(named, ComparedState) else named
 
 
-def _works_anyway(named: str | ComparedState, known: set[str]) -> bool:
+def _works_anyway(named: str | ComparedState, look: _Look) -> bool:
     """Return whether a comparison works, while naming a state never there.
 
     A state held to not be one the entity is never in always holds: that
@@ -602,7 +747,7 @@ def _works_anyway(named: str | ComparedState, known: set[str]) -> bool:
     """
     if not isinstance(named, ComparedState):
         return False
-    return named.negative or not named.listed.isdisjoint(known)
+    return named.negative or any(look.can_be(state) for state in named.listed)
 
 
 def _is_reported(
@@ -614,7 +759,7 @@ def _is_reported(
     Spook has the whole history of the entity.
     """
     case_slip = _state_of(named).casefold() in folded
-    if not case_slip and _works_anyway(named, look.known):
+    if not case_slip and _works_anyway(named, look):
         return False
 
     if look.kept:
@@ -642,13 +787,18 @@ async def _async_findings(
         answer = _knowledge(hass, entity_id).answer
         # An entity that changed while the recorder was asked may have passed
         # through something the recorder has not written yet. Its history is
-        # not whole this round; the next one reads what came since.
+        # not whole this round; the next one reads what came since. A number
+        # that became another number is what a sensor does all day, and no
+        # reason to wait: a busy one would never get its turn.
         history_is_whole = (
             entity_id in with_history
             and answer is not None
             and answer.holds(now)
             and answer.complete
-            and look.state.last_updated == before.state.last_updated
+            and (
+                look.always_a_number
+                or look.state.last_updated == before.state.last_updated
+            )
         )
         folded = {candidate.casefold() for candidate in look.known}
         for named in named_by_entity[entity_id]:
@@ -661,6 +811,7 @@ async def _async_findings(
                         entity_id=entity_id,
                         state=named,
                         suggestion=suggest_name(state, look.known),
+                        always_a_number=look.always_a_number,
                     )
                 )
 

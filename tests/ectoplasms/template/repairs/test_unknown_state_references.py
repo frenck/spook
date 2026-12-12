@@ -31,7 +31,7 @@ from tests.ectoplasms.template.repairs.helpers import (
     add_sensor_helper,
     add_switch_helper,
 )
-from tests.entity_objects import give_entity_objects
+from tests.entity_objects import NumericSensor, give_entity_objects
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -386,3 +386,21 @@ async def test_not_before_the_recorder_settles(
     assert _issue(issue_registry, entry)
 
     await repair.async_deactivate()
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_text_for_a_numeric_sensor_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a helper holding a sensor that is always a number to text."""
+    give_entity_objects(hass, "sensor.fans", kind=NumericSensor)
+    hass.states.async_set("sensor.fans", "5")
+    await async_wait_recording_done(hass)
+    entry = add_sensor_helper(hass, "{{ states('sensor.fans') == 'Henk' }}")
+
+    await SpookRepair(hass).async_inspect()
+
+    assert (
+        _states(issue_registry, entry)
+        == "- `Henk` for `sensor.fans` (which is always a number)"
+    )

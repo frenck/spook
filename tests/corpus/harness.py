@@ -71,6 +71,7 @@ from custom_components.spook.references.extraction import AttributeValue
 from custom_components.spook.repairs import (
     AbstractSpookUnknownEntityNamesRepair,
     CouldNotLook,
+    UnknownName,
 )
 from custom_components.spook.templates.reading import ComparedState
 
@@ -195,9 +196,11 @@ def _every_device_id(device_ids: set[str]) -> set[str]:
     return {device_id for device_id in device_ids if isinstance(device_id, str)}
 
 
-async def _every_pair_unknown(pairs: set[tuple[str, str]]) -> dict[Any, None]:
+async def _every_pair_unknown(
+    pairs: set[tuple[str, str]],
+) -> dict[tuple[str, str], UnknownName]:
     """Count every pair a dashboard repair would ask about as unknown."""
-    return dict.fromkeys(pairs)
+    return {pair: UnknownName(*pair, suggestion=None) for pair in pairs}
 
 
 async def _async_round_findings(

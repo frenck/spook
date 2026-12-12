@@ -20,7 +20,7 @@ from custom_components.spook.ectoplasms.lovelace.repairs.unknown_state_reference
     SpookRepair,
 )
 from custom_components.spook.repairs import LookOutcome
-from tests.entity_objects import give_entity_objects
+from tests.entity_objects import NumericSensor, give_entity_objects
 from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
     NOTHING_TO_LOOK_AT,
     ONLY_UNREADABLE,
@@ -1310,3 +1310,29 @@ async def test_the_same_slip_compared_two_ways_is_one_finding(
         },
     )
     assert found == {"states": ["light.kitchen:On (did you mean on?)"]}
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_text_for_a_numeric_sensor_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a card waiting for text from a sensor that is always a number."""
+    give_entity_objects(hass, "sensor.fans", kind=NumericSensor)
+    hass.states.async_set("sensor.fans", "5")
+    await async_wait_recording_done(hass)
+
+    def _card(**condition: Any) -> dict[str, Any]:
+        return _visible_when(condition="state", entity="sensor.fans", **condition)
+
+    assert (
+        await _states_found(
+            hass,
+            issue_registry,
+            _card(state="Henk"),
+            _card(state="7"),
+            _card(state_not="Ingrid"),
+        )
+        == "- `Henk` for `sensor.fans` (which is always a number)"
+    )
+    found = await async_check_draft(hass, "dashboard", _card(state="Henk"))
+    assert found["states"] == ["sensor.fans:Henk (which is always a number)"]
