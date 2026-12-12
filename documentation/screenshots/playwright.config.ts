@@ -5,7 +5,7 @@
  * runs this once per language, each with a Home Assistant of its own.
  *
  * Every shot is taken in light and in dark, and written to
- * public/images/screenshots/<language>/<light|dark>/<name>.webp.
+ * public/images/screenshots/<language>/<light|dark>/<name>.avif.
  */
 import { defineConfig } from "@playwright/test";
 import { BASE_URL, LANGUAGE } from "./home-assistant";

@@ -371,3 +371,90 @@ xray:
     bathroom: Bathroom
     basement: Basement
     garden: Garden
+  automation:
+    movie_night: Movie night
+    coffee_in_the_morning: Coffee in the morning
+  device:
+    zigbee_coordinator: Zigbee coordinator
+    hallway_plug: Hallway plug
+    heat_pump_meter: Heat pump meter
+    kitchen_group: Kitchen group
+    fridge_plug: Fridge plug
+    washing_machine_plug: Washing machine plug
+    coffee_machine_plug: Coffee machine plug
+    oven: Oven
+    dishwasher: Dishwasher
+    freezer_plug: Freezer plug
+    reading_lamp: Reading lamp
+    tv_plug: TV plug
+    floor_lamp: Floor lamp
+    landing_light: Landing light
+    bedroom_ceiling: Bedroom ceiling
+    heater_plug: Heater plug
+    homelab_plug: Homelab plug
+    desk_lamp: Desk lamp
+    mirror_light: Mirror light
+    shed_plug: Shed plug
+    front_door_lock: Front door lock
+    hallway_motion: Hallway motion
+    living_room_climate: Living room climate
+    window_sensor: Window sensor
+    sink_leak_sensor: Sink leak sensor
+    bedroom_window: Bedroom window
+    bathroom_climate: Bathroom climate
+    gate_sensor: Gate sensor
+    mailbox_sensor: Mailbox sensor
+    hue_bridge: Hue Bridge
+    sofa_lamp: Sofa lamp
+    light_strip: Light strip
+    kitchen_pendant: Kitchen pendant
+    counter_light: Counter light
+    bedside_lamp: Bedside lamp
+    wardrobe_light: Wardrobe light
+    office_spot: Office spot
+    hallway_spot: Hallway spot
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Z-Wave stick
+    basement_plug: Basement plug
+    garden_plug: Garden plug
+    shed_door_sensor: Shed door sensor
+    gateway: Gateway
+    core_switch: Core switch
+    hallway_access_point: Hallway access point
+    office_access_point: Office access point
+    p1_meter: P1 meter
+    inverter: Inverter
+    television: Television
+    laptop_dock: Laptop dock
+    robot_vacuum: Robot vacuum
+    doorbell: Doorbell
+    bedroom_speaker: Bedroom speaker
+  # Typed in the search of X-ray, to find lamps: part of what they are called.
+  search: lamp
+
+# The everyday home: the house of the X-ray home, with the things people put
+# on a dashboard.
+everyday:
+  home: Home
+  tea: Tea
+  pasta: Pasta
+  alarm: Alarm
+  wake_up: Wake up
+  departure: Departure
+  setpoint: Living room setpoint
+  thermostat: Living room thermostat
+  front_door: Front door
+  inside: Inside
+  outside: Outside
+  humidity: Living room humidity
+  kitchen_window: Kitchen window
+  bathroom_window: Bathroom window
+  windows: Windows open
+  happiness: Happiness
+  lights_on: Lights on
+  living_room_lights_on: Living room lights on
+  air_filter: Air filter
+  morning_routine: Morning routine
+  garden_hub: Garden hub
+  hub_silent: The garden hub does not answer

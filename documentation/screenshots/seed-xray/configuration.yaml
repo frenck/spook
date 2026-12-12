@@ -24,7 +24,7 @@ screenshots_home:
 # gone, for Spook to find. The setup puts them in their room.
 automation:
   - id: "movie_night"
-    alias: Movie night
+    alias: "${xray.automation.movie_night}"
     triggers:
       - trigger: time
         at: "20:30:00"
@@ -33,7 +33,7 @@ automation:
         target:
           entity_id: light.ceiling_spots
   - id: "coffee_in_the_morning"
-    alias: Coffee in the morning
+    alias: "${xray.automation.coffee_in_the_morning}"
     triggers:
       - trigger: time
         at: "07:00:00"

@@ -22,7 +22,7 @@ const props = withDefaults(
 );
 
 const { t } = useI18n();
-const { localTo, screenshotLanguage } = useSiteLanguage();
+const { localTo, screenshot } = useSiteLanguage();
 const colorMode = useColorMode();
 
 // A shot `themes.json` does not know is left out, not a broken swatch.
@@ -43,8 +43,7 @@ const current = computed(
 );
 
 function picture(theme: ThemeFacets, mode: "light" | "dark"): string {
-  const name = `${theme.shot}-dashboard`;
-  return `/images/screenshots/${screenshotLanguage(name)}/${mode}/${name}.webp`;
+  return screenshot(`${theme.shot}-dashboard`, mode);
 }
 
 // The colours of a swatch, for both modes of the site: CSS picks the one of

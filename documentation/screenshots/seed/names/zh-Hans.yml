@@ -330,3 +330,107 @@ search:
   input_select: 选项
   person: 设备追踪器
   repairs: 问题
+
+# The home of the X-ray shots.
+xray:
+  home: Spook 的家
+  floor:
+    first_floor: 二楼
+    ground_floor: 一楼
+    basement: 地下室
+  area:
+    living_room: 客厅
+    kitchen: 厨房
+    bedroom: 卧室
+    hallway: 走廊
+    meter_cupboard: 电表间
+    landing: 楼梯平台
+    office: 书房
+    bathroom: 浴室
+    basement: 地下室
+    garden: 花园
+  automation:
+    movie_night: 电影之夜
+    coffee_in_the_morning: 早晨咖啡
+  device:
+    zigbee_coordinator: Zigbee 协调器
+    hallway_plug: 走廊插座
+    heat_pump_meter: 热泵电表
+    kitchen_group: 厨房回路
+    fridge_plug: 冰箱插座
+    washing_machine_plug: 洗衣机插座
+    coffee_machine_plug: 咖啡机插座
+    oven: 烤箱
+    dishwasher: 洗碗机
+    freezer_plug: 冰柜插座
+    reading_lamp: 阅读灯
+    tv_plug: 电视插座
+    floor_lamp: 落地灯
+    landing_light: 楼梯灯
+    bedroom_ceiling: 卧室吸顶灯
+    heater_plug: 取暖器插座
+    homelab_plug: 机柜插座
+    desk_lamp: 台灯
+    mirror_light: 镜前灯
+    shed_plug: 棚屋插座
+    front_door_lock: 前门门锁
+    hallway_motion: 走廊人体感应
+    living_room_climate: 客厅温度计
+    window_sensor: 窗户传感器
+    sink_leak_sensor: 水槽漏水传感器
+    bedroom_window: 卧室窗户
+    bathroom_climate: 浴室温度计
+    gate_sensor: 院门传感器
+    mailbox_sensor: 信箱传感器
+    hue_bridge: Hue Bridge
+    sofa_lamp: 沙发灯
+    light_strip: 灯带
+    kitchen_pendant: 厨房吊灯
+    counter_light: 台面灯
+    bedside_lamp: 床头灯
+    wardrobe_light: 衣柜灯
+    office_spot: 书房射灯
+    hallway_spot: 走廊射灯
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Z-Wave 适配器
+    basement_plug: 地下室插座
+    garden_plug: 花园插座
+    shed_door_sensor: 棚屋门传感器
+    gateway: 网关
+    core_switch: 核心交换机
+    hallway_access_point: 走廊无线接入点
+    office_access_point: 书房无线接入点
+    p1_meter: 智能电表
+    inverter: 逆变器
+    television: 电视
+    laptop_dock: 笔记本扩展坞
+    robot_vacuum: 扫地机器人
+    doorbell: 门铃
+    bedroom_speaker: 卧室音箱
+  search: 灯
+
+# The everyday home.
+everyday:
+  home: 家
+  tea: 泡茶
+  pasta: 意大利面
+  alarm: 闹钟
+  wake_up: 起床
+  departure: 出发
+  setpoint: 客厅设定温度
+  thermostat: 客厅温控器
+  front_door: 前门
+  inside: 室内
+  outside: 室外
+  humidity: 客厅湿度
+  kitchen_window: 厨房窗户
+  bathroom_window: 浴室窗户
+  windows: 打开的窗户
+  happiness: 幸福
+  lights_on: 开着的灯
+  living_room_lights_on: 客厅开着的灯
+  air_filter: 空气滤网
+  morning_routine: 早晨例程
+  garden_hub: 花园中枢
+  hub_silent: 花园中枢没有响应

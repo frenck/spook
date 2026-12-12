@@ -327,3 +327,107 @@ search:
   # French Home Assistant shows these as "Repairs: ...", and "problème" finds
   # only three of them.
   repairs: repairs
+
+# The home of the X-ray shots.
+xray:
+  home: La maison de Spook
+  floor:
+    first_floor: Premier étage
+    ground_floor: Rez-de-chaussée
+    basement: Sous-sol
+  area:
+    living_room: Salon
+    kitchen: Cuisine
+    bedroom: Chambre
+    hallway: Couloir
+    meter_cupboard: Placard technique
+    landing: Palier
+    office: Bureau
+    bathroom: Salle de bain
+    basement: Sous-sol
+    garden: Jardin
+  automation:
+    movie_night: Soirée cinéma
+    coffee_in_the_morning: Café du matin
+  device:
+    zigbee_coordinator: Coordinateur Zigbee
+    hallway_plug: Prise du couloir
+    heat_pump_meter: Compteur pompe à chaleur
+    kitchen_group: Circuit cuisine
+    fridge_plug: Prise du frigo
+    washing_machine_plug: Prise du lave-linge
+    coffee_machine_plug: Prise de la machine à café
+    oven: Four
+    dishwasher: Lave-vaisselle
+    freezer_plug: Prise du congélateur
+    reading_lamp: Lampe de lecture
+    tv_plug: Prise de la télé
+    floor_lamp: Lampadaire
+    landing_light: Lumière du palier
+    bedroom_ceiling: Plafonnier de la chambre
+    heater_plug: Prise du radiateur
+    homelab_plug: Prise du homelab
+    desk_lamp: Lampe de bureau
+    mirror_light: Lumière du miroir
+    shed_plug: Prise de l'abri
+    front_door_lock: Serrure de la porte d'entrée
+    hallway_motion: Mouvement du couloir
+    living_room_climate: Climat du salon
+    window_sensor: Capteur de fenêtre
+    sink_leak_sensor: Capteur de fuite évier
+    bedroom_window: Fenêtre de la chambre
+    bathroom_climate: Climat de la salle de bain
+    gate_sensor: Capteur du portail
+    mailbox_sensor: Capteur de la boîte aux lettres
+    hue_bridge: Hue Bridge
+    sofa_lamp: Lampe du canapé
+    light_strip: Ruban lumineux
+    kitchen_pendant: Suspension de la cuisine
+    counter_light: Lumière du plan de travail
+    bedside_lamp: Lampe de chevet
+    wardrobe_light: Lumière de l'armoire
+    office_spot: Spot du bureau
+    hallway_spot: Spot du couloir
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Clé Z-Wave
+    basement_plug: Prise du sous-sol
+    garden_plug: Prise du jardin
+    shed_door_sensor: Capteur de la porte de l'abri
+    gateway: Passerelle
+    core_switch: Switch principal
+    hallway_access_point: Point d'accès du couloir
+    office_access_point: Point d'accès du bureau
+    p1_meter: Compteur électrique
+    inverter: Onduleur
+    television: Télévision
+    laptop_dock: Station d'accueil
+    robot_vacuum: Robot aspirateur
+    doorbell: Sonnette
+    bedroom_speaker: Enceinte de la chambre
+  search: lampe
+
+# The everyday home.
+everyday:
+  home: Maison
+  tea: Thé
+  pasta: Pâtes
+  alarm: Réveil
+  wake_up: Lever
+  departure: Départ
+  setpoint: Consigne du salon
+  thermostat: Thermostat du salon
+  front_door: Porte d'entrée
+  inside: Intérieur
+  outside: Extérieur
+  humidity: Humidité du salon
+  kitchen_window: Fenêtre de la cuisine
+  bathroom_window: Fenêtre de la salle de bain
+  windows: Fenêtres ouvertes
+  happiness: Bonheur
+  lights_on: Lumières allumées
+  living_room_lights_on: Lumières allumées au salon
+  air_filter: Filtre à air
+  morning_routine: Routine du matin
+  garden_hub: Hub du jardin
+  hub_silent: Le hub du jardin ne répond pas

@@ -328,3 +328,107 @@ search:
   person: rastreador
   zone: zona
   repairs: repairs
+
+# The home of the X-ray shots.
+xray:
+  home: A casa do Spook
+  floor:
+    first_floor: Primeiro andar
+    ground_floor: Térreo
+    basement: Porão
+  area:
+    living_room: Sala de estar
+    kitchen: Cozinha
+    bedroom: Quarto
+    hallway: Corredor
+    meter_cupboard: Armário do medidor
+    landing: Hall superior
+    office: Escritório
+    bathroom: Banheiro
+    basement: Porão
+    garden: Jardim
+  automation:
+    movie_night: Noite de cinema
+    coffee_in_the_morning: Café da manhã
+  device:
+    zigbee_coordinator: Coordenador Zigbee
+    hallway_plug: Tomada do corredor
+    heat_pump_meter: Medidor da bomba de calor
+    kitchen_group: Circuito da cozinha
+    fridge_plug: Tomada da geladeira
+    washing_machine_plug: Tomada da lavadora
+    coffee_machine_plug: Tomada da cafeteira
+    oven: Forno
+    dishwasher: Lava-louças
+    freezer_plug: Tomada do freezer
+    reading_lamp: Luminária de leitura
+    tv_plug: Tomada da TV
+    floor_lamp: Luminária de piso
+    landing_light: Luz do hall superior
+    bedroom_ceiling: Teto do quarto
+    heater_plug: Tomada do aquecedor
+    homelab_plug: Tomada do homelab
+    desk_lamp: Luminária de mesa
+    mirror_light: Luz do espelho
+    shed_plug: Tomada do galpão
+    front_door_lock: Fechadura da entrada
+    hallway_motion: Movimento do corredor
+    living_room_climate: Clima da sala
+    window_sensor: Sensor da janela
+    sink_leak_sensor: Sensor de vazamento da pia
+    bedroom_window: Janela do quarto
+    bathroom_climate: Clima do banheiro
+    gate_sensor: Sensor do portão
+    mailbox_sensor: Sensor da caixa de correio
+    hue_bridge: Hue Bridge
+    sofa_lamp: Luminária do sofá
+    light_strip: Fita de luz
+    kitchen_pendant: Pendente da cozinha
+    counter_light: Luz da bancada
+    bedside_lamp: Luminária de cabeceira
+    wardrobe_light: Luz do armário
+    office_spot: Spot do escritório
+    hallway_spot: Spot do corredor
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Stick Z-Wave
+    basement_plug: Tomada do porão
+    garden_plug: Tomada do jardim
+    shed_door_sensor: Sensor da porta do galpão
+    gateway: Gateway
+    core_switch: Switch principal
+    hallway_access_point: Ponto de acesso do corredor
+    office_access_point: Ponto de acesso do escritório
+    p1_meter: Medidor de energia
+    inverter: Inversor
+    television: Televisão
+    laptop_dock: Dock do notebook
+    robot_vacuum: Robô aspirador
+    doorbell: Campainha
+    bedroom_speaker: Caixa de som do quarto
+  search: luminária
+
+# The everyday home.
+everyday:
+  home: Casa
+  tea: Chá
+  pasta: Macarrão
+  alarm: Despertador
+  wake_up: Acordar
+  departure: Partida
+  setpoint: Temperatura definida da sala
+  thermostat: Termostato da sala
+  front_door: Porta da frente
+  inside: Dentro
+  outside: Fora
+  humidity: Umidade da sala
+  kitchen_window: Janela da cozinha
+  bathroom_window: Janela do banheiro
+  windows: Janelas abertas
+  happiness: Felicidade
+  lights_on: Luzes acesas
+  living_room_lights_on: Luzes acesas na sala
+  air_filter: Filtro de ar
+  morning_routine: Rotina da manhã
+  garden_hub: Hub do jardim
+  hub_silent: O hub do jardim não responde

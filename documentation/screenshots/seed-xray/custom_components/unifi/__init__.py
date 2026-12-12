@@ -42,11 +42,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Hold the site, and make its devices."""
     home = hass.data["screenshots_home"]
     every = [*home.unifi, *home.clients]
-    mac = {device.name: home.mac(device.name) for device in every}
+    mac = {device.key: home.mac(device.key) for device in every}
 
     unifi_devices = []
     for device in home.unifi:
-        raw: dict[str, Any] = {"mac": mac[device.name], "name": device.name}
+        raw: dict[str, Any] = {"mac": mac[device.key], "name": device.name}
         if device.via is not None:
             raw["uplink"] = {
                 "type": "wire",
@@ -55,13 +55,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "up": True,
             }
         unifi_devices.append(
-            home.seen(1, mac=mac[device.name], name=device.name, state=1, raw=raw)
+            home.seen(1, mac=mac[device.key], name=device.name, state=1, raw=raw)
         )
 
     # Plugged in a port, or on an access point with how well it hears them.
     # Then the phones and laptops Home Assistant has no device for.
     on_the_site = [
-        (mac[device.name], device.via, device.port, device.heard)
+        (mac[device.key], device.via, device.port, device.heard)
         for device in home.clients
     ] + [
         (f"02:00:00:00:01:{index:02x}", via, None, heard)
@@ -83,7 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     home.add_devices(
         entry,
         (
-            (device, {"connections": {(dr.CONNECTION_NETWORK_MAC, mac[device.name])}})
+            (device, {"connections": {(dr.CONNECTION_NETWORK_MAC, mac[device.key])}})
             for device in every
         ),
     )

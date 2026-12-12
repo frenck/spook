@@ -33,6 +33,10 @@ export const BASE_URL = `http://127.0.0.1:${PORT}`;
 // The language of this run. run.ts sets it, one language after the other.
 export const LANGUAGE = process.env.SCREENSHOTS_LANGUAGE ?? "en";
 
+// What Home Assistant wears in every shot, by its name in the theme picker.
+// A shot about another theme names that one itself, with `theme`.
+export const THEME = "Spook 👻";
+
 // The person in the screenshots. Their GitHub avatar becomes the picture
 // of the Home Assistant user, so the sidebar shows a real face.
 export const OWNER = {
@@ -47,9 +51,12 @@ const STATE_FILE = join(here, ".state", "home-assistant.json");
 const SEED = join(here, "seed");
 const NAMES = join(SEED, "names");
 
-/** The seed with the names of one language filled in, never committed. */
-function filled(seed: string): string {
-  return join(here, ".state", basename(seed));
+/**
+ * The seed with the names of one language filled in, never committed. Of a
+ * home made of more than one, they all end up in the folder of the last.
+ */
+function filled(...seeds: string[]): string {
+  return join(here, ".state", basename(seeds.at(-1)!));
 }
 
 // The seed files Home Assistant can reload while it runs, so the entities in
@@ -87,22 +94,26 @@ function docker(...args: string[]): string {
 
 /**
  * Fill the names of a language into a copy of the seed. The names files
- * themselves stay out: Home Assistant has no use for them.
+ * themselves stay out: Home Assistant has no use for them. With more than
+ * one seed, each is laid over the ones before it.
  */
 function fillSeed(
   language: string,
   options: { asIds: boolean },
-  seed = SEED,
+  seeds = [SEED],
 ): void {
   const { fill } = names(language);
-  rmSync(filled(seed), { recursive: true, force: true });
-  cpSync(seed, filled(seed), {
-    recursive: true,
-    filter: (source) => !source.startsWith(NAMES),
-  });
+  const copy = filled(...seeds);
+  rmSync(copy, { recursive: true, force: true });
+  for (const seed of seeds) {
+    cpSync(seed, copy, {
+      recursive: true,
+      filter: (source) => !source.startsWith(NAMES),
+    });
+  }
 
-  for (const file of readdirSync(filled(seed), { recursive: true })) {
-    const path = join(filled(seed), String(file));
+  for (const file of readdirSync(copy, { recursive: true })) {
+    const path = join(copy, String(file));
     // Images stay as they are: read as text, they come out broken. A list of
     // what to skip, not of what to fill: the files in `.storage` have no
     // extension at all.
@@ -119,7 +130,7 @@ function fillSeed(
  * integration in the language it has when that integration sets up, and
  * never again after.
  */
-export function startContainer(language: string, seed = SEED): void {
+export function startContainer(language: string, seeds = [SEED]): void {
   docker("rm", "--force", CONTAINER);
   docker("pull", "--quiet", IMAGE);
   docker(
@@ -142,8 +153,8 @@ export function startContainer(language: string, seed = SEED): void {
   // to delete afterwards. Its config, with the language in it, is part of
   // the seed. The entities in the YAML start out named after their IDs, see
   // nameEverything().
-  fillSeed(language, { asIds: true }, seed);
-  docker("cp", `${filled(seed)}/.`, `${CONTAINER}:/config/`);
+  fillSeed(language, { asIds: true }, seeds);
+  docker("cp", `${filled(...seeds)}/.`, `${CONTAINER}:/config/`);
   // Into the folder the seed may already have made, next to the small
   // integrations of its own.
   docker(
@@ -243,6 +254,7 @@ export async function connect(accessToken: string) {
     number,
     { resolve: (value: any) => void; reject: (error: Error) => void }
   >();
+  const listeners = new Map<number, (event: any) => void>();
   let lastId = 0;
 
   await new Promise<void>((resolve, reject) => {
@@ -258,6 +270,8 @@ export async function connect(accessToken: string) {
         resolve();
       } else if (message.type === "auth_invalid") {
         reject(new Error(message.message));
+      } else if (message.type === "event") {
+        listeners.get(message.id)?.(message.event);
       } else if (message.type === "result") {
         const call = pending.get(message.id);
         pending.delete(message.id);
@@ -277,6 +291,12 @@ export async function connect(accessToken: string) {
         pending.set(id, { resolve, reject });
         socket.send(JSON.stringify({ id, type, ...data }));
       });
+    },
+    /** Ask to be told of something, for as long as the connection is open. */
+    subscribe(type: string, onEvent: (event: any) => void): Promise<unknown> {
+      // The first event can come in before the answer.
+      listeners.set(lastId + 1, onEvent);
+      return this.call(type);
     },
     close: () => socket.close(),
   };
@@ -333,12 +353,13 @@ export async function onboard(language: string): Promise<Tokens> {
 }
 
 /**
- * Give the owner their GitHub avatar as the picture of their person. Their
- * person also still tracks a phone that is long gone, for Spook to find.
+ * Give the owner their GitHub avatar as the picture of their person, and the
+ * device trackers they have on file.
  */
-async function setUpOwner(
+export async function setUpOwner(
   connection: Awaited<ReturnType<typeof connect>>,
   accessToken: string,
+  deviceTrackers: string[] = [],
 ): Promise<void> {
   const avatar = await fetch(`https://github.com/${OWNER.github}.png?size=512`);
   const form = new FormData();
@@ -362,7 +383,7 @@ async function setUpOwner(
   await connection.call("person/update", {
     person_id: person.id,
     picture: `/api/image/serve/${image.id}/512x512`,
-    device_trackers: ["device_tracker.old_phone"],
+    device_trackers: deviceTrackers,
   });
 }
 
@@ -806,6 +827,43 @@ export async function ignoreOthers(
 }
 
 /**
+ * Give every automation the entity ID its `id` says, like
+ * `automation.movie_night`. Home Assistant made one out of its name, which is
+ * in the language of the run.
+ */
+export async function nameAutomationsAfterTheirId(
+  connection: Awaited<ReturnType<typeof connect>>,
+): Promise<void> {
+  const entities: { entity_id: string; unique_id: string }[] =
+    await connection.call("config/entity_registry/list");
+  for (const { entity_id, unique_id } of entities) {
+    const wanted = `automation.${unique_id}`;
+    if (entity_id.startsWith("automation.") && entity_id !== wanted) {
+      await connection.call("config/entity_registry/update", {
+        entity_id,
+        new_entity_id: wanted,
+      });
+    }
+  }
+}
+
+/**
+ * Put a file in the storage of the running Home Assistant, for something that
+ * loads later, like Spook: what it would have written down over days.
+ *
+ * The seed needs an empty one of the same name. Home Assistant lists the
+ * files once when it starts, and says any other is not there.
+ */
+export function writeStorage(key: string, data: object, version = 1): void {
+  const file = JSON.stringify({ version, minor_version: 1, key, data });
+  execFileSync(
+    "docker",
+    ["exec", "-i", CONTAINER, "tee", `/config/.storage/${key}`],
+    { input: file },
+  );
+}
+
+/**
  * Spook signs everything with a 👻. Without a color emoji font, Chrome on
  * Linux draws an empty box instead, in every screenshot.
  */
@@ -834,7 +892,10 @@ export async function setUp(language: string): Promise<void> {
   await nameEverything(connection, language);
   await addCalendarAndList(tokens.access_token);
   await nameInTheRegistry(connection, language);
-  await setUpOwner(connection, tokens.access_token);
+  // They still track a phone that is long gone, for Spook to find.
+  await setUpOwner(connection, tokens.access_token, [
+    "device_tracker.old_phone",
+  ]);
   await furnish(connection, language);
   await checkTheHome(connection);
   await leaveTraces(connection);

@@ -49,7 +49,7 @@ test("a screenshot is an image, with its caption below it", () => {
         [
           "img",
           {
-            src: "/images/screenshots/en/light/marketplace-search.webp",
+            src: "/images/screenshots/en/light/marketplace-search.avif",
             alt: "The Marketplace.",
           },
         ],

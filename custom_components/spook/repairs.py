@@ -70,7 +70,14 @@ from .base.settings import (
     SIGNAL_SETTINGS_CHANGED,
     async_get_settings,
 )
-from .const import DOMAIN, LOGGER, SPOOK_PACKAGE, SPOOK_ROOT, YIELD_AFTER
+from .const import (
+    DOMAIN,
+    LOGGER,
+    SCREENSHOT_HOME,
+    SPOOK_PACKAGE,
+    SPOOK_ROOT,
+    YIELD_AFTER,
+)
 from .dashboards.resources import find_duplicates, is_yaml_managed, redundant_item_ids
 from .ectoplasms.lovelace.dashboards import async_forget_changed_dashboard
 from .ectoplasms.spook.triggers.state_changed import (
@@ -200,6 +207,10 @@ SIGNAL_RULE_STATUS_CHANGED: SignalType[str] = SignalType(
 # often still has integrations adding devices, is a solid block of work at
 # the worst moment for it. #1898.
 FIRST_INSPECTIONS_SPREAD_OVER = timedelta(minutes=2)
+
+# The screenshot home does not wait longer than that either, see
+# `SCREENSHOT_HOME`: Spook has no word on a home until every repair has looked.
+_SCREENSHOT_HOME_LOOKS_WITHIN = FIRST_INSPECTIONS_SPREAD_OVER
 
 # How long a repair whose look failed waits before it looks once more. Long
 # enough for whatever it tripped over to settle, short enough that what it
@@ -2344,6 +2355,11 @@ class SpookRepairManager:  # pylint: disable=too-many-instance-attributes
 
             if first_inspection_delay is not None:
                 repair.first_inspection_delay = first_inspection_delay
+
+            if SCREENSHOT_HOME and repair.first_inspection_delay is not None:
+                repair.first_inspection_delay = min(
+                    repair.first_inspection_delay, _SCREENSHOT_HOME_LOOKS_WITHIN
+                )
 
             await self.async_activate(repair)
         # pylint: disable-next=broad-exception-caught

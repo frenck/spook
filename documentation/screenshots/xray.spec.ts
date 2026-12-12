@@ -8,25 +8,22 @@
  * the text of the page. The one exception is the tour of Spook's panel, which
  * shows the X-ray tab the way a person finds it: with the sidebar.
  */
-import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   expect,
   test as base,
   type FrameLocator,
   type Page,
 } from "@playwright/test";
-import sharp from "sharp";
+import { openPage } from "./frontend";
+import { THEME } from "./home-assistant";
+import { names } from "./names";
+import { savePicture } from "./shot";
 import {
   checkStillInTheHour,
   checkTheLog,
   readXrayState,
   type XrayState,
 } from "./xray-home";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const output = join(here, "..", "public", "images", "screenshots");
 
 type Locator = ReturnType<FrameLocator["locator"]>;
 
@@ -40,10 +37,10 @@ interface Shot {
   // What the shot starts at, when that is further down the page.
   top?: (panel: FrameLocator) => Locator;
   // What a person does on the page first, like typing in the search field.
-  act?: (panel: FrameLocator) => Promise<void>;
+  act?: (panel: FrameLocator, language: string) => Promise<void>;
   // What the page must say before the shot is saved, like a number another
   // shot shows too.
-  says?: (panel: FrameLocator) => Promise<void>;
+  says?: (panel: FrameLocator, language: string) => Promise<void>;
   // The whole window with Home Assistant's sidebar, not X-ray's panel alone.
   sidebar?: boolean;
 }
@@ -74,20 +71,20 @@ const PHONE = { width: 390, height: 844 };
 
 // What a room uses now, as Energy Now shows it on the whole home and the
 // page of the room on its own: both pictures are on the website, so they
-// must not disagree.
-const ROOM_NOW = {
-  kitchen: "at least 1.03 kW",
-  meter_cupboard: "at least 1.32 kW",
-};
+// must not disagree. In kilowatts.
+const ROOM_NOW = { kitchen: 1.03, meter_cupboard: 1.32 };
 
 /** Fail when a block of the page does not say what a room uses now. */
-async function saysNow(block: Locator, room: keyof typeof ROOM_NOW) {
+async function saysNow(
+  block: Locator,
+  room: keyof typeof ROOM_NOW,
+  language: string,
+) {
   const said = (await block.first().innerText()).replace(/\s+/g, " ").trim();
-  // The tile puts the unit against the number, the room's page a space
-  // between: only the words and the number count.
-  const bare = (text: string) => text.replace(/\s+/g, "");
-  if (!bare(said).startsWith(bare(ROOM_NOW[room]))) {
-    throw new Error(`${room} says "${said}", not "${ROOM_NOW[room]}"`);
+  // Only the number: the words around it are in the language of the run.
+  const number = ROOM_NOW[room].toLocaleString(language);
+  if (!said.includes(number)) {
+    throw new Error(`${room} says "${said}", not "${number}"`);
   }
 }
 
@@ -120,13 +117,14 @@ const shots: Shot[] = [
     path: "/xray?lens=energy",
     ready: (panel) => panel.locator("[data-xray-energy-frame]"),
     viewport: WINDOW,
-    says: async (panel) => {
+    says: async (panel, language) => {
       for (const room of Object.keys(ROOM_NOW) as (keyof typeof ROOM_NOW)[]) {
         await saysNow(
           panel.locator(
             `[data-xray-energy-room="${room}"] [data-xray-energy-value]`,
           ),
           room,
+          language,
         );
       }
     },
@@ -153,13 +151,14 @@ const shots: Shot[] = [
     ready: (panel) => panel.locator("[data-xray-energy-frame]"),
     // One floor needs less height than the whole home.
     viewport: { width: 1100, height: 760 },
-    says: async (panel) => {
+    says: async (panel, language) => {
       for (const room of Object.keys(ROOM_NOW) as (keyof typeof ROOM_NOW)[]) {
         await saysNow(
           panel.locator(
             `[data-xray-energy-room="${room}"] [data-xray-energy-value]`,
           ),
           room,
+          language,
         );
       }
     },
@@ -249,8 +248,10 @@ const shots: Shot[] = [
     path: "/xray",
     ready: (panel) => panel.locator("[data-xray-search-field]"),
     viewport: DEVICE_WINDOW,
-    act: async (panel) => {
-      await panel.locator("[data-xray-search-field]").fill("lamp");
+    act: async (panel, language) => {
+      await panel
+        .locator("[data-xray-search-field]")
+        .fill(names(language).name("xray.search"));
       await panel.locator("[data-xray-search-option]").first().waitFor();
     },
   },
@@ -385,8 +386,12 @@ const shots: Shot[] = [
     path: "/xray/area/kitchen?lens=energy",
     ready: (panel) => panel.locator("[data-xray-energy-room-total]"),
     viewport: { width: 1100, height: 1000 },
-    says: (panel) =>
-      saysNow(panel.locator("[data-xray-energy-room-total]"), "kitchen"),
+    says: (panel, language) =>
+      saysNow(
+        panel.locator("[data-xray-energy-room-total]"),
+        "kitchen",
+        language,
+      ),
   },
   {
     // The Meter cupboard through Energy, Now: where the energy comes from.
@@ -394,8 +399,12 @@ const shots: Shot[] = [
     path: "/xray/area/meter_cupboard?lens=energy",
     ready: (panel) => panel.locator("[data-xray-energy-room-total]"),
     viewport: { width: 1100, height: 830 },
-    says: (panel) =>
-      saysNow(panel.locator("[data-xray-energy-room-total]"), "meter_cupboard"),
+    says: (panel, language) =>
+      saysNow(
+        panel.locator("[data-xray-energy-room-total]"),
+        "meter_cupboard",
+        language,
+      ),
   },
 ];
 
@@ -427,53 +436,6 @@ async function startAt(block: Locator): Promise<void> {
   await block.page().waitForTimeout(500);
 }
 
-/**
- * Wait for Home Assistant's frontend in the language and the look of the
- * project. Now and then it draws the page without ever getting its themes,
- * and X-ray, not knowing its look, comes out dark in a light shot. One
- * reload fixes that; a shot that still has no themes fails, rather than
- * being saved in the wrong look.
- */
-async function waitForHomeAssistant(
-  page: Page,
-  language: string,
-  dark: boolean,
-): Promise<void> {
-  const ready = () =>
-    page
-      .waitForFunction(
-        ({ language, dark }) => {
-          const hass = (document.querySelector("home-assistant") as any)?.hass;
-          return (
-            hass?.connected &&
-            hass.localize &&
-            hass.language === language &&
-            hass.themes?.darkMode === dark
-          );
-        },
-        { language, dark },
-        { timeout: 15_000 },
-      )
-      .then(
-        () => true,
-        () => false,
-      );
-
-  if (await ready()) {
-    return;
-  }
-  await page.reload();
-  if (!(await ready())) {
-    const seen = await page.evaluate(() => {
-      const hass = (document.querySelector("home-assistant") as any)?.hass;
-      return { language: hass?.language, dark: hass?.themes?.darkMode };
-    });
-    throw new Error(
-      `Home Assistant is not ready as asked: ${JSON.stringify(seen)}`,
-    );
-  }
-}
-
 /** X-ray's panel: it runs in an iframe of its own. */
 function xray(page: Page): FrameLocator {
   return page.locator("ha-panel-custom iframe").contentFrame();
@@ -491,16 +453,13 @@ test.beforeEach(async ({ context }, testInfo) => {
   // What the frontend would have stored after logging in and picking a
   // theme and a language in the profile, like in shots.spec.ts.
   await context.addInitScript(
-    ({ tokens, language, dark, sidebar }) => {
+    ({ tokens, language, theme, dark, sidebar }) => {
       localStorage.setItem("hassTokens", JSON.stringify(tokens));
-      localStorage.setItem(
-        "selectedTheme",
-        JSON.stringify({ theme: "default", dark }),
-      );
+      localStorage.setItem("selectedTheme", JSON.stringify({ theme, dark }));
       localStorage.setItem("selectedLanguage", JSON.stringify(language));
       localStorage.setItem("dockedSidebar", JSON.stringify(sidebar));
     },
-    { tokens, language, dark: theme === "dark", sidebar },
+    { tokens, language, theme: THEME, dark: theme === "dark", sidebar },
   );
 });
 
@@ -516,8 +475,11 @@ for (const shot of shots) {
     await page.setViewportSize(shot.viewport);
     const path =
       typeof shot.path === "string" ? shot.path : shot.path(readXrayState());
-    await page.goto(path);
-    await waitForHomeAssistant(page, language, theme === "dark");
+    await openPage(page, path, {
+      language,
+      theme: THEME,
+      dark: theme === "dark",
+    });
     await shot.ready(xray(page)).first().waitFor();
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => document.fonts.ready);
@@ -530,10 +492,10 @@ for (const shot of shots) {
       await startAt(shot.top(xray(page)));
     }
     if (shot.act) {
-      await shot.act(xray(page));
+      await shot.act(xray(page), language);
       await page.waitForTimeout(1_000);
     }
-    await shot.says?.(xray(page));
+    await shot.says?.(xray(page), language);
     // The icons people gave their rooms come from Home Assistant once the
     // page is there: never a shot with an empty box where one goes.
     await expect(xray(page).locator("[data-icon-loading]")).toHaveCount(0);
@@ -552,11 +514,6 @@ for (const shot of shots) {
     // Taken in the hour the home started in, or not saved at all.
     checkStillInTheHour(readXrayState().hourEnds);
 
-    // Lossless WebP, like every other shot.
-    const folder = join(output, language, theme);
-    mkdirSync(folder, { recursive: true });
-    await sharp(picture)
-      .webp({ lossless: true, effort: 6 })
-      .toFile(join(folder, `${shot.name}.webp`));
+    await savePicture(picture, language, theme, shot.name);
   });
 }

@@ -1,0 +1,6 @@
+# The sections of the documentation that are better off without a screenshot,
+# and why. `npm run screenshots:report` leaves them out of what still wants
+# one. By file, then by the English heading.
+#
+#   content/04.enhanced-integrations/06.climate.md:
+#     Some heading: A picture of it would only repeat the one above.

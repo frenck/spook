@@ -97,6 +97,8 @@ function wordsFor(code: string): string[] {
 
 export default defineNuxtConfig({
   runtimeConfig: {
+    // Set by modules/site-translations.ts.
+    screenshotFormat: "avif",
     public: {
       iconCount: ICON_COUNT,
       checkCount: CHECK_COUNT,

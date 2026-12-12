@@ -1,24 +1,36 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
 
 import { SHARE_SCREENSHOTS } from "../app/utils/shareScreenshots.ts";
+import {
+  formatOf,
+  shareCopiesOnDisk,
+  shotsOnDisk,
+} from "../screenshots/files.ts";
+import { shareShots } from "../screenshots/used.ts";
+import { DEFAULT_LANGUAGE, LANGUAGES } from "../shared/utils/languages.ts";
 
 const CONTENT = new URL("../content/", import.meta.url);
-const SCREENSHOTS = new URL(
-  "../public/images/screenshots/en/dark/",
-  import.meta.url,
-);
 
 // A missing picture gives no error anywhere: the share card is made while
 // the site is built, and it is only a hole in the card.
 test("every share screenshot is there, in the dark", () => {
-  for (const [path, screenshot] of Object.entries(SHARE_SCREENSHOTS)) {
-    assert.ok(
-      existsSync(new URL(`${screenshot}.webp`, SCREENSHOTS)),
-      `${path}: there is no dark screenshot "${screenshot}"`,
-    );
+  for (const { code } of LANGUAGES) {
+    const dark = new Set(shotsOnDisk(code, "dark"));
+    // Before its first run to AVIF a language has no copies, and the cards
+    // show the screenshots themselves.
+    const copies =
+      formatOf(code) === "avif" ? new Set(shareCopiesOnDisk(code)) : dark;
+
+    for (const name of shareShots()) {
+      // Not made in this language: the card shows the English one.
+      if (code !== DEFAULT_LANGUAGE && !dark.has(name)) {
+        continue;
+      }
+      assert.ok(copies.has(name), `${code}: no share card copy of "${name}"`);
+    }
   }
 });
 

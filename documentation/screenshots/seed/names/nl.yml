@@ -322,3 +322,107 @@ search:
   person: apparaattracker
   zone: zone
   repairs: probleem
+
+# The home of the X-ray shots.
+xray:
+  home: Huize Spook
+  floor:
+    first_floor: Eerste verdieping
+    ground_floor: Begane grond
+    basement: Kelder
+  area:
+    living_room: Woonkamer
+    kitchen: Keuken
+    bedroom: Slaapkamer
+    hallway: Gang
+    meter_cupboard: Meterkast
+    landing: Overloop
+    office: Werkkamer
+    bathroom: Badkamer
+    basement: Kelder
+    garden: Tuin
+  automation:
+    movie_night: Filmavond
+    coffee_in_the_morning: Koffie in de ochtend
+  device:
+    zigbee_coordinator: Zigbee-coördinator
+    hallway_plug: Stekker gang
+    heat_pump_meter: Meter warmtepomp
+    kitchen_group: Groep keuken
+    fridge_plug: Stekker koelkast
+    washing_machine_plug: Stekker wasmachine
+    coffee_machine_plug: Stekker koffiemachine
+    oven: Oven
+    dishwasher: Vaatwasser
+    freezer_plug: Stekker vriezer
+    reading_lamp: Leeslamp
+    tv_plug: Stekker tv
+    floor_lamp: Staande lamp
+    landing_light: Lamp overloop
+    bedroom_ceiling: Plafondlamp slaapkamer
+    heater_plug: Stekker kachel
+    homelab_plug: Stekker homelab
+    desk_lamp: Bureaulamp
+    mirror_light: Spiegellamp
+    shed_plug: Stekker schuur
+    front_door_lock: Slot voordeur
+    hallway_motion: Beweging gang
+    living_room_climate: Klimaat woonkamer
+    window_sensor: Raamsensor
+    sink_leak_sensor: Leksensor gootsteen
+    bedroom_window: Raam slaapkamer
+    bathroom_climate: Klimaat badkamer
+    gate_sensor: Sensor tuinpoort
+    mailbox_sensor: Sensor brievenbus
+    hue_bridge: Hue Bridge
+    sofa_lamp: Lamp bij de bank
+    light_strip: Ledstrip
+    kitchen_pendant: Hanglamp keuken
+    counter_light: Lamp aanrecht
+    bedside_lamp: Nachtkastlamp
+    wardrobe_light: Kastlamp
+    office_spot: Spot werkkamer
+    hallway_spot: Spot gang
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Z-Wave-stick
+    basement_plug: Stekker kelder
+    garden_plug: Stekker tuin
+    shed_door_sensor: Deursensor schuur
+    gateway: Gateway
+    core_switch: Netwerkswitch
+    hallway_access_point: Accesspoint gang
+    office_access_point: Accesspoint werkkamer
+    p1_meter: Slimme meter
+    inverter: Omvormer
+    television: Televisie
+    laptop_dock: Laptopdock
+    robot_vacuum: Robotstofzuiger
+    doorbell: Deurbel
+    bedroom_speaker: Speaker slaapkamer
+  search: lamp
+
+# The everyday home.
+everyday:
+  home: Thuis
+  tea: Thee
+  pasta: Pasta
+  alarm: Wekker
+  wake_up: Opstaan
+  departure: Vertrek
+  setpoint: Ingestelde temperatuur woonkamer
+  thermostat: Thermostaat woonkamer
+  front_door: Voordeur
+  inside: Binnen
+  outside: Buiten
+  humidity: Luchtvochtigheid woonkamer
+  kitchen_window: Keukenraam
+  bathroom_window: Badkamerraam
+  windows: Ramen open
+  happiness: Geluk
+  lights_on: Lampen aan
+  living_room_lights_on: Lampen aan in de woonkamer
+  air_filter: Luchtfilter
+  morning_routine: Ochtendroutine
+  garden_hub: Tuinhub
+  hub_silent: De tuinhub antwoordt niet

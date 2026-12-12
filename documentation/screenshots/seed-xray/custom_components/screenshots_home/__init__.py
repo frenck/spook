@@ -32,7 +32,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.util import dt as dt_util, slugify
+from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -69,6 +69,10 @@ _SENSORS: dict[str, tuple[SensorDeviceClass, str, SensorStateClass]] = {
 class Device:  # pylint: disable=too-many-instance-attributes
     """One device of the home, what it has, and how it talks."""
 
+    #: What the others here, the history and the shots know it by: the same
+    #: in every language.
+    key: str
+    #: What people read, from `seed/names/<language>.yml`.
     name: str
     #: Its area ID. None for no room yet.
     room: str | None
@@ -91,13 +95,19 @@ class Device:  # pylint: disable=too-many-instance-attributes
     router: bool = False
 
 
-COORDINATOR = "Zigbee coordinator"
+COORDINATOR = "zigbee_coordinator"
 
 # The Zigbee network, the coordinator first and each one after its parent.
 ZIGBEE = [
-    Device(name=COORDINATOR, room="meter_cupboard", router=True),
     Device(
-        name="Hallway plug",
+        key=COORDINATOR,
+        name="${xray.device.zigbee_coordinator}",
+        room="meter_cupboard",
+        router=True,
+    ),
+    Device(
+        key="hallway_plug",
+        name="${xray.device.hallway_plug}",
         room="hallway",
         main="switch",
         measures={"power": 4, "energy": 21.4},
@@ -106,7 +116,8 @@ ZIGBEE = [
         router=True,
     ),
     Device(
-        name="Heat pump meter",
+        key="heat_pump_meter",
+        name="${xray.device.heat_pump_meter}",
         room="meter_cupboard",
         measures={"power": 1320, "energy": 3412.8},
         via=COORDINATOR,
@@ -114,7 +125,8 @@ ZIGBEE = [
         router=True,
     ),
     Device(
-        name="Kitchen group",
+        key="kitchen_group",
+        name="${xray.device.kitchen_group}",
         room="meter_cupboard",
         measures={"power": 450, "energy": 1873.2},
         via=COORDINATOR,
@@ -122,7 +134,8 @@ ZIGBEE = [
         router=True,
     ),
     Device(
-        name="Fridge plug",
+        key="fridge_plug",
+        name="${xray.device.fridge_plug}",
         room="kitchen",
         main="switch",
         measures={"power": 92, "energy": 412.6},
@@ -131,43 +144,48 @@ ZIGBEE = [
         router=True,
     ),
     Device(
-        name="Washing machine plug",
+        key="washing_machine_plug",
+        name="${xray.device.washing_machine_plug}",
         room="kitchen",
         main="switch",
         measures={"power": 640, "energy": 287.9},
-        via="Fridge plug",
+        via="fridge_plug",
         heard=205,
         router=True,
     ),
     Device(
-        name="Coffee machine plug",
+        key="coffee_machine_plug",
+        name="${xray.device.coffee_machine_plug}",
         room="kitchen",
         main="switch",
         measures={"power": 7, "energy": 64.1},
-        via="Fridge plug",
+        via="fridge_plug",
         heard=190,
         router=True,
     ),
     Device(
-        name="Oven",
+        key="oven",
+        name="${xray.device.oven}",
         room="kitchen",
         measures={"power": 300, "energy": 512.3},
-        via="Fridge plug",
+        via="fridge_plug",
         heard=176,
         router=True,
     ),
     # Its power sensor has no number right now, so the kitchen uses at least
     # what the rest says.
     Device(
-        name="Dishwasher",
+        key="dishwasher",
+        name="${xray.device.dishwasher}",
         room="kitchen",
         measures={"power": None, "energy": 398.0},
-        via="Fridge plug",
+        via="fridge_plug",
         heard=168,
         router=True,
     ),
     Device(
-        name="Freezer plug",
+        key="freezer_plug",
+        name="${xray.device.freezer_plug}",
         room="basement",
         main="switch",
         measures={"power": 60, "energy": 702.5},
@@ -176,198 +194,278 @@ ZIGBEE = [
         router=True,
     ),
     Device(
-        name="Reading lamp",
+        key="reading_lamp",
+        name="${xray.device.reading_lamp}",
         room="living_room",
         main="light",
-        via="Hallway plug",
+        via="hallway_plug",
         heard=162,
         router=True,
     ),
     Device(
-        name="TV plug",
+        key="tv_plug",
+        name="${xray.device.tv_plug}",
         room="living_room",
         main="switch",
         measures={"power": 85, "energy": 233.7},
-        via="Reading lamp",
+        via="reading_lamp",
         heard=151,
         router=True,
     ),
     Device(
-        name="Floor lamp",
+        key="floor_lamp",
+        name="${xray.device.floor_lamp}",
         room="living_room",
         main="light",
-        via="Reading lamp",
+        via="reading_lamp",
         heard=140,
         router=True,
     ),
     Device(
-        name="Landing light",
+        key="landing_light",
+        name="${xray.device.landing_light}",
         room="landing",
         main="light",
-        via="Hallway plug",
+        via="hallway_plug",
         heard=118,
         router=True,
     ),
     Device(
-        name="Bedroom ceiling",
+        key="bedroom_ceiling",
+        name="${xray.device.bedroom_ceiling}",
         room="bedroom",
         main="light",
-        via="Landing light",
+        via="landing_light",
         heard=133,
         router=True,
     ),
     Device(
-        name="Heater plug",
+        key="heater_plug",
+        name="${xray.device.heater_plug}",
         room="bedroom",
         main="switch",
         measures={"power": 166, "energy": 145.2},
-        via="Landing light",
+        via="landing_light",
         heard=112,
         router=True,
     ),
     Device(
-        name="Homelab plug",
+        key="homelab_plug",
+        name="${xray.device.homelab_plug}",
         room="office",
         main="switch",
         measures={"power": 118, "energy": 1034.6},
-        via="Landing light",
+        via="landing_light",
         heard=92,
         router=True,
     ),
     Device(
-        name="Desk lamp",
+        key="desk_lamp",
+        name="${xray.device.desk_lamp}",
         room="office",
         main="light",
-        via="Homelab plug",
+        via="homelab_plug",
         heard=171,
         router=True,
     ),
     Device(
-        name="Mirror light",
+        key="mirror_light",
+        name="${xray.device.mirror_light}",
         room="bathroom",
         main="light",
-        via="Landing light",
+        via="landing_light",
         heard=139,
         router=True,
     ),
     Device(
-        name="Shed plug",
+        key="shed_plug",
+        name="${xray.device.shed_plug}",
         room="garden",
         main="switch",
-        via="Washing machine plug",
+        via="washing_machine_plug",
         heard=46,
         router=True,
     ),
     # The end devices: they sleep, and only talk through their parent.
     Device(
-        name="Front door lock",
+        key="front_door_lock",
+        name="${xray.device.front_door_lock}",
         room="hallway",
         main="lock",
         measures={"battery": 8},
-        via="Hallway plug",
+        via="hallway_plug",
         heard=201,
     ),
     Device(
-        name="Hallway motion",
+        key="hallway_motion",
+        name="${xray.device.hallway_motion}",
         room="hallway",
         main="motion",
         measures={"battery": 64},
-        via="Hallway plug",
+        via="hallway_plug",
         heard=148,
     ),
     Device(
-        name="Living room climate",
+        key="living_room_climate",
+        name="${xray.device.living_room_climate}",
         room="living_room",
         measures={"temperature": 21.5, "battery": 62},
-        via="Reading lamp",
+        via="reading_lamp",
         heard=183,
     ),
     Device(
-        name="Window sensor",
+        key="window_sensor",
+        name="${xray.device.window_sensor}",
         room="living_room",
         main="window",
         measures={"battery": 90},
-        via="Floor lamp",
+        via="floor_lamp",
         heard=160,
     ),
     Device(
-        name="Sink leak sensor",
+        key="sink_leak_sensor",
+        name="${xray.device.sink_leak_sensor}",
         room="kitchen",
         main="moisture",
         measures={"battery": 75},
-        via="Fridge plug",
+        via="fridge_plug",
         heard=199,
     ),
     Device(
-        name="Bedroom window",
+        key="bedroom_window",
+        name="${xray.device.bedroom_window}",
         room="bedroom",
         main="window",
         measures={"battery": 55},
         reachable=False,
-        via="Heater plug",
+        via="heater_plug",
         heard=121,
     ),
     Device(
-        name="Bathroom climate",
+        key="bathroom_climate",
+        name="${xray.device.bathroom_climate}",
         room="bathroom",
         measures={"temperature": 23.0, "battery": 11},
-        via="Mirror light",
+        via="mirror_light",
         heard=152,
     ),
     Device(
-        name="Gate sensor",
+        key="gate_sensor",
+        name="${xray.device.gate_sensor}",
         room="garden",
         main="door",
         measures={"battery": 40},
         reachable=False,
-        via="Shed plug",
+        via="shed_plug",
         heard=58,
     ),
     Device(
-        name="Mailbox sensor",
+        key="mailbox_sensor",
+        name="${xray.device.mailbox_sensor}",
         room=None,
         main="opening",
         measures={"battery": 70},
-        via="Shed plug",
+        via="shed_plug",
         heard=33,
     ),
 ]
 
-HUE_BRIDGE = "Hue Bridge"
+HUE_BRIDGE = "hue_bridge"
 
 # The Hue Bridge and the lamps on its own Zigbee network. The bridge says of
 # each only whether it reaches it: the bedside lamp does not.
 HUE = [
-    Device(name=HUE_BRIDGE, room="living_room"),
-    Device(name="Sofa lamp", room="living_room", main="light", via=HUE_BRIDGE),
-    Device(name="Light strip", room="living_room", main="light", via=HUE_BRIDGE),
-    Device(name="Kitchen pendant", room="kitchen", main="light", via=HUE_BRIDGE),
-    Device(name="Counter light", room="kitchen", main="light", via=HUE_BRIDGE),
+    Device(key=HUE_BRIDGE, name="${xray.device.hue_bridge}", room="living_room"),
     Device(
-        name="Bedside lamp",
+        key="sofa_lamp",
+        name="${xray.device.sofa_lamp}",
+        room="living_room",
+        main="light",
+        via=HUE_BRIDGE,
+    ),
+    Device(
+        key="light_strip",
+        name="${xray.device.light_strip}",
+        room="living_room",
+        main="light",
+        via=HUE_BRIDGE,
+    ),
+    Device(
+        key="kitchen_pendant",
+        name="${xray.device.kitchen_pendant}",
+        room="kitchen",
+        main="light",
+        via=HUE_BRIDGE,
+    ),
+    Device(
+        key="counter_light",
+        name="${xray.device.counter_light}",
+        room="kitchen",
+        main="light",
+        via=HUE_BRIDGE,
+    ),
+    Device(
+        key="bedside_lamp",
+        name="${xray.device.bedside_lamp}",
         room="bedroom",
         main="light",
         reachable=False,
         via=HUE_BRIDGE,
     ),
-    Device(name="Wardrobe light", room="bedroom", main="light", via=HUE_BRIDGE),
-    Device(name="Office spot", room="office", main="light", via=HUE_BRIDGE),
-    Device(name="Hallway spot", room="hallway", main="light", via=HUE_BRIDGE),
+    Device(
+        key="wardrobe_light",
+        name="${xray.device.wardrobe_light}",
+        room="bedroom",
+        main="light",
+        via=HUE_BRIDGE,
+    ),
+    Device(
+        key="office_spot",
+        name="${xray.device.office_spot}",
+        room="office",
+        main="light",
+        via=HUE_BRIDGE,
+    ),
+    Device(
+        key="hallway_spot",
+        name="${xray.device.hallway_spot}",
+        room="hallway",
+        main="light",
+        via=HUE_BRIDGE,
+    ),
     # Paired, and never given a room.
-    Device(name="Hue color lamp 1", room=None, main="light", via=HUE_BRIDGE),
-    Device(name="Hue color lamp 2", room=None, main="light", via=HUE_BRIDGE),
+    Device(
+        key="hue_color_lamp_1",
+        name="${xray.device.hue_color_lamp_1}",
+        room=None,
+        main="light",
+        via=HUE_BRIDGE,
+    ),
+    Device(
+        key="hue_color_lamp_2",
+        name="${xray.device.hue_color_lamp_2}",
+        room=None,
+        main="light",
+        via=HUE_BRIDGE,
+    ),
 ]
 
-ZWAVE_STICK = "Z-Wave stick"
+ZWAVE_STICK = "z_wave_stick"
 
 # The Z-Wave network, the stick first, each after the node it routes home
 # through, with how well the stick or that node heard its last answer. The
 # shed door sensor is dead: its last message was tried through both plugs,
 # and broke between them.
 ZWAVE = [
-    Device(name=ZWAVE_STICK, room="meter_cupboard", router=True),
     Device(
-        name="Basement plug",
+        key=ZWAVE_STICK,
+        name="${xray.device.z_wave_stick}",
+        room="meter_cupboard",
+        router=True,
+    ),
+    Device(
+        key="basement_plug",
+        name="${xray.device.basement_plug}",
         room="basement",
         main="switch",
         via=ZWAVE_STICK,
@@ -375,75 +473,117 @@ ZWAVE = [
         router=True,
     ),
     Device(
-        name="Garden plug",
+        key="garden_plug",
+        name="${xray.device.garden_plug}",
         room="garden",
         main="switch",
-        via="Basement plug",
+        via="basement_plug",
         heard=-74,
         router=True,
     ),
     Device(
-        name="Shed door sensor",
+        key="shed_door_sensor",
+        name="${xray.device.shed_door_sensor}",
         room="garden",
         main="door",
         measures={"battery": 35},
         reachable=False,
-        via="Garden plug",
+        via="garden_plug",
     ),
 ]
 
-GATEWAY = "Gateway"
-CORE_SWITCH = "Core switch"
-HALLWAY_ACCESS_POINT = "Hallway access point"
-OFFICE_ACCESS_POINT = "Office access point"
+GATEWAY = "gateway"
+CORE_SWITCH = "core_switch"
+HALLWAY_ACCESS_POINT = "hallway_access_point"
+OFFICE_ACCESS_POINT = "office_access_point"
 
 # The UniFi devices, each after the one it hangs on, by cable. The gateway
 # hangs on nothing UniFi knows.
 UNIFI = [
-    Device(name=GATEWAY, room="meter_cupboard"),
-    Device(name=CORE_SWITCH, room="meter_cupboard", via=GATEWAY, port=2),
-    Device(name=HALLWAY_ACCESS_POINT, room="hallway", via=CORE_SWITCH, port=1),
-    Device(name=OFFICE_ACCESS_POINT, room="office", via=CORE_SWITCH, port=3),
+    Device(key=GATEWAY, name="${xray.device.gateway}", room="meter_cupboard"),
+    Device(
+        key=CORE_SWITCH,
+        name="${xray.device.core_switch}",
+        room="meter_cupboard",
+        via=GATEWAY,
+        port=2,
+    ),
+    Device(
+        key=HALLWAY_ACCESS_POINT,
+        name="${xray.device.hallway_access_point}",
+        room="hallway",
+        via=CORE_SWITCH,
+        port=1,
+    ),
+    Device(
+        key=OFFICE_ACCESS_POINT,
+        name="${xray.device.office_access_point}",
+        room="office",
+        via=CORE_SWITCH,
+        port=3,
+    ),
 ]
 
 # The clients UniFi sees: on an access point, or plugged in the core switch.
 CLIENTS = [
     Device(
-        name="P1 meter",
+        key="p1_meter",
+        name="${xray.device.p1_meter}",
         room="meter_cupboard",
         measures={"power": 1860, "energy": 9431.2},
         via=HALLWAY_ACCESS_POINT,
         heard=-61,
     ),
     Device(
-        name="Inverter",
+        key="inverter",
+        name="${xray.device.inverter}",
         room="meter_cupboard",
         measures={"power": 1520, "energy": 6120.4},
         via=CORE_SWITCH,
         port=5,
     ),
     Device(
-        name="Television", room="living_room", main="switch", via=CORE_SWITCH, port=6
+        key="television",
+        name="${xray.device.television}",
+        room="living_room",
+        main="switch",
+        via=CORE_SWITCH,
+        port=6,
     ),
-    Device(name="Laptop dock", room="office", via=CORE_SWITCH, port=7),
-    # The same Hue Bridge the `hue` stand-in holds: one device, by its MAC.
-    Device(name=HUE_BRIDGE, room="living_room", via=CORE_SWITCH, port=4),
     Device(
-        name="Robot vacuum",
+        key="laptop_dock",
+        name="${xray.device.laptop_dock}",
+        room="office",
+        via=CORE_SWITCH,
+        port=7,
+    ),
+    # The same Hue Bridge the `hue` stand-in holds: one device, by its MAC.
+    Device(
+        key=HUE_BRIDGE,
+        name="${xray.device.hue_bridge}",
+        room="living_room",
+        via=CORE_SWITCH,
+        port=4,
+    ),
+    Device(
+        key="robot_vacuum",
+        name="${xray.device.robot_vacuum}",
         room="kitchen",
         main="switch",
         via=HALLWAY_ACCESS_POINT,
         heard=-71,
     ),
     Device(
-        name="Doorbell",
+        key="doorbell",
+        name="${xray.device.doorbell}",
         room="hallway",
         main="occupancy",
         via=HALLWAY_ACCESS_POINT,
         heard=-58,
     ),
     Device(
-        name="Bedroom speaker",
+        key="bedroom_speaker",
+        name="${xray.device.bedroom_speaker}",
         room="bedroom",
         main="switch",
         via=OFFICE_ACCESS_POINT,
@@ -499,14 +639,14 @@ class Home:
         self._hass = hass
         self._entities: dict[str, list[tuple[Platform, Entity]]] = {}
 
-    def mac(self, name: str) -> str:
+    def mac(self, key: str) -> str:
         """Return the MAC address UniFi knows a device or client by.
 
         The Hue Bridge is a client too: the `hue` stand-in gives it the same
         one, so it is one device, seen by both.
         """
         every = [*self.unifi, *self.clients]
-        index = next(index for index, device in enumerate(every) if device.name == name)
+        index = next(index for index, device in enumerate(every) if device.key == key)
         return f"02:00:00:00:00:{index + 1:02x}"
 
     def add_devices(
@@ -581,10 +721,14 @@ class _Part:  # pylint: disable=too-few-public-methods
 
     _attr_has_entity_name = True
     _attr_should_poll = False
+    _platform: Platform
 
     def __init__(self, device: Device, info: DeviceInfo, kind: str) -> None:
         """Belong to the device, reachable when it is."""
-        self._attr_unique_id = f"{slugify(device.name)}_{kind}"
+        self._attr_unique_id = f"{device.key}_{kind}"
+        # Home Assistant makes the ID of an entity out of its name, which is
+        # in the language of the run. By the key, it is the same in each.
+        self.entity_id = f"{self._platform}.{device.key}"
         self._attr_device_info = info
         self._attr_available = device.reachable
 
@@ -592,6 +736,7 @@ class _Part:  # pylint: disable=too-few-public-methods
 class _Light(_Part, LightEntity):
     """A lamp that is on, and switches."""
 
+    _platform = Platform.LIGHT
     _attr_name = None
     _attr_color_mode = ColorMode.ONOFF
     _attr_supported_color_modes = {ColorMode.ONOFF}
@@ -611,6 +756,7 @@ class _Light(_Part, LightEntity):
 class _Switch(_Part, SwitchEntity):
     """A plug that is on, and switches."""
 
+    _platform = Platform.SWITCH
     _attr_name = None
     _attr_is_on = True
 
@@ -628,6 +774,7 @@ class _Switch(_Part, SwitchEntity):
 class _BinarySensor(_Part, BinarySensorEntity):
     """A sensor that sees nothing right now."""
 
+    _platform = Platform.BINARY_SENSOR
     _attr_name = None
     _attr_is_on = False
 
@@ -640,11 +787,14 @@ class _BinarySensor(_Part, BinarySensorEntity):
 class _Sensor(_Part, SensorEntity):
     """A number the device measures, named after what it measures."""
 
+    _platform = Platform.SENSOR
+
     def __init__(
         self, device: Device, info: DeviceInfo, kind: str, value: float | None
     ) -> None:
         """Measure one thing, and keep that number."""
         super().__init__(device, info, kind)
+        self.entity_id = f"{self._platform}.{device.key}_{kind}"
         device_class, unit, state_class = _SENSORS[kind]
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = unit

@@ -67,16 +67,16 @@ def _route(home: Any, device: Any, node_id: dict[str, int]) -> dict[str, Any]:
     repeaters: list[Any] = []
     hop = device
     while hop.via is not None and hop.via != home.zwave_stick:
-        hop = next(other for other in home.zwave if other.name == hop.via)
+        hop = next(other for other in home.zwave if other.key == hop.via)
         repeaters.insert(0, hop)
 
     if not device.reachable:
         return {
-            "repeaters": [node_id[repeater.name] for repeater in repeaters],
+            "repeaters": [node_id[repeater.key] for repeater in repeaters],
             "rssi": _NO_NUMBER,
             "repeaterRSSI": [_NO_NUMBER for _ in repeaters],
             "routeFailedBetween": [
-                node_id[repeater.name] for repeater in repeaters[-2:]
+                node_id[repeater.key] for repeater in repeaters[-2:]
             ],
         }
 
@@ -84,7 +84,7 @@ def _route(home: Any, device: Any, node_id: dict[str, int]) -> dict[str, Any]:
     # the node itself.
     heard = [*repeaters[1:], device]
     return {
-        "repeaters": [node_id[repeater.name] for repeater in repeaters],
+        "repeaters": [node_id[repeater.key] for repeater in repeaters],
         "rssi": (repeaters[0] if repeaters else device).heard,
         "repeaterRSSI": [hearing.heard for hearing in heard[: len(repeaters)]],
     }
@@ -94,7 +94,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Hold the network, and make its devices."""
     home = hass.data["screenshots_home"]
     # By its place in the list: the stick is node 1, like in every network.
-    node_id = {device.name: index + 1 for index, device in enumerate(home.zwave)}
+    node_id = {device.key: index + 1 for index, device in enumerate(home.zwave)}
 
     def identifier(name: str) -> tuple[str, str]:
         """Return the identifier Z-Wave JS gives the device of a node."""
@@ -106,7 +106,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             (
                 device,
                 {
-                    "identifiers": {identifier(device.name)},
+                    "identifiers": {identifier(device.key)},
                     "via_device": identifier(home.zwave_stick)
                     if device.via is not None
                     else None,
@@ -127,10 +127,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if device.reachable:
                 statistics["rssi"] = device.heard
         status = _ALIVE if device.reachable else _DEAD
-        nodes[node_id[device.name]] = _Node(
+        nodes[node_id[device.key]] = _Node(
             3 + index * 5 if device.reachable else 70,
             client=client,
-            node_id=node_id[device.name],
+            node_id=node_id[device.key],
             is_controller_node=is_stick,
             # A battery device sleeps between messages.
             can_sleep="battery" in device.measures,

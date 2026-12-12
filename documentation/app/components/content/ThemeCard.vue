@@ -9,10 +9,7 @@ const props = defineProps<{
   to: string;
 }>();
 
-const { localTo, screenshotLanguage } = useSiteLanguage();
-const base = computed(
-  () => `/images/screenshots/${screenshotLanguage(props.name)}`,
-);
+const { localTo, screenshot } = useSiteLanguage();
 
 // Out of the way when the filter of the gallery does not want it. The
 // attribute, not a class: the CSS of `::theme-filter` looks for it, to
@@ -35,13 +32,13 @@ const shown = computed(() => !theme || themeMatches(theme, filter.value));
          downloaded, so a visitor only loads the one they see. -->
     <div class="aspect-[16/10] overflow-hidden rounded-lg drop-shadow-md">
       <img
-        :src="`${base}/light/${name}.webp`"
+        :src="screenshot(name, 'light')"
         alt=""
         loading="lazy"
         class="w-[160%] max-w-none dark:hidden"
       />
       <img
-        :src="`${base}/dark/${name}.webp`"
+        :src="screenshot(name, 'dark')"
         alt=""
         loading="lazy"
         class="hidden w-[160%] max-w-none dark:block"

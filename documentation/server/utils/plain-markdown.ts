@@ -221,10 +221,14 @@ type Convert = (nodes: MinimarkNode[]) => MinimarkNode[];
  * leaves the ones it was given alone.
  *
  * `page` is the address of the page, for components that only exist on it.
+ * `screenshotFormat` is what the English screenshots are.
  */
 export function plainMarkdown(
   nodes: MinimarkNode[],
-  { page }: { page: string },
+  {
+    page,
+    screenshotFormat = "avif",
+  }: { page: string; screenshotFormat?: string },
 ): MinimarkNode[] {
   const convert: Convert = (list) => list.flatMap(one);
 
@@ -276,7 +280,11 @@ export function plainMarkdown(
     if (tag === "screenshot") {
       const { name, alt } = props as { name?: string; alt?: string };
       return [
-        ["p", {}, ["img", { src: `${SCREENSHOTS}/${name}.webp`, alt }]],
+        [
+          "p",
+          {},
+          ["img", { src: `${SCREENSHOTS}/${name}.${screenshotFormat}`, alt }],
+        ],
         ...children,
       ];
     }

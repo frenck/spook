@@ -10,6 +10,7 @@
     "build": "nuxt generate",
     "preview": "npx serve .output/public",
     "screenshots": "node screenshots/run.ts",
+    "screenshots:report": "node screenshots/report.ts",
     "screenshots:sheet": "node screenshots/sheet.ts",
     "quote-avatars": "node scripts/quote-avatars.mjs",
     "translate": "node --disable-warning=ExperimentalWarning translations/pipeline/cli.ts",

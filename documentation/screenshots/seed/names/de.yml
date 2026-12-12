@@ -324,3 +324,107 @@ search:
   person: Geräte-Tracker
   zone: Zone
   repairs: Problem
+
+# The home of the X-ray shots.
+xray:
+  home: Spooks Zuhause
+  floor:
+    first_floor: Obergeschoss
+    ground_floor: Erdgeschoss
+    basement: Keller
+  area:
+    living_room: Wohnzimmer
+    kitchen: Küche
+    bedroom: Schlafzimmer
+    hallway: Flur
+    meter_cupboard: Zählerschrank
+    landing: Treppenabsatz
+    office: Arbeitszimmer
+    bathroom: Badezimmer
+    basement: Keller
+    garden: Garten
+  automation:
+    movie_night: Filmabend
+    coffee_in_the_morning: Kaffee am Morgen
+  device:
+    zigbee_coordinator: Zigbee-Koordinator
+    hallway_plug: Steckdose Flur
+    heat_pump_meter: Zähler Wärmepumpe
+    kitchen_group: Stromkreis Küche
+    fridge_plug: Steckdose Kühlschrank
+    washing_machine_plug: Steckdose Waschmaschine
+    coffee_machine_plug: Steckdose Kaffeemaschine
+    oven: Backofen
+    dishwasher: Geschirrspüler
+    freezer_plug: Steckdose Gefrierschrank
+    reading_lamp: Leselampe
+    tv_plug: Steckdose Fernseher
+    floor_lamp: Stehlampe
+    landing_light: Licht Treppenabsatz
+    bedroom_ceiling: Deckenlampe Schlafzimmer
+    heater_plug: Steckdose Heizlüfter
+    homelab_plug: Steckdose Homelab
+    desk_lamp: Schreibtischlampe
+    mirror_light: Spiegelleuchte
+    shed_plug: Steckdose Schuppen
+    front_door_lock: Haustürschloss
+    hallway_motion: Bewegung Flur
+    living_room_climate: Klima Wohnzimmer
+    window_sensor: Fenstersensor
+    sink_leak_sensor: Lecksensor Spüle
+    bedroom_window: Fenster Schlafzimmer
+    bathroom_climate: Klima Badezimmer
+    gate_sensor: Sensor Gartentor
+    mailbox_sensor: Briefkastensensor
+    hue_bridge: Hue Bridge
+    sofa_lamp: Sofalampe
+    light_strip: Lichtstreifen
+    kitchen_pendant: Pendelleuchte Küche
+    counter_light: Arbeitsplattenlicht
+    bedside_lamp: Nachttischlampe
+    wardrobe_light: Schranklicht
+    office_spot: Spot Arbeitszimmer
+    hallway_spot: Spot Flur
+    hue_color_lamp_1: Hue color lamp 1
+    hue_color_lamp_2: Hue color lamp 2
+    z_wave_stick: Z-Wave-Stick
+    basement_plug: Steckdose Keller
+    garden_plug: Steckdose Garten
+    shed_door_sensor: Türsensor Schuppen
+    gateway: Gateway
+    core_switch: Netzwerk-Switch
+    hallway_access_point: Access Point Flur
+    office_access_point: Access Point Arbeitszimmer
+    p1_meter: Stromzähler
+    inverter: Wechselrichter
+    television: Fernseher
+    laptop_dock: Laptop-Dock
+    robot_vacuum: Saugroboter
+    doorbell: Türklingel
+    bedroom_speaker: Lautsprecher Schlafzimmer
+  search: lampe
+
+# The everyday home.
+everyday:
+  home: Zuhause
+  tea: Tee
+  pasta: Pasta
+  alarm: Wecker
+  wake_up: Aufstehen
+  departure: Abfahrt
+  setpoint: Solltemperatur Wohnzimmer
+  thermostat: Thermostat Wohnzimmer
+  front_door: Haustür
+  inside: Drinnen
+  outside: Draußen
+  humidity: Luftfeuchtigkeit Wohnzimmer
+  kitchen_window: Küchenfenster
+  bathroom_window: Badezimmerfenster
+  windows: Offene Fenster
+  happiness: Glück
+  lights_on: Lichter an
+  living_room_lights_on: Lichter an im Wohnzimmer
+  air_filter: Luftfilter
+  morning_routine: Morgenroutine
+  garden_hub: Garten-Hub
+  hub_silent: Der Garten-Hub antwortet nicht

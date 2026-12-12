@@ -1,5 +1,6 @@
 import {
   localizedScreenshots,
+  screenshotFormats,
   translatedPages,
 } from "#build/site-translations.mjs";
 
@@ -108,6 +109,30 @@ export function useSiteLanguage() {
       : DEFAULT_LANGUAGE;
   }
 
+  /**
+   * Where a screenshot is, light or dark. In the language of the page when it
+   * was made in it, unless one language is asked for on purpose.
+   */
+  function screenshot(
+    name: string,
+    mode: "light" | "dark",
+    code: string = screenshotLanguage(name),
+  ): string {
+    const format = screenshotFormats[code] ?? "avif";
+    return `/images/screenshots/${code}/${mode}/${name}.${format}`;
+  }
+
+  /**
+   * Where the copy of a screenshot for a share card is. What draws the cards
+   * cannot read AVIF, and leaves a hole without saying so.
+   */
+  function shareScreenshot(name: string): string {
+    const code = screenshotLanguage(name);
+    return screenshotFormats[code] === "webp"
+      ? screenshot(name, "dark", code)
+      : `/images/screenshots/${code}/share/${name}.webp`;
+  }
+
   // How dates and numbers are written. English as most of the world writes
   // it: day, month, year.
   const intlLocale = computed(() =>
@@ -119,7 +144,8 @@ export function useSiteLanguage() {
     translated,
     pagePath,
     localTo,
-    screenshotLanguage,
+    screenshot,
+    shareScreenshot,
     intlLocale,
   };
 }

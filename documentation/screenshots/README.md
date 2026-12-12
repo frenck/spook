@@ -9,6 +9,7 @@ npm run screenshots                     # English, light and dark
 LANGUAGES=en,nl,de npm run screenshots  # one language after the other
 KEEP=1 npm run screenshots              # leave the last Home Assistant running
 npm run screenshots -- -g repair        # only the shots matching "repair"
+npm run screenshots:report              # what is missing, without making any
 ```
 
 This is a manual run. It is not part of CI.
@@ -35,16 +36,51 @@ names Home Assistant translates itself. For each language it:
 4. Adds Spook through its setup flow, waits for the repairs the seed config
    is built to cause, and ignores any Home Assistant raised itself.
 5. Takes every shot in `shots.spec.ts`, in light and dark.
-6. Removes the container, and the config in it, before the next language.
+6. Removes the container, and the config in it.
+7. Does the same for the two other homes, see below.
 
-A language takes a few minutes. A shot that fails in one language does not
+A language takes about half an hour. A shot that fails in one language does not
 stop the others.
 
 Every shot lands in
-`public/images/screenshots/<language>/<light|dark>/<name>.webp`,
-as lossless WebP.
+`public/images/screenshots/<language>/<light|dark>/<name>.avif`,
+as AVIF: half the size of lossless WebP, without a difference to see. The
+few on a share card also get a small WebP copy in
+`public/images/screenshots/<language>/share/`, as what draws those cards
+cannot read AVIF. Which ones those are, the tool reads from the website.
 
-The X-ray shots come from a home of their own, in `seed-xray/`: three
+All of them were WebP before. A language counts as AVIF as soon as one of its
+screenshots is, and the website then only looks at the AVIF ones. So make all
+of a language the first time, not a few.
+
+## The look of Home Assistant
+
+Every shot shows Home Assistant in the theme "Spook 👻", in its light and its
+dark mode. The tool selects it on every page, and a page that does not get it
+fails instead of making a picture in the wrong colors. Only a shot about
+another theme names it, with `theme: "Nord 👻"`, or `theme: "default"` for
+the look Home Assistant has by itself.
+
+## The three homes
+
+One home cannot show everything, so there are three. A run goes through all
+of them, in every language, and skips a home none of the asked shots is from.
+
+- The small home, in `seed/`: broken on purpose, in every way Spook can find.
+  For the actions, the repairs, the triggers and the conditions.
+  Its shots are in `shots.spec.ts`.
+- The everyday home, in `seed-everyday/` on top of `seed-xray/`: doing fine.
+  For Spook's panel, its cards and badges, and its helpers.
+  Its shots are in `everyday.spec.ts`.
+- The X-ray home, in `seed-xray/`: a house full of devices.
+  Its shots are in `xray.spec.ts`.
+
+Spook says how it feels once every check has looked and the home is quiet,
+so the setup of the everyday home takes a few minutes of waiting.
+
+### The X-ray home
+
+It has three
 floors, ten rooms, a Zigbee mesh, a Hue Bridge, a Z-Wave network, a UniFi
 network and an energy dashboard. X-ray draws a whole house, so it needs a
 house full of devices, and the seed of the other shots is kept small on
@@ -53,9 +89,8 @@ screenshots: they put the shape Spook's link readers read in memory, so the
 readers run unchanged. Before the shots, the setup checks that Spook tells
 the story the alt texts tell, and after them, that nothing of Spook or a
 stand-in logged an error. `npm run screenshots -- -g xray` runs
-only these shots, in English, on port 18124 in `spook-screenshots-xray`
-(`HA_XRAY_PORT` and `HA_XRAY_CONTAINER` change them). A plain run makes them
-after the English shots of the other home.
+only these shots, on port 18124 in `spook-screenshots-xray`
+(`HA_XRAY_PORT` and `HA_XRAY_CONTAINER` change them).
 
 Today and Always on need a week of history, so the X-ray home imports nine
 days of statistics from `xray-history.ts`, up to the hour it started in.
@@ -158,9 +193,9 @@ serves at `/local/`, and which has moved on since. So Spook offers an update
 for it without going on the internet.
 
 Some of what Spook finds it only reports after a wait, on purpose: the first
-look for blueprint updates comes 5 to 30 minutes after a start, and a
-statistic has to look orphaned for 15 minutes. The container sets
-`SPOOK_SCREENSHOT_HOME=1`, and with that Spook does not wait
+look for blueprint updates comes 5 to 30 minutes after a start, a statistic has to
+look orphaned for 15 minutes, and a few checks wait 10 for the recorder. The container sets
+`SPOOK_SCREENSHOT_HOME=1`, and with that Spook hardly waits
 (`custom_components/spook/const.py`). Nothing else ever sets it.
 
 Most shots come from a few builders, so a new one is often one line:
@@ -197,7 +232,7 @@ raises, so they never end up in a picture.
 checked by scrolling one picture instead of opening every file:
 
 ```bash
-npm run screenshots:sheet -- /tmp/nl-light.png public/images/screenshots/nl/light/*.webp
+npm run screenshots:sheet -- /tmp/nl-light.png public/images/screenshots/nl/light/*.avif
 ```
 
 ## Using a shot on the website
@@ -208,5 +243,20 @@ An optional caption.
 
 ::
 ```
+
+## What is missing
+
+```bash
+npm run screenshots:report           # the numbers
+npm run screenshots:report -- --all  # every name behind them
+```
+
+It compares the pages with the files and with the shots the tool can make:
+which shots a page uses that are not there, per language and mode, which
+files no page uses, which ones the tool cannot make, and which sections have
+no shot at all. It fails when a page uses a shot that has no English one.
+
+Not every section is better with a picture. The ones that are not go in
+`without-shot.yml`, with the reason, and the report leaves them out.
 
 The website shows the light or the dark one, to match the site.
