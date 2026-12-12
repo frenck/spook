@@ -34,9 +34,9 @@
       "date": "2026-11-25"
     },
     "hero.description": {
-      "hash": "a65d5db354a08340",
+      "hash": "4799050a51ccea16",
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     "hero.alt": {
       "hash": "1927f9b7485ecad1",
@@ -143,6 +143,56 @@
       "model": "manual",
       "date": "2026-11-25"
     },
+    "sections.2.headline": {
+      "hash": "7c1d8d90a6e2f9bc",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.title": {
+      "hash": "e137b8e36a4a9f53",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.description": {
+      "hash": "3790c8d7c43fdd97",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.alt": {
+      "hash": "aa4d71e1cf896ed9",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.features.0.title": {
+      "hash": "5fc51150992a19d2",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.features.0.description": {
+      "hash": "08ad22c65b94b78e",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.features.1.title": {
+      "hash": "12f2731d1156d5c5",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.features.1.description": {
+      "hash": "ea7ab4a5fd2c9d98",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.features.2.title": {
+      "hash": "4a15225337461580",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "sections.2.features.2.description": {
+      "hash": "ff14933635ca1ec2",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "more.title": {
       "hash": "2f2cb5e816e6feb8",
       "model": "manual",
@@ -187,6 +237,16 @@
       "hash": "6ed0e1966a2b8f9f",
       "model": "manual",
       "date": "2026-11-25"
+    },
+    "more.links.4.title": {
+      "hash": "9bd0428626bf8930",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "more.links.4.description": {
+      "hash": "b10facddfb872880",
+      "model": "manual",
+      "date": "2026-12-12"
     }
   }
 }

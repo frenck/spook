@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "2a5483077bd7af6a",
-      "source": "01d78a702a89c657",
+      "hash": "f6fffcf0aea34500",
+      "source": "cb9a3dc7a5424a19",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -32,11 +32,12 @@
         "integration": "集成",
         "repair": "修复",
         "repairs dashboard": "修复页面",
+        "sidebar": "侧边栏",
         "trigger": "触发条件",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-do-i-get-from-spook",
@@ -58,9 +59,22 @@
       "date": "2026-11-25"
     },
     {
+      "id": "see-your-home",
+      "hash": "b20a69a52aa361bb",
+      "source": "91b3383960edb219",
+      "glossary": {
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "floor": "楼层"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "cool-but-what-does-it-do",
-      "hash": "78e20665c18e212a",
-      "source": "5a682ba450d4e6fd",
+      "hash": "3a9f622da362820e",
+      "source": "87dfba93849db9b3",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -72,11 +86,12 @@
         "label": "标签",
         "repair": "修复",
         "snooze": "打盹",
+        "template": "模板",
         "trigger": "触发条件",
         "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "is-it-safe-to-try",

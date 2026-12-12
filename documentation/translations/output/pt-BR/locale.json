@@ -431,6 +431,13 @@
       "more": "Como o número funciona",
       "panel": "O painel do Spook"
     },
+    "xray": {
+      "headline": "X-ray 🩻",
+      "title": "Eu enxergo através das suas paredes.",
+      "description": "O X-ray desenha o seu lar como uma casa: cada andar, cada cômodo, e um quadrado para cada dispositivo. Veja o que não está acessível, qual bateria está acabando, e o que usa aquela lâmpada antes de trocá-la. O X-ray só olha, não muda nada.",
+      "alt": "O X-ray no painel do Spook: uma casa com três andares, um quadrado para cada dispositivo em cada cômodo, e o jardim embaixo da casa. Ao lado, as contagens da casa e o que vale uma olhada, como quatro dispositivos que não estão acessíveis e duas baterias fracas.",
+      "more": "Como o X-ray funciona"
+    },
     "automations": {
       "headline": "Gatilhos, condições e ações ⚡",
       "title": "Ensine truques novos às suas automações.",
@@ -443,6 +450,7 @@
       "counts": "{actions} ações, {triggers} gatilhos e {conditions} condições. E ações e reparos novos para {integrations} integrações que você já usa.",
       "editor": "No editor",
       "yaml": "Em YAML",
+      "codeEditor": "Eu leio junto no editor de código",
       "example": "Esta acende as luzes da cozinha às seis e meia, nos dias úteis.",
       "alt": "A automação no editor do Home Assistant, com o gatilho Agendamento cron e a condição Tempo de espera do Spook."
     },

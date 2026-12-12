@@ -5,21 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5e4b1f91478a8a26",
-      "source": "b4b5c4d868e3c840",
+      "hash": "272bc9b9928e15af",
+      "source": "f61c1725893ce926",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d7702d41335f54c0",
-      "source": "b68d1cc0cc539041",
-      "glossary": {},
+      "hash": "36b16c901486d38f",
+      "source": "60d0c023cf721ce3",
+      "glossary": {
+        "sidebar": "barra lateral"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -39,9 +41,22 @@
       "date": "2026-11-26"
     },
     {
+      "id": "welcome-note",
+      "hash": "ee1b7e9fbc710669",
+      "source": "c4453b475664bddb",
+      "glossary": {
+        "Spook moved in: start here": "O Spook se mudou para cá: comece aqui",
+        "Got it": "Entendi",
+        "issue": "problema",
+        "repair": "reparo"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "actions",
-      "hash": "dab5ec9183f55cf8",
-      "source": "514943eb6887ced0",
+      "hash": "4f0d1c40a52f09d1",
+      "source": "8c3e79184994fe70",
       "glossary": {
         "Settings": "Configurações",
         "Automations & scenes": "Automações e cenas",
@@ -55,7 +70,7 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "devices-entities",
@@ -72,6 +87,22 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "panel",
+      "hash": "344c70f74d3d1132",
+      "source": "a7d8c7c76e102805",
+      "glossary": {
+        "Repairs": "Reparos",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "repair": "reparo",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "where-to-go-from-here",

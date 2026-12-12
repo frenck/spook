@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "68cac29376f323cc",
-      "source": "01d78a702a89c657",
+      "hash": "1266b7623749421f",
+      "source": "cb9a3dc7a5424a19",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -32,10 +32,11 @@
         "integration": "Integration",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
+        "sidebar": "Seitenleiste",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-do-i-get-from-spook",
@@ -54,9 +55,22 @@
       "date": "2026-11-25"
     },
     {
+      "id": "see-your-home",
+      "hash": "8e39c1ed36f6f22f",
+      "source": "91b3383960edb219",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "floor": "Etage"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "cool-but-what-does-it-do",
-      "hash": "9ea769b457e91191",
-      "source": "5a682ba450d4e6fd",
+      "hash": "a3349a01e62eded7",
+      "source": "87dfba93849db9b3",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -67,10 +81,11 @@
         "label": "Label",
         "repair": "Reparatur",
         "snooze": "schlummern",
+        "template": "Template",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "is-it-safe-to-try",

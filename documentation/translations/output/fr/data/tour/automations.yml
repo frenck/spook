@@ -52,6 +52,22 @@ sections:
         description: Créez et supprimez des pièces, des étiquettes, des zones et des entrées, ou désactivez un appareil.
         icon: i-mdi-home-edit-outline
 
+  - headline: Vous préférez écrire du YAML ?
+    title: Le fantôme lit avec vous.
+    description: Ouvrez l'éditeur de code de Home Assistant, et Spook vous dit ce qu'est un ID, ce qui ne va pas avant que vous enregistriez, et ce que fait votre maison en ce moment. Dans les automatisations, les scripts, les modèles et les tableaux de bord.
+    screenshot: editor-automation
+    alt: Une automatisation en YAML, dans l'éditeur de code. Le nom Living room temperature suit l'ID du thermomètre, la première condition a une coche verte et la deuxième une croix orange, et la couleur et l'icône sont dessinées devant leur nom.
+    features:
+      - title: Les noms derrière les ID
+        description: Le nom d'une entité, d'un appareil ou d'une pièce, discrètement après son ID.
+        icon: i-mdi-tag-text-outline
+      - title: Vérifié pendant la frappe
+        description: Une entité disparue, un état qui n'existe pas. Avec une solution, quand il n'y a qu'une bonne réponse.
+        icon: i-mdi-spellcheck
+      - title: En direct
+        description: Dans une automatisation, un déclencheur s'allume quand il se déclenche, et une condition montre si elle passe.
+        icon: i-mdi-pulse
+
 more:
   title: Tout ce qu'il y a dans la boîte à outils
   links:
@@ -71,3 +87,7 @@ more:
       description: Comment l'utiliser dans vos automatisations, avec des exemples.
       icon: i-mdi-sleep
       to: /automation#snooze
+    - title: L'éditeur de code
+      description: Tout ce que Spook y ajoute, et comment en désactiver des parties.
+      icon: i-mdi-code-braces
+      to: /code-editor

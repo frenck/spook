@@ -1723,6 +1723,31 @@
       "model": "manual",
       "date": "2026-12-11"
     },
+    "home.xray.headline": {
+      "hash": "52d2ab0b9becee6a",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "home.xray.title": {
+      "hash": "24d1452aeaa8f85f",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "home.xray.description": {
+      "hash": "34822b707e1f47a1",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "home.xray.alt": {
+      "hash": "8665bd0d7cf884df",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    "home.xray.more": {
+      "hash": "6649c49ee9381012",
+      "model": "manual",
+      "date": "2026-12-12"
+    },
     "home.automations.headline": {
       "hash": "5a793103e99266bf",
       "model": "manual",
@@ -1777,6 +1802,11 @@
       "hash": "3d37be6d6d4b0092",
       "model": "manual",
       "date": "2026-12-11"
+    },
+    "home.automations.codeEditor": {
+      "hash": "f53059730c9c4baf",
+      "model": "manual",
+      "date": "2026-12-12"
     },
     "home.automations.example": {
       "hash": "4111773ab5de1426",

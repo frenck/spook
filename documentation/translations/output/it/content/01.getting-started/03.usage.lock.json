@@ -5,21 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e0863ee3a88b911e",
-      "source": "b4b5c4d868e3c840",
+      "hash": "b52492680b69fad7",
+      "source": "f61c1725893ce926",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d7702d41335f54c0",
-      "source": "b68d1cc0cc539041",
-      "glossary": {},
+      "hash": "3f84972d51258aa4",
+      "source": "60d0c023cf721ce3",
+      "glossary": {
+        "sidebar": "barra laterale"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -41,9 +43,23 @@
       "date": "2026-11-26"
     },
     {
+      "id": "welcome-note",
+      "hash": "622b75abf451c8bc",
+      "source": "c4453b475664bddb",
+      "glossary": {
+        "Spook moved in: start here": "Spook si è trasferito: inizia da qui",
+        "Got it": "Capito",
+        "issue": "problema",
+        "repair": "riparazione",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "actions",
-      "hash": "463b5ae53a1208dd",
-      "source": "514943eb6887ced0",
+      "hash": "d4c59a7e6041c425",
+      "source": "8c3e79184994fe70",
       "glossary": {
         "Settings": "Impostazioni",
         "Automations & scenes": "Automazioni e scenari",
@@ -57,7 +73,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "devices-entities",
@@ -74,6 +90,23 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "panel",
+      "hash": "5a27a90d38f868af",
+      "source": "a7d8c7c76e102805",
+      "glossary": {
+        "Repairs": "Riparazioni",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "repair": "riparazione",
+        "sidebar": "barra laterale",
+        "number": "numero"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "where-to-go-from-here",

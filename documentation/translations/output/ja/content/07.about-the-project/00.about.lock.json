@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "2e03b195a1dbeb48",
-      "source": "01d78a702a89c657",
+      "hash": "45c13a2d6aef1baf",
+      "source": "cb9a3dc7a5424a19",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -32,11 +32,12 @@
         "integration": "統合",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "sidebar": "サイドバー",
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-do-i-get-from-spook",
@@ -58,9 +59,22 @@
       "date": "2026-11-25"
     },
     {
+      "id": "see-your-home",
+      "hash": "9b6ab93f292567f2",
+      "source": "91b3383960edb219",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "cool-but-what-does-it-do",
-      "hash": "3989b64ac73855df",
-      "source": "5a682ba450d4e6fd",
+      "hash": "5847cc92766e8ecf",
+      "source": "87dfba93849db9b3",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -73,11 +87,12 @@
         "person": "人",
         "repair": "修復",
         "snooze": "スヌーズ",
+        "template": "テンプレート",
         "trigger": "トリガー",
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "is-it-safe-to-try",

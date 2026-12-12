@@ -520,6 +520,32 @@ const { data: example } = await useAsyncData("home-example", () =>
       />
     </UPageSection>
 
+    <!-- X-ray: what the panel shows, next to what it counts. Across the page
+         and not next to the text, as a whole house needs the width. It also
+         keeps the turns left and right going for the blocks around it. -->
+    <UPageSection
+      :headline="t('home.xray.headline')"
+      :title="t('home.xray.title')"
+      :description="t('home.xray.description')"
+      :links="[
+        {
+          label: t('home.xray.more'),
+          to: localTo('/xray'),
+          variant: 'link',
+          color: 'neutral',
+          trailingIcon: 'i-mdi-arrow-right',
+        },
+      ]"
+      class="border-t border-muted"
+      :ui="{ header: 'reveal', title: 'mx-auto max-w-3xl' }"
+    >
+      <Screenshot
+        name="panel-xray"
+        :alt="t('home.xray.alt')"
+        class="mx-auto w-full max-w-4xl"
+      />
+    </UPageSection>
+
     <!-- Automations that do more. Always on ink: dark is where Spook looks
          best, and it breaks the story up halfway. -->
     <div class="dark border-t border-muted bg-(image:--gradient-haunt)">
@@ -573,6 +599,13 @@ const { data: example } = await useAsyncData("home-example", () =>
               })
             }}
           </p>
+          <ULink
+            :to="localTo('/code-editor')"
+            class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+          >
+            {{ t("home.automations.codeEditor") }}
+            <UIcon name="i-mdi-arrow-right" class="size-4" />
+          </ULink>
         </template>
 
         <div class="w-full">
@@ -638,8 +671,8 @@ const { data: example } = await useAsyncData("home-example", () =>
       />
     </UPageSection>
 
-    <!-- Looks: themes, icons and cards. The one block that breaks the turns
-         left and right: a small gallery, the prettiest stop of the page. -->
+    <!-- Looks: themes, icons and cards. No picture left or right here
+         either: a small gallery, the prettiest stop of the page. -->
     <UPageSection
       :headline="t('home.looks.headline')"
       :title="t('home.looks.title')"

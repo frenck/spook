@@ -5,21 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4236d4ec02a6e31a",
-      "source": "b4b5c4d868e3c840",
+      "hash": "180d2bfbf4810d5f",
+      "source": "f61c1725893ce926",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d7702d41335f54c0",
-      "source": "b68d1cc0cc539041",
-      "glossary": {},
+      "hash": "92a9eb6558526be7",
+      "source": "60d0c023cf721ce3",
+      "glossary": {
+        "sidebar": "barre latérale"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -41,9 +43,23 @@
       "date": "2026-11-26"
     },
     {
+      "id": "welcome-note",
+      "hash": "1c9823af41c291ef",
+      "source": "c4453b475664bddb",
+      "glossary": {
+        "Spook moved in: start here": "Spook a emménagé : commencez ici",
+        "Got it": "Compris",
+        "issue": "problème",
+        "repair": "correction",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "actions",
-      "hash": "ec0c0cd06ce33389",
-      "source": "514943eb6887ced0",
+      "hash": "de64f04929ab9411",
+      "source": "8c3e79184994fe70",
       "glossary": {
         "Settings": "Paramètres",
         "Automations & scenes": "Automatisations et scènes",
@@ -57,7 +73,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "devices-entities",
@@ -74,6 +90,23 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "panel",
+      "hash": "d87ae34259df7a0d",
+      "source": "a7d8c7c76e102805",
+      "glossary": {
+        "Repairs": "Corrections",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "floor": "étage",
+        "repair": "correction",
+        "sidebar": "barre latérale",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "where-to-go-from-here",

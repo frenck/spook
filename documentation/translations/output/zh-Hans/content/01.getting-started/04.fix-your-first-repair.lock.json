@@ -43,11 +43,12 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "4e7133b0a3bb0144",
-      "source": "51bede829d8c4c6e",
+      "hash": "51ed4741ee676f76",
+      "source": "c423f002dd0f5997",
       "glossary": {
         "Settings": "设置",
         "Repairs": "修复",
+        "Spook moved in: start here": "Spook 搬来了：从这里开始",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "repair": "修复",
@@ -55,7 +56,7 @@
         "sidebar": "侧边栏",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-12"
     },
     {

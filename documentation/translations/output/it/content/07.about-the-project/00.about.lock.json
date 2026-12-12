@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "48de935802a9f30d",
-      "source": "01d78a702a89c657",
+      "hash": "c6c66f93bfb87b98",
+      "source": "cb9a3dc7a5424a19",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -32,11 +32,12 @@
         "integration": "integrazione",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni",
+        "sidebar": "barra laterale",
         "trigger": "attivazione",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-do-i-get-from-spook",
@@ -58,9 +59,23 @@
       "date": "2026-11-25"
     },
     {
+      "id": "see-your-home",
+      "hash": "63cf454c617ee56d",
+      "source": "91b3383960edb219",
+      "glossary": {
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "floor": "piano",
+        "number": "numero"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "cool-but-what-does-it-do",
-      "hash": "56594be06e4147ed",
-      "source": "5a682ba450d4e6fd",
+      "hash": "99bcd092f1ffd8b8",
+      "source": "87dfba93849db9b3",
       "glossary": {
         "action": "azione",
         "area": "area",
@@ -72,11 +87,12 @@
         "label": "etichetta",
         "repair": "riparazione",
         "snooze": "rimandare",
+        "template": "modello",
         "trigger": "attivazione",
         "tools": "strumenti"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "is-it-safe-to-try",

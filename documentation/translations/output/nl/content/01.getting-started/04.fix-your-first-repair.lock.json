@@ -43,18 +43,19 @@
     },
     {
       "id": "step-1-open-the-repair",
-      "hash": "262917441edbb808",
-      "source": "51bede829d8c4c6e",
+      "hash": "eecc1fa42e49cb1c",
+      "source": "c423f002dd0f5997",
       "glossary": {
         "Settings": "Instellingen",
         "Repairs": "Reparaties",
+        "Spook moved in: start here": "Spook is ingetrokken: begin hier",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
         "sidebar": "zijbalk"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-12"
     },
     {

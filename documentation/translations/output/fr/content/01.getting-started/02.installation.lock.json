@@ -44,17 +44,18 @@
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "93d74bdb6068d35f",
-      "source": "9aeb27f691a8f145",
+      "hash": "70181cb81f8ad07b",
+      "source": "3ee0d6aa0d249ba0",
       "glossary": {
         "Submit": "Valider",
         "Repairs": "Corrections",
+        "Spook moved in: start here": "Spook a emménagé : commencez ici",
         "Finish": "Terminer",
         "integration": "intégration",
         "repair": "correction",
         "sidebar": "barre latérale"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-12"
     }
   ]

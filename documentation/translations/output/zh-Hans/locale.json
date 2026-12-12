@@ -431,6 +431,13 @@
       "more": "这个数字怎么来的",
       "panel": "Spook 的面板"
     },
+    "xray": {
+      "headline": "X-ray 🩻",
+      "title": "我能看穿你家的墙。",
+      "description": "X-ray 把你的家画成一栋房子：每个楼层、每个房间，每个设备一个方块。看看哪些连不上，哪块电池快没电了，以及在换掉那盏灯之前，有什么在用它。X-ray 只是看，什么都不改。",
+      "alt": "Spook 面板里的 X-ray：一栋有三个楼层的房子，每个房间里每个设备一个方块，房子下面是花园。旁边是家里的各项数量，以及值得看一眼的东西，比如四个连不上的设备和两块电量低的电池。",
+      "more": "X-ray 怎么工作"
+    },
     "automations": {
       "headline": "触发条件、条件和动作 ⚡",
       "title": "教你的自动化一些新本领。",
@@ -443,6 +450,7 @@
       "counts": "{actions} 个动作、{triggers} 个触发条件和 {conditions} 个条件。还为你已经在用的 {integrations} 个集成带来新的动作和修复。",
       "editor": "在编辑器中",
       "yaml": "用 YAML",
+      "codeEditor": "我会在代码编辑器里跟着读",
       "example": "这个自动化在工作日早上六点半打开厨房灯。",
       "alt": "Home Assistant 编辑器中的自动化，用了 Spook 的 cron 计划触发条件和冷却条件。"
     },

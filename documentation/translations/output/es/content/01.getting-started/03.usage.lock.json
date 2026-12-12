@@ -5,21 +5,23 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "68931f73a5617faf",
-      "source": "b4b5c4d868e3c840",
+      "hash": "d181c834d10b6f06",
+      "source": "f61c1725893ce926",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d7702d41335f54c0",
-      "source": "b68d1cc0cc539041",
-      "glossary": {},
+      "hash": "fedfb66b9de63793",
+      "source": "60d0c023cf721ce3",
+      "glossary": {
+        "sidebar": "panel lateral"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -41,9 +43,23 @@
       "date": "2026-11-26"
     },
     {
+      "id": "welcome-note",
+      "hash": "3dc9569df65ba34f",
+      "source": "c4453b475664bddb",
+      "glossary": {
+        "Spook moved in: start here": "Spook se ha mudado: empieza aquí",
+        "Got it": "Entendido",
+        "issue": "problema",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "actions",
-      "hash": "a8477e63e55149ed",
-      "source": "514943eb6887ced0",
+      "hash": "a9190735a80f8471",
+      "source": "8c3e79184994fe70",
       "glossary": {
         "Settings": "Configuración",
         "Automations & scenes": "Automatizaciones y escenas",
@@ -57,7 +73,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
     },
     {
       "id": "devices-entities",
@@ -74,6 +90,23 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "panel",
+      "hash": "56d95807fb69e36c",
+      "source": "a7d8c7c76e102805",
+      "glossary": {
+        "Repairs": "Reparaciones",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "floor": "planta",
+        "repair": "reparación",
+        "sidebar": "panel lateral",
+        "number": "número"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "where-to-go-from-here",

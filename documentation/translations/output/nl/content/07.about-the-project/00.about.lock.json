@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "fddc13d9a345171a",
-      "source": "01d78a702a89c657",
+      "hash": "b75672118e639a29",
+      "source": "cb9a3dc7a5424a19",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -32,10 +32,11 @@
         "integration": "integratie",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
+        "sidebar": "zijbalk",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-do-i-get-from-spook",
@@ -54,9 +55,22 @@
       "date": "2026-11-25"
     },
     {
+      "id": "see-your-home",
+      "hash": "ea525722be9d0f00",
+      "source": "91b3383960edb219",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
       "id": "cool-but-what-does-it-do",
-      "hash": "6d14ad40cf97168a",
-      "source": "5a682ba450d4e6fd",
+      "hash": "d9b1800193048896",
+      "source": "87dfba93849db9b3",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -68,10 +82,11 @@
         "label": "label",
         "repair": "reparatie",
         "snooze": "snoozen",
+        "template": "template",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-12"
     },
     {
       "id": "is-it-safe-to-try",
