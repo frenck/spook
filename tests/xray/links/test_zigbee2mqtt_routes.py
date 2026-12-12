@@ -13,7 +13,11 @@ from datetime import UTC, datetime, timedelta
 import json
 from typing import TYPE_CHECKING, Any
 
-from pytest_homeassistant.common import async_fire_mqtt_message, async_fire_time_changed
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_mqtt_message,
+    async_fire_time_changed,
+)
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -864,6 +868,58 @@ async def test_a_removed_bridge_takes_its_routes_along(
     entry = hass.config_entries.async_entries("mqtt")[0]
     assert routes.async_links(entry) == []
     assert hass_storage[STORAGE_KEY]["data"]["maps"] == {}
+
+
+def _async_homekit_bridge(hass: HomeAssistant) -> dr.DeviceEntry:
+    """Add a HomeKit bridge, with the three parts Home Assistant gives it."""
+    homekit = MockConfigEntry(domain="homekit")
+    homekit.add_to_hass(hass)
+    return dr.async_get(hass).async_get_or_create(
+        config_entry_id=homekit.entry_id,
+        identifiers={("homekit", homekit.entry_id, "homekit.bridge")},  # type: ignore[arg-type]
+    )
+
+
+async def test_a_homekit_bridge_in_the_registry(
+    hass: HomeAssistant, mqtt_mock: MqttMockHAClient
+) -> None:
+    """Test a device with an identifier of three parts does not stop Spook.
+
+    Home Assistant asks for two, and its own HomeKit bridge writes three.
+    """
+    home = await Home(hass).async_set_up()
+    _async_homekit_bridge(hass)
+
+    stop = await async_setup_xray_links(hass)
+
+    routes = async_get_zigbee2mqtt_routes(hass)
+    assert routes is not None
+    await async_ask(hass, routes, home.bridge)
+    assert len(_asked(mqtt_mock)) == 1
+    stop()
+
+
+@pytest.mark.usefixtures("routes")
+async def test_a_removed_homekit_bridge(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test removing a device with an identifier of three parts raises nothing.
+
+    On its own, and as a part of a Zigbee2MQTT bridge.
+    """
+    home = await Home(hass).async_set_up()
+    homekit = _async_homekit_bridge(hass)
+    registry = dr.async_get(hass)
+    bridge = registry.async_get(home.bridge)
+    assert bridge is not None
+    registry.async_remove_device(homekit.id)
+    registry.async_update_device(
+        home.bridge, new_identifiers=bridge.identifiers | homekit.identifiers
+    )
+    registry.async_remove_device(home.bridge)
+    await hass.async_block_till_done()
+
+    assert "too many values to unpack" not in caplog.text
 
 
 async def test_unloading_stops_listening(

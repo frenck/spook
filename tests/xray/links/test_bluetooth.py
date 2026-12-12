@@ -260,9 +260,17 @@ async def test_a_connection_in_any_case_is_matched(
     assert _heard_by(found, plant)[KITCHEN_PROXY].from_device == plant_sensor
 
 
-@pytest.mark.parametrize("identifier", ["C4:7C:8D:00:00:03", "c4:7c:8d:00:00:03-probe"])
+@pytest.mark.parametrize(
+    "identifier",
+    [
+        ("probe", "C4:7C:8D:00:00:03"),
+        ("probe", "c4:7c:8d:00:00:03-probe"),
+        # One part more than Home Assistant asks for.
+        ("probe", "C4:7C:8D:00:00:03", "probe"),
+    ],
+)
 async def test_a_device_known_by_its_address_as_identifier(
-    hass: HomeAssistant, home: Home, identifier: str
+    hass: HomeAssistant, home: Home, identifier: tuple[str, str]
 ) -> None:
     """Test a device with its address only as its identifier is still found.
 
@@ -274,7 +282,7 @@ async def test_a_device_known_by_its_address_as_identifier(
     entry.add_to_hass(hass)
     probe_device = home.bluetooth.registry.async_get_or_create(
         config_entry_id=entry.entry_id,
-        identifiers={("probe", identifier)},
+        identifiers={identifier},
         name="Probe",
     ).id
     home.bluetooth.hears(home.kitchen, probe, -70)
