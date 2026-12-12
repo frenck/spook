@@ -5442,7 +5442,6 @@
                 "overview": "Übersicht",
                 "repairs": "Reparaturen",
                 "timeline": "Zeitleiste",
-                "things": "Dinge",
                 "sessions": "Angemeldet",
                 "settings": "Einstellungen"
             }
@@ -5464,9 +5463,6 @@
             }
         },
         "repairs": {
-            "title": "Von Spook gefunden",
-            "open_count": "{count} offen",
-            "all_clear": "Alles sauber",
             "empty": {
                 "title": "Gerade spukt hier nichts",
                 "text": "Ich schwebe weiter herum und sage dir Bescheid, wenn ich etwas finde."
@@ -5475,7 +5471,6 @@
             "ignore": "Ignorieren",
             "undo": "Rückgängig",
             "learn_more": "Mehr über diese Reparatur erfahren",
-            "ignored_title": "Ignoriert",
             "ignored_text": "Du hast mir gesagt, ich soll diese in Ruhe lassen. Das bleibt so, bis du es zurücknimmst.",
             "ignored_toast": "Ignoriert: {title}",
             "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
@@ -6403,7 +6398,6 @@
                 "empty": "Gerade sucht mich nichts heim.",
                 "gain": "+{gain}",
                 "gain_title": "Was das zur Zahl hinzufügt, sobald es besteht",
-                "show_all": "Alle anzeigen: {count}",
                 "show_fewer": "Weniger anzeigen"
             },
             "noticed": {

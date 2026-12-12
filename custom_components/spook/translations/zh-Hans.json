@@ -6884,7 +6884,6 @@
                 "overview": "概览",
                 "repairs": "修复",
                 "timeline": "时间线",
-                "things": "事物",
                 "sessions": "已登录",
                 "settings": "设置",
                 "xray": "X 光",
@@ -6924,9 +6923,6 @@
             }
         },
         "repairs": {
-            "title": "Spook 发现的",
-            "open_count": "{count} 个未解决",
-            "all_clear": "全部正常",
             "empty": {
                 "title": "目前没有东西缠着你",
                 "text": "我会一直飘来飘去，发现了什么就告诉你。"
@@ -6935,7 +6931,6 @@
             "ignore": "忽略",
             "undo": "撤销",
             "learn_more": "了解此修复的更多信息",
-            "ignored_title": "已忽略",
             "ignored_text": "你让我别管这些。在你收回之前，它们会一直这样。",
             "ignored_toast": "已忽略：{title}",
             "failed": "没成功。稍后再试一次。",
@@ -7876,7 +7871,6 @@
                 "empty": "现在没有什么缠着我。",
                 "gain": "我的数字 +{gain}",
                 "gain_title": "这项通过后会给数字加多少",
-                "show_all": "全部显示：{count}",
                 "show_fewer": "显示更少",
                 "more": "同类的还有：{count}"
             },

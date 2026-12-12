@@ -5442,7 +5442,6 @@
                 "overview": "Vista general",
                 "repairs": "Reparaciones",
                 "timeline": "Cronología",
-                "things": "Cosas",
                 "sessions": "Sesiones iniciadas",
                 "settings": "Ajustes"
             }
@@ -5464,9 +5463,6 @@
             }
         },
         "repairs": {
-            "title": "Encontrado por Spook",
-            "open_count": "{count} abiertos",
-            "all_clear": "Todo en orden",
             "empty": {
                 "title": "Ahora mismo no te ronda nada",
                 "text": "Sigo flotando por aquí, y te aviso cuando encuentre algo."
@@ -5475,7 +5471,6 @@
             "ignore": "Ignorar",
             "undo": "Deshacer",
             "learn_more": "Más información sobre esta reparación",
-            "ignored_title": "Ignorados",
             "ignored_text": "Me dijiste que dejara estos en paz. Siguen así hasta que cambies de opinión.",
             "ignored_toast": "Ignorado: {title}",
             "failed": "Eso no ha funcionado. Vuelve a intentarlo dentro de un momento.",
@@ -6403,7 +6398,6 @@
                 "empty": "Ahora mismo no me ronda nada.",
                 "gain": "+{gain}",
                 "gain_title": "Lo que esto suma al número en cuanto se cumpla",
-                "show_all": "Mostrarlas todas: {count}",
                 "show_fewer": "Mostrar menos"
             },
             "noticed": {

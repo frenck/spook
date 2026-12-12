@@ -5442,7 +5442,6 @@
                 "overview": "Overzicht",
                 "repairs": "Reparaties",
                 "timeline": "Tijdlijn",
-                "things": "Dingen",
                 "sessions": "Ingelogd",
                 "settings": "Instellingen"
             }
@@ -5464,9 +5463,6 @@
             }
         },
         "repairs": {
-            "title": "Gevonden door Spook",
-            "open_count": "{count} open",
-            "all_clear": "Alles in orde",
             "empty": {
                 "title": "Er spookt nu niets bij je",
                 "text": "Ik blijf rondzweven, en ik zeg het je als ik iets vind."
@@ -5475,7 +5471,6 @@
             "ignore": "Negeer",
             "undo": "Ongedaan maken",
             "learn_more": "Meer over deze reparatie",
-            "ignored_title": "Genegeerd",
             "ignored_text": "Je zei dat ik deze met rust moest laten. Dat blijft zo tot je het terugdraait.",
             "ignored_toast": "Genegeerd: {title}",
             "failed": "Dat lukte niet. Probeer het zo opnieuw.",
@@ -6403,7 +6398,6 @@
                 "empty": "Er spookt nu niets bij mij.",
                 "gain": "+{gain}",
                 "gain_title": "Wat dit bij het getal optelt zodra het slaagt",
-                "show_all": "Toon ze allemaal: {count}",
                 "show_fewer": "Toon minder"
             },
             "noticed": {

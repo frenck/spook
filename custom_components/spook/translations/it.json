@@ -5442,7 +5442,6 @@
                 "overview": "Panoramica",
                 "repairs": "Riparazioni",
                 "timeline": "Cronologia",
-                "things": "Cose",
                 "sessions": "Accessi",
                 "settings": "Impostazioni"
             }
@@ -5464,9 +5463,6 @@
             }
         },
         "repairs": {
-            "title": "Trovato da Spook",
-            "open_count": "{count} aperti",
-            "all_clear": "Tutto a posto",
             "empty": {
                 "title": "Nessun fantasma in giro, per ora",
                 "text": "Continuo a fluttuare qua e là, e ti avviso quando trovo qualcosa."
@@ -5475,7 +5471,6 @@
             "ignore": "Ignora",
             "undo": "Annulla",
             "learn_more": "Scopri di più su questa riparazione",
-            "ignored_title": "Ignorati",
             "ignored_text": "Mi hai detto di lasciarli stare. Restano così finché non cambi idea.",
             "ignored_toast": "Ignorato: {title}",
             "failed": "Non ha funzionato. Riprova tra un attimo.",
@@ -6403,7 +6398,6 @@
                 "empty": "Al momento niente mi tormenta.",
                 "gain": "+{gain}",
                 "gain_title": "Quanto aggiunge al numero quando viene superato",
-                "show_all": "Mostrali tutti: {count}",
                 "show_fewer": "Mostrane meno"
             },
             "noticed": {

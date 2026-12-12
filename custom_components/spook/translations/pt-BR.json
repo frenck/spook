@@ -5442,7 +5442,6 @@
                 "overview": "Visão geral",
                 "repairs": "Reparos",
                 "timeline": "Linha do tempo",
-                "things": "Coisas",
                 "sessions": "Logados",
                 "settings": "Configurações"
             }
@@ -5464,9 +5463,6 @@
             }
         },
         "repairs": {
-            "title": "Encontrados pelo Spook",
-            "open_count": "{count} em aberto",
-            "all_clear": "Tudo certo",
             "empty": {
                 "title": "Nada assombrando você agora",
                 "text": "Eu continuo flutuando por aí, e aviso quando encontrar alguma coisa."
@@ -5475,7 +5471,6 @@
             "ignore": "Ignorar",
             "undo": "Desfazer",
             "learn_more": "Saiba mais sobre este reparo",
-            "ignored_title": "Ignorados",
             "ignored_text": "Você me pediu para deixar estes em paz. Eles ficam assim até você voltar atrás.",
             "ignored_toast": "Ignorado: {title}",
             "failed": "Isso não funcionou. Tente de novo daqui a pouco.",
@@ -6403,7 +6398,6 @@
                 "empty": "Nada está me assombrando agora.",
                 "gain": "+{gain}",
                 "gain_title": "O que isto soma ao número quando passar",
-                "show_all": "Mostrar todas: {count}",
                 "show_fewer": "Mostrar menos"
             },
             "noticed": {

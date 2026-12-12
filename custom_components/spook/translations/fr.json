@@ -5442,7 +5442,6 @@
                 "overview": "Vue d'ensemble",
                 "repairs": "Corrections",
                 "timeline": "Chronologie",
-                "things": "Éléments",
                 "sessions": "Connectés",
                 "settings": "Paramètres"
             }
@@ -5464,9 +5463,6 @@
             }
         },
         "repairs": {
-            "title": "Trouvé par Spook",
-            "open_count": "{count} en cours",
-            "all_clear": "Tout est en ordre",
             "empty": {
                 "title": "Rien ne vous hante pour le moment",
                 "text": "Je continue à flotter dans les parages, et je vous préviens quand je trouve quelque chose."
@@ -5475,7 +5471,6 @@
             "ignore": "Ignorer",
             "undo": "Annuler",
             "learn_more": "En savoir plus sur cette correction",
-            "ignored_title": "Ignorées",
             "ignored_text": "Vous m'avez dit de les laisser tranquilles. Elles le restent jusqu'à ce que vous changiez d'avis.",
             "ignored_toast": "Ignorée : {title}",
             "failed": "Ça n'a pas marché. Réessayez dans un instant.",
@@ -6403,7 +6398,6 @@
                 "empty": "Rien ne me hante pour le moment.",
                 "gain": "+{gain}",
                 "gain_title": "Ce que cela ajoute au chiffre une fois réussi",
-                "show_all": "Tout afficher : {count}",
                 "show_fewer": "Afficher moins"
             },
             "noticed": {

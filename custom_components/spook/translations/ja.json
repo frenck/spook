@@ -5442,7 +5442,6 @@
                 "overview": "概要",
                 "repairs": "修復",
                 "timeline": "タイムライン",
-                "things": "もの",
                 "sessions": "サインイン中",
                 "settings": "設定"
             }
@@ -5464,9 +5463,6 @@
             }
         },
         "repairs": {
-            "title": "Spook が見つけたもの",
-            "open_count": "{count} 件未対応",
-            "all_clear": "問題なし",
             "empty": {
                 "title": "今は何も取り憑いていません",
                 "text": "これからもふわふわ漂い続けて、何か見つけたらお知らせします。"
@@ -5475,7 +5471,6 @@
             "ignore": "無視",
             "undo": "元に戻す",
             "learn_more": "この修復について詳しく",
-            "ignored_title": "無視済み",
             "ignored_text": "これらはそっとしておくように言われたものです。取り消すまで、そのままにしておきます。",
             "ignored_toast": "無視しました: {title}",
             "failed": "うまくいきませんでした。少し待ってからもう一度試してください。",
@@ -6403,7 +6398,6 @@
                 "empty": "今は何にも取り憑かれていません。",
                 "gain": "+{gain}",
                 "gain_title": "これが成立すると数値に加わる分",
-                "show_all": "すべて表示: {count}",
                 "show_fewer": "表示を減らす"
             },
             "noticed": {

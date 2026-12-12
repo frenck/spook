@@ -6918,7 +6918,6 @@
                 "repairs": "Popravke",
                 "timeline": "Vremenska linija",
                 "settings": "Podešavanja",
-                "things": "Stvari",
                 "sessions": "Prijavljeni",
                 "xray": "X-ray",
                 "icons": "Ikone",
@@ -6957,9 +6956,6 @@
             }
         },
         "repairs": {
-            "title": "Pronašao Spook",
-            "open_count": "{count} otvorenih",
-            "all_clear": "Sve je u redu",
             "empty": {
                 "title": "Trenutno vas ništa ne opseda",
                 "text": "Nastavljam da lebdim unaokolo i javiću vam kada nešto pronađem."
@@ -6968,7 +6964,6 @@
             "ignore": "Ignoriši",
             "undo": "Opozovi",
             "learn_more": "Saznajte više o ovoj popravci",
-            "ignored_title": "Ignorisano",
             "ignored_text": "Tražili ste da ove stavke ne diram. Ostaće tako dok ne promenite odluku.",
             "ignored_toast": "Ignorisano: {title}",
             "failed": "To nije uspelo. Pokušajte ponovo za trenutak.",
@@ -7886,7 +7881,6 @@
                 "empty": "Ništa me trenutno ne proganja.",
                 "gain": "+{gain} na moj broj",
                 "gain_title": "Koliko ovo dodaje broju kada prođe",
-                "show_all": "Prikaži sve: {count}",
                 "show_fewer": "Prikaži manje",
                 "more": "Još sličnih: {count}"
             },
