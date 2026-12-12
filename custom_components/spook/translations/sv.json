@@ -58,7 +58,7 @@
             }
         },
         "create_entry": {
-            "welcome": "Jag är inne 👻\n\nGe mig några minuter att se mig omkring. Jag kommer förmodligen att hitta en del saker. De fanns redan där. Inget gick sönder i dag. Du hittar dem under [Reparationer](/config/repairs).\n\nVill du se hur ditt hem mår, med en siffra? [Öppna min panel](/spook). Senare hittar du den under **Inställningar** > **Enheter och tjänster** > **Spook**: välj **Spook-inställningar**.\n\nNy här? [Dina första tio minuter]({documentation_url}/usage) visar dig runt."
+            "welcome": "Jag är inne 👻\n\nGe mig några minuter att se mig omkring. Jag kommer förmodligen att hitta en del saker. De fanns redan där. Inget gick sönder i dag. Du hittar dem under [Reparationer](/config/repairs).\n\nVill du se hur ditt hem mår, med en siffra? [Öppna min panel](/spook). Senare hittar du den som **Spook** i sidofältet. Finns den inte där? Gå till **Inställningar** > **Enheter och tjänster** > **Spook** och välj **Spook-inställningar**.\n\nNy här? [Dina första tio minuter]({documentation_url}/usage) visar dig runt."
         },
         "error": {
             "not_installed": "{name} är inte installerad än. Installera den i Marketplace först och välj sedan Fortsätt."
