@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "131a627ad2c15819",
-      "source": "916bddd084fc5793",
+      "hash": "24bec48083c7b497",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -68,6 +68,7 @@
         "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
+        "script": "script",
         "template": "template",
         "trigger": "gatilho",
         "user": "usuário"
@@ -77,8 +78,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "551ec1ce7e64b33a",
-      "source": "d260da58bc0ab1c5",
+      "hash": "d975e9c52ba1aee7",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Ignorar",
         "action": "ação",
@@ -97,6 +98,7 @@
         "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
+        "script": "script",
         "template": "template",
         "trigger": "gatilho"
       },
@@ -120,8 +122,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "97970bfc4a3aa7ec",
-      "source": "114c8a69f4a3e627",
+      "hash": "02dbd109bdab13bf",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "ação",
         "AI agent": "agente de IA",
@@ -134,6 +136,7 @@
         "icon": "ícone",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
+        "script": "script",
         "state": "estado",
         "template": "template",
         "trigger": "gatilho"

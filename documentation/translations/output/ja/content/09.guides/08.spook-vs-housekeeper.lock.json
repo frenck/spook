@@ -51,8 +51,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "63b7e09f1f917a78",
-      "source": "916bddd084fc5793",
+      "hash": "c35a297c3626fb56",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -69,6 +69,7 @@
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "script": "スクリプト",
         "template": "テンプレート",
         "trigger": "トリガー",
         "user": "ユーザー",
@@ -79,8 +80,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "c681516e95aa1f6d",
-      "source": "d260da58bc0ab1c5",
+      "hash": "2fc79b03fac5ae1b",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "無視",
         "action": "アクション",
@@ -99,6 +100,7 @@
         "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "script": "スクリプト",
         "template": "テンプレート",
         "trigger": "トリガー",
         "tools": "ツール",
@@ -125,8 +127,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "79c3df7ab8de6a0d",
-      "source": "114c8a69f4a3e627",
+      "hash": "926f9eda9506d362",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
@@ -139,6 +141,7 @@
         "icon": "アイコン",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
+        "script": "スクリプト",
         "state": "状態",
         "template": "テンプレート",
         "trigger": "トリガー",

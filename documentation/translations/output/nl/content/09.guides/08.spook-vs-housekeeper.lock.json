@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "4e7f66998863ef69",
-      "source": "916bddd084fc5793",
+      "hash": "0104b3a6bfea8b78",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -68,6 +68,7 @@
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
+        "script": "script",
         "template": "template",
         "trigger": "trigger",
         "user": "gebruiker"
@@ -77,8 +78,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "3a2b5bffe2f9b679",
-      "source": "d260da58bc0ab1c5",
+      "hash": "9cee528bc7ca56b1",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Negeer",
         "action": "actie",
@@ -97,6 +98,7 @@
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
+        "script": "script",
         "template": "template",
         "trigger": "trigger"
       },
@@ -120,8 +122,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "73981b19e027925e",
-      "source": "114c8a69f4a3e627",
+      "hash": "4216951782fa8f39",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -134,6 +136,7 @@
         "icon": "icoon",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
+        "script": "script",
         "state": "status",
         "template": "template",
         "trigger": "trigger"

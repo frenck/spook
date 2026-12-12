@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "1b8262d2c75a8c0c",
-      "source": "916bddd084fc5793",
+      "hash": "88ca078e57578e13",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -68,6 +68,7 @@
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
+        "script": "Skript",
         "template": "Template",
         "trigger": "Auslöser",
         "user": "Benutzer"
@@ -77,8 +78,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "7623e1610b1d81d5",
-      "source": "d260da58bc0ab1c5",
+      "hash": "d1b36e51abc7ae87",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Ignorieren",
         "action": "Aktion",
@@ -97,6 +98,7 @@
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
+        "script": "Skript",
         "template": "Template",
         "trigger": "Auslöser"
       },
@@ -120,8 +122,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "ff729cf12b8fe544",
-      "source": "114c8a69f4a3e627",
+      "hash": "54e6625346646979",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
@@ -134,6 +136,7 @@
         "icon": "Symbol",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard",
+        "script": "Skript",
         "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"

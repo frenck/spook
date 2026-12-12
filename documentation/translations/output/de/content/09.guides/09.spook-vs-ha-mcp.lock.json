@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "7a927c47e9f422bc",
-      "source": "8670a664d7fc2857",
+      "hash": "c12cd02f2d9397cd",
+      "source": "a56cf8008c440049",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
@@ -82,8 +82,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "bc68f2028ebbe2dd",
-      "source": "151d845ba189fdb1",
+      "hash": "455cbdb368d2ed1c",
+      "source": "c9f7ce44f42e0c6c",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -107,8 +107,8 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "8aa4757eb37f5561",
-      "source": "001cdd63fb439ac8",
+      "hash": "cbfb667e86bca57f",
+      "source": "c1ab8b8236afce96",
       "glossary": {
         "automation": "Automation",
         "custom integration": "benutzerdefinierte Integration",
@@ -123,8 +123,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "c6a67e4364b9c680",
-      "source": "94cceaac0e8a17ac",
+      "hash": "6e5a237895bda933",
+      "source": "892ccf9db5536d52",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",

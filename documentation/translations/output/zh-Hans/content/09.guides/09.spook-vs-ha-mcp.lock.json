@@ -56,8 +56,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "ce3a76dc00b6462d",
-      "source": "8670a664d7fc2857",
+      "hash": "1f2da86ab5a2a4d6",
+      "source": "a56cf8008c440049",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
@@ -90,8 +90,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "bab9a572c50ae4f6",
-      "source": "151d845ba189fdb1",
+      "hash": "96b3e07d4dee93fe",
+      "source": "c9f7ce44f42e0c6c",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -117,8 +117,8 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "c9c745c230416643",
-      "source": "001cdd63fb439ac8",
+      "hash": "68a95d3206c0eac0",
+      "source": "c1ab8b8236afce96",
       "glossary": {
         "automation": "自动化",
         "custom integration": "自定义集成",
@@ -133,8 +133,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "976b91dd11a30289",
-      "source": "94cceaac0e8a17ac",
+      "hash": "fb9b2cb30e0ea2bf",
+      "source": "892ccf9db5536d52",
       "glossary": {
         "action": "动作",
         "area": "区域",

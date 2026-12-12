@@ -51,8 +51,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "9c5f91f1a75a7504",
-      "source": "916bddd084fc5793",
+      "hash": "fefde3387af6ce6a",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -69,6 +69,7 @@
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面",
+        "script": "脚本",
         "template": "模板",
         "trigger": "触发条件",
         "user": "用户",
@@ -79,8 +80,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "85ab1f829fde6e1d",
-      "source": "d260da58bc0ab1c5",
+      "hash": "6f55e0a143abb56a",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "忽略",
         "action": "动作",
@@ -99,6 +100,7 @@
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面",
+        "script": "脚本",
         "template": "模板",
         "trigger": "触发条件",
         "tools": "工具",
@@ -125,8 +127,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "a6b0daf8dd636dd0",
-      "source": "114c8a69f4a3e627",
+      "hash": "1eb0fa2209cb8033",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
@@ -139,6 +141,7 @@
         "icon": "图标",
         "repair": "修复",
         "repairs dashboard": "修复页面",
+        "script": "脚本",
         "state": "状态",
         "template": "模板",
         "trigger": "触发条件",

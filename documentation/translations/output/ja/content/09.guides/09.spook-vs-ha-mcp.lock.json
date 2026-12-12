@@ -57,8 +57,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "05791a32d84426af",
-      "source": "8670a664d7fc2857",
+      "hash": "74774d55aff06546",
+      "source": "a56cf8008c440049",
       "glossary": {
         "action": "アクション",
         "AI agent": "AIエージェント",
@@ -91,8 +91,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "6d2dcee568a36126",
-      "source": "151d845ba189fdb1",
+      "hash": "3db3d5f5113a31c8",
+      "source": "c9f7ce44f42e0c6c",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -119,8 +119,8 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "424b49f1198672ed",
-      "source": "001cdd63fb439ac8",
+      "hash": "662ad8d38e5262bd",
+      "source": "c1ab8b8236afce96",
       "glossary": {
         "automation": "オートメーション",
         "custom integration": "カスタム統合",
@@ -135,8 +135,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "f3b5d16dce4eb0ec",
-      "source": "94cceaac0e8a17ac",
+      "hash": "323d536500a06aac",
+      "source": "892ccf9db5536d52",
       "glossary": {
         "action": "アクション",
         "area": "エリア",

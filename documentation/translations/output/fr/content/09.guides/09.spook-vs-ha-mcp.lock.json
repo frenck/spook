@@ -56,8 +56,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "8c8bb7a752d95af1",
-      "source": "8670a664d7fc2857",
+      "hash": "d3e1709b5c127ffc",
+      "source": "a56cf8008c440049",
       "glossary": {
         "action": "action",
         "AI agent": "agent IA",
@@ -90,8 +90,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "81ab736bfc2fad02",
-      "source": "151d845ba189fdb1",
+      "hash": "ac0f8404df989c74",
+      "source": "c9f7ce44f42e0c6c",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -117,8 +117,8 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "624a9d36f60fb8ec",
-      "source": "001cdd63fb439ac8",
+      "hash": "f3367f50c35bdd68",
+      "source": "c1ab8b8236afce96",
       "glossary": {
         "automation": "automatisation",
         "custom integration": "intégration personnalisée",
@@ -133,8 +133,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "2ca016c58f34df3b",
-      "source": "94cceaac0e8a17ac",
+      "hash": "8108af4b2a004bd2",
+      "source": "892ccf9db5536d52",
       "glossary": {
         "action": "action",
         "area": "pièce",

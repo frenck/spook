@@ -52,8 +52,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "8df3bb647b534fc8",
-      "source": "8670a664d7fc2857",
+      "hash": "00ceeadf4778ee74",
+      "source": "a56cf8008c440049",
       "glossary": {
         "action": "actie",
         "AI agent": "AI-agent",
@@ -84,8 +84,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "b4520155cc5c1514",
-      "source": "151d845ba189fdb1",
+      "hash": "f1d9a83e839c6ea2",
+      "source": "c9f7ce44f42e0c6c",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -109,8 +109,8 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "958bdac69e790da5",
-      "source": "001cdd63fb439ac8",
+      "hash": "def4181b1c53179c",
+      "source": "c1ab8b8236afce96",
       "glossary": {
         "automation": "automatisering",
         "custom integration": "aangepaste integratie",
@@ -125,8 +125,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "99ecf8addd620a42",
-      "source": "94cceaac0e8a17ac",
+      "hash": "e5e2ce1a72f71b37",
+      "source": "892ccf9db5536d52",
       "glossary": {
         "action": "actie",
         "area": "ruimte",

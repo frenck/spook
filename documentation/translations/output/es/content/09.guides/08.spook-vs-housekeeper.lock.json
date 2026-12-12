@@ -52,8 +52,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "287a8ee9f9708189",
-      "source": "916bddd084fc5793",
+      "hash": "1ad265813bccb131",
+      "source": "eefdd0785485c1df",
       "glossary": {
         "action": "acción",
         "area": "área",
@@ -70,6 +70,7 @@
         "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
+        "script": "script",
         "template": "plantilla",
         "trigger": "disparador",
         "user": "usuario",
@@ -80,8 +81,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "3913e4bf602980f0",
-      "source": "d260da58bc0ab1c5",
+      "hash": "5ad6d64dcbffa643",
+      "source": "a3f4f5b9c23e2ccb",
       "glossary": {
         "Ignore": "Ignorar",
         "action": "acción",
@@ -100,6 +101,7 @@
         "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
+        "script": "script",
         "template": "plantilla",
         "trigger": "disparador",
         "tools": "herramientas",
@@ -127,8 +129,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "6181d689a78880c6",
-      "source": "114c8a69f4a3e627",
+      "hash": "51bdc050af2f3ba0",
+      "source": "19f18042c32be552",
       "glossary": {
         "action": "acción",
         "AI agent": "agente de IA",
@@ -141,6 +143,7 @@
         "icon": "icono",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
+        "script": "script",
         "state": "estado",
         "template": "plantilla",
         "trigger": "disparador",
