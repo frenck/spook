@@ -17,6 +17,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
+from homeassistant.const import UnitOfLength
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
@@ -266,7 +267,29 @@ async def test_core_shows_what_it_takes_as_a_number_as_it_is(
 
 
 @pytest.mark.usefixtures("recorder_mock")
-@pytest.mark.parametrize("state", ["", "on", "none", "nan", "inf", "5 fans", "> 5"])
+async def test_infinity_made_by_converting_the_unit_is_fine(
+    hass: HomeAssistant,
+) -> None:
+    """Test a number too large for its new unit, which core shows as infinity."""
+    far_away = _Fans(
+        1e305,
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        suggested_unit_of_measurement=UnitOfLength.MILLIMETERS,
+    )
+    far_away._attr_unique_id = "far_away"  # noqa: SLF001
+    await _add(hass, far_away)
+    await async_wait_recording_done(hass)
+    assert (state := hass.states.get(FANS))
+    assert state.state == "inf"
+
+    assert await async_unknown_states(hass, {(FANS, "inf"), (FANS, "Henk")}) == {
+        NEVER_HENK
+    }
+
+
+@pytest.mark.usefixtures("recorder_mock")
+@pytest.mark.parametrize("state", ["", "on", "none", "nan", "5 fans", "> 5"])
 async def test_what_is_no_number_is_reported(hass: HomeAssistant, state: str) -> None:
     """Test everything core refuses for such a sensor is."""
     await _add_total(hass)
@@ -455,6 +478,26 @@ async def test_text_shown_while_the_recorder_is_asked_counts(
     async def _ask(*args: Any) -> object:
         answer = await original(*args)
         hass.states.async_set(FANS, "Henk")
+        hass.states.async_set(FANS, "5")
+        return answer
+
+    monkeypatch.setattr(state_checking, "async_ask_in_time", _ask)
+
+    assert not await async_unknown_states(hass, {(FANS, "Henk")})
+
+
+async def test_options_offered_while_the_recorder_is_asked_count(
+    recorder_mock: Recorder, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test options that came and went between the two looks are not missed."""
+    _ = recorder_mock
+    await _add_total(hass)
+    original = state_checking.async_ask_in_time
+
+    async def _ask(*args: Any) -> object:
+        answer = await original(*args)
+        offering = {"device_class": "enum", "options": ["5", "Henk"]}
+        hass.states.async_set(FANS, "5", offering)
         hass.states.async_set(FANS, "5")
         return answer
 

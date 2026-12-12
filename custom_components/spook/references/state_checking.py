@@ -28,7 +28,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 import importlib
 import inspect
-from math import isfinite
+from math import isnan
 import sys
 from typing import TYPE_CHECKING, Any, Final
 
@@ -432,8 +432,10 @@ def _reads_as_a_number(domain: str, state: str) -> bool:
 
     Read the way core reads it, and generously: `" 5 "` and `"1e3"` are
     numbers to core, and end up in the state as they are. So does a boolean
-    an integration hands a sensor, which is a number to Python. Only a sensor
-    is refused `nan`. An input number takes it.
+    an integration hands a sensor, which is a number to Python. Infinity counts
+    too: core refuses it from an integration, but converts the unit after that,
+    and a number too large for its new unit ends up as `inf`. Only a sensor is
+    refused `nan`. An input number takes it.
     """
     if domain == "sensor" and state in _BOOLEANS:
         return True
@@ -442,7 +444,7 @@ def _reads_as_a_number(domain: str, state: str) -> bool:
         number = float(state)
     except ValueError:
         return False
-    return isfinite(number) or domain != "sensor"
+    return domain != "sensor" or not isnan(number)
 
 
 def _contradicts_a_number(domain: str, state: str) -> bool:
@@ -476,14 +478,14 @@ def _stopped_being_a_number(
 
 
 @callback
-def _async_note_text_of_numbers(
+def _async_note_signs_of_text(
     hass: HomeAssistant, entity_ids: Iterable[str]
 ) -> Callable[[], None]:
-    """Note any text these entities show, until told to stop.
+    """Note any text these entities show or offer, until told to stop.
 
     For the entities that can be held to a number, while they are looked at.
     Text written over one and gone again before the second look is not in the
-    recorder yet either, so nothing else would tell.
+    recorder yet either, and options never are, so nothing else would tell.
     """
     numbers = {
         entity_id
@@ -492,21 +494,32 @@ def _async_note_text_of_numbers(
     }
 
     @callback
-    def _is_text(event_data: Mapping[str, Any]) -> bool:
-        """Return whether one of the entities shows text now."""
+    def _is_sign_of_text(event_data: Mapping[str, Any]) -> bool:
+        """Return whether one of the entities shows text now, or offers it."""
         entity_id = event_data["entity_id"]
-        return (
-            entity_id in numbers
-            and (new_state := event_data.get("new_state")) is not None
-            and _contradicts_a_number(split_entity_id(entity_id)[0], new_state.state)
+        if (
+            entity_id not in numbers
+            or (new_state := event_data.get("new_state")) is None
+        ):
+            return False
+
+        domain = split_entity_id(entity_id)[0]
+        return _contradicts_a_number(domain, new_state.state) or bool(
+            _offered(domain, new_state)
         )
 
     @callback
     def _note(event: Event) -> None:
-        """Note the text."""
-        _knowledge(hass, event.data["entity_id"]).see(event.data["new_state"].state)
+        """Note the text, and the options."""
+        entity_id = event.data["entity_id"]
+        new_state = event.data["new_state"]
+        knowledge = _knowledge(hass, entity_id)
+        knowledge.see(new_state.state)
+        knowledge.offered |= _offered(split_entity_id(entity_id)[0], new_state)
 
-    return hass.bus.async_listen(EVENT_STATE_CHANGED, _note, event_filter=_is_text)
+    return hass.bus.async_listen(
+        EVENT_STATE_CHANGED, _note, event_filter=_is_sign_of_text
+    )
 
 
 def _knowledge(hass: HomeAssistant, entity_id: str) -> _Knowledge:
@@ -785,7 +798,7 @@ async def async_unknown_states(
         states_by_entity[entity_id].add(_state_of(named))
         named_by_entity[entity_id].add(named)
 
-    stop_noting = _async_note_text_of_numbers(hass, states_by_entity)
+    stop_noting = _async_note_signs_of_text(hass, states_by_entity)
     try:
         return await _async_look_and_ask(hass, states_by_entity, named_by_entity)
     finally:
@@ -893,7 +906,7 @@ async def _async_findings(
         # not whole this round; the next one reads what came since. A number
         # that became another number is what a sensor does all day, and no
         # reason to wait: a busy one would never get its turn. Text it showed
-        # in between is noted, see `_async_note_text_of_numbers`.
+        # or offered in between is noted, see `_async_note_signs_of_text`.
         history_is_whole = (
             entity_id in with_history
             and answer is not None
