@@ -35,6 +35,35 @@ sections:
       - title: Nur wenn du fragst
         description: Er erklärt eine Reparatur. Beheben oder ignorieren tut er sie nur, wenn du ihn darum bittest.
         icon: i-mdi-hand-back-right-outline
+      - title: Du entscheidest
+        description: Schalte aus, was KI-Agenten nicht dürfen, eine ganze Gruppe auf einmal, oder lass sie nur schauen. Im Panel von Spook, unter AI agents.
+        icon: i-mdi-toggle-switch-outline
+
+# Sketches of a conversation, plain text without an app around it, like the
+# one on the homepage. There is no screenshot of a real one yet.
+conversations:
+  headline: In der Praxis
+  title: Du fragst. Spook sieht nach.
+  description: Ein paar Fragen, die Leute stellen, und was zurückkommt. Dein Agent sagt es in seinen eigenen Worten, und sagt, welchen Teil Spook gefunden hat.
+  examples:
+    - question: Wo wird das Küchenlicht verwendet?
+      answer: Spook 👻 hat es in drei Automationen und einem Dashboard gefunden. Küche Bewegung, Gute Nacht und Sonnenaufgang verwenden es, und die Ansicht Küche auch. Der Schritt in Sonnenaufgang ist deaktiviert, der geht also an dem Tag kaputt, an dem ihn jemand wieder einschaltet.
+    - question: Warum ist die Flur-Automation letzte Nacht nicht gelaufen?
+      answer: Spook 👻 hat sich ihren letzten Lauf angesehen. Sie hat ausgelöst, um 23:14, als der Bewegungsmelder jemanden gesehen hat. Dann hat ihre Bedingung Nein gesagt. Sie schaltet das Licht nur ein, wenn es im Flur dunkel ist, und der Lichtsensor hat 140 Lux gemessen. Die Lampe im Wohnzimmer war noch an.
+    - question: Prüf diesen Entwurf, bevor ich ihn speichere.
+      answer: Spook 👻 hat ein Problem gefunden. Er schaltet light.hallway_lamp ein, und das gibt es nicht. light.hallway_ceiling gibt es, im selben Raum. Soll ich das nehmen?
+    - question: Hast du Ideen für mein Zuhause?
+      answer: Spook 👻 hat Ideen aus der Home Assistant Community, die zu dem passen, was du hast. Die beste, 92 von 100, sagt dir, wann die Waschmaschine fertig ist, anhand der Leistung, die ihre Steckdose misst. Danach, mit 88, eine Warnung, wenn ein Fenster offen ist, während die Heizung läuft. Soll ich eine ausarbeiten?
+    - question: Arbeite die mit der Waschmaschine aus.
+      answer: Spook 👻 sagt, deine Steckdose „Waschmaschine“ kann die Rolle übernehmen, und sie verbraucht gerade 3 Watt, die Maschine ist also aus. Fällt sie ein paar Minuten unter 5 Watt, ist die Wäsche fertig. Dein Zuhause schickt Benachrichtigungen an zwei Handys. Ich habe die Automation geschrieben, schau sie dir an, bevor ich sie speichere.
+    - question: Was ist in meinem Zuhause immer an?
+      answer: Spook 👻 sagt, dein Zuhause geht nie unter 210 Watt, etwa 5 kWh am Tag. Das Wohnzimmer macht die Hälfte aus. Der Fernseher und die Soundbar dort verbrauchen 48 Watt, ohne etwas zu tun. Den Kühlschrank und den Netzwerkschrank hast du als absichtlich an markiert.
+    - question: Was verbraucht gerade so viel Strom?
+      answer: Spook 👻 sagt, dein Zuhause verbraucht gerade 3,4 kW. Das meiste davon ist die Küche, 2,1 kW, und fast alles davon ist der Geschirrspüler, der aufheizt. Oben verbraucht das Büro 260 Watt.
+    - question: Was sollte ich als Nächstes tun?
+      answer: "Spook 👻 nennt drei Dinge. Zuerst die Integration Garden hub reparieren, die nicht eingerichtet wurde. Dann die Pflege: Dein letztes Backup ist zwölf Tage alt, und ein Update wartet. Und wenn du Lust hast, könnten zwei Geräte aufs Energie-Dashboard."
+    - question: Was passiert, wenn ich die Küche in Esszimmer umbenenne?
+      answer: Spook 👻 sagt, der Bereich wird überall umbenannt, und vier Automationen und die Ansicht Küche folgen von selbst. Ein Template nennt den Bereich als Text, das geht also kaputt. Soll ich dir zeigen, welches?
 
 more:
   title: Bring deinen Agenten zum Reden
@@ -46,7 +75,11 @@ more:
     - title: Die Werkzeuge
       description: Jedes Werkzeug, das Spook deinem Agenten gibt, und was es tut.
       icon: i-mdi-toolbox-outline
-      to: /ai-agents#the-tools
+      to: /ai-agent-tools
+    - title: Wähle, was sie dürfen
+      description: Schalte Gruppen aus, lass Agenten nur schauen, und erzähl ihnen von deinem Haus.
+      icon: i-mdi-toggle-switch-outline
+      to: /ai-agents#choose-what-ai-agents-may-do
     - title: Auch ein Agent-Skill
       description: Jede Aktion, jeder Auslöser, jede Bedingung, jeder Helfer und jede Reparatur von Spook, für einen Agenten, der von außen arbeitet.
       icon: i-mdi-school-outline

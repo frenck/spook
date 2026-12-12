@@ -241,6 +241,7 @@
     "count": "{count} tool | {count} tools",
     "none": "No tool matches that. Not yet, anyway. 👻",
     "asksFirst": "Asks first",
+    "needs": "Needs {integration}",
     "kinds": {
       "looks": "Only looks",
       "changes": "Can change things",
@@ -516,6 +517,7 @@
     "titleEnd": "you install it.",
     "intro": "Every screenshot here is a real Home Assistant with Spook in it. {repairs} kinds of problems found, {actions} actions to use, and this is what that looks like.",
     "pick": "Pick your tour!",
+    "sketches": "Sketches of a conversation, not screenshots.",
     "pickLabel": "Pick your tour",
     "share": {
       "title": "See it before you install it.",

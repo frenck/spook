@@ -45,47 +45,112 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "bd10d3d6d344ac42",
-      "source": "0ca0f1f818775267",
+      "hash": "e99bb840fed45bfa",
+      "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "Instellingen",
-        "Energy": "Energie",
         "AI agent": "AI-agent",
-        "dashboard": "dashboard",
-        "device": "apparaat",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "groups",
+      "hash": "3f0250d4e3d4f202",
+      "source": "ace2e7b86185f4a7",
+      "glossary": {
+        "Energy": "Energie",
+        "AI agent": "AI-agent",
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "only-let-ai-agents-look-never-change",
+      "hash": "d67ec0a87c379978",
+      "source": "89808db6d20a26cc",
+      "glossary": {
+        "AI agent": "AI-agent",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "tell-ai-agents-something-about-this-house",
+      "hash": "75c501b67cf38b52",
+      "source": "6540ff106f14da40",
+      "glossary": {
+        "AI agent": "AI-agent"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off-in-the-middle-of-a-conversation",
+      "hash": "881290b5c18b7173",
+      "source": "783bb5f69c4858b2",
+      "glossary": {
+        "AI agent": "AI-agent"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-asks-first",
-      "hash": "ffefdb59896c724c",
-      "source": "6a3b296fd66f6618",
+      "hash": "b6c629af5418ba73",
+      "source": "90780990b1ba4c4b",
       "glossary": {
         "AI agent": "AI-agent",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "script": "script",
         "sidebar": "zijbalk"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "the-tools",
-      "hash": "36de96c413e205ed",
-      "source": "1430c333b8e0d85a",
+      "hash": "5c05474425e0bc5b",
+      "source": "d651bad1d681c162",
       "glossary": {
         "AI agent": "AI-agent",
         "area": "ruimte",
         "dashboard": "dashboard",
         "floor": "verdieping",
+        "integration": "integratie",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "integrations-and-devices",
+      "hash": "975ec6b7a88bd844",
+      "source": "ce8f4e1e1a37da7c",
+      "glossary": {
+        "device": "apparaat",
+        "integration": "integratie",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ideas-and-next-steps",
+      "hash": "1d90fb09fe028d43",
+      "source": "f8b05589db084bc2",
+      "glossary": {
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "notes",
@@ -211,6 +276,14 @@
       "glossary": {},
       "model": "manual",
       "date": "2026-12-11"
+    },
+    {
+      "id": "announcements",
+      "hash": "de9af8952a635000",
+      "source": "239b99e6749d5054",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-lists",

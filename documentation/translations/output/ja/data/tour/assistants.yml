@@ -35,6 +35,35 @@ sections:
       - title: 頼んだときだけ
         description: 修復を説明します。直したり無視したりするのは、頼んだときだけです。
         icon: i-mdi-hand-back-right-outline
+      - title: 選ぶのは自分
+        description: AIエージェントにさせたくないことをオフにします。グループごとまとめてオフにすることも、見るだけにすることもできます。SpookのパネルのAI agentsのページで。
+        icon: i-mdi-toggle-switch-outline
+
+# Sketches of a conversation, plain text without an app around it, like the
+# one on the homepage. There is no screenshot of a real one yet.
+conversations:
+  headline: 実際には
+  title: 聞けば、Spookが調べます。
+  description: よくある質問と、返ってくる答えをいくつか。エージェントは自分の言葉で答え、どの部分をSpookが見つけたかを伝えます。
+  examples:
+    - question: キッチンの照明はどこで使われている？
+      answer: Spook 👻が、3つのオートメーションと1つのダッシュボードで見つけました。キッチンの人感、おやすみ、日の出が使っていて、キッチンのビューも使っています。日の出の中のステップはオフになっているので、誰かがまたオンにした日に壊れます。
+    - question: 昨夜、廊下のオートメーションが動かなかったのはなぜ？
+      answer: Spook 👻が最後の実行を見ました。トリガーはしています。23:14に、人感センサーが人を検知したときです。そのあと条件がノーと言いました。廊下が暗いときだけ照明を点けるのに、照度センサーは140 luxでした。リビングのランプがまだ点いていたからです。
+    - question: 保存する前にこの下書きをチェックして。
+      answer: Spook 👻が問題を1つ見つけました。light.hallway_lampを点けようとしていますが、それは存在しません。同じ部屋にlight.hallway_ceilingがあります。そちらを使いましょうか？
+    - question: 家のためのアイデアはある？
+      answer: Spook 👻には、家にあるものに合うHome Assistantのコミュニティからのアイデアがあります。一番は100点中92点で、プラグが測る電力から、洗濯機が終わったことを知らせます。次は88点で、暖房がオンのときに窓が開いていたら警告します。どれかを形にしましょうか？
+    - question: 洗濯機のアイデアを形にして。
+      answer: Spook 👻によると、プラグ「洗濯機」がその役を担えます。いまは3 Wなので、止まっています。数分間5 Wを下回ったら、洗濯は終わりです。この家は2台のスマートフォンに通知を送ります。オートメーションを書いたので、保存する前に見てください。
+    - question: 家でいつもオンになっているものは？
+      answer: Spook 👻によると、家は210 Wを下回ることがなく、1日に約5 kWhです。その半分がリビングです。そこのテレビとサウンドバーは、何もしないで48 Wを使っています。冷蔵庫とネットワークラックは、オンのままでよいと印を付けてあります。
+    - question: いま何がこんなに電力を使っている？
+      answer: Spook 👻によると、家はいま3.4 kWを使っています。ほとんどはキッチンで2.1 kW、そのほぼすべてが食洗機の加熱です。2階では、書斎が260 Wを使っています。
+    - question: 次に何をすればいい？
+      answer: Spook 👻が3つ挙げます。まず、セットアップできなかったGarden hubの統合を直します。次に手入れで、最後のバックアップが12日前で、アップデートも1つ待っています。そして気が向いたら、2台のデバイスをエネルギーダッシュボードに追加できます。
+    - question: キッチンをダイニングに名前変更したらどうなる？
+      answer: Spook 👻によると、エリアの名前はどこでも変わり、4つのオートメーションとキッチンのビューは自動で追従します。1つのテンプレートはエリアを文字列で書いているので、そこは壊れます。どれか見せましょうか？
 
 more:
   title: エージェントと話し始める
@@ -46,7 +75,11 @@ more:
     - title: ツール
       description: Spookがエージェントに渡すすべてのツールと、その働き。
       icon: i-mdi-toolbox-outline
-      to: /ai-agents#the-tools
+      to: /ai-agent-tools
+    - title: できることを選ぶ
+      description: グループをオフにし、エージェントを見るだけにして、家のことを伝えます。
+      icon: i-mdi-toggle-switch-outline
+      to: /ai-agents#choose-what-ai-agents-may-do
     - title: エージェントスキルもあります
       description: Spookのすべてのアクション、トリガー、条件、ヘルパー、修復を、外から作業するエージェントのために。
       icon: i-mdi-school-outline

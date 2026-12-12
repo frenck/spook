@@ -30,6 +30,35 @@ sections:
       - title: Only when you ask
         description: It explains a repair. It fixes or ignores one only when you ask it to.
         icon: i-mdi-hand-back-right-outline
+      - title: You choose
+        description: Switch off what AI agents may not do, a whole group at once, or let them only look. In Spook's panel, under AI agents.
+        icon: i-mdi-toggle-switch-outline
+
+# Sketches of a conversation, plain text without an app around it, like the
+# one on the homepage. There is no screenshot of a real one yet.
+conversations:
+  headline: In practice
+  title: You ask. Spook looks it up.
+  description: A few questions people ask, and what comes back. Your agent puts it in its own words, and says which part Spook found.
+  examples:
+    - question: Where is the kitchen light used?
+      answer: Spook 👻 found it in three automations and one dashboard. Kitchen motion, Good night and Sunrise use it, and so does the Kitchen view. The step in Sunrise is switched off, so that one breaks the day somebody switches it back on.
+    - question: Why did the hallway automation not run last night?
+      answer: Spook 👻 looked at its last run. It did trigger, at 23:14, when the motion sensor saw someone. Then its condition said no. It only turns the light on when the hallway is dark, and the light sensor said 140 lux. The lamp in the living room was still on.
+    - question: Check this draft before I save it.
+      answer: Spook 👻 found one problem. It turns on light.hallway_lamp, and that does not exist. light.hallway_ceiling does, in the same room. Want me to use that one?
+    - question: Any ideas for my home?
+      answer: Spook 👻 has ideas from the Home Assistant community that fit what you have. The best one, 92 of 100, tells you when the washing machine is done, from the power its plug measures. Next, 88, a warning when a window is open while the heating is on. Want me to work one out?
+    - question: Work out the washing machine one.
+      answer: Spook 👻 says your plug "Washing machine" can play the part, and it uses 3 watts now, so it is idle. When it drops below 5 watts for a few minutes, the wash is done. Your home sends notifications to two phones. I wrote the automation, have a look before I save it.
+    - question: What is always on in my home?
+      answer: Spook 👻 says your home never goes below 210 watts, about 5 kWh a day. The living room is half of it. The TV and the sound bar there use 48 watts doing nothing. The fridge and the network cabinet you marked as meant to be on.
+    - question: What uses so much power right now?
+      answer: Spook 👻 says your home uses 3.4 kW right now. Most of it is the kitchen, 2.1 kW, and almost all of that is the dishwasher heating up. Upstairs, the office uses 260 watts.
+    - question: What should I do next?
+      answer: Spook 👻 lists three things. First fix the Garden hub integration, which did not set up. Then the upkeep, your last backup is twelve days old and an update waits. And when you feel like it, two devices could go on the energy dashboard.
+    - question: What happens if I rename the kitchen to the dining room?
+      answer: Spook 👻 says the area renames everywhere, and four automations and the Kitchen view follow it by themselves. One template names the area as text, so that one breaks. Want me to show you which?
 
 more:
   title: Get your agent talking
@@ -41,7 +70,11 @@ more:
     - title: The tools
       description: Every tool Spook hands your agent, and what it does.
       icon: i-mdi-toolbox-outline
-      to: /ai-agents#the-tools
+      to: /ai-agent-tools
+    - title: Choose what they may do
+      description: Switch groups off, let agents only look, and tell them about your house.
+      icon: i-mdi-toggle-switch-outline
+      to: /ai-agents#choose-what-ai-agents-may-do
     - title: An agent skill, too
       description: Every action, trigger, condition, helper and repair Spook has, for an agent working from the outside.
       icon: i-mdi-school-outline

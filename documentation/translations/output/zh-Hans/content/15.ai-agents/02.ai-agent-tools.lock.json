@@ -5,25 +5,26 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a85a332a995e300e",
-      "source": "3c6303fc97f7211b",
+      "hash": "a2d656f8071b4db4",
+      "source": "e752071c4fbbe3a2",
       "glossary": {
         "AI agent": "AI 智能体",
         "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "903dbd29374563cf",
-      "source": "01c9edee005055b4",
+      "hash": "e6302514ed596d6a",
+      "source": "27c3825fdec85f17",
       "glossary": {
         "AI agent": "AI 智能体",
+        "integration": "集成",
         "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     }
   ]
 }

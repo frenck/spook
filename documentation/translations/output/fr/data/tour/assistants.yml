@@ -35,6 +35,35 @@ sections:
       - title: Seulement si vous le demandez
         description: Il explique une correction. Il n'en applique ou n'en ignore une que si vous le lui demandez.
         icon: i-mdi-hand-back-right-outline
+      - title: C'est vous qui choisissez
+        description: Désactivez ce que les agents IA n'ont pas le droit de faire, un groupe entier d'un coup, ou laissez-les seulement regarder. Dans le panneau de Spook, sous AI agents.
+        icon: i-mdi-toggle-switch-outline
+
+# Sketches of a conversation, plain text without an app around it, like the
+# one on the homepage. There is no screenshot of a real one yet.
+conversations:
+  headline: En pratique
+  title: Vous demandez. Spook cherche.
+  description: Quelques questions que les gens posent, et ce qui revient. Votre agent le dit avec ses propres mots, et précise quelle partie Spook a trouvée.
+  examples:
+    - question: Où est utilisée la lumière de la cuisine ?
+      answer: Spook 👻 l'a trouvée dans trois automatisations et un tableau de bord. Mouvement cuisine, Bonne nuit et Lever du soleil l'utilisent, tout comme la vue Cuisine. L'étape dans Lever du soleil est désactivée, donc celle-là casse le jour où quelqu'un la réactive.
+    - question: Pourquoi l'automatisation du couloir n'a pas tourné hier soir ?
+      answer: Spook 👻 a regardé sa dernière exécution. Elle s'est bien déclenchée, à 23:14, quand le détecteur de mouvement a vu quelqu'un. Puis sa condition a dit non. Elle n'allume la lumière que quand le couloir est sombre, et le capteur de luminosité indiquait 140 lux. La lampe du salon était encore allumée.
+    - question: Vérifie ce brouillon avant que je l'enregistre.
+      answer: Spook 👻 a trouvé un problème. Il allume light.hallway_lamp, et ça n'existe pas. light.hallway_ceiling existe, dans la même pièce. Je prends celle-là ?
+    - question: Des idées pour ma maison ?
+      answer: Spook 👻 a des idées de la communauté Home Assistant qui collent à ce que vous avez. La meilleure, 92 sur 100, vous prévient quand le lave-linge a fini, d'après la puissance que mesure sa prise. Ensuite, 88, une alerte quand une fenêtre est ouverte pendant que le chauffage tourne. Je vous en développe une ?
+    - question: Développe celle du lave-linge.
+      answer: Spook 👻 dit que votre prise « Lave-linge » peut faire l'affaire, et elle consomme 3 watts en ce moment, donc il est à l'arrêt. Quand elle passe sous 5 watts pendant quelques minutes, la lessive est finie. Votre maison envoie des notifications à deux téléphones. J'ai écrit l'automatisation, jetez un œil avant que je l'enregistre.
+    - question: Qu'est-ce qui est toujours allumé chez moi ?
+      answer: Spook 👻 dit que votre maison ne descend jamais sous 210 watts, environ 5 kWh par jour. Le salon en fait la moitié. La télé et la barre de son y consomment 48 watts sans rien faire. Le frigo et la baie réseau, vous les avez marqués comme allumés exprès.
+    - question: Qu'est-ce qui consomme autant en ce moment ?
+      answer: Spook 👻 dit que votre maison consomme 3,4 kW en ce moment. L'essentiel, c'est la cuisine, 2,1 kW, et presque tout ça, c'est le lave-vaisselle qui chauffe. À l'étage, le bureau consomme 260 watts.
+    - question: Je fais quoi ensuite ?
+      answer: "Spook 👻 liste trois choses. D'abord, réparer l'intégration Hub du jardin, qui ne s'est pas configurée. Ensuite l'entretien : votre dernière sauvegarde date de douze jours et une mise à jour attend. Et quand vous en avez envie, deux appareils pourraient aller sur le tableau de bord énergie."
+    - question: Que se passe-t-il si je renomme la cuisine en salle à manger ?
+      answer: Spook 👻 dit que la pièce est renommée partout, et quatre automatisations et la vue Cuisine suivent d'elles-mêmes. Un modèle nomme la pièce en texte, donc celui-là casse. Je vous montre lequel ?
 
 more:
   title: Faites parler votre agent
@@ -46,7 +75,11 @@ more:
     - title: Les outils
       description: Chaque outil que Spook donne à votre agent, et ce qu'il fait.
       icon: i-mdi-toolbox-outline
-      to: /ai-agents#the-tools
+      to: /ai-agent-tools
+    - title: Choisir ce qu'ils peuvent faire
+      description: Désactivez des groupes, laissez les agents seulement regarder, et parlez-leur de votre maison.
+      icon: i-mdi-toggle-switch-outline
+      to: /ai-agents#choose-what-ai-agents-may-do
     - title: Un skill d'agent, aussi
       description: Chaque action, déclencheur, condition, entrée et correction de Spook, pour un agent qui travaille depuis l'extérieur.
       icon: i-mdi-school-outline

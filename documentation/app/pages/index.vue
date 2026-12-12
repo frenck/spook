@@ -774,25 +774,11 @@ const { data: example } = await useAsyncData("home-example", () =>
         </p>
       </template>
 
-      <figure
-        class="reveal-right mx-auto w-full max-w-lg rounded-2xl border border-dashed border-accented p-5 sm:p-6"
-      >
-        <div class="flex flex-col gap-4">
-          <p
-            class="ms-auto max-w-[85%] rounded-2xl rounded-ee-sm bg-primary px-4 py-2.5 text-inverted"
-          >
-            {{ t("home.agents.question") }}
-          </p>
-          <p
-            class="me-auto max-w-[85%] rounded-2xl rounded-es-sm bg-elevated px-4 py-2.5 leading-relaxed text-highlighted"
-          >
-            {{ t("home.agents.answer") }}
-          </p>
-        </div>
-        <figcaption class="mt-5 text-center font-mono text-[11px] text-dimmed">
-          {{ t("home.agents.sketch") }}
-        </figcaption>
-      </figure>
+      <ConversationSketch
+        class="reveal-right"
+        :question="t('home.agents.question')"
+        :answer="t('home.agents.answer')"
+      />
     </UPageSection>
 
     <UPageSection

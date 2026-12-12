@@ -150,6 +150,29 @@ defineOgImage("Spook", {
       />
     </UPageSection>
 
+    <!-- What you could ask, and what comes back: sketched, not shot. -->
+    <UPageSection
+      v-if="tour.conversations"
+      :headline="tour.conversations.headline"
+      :title="tour.conversations.title"
+      :description="tour.conversations.description"
+      class="border-t border-muted"
+      :ui="{ header: 'reveal' }"
+    >
+      <div class="reveal-stagger grid items-start gap-6 lg:grid-cols-3">
+        <ConversationSketch
+          v-for="example in tour.conversations.examples"
+          :key="example.question"
+          :question="example.question"
+          :answer="example.answer"
+          :caption="false"
+        />
+      </div>
+      <p class="text-center font-mono text-[11px] text-dimmed">
+        {{ t("tour.sketches") }}
+      </p>
+    </UPageSection>
+
     <UPageSection
       :headline="t('tour.more.headline')"
       :title="t('tour.more.title')"

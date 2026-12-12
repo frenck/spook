@@ -49,53 +49,120 @@
     },
     {
       "id": "choose-what-ai-agents-may-do",
-      "hash": "ad6e72aaa186327e",
-      "source": "0ca0f1f818775267",
+      "hash": "8a87c582fefb408d",
+      "source": "732580ff3ae3ea67",
       "glossary": {
         "Settings": "设置",
-        "Energy": "能源",
         "AI agent": "AI 智能体",
-        "dashboard": "仪表盘",
-        "device": "设备",
         "integration": "集成",
         "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-10"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "groups",
+      "hash": "5cae199d979ece9c",
+      "source": "ace2e7b86185f4a7",
+      "glossary": {
+        "Energy": "能源",
+        "AI agent": "AI 智能体",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "only-let-ai-agents-look-never-change",
+      "hash": "fe5a2fbaa32f5f53",
+      "source": "89808db6d20a26cc",
+      "glossary": {
+        "AI agent": "AI 智能体",
+        "device": "设备",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "tell-ai-agents-something-about-this-house",
+      "hash": "23d260d79563c118",
+      "source": "6540ff106f14da40",
+      "glossary": {
+        "AI agent": "AI 智能体"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "switched-off-in-the-middle-of-a-conversation",
+      "hash": "0d5ce19ee18ed659",
+      "source": "783bb5f69c4858b2",
+      "glossary": {
+        "AI agent": "AI 智能体"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "what-asks-first",
-      "hash": "60167e275aee4044",
-      "source": "6a3b296fd66f6618",
+      "hash": "f3d1cbbefbb38948",
+      "source": "90780990b1ba4c4b",
       "glossary": {
         "AI agent": "AI 智能体",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "device": "设备",
+        "script": "脚本",
         "sidebar": "侧边栏",
         "tools": "工具",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "the-tools",
-      "hash": "df442c46e1a79384",
-      "source": "1430c333b8e0d85a",
+      "hash": "e6b24623f8242fe8",
+      "source": "d651bad1d681c162",
       "glossary": {
         "AI agent": "AI 智能体",
         "area": "区域",
         "dashboard": "仪表盘",
         "floor": "楼层",
+        "integration": "集成",
         "repair": "修复",
         "repairs dashboard": "修复页面",
         "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
+    },
+    {
+      "id": "integrations-and-devices",
+      "hash": "42615613e814e3c7",
+      "source": "ce8f4e1e1a37da7c",
+      "glossary": {
+        "device": "设备",
+        "integration": "集成",
+        "repair": "修复"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ideas-and-next-steps",
+      "hash": "e1f7bb0dab49a728",
+      "source": "f8b05589db084bc2",
+      "glossary": {
+        "repair": "修复"
+      },
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "notes",
@@ -225,6 +292,14 @@
       "glossary": {},
       "model": "manual",
       "date": "2026-12-11"
+    },
+    {
+      "id": "announcements",
+      "hash": "de9af8952a635000",
+      "source": "239b99e6749d5054",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-12"
     },
     {
       "id": "to-do-lists",

@@ -145,8 +145,14 @@ function agentToolList(groups: AgentToolGroup[]): MinimarkNode[] {
       ...group.tools.map((tool): MinimarkNode => [
         "li",
         {},
+        ["strong", {}, tool.title],
+        " (",
         ["code", {}, tool.name],
-        ` (${AGENT_TOOL_KINDS[tool.kind]}${tool.asksFirst ? ", asks first" : ""}): `,
+        `, ${[
+          AGENT_TOOL_KINDS[tool.kind],
+          ...(tool.asksFirst ? ["asks first"] : []),
+          ...(tool.needs ? [`needs ${tool.needs}`] : []),
+        ].join(", ")}): `,
         ...(tool.body as MinimarkNode[]),
       ]),
     ],

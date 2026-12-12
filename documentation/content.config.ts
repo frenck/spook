@@ -76,6 +76,21 @@ const tourSchema = z.object({
       ),
     }),
   ),
+  // Sketches of a conversation, as plain text: what you could ask, and what
+  // comes back. Only where the part has something to talk to.
+  conversations: z
+    .object({
+      headline: z.string(),
+      title: z.string(),
+      description: z.string(),
+      examples: z.array(
+        z.object({
+          question: z.string(),
+          answer: z.string(),
+        }),
+      ),
+    })
+    .optional(),
   // Where to go next: the cards at the bottom, into the docs.
   more: z.object({
     title: z.string(),

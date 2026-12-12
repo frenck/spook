@@ -3,15 +3,15 @@
 # Something wrong? Report it, and it is fixed in what the machine works from:
 # https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
 
-# What each of Spook's tools for AI agents does, in a sentence for people,
-# for the list on /ai-agent-tools. Hand-edited, and translated like the rest
-# of the site.
+# What each of Spook's tools for AI agents is called and does, in words for
+# people, for the list on /ai-agent-tools. Hand-edited, and translated like
+# the rest of the site.
 #
-# Which group a tool is in, what it can do, and whether it asks first come
-# from the code, not from here: see script/generate_agent_tools.py. A test
-# fails when a tool has no sentence here, or one here names a tool that is
-# gone. The groups say what the panel says: the same title and description
-# as on the AI agents page of Spook's panel.
+# Which group a tool is in, what it can do, whether it asks first and what it
+# needs come from the code, not from here: see script/generate_agent_tools.py.
+# A test fails when a tool has no sentence here, or one here names a tool
+# that is gone. The groups and the titles say what the panel says: the same
+# words as on the AI agents page of Spook's panel.
 groups:
   repairs_and_ideas:
     title: 修复和点子
@@ -48,432 +48,647 @@ groups:
     description: 出问题时，深入查看日志、保存的历史，以及你的 Z-Wave、Zigbee、Matter 和 Thread 网络。
 tools:
   spook__overview:
-    description: '简短的汇总：每种类型下未处理和已忽略的幽灵，以及最老的那些。'
+    title: 汇总 Spook 的发现
+    description: "简短的汇总：每种类型下未处理和已忽略的幽灵，以及最老的那些。"
   spook__list_ghosts:
+    title: 列出 Spook 发现的问题
     description: 列出 Spook 未处理的修复问题，可以按类型筛选，需要时也列出已忽略的。
   spook__explain_ghost:
-    description: '解释一个问题：完整的描述、它当前提供的修复选项，以及 Spook 推断出的信息（比如可能的重命名）。如果有一个实体明显合适，它会说明如何用它替换这个引用。'
+    title: 解释一个问题
+    description: "解释一个问题：完整的描述、它当前提供的修复选项，以及 Spook 推断出的信息（比如可能的重命名）。如果有一个实体明显合适，它会说明如何用它替换这个引用。"
   spook__find_usages:
-    description: '查找一个实体、动作、标签、区域或楼层在哪里被用到：自动化、脚本、场景、仪表盘、分组、辅助元素和模板辅助元素。自动化和脚本的修复只看会运行的部分，它不一样，它也会报告已禁用步骤里的引用，因为哪天有人重新启用那个步骤，它就会出错。'
+    title: 查找某样东西在哪里被用到
+    description: "查找一个实体、动作、标签、区域或楼层在哪里被用到：自动化、脚本、场景、仪表盘、分组、辅助元素和模板辅助元素。自动化和脚本的修复只看会运行的部分，它不一样，它也会报告已禁用步骤里的引用，因为哪天有人重新启用那个步骤，它就会出错。"
   spook__entity_usage_ranking:
-    description: '一次统计所有实体，看每个实体在多少个自动化、脚本、场景、分组、辅助元素、模板辅助元素和仪表盘里用到，并排出顺序：用得最多的在前，或者用得最少的在前。它还能列出哪里都没用到的实体，方便清理，并说明它读不了的内容，这样这里显示的哪里都没用到，就不会被当成真的没用。它不做任何更改。'
+    title: 统计每样东西被用了多少次
+    description: "一次统计所有实体，看每个实体在多少个自动化、脚本、场景、分组、辅助元素、模板辅助元素和仪表盘里用到，并排出顺序：用得最多的在前，或者用得最少的在前。它还能列出哪里都没用到的实体，方便清理，并说明它读不了的内容，这样这里显示的哪里都没用到，就不会被当成真的没用。它不做任何更改。"
   spook__best_practices:
-    description: '为如今的 Home Assistant 编写自动化、脚本、场景、模板或仪表盘的最佳实践，按主题说明：该写什么、不该写什么、为什么，以及这样说的文档页面。它以任何自动化的第一个决定开头：幂等，还是事件。凡是可以检查的内容，都是同一套规则中的一条，所以两者永远不会矛盾。它还为每张热门的自定义卡片提供一份指南，比如 Mushroom、Bubble Card、button-card 或 card-mod：它的用途、没有它时 Home Assistant 能做什么、重要的选项，以及各版本之间的变化。'
+    title: 分享自动化等内容的好习惯
+    description: "为如今的 Home Assistant 编写自动化、脚本、场景、模板或仪表盘的最佳实践，按主题说明：该写什么、不该写什么、为什么，以及这样说的文档页面。它以任何自动化的第一个决定开头：幂等，还是事件。凡是可以检查的内容，都是同一套规则中的一条，所以两者永远不会矛盾。它还为每张热门的自定义卡片提供一份指南，比如 Mushroom、Bubble Card、button-card 或 card-mod：它的用途、没有它时 Home Assistant 能做什么、重要的选项，以及各版本之间的变化。"
   spook__list_features:
+    title: 说明 Spook 添加了什么
     description: 列出 Spook 添加的触发条件、条件、动作和辅助元素，让 AI 智能体写自动化时能用上它们。只列名称的摘要更简短。
   spook__list_ideas:
-    description: '为你的家找到点子：从 Home Assistant 社区的博客文章、论坛帖子、分享的配置和蓝图中收集的一千多个点子。既有自动化，也有仪表盘：视图、卡片或墙上平板该放些什么。可以用你自己的话，按类别、种类或房间搜索，或者看看哪些最适合你家。每个点子都有 0 到 100 的分数，来自它在社区中的受欢迎程度、与你家的契合度以及与你所问内容的匹配度，并说明分数从何而来。每个点子都会说明它适用于你家里的哪些东西、还缺什么，以及在多少个地方出现过。需要 HACS 自定义卡片的点子会注明。当你家似乎已经有了，比如一个做差不多事情的自动化、脚本、辅助元素或视图，它会说明是哪个、有多确定，并把它排得靠后一点。你说过不想要的点子会被略去。'
+    title: 为这个家推荐点子
+    description: "为你的家找到点子：从 Home Assistant 社区的博客文章、论坛帖子、分享的配置和蓝图中收集的一千多个点子。既有自动化，也有仪表盘：视图、卡片或墙上平板该放些什么。可以用你自己的话，按类别、种类或房间搜索，或者看看哪些最适合你家。每个点子都有 0 到 100 的分数，来自它在社区中的受欢迎程度、与你家的契合度以及与你所问内容的匹配度，并说明分数从何而来。每个点子都会说明它适用于你家里的哪些东西、还缺什么，以及在多少个地方出现过。需要 HACS 自定义卡片的点子会注明。当你家似乎已经有了，比如一个做差不多事情的自动化、脚本、辅助元素或视图，它会说明是哪个、有多确定，并把它排得靠后一点。你说过不想要的点子会被略去。"
   spook__start_idea:
-    description: '为你的家完整讲述一个点子：它做什么、为什么，今天怎么搭建，用到 Spook 的哪些功能以及原因，以及每个部分你家里哪些实体可以担任，并附上传感器现在的读数。它知道你家里东西的叫法，所以名叫洗衣机的插座就是那个，而花园里的漏水传感器不是。它会说明还缺什么、你家怎样发送通知、设备是否自己记录保养、该放进哪个类别，以及你家里可能已经在做这件事的东西。它不保存任何东西：AI 智能体会为你的家写好自动化，并先给你看。'
+    title: 完整展开一个点子
+    description: "为你的家完整讲述一个点子：它做什么、为什么，今天怎么搭建，用到 Spook 的哪些功能以及原因，以及每个部分你家里哪些实体可以担任，并附上传感器现在的读数。它知道你家里东西的叫法，所以名叫洗衣机的插座就是那个，而花园里的漏水传感器不是。它会说明还缺什么、你家怎样发送通知、设备是否自己记录保养、该放进哪个类别，以及你家里可能已经在做这件事的东西。它不保存任何东西：AI 智能体会为你的家写好自动化，并先给你看。"
   spook__ignore_idea:
+    title: 不再推荐某个点子
     description: 记住你不想要某个点子，让 Spook 不再推荐它。它和 Spook 的设置保存在一起，所以重启后仍在，也包含在你的备份里。
   spook__unignore_idea:
+    title: 重新推荐某个点子
     description: 撤销这一点，让 Spook 重新推荐这个点子。
   spook__next_steps:
-    description: '一个简短的队列，列出你家接下来要做的事，分为三组：修复坏掉的，维护需要保养的，以及扩展你家还能做到的。它自己不查找任何东西：每一步都来自其他工具之一，比如修复、更新、备份、点子或能源仪表板，并说明哪个工具能告诉你更多。它无法查看的部分会被点名，这样空列表就不会假装一切正常。对于它不排序的内容，也就是你家的整理方式，以及网络上还没加入 Home Assistant 的设备，它会指向负责查看的工具。'
+    title: 说说这个家接下来该做什么
+    description: "一个简短的队列，列出你家接下来要做的事，分为三组：修复坏掉的，维护需要保养的，以及扩展你家还能做到的。它自己不查找任何东西：每一步都来自其他工具之一，比如修复、更新、备份、点子或能源仪表板，并说明哪个工具能告诉你更多。它无法查看的部分会被点名，这样空列表就不会假装一切正常。对于它不排序的内容，也就是你家的整理方式，以及网络上还没加入 Home Assistant 的设备，它会指向负责查看的工具。"
   spook__ignore_ghost:
-    description: '忽略一个问题，就像在修复页面里选择忽略一样：可以是 Spook 的，也可以是任何其他集成的。修复页面不允许忽略的其他集成的问题，比如带有修复方法的问题，不会被改动。'
+    title: 忽略一个问题
+    description: "忽略一个问题，就像在修复页面里选择忽略一样：可以是 Spook 的，也可以是任何其他集成的。修复页面不允许忽略的其他集成的问题，比如带有修复方法的问题，不会被改动。"
   spook__unignore_ghost:
+    title: 恢复已忽略的问题
     description: 取消忽略一个问题，无论是 Spook 的还是任何其他集成的。
   spook__fix_ghost:
+    title: 修复一个问题
     description: 运行一个问题的某个修复选项，比如删除一个空区域。这可能会删除东西，所以好的 AI 智能体会先问你。
   spook__replace_reference:
+    title: 在所有地方把旧名称换成新名称
     description: 把旧的实体标识符、设备、区域、楼层或标签换成新的，范围是：在界面里创建的自动化、脚本和场景，仪表盘，在界面里创建的辅助元素，以及区域的温度传感器和湿度传感器。设备标识符只在自动化和脚本中替换。旧区域里、旧楼层上或带着旧标签的东西只会列出来，不会移动。它先列出每个地方以及会改什么，还有它不动的地方和原因，比如写着这个标识符的模板。等你同意了才替换，而且从不改列表里没显示的地方。手写的 YAML 会连同位置一起列出来，但从不改动，它也从不重命名实体标识符本身。
   spook__remove_reference:
-    description: '把 Home Assistant 已删除的实体，从仍把它当成员的分组、场景和最小值/最大值辅助元素里移除。只在 Home Assistant 自己有删除它的记录时才这样做：一个只是不在、也许还没出现的实体，会留着。它先列出来，等你同意了才改，从不改列表里没显示的地方。'
+    title: 从分组和场景中去掉已移除的东西
+    description: "把 Home Assistant 已删除的实体，从仍把它当成员的分组、场景和最小值/最大值辅助元素里移除。只在 Home Assistant 自己有删除它的记录时才这样做：一个只是不在、也许还没出现的实体，会留着。它先列出来，等你同意了才改，从不改列表里没显示的地方。"
   spook__remove_config_entry:
-    description: '删除一个集成条目，连同它的设备和实体，就像在 **设备与服务** 里删除它一样。它先列出来：这个条目、跟着一起删除的东西、它找到的用到其中任何部分的地方、它读不了的仪表盘，以及它是不是这个集成的最后一个条目。等你同意了它才删除，期间有任何变化就拒绝。Home Assistant 为自己创建的条目，或者被忽略的发现，会留着。'
+    title: 移除集成
+    description: "删除一个集成条目，连同它的设备和实体，就像在 **设备与服务** 里删除它一样。它先列出来：这个条目、跟着一起删除的东西、它找到的用到其中任何部分的地方、它读不了的仪表盘，以及它是不是这个集成的最后一个条目。等你同意了它才删除，期间有任何变化就拒绝。Home Assistant 为自己创建的条目，或者被忽略的发现，会留着。"
   spook__remove_device:
+    title: 移除已经不在的设备
     description: 删除一个它的集成不再需要的设备，连同它的实体，就像设备页面上的 **删除**。只在那个页面提供删除的地方。设备能不能删由集成决定，只有集成同意后才会删除。它先列出这些实体和它找到的用到它们的地方，并说出它读不了的仪表盘，等你同意了才删除。
   spook__remove_config_subentry:
-    description: '删除集成条目的一个部分，连同它的设备和实体，比如天气服务的一个地点，或者 AI 服务的一个对话代理。它先列出来：这个部分、跟着一起删除的东西、它找到的用到其中任何部分的地方，以及它读不了的仪表盘。等你同意了它才删除，期间有任何变化就拒绝。'
+    title: 移除集成的一部分
+    description: "删除集成条目的一个部分，连同它的设备和实体，比如天气服务的一个地点，或者 AI 服务的一个对话代理。它先列出来：这个部分、跟着一起删除的东西、它找到的用到其中任何部分的地方，以及它读不了的仪表盘。等你同意了它才删除，期间有任何变化就拒绝。"
   spook__disable_config_entry:
-    description: '禁用一个集成条目，就像在 **设备与服务** 里它的菜单中选 **禁用** 一样：它会停止，它的设备和实体也跟着被禁用。它先列出来：这个条目、会关掉的设备和实体、它找到的用到其中任何一个的地方，以及它是不是这个集成在用的最后一个条目。等你同意了它才禁用。Home Assistant 为自己创建的条目、被忽略的发现，以及 Spook 自己，会留着。'
+    title: 停用集成
+    description: "禁用一个集成条目，就像在 **设备与服务** 里它的菜单中选 **禁用** 一样：它会停止，它的设备和实体也跟着被禁用。它先列出来：这个条目、会关掉的设备和实体、它找到的用到其中任何一个的地方，以及它是不是这个集成在用的最后一个条目。等你同意了它才禁用。Home Assistant 为自己创建的条目、被忽略的发现，以及 Spook 自己，会留着。"
   spook__enable_config_entry:
+    title: 重新启用集成
     description: 重新启用一个被禁用的集成条目，并告诉你它设置得怎么样。你手动禁用的设备和实体仍然是禁用的。
   spook__update_config_entry:
-    description: '重命名一个集成条目，或者修改它的系统选项：新实体添加时是否启用，以及 Home Assistant 是否轮询它的变化。修改轮询会在这个条目已加载时重新加载它，和界面的做法一样。'
+    title: 重命名集成或修改其选项
+    description: "重命名一个集成条目，或者修改它的系统选项：新实体添加时是否启用，以及 Home Assistant 是否轮询它的变化。修改轮询会在这个条目已加载时重新加载它，和界面的做法一样。"
   spook__ignore_discovery:
+    title: 忽略已发现的设备
     description: 忽略一个被发现的设备或服务，就像在 **已发现** 下它的卡片上选 **忽略** 一样，这样 Home Assistant 就不再提供它。
   spook__unignore_discovery:
+    title: 取消忽略已发现的设备
     description: 不再忽略一个发现，这样 Home Assistant 找到它时就能再次提供它。
   spook__manifest:
-    description: '一页看完你家的地图：楼层和区域，已设置的集成，以及有多少设备、实体、自动化和仪表盘。'
+    title: 用一页描述这个家
+    description: "一页看完你家的地图：楼层和区域，已设置的集成，以及有多少设备、实体、自动化和仪表盘。"
   spook__health:
-    description: '现在坏了什么：没能设置好的集成，好几个小时不可用的实体，以及快没电的电池。'
+    title: 说明现在哪里坏了
+    description: "现在坏了什么：没能设置好的集成，好几个小时不可用的实体，以及快没电的电池。"
   spook__setup_info:
+    title: 解释启动慢和失败的集成
     description: 上次启动时每个集成花了多长时间完成设置，最慢的排在前面，以及哪些集成没能加载，附上 Home Assistant 给出的原因。它不改变任何东西。
   spook__reauth_needed:
-    description: '在等你处理的集成：要求你重新登录的，以及没做完的重新配置。从什么时候开始，以及该怎么做。它不改变任何东西。'
+    title: 列出需要你重新登录的集成
+    description: "在等你处理的集成：要求你重新登录的，以及没做完的重新配置。从什么时候开始，以及该怎么做。它不改变任何东西。"
   spook__new_devices_review:
-    description: '最近新加入了什么，以及还有什么要做：没有区域的新设备，还用着集成给的名字的，没有被任何自动化、脚本或场景用到的，没有公开给语音助手的，或者有不可用或已禁用实体的。还有仍在等待的已发现设备。它不改变任何东西。'
+    title: 查看最近新加入的设备
+    description: "最近新加入了什么，以及还有什么要做：没有区域的新设备，还用着集成给的名字的，没有被任何自动化、脚本或场景用到的，没有公开给语音助手的，或者有不可用或已禁用实体的。还有仍在等待的已发现设备。它不改变任何东西。"
   spook__network_devices:
-    description: '你的网络上有什么，就像 Home Assistant 网络设置中的 DHCP、SSDP 和 Zeroconf 浏览器显示的那样，合成一个列表：每台设备一行，附带它的 IP 地址、MAC 地址、主机名、名称、制造商和型号。再加上这些浏览器没有说的：Home Assistant 是否已经知道每台设备，附带它的区域和集成，或者有一个针对它的已发现设备在等待或已被忽略。找出还没有设置的设备，或者按 IP 地址找到一台设备。它只读取 Home Assistant 已经听到的内容，不改变任何东西。'
+    title: 列出你网络上有什么
+    description: "你的网络上有什么，就像 Home Assistant 网络设置中的 DHCP、SSDP 和 Zeroconf 浏览器显示的那样，合成一个列表：每台设备一行，附带它的 IP 地址、MAC 地址、主机名、名称、制造商和型号。再加上这些浏览器没有说的：Home Assistant 是否已经知道每台设备，附带它的区域和集成，或者有一个针对它的已发现设备在等待或已被忽略。找出还没有设置的设备，或者按 IP 地址找到一台设备。它只读取 Home Assistant 已经听到的内容，不改变任何东西。"
   spook__describe:
-    description: '一个实体、设备、区域、楼层或标签的全部情况，一次说完：它在哪里，在哪里被使用，Spook 关于它的未解决问题，以及它的笔记。'
+    title: 说明一样东西的全部信息
+    description: "一个实体、设备、区域、楼层或标签的全部情况，一次说完：它在哪里，在哪里被使用，Spook 关于它的未解决问题，以及它的笔记。"
   spook__search:
+    title: 查找设备、房间和自动化
     description: 按你对它们的叫法查找实体、设备、区域等，也能通过它们的区域、楼层或类型找到。所以“厨房灯”能找到厨房里的灯。
   spook__list_devices_and_entities:
+    title: 列出设备和实体
     description: 按区域、楼层、集成、域或标签列出设备和实体，或者列出已禁用的。
   spook__get_states:
+    title: 读取各样东西现在的状态
     description: 一次读取多个实体的状态，包括它们的属性和从什么时候开始，比如每个电池电量或所有开着的灯。可以按实体标识符、像 `sensor.*_battery` 这样的模式，或整个域来读取。它不改变任何东西。
   spook__timeline:
+    title: 说明两个时间点之间发生了什么
     description: 两个时间点之间发生了什么，针对一个实体、一个区域或整个家，并说明每次变化的起因。
   spook__why:
+    title: 解释某样东西为什么变了
     description: '一个实体为什么变了，比如“走廊的灯为什么亮了”：沿着自动化和脚本一路往回追，直到起点。如果起因是 Home Assistant 启动或一次重新加载，它会说明。'
   spook__why_not:
+    title: 解释某样东西为什么没变
     description: '一个实体为什么没变，比如“昨晚门廊的灯为什么没亮”：没有触发的自动化，或者说了不的条件。'
   spook__camera_look:
-    description: '透过一个摄像头，或最多四个，说出它看到了什么：谁在门口，车库门是不是开着，包裹到了没有。每个摄像头都知道自己的名称、区域和楼层，只回答它能看到的东西。看快照的是你的 AI Task，所以需要一个能看图片的 AI Task 实体，而且每看一次都会调用一次那个 AI 服务，可能要花钱。不做任何更改。'
+    title: 通过摄像头看一看
+    description: "透过一个摄像头，或最多四个，说出它看到了什么：谁在门口，车库门是不是开着，包裹到了没有。每个摄像头都知道自己的名称、区域和楼层，只回答它能看到的东西。看快照的是你的 AI Task，所以需要一个能看图片的 AI Task 实体，而且每看一次都会调用一次那个 AI 服务，可能要花钱。不做任何更改。"
   spook__rename_impact:
-    description: '在你重命名实体标识符、设备、区域、楼层或标签之前：哪些会跟着新名字走，哪些会坏，以及 Spook 拿不准的地方。它不重命名任何东西。'
+    title: 显示改名会影响哪些地方
+    description: "在你重命名实体标识符、设备、区域、楼层或标签之前：哪些会跟着新名字走，哪些会坏，以及 Spook 拿不准的地方。它不重命名任何东西。"
   spook__find_calendar_events:
+    title: 在你的日历里查找事件
     description: 按文字在你的日历里查找事件，并附上修改或删除正好那个事件所需的 uid。
   spook__vacuum_segments:
+    title: 列出扫地机器人认识的房间
     description: '扫地机器人自己地图上的房间，以及每个房间对应的区域：“打扫厨房”有没有一个房间可去。指向已不存在区域的房间会被指出。'
   spook__xray_overview:
-    description: '你家是怎么连在一起的：每个楼层的区域和里面的设备，其他设备通过它连接的中枢（比如 Zigbee 协调器），以及还不在任何区域里的设备。'
+    title: 显示你的设备如何连在一起
+    description: "你家是怎么连在一起的：每个楼层的区域和里面的设备，其他设备通过它连接的中枢（比如 Zigbee 协调器），以及还不在任何区域里的设备。"
   spook__xray_neighbours:
-    description: '一个设备直接连着什么，以及怎么连：它通过什么连接，什么通过它连接，它的部件，以及另一个集成看到的同一个设备。'
+    title: 显示一个设备连接到什么
+    description: "一个设备直接连着什么，以及怎么连：它通过什么连接，什么通过它连接，它的部件，以及另一个集成看到的同一个设备。"
   spook__xray_path:
+    title: 显示一个设备如何连到 Home Assistant
     description: 一个设备的回家路径，分为两部分。先是 Home Assistant 记录的从设备到集线器的连接链，比如从 Zigbee 传感器到它的协调器。接着是逐跳的无线线路。有数据时，每一跳都会显示信号强度和读数距今多久。Spook 可以显示 Zigbee Home Automation、Matter 和 Thread、Z-Wave JS 以及蓝牙的线路。在 Thread 上，Spook 会根据哪些设备能听到彼此来推断其中一些跳，所以这些跳只是可能的。即使设备已连接，工具也可能返回空线路。Zigbee2MQTT 从不提供线路。发往 Z-Wave 设备的上一条消息未送达，或 Spook 当时无法读取网络时，线路也会为空。
   spook__xray_between:
-    description: '两个设备怎么连在一起：它们之间最短的连接链，或者它们没有连在一起。'
+    title: 显示两个设备如何关联
+    description: "两个设备怎么连在一起：它们之间最短的连接链，或者它们没有连在一起。"
   spook__xray_weak_links:
-    description: '空中最弱的连接：设备真正走的路线里强度弱的那些，数据有多旧，以及路线经过每条连接的所有设备。还有最后一条消息到达时信号弱的设备，或 Hue Bridge 能听到、自己却听不到 Bridge 的设备，以及 `unreachable` 下 Hue Bridge 说难以连上或连不上的设备，它们也可能只是被墙上的开关关掉了。来自同样这七个网络。'
+    title: 查找较弱的无线连接
+    description: "空中最弱的连接：设备真正走的路线里强度弱的那些，数据有多旧，以及路线经过每条连接的所有设备。还有最后一条消息到达时信号弱的设备，或 Hue Bridge 能听到、自己却听不到 Bridge 的设备，以及 `unreachable` 下 Hue Bridge 说难以连上或连不上的设备，它们也可能只是被墙上的开关关掉了。来自同样这七个网络。"
   spook__xray_connections:
-    description: '你的家、某一楼层或某个房间里的设备如何连到 Home Assistant：走哪个网络，经过哪个路由器、中继器、网桥或 hub，信号多强、有多旧，以及哪些设备依赖每一跳。和 X-ray 的连接视角读到的一样。设备走的每一跳；对于没有任何网络报出跳的设备，还有一条线连到 Home Assistant 登记它所挂靠的 hub。'
+    title: 显示每个设备如何连接
+    description: "你的家、某一楼层或某个房间里的设备如何连到 Home Assistant：走哪个网络，经过哪个路由器、中继器、网桥或 hub，信号多强、有多旧，以及哪些设备依赖每一跳。和 X-ray 的连接视角读到的一样。设备走的每一跳；对于没有任何网络报出跳的设备，还有一条线连到 Home Assistant 登记它所挂靠的 hub。"
   spook__xray_impact:
-    description: '谁在用一个设备或实体：提到它、或通过它所在区域用到它的自动化、脚本、场景、分组、辅助元素和仪表盘。对一个中枢来说，还有会随它一起失效的东西，与可能找到其他路径的东西分开列出。'
+    title: 显示一个设备故障时什么会出问题
+    description: "谁在用一个设备或实体：提到它、或通过它所在区域用到它的自动化、脚本、场景、分组、辅助元素和仪表盘。对一个中枢来说，还有会随它一起失效的东西，与可能找到其他路径的东西分开列出。"
   spook__xray_uses:
-    description: '谁在用你整个家、某一楼层或某个房间里的设备：每个设备有多少自动化、脚本、场景、分组、辅助元素和仪表盘在用它，用得最多的排在前面，还有 Spook 哪里都没找到的设备。哪里都没找到不等于没在用：你仍然可以手动、用语音或从应用里控制它。 像 Zigbee 协调器或网桥这样的集线器，还会说明有多少地方提到了通过它连接的设备或这些设备的实体，这样哪里都没找到的集线器就不会被当成没在用。'
+    title: 显示什么用在哪里
+    description: "谁在用你整个家、某一楼层或某个房间里的设备：每个设备有多少自动化、脚本、场景、分组、辅助元素和仪表盘在用它，用得最多的排在前面，还有 Spook 哪里都没找到的设备。哪里都没找到不等于没在用：你仍然可以手动、用语音或从应用里控制它。 像 Zigbee 协调器或网桥这样的集线器，还会说明有多少地方提到了通过它连接的设备或这些设备的实体，这样哪里都没找到的集线器就不会被当成没在用。"
   spook__automation_reach:
-    description: '一个自动化或脚本碰到的一切：它的实体，这些实体所在的设备和区域，以及它们全都通过其连接的中枢，也按每个设备列出。'
+    title: 显示一个自动化涉及的一切
+    description: "一个自动化或脚本碰到的一切：它的实体，这些实体所在的设备和区域，以及它们全都通过其连接的中枢，也按每个设备列出。"
   spook__xray_single_points:
-    description: '你家最依赖的中枢：每个中枢有多少设备通过它连接，以及有多少自动化和仪表盘用到这些设备。'
+    title: 查找所有东西都依赖的设备
+    description: "你家最依赖的中枢：每个中枢有多少设备通过它连接，以及有多少自动化和仪表盘用到这些设备。"
   spook__xray_power_now:
-    description: '你的家此刻用多少电，以瓦为单位，和 X-ray 的能源视角显示的一样：整个家、每个房间，以及用电最多的设备。按能源仪表盘的方式计算：只算你的能源设置当作设备用电的部分，每个电表只算一次。'
+    title: 说明家里现在的用电功率
+    description: "你的家此刻用多少电，以瓦为单位，和 X-ray 的能源视角显示的一样：整个家、每个房间，以及用电最多的设备。按能源仪表盘的方式计算：只算你的能源设置当作设备用电的部分，每个电表只算一次。"
   spook__xray_energy_today:
+    title: 说明今天用了多少电
     description: '你的家今天到目前为止用了多少电，以 kWh 为单位，来自 Recorder 的统计数据：整个家、每个测量能耗的房间，以及用电最多的设备。按能源仪表盘的方式计算，某个电表没有统计数据时会写“至少”。还会给出今天有多少电用在了一直开着的东西上（`always_on_kwh`）。'
   spook__xray_always_on:
-    description: '你的家里一直开着的东西，以瓦和每天的 kWh 为单位：过去七天里每天用电最低的那一小时，取中位数，分别算整个家、每个房间和每个设备。哪些设备是你说过本来就该开着的，哪些还没法判断，并说明原因。按能源仪表盘的方式计算。从不涉及钱。它不能把一个设备标为本来就该开着：这由你决定，在 X-ray 里。'
+    title: 查找一直开着的东西
+    description: "你的家里一直开着的东西，以瓦和每天的 kWh 为单位：过去七天里每天用电最低的那一小时，取中位数，分别算整个家、每个房间和每个设备。哪些设备是你说过本来就该开着的，哪些还没法判断，并说明原因。按能源仪表盘的方式计算。从不涉及钱。它不能把一个设备标为本来就该开着：这由你决定，在 X-ray 里。"
   spook__xray_problems:
-    description: '你的家、某一楼层或某个房间里值得看一眼的东西，和 X-ray 的问题视角显示的一样：无法连上的设备，按 Spook 的电量标准快没电的电池，以及未处理的修复，包括 Spook 的和 Home Assistant 自己的，放在它们所涉及的房间里。已忽略的修复会跳过。关于房子之外的东西（比如仪表盘）的修复，在整个家里单独列出，绝不丢掉。某一楼层或某个房间则不包含它。'
+    title: 查找连接问题
+    description: "你的家、某一楼层或某个房间里值得看一眼的东西，和 X-ray 的问题视角显示的一样：无法连上的设备，按 Spook 的电量标准快没电的电池，以及未处理的修复，包括 Spook 的和 Home Assistant 自己的，放在它们所涉及的房间里。已忽略的修复会跳过。关于房子之外的东西（比如仪表盘）的修复，在整个家里单独列出，绝不丢掉。某一楼层或某个房间则不包含它。"
   spook__notes:
-    description: '读取关于事物为什么是现在这样的笔记：针对一个实体、自动化、脚本、场景、辅助元素、设备、区域、楼层、标签或仪表盘，或者全部。关于已被删除的东西的笔记会保留下来，并标记出来。'
+    title: 读取家里各样东西上的笔记
+    description: "读取关于事物为什么是现在这样的笔记：针对一个实体、自动化、脚本、场景、辅助元素、设备、区域、楼层、标签或仪表盘，或者全部。关于已被删除的东西的笔记会保留下来，并标记出来。"
   spook__add_note:
+    title: 给某样东西写笔记
     description: 在一个东西上写下一条笔记，或者改写一条。重命名之后，笔记仍然留在它的东西上。
   spook__delete_note:
+    title: 删除笔记
     description: 删除一条笔记。
   spook__update_entity_settings:
-    description: '一次为多个实体更改实体设置对话框里的内容：传感器或数值显示的单位、天气实体的单位、门锁或警报控制面板的默认密码，或者二元传感器、卷帘或开关显示为什么。要么全改，要么都不改：只要有一个实体不接受，就什么都不变。'
+    title: 一次修改多个实体的设置
+    description: "一次为多个实体更改实体设置对话框里的内容：传感器或数值显示的单位、天气实体的单位、门锁或警报控制面板的默认密码，或者二元传感器、卷帘或开关显示为什么。要么全改，要么都不改：只要有一个实体不接受，就什么都不变。"
   spook__rename_entities:
+    title: 一次重命名很多东西
     description: '一次重命名许多实体，可以按列表，也可以按规则，例如为一个区域、一个设备或一个域使用“设备名称，然后是它测量的内容”。默认只改名称：它按 Home Assistant 将要显示的样子给出每个名称，前面带着设备名称；如果要求使用集成给出的名称，它会清除已设置的名称，而不是照抄一份。只有你要求时才改实体标识符：这时它会列出 Spook 一并更新的内容（在界面里创建的自动化、脚本、场景、仪表盘和辅助元素）、Home Assistant 自己会跟着改的内容，以及会坏掉的内容，例如手写的 YAML，并说明它在哪里。只有你同意后它才会重命名，再运行一次不会改变任何东西。'
   spook__house_layout:
+    title: 设置楼层和房间
     description: 按照一份规划，一次性设置你家的楼层和区域，比如“两层楼，一个厨房，一个杂物间和三间卧室”。已有的楼层和区域会按名称或别名找到并保留，不会被重命名或删除，只会创建缺少的部分。规划中放到另一个楼层的区域会移到那里。它会先展示规划，以及不在规划中的内容，在你同意之前不做任何更改。 它会说明哪些楼层和区域在户外，以及移动何时会改变这一点。
   spook__order_floors:
+    title: 排列楼层顺序
     description: 按你想要的顺序排列楼层，比如阁楼在最上面、地下室在最后，就像在区域页面上拖动一样。你没有提到的楼层保持原来的顺序，排在你提到的楼层之后。
   spook__order_areas:
+    title: 排列房间顺序
     description: 按你想要的顺序排列一个楼层上的区域，比如客厅排第一。区域只会在自己楼层的区域之间移动，绝不会移到别的楼层。
   spook__set_outside:
-    description: '把一个楼层或区域标记为室外，比如花园、门廊或棚屋，也可以取消标记。你要指明是楼层还是区域：楼层和区域可以同名，所以 AI 智能体从不猜是哪一个。标记一个楼层，就标记了它的所有区域。'
+    title: 把地方标记为室外
+    description: "把一个楼层或区域标记为室外，比如花园、门廊或棚屋，也可以取消标记。你要指明是楼层还是区域：楼层和区域可以同名，所以 AI 智能体从不猜是哪一个。标记一个楼层，就标记了它的所有区域。"
   spook__list_categories:
+    title: 列出类别
     description: 列出自动化、脚本、场景和辅助元素页面的类别，以及每个类别里有什么、没人用的类别和不在任何类别里的内容。
   spook__set_category:
+    title: 把东西放进类别
     description: 一次把多个自动化、脚本、场景或辅助元素放进一个类别，或把它们移出所在的类别。每一项都会进入它自己页面上同名的类别，只有在你要求时才会新建类别。不能有类别的东西，比如一盏灯，会保持不变，并说明原因。
   spook__organizing_audit:
-    description: '按照最佳实践检查你家的整理情况：你起的、重复所在区域或设备名称的名字、里面什么都没有的楼层和区域、没有区域的设备，以及照搬某个区域或域的标签。它不做任何更改。'
+    title: 检查家里整理得怎么样
+    description: "按照最佳实践检查你家的整理情况：你起的、重复所在区域或设备名称的名字、里面什么都没有的楼层和区域、没有区域的设备，以及照搬某个区域或域的标签。它不做任何更改。"
   spook__check_draft:
-    description: '在保存之前检查草稿自动化、脚本、场景或仪表盘卡片：先按 Home Assistant 编辑器的方式校验，这也是 `spook__save_config` 拒绝保存所依据的检查，然后看有没有引用不存在的东西，以及它是怎么写的。每次运行都会失败的步骤、不起作用的设置，以及 Home Assistant 已移除、弃用或重命名的内容。对于能用、但文档如今换了写法的内容，它还会给出建议，并且绝不会因此拦下草稿。'
+    title: 保存前检查草稿
+    description: "在保存之前检查草稿自动化、脚本、场景或仪表盘卡片：先按 Home Assistant 编辑器的方式校验，**创建或修改自动化、脚本和场景**拒绝保存所依据的也是这项检查，然后看有没有引用不存在的东西，以及它是怎么写的。每次运行都会失败的步骤、不起作用的设置，以及 Home Assistant 已移除、弃用或重命名的内容。对于能用、但文档如今换了写法的内容，它还会给出建议，并且绝不会因此拦下草稿。"
   spook__migration_check:
-    description: '用同样的规则检查每个已保存的自动化、脚本、场景和仪表盘，并列出发现了什么、在哪里。它不做任何更改。 它看不到步骤中旧的 `service:`：Home Assistant 在加载时会把它改写为 `action:`。除非你要求，否则不包含建议；由蓝图生成的内容则始终不给建议。'
+    title: 检查所有已保存内容里的旧写法
+    description: "用同样的规则检查每个已保存的自动化、脚本、场景和仪表盘，并列出发现了什么、在哪里。它不做任何更改。 它看不到步骤中旧的 `service:`：Home Assistant 在加载时会把它改写为 `action:`。除非你要求，否则不包含建议；由蓝图生成的内容则始终不给建议。"
   spook__format_template:
-    description: '把模板整理成一致、易读的统一风格：运算符和过滤器两边加空格，内部用单引号，长模板按每行一个条件或一个过滤器换行。它从不改变模板渲染出的内容：每个结果都会用 Home Assistant 自己的模板解析器检查，没有把握的模板会原样返回。AI 智能体被要求在展示或保存之前，把自己写的每个模板都先交给它整理。'
+    title: 整理模板
+    description: "把模板整理成一致、易读的统一风格：运算符和过滤器两边加空格，内部用单引号，长模板按每行一个条件或一个过滤器换行。它从不改变模板渲染出的内容：每个结果都会用 Home Assistant 自己的模板解析器检查，没有把握的模板会原样返回。AI 智能体被要求在展示或保存之前，把自己写的每个模板都先交给它整理。"
   spook__check_template:
-    description: '按 Spook 的修复在模板保存后会采用的方式检查模板：不存在的实体、区域、楼层、标签和设备，实体从不会有的属性和状态，Home Assistant 没有的函数，语法错误，被当作数字使用、或原样拿去和数字比较的状态，以及永远无法满足的条件、触发条件或等待。每条发现都会说明写的是什么，以及在哪一行。语法错误则给出 Jinja 自己的错误信息。'
+    title: 检查模板有没有错误
+    description: "按 Spook 的修复在模板保存后会采用的方式检查模板：不存在的实体、区域、楼层、标签和设备，实体从不会有的属性和状态，Home Assistant 没有的函数，语法错误，被当作数字使用、或原样拿去和数字比较的状态，以及永远无法满足的条件、触发条件或等待。每条发现都会说明写的是什么，以及在哪一行。语法错误则给出 Jinja 自己的错误信息。"
   spook__catalog_detail:
-    description: 'Home Assistant 关于某个动作、触发器或条件所说的一切，帮助正确编写它：目标接受什么，以及每个字段的描述、是否必填、默认值、示例，以及值的类型及其范围、单位或选项。名称使用你家的语言。在已记录的示例和默认值允许时，还会附上一段简短的 YAML 示例。经典的触发器或条件（例如 `state`）只提供它的键：Home Assistant 在前端中描述它们。'
+    title: 解释一个动作、触发条件或条件
+    description: "Home Assistant 关于某个动作、触发器或条件所说的一切，帮助正确编写它：目标接受什么，以及每个字段的描述、是否必填、默认值、示例，以及值的类型及其范围、单位或选项。名称使用你家的语言。在已记录的示例和默认值允许时，还会附上一段简短的 YAML 示例。经典的触发器或条件（例如 `state`）只提供它的键：Home Assistant 在前端中描述它们。"
   spook__save_config:
-    description: '保存在界面里做的新的或改过的自动化、脚本或场景，用的是和 Home Assistant 自己的编辑器一样的代码。引用了不存在的东西的，不会保存。它的写法会像 `spook__check_draft` 检查草稿那样检查，查到的内容会返回，但不会拦下保存。它还会返回保存之前的内容，这样 AI 智能体就能撤销这次保存。它也会给新建的项目设置图标和类别：脚本或场景设置在配置里，自动化设置在它的实体上，因为自动化的配置里没有图标。'
+    title: 创建或修改自动化、脚本和场景
+    description: "保存在界面里做的新的或改过的自动化、脚本或场景，用的是和 Home Assistant 自己的编辑器一样的代码。引用了不存在的东西的，不会保存。它的写法会像**保存前检查草稿**检查草稿那样检查，查到的内容会返回，但不会拦下保存。它还会返回保存之前的内容，这样 AI 智能体就能撤销这次保存。它也会给新建的项目设置图标和类别：脚本或场景设置在配置里，自动化设置在它的实体上，因为自动化的配置里没有图标。"
   spook__delete_config:
+    title: 删除自动化、脚本或场景
     description: 删除在界面里做的自动化、脚本或场景。它先列出用到它的地方，你同意后才删除。它会返回删除掉的内容，这样 AI 智能体就能重新创建它。
   spook__save_blueprint:
-    description: '把你自己的自动化或脚本蓝图保存到蓝图文件夹，按 Home Assistant 检查蓝图的方式检查。已存在的蓝图只有在你要求时才会被覆盖：它会先显示由它创建了哪些内容、它是从哪里导入的，在你同意后才保存。它会返回之前的内容，方便 AI 智能体恢复。'
+    title: 保存蓝图
+    description: "把你自己的自动化或脚本蓝图保存到蓝图文件夹，按 Home Assistant 检查蓝图的方式检查。已存在的蓝图只有在你要求时才会被覆盖：它会先显示由它创建了哪些内容、它是从哪里导入的，在你同意后才保存。它会返回之前的内容，方便 AI 智能体恢复。"
   spook__delete_blueprint:
+    title: 删除蓝图
     description: 删除一个没有被任何内容使用的蓝图。只要还有自动化或脚本在使用它，它就会拒绝并列出它们，和 Home Assistant 一样。它会先显示是哪个蓝图，在你同意后才删除。
   spook__take_control:
-    description: '把由蓝图创建的自动化或脚本变成独立的配置，并填好输入：也就是编辑器中“接管”所做的事。它会先显示结果，在你同意后才保存。名称、描述和实体标识符保持不变，之后不再跟随蓝图。手写在 YAML 中的不会被改动。'
+    title: 把蓝图自动化变成你自己的
+    description: "把由蓝图创建的自动化或脚本变成独立的配置，并填好输入：也就是编辑器中“接管”所做的事。它会先显示结果，在你同意后才保存。名称、描述和实体标识符保持不变，之后不再跟随蓝图。手写在 YAML 中的不会被改动。"
   spook__diagnose_automation:
-    description: '对一个没按预期工作的自动化下结论：它有没有加载，是不是关着或从没触发过，最近几次运行怎么结束的，以及 Spook 关于它的修复。'
+    title: 说明一个自动化哪里有问题
+    description: "对一个没按预期工作的自动化下结论：它有没有加载，是不是关着或从没触发过，最近几次运行怎么结束的，以及 Spook 关于它的修复。"
   spook__automation_runs:
-    description: '一个自动化最近几次运行是怎么结束的，来自 Home Assistant 保存的跟踪记录：是什么触发了它，花了多长时间，以及让它停下的错误或原因。'
+    title: 显示一个自动化最近是怎么运行的
+    description: "一个自动化最近几次运行是怎么结束的，来自 Home Assistant 保存的跟踪记录：是什么触发了它，花了多长时间，以及让它停下的错误或原因。"
   spook__test_condition:
+    title: 立即测试一个条件
     description: 说出一个条件现在是否成立。它不运行任何东西。
   spook__test_trigger:
+    title: 等着看触发条件会不会触发
     description: 在你开门的时候，监听一个触发条件几秒钟，然后说出它有没有触发。它不运行任何东西。
   spook__event_listen:
+    title: 监听 Home Assistant 里发生的事
     description: 在你按下按钮或开门的时候，在事件总线上监听几秒钟，然后显示触发了哪些事件。它不改变任何东西。
   spook__fire_event:
-    description: '触发一个事件，用来测试等待这个事件的自动化。Home Assistant 自己的事件，比如状态变化或重启，它不会触发：Home Assistant 的某些部分会把它们当成真的发生了一样做出反应。'
+    title: 发送事件
+    description: "触发一个事件，用来测试等待这个事件的自动化。Home Assistant 自己的事件，比如状态变化或重启，它不会触发：Home Assistant 的某些部分会把它们当成真的发生了一样做出反应。"
   spook__device_automations:
+    title: 列出一个设备能触发什么、能做什么
     description: 列出 Home Assistant 为一个设备提供的触发条件、条件和动作，可以直接粘贴，并附上每一个可用的额外选项。有实体时，它会把 AI 智能体引向状态触发条件。它不改变任何东西。
   spook__dry_run:
-    description: '一个自动化或脚本现在会做什么，一步一步，不运行任何东西：它的条件看到什么，走哪个分支，会发起哪些调用，以及对每个实体，一次调用是否会改变它。这样你就能看出现在运行一次是否会改变任何东西，以及哪些调用每次运行都会改变一些东西，而幂等的自动化不会这样做。它无法知道的，比如你没有给出的触发条件数据，它就说无法知道。它也会走过延迟和等待，有时长或超时的会给出。如果可能经过一段时间，之后读取家中状态或时钟的内容都是未知的。它还可以假设一个状态，比如漏水传感器检测到了水，看看自动化那时会做什么。'
+    title: 不运行，把自动化走一遍
+    description: "一个自动化或脚本现在会做什么，一步一步，不运行任何东西：它的条件看到什么，走哪个分支，会发起哪些调用，以及对每个实体，一次调用是否会改变它。这样你就能看出现在运行一次是否会改变任何东西，以及哪些调用每次运行都会改变一些东西，而幂等的自动化不会这样做。它无法知道的，比如你没有给出的触发条件数据，它就说无法知道。它也会走过延迟和等待，有时长或超时的会给出。如果可能经过一段时间，之后读取家中状态或时钟的内容都是未知的。它还可以假设一个状态，比如漏水传感器检测到了水，看看自动化那时会做什么。"
   spook__search_catalog:
+    title: 找到合适的动作、触发条件或条件
     description: 按你想做的事，查找 Home Assistant 的动作、触发条件和条件，比如“调暗”或“通知”。
   spook__schedule_script_run:
-    description: '稍后运行一次脚本：过一会儿，或者在一个定好的时间。重启后这次运行依然有效。'
+    title: 稍后运行脚本
+    description: "稍后运行一次脚本：过一会儿，或者在一个定好的时间。重启后这次运行依然有效。"
   spook__list_scheduled_script_runs:
+    title: 列出计划稍后运行的脚本
     description: 列出安排在稍后运行的脚本。
   spook__cancel_scheduled_script_run:
+    title: 取消计划中的脚本
     description: 取消一个脚本已安排的运行。
   spook__list_helpers:
+    title: 列出你的辅助元素
     description: 列出辅助元素，包括 Home Assistant 的和 Spook 的，以及每个读取的实体。
   spook__suggest_helper:
+    title: 推荐合适的辅助元素
     description: 按用大白话说的需求找合适的辅助元素，比如“传感器读数偏高”或“门开了多久”。
   spook__helper_candidates:
+    title: 查找可以用辅助元素替代的模板
     description: 找出用手写方式做辅助元素更擅长的事的模板，比如把几个传感器加起来的模板传感器。
   spook__create_helper:
+    title: 创建辅助元素
     description: 创建一个辅助元素，就像辅助元素页面那样。Home Assistant 会检查每一步。
   spook__update_helper:
+    title: 修改辅助元素
     description: 修改在界面里做的辅助元素的设置。它的实体标识符不变。
   spook__delete_helper:
+    title: 移除辅助元素
     description: 删除在界面里做的辅助元素。它先列出用到它的地方，你同意后才删除。
   spook__set_timer_remaining:
+    title: 修改计时器的剩余时间
     description: 设置计时器还剩多长时间，比如“给烤箱计时器再加五分钟”。
   spook__add_todo_items:
+    title: 向待办事项列表添加项目
     description: 一次往待办事项列表里加很多项，比如一份食谱的食材。
   spook__copy_todo_items:
+    title: 复制或移动待办事项
     description: 把项目复制或移动到另一个待办事项列表。
   spook__set_todo_items_status:
+    title: 勾选待办事项
     description: 一次勾掉很多项，或者整个列表，或者把它们恢复成未完成。
   spook__shift_todo_due:
+    title: 调整待办事项的截止日期
     description: 把项目的截止时间统一往后或往前挪同样的时间。
   spook__list_sidebar:
+    title: 列出侧边栏里有什么
     description: 列出 Home Assistant 侧边栏里的项目，以及 Spook 的[侧边栏快捷方式](/panel#shortcuts)。
   spook__update_sidebar_item:
-    description: '为所有人修改一个侧边栏项目：名称、图标、是否显示，以及是否仅限管理员。和 [Spook 面板的侧边栏页面](/panel#sidebar-items)一样。'
+    title: 修改侧边栏项目
+    description: "为所有人修改一个侧边栏项目：名称、图标、是否显示，以及是否仅限管理员。和 [Spook 面板的侧边栏页面](/panel#sidebar-items)一样。"
   spook__create_sidebar_shortcut:
+    title: 向侧边栏添加快捷方式
     description: 添加一个指向 Home Assistant 内某个页面的快捷方式，比如 **设置** 下的 **工具**。
   spook__update_sidebar_shortcut:
-    description: '修改一个快捷方式：名称、图标、页面，或者谁能看到它。'
+    title: 修改侧边栏快捷方式
+    description: "修改一个快捷方式：名称、图标、页面，或者谁能看到它。"
   spook__delete_sidebar_shortcut:
+    title: 移除侧边栏快捷方式
     description: 从侧边栏移除一个快捷方式。
   spook__get_browser_tab:
+    title: 读取浏览器标签页标题
     description: 读取在 [Spook 面板的设置页面](/panel#browser-tab)上为这个 Home Assistant 设置的浏览器标签页标题和图标。
   spook__set_browser_tab:
+    title: 修改浏览器标签页标题
     description: 设置这个标题，或者清除标题或图标。清除图标会删除为它上传的图片。新图标要你自己在面板里上传。
   spook__list_themes:
+    title: 列出你的主题
     description: 列出你有的主题，标明哪些是 Spook 自带的、哪些有深色模式，以及你家的默认主题和默认深色主题。它不改变任何东西。
   spook__search_icons:
+    title: 查找图标
     description: '按图标显示的内容查找它的名称，比如“热泵”或“卷帘”：Spook 自己的 [`spook:` 图标](/icons)，以及你的 Home Assistant 绘制的 `mdi:` 图标，附带它们的关键词。这样它设置的图标一定存在。'
   spook__search_iconify:
+    title: 在线查找图标
     description: 在 [Iconify](/icons#take-one-from-iconify) 上约 200 个在线开放图标集里，搜索你的 Home Assistant 中没有任何图标集包含的图标。每个结果都附上它的图标集和许可证，不保存任何东西。它搜索的内容会发送给 Iconify。
   spook__find_icon_usages:
-    description: '说明图标在你家里的哪些地方被用到：仪表盘、侧边栏、自动化、脚本、实体、区域等，每处都附有修改它的链接。你自己的某个 [`my:` 图标](/icons#your-own-icons)的旧名称也算作该图标的使用。它不做任何更改。'
+    title: 查找图标用在哪里
+    description: "说明图标在你家里的哪些地方被用到：仪表盘、侧边栏、自动化、脚本、实体、区域等，每处都附有修改它的链接。你自己的某个 [`my:` 图标](/icons#your-own-icons)的旧名称也算作该图标的使用。它不做任何更改。"
   spook__add_icon:
+    title: 添加你自己的图标
     description: 把一幅图、它在 Iconify 上找到的图标，或者像你的徽标这样的图片，保存为[你自己的图标](/icons#your-own-icons)之一，即 `my:` 加一个名称，清理方式与在 Spook 面板中上传时相同。图片（PNG、JPEG、WebP 或 GIF）会先被描摹，可以直接发送，也可以从 `www/logo.png` 这样的文件读取；这适用于徽标和剪影，不适用于照片。来自 Iconify 的图标会在文件中保留来源、许可证和作者。它从不替换你已有的图标。
   spook__compose_icon:
-    description: '用 Home Assistant 绘制的图标做一个新图标：加一道斜线，在角上加一个徽标，旋转、镜像或翻转它，或者把两个组合在一起，就像 Icons 页面上的 [Compose](/icons#compose-one-from-another) 那样。它把结果保存为你自己的图标之一，`my:` 加一个名称，步骤记在文件里。它从不替换你已有的图标。'
+    title: 用现有图标做一个新图标
+    description: "用 Home Assistant 绘制的图标做一个新图标：加一道斜线，在角上加一个徽标，旋转、镜像或翻转它，或者把两个组合在一起，就像 Icons 页面上的 [Compose](/icons#compose-one-from-another) 那样。它把结果保存为你自己的图标之一，`my:` 加一个名称，步骤记在文件里。它从不替换你已有的图标。"
   spook__update_my_icon:
+    title: 修改你自己的图标
     description: 给你自己的某个 [`my:` 图标](/icons#your-own-icons)换上其他关键词或另一个名称。改名后的图标仍会响应旧名称，所以用到它的地方都不会出问题。只有在没有任何地方再用到旧名称时，它才会丢弃这个旧名称。
   spook__list_dashboards:
+    title: 列出你的仪表盘
     description: 列出仪表盘和它们的视图。
   spook__get_dashboard:
+    title: 读取仪表盘的视图或卡片
     description: 显示仪表盘的一个视图，或者视图里的一张卡片。
   spook__create_dashboard:
+    title: 创建仪表盘
     description: 创建一个仪表盘，就像 **设置** 下的仪表盘页面那样，带一个视图和一个空的部分，可以直接放第一张卡片。已被占用的 URL 路径，不管是被仪表盘还是被 Home Assistant 的页面占用，都会被拒绝。
   spook__delete_dashboard:
-    description: '删除一个在仪表盘页面上创建的仪表盘，连同它的视图和卡片。它先列出：会删掉多少视图和卡片，其他仪表盘上每个打开它的链接，并说出它读不了的仪表盘。等你同意了才删除，如果中间有东西变了就拒绝。YAML 仪表盘、概览和地图不动。'
+    title: 删除仪表盘
+    description: "删除一个在仪表盘页面上创建的仪表盘，连同它的视图和卡片。它先列出：会删掉多少视图和卡片，其他仪表盘上每个打开它的链接，并说出它读不了的仪表盘。等你同意了才删除，如果中间有东西变了就拒绝。YAML 仪表盘、概览和地图不动。"
   spook__save_card:
+    title: 添加或修改卡片
     description: 在界面里做的仪表盘上添加或修改一张卡片，其他部分保持原样。引用了不存在的东西的卡片不会保存。
   spook__delete_card:
-    description: '从仪表盘上拿掉一张卡片。只拿 AI 智能体读过的那张：如果它之后变了或被移动了，就什么都不删。'
+    title: 移除卡片
+    description: "从仪表盘上拿掉一张卡片。只拿 AI 智能体读过的那张：如果它之后变了或被移动了，就什么都不删。"
   spook__move_card:
+    title: 移动卡片
     description: 把一张卡片移到另一个位置、另一个部分或堆叠，或者同一个仪表盘的另一个视图。卡片本身保持原样，其他的也一样。
   spook__save_view:
+    title: 添加或修改视图
     description: 给界面里做的仪表盘添加一个视图，或者修改它的标题、路径、图标或类型。
   spook__delete_view:
-    description: '从仪表盘上拿掉一个视图，连同它的卡片。只拿 AI 智能体读过的那个：如果它之后有任何变化，就什么都不删。'
+    title: 移除视图
+    description: "从仪表盘上拿掉一个视图，连同它的卡片。只拿 AI 智能体读过的那个：如果它之后有任何变化，就什么都不删。"
   spook__move_view:
+    title: 移动视图
     description: 把一个视图移到它所在仪表盘的视图中的另一个位置。
   spook__list_resources:
+    title: 列出自定义卡片文件
     description: 列出仪表盘为自定义卡片和样式加载的文件，以及哪些被加载了两次。
   spook__add_resource:
-    description: '把仪表盘要加载的文件，比如自定义卡片，添加到资源里：一个像 `/local/card.js` 这样的路径，或者一个网址。只接受 URL，绝不接受代码本身。已经列出的文件，哪怕换了个缓存参数，也会被拒绝：浏览器会加载它两次。'
+    title: 添加自定义卡片文件
+    description: "把仪表盘要加载的文件，比如自定义卡片，添加到资源里：一个像 `/local/card.js` 这样的路径，或者一个网址。只接受 URL，绝不接受代码本身。已经列出的文件，哪怕换了个缓存参数，也会被拒绝：浏览器会加载它两次。"
   spook__delete_resource:
+    title: 移除自定义卡片文件
     description: 删除一个资源。如果有仪表盘用到和这个文件同名的自定义卡片，它会先列出来，等你同意了才删除。在 YAML 里设置的资源不动。
   spook__dashboard_problems:
+    title: 查找损坏的卡片
     description: 按仪表盘和视图列出 Spook 的仪表盘修复发现的问题。
   spook__energy_validate:
-    description: '能源仪表盘对自己的设置报告了什么，比如一个不见了或单位不对的传感器。还有它不检查的内容：带着另一块电池电量的电池、被算作设备的太阳能、和电表并列的估算值、两个同名的设备。'
+    title: 检查能源仪表盘设置
+    description: "能源仪表盘对自己的设置报告了什么，比如一个不见了或单位不对的传感器。还有它不检查的内容：带着另一块电池电量的电池、被算作设备的太阳能、和电表并列的估算值、两个同名的设备。"
   spook__energy_gaps:
-    description: '对每个本可以在能源仪表盘上却不在的设备给出一条建议，过去 30 天用电最多的排在最前：设备有 PowerCalc 的电能传感器时用它，是估算值时会说明；PowerCalc 只有功率时，建议在 PowerCalc 中打开那个电能传感器；否则用它自己的电能传感器，或者从它的功率做一个。太阳能、电池和已经在上面的设备会被跳过，并说明原因。'
+    title: 查找能源仪表盘上缺少的东西
+    description: "对每个本可以在能源仪表盘上却不在的设备给出一条建议，过去 30 天用电最多的排在最前：设备有 PowerCalc 的电能传感器时用它，是估算值时会说明；PowerCalc 只有功率时，建议在 PowerCalc 中打开那个电能传感器；否则用它自己的电能传感器，或者从它的功率做一个。太阳能、电池和已经在上面的设备会被跳过，并说明原因。"
   spook__create_energy_sensor:
+    title: 用功率传感器生成电能传感器
     description: 从一个功率传感器做出能源仪表盘需要的电能传感器，比如只报告瓦数的智能插座。它会说明选了哪些设置，以及为什么。
   spook__add_to_energy:
-    description: '把一个传感器放到能源仪表盘上：设备、设备的用水或燃气、太阳能、燃气或用水。不包括电网和家用电池：这些你自己设置。'
+    title: 把传感器加到能源仪表盘上
+    description: "把一个传感器放到能源仪表盘上：设备、设备的用水或燃气、太阳能、燃气或用水。不包括电网和家用电池：这些你自己设置。"
   spook__remove_energy_device:
-    description: '把一个设备从能源仪表盘上拿掉，比如你换掉的那台冰箱。它的统计数据会保留，连同历史记录，所以再加回来时历史也会回来。不包括电网、太阳能、电池和家里的总表：这些你自己改。'
+    title: 从能源仪表盘上移除设备
+    description: "把一个设备从能源仪表盘上拿掉，比如你换掉的那台冰箱。它的统计数据会保留，连同历史记录，所以再加回来时历史也会回来。不包括电网、太阳能、电池和家里的总表：这些你自己改。"
   spook__energy_setup:
-    description: '分两步把一组设备放到能源仪表盘上。先是计划：每个设备、要放上去的传感器、是实测、估算还是来自 PowerCalc、它的名称，以及它属于什么。只有在你同意之后，它才创建电能传感器并一次性添加。'
+    title: 把设备加到能源仪表盘上
+    description: "分两步把一组设备放到能源仪表盘上。先是计划：每个设备、要放上去的传感器、是实测、估算还是来自 PowerCalc、它的名称，以及它属于什么。只有在你同意之后，它才创建电能传感器并一次性添加。"
   spook__energy_report:
-    description: '能源仪表盘在一段时间内测到的数据，比如上个月：从电网取用和送回电网的电量、太阳能以及其中家里自用了多少、电池、燃气和用水、用电最多的设备、没有人测量的部分，以及费用。没有电表测量的部分留空，并说明原因：绝不猜测。'
+    title: 汇报一段时间内的用电量
+    description: "能源仪表盘在一段时间内测到的数据，比如上个月：从电网取用和送回电网的电量、太阳能以及其中家里自用了多少、电池、燃气和用水、用电最多的设备、没有人测量的部分，以及费用。没有电表测量的部分留空，并说明原因：绝不猜测。"
   spook__list_updates:
-    description: '列出等待中的更新：Home Assistant 本身、它的应用、集成和设备固件。'
+    title: 列出等待安装的更新
+    description: "列出等待中的更新：Home Assistant 本身、它的应用、集成和设备固件。"
   spook__release_notes:
+    title: 读取发行说明
     description: 在你安装之前，显示一个更新的发行说明。
   spook__install_update:
+    title: 安装更新
     description: 安装一个更新；如果你要求而且这个更新支持，会先做一个备份。更新 Home Assistant 或它的操作系统会重启 Home Assistant 或机器。这个工具自己从不要求重启。
   spook__skip_update:
+    title: 跳过更新
     description: 跳过一个更新的某个版本，或者把跳过的版本找回来。
   spook__list_backups:
+    title: 列出你的备份
     description: 列出备份，以及每个备份漏掉了哪些位置、应用或文件夹，还有是否正在做备份、是否失败了及原因、下一个什么时候该做。设置了自动备份时，它还会说明每个备份不在其中哪些位置。
   spook__create_backup:
+    title: 立即创建备份
     description: 现在就用你自动备份的设置做一个备份。
   spook__app_search:
-    description: '搜索应用商店：有哪些应用，哪些已安装，以及哪些能在这台机器上运行。'
+    title: 搜索应用商店
+    description: "搜索应用商店：有哪些应用，哪些已安装，以及哪些能在这台机器上运行。"
   spook__app_info:
-    description: '显示一个应用：它的状态、版本、它页面上的开关，以及它的选项。密码和令牌保持隐藏。'
+    title: 说明一个已安装的应用
+    description: "显示一个应用：它的状态、版本、它页面上的开关，以及它的选项。密码和令牌保持隐藏。"
   spook__app_stats:
+    title: 显示应用占用了多少机器资源
     description: 显示正在运行的应用用了多少处理器、内存、网络和磁盘，用得最多的排在前面。
   spook__app_install:
+    title: 安装应用
     description: 从应用商店安装一个应用，并说明它在能启动之前还需要哪些选项。
   spook__app_uninstall:
-    description: '卸载一个应用。它会先显示会跟着一起消失的东西：这个应用的数据，用到它的集成、设备和实体，以及这些又在哪里被用到。在你同意之前什么都不会发生。'
+    title: 卸载应用
+    description: "卸载一个应用。它会先显示会跟着一起消失的东西：这个应用的数据，用到它的集成、设备和实体，以及这些又在哪里被用到。在你同意之前什么都不会发生。"
   spook__app_set_options:
+    title: "修改应用的选项"
     description: 修改一个应用的选项，也就是它“配置”标签页上的那些。应用会先检查它们，你也能看到之前是什么。
   spook__app_set_settings:
+    title: "修改应用的设置"
     description: 打开或关闭开机启动、自动更新、自动恢复、在侧边栏显示和保护模式。
   spook__system_issues:
+    title: 列出系统问题
     description: 列出 Supervisor 发现的系统问题，每个都用平实的话说明，附上它建议的修复办法，以及每个办法会做什么。Spook 还不认识的代码不附带说明。它不改变任何东西。
   spook__apply_suggestion:
+    title: 应用系统修复
     description: 应用 Supervisor 建议的一个修复办法，或者忽略它。它会先说明会发生什么、什么会重启。在你同意之前什么都不会发生。
   spook__set_update_channel:
-    description: '切换整个系统的更新通道：stable、beta 或 dev。切换到 beta 或 dev 时，它会先说明这意味着什么，在你同意之前什么都不会改变。切回 stable 会立即生效。'
+    title: 切换到测试版或切回
+    description: "切换整个系统的更新通道：stable、beta 或 dev。切换到 beta 或 dev 时，它会先说明这意味着什么，在你同意之前什么都不会改变。切回 stable 会立即生效。"
   spook__marketplace_search:
+    title: 搜索 Marketplace
     description: 在 Home Assistant 的 Marketplace 里搜索自定义集成、卡片、主题和模板。
   spook__marketplace_info:
-    description: '显示 Marketplace 的一个仓库：它是什么，有哪些版本，以及是否已安装。'
+    title: 说明一个 Marketplace 项目
+    description: "显示 Marketplace 的一个仓库：它是什么，有哪些版本，以及是否已安装。"
   spook__marketplace_installed:
+    title: 列出来自 Marketplace 的内容
     description: 列出 Marketplace 安装了什么，以及哪些有更新。
   spook__marketplace_warnings:
+    title: 列出这个家的 Marketplace 警告
     description: 列出你安装的、Marketplace 发出警告的东西，或者它从目录里移除的东西。
   spook__marketplace_install:
-    description: '从 Marketplace 安装。只在你要求时才做，而且会先展示要安装的内容：谁做的、它的星标数，以及它是否会取代 Home Assistant 自带的某个集成。'
+    title: 从 Marketplace 安装
+    description: "从 Marketplace 安装。只在你要求时才做，而且会先展示要安装的内容：谁做的、它的星标数，以及它是否会取代 Home Assistant 自带的某个集成。"
   spook__marketplace_set_version:
+    title: 更新或回滚 Marketplace 项目
     description: 更新来自 Marketplace 的东西，或者换到它的另一个版本。
   spook__marketplace_uninstall:
+    title: 卸载 Marketplace 项目
     description: 卸载 Marketplace 安装的东西，并删除它的文件。
   spook__marketplace_add_repository:
+    title: 向 Marketplace 添加存储库
     description: 添加一个不在 Marketplace 目录里的 GitHub 仓库，这样就能从那里安装。
   spook__list_preview_features:
+    title: 列出预览功能
     description: 列出 Home Assistant 实验室的预览功能，比如冬季模式，和**设置** > **系统** > **实验室**下的页面显示的一样，并说明每个是否已启用。
   spook__set_preview_feature:
+    title: 打开或关闭预览功能
     description: 启用或禁用一个预览功能，如果你要求，会先做一个备份。预览功能还没完成，所以好的 AI 智能体会先问你。
   spook__whoami:
+    title: 说明是谁在说话
     description: 谁在问，这个人现在在哪里，以及对话运行在哪台设备上。
   spook__list_people:
+    title: 说明谁在家
     description: 列出人员、每个人现在在哪里，以及说明这一点的设备追踪器。
   spook__list_users:
+    title: 列出用户
     description: 列出谁能登录、谁是管理员，以及每个人最后一次活动是什么时候。
   spook__update_user:
-    description: '修改一个用户：名字、是否为管理员、是否只能从家庭网络登录，以及看到 Home Assistant 时用的语言。不能用于所有者的管理员权限或最后一个管理员，也不能把提问的人自己锁在外面。'
+    title: 修改用户
+    description: "修改一个用户：名字、是否为管理员、是否只能从家庭网络登录，以及看到 Home Assistant 时用的语言。不能用于所有者的管理员权限或最后一个管理员，也不能把提问的人自己锁在外面。"
   spook__list_sessions:
+    title: 列出大家在哪里登录着
     description: 列出每个人在哪里登录了，以及长期访问令牌，就像 [Spook 面板的已登录页面](/panel#signed-in)。
   spook__sign_out:
+    title: 退出一个会话
     description: 注销一个会话，或者让一个用户在所有地方注销，或者删除一个长期访问令牌。只在你要求时才做。它会先展示要注销的内容。
   spook__access_audit:
-    description: '你的家从外面怎样能被访问到，以及谁能访问：外部地址，Home Assistant Cloud 远程访问，被封禁的地址，向互联网开放的 webhook，没有开启双重身份验证的用户，被遗忘的长期访问令牌，以及 Google Assistant 不用 PIN 就能打开的东西。风险最大的排在前面。它不改变任何东西。'
+    title: 检查谁能从外部访问 Home Assistant
+    description: "你的家从外面怎样能被访问到，以及谁能访问：外部地址，Home Assistant Cloud 远程访问，被封禁的地址，向互联网开放的 webhook，没有开启双重身份验证的用户，被遗忘的长期访问令牌，以及 Google Assistant 不用 PIN 就能打开的东西。风险最大的排在前面。它不改变任何东西。"
   spook__list_zones:
+    title: 列出你的地点
     description: 列出地点，以及每个地点里有谁。
   spook__create_zone:
+    title: 添加地点
     description: 添加一个地点，比如公司或学校。
   spook__update_zone:
+    title: 修改地点
     description: 修改在界面里做的地点。
   spook__list_pipelines:
-    description: '每条语音管道是怎么设置的：语言、对话代理、语音转文字、文字转语音和唤醒词。'
+    title: 列出语音助手
+    description: "每条语音管道是怎么设置的：语言、对话代理、语音转文字、文字转语音和唤醒词。"
   spook__pipeline_runs:
-    description: '最近的语音指令：听到了什么，代理回答了什么，以及哪里出了错。'
+    title: 显示语音助手最近听到了什么
+    description: "最近的语音指令：听到了什么，代理回答了什么，以及哪里出了错。"
   spook__create_pipeline:
+    title: 创建语音助手
     description: 创建一条语音管道。每个引擎都必须存在，并且支持该语言。否则，它会列出现有的引擎。
   spook__update_pipeline:
+    title: 修改语音助手
     description: 修改一条语音管道，只改你要求的部分，并展示修改前后的样子。
   spook__set_preferred_pipeline:
+    title: 选择首选语音助手
     description: 把一条语音管道设为首选，并列出随之切换的语音设备。
   spook__delete_pipeline:
+    title: 删除语音助手
     description: 删除一条语音管道，但从不删除首选的那条。它会先列出选了它的语音设备，只有在你同意后才删除。
   spook__test_sentence:
+    title: 测试一句话会被怎样理解
     description: Home Assistant 内置的对话代理怎么理解一句话，不执行任何操作。如果你的语音助手使用的是另一个代理，它会告诉你。
   spook__exposure_audit:
+    title: 显示语音助手能控制什么
     description: 每个语音助手能看到和控制什么，并按名字列出它能碰到的门锁、警报、卷帘和摄像头。
   spook__set_exposure:
+    title: 对语音助手公开或隐藏东西
     description: 把实体公开给语音助手，或者把它们隐藏起来。公开门锁、警报、卷帘或摄像头时，它会先展示要公开的内容，等你同意。
   spook__assistant_setup_check:
+    title: 查找不可能生效的 AI 设置
     description: 找出设置得根本没法工作的对话代理和 MCP 服务器，比如选了仅限管理员的 API 的语音助手，并说明用哪个工具来改正。
   spook__list_conversation_agents:
-    description: '每个 AI 对话代理和 AI Task 是怎么设置的：它的模型、提示词、可以使用的 LLM API、选项，以及使用它的语音管道。绝不显示 API 密钥。'
+    title: 列出你的 AI 智能体
+    description: "每个 AI 对话代理和 AI Task 是怎么设置的：它的模型、提示词、可以使用的 LLM API、选项，以及使用它的语音管道。绝不显示 API 密钥。"
   spook__update_conversation_agent:
+    title: 修改 AI 智能体的设置
     description: 修改一个 AI 对话代理的提示词、LLM API、模型或选项，修改前会先展示每项设置修改前后的样子。
   spook__cloud_status:
-    description: 'Home Assistant Cloud 的情况：是否已登录，订阅以及何时到期，远程访问及其地址，Alexa 和 Google Assistant，以及云端的语音服务。你要的话，它还会从 Nabu Casa 取回你的套餐和续订日期。'
+    title: 说明 Home Assistant Cloud 的状况
+    description: "Home Assistant Cloud 的情况：是否已登录，订阅以及何时到期，远程访问及其地址，Alexa 和 Google Assistant，以及云端的语音服务。你要的话，它还会从 Nabu Casa 取回你的套餐和续订日期。"
   spook__update_cloud_settings:
+    title: 修改 Home Assistant Cloud 设置
     description: 打开或关闭远程访问、Alexa、Google Assistant、它们的状态上报，或者云端的 WebRTC 中继。打开 Alexa 的状态上报前，它会先检查技能是否已关联。
   spook__cloud_entity_settings:
+    title: 显示设备的云端语音设置
     description: Google Assistant 用 PIN 打开哪些门锁、警报和车库门，哪些不用 PIN，哪些根本不打开，以及 Google 和 Alexa 把每个实体看成什么。
   spook__update_cloud_entity_settings:
+    title: 修改设备的云端语音设置
     description: 让 Google Assistant 在打开一个实体前要求输入 PIN，或者跳过。跳过时，它会先展示不用 PIN 就能打开的东西，等你同意。
   spook__announce:
+    title: 在音箱上播放广播
     description: 在音箱上以单独设定的音量播放一段提示音或一条语音消息，比如“在厨房说晚饭好了”。它在播放的同时就会回复，之后把每个音箱的音量调回去。
   spook__host_info:
-    description: '显示 Home Assistant 运行所在的机器：它何时启动、已经运行了多久，内存和处理器使用情况，处理器温度，磁盘使用情况，以及 USB 和串口设备，附带用来设置 ZHA 或 Z-Wave JS 的稳定路径，以及每个设备被什么使用，也包括已设置了集成但没有插上的设备。有 Supervisor 时，还有网络连接和网络存储，以及系统是否健康、是否受支持。在 Home Assistant OS 上，还有它的主板，操作系统及其更新，以及启动所用的启动槽。它不改变任何东西。'
+    title: 说明运行 Home Assistant 的机器
+    description: "显示 Home Assistant 运行所在的机器：它何时启动、已经运行了多久，内存和处理器使用情况，处理器温度，磁盘使用情况，以及 USB 和串口设备，附带用来设置 ZHA 或 Z-Wave JS 的稳定路径，以及每个设备被什么使用，也包括已设置了集成但没有插上的设备。有 Supervisor 时，还有网络连接和网络存储，以及系统是否健康、是否受支持。在 Home Assistant OS 上，还有它的主板，操作系统及其更新，以及启动所用的启动槽。它不改变任何东西。"
   spook__get_diagnostics:
+    title: "读取集成的诊断信息"
     description: 一个集成的诊断信息，和它下载诊断信息的按钮给出的一样。
   spook__debug_start:
+    title: 打开详细日志
     description: 为一个集成或一个库打开几分钟的调试日志，并保存记录下来的内容。时间到了，每个日志记录器都会恢复它之前的级别，而那可能本来就是调试级别。
   spook__debug_read:
+    title: 读取详细日志
     description: 读取一次调试会话捕获的内容，从上次读取返回的标记开始。也可以立即停止这次会话。
   spook__database_usage:
-    description: '是什么填满了数据库：它的大小、最大的表，以及占空间最多的实体。'
+    title: 显示是什么填满了数据库
+    description: "是什么填满了数据库：它的大小、最大的表，以及占空间最多的实体。"
   spook__statistics_problems:
+    title: 查找损坏的历史图表
     description: 坏掉的长期统计数据，也就是能源仪表盘和统计图表画出来的那些，以及怎么修，有能修的 Spook 工具时也会指出来。
   spook__clear_statistics:
-    description: '删除一个或多个传感器的长期统计数据，也就是 **设置** 下 **统计列表** 页面针对 Home Assistant 发现的问题给出的修复：实体已经不在或不再被记录，或者状态类别、平均值类型或单位变了。实体已经不在的统计，只要 Home Assistant 还认识它（比如已禁用的实体），就绝不会删除。它先列出：每个统计、它的问题、会删掉多少历史，以及能源仪表盘和其他地方在哪里用到它。等你同意了才删除。'
+    title: 删除保存的历史
+    description: "删除一个或多个传感器的长期统计数据，也就是 **设置** 下 **统计列表** 页面针对 Home Assistant 发现的问题给出的修复：实体已经不在或不再被记录，或者状态类别、平均值类型或单位变了。实体已经不在的统计，只要 Home Assistant 还认识它（比如已禁用的实体），就绝不会删除。它先列出：每个统计、它的问题、会删掉多少历史，以及能源仪表盘和其他地方在哪里用到它。等你同意了才删除。"
   spook__change_statistics_unit:
+    title: 修正保存的历史的单位
     description: 把一个传感器的长期统计数据的单位改成它现在报告的单位，在单位变成了旧数值无法换算的单位时使用。和 **统计列表** 页面一样，数值保持不变。它先展示旧单位和新单位，以及哪些地方用到这些统计，等你同意了才修改。
   spook__adjust_statistic:
-    description: '找到并修复一个计量表长期统计数据里的跳变，比如能源计量表归零了，或者有一次报告了错误的值，结果能源仪表盘上某一天显示几千 kWh。它先列出变化最大的那些小时，与其他日子的同一小时相比；同一小时不足三个时，与所有小时相比。每个跳变都会和能源仪表盘上的设备以及你的其他计量表在同几个小时里计的量放在一起对比，这样一辆充过电的汽车会显示为有原因的变化，而不是错误。只有找不到任何原因、看起来像归零或读数错误的跳变，它才会建议撤销。在 Home Assistant 什么都没记录的几个小时之后（比如它关着的时候）的那一小时，算作所有这些小时的用量。对你选的那一小时，它展示变化量以及前后的总和，还能算出让那一小时恢复典型变化量的调整值。等你同意了才调整，和 **设置** > **工具** > **统计列表** 里的 **Adjust sum** 一样。这会永久改写历史：唯一的撤销办法是再调整回去。'
+    title: "修正仪表历史里的跳变"
+    description: "找到并修复一个计量表长期统计数据里的跳变，比如能源计量表归零了，或者有一次报告了错误的值，结果能源仪表盘上某一天显示几千 kWh。它先列出变化最大的那些小时，与其他日子的同一小时相比；同一小时不足三个时，与所有小时相比。每个跳变都会和能源仪表盘上的设备以及你的其他计量表在同几个小时里计的量放在一起对比，这样一辆充过电的汽车会显示为有原因的变化，而不是错误。只有找不到任何原因、看起来像归零或读数错误的跳变，它才会建议撤销。在 Home Assistant 什么都没记录的几个小时之后（比如它关着的时候）的那一小时，算作所有这些小时的用量。对你选的那一小时，它展示变化量以及前后的总和，还能算出让那一小时恢复典型变化量的调整值。等你同意了才调整，和 **设置** > **工具** > **统计列表** 里的 **Adjust sum** 一样。这会永久改写历史：唯一的撤销办法是再调整回去。"
   spook__esphome_device:
+    title: 说明一个 ESPHome 设备
     description: 一个 ESPHome 设备的版本、固件更新、Device Builder 里的详细信息和 YAML，密钥不会给出。不指定设备时，列出每个 ESPHome 设备，以及是否有更新在等着。
   spook__esphome_logs:
+    title: "读取 ESPHome 设备的日志"
     description: 一个 ESPHome 设备的实时日志，最长一分钟，按你选的级别。
   spook__zwave_network:
-    description: '你的 Z-Wave 网络的状态：控制器，有多少节点在线、休眠或失效，以及哪些节点已失效或没有完整访谈。'
+    title: 说明 Z-Wave 网络的状况
+    description: "你的 Z-Wave 网络的状态：控制器，有多少节点在线、休眠或失效，以及哪些节点已失效或没有完整访谈。"
   spook__zwave_node:
-    description: '深入查看一个 Z-Wave 设备：它的状态、访谈、电池、信号强度、路由，以及它丢掉的命令。'
+    title: 说明一个 Z-Wave 设备
+    description: "深入查看一个 Z-Wave 设备：它的状态、访谈、电池、信号强度、路由，以及它丢掉的命令。"
   spook__zwave_config_parameters:
+    title: "读取 Z-Wave 设备的设置"
     description: 一个 Z-Wave 设备的配置参数，并说明每个参数及其当前值的含义。修改参数仍然用 `zwave_js.set_config_parameter` 动作。
   spook__zwave_ping:
-    description: '逐个 ping Z-Wave 设备，并告诉你哪些有回应。休眠的设备不会被 ping：它只有醒来后才会回应。'
+    title: Ping Z-Wave 设备
+    description: "逐个 ping Z-Wave 设备，并告诉你哪些有回应。休眠的设备不会被 ping：它只有醒来后才会回应。"
   spook__zha_network:
-    description: '你的 Zigbee 网络的状态：无线电模块、它的信道、有多少路由器和终端设备，以及哪些设备不可用。'
+    title: 说明 Zigbee 网络的状况
+    description: "你的 Zigbee 网络的状态：无线电模块、它的信道、有多少路由器和终端设备，以及哪些设备不可用。"
   spook__zha_device:
-    description: '深入查看一个 Zigbee 设备：它的信号、最后一次出现的时间、它的 quirk，以及它通信时经过的邻居和路由。'
+    title: 说明一个 Zigbee 设备
+    description: "深入查看一个 Zigbee 设备：它的信号、最后一次出现的时间、它的 quirk，以及它通信时经过的邻居和路由。"
   spook__zha_reconfigure:
+    title: 重新配置 Zigbee 设备
     description: 重新配置一个 Zigbee 设备，和它设备页面上的 **Reconfigure** 按钮一样。它在后台运行，休眠的设备需要先唤醒。
   spook__matter_network:
-    description: '你的 Matter 网络的状态：Matter 服务器，有多少设备通过 Thread、Wi-Fi 或以太网连接，以及哪些设备不可用。'
+    title: 说明 Matter 网络的状况
+    description: "你的 Matter 网络的状态：Matter 服务器，有多少设备通过 Thread、Wi-Fi 或以太网连接，以及哪些设备不可用。"
   spook__matter_node:
-    description: '深入查看一个 Matter 设备：它的网络、地址、软件版本、与它共享的其他生态系统，以及它带信号强度的连接。'
+    title: 说明一个 Matter 设备
+    description: "深入查看一个 Matter 设备：它的网络、地址、软件版本、与它共享的其他生态系统，以及它带信号强度的连接。"
   spook__matter_ping:
+    title: Ping Matter 设备
     description: 逐个 ping Matter 设备，和设备页面上的 **Ping 设备** 一样，并告诉你它们的哪些地址有回应。
   spook__matter_interview:
+    title: 让 Matter 设备重新介绍自己
     description: 重新问询一个 Matter 设备，和设备页面上的 **重新问询设备** 一样。
   spook__thread_network:
-    description: '你的 Thread 网络的状态：Home Assistant 知道的网络以及哪个是首选，它看到的边界路由器，你自己的 OpenThread Border Router，以及哪里不对，比如首选网络没有边界路由器。绝不包括网络密钥。'
+    title: 说明 Thread 网络的状况
+    description: "你的 Thread 网络的状态：Home Assistant 知道的网络以及哪个是首选，它看到的边界路由器，你自己的 OpenThread Border Router，以及哪里不对，比如首选网络没有边界路由器。绝不包括网络密钥。"
   spook__thread_set_preferred_network:
+    title: 选择首选 Thread 网络
     description: 把一个 Thread 网络设为首选网络，和 Thread 设置中的 **设定首选网络** 一样。新的 Matter 设备会加入那个网络。只有在你同意后才会更改。
   spook__mqtt_clear_retained:
+    title: 清除 MQTT 保留的消息
     description: 找出被删除的设备或集成留在代理上的 MQTT 保留消息，并清除它们。在你同意清除之前，它只列出来。
   spook__mqtt_listen:
+    title: 监听 MQTT 消息
     description: 监听 MQTT 主题几秒钟，比如 `zigbee2mqtt/bridge/#`，然后显示收到的消息。它不发布任何东西。

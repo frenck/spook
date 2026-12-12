@@ -35,6 +35,35 @@ sections:
       - title: Alleen als je het vraagt
         description: Hij legt een reparatie uit. Oplossen of negeren doet hij alleen als je het hem vraagt.
         icon: i-mdi-hand-back-right-outline
+      - title: Jij kiest
+        description: Zet uit wat AI-agents niet mogen doen, een hele groep tegelijk, of laat ze alleen kijken. In het paneel van Spook, onder AI agents.
+        icon: i-mdi-toggle-switch-outline
+
+# Sketches of a conversation, plain text without an app around it, like the
+# one on the homepage. There is no screenshot of a real one yet.
+conversations:
+  headline: In de praktijk
+  title: Jij vraagt. Spook zoekt het op.
+  description: Een paar vragen die mensen stellen, en wat er terugkomt. Je agent zegt het in zijn eigen woorden, en zegt welk deel Spook vond.
+  examples:
+    - question: Waar wordt de keukenlamp gebruikt?
+      answer: Spook 👻 vond hem in drie automatiseringen en één dashboard. Beweging keuken, Welterusten en Zonsopkomst gebruiken hem, en de weergave Keuken ook. De stap in Zonsopkomst staat uit, dus die gaat stuk op de dag dat iemand hem weer aanzet.
+    - question: Waarom draaide de automatisering in de gang vannacht niet?
+      answer: Spook 👻 keek naar de laatste run. De automatisering ging wel af, om 23:14, toen de bewegingssensor iemand zag. Daarna zei de voorwaarde nee. Die zet de lamp alleen aan als het donker is in de gang, en de lichtsensor zei 140 lux. De lamp in de woonkamer stond nog aan.
+    - question: Controleer dit concept voordat ik het opsla.
+      answer: Spook 👻 vond één probleem. Het concept zet light.hallway_lamp aan, en die bestaat niet. light.hallway_ceiling wel, in dezelfde ruimte. Zal ik die gebruiken?
+    - question: Heb je ideeën voor mijn huis?
+      answer: Spook 👻 heeft ideeën uit de Home Assistant-community die passen bij wat je hebt. De beste, 92 van 100, zegt wanneer de wasmachine klaar is, aan de hand van het vermogen dat de stekker meet. Daarna, 88, een waarschuwing als er een raam open staat terwijl de verwarming aan is. Zal ik er een uitwerken?
+    - question: Werk die van de wasmachine uit.
+      answer: Spook 👻 zegt dat je stekker "Wasmachine" die rol kan spelen, en hij gebruikt nu 3 watt, dus hij staat stil. Zakt hij een paar minuten onder de 5 watt, dan is de was klaar. Je huis stuurt meldingen naar twee telefoons. Ik heb de automatisering geschreven, kijk er even naar voordat ik hem opsla.
+    - question: Wat staat er altijd aan in mijn huis?
+      answer: Spook 👻 zegt dat je huis nooit onder de 210 watt komt, zo'n 5 kWh per dag. De woonkamer is de helft. De tv en de soundbar daar gebruiken 48 watt terwijl ze niets doen. De koelkast en de netwerkkast heb je gemarkeerd als bedoeld om aan te staan.
+    - question: Wat gebruikt er nu zoveel stroom?
+      answer: Spook 👻 zegt dat je huis nu 3.4 kW gebruikt. Het meeste is de keuken, 2.1 kW, en bijna alles daarvan is de vaatwasser die opwarmt. Boven gebruikt het kantoor 260 watt.
+    - question: Wat moet ik hierna doen?
+      answer: "Spook 👻 noemt drie dingen. Repareer eerst de integratie Garden hub, die niet opstartte. Dan het onderhoud: je laatste back-up is twaalf dagen oud en er wacht een update. En als je er zin in hebt, kunnen twee apparaten op het energiedashboard."
+    - question: Wat gebeurt er als ik de keuken hernoem naar de eetkamer?
+      answer: Spook 👻 zegt dat de ruimte overal hernoemd wordt, en vier automatiseringen en de weergave Keuken volgen vanzelf. Eén template noemt de ruimte als tekst, dus die gaat stuk. Zal ik laten zien welke?
 
 more:
   title: Laat je agent praten
@@ -46,7 +75,11 @@ more:
     - title: De tools
       description: Elke tool die Spook je agent geeft, en wat hij doet.
       icon: i-mdi-toolbox-outline
-      to: /ai-agents#the-tools
+      to: /ai-agent-tools
+    - title: Kies wat ze mogen doen
+      description: Zet groepen uit, laat agents alleen kijken, en vertel ze over je huis.
+      icon: i-mdi-toggle-switch-outline
+      to: /ai-agents#choose-what-ai-agents-may-do
     - title: Ook een agent-skill
       description: Elke actie, trigger, voorwaarde, helper en reparatie die Spook heeft, voor een agent die van buitenaf werkt.
       icon: i-mdi-school-outline

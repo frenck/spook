@@ -35,6 +35,35 @@ sections:
       - title: 只在你要求时
         description: 它会解释一个修复。只有在你要求时，它才会修复或忽略它。
         icon: i-mdi-hand-back-right-outline
+      - title: 由你决定
+        description: 关掉 AI 智能体不该做的事，可以一次关掉一整组，也可以只让它们看。在 Spook 的面板里，AI agents 下面。
+        icon: i-mdi-toggle-switch-outline
+
+# Sketches of a conversation, plain text without an app around it, like the
+# one on the homepage. There is no screenshot of a real one yet.
+conversations:
+  headline: 实际用起来
+  title: 你来问。Spook 去查。
+  description: 大家会问的几个问题，以及得到的回答。你的智能体会用自己的话说出来，并说明哪一部分是 Spook 找到的。
+  examples:
+    - question: 厨房的灯用在哪里？
+      answer: Spook 👻 在三个自动化和一个仪表盘里找到了它。Kitchen motion、Good night 和 Sunrise 用到了它，Kitchen 视图也用到了。Sunrise 里的那一步是关着的，所以哪天有人把它重新打开，那一步就会出错。
+    - question: 走廊的自动化昨晚为什么没运行？
+      answer: Spook 👻 看了它最近一次运行。它确实触发了，在 23:14，运动传感器看到了有人。然后它的条件说了不。它只在走廊暗的时候开灯，而光照传感器显示 140 lux。客厅的灯还开着。
+    - question: 我保存之前帮我检查一下这个草稿。
+      answer: Spook 👻 发现了一个问题。它要打开 light.hallway_lamp，但这个实体不存在。同一个房间里有 light.hallway_ceiling。要我改用那个吗？
+    - question: 我家有什么点子吗？
+      answer: Spook 👻 有一些来自 Home Assistant 社区、适合你现有设备的点子。最好的一个 92 分（满分 100），根据洗衣机插座测到的功率，告诉你洗衣机什么时候洗完。其次是 88 分的一个：开着暖气时有窗户开着就发出警告。要我展开其中一个吗？
+    - question: 展开洗衣机那个。
+      answer: Spook 👻 说你的插座“Washing machine”可以担任这个角色，它现在用 3 瓦，所以是空闲的。当它低于 5 瓦持续几分钟，就说明洗完了。你家会把通知发到两部手机上。我写好了自动化，保存之前你先看看。
+    - question: 我家有什么一直开着？
+      answer: Spook 👻 说你家的功率从来不低于 210 瓦，大约每天 5 kWh。其中一半在客厅。那里的电视和回音壁什么都不做也要用 48 瓦。冰箱和网络机柜你已经标记为本来就该开着。
+    - question: 现在是什么这么耗电？
+      answer: Spook 👻 说你家现在用电 3.4 kW。大部分在厨房，2.1 kW，几乎全是洗碗机在加热。楼上的办公室用了 260 瓦。
+    - question: 我接下来该做什么？
+      answer: Spook 👻 列出了三件事。先修好 Garden hub 集成，它没有设置成功。然后是维护：你最近一次备份已经是十二天前，还有一个更新在等着。有空的时候，还有两个设备可以加到能源仪表盘上。
+    - question: 如果我把厨房改名为餐厅，会怎样？
+      answer: Spook 👻 说这个区域会在所有地方改名，四个自动化和 Kitchen 视图会自己跟着改。有一个模板把区域名称写成了文本，所以那个会出错。要我告诉你是哪个吗？
 
 more:
   title: 让你的智能体开口
@@ -46,7 +75,11 @@ more:
     - title: 工具
       description: Spook 交给你的智能体的每个工具，以及它的作用。
       icon: i-mdi-toolbox-outline
-      to: /ai-agents#the-tools
+      to: /ai-agent-tools
+    - title: 选择它们可以做什么
+      description: 关掉分组，只让智能体看，并告诉它们关于你家的事。
+      icon: i-mdi-toggle-switch-outline
+      to: /ai-agents#choose-what-ai-agents-may-do
     - title: 还有一个代理技能
       description: Spook 的每个动作、触发条件、条件、辅助元素和修复，供从外部工作的智能体使用。
       icon: i-mdi-school-outline
