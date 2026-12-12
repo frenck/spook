@@ -24,7 +24,7 @@ const search = ref("");
 // Every word has to be in there somewhere, so "delete dashboard" finds
 // "Delete a dashboard", and "statistics" finds what fixes them. The name
 // Spook gives a tool is in there too, unseen, for whoever saw it in a reply
-// of their AI agent.
+// of their AI agent: as it is, so `find_usages` finds it, and in words.
 const words = computed(() =>
   search.value.toLowerCase().split(/\s+/).filter(Boolean),
 );
@@ -40,6 +40,7 @@ const groups = computed(() =>
         tool.text,
         tool.needs ?? "",
         group.title,
+        tool.name,
         tool.name.replace(/^spook__/, "").replaceAll("_", " "),
       ]
         .join("\n")

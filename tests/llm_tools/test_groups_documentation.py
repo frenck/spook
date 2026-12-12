@@ -1,8 +1,8 @@
 """Tests for the list of Spook's tools on the website, `/ai-agent-tools`.
 
 The group, kind, whether a tool asks first and what it needs come from the
-code, through `script/generate_agent_tools.py`. What a tool is called and
-does comes from words written by hand. Both fall behind without anybody
+code and the panel, through `script/generate_agent_tools.py`. What a tool
+does comes from a sentence written by hand. Both fall behind without anybody
 noticing by reading them.
 """
 
@@ -82,30 +82,34 @@ def test_every_sentence_has_a_description() -> None:
     assert not empty, f"no description: {', '.join(empty)}"
 
 
-def test_groups_say_what_the_panel_says() -> None:
-    """The page names every group, the way the AI agents page of the panel does."""
+def test_the_panel_names_every_group_and_tool() -> None:
+    """The page takes its names from the panel, so the panel has one for each."""
+    generated = json.loads(_generator().OUTPUT.read_text(encoding="utf-8"))
+    english = generated["panel"]["en"]
+
+    assert list(english["groups"]) == [group.value for group in ToolGroup]
+    assert sorted(english["tools"]) == sorted(_tools())
+
+
+def test_names_are_the_panels() -> None:
+    """A group or a tool is called on the page what the panel calls it."""
     translations = json.loads(TRANSLATIONS.read_text(encoding="utf-8"))
-    panel = translations["config_panel"]["agents_page"]["groups"]
-    groups = _sentences()["groups"]
+    panel = translations["config_panel"]["agents_page"]
+    english = _generator().panel_words()["en"]
 
-    assert list(groups) == [group.value for group in ToolGroup]
-    for key, group in groups.items():
-        assert group["title"] == panel[key]["name"], key
-        assert group["description"] == panel[key]["description"], key
-
-
-def test_titles_say_what_the_panel_says() -> None:
-    """Every tool has the title it has on the AI agents page of the panel."""
-    translations = json.loads(TRANSLATIONS.read_text(encoding="utf-8"))
-    panel = translations["config_panel"]["agents_page"]["tools"]
-
-    different = {
-        name: (tool.get("title"), panel.get(name.removeprefix("spook__")))
-        for name, tool in _sentences()["tools"].items()
-        if tool.get("title") != panel.get(name.removeprefix("spook__"))
+    assert english["groups"]["energy"] == {
+        "title": panel["groups"]["energy"]["name"],
+        "description": panel["groups"]["energy"]["description"],
     }
+    assert english["tools"]["spook__delete_card"] == panel["tools"]["delete_card"]
 
-    assert not different, f"title is not the panel's (page, panel): {different}"
+
+def test_sentences_leave_the_names_to_the_panel() -> None:
+    """Names written here as well would drift from the panel, and be translated apart."""
+    sentences = _sentences()
+
+    assert set(sentences) == {"tools"}
+    assert all(set(tool) == {"description"} for tool in sentences["tools"].values())
 
 
 def test_every_integration_is_decided() -> None:

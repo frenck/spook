@@ -800,9 +800,13 @@ def render_tools() -> str:
         "by the group a person switches off in Spook's panel under AI agents. "
         "Only the tools of the integrations a home has are offered, and only "
         "the ones switched on. A tool that asks first changes nothing on its "
-        "first call: it shows what would happen, and acts on a second call "
-        "with the same confirmation, once the person agreed. Each tool says "
-        "the rest in its own description. People read about them on "
+        "first call. Most show what would happen with a confirmation, and act "
+        "only on a second call with that same confirmation, once the person "
+        "agreed; Spook refuses it when something changed in between. A few "
+        "take a `dry_run` instead, on unless turned off: they only list, and "
+        "act when called again with `dry_run` false, on what they find then. "
+        "Show the person the list first either way. Each tool says the rest "
+        "in its own description. People read about them on "
         "https://spook.boo/ai-agent-tools.",
         lines,
     )

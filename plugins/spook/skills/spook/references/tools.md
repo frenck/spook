@@ -2,7 +2,7 @@
 
 # Spook's tools for AI agents
 
-Every tool Spook hands an AI agent through its own API (`spook`), by the group a person switches off in Spook's panel under AI agents. Only the tools of the integrations a home has are offered, and only the ones switched on. A tool that asks first changes nothing on its first call: it shows what would happen, and acts on a second call with the same confirmation, once the person agreed. Each tool says the rest in its own description. People read about them on https://spook.boo/ai-agent-tools.
+Every tool Spook hands an AI agent through its own API (`spook`), by the group a person switches off in Spook's panel under AI agents. Only the tools of the integrations a home has are offered, and only the ones switched on. A tool that asks first changes nothing on its first call. Most show what would happen with a confirmation, and act only on a second call with that same confirmation, once the person agreed; Spook refuses it when something changed in between. A few take a `dry_run` instead, on unless turned off: they only list, and act when called again with `dry_run` false, on what they find then. Show the person the list first either way. Each tool says the rest in its own description. People read about them on https://spook.boo/ai-agent-tools.
 
 ## Repairs and ideas
 

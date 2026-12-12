@@ -3,8 +3,12 @@
 `/ai-agent-tools` lists every tool with its group, what it can do to the
 house, whether it asks first, and the integration it needs. All of that is in
 the code, so it is generated rather than written, and a test fails when
-somebody adds a tool and forgets to run this. What a tool is called and what
-it does, in words for people, is written by hand next to it:
+somebody adds a tool and forgets to run this.
+
+What a tool and a group are called comes from the AI agents page of Spook's
+panel, in every language it has: the page promises the same names, and
+somebody looks for a tool there by them. What a tool does, in a sentence for
+people, is written by hand next to it:
 `documentation/content/data/ai-agent-tools.yml`.
 
 The tools are imported the way Spook finds them, so this needs Home
@@ -24,6 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 ROOT = Path(__file__).parents[1]
 SPOOK = ROOT / "custom_components" / "spook"
+TRANSLATIONS = SPOOK / "translations"
 OUTPUT = ROOT / "documentation" / "shared" / "data" / "ai-agent-tools.json"
 
 GENERATED = (
@@ -114,6 +119,36 @@ def needs(tool: type[AbstractSpookTool]) -> str | None:
     return NEEDS.get(str(tool.domain))
 
 
+def panel_words() -> dict[str, dict[str, Any]]:
+    """Return the names of the groups and the tools, as the panel has them.
+
+    By language, the way Home Assistant names its translation files. English
+    has every name; another language only the ones translated so far, and
+    the website falls back to English for the rest, the way the panel does.
+    """
+    words: dict[str, dict[str, Any]] = {}
+    for path in sorted(TRANSLATIONS.glob("*.json")):
+        page = (
+            json.loads(path.read_text(encoding="utf-8"))
+            .get("config_panel", {})
+            .get("agents_page", {})
+        )
+        groups = {
+            key: {"title": group["name"], "description": group["description"]}
+            for key, group in page.get("groups", {}).items()
+            if group.get("name") and group.get("description")
+        }
+        tools = {
+            f"spook__{key}": title
+            for key, title in page.get("tools", {}).items()
+            if title
+        }
+        if groups or tools:
+            words[path.stem] = {"groups": groups, "tools": tools}
+
+    return words
+
+
 def render() -> str:
     """Return the file the website reads, as text."""
     # Imported here, not at the top: once the root is on the path, and
@@ -137,6 +172,7 @@ def render() -> str:
             }
             for tool in tool_classes()
         ],
+        "panel": panel_words(),
     }
     return f"{json.dumps(data, indent=2, ensure_ascii=False)}\n"
 

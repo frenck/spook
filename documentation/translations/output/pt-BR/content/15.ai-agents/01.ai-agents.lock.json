@@ -57,10 +57,9 @@
     },
     {
       "id": "groups",
-      "hash": "4424cbb04f02e29b",
-      "source": "ace2e7b86185f4a7",
+      "hash": "88eee5a705d76395",
+      "source": "06a8fc32a74e3760",
       "glossary": {
-        "Energy": "Energia",
         "AI agent": "agente de IA",
         "dashboard": "dashboard",
         "device": "dispositivo",
@@ -102,8 +101,8 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "1529904e6b58780c",
-      "source": "90780990b1ba4c4b",
+      "hash": "2d9df15b65f188cb",
+      "source": "962eff76f88810bf",
       "glossary": {
         "AI agent": "agente de IA",
         "automation": "automação",
@@ -162,7 +161,7 @@
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "your-home-at-a-glance",
@@ -172,7 +171,7 @@
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "automations-and-scripts",
@@ -184,7 +183,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "helpers",
@@ -196,7 +195,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "dashboards",
@@ -208,7 +207,7 @@
         "sidebar": "barra lateral"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "energy",
@@ -219,7 +218,7 @@
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "updates-and-backups",
@@ -227,7 +226,7 @@
       "source": "0ff803c3b6dd963a",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "apps",
@@ -239,7 +238,7 @@
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "the-system",
@@ -247,7 +246,7 @@
       "source": "0e1ce81f2fd64d96",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "the-marketplace",
@@ -258,7 +257,7 @@
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "people-users-and-zones",
@@ -268,7 +267,7 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "voice",
@@ -276,7 +275,7 @@
       "source": "4d63172d7e9ce01a",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "announcements",
@@ -296,7 +295,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "calendars-and-vacuums",
@@ -304,7 +303,7 @@
       "source": "0f680c590c6c4bae",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "diagnostics-and-the-database",
@@ -316,7 +315,7 @@
         "logs": "logs"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "radios",
@@ -326,7 +325,7 @@
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "home-assistant-labs",
@@ -334,7 +333,7 @@
       "source": "b93f6127438b4fc3",
       "glossary": {},
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "an-agent-skill-too",

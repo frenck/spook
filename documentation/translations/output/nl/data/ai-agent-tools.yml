@@ -3,692 +3,444 @@
 # Something wrong? Report it, and it is fixed in what the machine works from:
 # https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).
 
-# What each of Spook's tools for AI agents is called and does, in words for
-# people, for the list on /ai-agent-tools. Hand-edited, and translated like
-# the rest of the site.
+# What each of Spook's tools for AI agents does, in a sentence for people,
+# for the list on /ai-agent-tools. Hand-edited, and translated like the rest
+# of the site.
 #
-# Which group a tool is in, what it can do, whether it asks first and what it
-# needs come from the code, not from here: see script/generate_agent_tools.py.
-# A test fails when a tool has no sentence here, or one here names a tool
-# that is gone. The groups and the titles say what the panel says: the same
-# words as on the AI agents page of Spook's panel.
-groups:
-  repairs_and_ideas:
-    title: Reparaties en ideeën
-    description: Vind wat gerepareerd of opgeruimd moet worden, en stel voor wat je hierna doet.
-  home_at_a_glance:
-    title: Je huis in één oogopslag
-    description: Kijk rond in huis en leg uit wat er gebeurde, en waarom.
-  xray:
-    title: X-ray
-    description: Zie hoe apparaten verbonden zijn, wat van wat afhangt, en wat stroom gebruikt.
-  organizing:
-    title: Organiseren
-    description: Hernoem dingen, deel ze in in verdiepingen, ruimtes en categorieën, en houd notities bij.
-  automations:
-    title: Automatiseringen, scripts en helpers
-    description: Schrijf, controleer, test en start automatiseringen en scripts, en beheer helpers, timers en takenlijsten.
-  dashboards:
-    title: Dashboards en uiterlijk
-    description: Bouw dashboards, en pas de zijbalk, iconen en thema's aan.
-  energy:
-    title: Energie
-    description: Stel het energiedashboard in en rapporteer wat je verbruikt hebt.
-  apps_and_updates:
-    title: Apps, updates en back-ups
-    description: Installeer apps en updates, maak back-ups, probeer preview-functies.
-  people_and_access:
-    title: Mensen en toegang
-    description: Wie hier woont, wie kan inloggen, en vanaf waar.
-  voice_and_ai:
-    title: Spraak en AI
-    description: Stel spraakassistenten, AI-agents en Home Assistant Cloud in.
-  troubleshooting:
-    title: Problemen oplossen
-    description: Duik in logboeken, opgeslagen geschiedenis en je Z-Wave-, Zigbee-, Matter- en Thread-netwerken als er iets mis is.
+# What a tool and its group are called, which group it is in, what it can
+# do, whether it asks first and what it needs come from Spook itself, not
+# from here: see script/generate_agent_tools.py. The names are the panel's,
+# so the page and the AI agents page of Spook's panel never disagree. A test
+# fails when a tool has no sentence here, or one here names a tool that is
+# gone.
 tools:
   spook__overview:
-    title: Vat samen wat Spook vond
     description: "Een korte samenvatting: openstaande en genegeerde geesten per soort, en de oudste."
   spook__list_ghosts:
-    title: Som de problemen op die Spook vond
     description: Somt de openstaande problemen van Spook op, eventueel per soort, genegeerde op verzoek.
   spook__explain_ghost:
-    title: Leg één probleem uit
     description: "Legt één probleem uit: de volledige omschrijving, de oplossingen die het nu biedt, en wat Spook heeft uitgezocht (zoals een waarschijnlijke hernoeming). Als één entiteit duidelijk past, zegt hij hoe je de verwijzing door die entiteit vervangt."
   spook__find_usages:
-    title: Zoek waar iets wordt gebruikt
     description: "Zoekt waar een entiteit, actie, label, ruimte of verdieping wordt gebruikt: automatiseringen, scripts, scènes, dashboards, groepen, helpers en template-helpers. Anders dan de reparaties voor automatiseringen en scripts, die alleen kijken naar wat wordt uitgevoerd, meldt hij ook een verwijzing in een uitgeschakelde stap, omdat die stap stukgaat op de dag dat iemand hem weer aanzet."
   spook__entity_usage_ranking:
-    title: Tel hoe vaak elk ding wordt gebruikt
     description: "Telt voor elke entiteit tegelijk in hoeveel automatiseringen, scripts, scènes, groepen, helpers, template-helpers en dashboards ze wordt gebruikt, en zet ze op volgorde: de meest gebruikte eerst, of de minst gebruikte. Hij kan ook de entiteiten opsommen die nergens worden gebruikt, om op te ruimen, en zegt wat hij niet kon lezen, zodat nergens gebruikt hier nooit doorgaat voor ongebruikt. Hij verandert niets."
   spook__best_practices:
-    title: Deel goede gewoontes voor automatiseringen en meer
     description: "De best practices voor het schrijven van een automatisering, script, scène, template of dashboard voor het Home Assistant van vandaag, per onderwerp: wat je schrijft, wat niet, waarom, en de pagina van de documentatie die dat zegt. Ze beginnen met de eerste beslissing voor elke automatisering: idempotent, of een gebeurtenis. Wat te controleren is, is een van diezelfde regels, dus de twee zijn het altijd eens. Er is ook een gids per populaire custom card, zoals Mushroom, Bubble Card, button-card of card-mod: waar hij voor is, wat Home Assistant zonder kan, de opties die ertoe doen, en wat er tussen versies veranderde."
   spook__list_features:
-    title: Vertel wat Spook toevoegt
     description: Somt de triggers, voorwaarden, acties en helpers op die Spook toevoegt, zodat een AI-agent ze kan gebruiken bij het schrijven van automatiseringen. Een samenvatting met alleen de namen houdt het kort.
   spook__list_ideas:
-    title: Stel ideeën voor dit huis voor
     description: "Vindt ideeën voor je huis: meer dan duizend verzameld uit de Home Assistant-community, uit blogs, forumtopics, gedeelde configuraties en blueprints. Automatiseringen, en ook dashboards: wat je op een weergave, een kaart of de tablet aan de muur zet. Zoek ze in je eigen woorden, per categorie, per soort of per kamer, of kijk wat het best bij je huis past. Elk idee krijgt een score van 0 tot 100, uit hoe populair het in de community is, hoe goed het bij je huis past en hoe goed het past bij wat je vroeg, en zegt wat die score maakte. Elk idee zegt waar in je huis het op past, wat er ontbreekt, en hoe vaak het gezien is. Een idee dat een aangepaste kaart uit HACS nodig heeft, zegt dat. Lijkt je huis het al te hebben, een automatisering, script, helper of weergave die ongeveer hetzelfde doet, dan zegt het welke en hoe zeker, en zet het een beetje lager. Ideeën waarvan je zei dat je ze niet wilt, blijven weg."
   spook__start_idea:
-    title: Werk één idee volledig uit
     description: "Vertelt één idee volledig, voor jouw huis: wat het doet en waarom, hoe je het vandaag bouwt, welke functies van Spook het gebruikt en waarom, en per onderdeel de entiteiten in je huis die die rol kunnen spelen, met wat een sensor nu zegt. Hij kent de namen in je huis, dus een stekker die wasmachine heet is de juiste, en een lekkagesensor in de tuin niet. Hij zegt wat er ontbreekt, hoe je huis meldingen stuurt, of een apparaat zijn eigen onderhoud bijhoudt, in welke categorie het hoort, en wat in je huis het misschien al doet. Hij slaat niets op: de AI-agent schrijft de automatisering voor jouw huis, en laat je die eerst zien."
   spook__ignore_idea:
-    title: Stel een idee niet meer voor
     description: Onthoudt dat je een idee niet wilt, zodat Spook het niet meer voorstelt. Bewaard bij de instellingen van Spook, dus het overleeft een herstart en zit in je back-ups.
   spook__unignore_idea:
-    title: Stel een idee weer voor
     description: Draait dat terug, zodat Spook het idee weer voorstelt.
   spook__next_steps:
-    title: Zeg wat er hierna moet in dit huis
     description: "Een korte rij van wat je als volgende in je huis kunt doen, in drie groepen: repareren wat kapot is, bijhouden wat onderhoud nodig heeft, en uitbreiden met wat je huis nog zou kunnen. Zelf vindt het niets: elke stap komt uit een van de andere tools, zoals de reparaties, updates, back-ups, ideeën of het energiedashboard, en zegt welke tool meer vertelt. Een onderdeel waar het niet in kon kijken wordt genoemd, zodat een lege lijst nooit doet alsof alles in orde is. Wat het niet rangschikt, hoe je huis is ingedeeld en de apparaten op je netwerk die nog niet in Home Assistant zitten, daarvoor wijst het de tool aan die kijkt."
   spook__ignore_ghost:
-    title: Negeer een probleem
     description: "Negeert een probleem, net als negeren selecteren in het reparatiedashboard: een van Spook, of een van elke andere integratie. Een probleem van een andere integratie dat het dashboard niet laat negeren, zoals een probleem met een oplossing, blijft met rust."
   spook__unignore_ghost:
-    title: Haal een genegeerd probleem terug
     description: Stopt met het negeren van een probleem, van Spook of van elke andere integratie.
   spook__fix_ghost:
-    title: Los een probleem op
     description: Voert een van de oplossingen van een probleem uit, zoals een lege ruimte verwijderen. Dit kan dingen verwijderen, dus een goede AI-agent vraagt het eerst.
   spook__replace_reference:
-    title: Vervang overal een oude naam door een nieuwe
     description: Vervangt een oude entiteit-ID, apparaat, ruimte, verdieping of label door een nieuwe in automatiseringen, scripts en scènes gemaakt in de UI, dashboards, helpers gemaakt in de UI en de temperatuur- en vochtigheidssensor van een ruimte. Een apparaat-ID wordt alleen in automatiseringen en scripts vervangen. Wat in een oude ruimte staat, op een oude verdieping of een oud label draagt, wordt opgesomd, niet verplaatst. Eerst somt hij elke plek op met wat er zou veranderen, en wat hij laat zoals het is en waarom, zoals een template die de ID noemt. Pas als jij akkoord gaat, vervangt hij, en nooit op een plek die de lijst niet liet zien. Met de hand geschreven YAML wordt opgesomd met waar het staat, nooit veranderd, en een entiteit-ID zelf hernoemt hij nooit.
   spook__remove_reference:
-    title: Haal verwijderde dingen uit groepen en scènes
     description: "Haalt een entiteit die Home Assistant heeft verwijderd uit de groepen, scènes en min/max-helpers die hem nog als lid hebben. Alleen met het eigen bewijs van Home Assistant dat hij is verwijderd: een entiteit die er gewoon niet is, misschien nog niet, blijft staan. Eerst somt hij op, en hij verandert pas iets als jij akkoord gaat, nooit op een plek die de lijst niet liet zien."
   spook__remove_config_entry:
-    title: Verwijder een integratie
     description: "Verwijdert een integratie-instantie, met haar apparaten en entiteiten, zoals verwijderen onder **Apparaten en diensten**. Eerst somt hij op: de instantie, wat er mee weggaat, de plekken die hij vond die iets ervan gebruiken, elk dashboard dat hij niet kon lezen, en of het de laatste instantie van die integratie is. Hij verwijdert pas als jij akkoord gaat, en weigert als er intussen iets veranderd is. Een instantie die Home Assistant voor zichzelf heeft aangemaakt, of een genegeerde ontdekking, blijft staan."
   spook__remove_device:
-    title: Verwijder een apparaat dat weg is
     description: Verwijdert een apparaat dat zijn integratie niet meer nodig heeft, met zijn entiteiten, zoals **Verwijderen** op de pagina van een apparaat. Alleen waar die pagina dat aanbiedt. De integratie beslist of het apparaat weg mag, en het wordt pas verwijderd als de integratie akkoord gaat. Eerst somt hij de entiteiten op en de plekken die hij vond die ze gebruiken, met elk dashboard dat hij niet kon lezen, en hij verwijdert pas als jij akkoord gaat.
   spook__remove_config_subentry:
-    title: Verwijder een deel van een integratie
     description: "Verwijdert een deel van een integratie-instantie, zoals een locatie van een weerdienst of een gespreksagent van een AI-dienst, met zijn apparaten en entiteiten. Eerst somt hij op: het deel, wat er mee weggaat, de plekken die hij vond die iets ervan gebruiken, en elk dashboard dat hij niet kon lezen. Hij verwijdert pas als jij akkoord gaat, en weigert als er intussen iets veranderd is."
   spook__disable_config_entry:
-    title: Zet een integratie uit
     description: "Schakelt een integratie-instantie uit, zoals **Schakel uit** in haar menu onder **Apparaten en diensten**: ze stopt, en haar apparaten en entiteiten gaan mee uit. Eerst somt hij op: de instantie, haar apparaten en entiteiten die uitgaan, de plekken die hij vond die er iets van gebruiken, en of het de laatste instantie in gebruik van die integratie is. Hij schakelt pas uit als jij akkoord gaat. Een instantie die Home Assistant voor zichzelf heeft aangemaakt, een genegeerde ontdekking en Spook zelf blijven staan."
   spook__enable_config_entry:
-    title: Zet een integratie weer aan
     description: Schakelt een uitgeschakelde integratie-instantie weer in, en zegt hoe ze opstartte. Apparaten en entiteiten die jij met de hand hebt uitgeschakeld, blijven uit.
   spook__update_config_entry:
-    title: Hernoem een integratie of wijzig de opties
     description: "Hernoemt een integratie-instantie, of wijzigt haar systeemopties: of nieuwe entiteiten ingeschakeld worden toegevoegd, en of Home Assistant haar op wijzigingen bevraagt. Een wijziging aan het bevragen laadt de instantie opnieuw als ze geladen is, zoals de interface dat doet."
   spook__ignore_discovery:
-    title: Negeer een ontdekt apparaat
     description: Negeert een ontdekt apparaat of een ontdekte dienst, zoals **Negeer** op zijn kaart onder **Ontdekt**, zodat Home Assistant het niet meer aanbiedt.
   spook__unignore_discovery:
-    title: Negeer een ontdekt apparaat niet meer
     description: Stopt met het negeren van een ontdekking, zodat Home Assistant haar weer kan aanbieden zodra hij haar vindt.
   spook__manifest:
-    title: Beschrijf dit huis op één pagina
     description: "De kaart van je huis op één pagina: de verdiepingen en ruimtes, de integraties die zijn ingesteld, en hoeveel apparaten, entiteiten, automatiseringen en dashboards er zijn."
   spook__health:
-    title: Vertel wat er nu stuk is
     description: "Wat er nu kapot is: integraties die niet zijn opgestart, entiteiten die al uren niet beschikbaar zijn, en batterijen die bijna leeg zijn."
   spook__setup_info:
-    title: Verklaar trage starts en falende integraties
     description: Hoe lang elke integratie bij de laatste start nodig had om op te starten, de traagste eerst, en welke integraties niet laadden, met de reden die Home Assistant gaf. Het verandert niets.
   spook__reauth_needed:
-    title: Som integraties op waarvoor je opnieuw moet inloggen
     description: "De integraties die op je wachten: die je vragen opnieuw in te loggen, en herconfiguraties die niet zijn afgemaakt. Sinds wanneer, en wat je moet doen. Het verandert niets."
   spook__new_devices_review:
-    title: Bekijk apparaten die net zijn bijgekomen
     description: "Wat er de laatste tijd bij kwam, en wat er nog voor te doen is: nieuwe apparaten zonder ruimte, met de naam die de integratie gaf, in geen automatisering, script of scène gebruikt, niet ontsloten voor Assist, of met entiteiten die niet beschikbaar of uitgeschakeld zijn. Ook de ontdekkingen die nog wachten. Het verandert niets."
   spook__network_devices:
-    title: Som op wat er op je netwerk zit
     description: "Wat er op je netwerk is, zoals de DHCP-, SSDP- en Zeroconf-browsers in de netwerkinstellingen van Home Assistant het laten zien, in één lijst: één rij per apparaat met zijn IP-adres, MAC-adres, hostnaam, naam, fabrikant en model. Plus wat die browsers niet zeggen: of Home Assistant elk apparaat al kent, met zijn ruimte en integratie, of er een ontdekking voor heeft die wacht of genegeerd is. Vindt wat nog niet is ingesteld, of een apparaat op IP-adres. Het leest alleen wat Home Assistant al hoorde, en verandert niets."
   spook__describe:
-    title: Vertel alles over één ding
     description: "Alles rond één entiteit, apparaat, ruimte, verdieping of label in één antwoord: waar het is, waar het wordt gebruikt, de open problemen van Spook erover, en de notities erbij."
   spook__search:
-    title: Zoek apparaten, ruimtes en automatiseringen
     description: Vindt entiteiten, apparaten, ruimtes en meer op hoe jij ze noemt, ook via hun ruimte, verdieping of soort. Dus "keukenlamp" vindt de lampen in de keuken.
   spook__list_devices_and_entities:
-    title: Som apparaten en entiteiten op
     description: Somt apparaten en entiteiten op, per ruimte, verdieping, integratie, domein of label, of de uitgeschakelde.
   spook__get_states:
-    title: Lees wat dingen nu doen
     description: Leest de status van veel entiteiten tegelijk, met hun attributen en sinds wanneer, zoals elk batterijniveau of alle lampen die aan zijn. Op entiteit-ID, een patroon zoals `sensor.*_battery`, of een heel domein. Het verandert niets.
   spook__timeline:
-    title: Vertel wat er tussen twee momenten gebeurde
     description: Wat er tussen twee momenten gebeurde, voor één entiteit, één ruimte of het hele huis, met wat elke verandering veroorzaakte.
   spook__why:
-    title: Leg uit waarom iets veranderde
     description: 'Waarom een entiteit veranderde, zoals "waarom ging de lamp in de gang aan": teruggevolgd door de automatiseringen en scripts tot waar het begon. Begon het bij het opstarten van Home Assistant, of bij het herladen, dan zegt hij dat.'
   spook__why_not:
-    title: Leg uit waarom iets niet veranderde
     description: 'Waarom een entiteit niet veranderde, zoals "waarom ging de lamp bij de voordeur vannacht niet aan": de automatisering die niet triggerde, of de voorwaarde die nee zei.'
   spook__camera_look:
-    title: Kijk door een camera
     description: "Kijkt door één camera, of tot vier, en zegt wat hij ziet: wie er aan de deur staat, of de garage open is, of het pakketje er is. Elke camera kent zijn naam, ruimte en verdieping, en antwoordt alleen over wat hij kan zien. Je AI Task bekijkt de momentopname, dus het vraagt om een AI Task-entiteit die afbeeldingen kan zien, en elke blik is een aanroep van die AI-dienst, wat geld kan kosten. Verandert niets."
   spook__rename_impact:
-    title: Laat zien wat een hernoeming raakt
     description: "Voordat je een entiteit-ID, apparaat, ruimte, verdieping of label hernoemt: wat de nieuwe naam volgt, wat breekt, en waar Spook niet zeker van is. Het hernoemt niets."
   spook__find_calendar_events:
-    title: Zoek afspraken in je kalenders
     description: Zoekt afspraken in je kalenders op tekst, met de uid die nodig is om precies die afspraak aan te passen of te verwijderen.
   spook__vacuum_segments:
-    title: Som de kamers op die je robotstofzuiger kent
     description: 'De kamers op de eigen kaart van een robotstofzuiger, met de ruimtes waar elk voor staat: of "maak de keuken schoon" een kamer heeft om naartoe te gaan. Een kamer die naar een ruimte wijst die weg is, wordt genoemd.'
   spook__xray_overview:
-    title: Laat zien hoe je apparaten samenhangen
     description: "Hoe je huis in elkaar zit: de ruimtes per verdieping met hun apparaten, de hubs waar andere apparaten via verbinden, zoals een Zigbee-coördinator, en de apparaten die nog in geen ruimte staan."
   spook__xray_neighbours:
-    title: Laat zien waarmee één apparaat verbonden is
     description: "Waar één apparaat direct mee verbonden is, en hoe: waar het via verbindt, wat via dit apparaat verbindt, de onderdelen, en hetzelfde apparaat gezien door een andere integratie."
   spook__xray_path:
-    title: Laat zien hoe één apparaat Home Assistant bereikt
     description: De weg naar huis van één apparaat, in twee delen. Eerst de keten die Home Assistant bijhoudt van het apparaat naar zijn hub, zoals van een Zigbee-sensor naar zijn coördinator. Dan de route door de lucht, hop voor hop. Per hop zie je de sterkte en hoe oud de meting is, als die gegevens er zijn. Spook kan routes tonen uit Zigbee Home Automation, Matter en Thread, Z-Wave JS en Bluetooth. Sommige Thread-hops leidt Spook af uit wie wie hoort. Die zijn dus alleen waarschijnlijk. Het hulpmiddel kan een lege route teruggeven terwijl het apparaat verbonden is. Zigbee2MQTT levert nooit een route. Ook als het laatste bericht naar een Z-Wave-apparaat niet aankwam of Spook het netwerk even niet kan lezen, blijft de route leeg.
   spook__xray_between:
-    title: Laat zien hoe twee apparaten gekoppeld zijn
     description: "Hoe twee apparaten met elkaar samenhangen: de kortste keten van verbindingen ertussen, of dat ze dat niet doen."
   spook__xray_weak_links:
-    title: Zoek zwakke draadloze verbindingen
     description: "De zwakste verbindingen door de lucht: de routes die apparaten echt nemen en die zwak zijn, hoe oud dat is, en elk apparaat waarvan de route erover loopt. En de apparaten waarvan het laatste bericht zwak aankwam, of die een Hue Bridge hoort maar die hem niet terug horen, en onder `unreachable` de apparaten waarvan een Hue Bridge zegt dat hij ze moeilijk of niet bereikt, die misschien alleen met de wandschakelaar uit staan. Uit dezelfde zeven netwerken."
   spook__xray_connections:
-    title: Laat zien hoe elk apparaat verbinding maakt
     description: "Hoe de apparaten van je huis, één verdieping of één ruimte Home Assistant bereiken: over welk netwerk, via welke router, repeater, bridge of hub, hoe sterk en hoe oud dat is, en welke apparaten op elke hop leunen. Dezelfde lezing als de Verbindingen-lens van X-ray. Elke hop die een apparaat neemt, en voor een apparaat waarvan geen netwerk een hop noemt, een lijn naar de hub waarachter Home Assistant het registreert."
   spook__xray_impact:
-    title: Laat zien wat stukgaat als een apparaat uitvalt
     description: "Wie één apparaat of entiteit gebruikt: de automatiseringen, scripts, scènes, groepen, helpers en dashboards die het noemen of het via de ruimte bereiken. Voor een hub: wat ermee uitvalt, apart van wat een andere weg kan vinden."
   spook__xray_uses:
-    title: Laat zien wat waar wordt gebruikt
     description: "Wie de apparaten van je hele huis, één verdieping of één ruimte gebruikt: per apparaat hoeveel automatiseringen, scripts, scènes, groepen, helpers en dashboards het gebruiken, de meest gebruikte eerst, en de apparaten die Spook nergens vond. Nergens gevonden is niet ongebruikt: je kunt het nog steeds met de hand, met je stem of vanuit een app schakelen. Een hub, zoals een Zigbee-coördinator of een bridge, zegt ook hoeveel plekken de apparaten noemen die via hem verbinden of hun entiteiten, zodat een hub die nergens gevonden is niet als ongebruikt overkomt."
   spook__automation_reach:
-    title: Laat alles zien wat een automatisering raakt
     description: "Alles wat één automatisering of script raakt: de entiteiten, de apparaten en ruimtes waar die in zitten, en de hubs waarlangs ze allemaal verbinden, ook per apparaat."
   spook__xray_single_points:
-    title: Zoek apparaten waar alles van afhangt
     description: "De hubs waar je huis het meest van afhangt: hoeveel apparaten via elk verbinden, en hoeveel automatiseringen en dashboards die apparaten gebruiken."
   spook__xray_power_now:
-    title: Vertel hoeveel stroom het huis nu gebruikt
     description: "Wat je huis nu verbruikt, in watt, zoals de Energie-lens van X-ray het laat zien: het hele huis, elke ruimte en de apparaten die het meest verbruiken. Geteld zoals het energiedashboard: alleen wat je energie-instellingen als verbruik van een apparaat tellen, elke meter één keer."
   spook__xray_energy_today:
-    title: Vertel hoeveel energie er vandaag is verbruikt
     description: 'Wat je huis vandaag tot nu toe verbruikte, in kWh, uit de statistieken van de Recorder: het hele huis, elke ruimte die energie meet en de apparaten die het meest verbruikten. Geteld zoals het energiedashboard, met "minstens" waar een meter geen statistieken heeft. Met hoeveel van vandaag naar wat altijd aan staat ging (`always_on_kwh`).'
   spook__xray_always_on:
-    title: Zoek wat altijd aan staat
     description: "Wat er in je huis altijd aan staat, in watt en in kWh per dag: de mediaan van het laagste uur van elk van de laatste zeven dagen, voor het hele huis, elke ruimte en elk apparaat. Welke apparaten volgens jou aan horen te staan, en welke het nog niet kunnen zeggen, met waarom. Geteld zoals het energiedashboard. Nooit geld. Het kan niet zeggen dat een apparaat aan hoort te staan: dat bepaal jij, in X-ray."
   spook__xray_problems:
-    title: Zoek verbindingsproblemen
     description: "Wat er in je huis, op één verdieping of in één ruimte aandacht vraagt, zoals de Problemen-lens van X-ray het laat zien: de apparaten die niet bereikbaar zijn, de batterijen die bijna leeg zijn op het niveau van Spook, en de open reparaties, die van Spook en die van Home Assistant zelf, in de ruimte waar ze over gaan. Genegeerde reparaties worden overgeslagen. Een reparatie over iets buiten het huis, zoals een dashboard, staat voor het hele huis apart en valt nooit weg. Een verdieping of een ruimte laat hem weg."
   spook__notes:
-    title: Lees de notities bij dingen in huis
     description: "Leest de notities over waarom dingen zijn zoals ze zijn: voor één entiteit, automatisering, script, scène, helper, apparaat, ruimte, verdieping, label of dashboard, of voor allemaal. Een notitie over iets dat is verwijderd blijft bewaard, en wordt als zodanig gemarkeerd."
   spook__add_note:
-    title: Schrijf een notitie bij iets
     description: Schrijft een notitie op bij één ding, of schrijft er een opnieuw. Een notitie blijft bij haar ding, ook na een hernoeming.
   spook__delete_note:
-    title: Verwijder een notitie
     description: Verwijdert een notitie.
   spook__update_entity_settings:
-    title: Wijzig instellingen van entiteiten, veel tegelijk
     description: "Wijzigt wat er in het instellingenvenster van een entiteit staat, voor veel entiteiten tegelijk: de eenheid waarin een sensor of nummer wordt getoond, de eenheden van een weerentiteit, de standaardcode van een slot of alarmpaneel, of als wat een binaire sensor, bedekking of schakelaar wordt getoond. Alles of niets: één entiteit die het niet aankan, en er verandert niets."
   spook__rename_entities:
-    title: Hernoem veel dingen tegelijk
     description: 'Hernoemt veel entiteiten in één keer, uit een lijst of met een regel zoals "de naam van het apparaat, dan wat het meet" voor een ruimte, een apparaat of een domein. Standaard alleen namen: hij laat elke naam zien zoals Home Assistant hem zal tonen, met de naam van het apparaat ervoor, en vraag je om de naam die de integratie geeft, dan wist hij de ingestelde naam in plaats van hem over te nemen. Entiteit-ID''s alleen als je erom vraagt: dan somt hij op wat Spook meeneemt (automatiseringen, scripts, scènes, dashboards en helpers die in de interface zijn gemaakt), wat Home Assistant zelf volgt, en wat breekt, zoals met de hand geschreven YAML, met waar het staat. Hij hernoemt pas als je akkoord gaat, en een tweede keer verandert niets.'
   spook__house_layout:
-    title: Richt verdiepingen en ruimtes in
     description: Zet de verdiepingen en ruimtes van je huis in één keer op uit één plan, zoals "twee verdiepingen, een keuken, een bijkeuken en drie slaapkamers". Wat er al is, wordt gevonden op naam of alias en blijft, zonder het te hernoemen of te verwijderen, en alleen wat ontbreekt wordt aangemaakt. Een ruimte die het plan op een andere verdieping zet, verhuist daarheen. Het laat eerst het plan zien, met wat er niet in staat, en verandert niets tot je akkoord gaat. Het zegt welke verdiepingen en ruimtes buiten zijn, en wanneer een verhuizing dat verandert.
   spook__order_floors:
-    title: Zet verdiepingen op volgorde
     description: Zet je verdiepingen in de volgorde die je wilt, zoals de zolder bovenaan en de kelder onderaan, zoals slepen op de ruimtepagina dat doet. De verdiepingen die je niet noemt, houden hun volgorde, na de verdiepingen die je wel noemt.
   spook__order_areas:
-    title: Zet ruimtes op volgorde
     description: Zet de ruimtes op een verdieping in de volgorde die je wilt, zoals de woonkamer eerst. Een ruimte schuift alleen tussen de ruimtes van haar eigen verdieping, nooit naar een andere.
   spook__set_outside:
-    title: Markeer plekken als buiten
     description: "Markeert een verdieping of een ruimte als buiten, zoals de tuin, de veranda of de schuur, of draait dat terug. Je noemt de verdieping of de ruimte: een verdieping en een ruimte kunnen dezelfde naam hebben, dus de AI-agent gokt nooit welke. Een verdieping markeert al haar ruimtes."
   spook__list_categories:
-    title: Som categorieën op
     description: Toont de categorieën van de pagina's voor automatiseringen, scripts, scènes en helpers, met wat er in elke categorie zit, de categorieën die niemand gebruikt en wat in geen enkele zit.
   spook__set_category:
-    title: Zet dingen in een categorie
     description: Zet veel automatiseringen, scripts, scènes of helpers tegelijk in een categorie, of haalt ze uit de hunne. Elk komt in de categorie met die naam op zijn eigen pagina, en een nieuwe wordt alleen aangemaakt als je daarom vraagt. Iets dat geen categorie kan hebben, zoals een lamp, blijft ongemoeid, met de reden erbij.
   spook__organizing_audit:
-    title: Controleer hoe opgeruimd het huis is
     description: "Toetst hoe je huis georganiseerd is aan de best practices: namen die je zelf gaf en die hun ruimte of apparaat herhalen, verdiepingen en ruimtes waar niets in zit, apparaten zonder ruimte, en labels die een ruimte of een domein nadoen. Hij verandert niets."
   spook__check_draft:
-    title: Controleer een concept voor het opslaan
-    description: "Controleert een concept van een automatisering, script, scène of dashboardkaart voordat die wordt opgeslagen: eerst zoals de editor van Home Assistant het valideert, dezelfde controle waarop **Maak of wijzig automatiseringen, scripts en scènes** weigert, dan op verwijzingen naar dingen die niet bestaan, en op hoe het geschreven is. Een stap die elke keer faalt als hij draait, een instelling die niets doet, en wat Home Assistant heeft verwijderd, verouderd of hernoemd. Hij geeft ook advies over wat werkt, maar wat de documentatie nu anders schrijft, en houdt een concept daar nooit voor tegen."
+    description: "Controleert een concept van een automatisering, script, scène of dashboardkaart voordat die wordt opgeslagen: eerst zoals de editor van Home Assistant het valideert, dezelfde controle waarop **Create or change automations, scripts and scenes** weigert, dan op verwijzingen naar dingen die niet bestaan, en op hoe het geschreven is. Een stap die elke keer faalt als hij draait, een instelling die niets doet, en wat Home Assistant heeft verwijderd, verouderd of hernoemd. Hij geeft ook advies over wat werkt, maar wat de documentatie nu anders schrijft, en houdt een concept daar nooit voor tegen."
   spook__migration_check:
-    title: Controleer alles wat is opgeslagen op oude gewoontes
     description: "Houdt elke opgeslagen automatisering, elk script, elke scène en elk dashboard tegen diezelfde regels, en somt op wat hij vindt en waar. Hij verandert niets. Een oude `service:` in een stap ziet hij niet: Home Assistant herschrijft die bij het laden naar `action:`. Advies laat hij weg, tenzij je erom vraagt, en altijd voor wat een blueprint heeft gemaakt."
   spook__format_template:
-    title: Maak een template netjes
     description: "Zet templates in één consistente, leesbare huisstijl: spaties rond operatoren en filters, enkele aanhalingstekens erbinnen, en een lange template gebroken met één voorwaarde of één filter per regel. Het verandert nooit wat een template oplevert: elk resultaat wordt gecontroleerd met de eigen templateparser van Home Assistant, en een template waar het niet zeker van is, komt terug zoals hij was. AI-agents krijgen de opdracht elke template die ze schrijven hier doorheen te halen voordat ze hem laten zien of opslaan."
   spook__check_template:
-    title: Controleer een template op fouten
     description: "Controleert templates zoals de reparaties van Spook dat zouden doen zodra ze zijn opgeslagen: entiteiten, ruimtes, verdiepingen, labels en apparaten die niet bestaan, attributen en statussen die een entiteit nooit heeft, functies die Home Assistant niet heeft, syntaxfouten, een status die als getal wordt gebruikt of zoals hij is met een getal wordt vergeleken, en een voorwaarde, trigger of wachtstap die nooit kan slagen. Elke bevinding zegt wat er geschreven staat, en op welke regel. Een syntaxfout geeft in plaats daarvan de eigen melding van Jinja."
   spook__catalog_detail:
-    title: Leg één actie, trigger of voorwaarde uit
     description: "Alles wat Home Assistant zegt over één actie, trigger of voorwaarde, om die goed te schrijven: wat het doel aanneemt, en per veld de beschrijving, of het verplicht is, de standaardwaarde, het voorbeeld en het soort waarde met het bereik, de eenheid of de keuzes. Namen komen in de taal van je huis. Waar de gedocumenteerde voorbeelden en standaardwaarden het toelaten, komt er een kort YAML-voorbeeld bij. Een klassieke trigger of voorwaarde, zoals `state`, komt alleen met de sleutels: die beschrijft Home Assistant in de frontend."
   spook__save_config:
-    title: Maak of wijzig automatiseringen, scripts en scènes
-    description: "Slaat een nieuwe of gewijzigde automatisering, script of scène uit de UI op, via dezelfde code als de eigen editor van Home Assistant. Een die iets noemt dat niet bestaat, wordt niet opgeslagen. Hoe hij geschreven is, wordt gecontroleerd zoals **Controleer een concept voor het opslaan** een concept controleert, en wat dat vindt, komt terug zonder het opslaan tegen te houden. Hij geeft ook terug wat er eerst stond, zodat de AI-agent het opslaan ongedaan kan maken. Een nieuwe krijgt ook een icoon en een categorie: in de configuratie voor een script of scène, op de entiteit voor een automatisering, die geen icoon in zijn configuratie heeft."
+    description: "Slaat een nieuwe of gewijzigde automatisering, script of scène uit de UI op, via dezelfde code als de eigen editor van Home Assistant. Een die iets noemt dat niet bestaat, wordt niet opgeslagen. Hoe hij geschreven is, wordt gecontroleerd zoals **Check a draft before saving** een concept controleert, en wat dat vindt, komt terug zonder het opslaan tegen te houden. Hij geeft ook terug wat er eerst stond, zodat de AI-agent het opslaan ongedaan kan maken. Een nieuwe krijgt ook een icoon en een categorie: in de configuratie voor een script of scène, op de entiteit voor een automatisering, die geen icoon in zijn configuratie heeft."
   spook__delete_config:
-    title: Verwijder een automatisering, script of scène
     description: Verwijdert een automatisering, script of scène die in de UI is gemaakt. Het laat eerst zien wat het gebruikt, en verwijdert pas als je akkoord gaat. Het geeft terug wat het verwijderde, zodat de AI-agent het opnieuw kan maken.
   spook__save_blueprint:
-    title: Sla een blueprint op
     description: "Slaat een eigen blueprint voor automatiseringen of scripts op in de map met blueprints, gecontroleerd zoals Home Assistant er een controleert. Een blueprint die er al is, wordt alleen overschreven als je dat vraagt: eerst laat het zien wat ervan gemaakt is en waar die vandaan geïmporteerd is, en het slaat pas op als je akkoord gaat. Het geeft terug wat er eerst stond, zodat de AI-agent het kan terugzetten."
   spook__delete_blueprint:
-    title: Verwijder een blueprint
     description: Verwijdert een blueprint waar niets van gemaakt is. Zolang een automatisering of script hem gebruikt, weigert het en noemt het ze, net als Home Assistant. Eerst laat het zien welke blueprint het is, en het verwijdert pas als je akkoord gaat.
   spook__take_control:
-    title: Maak van een blueprint-automatisering je eigen
     description: "Maakt van een automatisering of script die van een blueprint gemaakt is er een van zichzelf, met de invoer ingevuld: wat Beheer overnemen in de editor doet. Eerst laat het het resultaat zien, en het slaat pas op als je akkoord gaat. Naam, beschrijving en entiteit-ID blijven, en de blueprint wordt niet meer gevolgd. Een die met de hand in YAML geschreven is, blijft met rust."
   spook__diagnose_automation:
-    title: Vertel wat er mis is met een automatisering
     description: "Een oordeel over een automatisering die niet doet wat ze moet doen: of ze geladen is, uit staat of nooit afging, hoe de laatste runs afliepen, en de reparaties van Spook erover."
   spook__automation_runs:
-    title: Laat zien hoe een automatisering de laatste tijd draaide
     description: "Hoe de laatste runs van een automatisering afliepen, uit de traces die Home Assistant bewaart: wat haar triggerde, hoe lang het duurde, en de fout of de reden dat ze stopte."
   spook__test_condition:
-    title: Test een voorwaarde nu meteen
     description: Zegt of een voorwaarde nu klopt. Het voert niets uit.
   spook__test_trigger:
-    title: Wacht af of een trigger afgaat
     description: Luistert een paar seconden naar een trigger, terwijl jij de deur opendoet, en zegt of hij afging. Het voert niets uit.
   spook__event_listen:
-    title: Luister naar wat er gebeurt in Home Assistant
     description: Luistert een paar seconden op de gebeurtenissenbus terwijl jij op de knop drukt of de deur opendoet, en laat zien welke gebeurtenissen er afgingen. Het verandert niets.
   spook__fire_event:
-    title: Stuur een gebeurtenis
     description: "Vuurt een gebeurtenis af, om een automatisering te testen die erop wacht. De eigen gebeurtenissen van Home Assistant, zoals een statuswijziging of een herstart, vuurt hij niet af: delen van Home Assistant zouden erop reageren alsof ze echt gebeurden."
   spook__device_automations:
-    title: Som op wat een apparaat kan triggeren en doen
     description: Somt de triggers, voorwaarden en acties op die Home Assistant voor één apparaat biedt, klaar om te plakken, met de extra opties die elk ervan heeft. Wijst de AI-agent op een status-trigger als er een entiteit is. Het verandert niets.
   spook__dry_run:
-    title: Loop een automatisering door zonder hem te draaien
     description: "Wat een automatisering of script nu zou doen, stap voor stap, zonder iets uit te voeren: wat de voorwaarden zien, welke tak het neemt, welke aanroepen het zou doen, en per entiteit of een aanroep die zou veranderen. Zo zie je of een run nu ook maar iets zou veranderen, en welke aanroepen bij elke run iets veranderen, wat geen idempotente automatisering doet. Wat het niet kan weten, zoals triggerdata die je niet gaf, zegt het ook zo. Ook vertragingen en wachtstappen loopt het door, met de duur of de time-out waar die er is. Als er tijd kan verstrijken, is wat daarna het huis of de klok leest niet bekend. Het kan ook doen alsof iets een bepaalde toestand heeft, zoals een lekkagesensor die nat is, om te zien wat de automatisering dan zou doen."
   spook__search_catalog:
-    title: Zoek de juiste actie, trigger of voorwaarde
     description: Vindt de acties, triggers en voorwaarden die Home Assistant heeft, op wat je wilt doen, zoals "dimmen" of "melding sturen".
   spook__schedule_script_run:
-    title: Draai een script later
     description: "Start een script één keer, later: na een tijdje, of op een vast tijdstip. Een herstart houdt het niet tegen."
   spook__list_scheduled_script_runs:
-    title: Som scripts op die voor later gepland staan
     description: Somt de scriptruns op die voor later gepland staan.
   spook__cancel_scheduled_script_run:
-    title: Annuleer een gepland script
     description: Schrapt de geplande run van een script.
   spook__list_helpers:
-    title: Som je helpers op
     description: Somt de helpers op, die van Home Assistant en die van Spook, met de entiteiten die elk ervan leest.
   spook__suggest_helper:
-    title: Stel de juiste helper voor
     description: Vindt de helper voor een behoefte in gewone woorden, zoals "sensor geeft te veel aan" of "hoe lang staat de deur al open".
   spook__helper_candidates:
-    title: Zoek templates die een helper kan vervangen
     description: Vindt templates die met de hand doen wat een helper beter doet, zoals een template-sensor die een paar sensoren optelt.
   spook__create_helper:
-    title: Maak een helper
     description: Maakt een helper, zoals de pagina met helpers dat doet. Home Assistant controleert elke stap.
   spook__update_helper:
-    title: Wijzig een helper
     description: Wijzigt de instellingen van een helper die in de UI is gemaakt. Zijn entiteit-ID blijft.
   spook__delete_helper:
-    title: Verwijder een helper
     description: Verwijdert een helper die in de UI is gemaakt. Het laat eerst zien wat hem gebruikt, en verwijdert pas als je akkoord gaat.
   spook__set_timer_remaining:
-    title: Wijzig hoe lang een timer nog loopt
     description: Stelt in hoe lang een timer nog loopt, zoals "geef de oventimer nog vijf minuten".
   spook__add_todo_items:
-    title: Voeg taken toe aan een takenlijst
     description: Zet in één keer veel items op een takenlijst, zoals de ingrediënten van een recept.
   spook__copy_todo_items:
-    title: Kopieer of verplaats taken
     description: Kopieert of verplaatst items naar een andere takenlijst.
   spook__set_todo_items_status:
-    title: Vink taken af
     description: Vinkt in één keer veel items af, of de hele lijst, of zet ze terug.
   spook__shift_todo_due:
-    title: Verschuif de vervaldatums van taken
     description: Verschuift wanneer items af moeten zijn, later of eerder, met dezelfde tijd.
   spook__list_sidebar:
-    title: Som op wat er in de zijbalk staat
     description: Somt de items in de zijbalk van Home Assistant op, en de [snelkoppelingen in de zijbalk](/panel#shortcuts) van Spook.
   spook__update_sidebar_item:
-    title: Wijzig een item in de zijbalk
     description: "Wijzigt een item in de zijbalk voor iedereen: de naam, het icoon, of het te zien is, en of het alleen voor beheerders is. Net als de [pagina Zijbalk in het paneel van Spook](/panel#sidebar-items)."
   spook__create_sidebar_shortcut:
-    title: Voeg een snelkoppeling toe aan de zijbalk
     description: Voegt een snelkoppeling toe naar een pagina binnen Home Assistant, zoals **Hulpmiddelen** onder **Instellingen**.
   spook__update_sidebar_shortcut:
-    title: Wijzig een snelkoppeling in de zijbalk
     description: "Wijzigt een snelkoppeling: de naam, het icoon, de pagina, of wie hem krijgt."
   spook__delete_sidebar_shortcut:
-    title: Verwijder een snelkoppeling uit de zijbalk
     description: Haalt een snelkoppeling uit de zijbalk.
   spook__get_browser_tab:
-    title: Lees de titel van het browsertabblad
     description: Leest de titel en het icoon die voor deze Home Assistant in een browsertabblad zijn ingesteld, op de [pagina Instellingen in het paneel van Spook](/panel#browser-tab).
   spook__set_browser_tab:
-    title: Wijzig de titel van het browsertabblad
     description: Stelt die titel in, of wist hem of het icoon. Het icoon wissen verwijdert de afbeelding die ervoor is geüpload. Een nieuw icoon upload je zelf, in het paneel.
   spook__list_themes:
-    title: Som je thema's op
     description: Somt de thema's op die je hebt, met welke van Spook zelf zijn en welke een donkere modus hebben, en het standaardthema en het standaard donkere thema van je huis. Het verandert niets.
   spook__search_icons:
-    title: Zoek een icoon
     description: 'Vindt de naam van een icoon op wat het laat zien, zoals "warmtepomp" of "rolluik": Spooks eigen [`spook:`-iconen](/icons) en de `mdi:`-iconen die je Home Assistant tekent, met hun trefwoorden. Zo bestaat een icoon dat het instelt ook echt.'
   spook__search_iconify:
-    title: Zoek online een icoon
     description: Zoekt op [Iconify](/icons#take-one-from-iconify), zo'n 200 open iconensets online, naar een icoon dat geen set in je Home Assistant heeft. Geeft elk met zijn set en licentie, en bewaart niets. Waar het naar zoekt, gaat naar Iconify.
   spook__find_icon_usages:
-    title: Zoek waar iconen worden gebruikt
     description: "Zegt waar iconen in je huis worden gebruikt: dashboards, de zijbalk, automatiseringen, scripts, entiteiten, ruimtes en meer, elk met een link om het te wijzigen. Een oude naam van een van [je eigen `my:`-iconen](/icons#your-own-icons) telt mee voor het icoon. Hij verandert niets."
   spook__add_icon:
-    title: Voeg je eigen icoon toe
     description: Bewaart een tekening, een icoon dat het op Iconify vond, of een plaatje zoals je logo, als een van [je eigen iconen](/icons#your-own-icons), `my:` en een naam, opgeschoond zoals een upload in Spooks paneel. Een plaatje (PNG, JPEG, WebP of GIF) wordt eerst overgetrokken, meegestuurd of gelezen uit een bestand zoals `www/logo.png`; dat werkt voor logo's en silhouetten, niet voor foto's. Een icoon van Iconify houdt zijn bron, licentie en maker in zijn bestand. Het vervangt er nooit een die je al hebt.
   spook__compose_icon:
-    title: Maak een nieuw icoon van een bestaand icoon
     description: "Maakt een nieuw icoon van een icoon dat Home Assistant tekent: zet er een streep door, zet een badge in een hoek, draait, spiegelt of keert het om, of zet er twee samen, zoals [Compose](/icons#compose-one-from-another) dat doet op de pagina Icons. Het bewaart het resultaat als een van je eigen iconen, `my:` en een naam, met de stappen in zijn bestand. Het vervangt er nooit een die je al hebt."
   spook__update_my_icon:
-    title: Wijzig een van je eigen iconen
     description: Geeft een van [je eigen `my:`-iconen](/icons#your-own-icons) andere trefwoorden of een andere naam. Een hernoemd icoon blijft naar zijn oude naam luisteren, dus niets wat het gebruikt gaat stuk. Een oude naam laat het pas los als niets hem meer gebruikt.
   spook__list_dashboards:
-    title: Som je dashboards op
     description: Somt de dashboards en hun weergaven op.
   spook__get_dashboard:
-    title: Lees een weergave of kaart van een dashboard
     description: Laat één weergave van een dashboard zien, of één kaart erin.
   spook__create_dashboard:
-    title: Maak een dashboard
     description: Maakt een dashboard, zoals de dashboardpagina onder **Instellingen** dat doet, met één weergave en één lege sectie, klaar voor een eerste kaart. Een URL-pad dat al bezet is, door een dashboard of een pagina van Home Assistant, wordt geweigerd.
   spook__delete_dashboard:
-    title: Verwijder een dashboard
     description: "Verwijdert een dashboard dat op de dashboardpagina is gemaakt, met zijn weergaven en kaarten. Eerst somt hij op: hoeveel weergaven en kaarten er weggaan, en elke link op een ander dashboard die het opent, met elk dashboard dat hij niet kon lezen. Hij verwijdert pas als jij akkoord gaat, en weigert als er intussen iets veranderde. Een YAML-dashboard, het Overzicht en de Kaart blijven."
   spook__save_card:
-    title: Voeg een kaart toe of wijzig er een
     description: Voegt één kaart toe aan een dashboard dat in de UI is gemaakt, of wijzigt er een, en laat de rest zoals het is. Een kaart die iets noemt dat niet bestaat, wordt niet opgeslagen.
   spook__delete_card:
-    title: Verwijder een kaart
     description: "Haalt één kaart van een dashboard. Alleen de kaart die de AI-agent las: is die sindsdien veranderd of verplaatst, dan wordt er niets verwijderd."
   spook__move_card:
-    title: Verplaats een kaart
     description: Verplaatst één kaart naar een andere plek, een andere sectie of stack, of een andere weergave van hetzelfde dashboard. De kaart zelf blijft zoals hij is, en de rest ook.
   spook__save_view:
-    title: Voeg een weergave toe of wijzig er een
     description: Voegt een weergave toe aan een dashboard dat in de UI is gemaakt, of wijzigt de titel, het pad, het icoon of het type ervan.
   spook__delete_view:
-    title: Verwijder een weergave
     description: "Haalt één weergave van een dashboard, met zijn kaarten. Alleen de weergave die de AI-agent las: is die sindsdien op welke manier ook veranderd, dan wordt er niets verwijderd."
   spook__move_view:
-    title: Verplaats een weergave
     description: Verplaatst één weergave naar een andere positie tussen de weergaven van zijn dashboard.
   spook__list_resources:
-    title: Som bestanden van aangepaste kaarten op
     description: Somt de bestanden op die dashboards laden voor aangepaste kaarten en stijlen, en welke twee keer worden geladen.
   spook__add_resource:
-    title: Voeg een bestand voor een aangepaste kaart toe
     description: "Voegt een bestand dat een dashboard laadt, zoals een aangepaste kaart, toe aan de bronnen: een pad zoals `/local/card.js`, of een webadres. Alleen een URL, nooit code zelf. Een bestand dat er al staat, ook achter een andere cache buster, wordt geweigerd: de browser zou het twee keer laden."
   spook__delete_resource:
-    title: Verwijder een bestand van een aangepaste kaart
     description: Verwijdert een bron. Gebruikt een dashboard een aangepaste kaart met dezelfde naam als het bestand, dan somt hij die eerst op en verwijdert hij pas als jij akkoord gaat. Bronnen uit YAML blijven.
   spook__dashboard_problems:
-    title: Zoek kapotte kaarten
     description: Somt op wat de dashboardreparaties van Spook vonden, per dashboard en weergave.
   spook__energy_validate:
-    title: Controleer de instellingen van het energiedashboard
     description: "Wat het energiedashboard meldt over zijn eigen instellingen, zoals een sensor die weg is of de verkeerde eenheid heeft. En wat het niet controleert: een batterij met de lading van een andere batterij, zonne-energie geteld als apparaat, een schatting naast een meter, twee apparaten met dezelfde naam."
   spook__energy_gaps:
-    title: Zoek wat er op het energiedashboard ontbreekt
     description: "Eén voorstel per apparaat dat op het energiedashboard kan staan en er niet staat, de grootste verbruiker van de afgelopen 30 dagen eerst: de energiesensor van PowerCalc als het apparaat er een heeft, een schatting genoemd als het er een is, of het advies om die sensor in PowerCalc aan te zetten als het alleen vermogen heeft; anders zijn eigen energiesensor, of een die van zijn vermogen gemaakt wordt. Zonne-energie, batterijen en apparaten die er al op staan worden overgeslagen, met de reden erbij."
   spook__create_energy_sensor:
-    title: Maak een energiesensor van een vermogenssensor
     description: Maakt de energiesensor die het energiedashboard nodig heeft van een vermogenssensor, zoals een slimme stekker die alleen watts doorgeeft. Hij zegt welke instellingen hij koos, en waarom.
   spook__add_to_energy:
-    title: Zet een sensor op het energiedashboard
     description: "Zet een sensor op het energiedashboard: een apparaat, het water of gas van een apparaat, zonne-energie, gas of water. Niet het net of een thuisbatterij: die stel je zelf in."
   spook__remove_energy_device:
-    title: Haal een apparaat van het energiedashboard
     description: "Haalt één apparaat van het energiedashboard, zoals de koelkast die je hebt vervangen. De statistieken blijven, met hun geschiedenis, dus als je hem weer toevoegt, komt die terug. Niet het net, zonne-energie, een batterij of de meters van het huis: die pas je zelf aan."
   spook__energy_setup:
-    title: Zet apparaten op het energiedashboard
     description: "Zet een lijst apparaten in twee stappen op het energiedashboard. Eerst het plan: elk apparaat, de sensor die erop komt, gemeten, geschat of van PowerCalc, de naam, en waar het deel van is. Pas als je akkoord gaat, maakt hij de energiesensoren en zet hij ze er in één keer op."
   spook__energy_report:
-    title: Rapporteer energieverbruik over een periode
     description: "Wat het energiedashboard over een periode mat, zoals vorige maand: van en naar het net, zonne-energie en hoeveel daarvan het huis zelf hield, de batterij, gas en water, de apparaten die het meest verbruikten, wat niemand mat, en de kosten. Wat geen meter mat blijft leeg, met de reden erbij: nooit een gok."
   spook__list_updates:
-    title: Som wachtende updates op
     description: "Somt de updates op die klaarstaan: Home Assistant zelf, zijn apps, integraties en firmware van apparaten."
   spook__release_notes:
-    title: Lees release notes
     description: Laat de release notes van een update zien, voordat je hem installeert.
   spook__install_update:
-    title: Installeer een update
     description: Installeert een update, met eerst een back-up als je daarom vraagt en de update dat ondersteunt. Een update van Home Assistant of zijn besturingssysteem herstart Home Assistant of de machine. Zelf vraagt de tool nooit om een herstart.
   spook__skip_update:
-    title: Sla een update over
     description: Slaat een versie van een update over, of haalt een overgeslagen versie terug.
   spook__list_backups:
-    title: Som je back-ups op
     description: Somt de back-ups op en welke locaties, apps of mappen elk ervan miste, en of er een wordt gemaakt, is mislukt en waarom, of eraan komt. Met automatische back-ups ingesteld zegt hij ook op welke van hun locaties elke back-up niet staat.
   spook__create_backup:
-    title: Maak nu een back-up
     description: Maakt nu een back-up, met de instellingen van je automatische back-ups.
   spook__app_search:
-    title: Doorzoek de app store
     description: "Zoekt in de app-store: wat er is, wat er geïnstalleerd is, en wat op deze machine kan draaien."
   spook__app_info:
-    title: Vertel over één geïnstalleerde app
     description: "Laat één app zien: zijn status, versie, de schakelaars op zijn pagina, en zijn opties. Wachtwoorden en tokens blijven verborgen."
   spook__app_stats:
-    title: Laat zien wat apps van de machine gebruiken
     description: Laat zien hoeveel processor, geheugen, netwerk en schijf de draaiende apps gebruiken, de zwaarste eerst.
   spook__app_install:
-    title: Installeer een app
     description: Installeert een app uit de app-store, en zegt welke opties hij nog nodig heeft voordat hij kan starten.
   spook__app_uninstall:
-    title: De-installeer een app
     description: "Verwijdert een app. Eerst laat hij zien wat er mee verdwijnt: de gegevens van de app, en de integraties, apparaten en entiteiten die hem gebruiken, en waar die gebruikt worden. Er gebeurt niets tot je akkoord gaat."
   spook__app_set_options:
-    title: "Wijzig de opties van een app"
     description: Wijzigt de opties van een app, die op zijn tabblad Configuratie. De app controleert ze eerst, en je ziet wat er daarvoor stond.
   spook__app_set_settings:
-    title: "Wijzig de instellingen van een app"
     description: Zet starten bij systeemstart, automatisch bijwerken, de watchdog, tonen in de zijbalk en de beschermingsmodus aan of uit.
   spook__system_issues:
-    title: Som systeemproblemen op
     description: Somt op wat de Supervisor fout vindt aan het systeem, elk in gewone woorden, met de oplossingen die hij voorstelt en wat elk ervan doet. Een code die Spook nog niet kent, komt zonder uitleg. Het verandert niets.
   spook__apply_suggestion:
-    title: Pas een systeemoplossing toe
     description: Past een van de voorgestelde oplossingen van de Supervisor toe, of wijst hem af. Eerst zegt hij wat er gebeurt en wat er herstart. Er gebeurt niets tot je akkoord gaat.
   spook__set_update_channel:
-    title: Schakel over naar bèta of terug
     description: "Wisselt het updatekanaal van het hele systeem: stable, beta of dev. Bij beta of dev zegt hij eerst wat dat betekent, en er verandert niets tot je akkoord gaat. Terug naar stable gaat meteen."
   spook__marketplace_search:
-    title: Doorzoek de Marketplace
     description: Zoekt in de Marketplace van Home Assistant naar aangepaste integraties, kaarten, thema's en templates.
   spook__marketplace_info:
-    title: Vertel over één item uit de Marketplace
     description: "Laat één repository van de Marketplace zien: wat het is, de versies, en of het geïnstalleerd is."
   spook__marketplace_installed:
-    title: Som op wat uit de Marketplace kwam
     description: Somt op wat de Marketplace heeft geïnstalleerd, en waar een update voor is.
   spook__marketplace_warnings:
-    title: Som Marketplace-waarschuwingen voor dit huis op
     description: Somt op wat je hebt geïnstalleerd waar de Marketplace voor waarschuwt, of wat uit zijn catalogus is gehaald.
   spook__marketplace_install:
-    title: Installeer uit de Marketplace
     description: "Installeert vanuit de Marketplace. Alleen als je erom vraagt, en pas nadat hij laat zien wat hij installeert: wie het maakte, de sterren, en of het een integratie vervangt die Home Assistant meelevert."
   spook__marketplace_set_version:
-    title: Update een Marketplace-item of zet het terug
     description: Werkt iets uit de Marketplace bij, of zet het op een andere versie.
   spook__marketplace_uninstall:
-    title: De-installeer een Marketplace-item
     description: Verwijdert iets dat de Marketplace heeft geïnstalleerd, met zijn bestanden.
   spook__marketplace_add_repository:
-    title: Voeg een repository toe aan de Marketplace
     description: Voegt een GitHub-repository toe die niet in de catalogus van de Marketplace staat, zodat hij van daaruit te installeren is.
   spook__list_preview_features:
-    title: Som preview-functies op
     description: Somt de previewfuncties van Home Assistant Labs op, zoals de wintermodus, net als de pagina onder **Instellingen** > **Systeem** > **Labs**, en of elke functie aan staat.
   spook__set_preview_feature:
-    title: Zet een preview-functie aan of uit
     description: Zet een previewfunctie aan of uit, op verzoek eerst met een back-up. Een previewfunctie is nog niet af, dus een goede AI-agent vraagt het eerst.
   spook__whoami:
-    title: Vertel wie er praat
     description: Wie het vraagt, waar die persoon nu is, en het apparaat waar het gesprek op loopt.
   spook__list_people:
-    title: Vertel wie er thuis is
     description: Somt de personen op, waar elk nu is, en de apparaattrackers die dat zeggen.
   spook__list_users:
-    title: Som gebruikers op
     description: Somt op wie kan inloggen, wie beheerder is, en wanneer elk het laatst actief was.
   spook__update_user:
-    title: Wijzig een gebruiker
     description: "Past een gebruiker aan: de naam, of die beheerder is, of die alleen vanaf het thuisnetwerk kan inloggen, en de taal waarin die Home Assistant ziet. Nooit voor de beheerdersrechten van de eigenaar of de laatste beheerder, en nooit om wie het vraagt buiten te sluiten."
   spook__list_sessions:
-    title: Som op waar mensen zijn ingelogd
     description: Somt op waar iedereen is ingelogd, en de langlevende toegangstokens, zoals de [pagina Ingelogd van het paneel van Spook](/panel#signed-in).
   spook__sign_out:
-    title: Log een sessie uit
     description: Logt één sessie uit, of één gebruiker overal, of verwijdert een langlevend toegangstoken. Alleen als je erom vraagt. Hij laat eerst zien wat hij uitlogt.
   spook__access_audit:
-    title: Controleer wie Home Assistant van buitenaf kan bereiken
     description: "Hoe je huis van buitenaf bereikbaar is, en voor wie: het externe adres, externe toegang via Home Assistant Cloud, geblokkeerde adressen, webhooks die open staan naar het internet, gebruikers zonder tweestapsverificatie, en vergeten langlevende toegangstokens, en wat Google Assistant zonder de pincode opent. De grootste risico's eerst. Het verandert niets."
   spook__list_zones:
-    title: Som je zones op
     description: Somt de zones op, en wie er in elke zone is.
   spook__create_zone:
-    title: Voeg een zone toe
     description: Voegt een zone toe, zoals werk of school.
   spook__update_zone:
-    title: Wijzig een zone
     description: Wijzigt een zone die in de UI is gemaakt.
   spook__list_pipelines:
-    title: Som spraakassistenten op
     description: "Hoe elke spraakpipeline is ingesteld: de taal, de gespreksagent, spraak-naar-tekst, tekst-naar-spraak en het wekwoord."
   spook__pipeline_runs:
-    title: Laat zien wat spraakassistenten de laatste tijd hoorden
     description: "De laatste spraakopdrachten: wat er werd gehoord, wat de agent antwoordde, en waar het misging."
   spook__create_pipeline:
-    title: Maak een spraakassistent
     description: Maakt een spraakpipeline aan. Elke engine moet er zijn en de taal spreken. Zo niet, dan somt het op welke er zijn.
   spook__update_pipeline:
-    title: Wijzig een spraakassistent
     description: Wijzigt een spraakpipeline, alleen wat je vraagt, en laat hem zien voor en na.
   spook__set_preferred_pipeline:
-    title: Kies de voorkeursspraakassistent
     description: Maakt een spraakpipeline de voorkeurspipeline, en noemt de spraakapparaten die meegaan.
   spook__delete_pipeline:
-    title: Verwijder een spraakassistent
     description: Verwijdert een spraakpipeline, nooit de voorkeurspipeline. Het somt eerst de spraakapparaten op die hem kozen, en verwijdert pas als je akkoord gaat.
   spook__test_sentence:
-    title: Test hoe een zin wordt begrepen
     description: Hoe de ingebouwde gespreksagent van Home Assistant een zin begrijpt, zonder iets te doen. Hij zegt het als je spraakassistent een andere agent gebruikt.
   spook__exposure_audit:
-    title: Laat zien wat spraakassistenten kunnen bedienen
     description: Wat elke spraakassistent kan zien en bedienen, met de sloten, alarmen, bedekkingen en camera's die hij kan bereiken bij naam.
   spook__set_exposure:
-    title: Toon of verberg dingen voor spraakassistenten
     description: Stelt entiteiten bloot aan een spraakassistent, of verbergt ze. Bij een slot, alarm, bedekking of camera laat hij eerst zien wat hij blootstelt, en wacht hij op je ja.
   spook__assistant_setup_check:
-    title: Zoek AI-instellingen die niet kunnen werken
     description: Vindt gespreksagenten en MCP-servers die zo zijn ingesteld dat het niet kan werken, zoals een spraakassistent met een API die alleen voor beheerders is, en welke tool het rechtzet.
   spook__list_conversation_agents:
-    title: Som je AI-agents op
     description: "Hoe elke AI-gespreksagent en AI Task is ingesteld: het model, de prompt, de LLM-API's die hij mag gebruiken, de opties en de pipelines die hem gebruiken. API-sleutels worden nooit getoond."
   spook__update_conversation_agent:
-    title: Wijzig hoe een AI-agent is ingesteld
     description: Wijzigt de prompt, de LLM-API's, het model of de opties van een AI-gespreksagent, nadat hij elke instelling voor en na heeft laten zien.
   spook__cloud_status:
-    title: Vertel hoe het met Home Assistant Cloud gaat
     description: "Hoe het gaat met Home Assistant Cloud: of je bent ingelogd, het abonnement en wanneer het afloopt, externe toegang en het adres ervan, Alexa en Google Assistant, en de spraakdiensten van de cloud. Vraag erom, en hij haalt ook je abonnement en verlengdatum op bij Nabu Casa."
   spook__update_cloud_settings:
-    title: Wijzig de instellingen van Home Assistant Cloud
     description: Zet externe toegang, Alexa, Google Assistant, het doorgeven van hun status, of de WebRTC-relay van de cloud aan of uit. Voor het doorgeven van de status aan Alexa controleert hij eerst of de skill gekoppeld is.
   spook__cloud_entity_settings:
-    title: Toon de cloud-spraakinstellingen van een apparaat
     description: Welke sloten, alarmen en garagedeuren Google Assistant opent met de pincode, zonder, of helemaal niet, en als wat Google en Alexa elke entiteit zien.
   spook__update_cloud_entity_settings:
-    title: Wijzig de cloud-spraakinstellingen van een apparaat
     description: Laat Google Assistant om de pincode vragen voordat hij een entiteit opent, of dat overslaan. Overslaan laat eerst zien wat zonder de pincode open zou gaan, en wacht op je ja.
   spook__announce:
-    title: Speel een omroepbericht af op speakers
     description: Speelt een gong of een gesproken bericht af op speakers op een eigen volume, zoals "zeg in de keuken dat het eten klaar is". Het antwoordt terwijl het speelt, en zet daarna het volume van elke speaker terug.
   spook__host_info:
-    title: Vertel over de machine waarop Home Assistant draait
     description: "Laat de machine zien waar Home Assistant op draait: wanneer hij startte en hoe lang hij al draait, geheugen- en processorgebruik, de temperatuur van de processor, schijfgebruik, en de USB- en seriële apparaten, met het vaste pad om ZHA of Z-Wave JS mee in te stellen en wat elk ervan gebruikt, ook de apparaten waarop een integratie is ingesteld die niet zijn aangesloten. Met de Supervisor ook netwerkverbindingen en netwerkopslag, en of het systeem gezond is en ondersteund wordt. Op Home Assistant OS ook het bord, het besturingssysteem en zijn update, en het opstartslot waarvan hij startte. Het verandert niets."
   spook__get_diagnostics:
-    title: "Lees de diagnostische gegevens van een integratie"
     description: De diagnostische gegevens van een integratie, dezelfde als die achter de downloadknop voor diagnostische gegevens.
   spook__debug_start:
-    title: Zet gedetailleerde logging aan
     description: Zet debug-logging een paar minuten aan voor een integratie of een bibliotheek, en bewaart wat er gelogd wordt. Als de tijd om is, krijgt elke logger het niveau terug dat hij daarvoor had, en dat kan al debug zijn.
   spook__debug_read:
-    title: Lees de gedetailleerde logboeken
     description: Leest wat een debug-sessie heeft opgevangen, vanaf de markering die het vorige lezen teruggaf. Kan de sessie meteen stoppen.
   spook__database_usage:
-    title: Laat zien wat de database vult
     description: "Wat de database vult: de grootte, de grootste tabellen, en de entiteiten die de meeste ruimte innemen."
   spook__statistics_problems:
-    title: Zoek kapotte geschiedenisgrafieken
     description: Kapotte langetermijnstatistieken, die van het energiedashboard en de statistiekgrafieken, en hoe je ze repareert, met de Spook-tool die het doet als die er is.
   spook__clear_statistics:
-    title: Verwijder opgeslagen geschiedenis
     description: "Verwijdert de langetermijnstatistieken van een of meer sensoren, de oplossing die de pagina **Statistieken** onder **Instellingen** biedt voor een probleem dat Home Assistant ermee vindt: een entiteit die weg is of niet meer wordt vastgelegd, of een statusklasse, type gemiddelde of eenheid die veranderde. Een statistiek waarvan de entiteit weg is, wordt nooit gewist zolang Home Assistant hem nog kent, zoals een uitgeschakelde. Eerst somt hij op: elke statistiek, zijn probleem, hoeveel geschiedenis er weggaat, en waar het energiedashboard en andere plekken hem gebruiken. Hij verwijdert pas als jij akkoord gaat."
   spook__change_statistics_unit:
-    title: Herstel de eenheid van opgeslagen geschiedenis
     description: Geeft de langetermijnstatistieken van een sensor de eenheid die hij nu meldt, als die eenheid veranderde in een waarnaar de oude waarden niet om te rekenen zijn. Net als de pagina **Statistieken** laat hij de waarden zoals ze zijn. Eerst toont hij de oude en de nieuwe eenheid en wat de statistieken gebruikt, en hij verandert pas als jij akkoord gaat.
   spook__adjust_statistic:
-    title: "Herstel een sprong in de geschiedenis van een meter"
     description: "Vindt en repareert een sprong in de langetermijnstatistieken van een meter, zoals een energiemeter die terugsprong naar nul of één keer een verkeerde waarde meldde, zodat een dag op het energiedashboard duizenden kWh laat zien. Eerst somt hij de uren op die het meest veranderden, vergeleken met hetzelfde uur op andere dagen, of met alle uren als er daarvan minder dan drie zijn. Elke sprong wordt naast wat de apparaten op je energiedashboard en je andere meters in dezelfde uren telden gelegd, zodat een auto die heeft geladen als verklaard verschijnt, niet als fout. Hij stelt alleen voor een sprong ongedaan te maken die door niets wordt verklaard en eruitziet als een reset of een verkeerde meting. Een uur na uren waarin Home Assistant niets vastlegde, zoals terwijl het uit stond, telt als het verbruik van al die uren. Voor het uur dat jij kiest, toont hij de verandering en de som ervoor en erna, en kan hij de aanpassing uitrekenen die dat uur een gewone verandering geeft. Hij past pas aan als jij akkoord gaat, net als **Adjust sum** onder **Instellingen**, **Hulpmiddelen**, **Statistieken**. Dit herschrijft de geschiedenis voorgoed: terug aanpassen is de enige manier om het ongedaan te maken."
   spook__esphome_device:
-    title: Vertel over één ESPHome-apparaat
     description: "De versie van een ESPHome-apparaat, de firmware-update, de gegevens uit Device Builder en de YAML, met de geheimen achtergehouden. Zonder apparaat: elk ESPHome-apparaat en of er een update klaarstaat."
   spook__esphome_logs:
-    title: "Lees de logboeken van een ESPHome-apparaat"
     description: De live logboeken van een ESPHome-apparaat, tot een minuut lang, op het niveau dat jij kiest.
   spook__zwave_network:
-    title: Vertel hoe het met het Z-Wave-netwerk gaat
     description: "De status van je Z-Wave-netwerk: de controller, hoeveel nodes levend, slapend of dood zijn, en de nodes die dood zijn of niet helemaal geïnterviewd."
   spook__zwave_node:
-    title: Vertel over één Z-Wave-apparaat
     description: "Eén Z-Wave-apparaat tot in detail: de status, het interview, de batterij, de signaalsterkte, de routes en de commando's die het liet vallen."
   spook__zwave_config_parameters:
-    title: "Lees de instellingen van een Z-Wave-apparaat"
     description: De configuratieparameters van een Z-Wave-apparaat, met wat elke parameter en de huidige waarde ervan betekenen. Eentje veranderen blijft de actie `zwave_js.set_config_parameter`.
   spook__zwave_ping:
-    title: Ping Z-Wave-apparaten
     description: "Pingt Z-Wave-apparaten een voor een, en vertelt welke antwoordden. Een slapend apparaat wordt niet gepingd: het antwoordt pas als het wakker wordt."
   spook__zha_network:
-    title: Vertel hoe het met het Zigbee-netwerk gaat
     description: "De status van je Zigbee-netwerk: de radio, het kanaal, hoeveel routers en eindapparaten het heeft, en de apparaten die niet beschikbaar zijn."
   spook__zha_device:
-    title: Vertel over één Zigbee-apparaat
     description: "Eén Zigbee-apparaat tot in detail: het signaal, wanneer het voor het laatst gezien is, de quirk, en de buren en routes waarlangs het praat."
   spook__zha_reconfigure:
-    title: Configureer een Zigbee-apparaat opnieuw
     description: Configureert een Zigbee-apparaat opnieuw, net als de knop **Reconfigure** op de apparaatpagina. Het loopt op de achtergrond, en een slapend apparaat moet daarvoor gewekt worden.
   spook__matter_network:
-    title: Vertel hoe het met het Matter-netwerk gaat
     description: "De status van je Matter-netwerk: de Matter-server, hoeveel apparaten op Thread, wifi of Ethernet zitten, en de apparaten die niet beschikbaar zijn."
   spook__matter_node:
-    title: Vertel over één Matter-apparaat
     description: "Eén Matter-apparaat tot in detail: het netwerk, de adressen, de softwareversie, de andere ecosystemen waarmee het gedeeld is, en de verbindingen met signaalsterkte."
   spook__matter_ping:
-    title: Ping Matter-apparaten
     description: Pingt Matter-apparaten een voor een, net als **Ping apparaat** op hun apparaatpagina, en vertelt welke van hun adressen antwoordden.
   spook__matter_interview:
-    title: Vraag een Matter-apparaat zich opnieuw voor te stellen
     description: Interviewt een Matter-apparaat opnieuw, net als **Apparaat opnieuw interviewen** op de apparaatpagina.
   spook__thread_network:
-    title: Vertel hoe het met het Thread-netwerk gaat
     description: "De status van je Thread-netwerken: de netwerken die Home Assistant kent en welk daarvan de voorkeur heeft, de borderrouters die het ziet, je eigen OpenThread Border Router, en wat er niet klopt, zoals een voorkeursnetwerk zonder borderrouter. Nooit de netwerksleutel."
   spook__thread_set_preferred_network:
-    title: Kies het Thread-voorkeursnetwerk
     description: Maakt van een Thread-netwerk het voorkeursnetwerk, net als **Een voorkeursnetwerk maken** in de Thread-instellingen. Nieuwe Matter-apparaten komen in dat netwerk. Hij verandert pas iets als jij akkoord gaat.
   spook__mqtt_clear_retained:
-    title: Wis bewaarde MQTT-berichten
     description: Vindt de retained MQTT-berichten die een verwijderd apparaat of een verwijderde integratie op de broker heeft achtergelaten, en wist ze. Hij somt alleen op, tot jij akkoord gaat met wissen.
   spook__mqtt_listen:
-    title: Luister naar MQTT-berichten
     description: Luistert een paar seconden naar MQTT-topics, zoals `zigbee2mqtt/bridge/#`, en laat de berichten zien die binnenkwamen. Hij publiceert niets.

@@ -3,808 +3,348 @@
   "source": "documentation/content/data/ai-agent-tools.yml",
   "language": "zh-Hans",
   "strings": {
-    "groups.repairs_and_ideas.title": {
-      "hash": "2f488fefcf5cc81a",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.repairs_and_ideas.description": {
-      "hash": "322ca4b6d5ad18dc",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.home_at_a_glance.title": {
-      "hash": "83a2232f92c5dba7",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.home_at_a_glance.description": {
-      "hash": "3ecf64557ad7b2c1",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.xray.title": {
-      "hash": "683f5fdfd8495787",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.xray.description": {
-      "hash": "7be73d91b12e37d0",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.organizing.title": {
-      "hash": "f970155d1857a6f6",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.organizing.description": {
-      "hash": "e40ac8babde20b8a",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.automations.title": {
-      "hash": "19c9cb997b1c782d",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.automations.description": {
-      "hash": "653f47233ded1b40",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.dashboards.title": {
-      "hash": "61f570cf8d5d4127",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.dashboards.description": {
-      "hash": "f7849285f06b8797",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.energy.title": {
-      "hash": "d0327729e19c39e9",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.energy.description": {
-      "hash": "550ae5b1eaa20a5d",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.apps_and_updates.title": {
-      "hash": "a0ab3e7973ad0ca4",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.apps_and_updates.description": {
-      "hash": "206a800a1be20535",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.people_and_access.title": {
-      "hash": "c83ffcdba0bd12cc",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.people_and_access.description": {
-      "hash": "31cb113e16c409af",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.voice_and_ai.title": {
-      "hash": "1c4c026c577f9420",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.voice_and_ai.description": {
-      "hash": "602033d7919ec930",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.troubleshooting.title": {
-      "hash": "6134e62d68424247",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "groups.troubleshooting.description": {
-      "hash": "a28660f029406684",
-      "model": "manual",
-      "date": "2026-12-11"
-    },
-    "tools.spook__overview.title": {
-      "hash": "fb93e4ac33aea887",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__overview.description": {
       "hash": "c059b417225603dc",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_ghosts.title": {
-      "hash": "102d75eacbc72ed7",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_ghosts.description": {
       "hash": "3d6a6c8e40bfe2a9",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__explain_ghost.title": {
-      "hash": "dc5abc0df7a508ad",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__explain_ghost.description": {
       "hash": "7ce25bbf41aabe6c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__find_usages.title": {
-      "hash": "be6ad713e47b8766",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__find_usages.description": {
       "hash": "b93288e318107849",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__entity_usage_ranking.title": {
-      "hash": "f53346691c4be542",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__entity_usage_ranking.description": {
       "hash": "e64159572e9c2307",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__best_practices.title": {
-      "hash": "9462c300de300011",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__best_practices.description": {
       "hash": "91dd1c16ba4d67b8",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__list_features.title": {
-      "hash": "ee330cd8743fde29",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__list_features.description": {
       "hash": "234c8aab68892a42",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_ideas.title": {
-      "hash": "624f4477b06da1b3",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_ideas.description": {
       "hash": "634b96d543ee50dc",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__start_idea.title": {
-      "hash": "7bb079861795c39b",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__start_idea.description": {
       "hash": "be35d2b6731acd54",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__ignore_idea.title": {
-      "hash": "f07dbf3563926885",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__ignore_idea.description": {
       "hash": "8a6fececb6040d0d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__unignore_idea.title": {
-      "hash": "ee3ad62c936cadec",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__unignore_idea.description": {
       "hash": "aa7b8f2b26c97205",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__next_steps.title": {
-      "hash": "ee84da0cc7a8f825",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__next_steps.description": {
       "hash": "556cc651cd164717",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__ignore_ghost.title": {
-      "hash": "f7e57209079930df",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__ignore_ghost.description": {
       "hash": "c26efd59fd6efd15",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__unignore_ghost.title": {
-      "hash": "09821fcce89be97f",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__unignore_ghost.description": {
       "hash": "b70850ea47bc007b",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__fix_ghost.title": {
-      "hash": "018103b7d7e6f211",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__fix_ghost.description": {
       "hash": "1de5087524cb72b2",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__replace_reference.title": {
-      "hash": "8e2bdb620184594d",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__replace_reference.description": {
       "hash": "9b085db716d185e0",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__remove_reference.title": {
-      "hash": "430ef7cf59f9171d",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__remove_reference.description": {
       "hash": "da58f45e8d80577d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__remove_config_entry.title": {
-      "hash": "39d9b05f5c6a5180",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__remove_config_entry.description": {
       "hash": "6b32e4f1d2f8dcdc",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__remove_device.title": {
-      "hash": "8d635ad955b968c6",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__remove_device.description": {
       "hash": "bada3ae18fb3415c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__remove_config_subentry.title": {
-      "hash": "8d4fcabe968ae305",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__remove_config_subentry.description": {
       "hash": "df7eaaac3c05b308",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__disable_config_entry.title": {
-      "hash": "1addb5738504d986",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__disable_config_entry.description": {
       "hash": "f96f7884a37ac391",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__enable_config_entry.title": {
-      "hash": "17b2705f238b4e08",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__enable_config_entry.description": {
       "hash": "c56d35819518b443",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__update_config_entry.title": {
-      "hash": "d69aa388109d8bda",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__update_config_entry.description": {
       "hash": "b49489207ecb6a99",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__ignore_discovery.title": {
-      "hash": "f0d9e0599a82c2a0",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__ignore_discovery.description": {
       "hash": "6838eb9f869bd060",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__unignore_discovery.title": {
-      "hash": "726b575e7d4f97cd",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__unignore_discovery.description": {
       "hash": "c6b23a4124999762",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__manifest.title": {
-      "hash": "85cedd58b5936ec1",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__manifest.description": {
       "hash": "b9746bf746ce273b",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__health.title": {
-      "hash": "10a7a78314e82723",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__health.description": {
       "hash": "88b5793d5b9b9e29",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__setup_info.title": {
-      "hash": "ce1bfecf4baa836d",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__setup_info.description": {
       "hash": "20210a214e998aa4",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__reauth_needed.title": {
-      "hash": "9d7f3d51ee0f8d6b",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__reauth_needed.description": {
       "hash": "d57f3af7393df32b",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__new_devices_review.title": {
-      "hash": "9da0d7b03b5eb2d9",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__new_devices_review.description": {
       "hash": "ca8328d2f16b45bf",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__network_devices.title": {
-      "hash": "32f67d5de691803d",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__network_devices.description": {
       "hash": "b7fca873e1efdb95",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__describe.title": {
-      "hash": "ec1544e46b9fda1d",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__describe.description": {
       "hash": "0e67d042cd25d279",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__search.title": {
-      "hash": "8963656e3876b9b0",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__search.description": {
       "hash": "8847cf6a2c4848d6",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_devices_and_entities.title": {
-      "hash": "e6f0ec08f42fe219",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_devices_and_entities.description": {
       "hash": "40d155904f75bd1a",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__get_states.title": {
-      "hash": "908c5e699fb41d62",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__get_states.description": {
       "hash": "ef72684d0569ad9d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__timeline.title": {
-      "hash": "4ccfffb3811a300b",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__timeline.description": {
       "hash": "3bfcec61cbab7fc1",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__why.title": {
-      "hash": "a142113a4c77d30c",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__why.description": {
       "hash": "6ed80ca5990d9dcd",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__why_not.title": {
-      "hash": "e93545305fcc480e",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__why_not.description": {
       "hash": "c7e7af935917d247",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__camera_look.title": {
-      "hash": "0d3b38640372867d",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__camera_look.description": {
       "hash": "102503569812f6d3",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__rename_impact.title": {
-      "hash": "fee03664637aa1db",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__rename_impact.description": {
       "hash": "0ceb4c1374bbd218",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__find_calendar_events.title": {
-      "hash": "df0ba8dd2bc13fce",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__find_calendar_events.description": {
       "hash": "bed5463269957533",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__vacuum_segments.title": {
-      "hash": "b0e014fda87eba64",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__vacuum_segments.description": {
       "hash": "4dca84b7b68e162d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__xray_overview.title": {
-      "hash": "bd85c99d2d2ae1ac",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__xray_overview.description": {
       "hash": "1ccfa2babb5fafc8",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__xray_neighbours.title": {
-      "hash": "36552b0c2bb88a2b",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__xray_neighbours.description": {
       "hash": "8aeb96f5f5d91d0c",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__xray_path.title": {
-      "hash": "b95f4211e4806087",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__xray_path.description": {
       "hash": "ed87cc2f4ffcad61",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__xray_between.title": {
-      "hash": "be920b12f132ee70",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__xray_between.description": {
       "hash": "6f8b2d2bc856bb1f",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__xray_weak_links.title": {
-      "hash": "b3400b1b413a24c2",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__xray_weak_links.description": {
       "hash": "9d94ab0c8750c9ea",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__xray_connections.title": {
-      "hash": "502bedfdbff58f9a",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__xray_connections.description": {
       "hash": "b4c79d3285fd875d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__xray_impact.title": {
-      "hash": "0aeb14c41e498251",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__xray_impact.description": {
       "hash": "88b2704422ae3f5e",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__xray_uses.title": {
-      "hash": "2b4add82e1b69b32",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__xray_uses.description": {
       "hash": "c7a250c16029f9ae",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__automation_reach.title": {
-      "hash": "a7942c62d99883d5",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__automation_reach.description": {
       "hash": "1b7d1f52daff1c4c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__xray_single_points.title": {
-      "hash": "088dec68495534e4",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__xray_single_points.description": {
       "hash": "4ecd7cdfbbcbc12f",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__xray_power_now.title": {
-      "hash": "b8ae8bd9e9df0112",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__xray_power_now.description": {
       "hash": "8dbbe94325839250",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__xray_energy_today.title": {
-      "hash": "f00f413a1cb24616",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__xray_energy_today.description": {
       "hash": "9f90be5a58f54194",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__xray_always_on.title": {
-      "hash": "911873670d1372bf",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__xray_always_on.description": {
       "hash": "a549e1ae2895b7cc",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__xray_problems.title": {
-      "hash": "3c5869255c32b1b4",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__xray_problems.description": {
       "hash": "0da27f1d1f41dd99",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__notes.title": {
-      "hash": "4863a1b2eba2315e",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__notes.description": {
       "hash": "acd2733cd54a7a61",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__add_note.title": {
-      "hash": "3f93d3437bd5a118",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__add_note.description": {
       "hash": "25d6c3c4ecc24aff",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__delete_note.title": {
-      "hash": "174b45edc8e0e343",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__delete_note.description": {
       "hash": "408b0d4e6151d5aa",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__update_entity_settings.title": {
-      "hash": "97f9ce61359419ac",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__update_entity_settings.description": {
       "hash": "8468b986de403deb",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__rename_entities.title": {
-      "hash": "5d0d644c5444adb4",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__rename_entities.description": {
       "hash": "e2ed2c94d34a6de7",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__house_layout.title": {
-      "hash": "d3e879f76d628cfc",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__house_layout.description": {
       "hash": "e77359de94b1081f",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__order_floors.title": {
-      "hash": "f2ff37adbb63de56",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__order_floors.description": {
       "hash": "109ab9cff7be10f9",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__order_areas.title": {
-      "hash": "f55c5a7ece52443f",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__order_areas.description": {
       "hash": "663a06bf687a3892",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__set_outside.title": {
-      "hash": "887d43110bc03ddc",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__set_outside.description": {
       "hash": "5a882ca04396d018",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_categories.title": {
-      "hash": "51d03c6e0205c5f1",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_categories.description": {
       "hash": "26d9f06ee41b691d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__set_category.title": {
-      "hash": "880f7af51a0fbf94",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__set_category.description": {
       "hash": "66c5576bb1a98034",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__organizing_audit.title": {
-      "hash": "0a43cab9293dd84e",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__organizing_audit.description": {
       "hash": "ecbd96a9a2164269",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__check_draft.title": {
-      "hash": "86378718d426b9e0",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__check_draft.description": {
       "hash": "ddaac9eac2de9632",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
-    "tools.spook__migration_check.title": {
-      "hash": "04f4d7237cf1e224",
       "model": "manual",
       "date": "2026-12-12"
     },
@@ -813,48 +353,23 @@
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__format_template.title": {
-      "hash": "04a83655cc4cd2b8",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__format_template.description": {
       "hash": "8ca7b431f6d24455",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__check_template.title": {
-      "hash": "7da72a80cab83353",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__check_template.description": {
       "hash": "cadccf5f38beb6c1",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__catalog_detail.title": {
-      "hash": "89e62021b350bbf4",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__catalog_detail.description": {
       "hash": "f5e5167453123f4e",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__save_config.title": {
-      "hash": "97968f583f64953c",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__save_config.description": {
       "hash": "d4eb459fe8a18a30",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
-    "tools.spook__delete_config.title": {
-      "hash": "71c6e7c608958708",
       "model": "manual",
       "date": "2026-12-12"
     },
@@ -863,1400 +378,700 @@
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__save_blueprint.title": {
-      "hash": "9334eebcf71c143f",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__save_blueprint.description": {
       "hash": "03df98a3c31bc8b8",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__delete_blueprint.title": {
-      "hash": "711b39356e116bfd",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__delete_blueprint.description": {
       "hash": "f0e3ae3b4baca9f7",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__take_control.title": {
-      "hash": "e723a7ac11c061da",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__take_control.description": {
       "hash": "e86b6295ba2a9a01",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__diagnose_automation.title": {
-      "hash": "2c4c0d42ceec7c15",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__diagnose_automation.description": {
       "hash": "d35517104d0760ec",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__automation_runs.title": {
-      "hash": "01ebbb96c380342e",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__automation_runs.description": {
       "hash": "b5e019db87124e82",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__test_condition.title": {
-      "hash": "0646ef6901fec6f8",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__test_condition.description": {
       "hash": "a5a8bf10703d07e5",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__test_trigger.title": {
-      "hash": "66fd71d23bcbf748",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__test_trigger.description": {
       "hash": "973b8656dcb2146d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__event_listen.title": {
-      "hash": "c3554c7bc4e146a0",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__event_listen.description": {
       "hash": "5e7eec72e53f7810",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__fire_event.title": {
-      "hash": "1d05ff6e43b11eb7",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__fire_event.description": {
       "hash": "e60ccca1f869b005",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__device_automations.title": {
-      "hash": "104fc5f7d7dce537",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__device_automations.description": {
       "hash": "c75b5975fa38f6e4",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__dry_run.title": {
-      "hash": "28ecd7afbff5a635",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__dry_run.description": {
       "hash": "0ebc5415ec511c7e",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__search_catalog.title": {
-      "hash": "c59c6ac0bae48074",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__search_catalog.description": {
       "hash": "905273e4add85e89",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__schedule_script_run.title": {
-      "hash": "24b1999d33a1dbfa",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__schedule_script_run.description": {
       "hash": "dfa5b712cba29d0f",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_scheduled_script_runs.title": {
-      "hash": "a5b2ab0a7c502031",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_scheduled_script_runs.description": {
       "hash": "8c1b1f21333d1f55",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__cancel_scheduled_script_run.title": {
-      "hash": "be8a9c3e83f07881",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__cancel_scheduled_script_run.description": {
       "hash": "bbad3a60345e3590",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_helpers.title": {
-      "hash": "16361d2caace21d3",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_helpers.description": {
       "hash": "3d6e556124404f01",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__suggest_helper.title": {
-      "hash": "004607e38ff9a4fd",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__suggest_helper.description": {
       "hash": "b1e3ff798977091a",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__helper_candidates.title": {
-      "hash": "3882b2efc888c326",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__helper_candidates.description": {
       "hash": "544276cc8356a623",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__create_helper.title": {
-      "hash": "36118f2ed8d29e20",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__create_helper.description": {
       "hash": "4e9dc40a90e42172",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__update_helper.title": {
-      "hash": "827bac97dacd364a",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__update_helper.description": {
       "hash": "a7c20d2860db1e73",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__delete_helper.title": {
-      "hash": "83698e27b50aba90",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__delete_helper.description": {
       "hash": "d8d28a40df3692d3",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__set_timer_remaining.title": {
-      "hash": "0b93b6c6bbcbbcaf",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__set_timer_remaining.description": {
       "hash": "280d9d8af99a2c05",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__add_todo_items.title": {
-      "hash": "e4d44061d0fd6381",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__add_todo_items.description": {
       "hash": "32c6199bfabf2601",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__copy_todo_items.title": {
-      "hash": "05fe13e2a8d08f0c",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__copy_todo_items.description": {
       "hash": "448486eb31eb8a83",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__set_todo_items_status.title": {
-      "hash": "25f084db70aa0cae",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__set_todo_items_status.description": {
       "hash": "26fbdbec65b4dd9d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__shift_todo_due.title": {
-      "hash": "97127190ca59dc7f",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__shift_todo_due.description": {
       "hash": "506557d291b62ed0",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__list_sidebar.title": {
-      "hash": "d1afeee86d9e449c",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__list_sidebar.description": {
       "hash": "223470eacb9a6a54",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__update_sidebar_item.title": {
-      "hash": "845303745c017334",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__update_sidebar_item.description": {
       "hash": "fea213cee4f5354c",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__create_sidebar_shortcut.title": {
-      "hash": "61d68853ac5a893b",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__create_sidebar_shortcut.description": {
       "hash": "98d73b967c9aff13",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__update_sidebar_shortcut.title": {
-      "hash": "8fc27e9339c500e2",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__update_sidebar_shortcut.description": {
       "hash": "3c88f2d18facbd92",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__delete_sidebar_shortcut.title": {
-      "hash": "12abaac8ffd9bcfa",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__delete_sidebar_shortcut.description": {
       "hash": "b1305250abb271ab",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__get_browser_tab.title": {
-      "hash": "aed54a9cd3e5b11c",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__get_browser_tab.description": {
       "hash": "ace4c06feb17e493",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__set_browser_tab.title": {
-      "hash": "7cd45d2e42dfbc46",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__set_browser_tab.description": {
       "hash": "4d021c98ade2cad0",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_themes.title": {
-      "hash": "87676eeb9cfcc8db",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_themes.description": {
       "hash": "6504da50425a5bc6",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__search_icons.title": {
-      "hash": "114c24690ede6e8f",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__search_icons.description": {
       "hash": "1ef26d35bce72ba1",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__search_iconify.title": {
-      "hash": "b78bc48afb7f1ecc",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__search_iconify.description": {
       "hash": "d10ce3726716596c",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__find_icon_usages.title": {
-      "hash": "c40ace3ca360e4d4",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__find_icon_usages.description": {
       "hash": "758d5582d7ee1771",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__add_icon.title": {
-      "hash": "ac71c6b713b74e82",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__add_icon.description": {
       "hash": "ca4404b86b9fd54c",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__compose_icon.title": {
-      "hash": "717597e5158b9264",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__compose_icon.description": {
       "hash": "aa525160a1036d6a",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__update_my_icon.title": {
-      "hash": "a12392da21186628",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__update_my_icon.description": {
       "hash": "edfd7c3ab899578e",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__list_dashboards.title": {
-      "hash": "17bac1c3f55ad268",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__list_dashboards.description": {
       "hash": "85ca6ed0cc21bb79",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__get_dashboard.title": {
-      "hash": "e6c2d3595fe7f8f1",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__get_dashboard.description": {
       "hash": "1bf8261bc32f4e08",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__create_dashboard.title": {
-      "hash": "f8c4f55342117427",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__create_dashboard.description": {
       "hash": "f14699717c34619a",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__delete_dashboard.title": {
-      "hash": "a89ab6f4e1f19c14",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__delete_dashboard.description": {
       "hash": "c8c8663c8537c5bc",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__save_card.title": {
-      "hash": "26ff2952f13aae77",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__save_card.description": {
       "hash": "535f53cf8f037d7c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__delete_card.title": {
-      "hash": "ec7b06f7f4f7bbba",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__delete_card.description": {
       "hash": "c8fb832b92fbcd7d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__move_card.title": {
-      "hash": "d9dcb950be2ead04",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__move_card.description": {
       "hash": "34a143e0dafe39d3",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__save_view.title": {
-      "hash": "1eaa49de7cc97776",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__save_view.description": {
       "hash": "854a7f4df913561d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__delete_view.title": {
-      "hash": "c1ecfb81887369f0",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__delete_view.description": {
       "hash": "6163fcbc79ebb3ba",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__move_view.title": {
-      "hash": "5e9e559ad16b0c7f",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__move_view.description": {
       "hash": "f4f606bbb9aeea60",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__list_resources.title": {
-      "hash": "9b28bcc2987226c3",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__list_resources.description": {
       "hash": "5b67c0af14cf15c2",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__add_resource.title": {
-      "hash": "bf6ed055e634222a",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__add_resource.description": {
       "hash": "e27f897723591870",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__delete_resource.title": {
-      "hash": "7b2c4c5188638a8c",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__delete_resource.description": {
       "hash": "21bf31ebdd71d1ca",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__dashboard_problems.title": {
-      "hash": "4bdc10c45b4bfa76",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__dashboard_problems.description": {
       "hash": "ceadcaec309478ea",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__energy_validate.title": {
-      "hash": "43502612deb8a30e",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__energy_validate.description": {
       "hash": "7880b4fdf66315e6",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__energy_gaps.title": {
-      "hash": "e2935eeb604cb17b",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__energy_gaps.description": {
       "hash": "4b2819b2e80321aa",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__create_energy_sensor.title": {
-      "hash": "d56e0df7b9883c49",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__create_energy_sensor.description": {
       "hash": "f11370e80a7a686c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__add_to_energy.title": {
-      "hash": "fb821245e142e7e2",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__add_to_energy.description": {
       "hash": "4036b53e60f73316",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__remove_energy_device.title": {
-      "hash": "c07f7eb0963fc14d",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__remove_energy_device.description": {
       "hash": "6928f614e906b38e",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__energy_setup.title": {
-      "hash": "a1a90f17d96ec70d",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__energy_setup.description": {
       "hash": "a061aa5f4f7470de",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__energy_report.title": {
-      "hash": "aadffb688b8ed812",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__energy_report.description": {
       "hash": "9d566319b3dbe5d9",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_updates.title": {
-      "hash": "9048043233182a72",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_updates.description": {
       "hash": "9e2ea79fd913f829",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__release_notes.title": {
-      "hash": "5ef85fdd8f2df478",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__release_notes.description": {
       "hash": "0f580e86c7494037",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__install_update.title": {
-      "hash": "1bc0adc53526d334",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__install_update.description": {
       "hash": "562a368f83a408d3",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__skip_update.title": {
-      "hash": "c570f4b137d0bb15",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__skip_update.description": {
       "hash": "5d1b3dcf9e859e5c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_backups.title": {
-      "hash": "de82e17f6b0c199f",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_backups.description": {
       "hash": "f51a30bec0276457",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__create_backup.title": {
-      "hash": "7d3c4d4f2da6674c",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__create_backup.description": {
       "hash": "05ca6097146bc972",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__app_search.title": {
-      "hash": "ef811c488b770fb9",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__app_search.description": {
       "hash": "c561311628408d48",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__app_info.title": {
-      "hash": "bbe8fe47a4abfdd7",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__app_info.description": {
       "hash": "73ef1ece085f8ffa",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__app_stats.title": {
-      "hash": "a6a4571d8e703ace",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__app_stats.description": {
       "hash": "d62d1862175d0df3",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__app_install.title": {
-      "hash": "61b7d3c115056c77",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__app_install.description": {
       "hash": "a04866d491c35e81",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__app_uninstall.title": {
-      "hash": "5fddaed362823a86",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__app_uninstall.description": {
       "hash": "4ce298af40fa6f21",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__app_set_options.title": {
-      "hash": "b25fa3cef44dfa23",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__app_set_options.description": {
       "hash": "9abdd6f3381a9b09",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__app_set_settings.title": {
-      "hash": "a136101c84a352e8",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__app_set_settings.description": {
       "hash": "c6a020d1cf9b0743",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__system_issues.title": {
-      "hash": "4d7831f10780c027",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__system_issues.description": {
       "hash": "1778ff92a5d4d98c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__apply_suggestion.title": {
-      "hash": "f86ddbe373539de6",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__apply_suggestion.description": {
       "hash": "916d70d420108929",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__set_update_channel.title": {
-      "hash": "f128cd08ed5758b6",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__set_update_channel.description": {
       "hash": "5b8f49811d83d943",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__marketplace_search.title": {
-      "hash": "87666cd705758749",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__marketplace_search.description": {
       "hash": "94ee7b3adc059f8f",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__marketplace_info.title": {
-      "hash": "cd384b42988f67d2",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__marketplace_info.description": {
       "hash": "f91d93f04570ecbd",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__marketplace_installed.title": {
-      "hash": "a225dac9bcd1d71b",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__marketplace_installed.description": {
       "hash": "f2d24469d516ff55",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__marketplace_warnings.title": {
-      "hash": "4f1bb0bbbec9b97a",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__marketplace_warnings.description": {
       "hash": "c9e78f4eeda2fe97",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__marketplace_install.title": {
-      "hash": "0f8485b9ade99d01",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__marketplace_install.description": {
       "hash": "6df163fcdbf24302",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__marketplace_set_version.title": {
-      "hash": "8230054f4d15abbb",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__marketplace_set_version.description": {
       "hash": "dba5c16612275344",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__marketplace_uninstall.title": {
-      "hash": "6b9f29ace25fa2ac",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__marketplace_uninstall.description": {
       "hash": "92ec8b6b7203f9b3",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__marketplace_add_repository.title": {
-      "hash": "c8eea84ac95a03c0",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__marketplace_add_repository.description": {
       "hash": "29da00ad2d84db68",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_preview_features.title": {
-      "hash": "dc325ea309fc0d8c",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_preview_features.description": {
       "hash": "54f419168fe3cb01",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__set_preview_feature.title": {
-      "hash": "6399a00e1f5167d5",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__set_preview_feature.description": {
       "hash": "9ba70cc9ccdc5cba",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__whoami.title": {
-      "hash": "b77288153f1e1fc5",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__whoami.description": {
       "hash": "8dd2f2bec2ef7ff5",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__list_people.title": {
-      "hash": "afa61e801d31215f",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__list_people.description": {
       "hash": "e8b9d522dc4fdbd0",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_users.title": {
-      "hash": "55549e8d1996b7cd",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_users.description": {
       "hash": "33d6625fecd6c61e",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__update_user.title": {
-      "hash": "784f4dbdb9858ae9",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__update_user.description": {
       "hash": "3e38b5780a67a701",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_sessions.title": {
-      "hash": "b167cd95816e6752",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_sessions.description": {
       "hash": "0bd7139c115b8e3a",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__sign_out.title": {
-      "hash": "e23815e7262c354f",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__sign_out.description": {
       "hash": "2c3acf5b61fae54d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__access_audit.title": {
-      "hash": "5e0dc865824c1586",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__access_audit.description": {
       "hash": "f1948dfacb5e0fb2",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__list_zones.title": {
-      "hash": "6b6a76a24e7b15df",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__list_zones.description": {
       "hash": "50cf0d6df2ad81d2",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__create_zone.title": {
-      "hash": "7f41a92af6ac3e0b",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__create_zone.description": {
       "hash": "f682525d365eb665",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__update_zone.title": {
-      "hash": "001ae4ce8f1f10ba",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__update_zone.description": {
       "hash": "f11d9b7e2ee4115c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_pipelines.title": {
-      "hash": "29d0e083af5d622b",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_pipelines.description": {
       "hash": "63e943090b2863f7",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__pipeline_runs.title": {
-      "hash": "fba22b42a97bce1b",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__pipeline_runs.description": {
       "hash": "b5f480dcebcadea2",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__create_pipeline.title": {
-      "hash": "2f0e37f74d55315f",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__create_pipeline.description": {
       "hash": "99aa5fac5b1f71f3",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__update_pipeline.title": {
-      "hash": "57d4749ab7de6795",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__update_pipeline.description": {
       "hash": "e4b45b3c9e04d795",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__set_preferred_pipeline.title": {
-      "hash": "8d7afc2d8672189c",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__set_preferred_pipeline.description": {
       "hash": "825056f06a265b90",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__delete_pipeline.title": {
-      "hash": "6d79a48791b65f1a",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__delete_pipeline.description": {
       "hash": "d69bab63118ed83d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__test_sentence.title": {
-      "hash": "1272b8e2781a98a6",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__test_sentence.description": {
       "hash": "7e148f2696743f6e",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__exposure_audit.title": {
-      "hash": "abea327dfca0d182",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__exposure_audit.description": {
       "hash": "3c818e32284e1e6b",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__set_exposure.title": {
-      "hash": "6921db03170d3645",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__set_exposure.description": {
       "hash": "322eeab02d323ced",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__assistant_setup_check.title": {
-      "hash": "48d5dc3e0765d07e",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__assistant_setup_check.description": {
       "hash": "7da2dce821b21b19",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__list_conversation_agents.title": {
-      "hash": "fd017490e589ab67",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__list_conversation_agents.description": {
       "hash": "b5527d879cefc4d3",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__update_conversation_agent.title": {
-      "hash": "4f7d1e2e6fcb4533",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__update_conversation_agent.description": {
       "hash": "7b18efb09eebeb9f",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__cloud_status.title": {
-      "hash": "beb2991e8418fcfe",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__cloud_status.description": {
       "hash": "c053761df08d8940",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__update_cloud_settings.title": {
-      "hash": "d97a7a4a114edba7",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__update_cloud_settings.description": {
       "hash": "4f262d6d9b312b35",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__cloud_entity_settings.title": {
-      "hash": "5814e132e9591db6",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__cloud_entity_settings.description": {
       "hash": "8874b6d48fe72d50",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__update_cloud_entity_settings.title": {
-      "hash": "e42815919724feaa",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__update_cloud_entity_settings.description": {
       "hash": "d2f1c01efd292778",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__announce.title": {
-      "hash": "1375f4343a2f5c0e",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__announce.description": {
       "hash": "5085fead0466c431",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__host_info.title": {
-      "hash": "3169e9902ea84c3e",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__host_info.description": {
       "hash": "36b5173cb5867893",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__get_diagnostics.title": {
-      "hash": "b998a65133ca30e6",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__get_diagnostics.description": {
       "hash": "96460fe35da209cf",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__debug_start.title": {
-      "hash": "87fb172e7cf415ad",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__debug_start.description": {
       "hash": "16770bfbcf223394",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__debug_read.title": {
-      "hash": "61ea4632ca4b4624",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__debug_read.description": {
       "hash": "ce0c4f7e1052d4a5",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__database_usage.title": {
-      "hash": "a6b95fc45c51f062",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__database_usage.description": {
       "hash": "de58af3c72205a0d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__statistics_problems.title": {
-      "hash": "870226f386e8ebcb",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__statistics_problems.description": {
       "hash": "2820f9e0fb0a97ab",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__clear_statistics.title": {
-      "hash": "20b064aff153b729",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__clear_statistics.description": {
       "hash": "1b18a96ee4594daf",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__change_statistics_unit.title": {
-      "hash": "85f6663a06d81eba",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__change_statistics_unit.description": {
       "hash": "2a9d49d5e8c8ec2a",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__adjust_statistic.title": {
-      "hash": "081f1411cfd329f0",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__adjust_statistic.description": {
       "hash": "6b76e0ab8f3c7fe5",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__esphome_device.title": {
-      "hash": "de378d1377c52492",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__esphome_device.description": {
       "hash": "b6dfd7ea3139fd94",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__esphome_logs.title": {
-      "hash": "c74d331544d57b60",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__esphome_logs.description": {
       "hash": "7c9cf7c415a49073",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__zwave_network.title": {
-      "hash": "86c1c4790aaa658c",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__zwave_network.description": {
       "hash": "09f1065821f23d9f",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__zwave_node.title": {
-      "hash": "c8d54c7da73eb0cf",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__zwave_node.description": {
       "hash": "883aba248c840f96",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__zwave_config_parameters.title": {
-      "hash": "f902241117be7580",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__zwave_config_parameters.description": {
       "hash": "b86f46208f970184",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__zwave_ping.title": {
-      "hash": "f18fdbd9afe37484",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__zwave_ping.description": {
       "hash": "9c67cf65560700bf",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__zha_network.title": {
-      "hash": "0cd14feb403d2ccf",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__zha_network.description": {
       "hash": "2141c8bdc58fe44d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__zha_device.title": {
-      "hash": "faac2e120085bacf",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__zha_device.description": {
       "hash": "26d83a38c3835bf1",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__zha_reconfigure.title": {
-      "hash": "84c9aaab14dbcab1",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__zha_reconfigure.description": {
       "hash": "d69443c227344a7d",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__matter_network.title": {
-      "hash": "0a91a98cf3d214b3",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__matter_network.description": {
       "hash": "7ef53235a7f3188d",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__matter_node.title": {
-      "hash": "ddcc10ce96bb395e",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__matter_node.description": {
       "hash": "11357afc9c795e5a",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__matter_ping.title": {
-      "hash": "b8d20ebe40cde07b",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__matter_ping.description": {
       "hash": "d217c57ce05ab37c",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__matter_interview.title": {
-      "hash": "5beda8a1cf60d693",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__matter_interview.description": {
       "hash": "18707f56ae95a74e",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__thread_network.title": {
-      "hash": "7e1ad07de181d209",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__thread_network.description": {
       "hash": "68a64294ed48aa55",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__thread_set_preferred_network.title": {
-      "hash": "257a31dac113bb38",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__thread_set_preferred_network.description": {
       "hash": "2a3e414cc7389674",
       "model": "manual",
       "date": "2026-12-11"
     },
-    "tools.spook__mqtt_clear_retained.title": {
-      "hash": "c7eefc684adac17a",
-      "model": "manual",
-      "date": "2026-12-12"
-    },
     "tools.spook__mqtt_clear_retained.description": {
       "hash": "8030b3f6aa390eab",
       "model": "manual",
       "date": "2026-12-11"
-    },
-    "tools.spook__mqtt_listen.title": {
-      "hash": "e00d017b52fee485",
-      "model": "manual",
-      "date": "2026-12-12"
     },
     "tools.spook__mqtt_listen.description": {
       "hash": "6e5d1f0d69462d92",
