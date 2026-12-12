@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "2812f84807dd9a15",
-      "source": "d4ad667540be98f1",
+      "hash": "926f8906c34814a8",
+      "source": "efd6e2f31c63932f",
       "glossary": {
         "AI agent": "KI-Agent",
         "automation": "Automation",
@@ -29,8 +29,8 @@
     },
     {
       "id": "what-ha-mcp-does",
-      "hash": "a12931296e800169",
-      "source": "75ad490d1892b68d",
+      "hash": "2529ffc2b96932ae",
+      "source": "71b32ea220809bb9",
       "glossary": {
         "area": "Bereich",
         "automation": "Automation",
@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "c12cd02f2d9397cd",
-      "source": "a56cf8008c440049",
+      "hash": "fe751e662181fb5a",
+      "source": "fc45127e2aae7f85",
       "glossary": {
         "action": "Aktion",
         "AI agent": "KI-Agent",
@@ -82,8 +82,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "455cbdb368d2ed1c",
-      "source": "c9f7ce44f42e0c6c",
+      "hash": "c8169cf7305b85eb",
+      "source": "bed322d338b70d9c",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -107,14 +107,16 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "cbfb667e86bca57f",
-      "source": "c1ab8b8236afce96",
+      "hash": "1129dcb636b22320",
+      "source": "d1c848acb8131914",
       "glossary": {
         "automation": "Automation",
         "custom integration": "benutzerdefinierte Integration",
         "dashboard": "Dashboard",
         "helper": "Helfer",
+        "icon": "Symbol",
         "integration": "Integration",
+        "logs": "Protokolle",
         "scene": "Szene",
         "script": "Skript"
       },

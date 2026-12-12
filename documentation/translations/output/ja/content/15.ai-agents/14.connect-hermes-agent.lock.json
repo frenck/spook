@@ -1,0 +1,128 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/14.connect-hermes-agent.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/14.connect-hermes-agent.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e3949a0212e2c8eb",
+      "source": "297462605cdd24a7",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "4e07634db2919d0e",
+      "source": "61643ea26e49700a",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "667b387af83a2729",
+      "source": "d2be08eb20daaea5",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "80eeec3ba24ef9ee",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-hermes-agent",
+      "hash": "2379199b1f758c21",
+      "source": "d094b9ca599f0e11",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "who-can-talk-to-it",
+      "hash": "6916e89eabac2549",
+      "source": "c8433728202dad2e",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "Configure": "設定",
+        "action": "アクション",
+        "AI agent": "AIエージェント",
+        "cover": "カバー",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "add-your-home",
+      "hash": "39d1f7ce54c37249",
+      "source": "7cf3f9ade7ebc10a",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "have-it-ask-first",
+      "hash": "e28bbef0d2b42c63",
+      "source": "d77c0ae353e95450",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件",
+        "helper": "ヘルパー",
+        "repair": "修復",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "93e948a9411f1c88",
+      "source": "4a3c2ac5b0dc1de6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "eff5848a1d9ba384",
+      "source": "b8b1ab77ce69d5e4",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "274d7b4ca4bd23f4",
+      "source": "b0da63fdcba17004",
+      "glossary": {
+        "AI agent": "AIエージェント"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "5ed38f1531c1701b",
+      "source": "d60126f291c51598",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

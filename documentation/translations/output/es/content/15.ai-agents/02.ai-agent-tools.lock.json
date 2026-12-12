@@ -16,14 +16,14 @@
     },
     {
       "id": "intro",
-      "hash": "52761e60ea2488c7",
-      "source": "67d3f1e778861209",
+      "hash": "5d207844e9202647",
+      "source": "5020328f48fc485e",
       "glossary": {
         "AI agent": "agente de IA",
         "integration": "integración",
         "tools": "herramientas"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

@@ -5,47 +5,56 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4285f9c3aa42eeeb",
-      "source": "828d7a4ce51a586e",
+      "hash": "35ff8631dcfe1fdd",
+      "source": "f7640110dabde90c",
       "glossary": {
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "tools": "ツール"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "d2aaabc646576563",
-      "source": "5f443a3e47478033",
+      "hash": "a83debeee6f00661",
+      "source": "9a506b53811edd4c",
       "glossary": {
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
-        "device": "デバイス",
         "repair": "修復",
         "tools": "ツール"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "using-them",
-      "hash": "9aa551f5cdfa6aa4",
-      "source": "b414b3b48d9c95da",
+      "hash": "ba457b86bc0b0d1d",
+      "source": "29ef65102c4ca787",
       "glossary": {
-        "Home Assistant": "Home Assistant",
+        "Settings": "設定",
+        "System": "システム",
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sets-of-tools",
+      "hash": "088cf0c71730e3d1",
+      "source": "330b7eb33727f67a",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
         "device": "デバイス",
-        "issue": "問題",
         "repair": "修復",
-        "user": "ユーザー",
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "choose-what-ai-agents-may-do",
@@ -76,24 +85,24 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "9bd33d1f99f65713",
-      "source": "89808db6d20a26cc",
+      "hash": "db4a8813103e49f0",
+      "source": "87a81ce46f81e833",
       "glossary": {
+        "action": "アクション",
         "AI agent": "AIエージェント",
-        "device": "デバイス",
         "tools": "ツール"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "27babc522d3e6108",
-      "source": "6540ff106f14da40",
+      "hash": "ecd7c2aae60826c4",
+      "source": "8528e3658b17f63e",
       "glossary": {
         "AI agent": "AIエージェント"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -108,8 +117,8 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "fc0036878338ca7d",
-      "source": "cc5509f574f0d151",
+      "hash": "2bebef3897c0f515",
+      "source": "a4934828b7b73180",
       "glossary": {
         "AI agent": "AIエージェント",
         "automation": "オートメーション",
@@ -121,7 +130,7 @@
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -357,18 +366,17 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "7089863b2d7ffa85",
-      "source": "725beda9db95c044",
+      "hash": "3aab6f35f32651d5",
+      "source": "091a18dd0f236f46",
       "glossary": {
         "action": "アクション",
-        "AI agent": "AIエージェント",
         "condition": "条件",
         "helper": "ヘルパー",
         "repair": "修復",
         "trigger": "トリガー"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -382,16 +390,29 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "8c7f21826467b5a3",
-      "source": "da0ed9826265f8f1",
+      "hash": "b2832f17a2adb200",
+      "source": "16987457345e0630",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "問題",
         "repair": "修復",
         "tools": "ツール"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "conversation-agents-in-home-assistant",
+      "hash": "c23679ab3b2383cd",
+      "source": "f739de833c074818",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "AIエージェント",
+        "device": "デバイス",
+        "user": "ユーザー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

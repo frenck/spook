@@ -54,7 +54,7 @@ Themes, icons and cards for your dashboards. They come with me: nothing to copy,
 
 Hey, what's wrong with my home?
 
-Using an AI agent with Home Assistant? I hand it what I know. It can ask me what is broken, where a light is used, and why an automation did not run. For administrators only, and never through a voice assistant. [How it works with AI agents](/ai-agents).
+Do you use ChatGPT, Claude, Copilot or another AI app? Connect it to your home, and I hand it what I know. It can ask me what is broken, where a light is used, and why an automation did not run. For administrators only, and not for Assist, your voice assistant. [Connect your AI app](/connect-your-ai-app).
 
 Scary powerful. Still your homie.
 

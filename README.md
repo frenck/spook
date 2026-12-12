@@ -38,7 +38,7 @@ Home Assistant does not see most of this. Spook does.
 
 **🎨 Make it yours.** Over 30 themes, light and dark, from high contrast and colour blind friendly to Christmas. Plus `spook:` icons for the things Material Design Icons never drew, like a heat pump that is off or a shutter halfway down. [Themes](https://spook.boo/themes), [icons](https://spook.boo/icons)
 
-**🤖 A sidekick for your AI agent.** Ask your AI agent how the house is doing, where a lamp is used, or whether a draft automation will actually work. Spook answers. For administrators only, never through Assist, and you choose what it may do. [AI agents](https://spook.boo/ai-agents)
+**🤖 A sidekick for your AI app.** Connect ChatGPT, Claude, Copilot or another AI app you already use, and ask how the house is doing, where a lamp is used, or whether a draft automation will actually work. Spook answers. For administrators only, not for Assist, and you choose what it may do. [Connect your AI app](https://spook.boo/connect-your-ai-app)
 
 ## All of Spook, in one place
 

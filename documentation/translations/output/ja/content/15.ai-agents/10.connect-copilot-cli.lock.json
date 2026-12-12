@@ -1,0 +1,124 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/10.connect-copilot-cli.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/10.connect-copilot-cli.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0a60bbb9aac37f3e",
+      "source": "d9ea797fcff62f7b",
+      "glossary": {
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "5acb61c4eb693a79",
+      "source": "2f5e31e51023a42d",
+      "glossary": {
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "af93ca726d21af81",
+      "source": "dc2c62c0e0cd1e77",
+      "glossary": {
+        "person": "人"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "80eeec3ba24ef9ee",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-copilot-cli",
+      "hash": "704b9bc793ed9a63",
+      "source": "21f9e90adbe573b4",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "with-a-token",
+      "hash": "6b7b71b6099a9240",
+      "source": "4e1370eabf262b18",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "by-signing-in",
+      "hash": "2316d914d4cf4989",
+      "source": "f7c1c7e504c952af",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-agent-skill",
+      "hash": "04a25c9b3de69e6e",
+      "source": "5c27ef576401b111",
+      "glossary": {
+        "action": "アクション",
+        "condition": "条件",
+        "helper": "ヘルパー",
+        "repair": "修復",
+        "trigger": "トリガー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "279f6e7a690881f9",
+      "source": "4bd90cb5dbf1032b",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "1bf6dd6fe9642658",
+      "source": "059b669e31a85130",
+      "glossary": {
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "2e00e03a542c53cd",
+      "source": "2bedcf7a8ec35df4",
+      "glossary": {
+        "Settings": "設定",
+        "AI agent": "AIエージェント"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "c8bfa150dbff17dc",
+      "source": "297fb17f5bb84dfe",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

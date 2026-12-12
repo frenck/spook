@@ -5,47 +5,56 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c979e632d1e926f4",
-      "source": "828d7a4ce51a586e",
+      "hash": "a970cca19a9ab464",
+      "source": "f7640110dabde90c",
       "glossary": {
         "AI agent": "AI 智能体",
         "automation": "自动化",
         "tools": "工具"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "cb5a8224e2486d27",
-      "source": "5f443a3e47478033",
+      "hash": "efd358107d448b43",
+      "source": "9a506b53811edd4c",
       "glossary": {
         "AI agent": "AI 智能体",
         "automation": "自动化",
-        "device": "设备",
         "repair": "修复",
         "tools": "工具"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "using-them",
-      "hash": "38bda9284da24f6e",
-      "source": "b414b3b48d9c95da",
+      "hash": "03ec84cbeb47a282",
+      "source": "29ef65102c4ca787",
       "glossary": {
-        "Home Assistant": "Home Assistant",
+        "Settings": "设置",
+        "System": "系统",
         "AI agent": "AI 智能体",
         "automation": "自动化",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sets-of-tools",
+      "hash": "5b76cf38314e5719",
+      "source": "330b7eb33727f67a",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
         "device": "设备",
-        "issue": "问题",
         "repair": "修复",
-        "user": "用户",
         "tools": "工具",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "choose-what-ai-agents-may-do",
@@ -76,24 +85,24 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "fe5a2fbaa32f5f53",
-      "source": "89808db6d20a26cc",
+      "hash": "0b9b1d6d90ed3b80",
+      "source": "87a81ce46f81e833",
       "glossary": {
+        "action": "动作",
         "AI agent": "AI 智能体",
-        "device": "设备",
         "tools": "工具"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "23d260d79563c118",
-      "source": "6540ff106f14da40",
+      "hash": "a87920586710930d",
+      "source": "8528e3658b17f63e",
       "glossary": {
         "AI agent": "AI 智能体"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -108,8 +117,8 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "00b023870fe72eb6",
-      "source": "cc5509f574f0d151",
+      "hash": "b8b7761b2a869dba",
+      "source": "a4934828b7b73180",
       "glossary": {
         "AI agent": "AI 智能体",
         "automation": "自动化",
@@ -120,7 +129,7 @@
         "tools": "工具",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -355,18 +364,17 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "36adc60763aaa03d",
-      "source": "725beda9db95c044",
+      "hash": "6356f6c230641abc",
+      "source": "091a18dd0f236f46",
       "glossary": {
         "action": "动作",
-        "AI agent": "AI 智能体",
         "condition": "条件",
         "helper": "辅助元素",
         "repair": "修复",
         "trigger": "触发条件"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -380,16 +388,29 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "5a61fd5d1de87e62",
-      "source": "da0ed9826265f8f1",
+      "hash": "82f27c7ee92d8b33",
+      "source": "16987457345e0630",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "问题",
         "repair": "修复",
         "tools": "工具"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "conversation-agents-in-home-assistant",
+      "hash": "89ba9a5e72b0fbff",
+      "source": "f739de833c074818",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "AI 智能体",
+        "device": "设备",
+        "user": "用户"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

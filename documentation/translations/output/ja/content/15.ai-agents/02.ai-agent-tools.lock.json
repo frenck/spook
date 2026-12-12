@@ -16,14 +16,14 @@
     },
     {
       "id": "intro",
-      "hash": "117318f810d07092",
-      "source": "67d3f1e778861209",
+      "hash": "894e1d3339f56937",
+      "source": "5020328f48fc485e",
       "glossary": {
         "AI agent": "AIエージェント",
         "integration": "統合",
         "tools": "ツール"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     }
   ]

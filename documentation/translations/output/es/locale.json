@@ -167,7 +167,7 @@
     "codeEditorText": "Spook lee contigo cuando escribes YAML o una plantilla: nombres detrás de los ID, comprobaciones antes de guardar y lo que pasa ahora mismo en tu casa.",
     "assistants": "Agentes de IA",
     "assistantsCount": "Para administradores",
-    "assistantsText": "Deja que un agente de IA le pregunte a Spook qué falla en tu casa, dónde se usa algo, y si un borrador de automatización se sostiene.",
+    "assistantsText": "Conecta la app de IA que ya usas, como ChatGPT, Claude o Copilot, y pregúntale qué falla en tu casa, dónde se usa algo, o si un borrador de automatización se sostiene.",
     "themes": "Temas",
     "themesText": "Más de treinta temas para Home Assistant, en claro y en oscuro: para tus ojos, para tu pantalla, clásicos de tu editor de código y algunos solo por diversión.",
     "open": "Abrir",
@@ -472,10 +472,10 @@
     "agents": {
       "headline": "Agentes de IA 🤖",
       "title": "Oye, ¿qué le pasa a mi casa?",
-      "description": "¿Usas un agente de IA con Home Assistant? Le doy lo que sé. Puede preguntarme qué está roto, dónde se usa una luz y por qué no se ejecutó una automatización.",
-      "admins": "Solo para administradores, y nunca a través de un asistente de voz.",
+      "description": "¿Usas ChatGPT, Claude, Copilot u otra app de IA? Conéctala a tu casa, y le doy lo que sé. Puede preguntarme qué está roto, dónde se usa una luz y por qué no se ejecutó una automatización.",
+      "admins": "Solo para administradores, y no para Assist, tu asistente de voz.",
       "wink": "Terroríficamente potente, y sigo siendo tu colega.",
-      "more": "Cómo funciona con agentes de IA",
+      "more": "Conecta tu app de IA",
       "question": "¿Qué le pasa a mi casa?",
       "answer": "Spook 👻 ha encontrado dos cosas. La integración Garden hub no se ha configurado y sigue reintentándolo. Y tres pilas están bajas: los sensores del porche, de la temperatura exterior y del cobertizo.",
       "sketch": "Un boceto de una conversación, no una captura de pantalla."

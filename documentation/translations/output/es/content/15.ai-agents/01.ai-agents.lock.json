@@ -5,47 +5,56 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "20692114aa4a4aba",
-      "source": "828d7a4ce51a586e",
+      "hash": "271e12302261f81e",
+      "source": "f7640110dabde90c",
       "glossary": {
         "AI agent": "agente de IA",
         "automation": "automatización",
         "tools": "herramientas"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "intro",
-      "hash": "61e3ef75ca0652b2",
-      "source": "5f443a3e47478033",
+      "hash": "ed604af5af058d9d",
+      "source": "9a506b53811edd4c",
       "glossary": {
         "AI agent": "agente de IA",
         "automation": "automatización",
-        "device": "dispositivo",
         "repair": "reparación",
         "tools": "herramientas"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-11"
+      "date": "2026-12-12"
     },
     {
       "id": "using-them",
-      "hash": "8fcef5a0bb0f21b7",
-      "source": "b414b3b48d9c95da",
+      "hash": "40e9f828f675e527",
+      "source": "29ef65102c4ca787",
       "glossary": {
-        "Home Assistant": "Home Assistant",
+        "Settings": "Configuración",
+        "System": "Sistema",
         "AI agent": "agente de IA",
         "automation": "automatización",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "sets-of-tools",
+      "hash": "2d68cb28ab19a226",
+      "source": "330b7eb33727f67a",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
         "device": "dispositivo",
-        "issue": "problema",
         "repair": "reparación",
-        "user": "usuario",
         "tools": "herramientas",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-08"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "choose-what-ai-agents-may-do",
@@ -76,24 +85,24 @@
     },
     {
       "id": "only-let-ai-agents-look-never-change",
-      "hash": "f6cf48cab5e9fcea",
-      "source": "89808db6d20a26cc",
+      "hash": "34586e8b06bcee1b",
+      "source": "87a81ce46f81e833",
       "glossary": {
+        "action": "acción",
         "AI agent": "agente de IA",
-        "device": "dispositivo",
         "tools": "herramientas"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
       "id": "tell-ai-agents-something-about-this-house",
-      "hash": "130ead40e9bdb8e5",
-      "source": "6540ff106f14da40",
+      "hash": "5641e0fc203114b3",
+      "source": "8528e3658b17f63e",
       "glossary": {
         "AI agent": "agente de IA"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -108,8 +117,8 @@
     },
     {
       "id": "what-asks-first",
-      "hash": "c76c617f1e7d3c92",
-      "source": "cc5509f574f0d151",
+      "hash": "e90456074d9d2c5b",
+      "source": "a4934828b7b73180",
       "glossary": {
         "AI agent": "agente de IA",
         "automation": "automatización",
@@ -120,7 +129,7 @@
         "tools": "herramientas",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-12"
     },
     {
@@ -355,18 +364,17 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "2b13f6e126fee48f",
-      "source": "725beda9db95c044",
+      "hash": "49fc96ad62e8ff9f",
+      "source": "091a18dd0f236f46",
       "glossary": {
         "action": "acción",
-        "AI agent": "agente de IA",
         "condition": "condición",
         "helper": "ayudante",
         "repair": "reparación",
         "trigger": "disparador"
       },
-      "model": "manual",
-      "date": "2026-12-11"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     },
     {
       "id": "repairs",
@@ -380,16 +388,29 @@
     },
     {
       "id": "spooks-tools-not-selected",
-      "hash": "30a5d86c2134484b",
-      "source": "da0ed9826265f8f1",
+      "hash": "e2e7c40512bcee3f",
+      "source": "16987457345e0630",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "issue": "problema",
         "repair": "reparación",
         "tools": "herramientas"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "conversation-agents-in-home-assistant",
+      "hash": "d8c93e6e5457bfb5",
+      "source": "f739de833c074818",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "AI agent": "agente de IA",
+        "device": "dispositivo",
+        "user": "usuario"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
     }
   ]
 }

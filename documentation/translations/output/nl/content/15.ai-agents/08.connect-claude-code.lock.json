@@ -1,0 +1,115 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/08.connect-claude-code.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/08.connect-claude-code.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "5e981df883033c6b",
+      "source": "e2ef4d7b879534d2",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "073ab740e030b404",
+      "source": "90357f1019eb6dff",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "a3292dc0643fa9e2",
+      "source": "8786c146496ef67d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "6b386779882b73ca",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-claude-code",
+      "hash": "f83af3c927392114",
+      "source": "0cb67d92d2abc4bd",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "with-an-https-address",
+      "hash": "a099dae048d9fc2b",
+      "source": "5d137ccc0b5f2d95",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "with-an-http-address",
+      "hash": "ecd9d9592da84313",
+      "source": "076948eb1463d20e",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "the-agent-skill",
+      "hash": "910d5636a60343a5",
+      "source": "11b0505cd5cd91e0",
+      "glossary": {
+        "action": "actie",
+        "condition": "voorwaarde",
+        "helper": "helper",
+        "repair": "reparatie",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "bd2feec1b9c350f0",
+      "source": "718acb337cab1c41",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "0337c9114d468f66",
+      "source": "674e4d32f528af26",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "804ba8fed366a46d",
+      "source": "d143de957ec73394",
+      "glossary": {
+        "Settings": "Instellingen",
+        "AI agent": "AI-agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "15e2aeaafc09d456",
+      "source": "a7be54f60429c8a5",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

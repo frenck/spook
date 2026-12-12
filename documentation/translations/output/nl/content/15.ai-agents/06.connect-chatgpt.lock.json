@@ -1,0 +1,108 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/06.connect-chatgpt.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/06.connect-chatgpt.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "85b3783cc9bccbf2",
+      "source": "b6dd35ea253658af",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "1a3f58c7c32a84a1",
+      "source": "2031c54b620561fb",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "2ac0486bd9775042",
+      "source": "b612ce460ae52415",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "6a98836c9734fcfe",
+      "source": "9f1c9e9cb4bb2714",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-chatgpt",
+      "hash": "9c1e48823ea932df",
+      "source": "ed797fa354d80a63",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-the-desktop-app",
+      "hash": "2081510d8265e6aa",
+      "source": "e1af8bda412e63b3",
+      "glossary": {
+        "Settings": "Instellingen",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "on-the-web",
+      "hash": "0c8291938555fb91",
+      "source": "fd9c204e46e3d13d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "7fc8d7f627b6fd14",
+      "source": "49272a9da91c554b",
+      "glossary": {
+        "Home Assistant": "Home Assistant"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "1f454fe6e975cff0",
+      "source": "bf9c2dc37f4c198c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "6dd31365c54f55d1",
+      "source": "e53c97b62b32d3c6",
+      "glossary": {
+        "Settings": "Instellingen",
+        "AI agent": "AI-agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "5a15ac237154bc68",
+      "source": "4671a2cf1ef583f5",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

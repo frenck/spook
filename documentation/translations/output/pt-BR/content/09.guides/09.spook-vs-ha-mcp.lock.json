@@ -16,8 +16,8 @@
     },
     {
       "id": "intro",
-      "hash": "51dcd4f04736fb50",
-      "source": "d4ad667540be98f1",
+      "hash": "a5a54cf8fa66d4c4",
+      "source": "efd6e2f31c63932f",
       "glossary": {
         "AI agent": "agente de IA",
         "automation": "automação",
@@ -31,8 +31,8 @@
     },
     {
       "id": "what-ha-mcp-does",
-      "hash": "7f40a294df9348bc",
-      "source": "75ad490d1892b68d",
+      "hash": "28fd0bd9f06c88ac",
+      "source": "71b32ea220809bb9",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -52,8 +52,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "cc342f1cec3ad87e",
-      "source": "a56cf8008c440049",
+      "hash": "917373662aec89a7",
+      "source": "fc45127e2aae7f85",
       "glossary": {
         "action": "ação",
         "AI agent": "agente de IA",
@@ -84,8 +84,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "2d09edd1df9a9a09",
-      "source": "c9f7ce44f42e0c6c",
+      "hash": "3c917929c818b697",
+      "source": "bed322d338b70d9c",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -109,14 +109,16 @@
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",
-      "hash": "3219775c199abb9c",
-      "source": "c1ab8b8236afce96",
+      "hash": "987ad1618620557b",
+      "source": "d1c848acb8131914",
       "glossary": {
         "automation": "automação",
         "custom integration": "integração personalizada",
         "dashboard": "dashboard",
         "helper": "helper",
+        "icon": "ícone",
         "integration": "integração",
+        "logs": "logs",
         "scene": "cena",
         "script": "script"
       },

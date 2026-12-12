@@ -1,0 +1,111 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/05.connect-antigravity.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/05.connect-antigravity.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e726fb057263e957",
+      "source": "d01f0dfd4dbe35cb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "5b1cc9a164ba97de",
+      "source": "fb114211a2ed5fb7",
+      "glossary": {
+        "AI agent": "KI-Agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "6bd99b1ad1231cf2",
+      "source": "8067bd550ff3ac3d",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "152e7772c0187bfe",
+      "source": "f9fd577f471e75e3",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "System": "System"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-antigravity",
+      "hash": "511c998d378b796f",
+      "source": "d55b01ad0267edce",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-the-terminal",
+      "hash": "7d946c4f06b43625",
+      "source": "50b1e21bcc54693c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "in-the-app-or-the-ide",
+      "hash": "f3a538ee374743dc",
+      "source": "9c5c73c82ae6436b",
+      "glossary": {
+        "action": "Aktion",
+        "condition": "Bedingung",
+        "helper": "Helfer",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "sidebar": "Seitenleiste",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "22f08f67466af253",
+      "source": "9b3baa1290a367e4",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "0126718e1d7ee299",
+      "source": "20c05c4c952b8bcb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "a57c46a1716a8ddd",
+      "source": "63c37760505acca9",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "AI agent": "KI-Agent"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "2281d6b1cefbce89",
+      "source": "fc8c67034b6498f6",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}

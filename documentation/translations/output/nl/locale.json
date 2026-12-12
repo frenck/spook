@@ -167,7 +167,7 @@
     "codeEditorText": "Spook leest mee als je YAML of een template schrijft: namen achter ID's, controles voordat je opslaat, en wat er nu in je huis gebeurt.",
     "assistants": "AI-agents",
     "assistantsCount": "Voor beheerders",
-    "assistantsText": "Laat een AI-agent aan Spook vragen wat er mis is in je huis, waar iets gebruikt wordt, en of een concept-automatisering klopt.",
+    "assistantsText": "Koppel de AI-app die je al gebruikt, zoals ChatGPT, Claude of Copilot, en vraag wat er mis is in je huis, waar iets gebruikt wordt, en of een concept-automatisering klopt.",
     "themes": "Thema's",
     "themesText": "Meer dan dertig thema's voor Home Assistant, licht en donker: voor je ogen, voor je scherm, klassiekers uit je code-editor, en een paar gewoon voor de lol.",
     "open": "Openen",
@@ -472,10 +472,10 @@
     "agents": {
       "headline": "AI-agents 🤖",
       "title": "Hé, wat is er mis met mijn huis?",
-      "description": "Gebruik je een AI-agent met Home Assistant? Ik geef hem wat ik weet. Hij kan mij vragen wat er stuk is, waar een lamp gebruikt wordt, en waarom een automatisering niet liep.",
-      "admins": "Alleen voor beheerders, en nooit via een spraakassistent.",
+      "description": "Gebruik je ChatGPT, Claude, Copilot of een andere AI-app? Koppel hem aan je huis, en ik geef hem wat ik weet. Hij kan mij vragen wat er stuk is, waar een lamp gebruikt wordt, en waarom een automatisering niet liep.",
+      "admins": "Alleen voor beheerders, en niet voor Assist, je spraakassistent.",
       "wink": "Eng krachtig. Nog steeds je homie.",
-      "more": "Zo werkt het met AI-agents",
+      "more": "Koppel je AI-app",
       "question": "Wat is er mis met mijn huis?",
       "answer": "Spook 👻 vond twee dingen. De integratie Garden hub startte niet op, en blijft het opnieuw proberen. En drie batterijen zijn bijna leeg: de sensoren van de veranda, de buitentemperatuur en de schuur.",
       "sketch": "Een schets van een gesprek, geen screenshot."

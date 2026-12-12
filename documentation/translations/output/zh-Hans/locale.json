@@ -167,7 +167,7 @@
     "codeEditorText": "你写 YAML 或模板时，Spook 会跟着读：标识符背后的名称、保存前的检查，以及你家里此刻正在发生的事。",
     "assistants": "AI 智能体",
     "assistantsCount": "面向管理员",
-    "assistantsText": "让 AI 智能体问 Spook：你家里哪里出了问题，某样东西在哪里被用到，以及一个自动化草稿是否站得住脚。",
+    "assistantsText": "连接你已经在用的 AI 应用，比如 ChatGPT、Claude 或 Copilot，问问你家里哪里出了问题，某样东西在哪里被用到，或者一个自动化草稿是否站得住脚。",
     "themes": "主题",
     "themesText": "三十多个 Home Assistant 主题，浅色和深色都有：为你的眼睛，为你的屏幕，来自代码编辑器的经典配色，还有几个纯粹图个好玩。",
     "open": "打开",
@@ -472,10 +472,10 @@
     "agents": {
       "headline": "AI 智能体 🤖",
       "title": "嘿，我家出什么问题了？",
-      "description": "在 Home Assistant 里用 AI 智能体？我把我知道的交给它。它可以问我什么坏了，一盏灯在哪里被用到，以及为什么一个自动化没有运行。",
-      "admins": "仅限管理员，而且永远不会通过语音助手。",
+      "description": "你在用 ChatGPT、Claude、Copilot 或别的 AI 应用吗？把它连接到你的家，我把我知道的交给它。它可以问我什么坏了，一盏灯在哪里被用到，以及为什么一个自动化没有运行。",
+      "admins": "仅限管理员，而且不是给你的语音助手 Assist 用的。",
       "wink": "强大到吓人。依然是你的好兄弟。",
-      "more": "它如何与 AI 智能体配合",
+      "more": "连接你的 AI 应用",
       "question": "我家出什么问题了？",
       "answer": "Spook 👻 找到了两件事。Garden hub 集成没有设置成功，一直在重试。还有三个电池电量低：门廊、室外温度和棚屋的传感器。",
       "sketch": "这是一段对话的示意，不是截图。"

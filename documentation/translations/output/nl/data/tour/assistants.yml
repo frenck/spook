@@ -5,7 +5,7 @@
 
 order: 6
 title: Vraag je AI-agent wat er mis is in je huis
-description: Koppel een AI-agent aan Spook, en hij kan vertellen wat er stuk is, waar iets wordt gebruikt, en of een concept-automatisering dingen noemt die niet bestaan. Alleen voor beheerders.
+description: Koppel de AI-app die je al gebruikt, zoals ChatGPT, Claude of Copilot, en hij kan vertellen wat er stuk is, waar iets wordt gebruikt, en of een concept-automatisering dingen noemt die niet bestaan. Alleen voor beheerders.
 
 # Its card in the Tour menu of the header: a name, and one short line.
 menu:
@@ -15,14 +15,14 @@ menu:
 hero:
   headline: Spoken jagen, met een sidekick 🤖
   title: Vraag het. Hij zoekt het op.
-  description: '"Hoe gaat het met mijn huis?" "Waar wordt de keukenlamp gebruikt?" "Controleer deze automatisering voordat ik hem opsla." Selecteer Spook naast de API Home Assistant, en je AI-agent krijgt de tools om te antwoorden. In Home Assistant met een gespreksagent, of vanuit een AI-app via de MCP-server.'
+  description: '"Hoe gaat het met mijn huis?" "Waar wordt de keukenlamp gebruikt?" "Controleer deze automatisering voordat ik hem opsla." Vraag het de AI-app die je al gebruikt, zoals ChatGPT, Claude of Copilot. Hij maakt verbinding via de MCP-server van Home Assistant, en de tools van Spook komen mee.'
   screenshot: assistants-mcp-server
   alt: De opties van de MCP-server van Home Assistant, met Home Assistant en Spook geselecteerd onder AI tools, en een beheerdersaccount verplicht.
 
 sections:
   - headline: Alleen beheerders
     title: Niemand werkt een reparatie weg door tegen de speaker in de keuken te praten.
-    description: Spook controleert elke keer wie het vraagt. Zijn tools zijn voor beheerders, dus een spraakassistent zonder gebruiker krijgt niets. Spook vergeten te selecteren op een plek waar hij eerst wel was? Spook maakt een reparatie aan, en zegt waar.
+    description: Spook controleert elke keer wie het vraagt. Zijn tools zijn voor jou, in je AI-app. Ze zijn niet voor Assist, de spraakassistent van Home Assistant. Vergeten om Spook te selecteren in de MCP-server? Spook maakt een reparatie aan, en zegt waar.
     screenshot: repair-spook-tools-not-selected
     alt: Een reparatie van Spook. De MCP-server heeft de API Home Assistant geselecteerd, maar niet de API Spook, met waar je die selecteert.
     features:
@@ -68,10 +68,10 @@ conversations:
 more:
   title: Laat je agent praten
   links:
-    - title: Instellen
-      description: De gespreksagent of de MCP-server, stap voor stap.
+    - title: Koppel je AI-app
+      description: ChatGPT, Claude, Copilot, Codex, Grok Bot en meer, stap voor stap.
       icon: i-mdi-robot-outline
-      to: /ai-agents#using-them
+      to: /connect-your-ai-app
     - title: De tools
       description: Elke tool die Spook je agent geeft, en wat hij doet.
       icon: i-mdi-toolbox-outline
@@ -81,7 +81,7 @@ more:
       icon: i-mdi-toggle-switch-outline
       to: /ai-agents#choose-what-ai-agents-may-do
     - title: Ook een agent-skill
-      description: Elke actie, trigger, voorwaarde, helper en reparatie die Spook heeft, voor een agent die van buitenaf werkt.
+      description: Elke actie, trigger, voorwaarde, helper en reparatie die Spook heeft, voor AI-apps die skills laden.
       icon: i-mdi-school-outline
       to: /ai-agents#an-agent-skill-too
     - title: Tools van Spook niet geselecteerd

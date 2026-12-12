@@ -1,0 +1,96 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/15.ai-agents/17.connect-open-webui.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/15.ai-agents/17.connect-open-webui.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a31bc7492af152c3",
+      "source": "56ffef4ba3f980fb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "intro",
+      "hash": "f956c42209a9dfbd",
+      "source": "1b0c47c82825bcbb",
+      "glossary": {
+        "user": "usuário"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "what-you-need",
+      "hash": "d17b00339cb94aac",
+      "source": "a5a4ab67be25fb16",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "set-up-home-assistant",
+      "hash": "88d6208daf2e1582",
+      "source": "81b147aa1c4852e9",
+      "glossary": {
+        "Settings": "Configurações",
+        "System": "Sistema"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "connect-open-webui",
+      "hash": "c6856e6766f182a0",
+      "source": "7d6db41dec2103ce",
+      "glossary": {
+        "Settings": "Configurações",
+        "Integrations": "Integrações",
+        "Tools": "Ferramentas",
+        "URL": "URL",
+        "Save": "Salvar",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "ask-your-first-question",
+      "hash": "59ae15186678e4e7",
+      "source": "962a1d9744c62910",
+      "glossary": {
+        "Tools": "Ferramentas"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "when-it-does-not-work",
+      "hash": "8648af37f5f46581",
+      "source": "fe76143fd25307b1",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "choose-what-it-may-do",
+      "hash": "934ab7b594794986",
+      "source": "50fee94d6c6df90d",
+      "glossary": {
+        "Settings": "Configurações",
+        "AI agent": "agente de IA"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "where-this-comes-from",
+      "hash": "7c5c8327a32eeac3",
+      "source": "96e61bbb3de392e9",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-12"
+    }
+  ]
+}
