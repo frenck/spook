@@ -8248,7 +8248,7 @@
                     "intro": "Kako pomažem u uređivaču koda Home Assistant-a, samo za vas. Svi ostali koji se prijave zadržavaju svoja podešavanja."
                 },
                 "outside": {
-                    "title": "Na otvorenom",
+                    "title": "Spolja",
                     "intro": "Spratovi i prostorije vašeg doma koji se nalaze spolja, poput bašte, trema ili šupe. Zapamtiću ih za sve koji koriste ovaj dom."
                 }
             },
@@ -8847,9 +8847,9 @@
                     "twins_many": "Stvari koje vidi više od jedne integracije: {count}. Svaku crtam jednom.",
                     "what_i_know": "Šta znam",
                     "outside": {
-                        "description": "Poput bašte, trema ili šupe. Pamtim to za sve koji koriste ovaj dom.",
-                        "title": "Na otvorenom",
-                        "by_floor": "Na otvorenom, prema spratu",
+                        "description": "Poput bašte, trema ili šupe. Zapamtiću to za sve koji koriste ovaj dom.",
+                        "title": "Spolja",
+                        "by_floor": "Spolja, prema spratu",
                         "name": "Ova prostorija je spolja"
                     }
                 },
