@@ -8,6 +8,7 @@
  * then. The badges on a dashboard show it right away too.
  */
 import type { RepairsIssue } from "@spook/shared/repairs";
+import type { HappinessFoundAnswer } from "@spook/shared/websocket/happiness-list-found";
 import type { SpookHappiness } from "@spook/shared/websocket/happiness-subscribe";
 import { computed } from "vue";
 import { useEntityStrings, useStrings } from "../composables/strings";
@@ -19,6 +20,8 @@ const props = defineProps<{
   happiness: SpookHappiness;
   /** Spook's open issues, for what his own rules found. */
   issues: readonly RepairsIssue[];
+  /** The things behind each check that can name them, by its key. */
+  found: HappinessFoundAnswer["found"];
 }>();
 
 const t = useStrings();
@@ -48,6 +51,7 @@ const lensName = (lens: string) =>
         :key="`waiting-${item.key}`"
         :check-key="item.key"
         :check="item.check"
+        :found="found[item.key]"
         :issues="issues"
         :lens="lensName(item.check.lens)"
         waiting
@@ -58,6 +62,7 @@ const lensName = (lens: string) =>
         :key="item.key"
         :check-key="item.key"
         :check="item.check"
+        :found="found[item.key]"
         :issues="issues"
         :lens="lensName(item.check.lens)"
         finding

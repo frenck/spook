@@ -78,8 +78,9 @@ def _check(result: CheckResult) -> dict[str, Any]:
 def _happiness_message(happiness: Happiness | None) -> dict[str, Any] | None:
     """Return the happiness, the way the frontend reads it.
 
-    Everything the model works out, and nothing it does not: which finding,
-    entity or name is behind a check is not in the model yet.
+    Everything the model works out but the things behind a check: those have
+    names and reasons of their own, and a command of their own,
+    `spook/happiness/list_found`.
     """
     if happiness is None:
         return None

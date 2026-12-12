@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from fractions import Fraction
 import math
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    from datetime import datetime, timedelta
 
 
 class CheckState(StrEnum):
@@ -24,6 +24,28 @@ class CheckState(StrEnum):
 
 
 COUNTING_STATES: Final = frozenset({CheckState.PASSED, CheckState.FAILED})
+
+
+class FoundKind(StrEnum):
+    """What kind of thing a check found, named as Spook's list of exclusions does."""
+
+    DEVICE = "device"
+    CONFIG_ENTRY = "config_entry"
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    """One thing a check found, by its ID, so a person can be told which."""
+
+    kind: FoundKind
+    thing_id: str
+
+    # Whether it is behind the state of the check, or still in its lasts.
+    counts: bool = True
+
+    # When Spook first saw it, which can be later than when it happened.
+    # None for a check that does not keep it.
+    first_seen: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +72,10 @@ class Reading:
     # credit already leave these findings out. So two readings that count
     # the same are the same.
     waiting: tuple[datetime | None, ...] = field(default=(), compare=False)
+
+    # The things it found, for the checks that can name them. The ones that
+    # wait are in here too. Like those, it never moves the number.
+    found: tuple[Found, ...] = field(default=(), compare=False)
 
     def __post_init__(self) -> None:
         """Refuse a reading the model cannot make sense of."""
@@ -163,3 +189,28 @@ def share_waiting(
         return ()
 
     return tuple(sorted(counts_at for counts_at in found if counts_at > now))
+
+
+def found_reading(
+    total: int, found: list[Found], counts_after: timedelta, now: datetime
+) -> Reading:
+    """Return the reading of a share, with the unhealthy things it found.
+
+    `found` says of each thing whether it lasted. Of fewer than five, that
+    is not up to each on its own: none of them counts until two have lasted,
+    and then all of them do. The same rule as `share_waiting`.
+    """
+    lasted = sum(thing.counts for thing in found)
+    if total < SHARE_SMALLEST_DENOMINATOR:
+        found = [replace(thing, counts=lasted > 1) for thing in found]
+
+    counts_at = [
+        thing.first_seen + counts_after
+        for thing in found
+        if thing.first_seen is not None
+    ]
+    return replace(
+        share_reading(total - lasted, total),
+        waiting=share_waiting(total, counts_at, now),
+        found=tuple(found),
+    )

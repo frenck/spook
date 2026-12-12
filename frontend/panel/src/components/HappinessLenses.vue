@@ -5,6 +5,7 @@
  * the tiles: one lens at a time, so the page never turns into a wall.
  */
 import type { RepairsIssue } from "@spook/shared/repairs";
+import type { HappinessFoundAnswer } from "@spook/shared/websocket/happiness-list-found";
 import type {
   HappinessLens,
   SpookHappiness,
@@ -28,6 +29,8 @@ const props = defineProps<{
   happiness: SpookHappiness;
   /** Spook's open issues, for what his own rules found. */
   issues: readonly RepairsIssue[];
+  /** The things behind each check that can name them, by its key. */
+  found: HappinessFoundAnswer["found"];
 }>();
 
 const t = useStrings();
@@ -258,6 +261,7 @@ const detail = computed(() => {
             :key="item.key"
             :check-key="item.key"
             :check="item.check"
+            :found="found[item.key]"
             :issues="issues"
             :show-way="group.key === 'failing'"
           />

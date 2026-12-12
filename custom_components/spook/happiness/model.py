@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
 
+    from .readings import Found
+
 # A lens with fewer points than this counts in proportion, so one small
 # check failing in a nearly empty lens cannot take a sixth of the home.
 # Six is two full checks of weight 3.
@@ -82,6 +84,11 @@ class CheckResult:
     # When each finding that does not count yet will, earliest first, None
     # for one that never does on its own. Shown, never summed.
     waiting: tuple[datetime | None, ...] = ()
+
+    # The things it found, for a check that can name them. Shown, never
+    # summed. One that takes the place of another is a change to show, so
+    # this one does take part in comparing.
+    found: tuple[Found, ...] = ()
 
     @property
     def key(self) -> str:
@@ -263,6 +270,7 @@ def _check_result(check: Check, reading: Reading) -> CheckResult:
         findings_ignored=reading.findings_ignored,
         credit=credit,
         waiting=reading.waiting,
+        found=reading.found,
     )
 
 

@@ -36,7 +36,12 @@ from custom_components.spook.happiness.lasts import (
     Lasts,
     async_load_lasts,
 )
-from custom_components.spook.happiness.readings import CheckState, Reading
+from custom_components.spook.happiness.readings import (
+    CheckState,
+    Found,
+    FoundKind,
+    Reading,
+)
 from custom_components.spook.happiness.sources.mesh import (
     MESH_DEVICES_OFFLINE,
     ZHA,
@@ -278,6 +283,42 @@ async def test_offline_says_when_it_counts(
 
     freezer.tick(A_DAY)
     assert not _read(hass, lasts).waiting
+
+
+async def test_offline_names_the_devices(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test each device offline is named, with whether it counts and since when."""
+    zigbee = _Zigbee(hass)
+    zwave = _ZWave(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    for number in range(2, 5):
+        zigbee.add(f"00:0d:6f:00:00:00:00:0{number}")
+    dead = zwave.add(2)
+    lasts = Lasts(hass)
+    registry = dr.async_get(hass)
+    sensor = registry.async_get_device_by_identifier(
+        (ZHA, "00:0d:6f:00:00:00:00:01"), zigbee.entry.entry_id
+    )
+    plug = registry.async_get_device_by_identifier(
+        (ZWAVE_JS, f"{HOME_ID}-2"), zwave.entry.entry_id
+    )
+    assert sensor is not None
+    assert plug is not None
+
+    first = dt_util.utcnow()
+    _read(hass, lasts)
+    freezer.tick(A_DAY)
+    second = dt_util.utcnow()
+    dead.status = NodeStatus.DEAD
+
+    reading = _read(hass, lasts)
+
+    assert reading == Reading(CheckState.FAILED, credit=Fraction(4, 5))
+    assert reading.found == (
+        Found(FoundKind.DEVICE, sensor.id, counts=True, first_seen=first),
+        Found(FoundKind.DEVICE, plug.id, counts=False, first_seen=second),
+    )
 
 
 async def test_one_offline_of_a_few_never_says_when_it_counts(

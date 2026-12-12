@@ -6,6 +6,7 @@
  * running. Once Spook proved itself, and only once, a quiet ask for a star.
  */
 import { timeAgo } from "@spook/shared/time";
+import { fetchHappinessFound } from "@spook/shared/websocket/happiness-list-found";
 import { computed, ref, watch } from "vue";
 import HappinessCheer from "../components/HappinessCheer.vue";
 import HappinessLenses from "../components/HappinessLenses.vue";
@@ -14,6 +15,7 @@ import QuietSection from "../components/QuietSection.vue";
 import ScoreRing from "../components/ScoreRing.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import StarAsk from "../components/StarAsk.vue";
+import { useAskedWithHappiness } from "../composables/asked-with-happiness";
 import { useSpookHappiness } from "../composables/happiness";
 import { useSpookIssues } from "../composables/issues";
 import { useSpookRules } from "../composables/rules";
@@ -55,8 +57,23 @@ const {
   loaded: happinessLoaded,
   problem: happinessProblem,
 } = useSpookHappiness();
+// Which devices and integrations are behind a check. Only a hint: when it
+// cannot be read, a check leads to the page they are on. Not with the names
+// from before either, as other things can be behind it by now.
+const {
+  answer: foundAnswer,
+  problem: foundProblem,
+  refresh: refreshFound,
+} = useAskedWithHappiness(fetchHappinessFound, happiness, happinessProblem);
+const found = computed(() =>
+  foundProblem.value ? {} : (foundAnswer.value?.found ?? {}),
+);
 const toast = useToast();
 const now = useNow();
+
+// A new name, another area or another reason to retry changes nothing about
+// the happiness, so no event says so. Asked for with the clock instead.
+watch(now, () => void refreshFound());
 
 // Only for the repairs button: the mood is the happiness's.
 const state = computed(() => stateOf(counts.value));
@@ -455,9 +472,10 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
         v-if="happiness.number !== null"
         :happiness="happiness"
         :issues="open"
+        :found="found"
       />
-      <HappinessLenses :happiness="happiness" :issues="open" />
-      <HappinessNoticed :happiness="happiness" :issues="open" />
+      <HappinessLenses :happiness="happiness" :issues="open" :found="found" />
+      <HappinessNoticed :happiness="happiness" :issues="open" :found="found" />
     </template>
 
     <QuietSection v-if="loaded && !problem" :title="t('overview.found.title')">

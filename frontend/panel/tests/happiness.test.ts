@@ -9,6 +9,7 @@ import {
   counted,
   countsWhen,
   keptPercent,
+  lastedFor,
   lensChecks,
   lensDocumentation,
   lensesOf,
@@ -260,6 +261,29 @@ describe("waitingChecks", () => {
       "low_batteries",
       "integration_setup_failed",
     ]);
+  });
+});
+
+describe("lastedFor", () => {
+  const lasted = (since: string, language = "en") =>
+    lastedFor(since, language, new Date("2026-12-12T12:00:00Z"));
+
+  it("counts whole minutes, then hours for two days, then days", () => {
+    expect(lasted("2026-12-12T11:30:00Z")).toBe("30 minutes");
+    expect(lasted("2026-12-12T11:00:00Z")).toBe("1 hour");
+    expect(lasted("2026-12-11T09:30:00Z")).toBe("26 hours");
+    expect(lasted("2026-12-10T12:00:01Z")).toBe("47 hours");
+    expect(lasted("2026-12-10T12:00:00Z")).toBe("2 days");
+    expect(lasted("2026-12-08T13:00:00Z")).toBe("3 days");
+  });
+
+  it("says it in the language of the person", () => {
+    expect(lasted("2026-12-09T12:00:00Z", "nl")).toBe("3 dagen");
+  });
+
+  it("says nothing about less than a minute, or a clock that is ahead", () => {
+    expect(lasted("2026-12-12T11:59:30Z")).toBe("");
+    expect(lasted("2026-12-12T13:00:00Z")).toBe("");
   });
 });
 

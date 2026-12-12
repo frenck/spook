@@ -312,11 +312,19 @@ async def test_two_low_of_a_few_count_when_the_second_does(
     reading = _read(hass, lasts)
     assert reading == PASSED
     assert reading.waiting == (fails_at, fails_at)
+    # The first has lasted, and still does not count: neither does.
+    assert [thing.counts for thing in reading.found] == [False, False]
 
     freezer.tick(timedelta(hours=12))
     reading = _read(hass, lasts)
     assert reading == Reading(CheckState.FAILED)
     assert not reading.waiting
+    assert [thing.counts for thing in reading.found] == [True, True]
+
+    # A third, low since now, is one of the few that fail it together.
+    _batteries_at(hass, entry, "5", "3", "4")
+    reading = _read(hass, lasts)
+    assert [thing.counts for thing in reading.found] == [True, True, True]
 
 
 async def test_low_is_the_level_somebody_set(

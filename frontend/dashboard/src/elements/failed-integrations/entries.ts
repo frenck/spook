@@ -5,6 +5,7 @@
  * connection to Home Assistant: the first one starts it, the last one to go
  * ends it. The same way the held automations do it.
  */
+import { integrationName } from "@spook/shared/config-entry";
 import type { HomeAssistant } from "@spook/shared/hass";
 import { isNotLoaded } from "@spook/shared/websocket/command";
 import {
@@ -202,37 +203,6 @@ export const watchFailedIntegrations = (
   return () => watching.remove(listener);
 };
 
-/** The integration's name, like "Philips Hue". Needs the `title` strings. */
-export const integrationName = (hass: HomeAssistant, domain: string): string =>
-  hass.localize(`component.${domain}.title`) || domain;
-
-/**
- * Loads what the rows need in words: the integrations' names, the reasons
- * they raised with a translation, and the error strings of their config
- * flows. Exactly what Home Assistant's integrations page loads for it.
- */
-export const loadEntryTranslations = async (
-  hass: HomeAssistant,
-  entries: FailedIntegration[],
-): Promise<void> => {
-  const domains = [...new Set(entries.map((entry) => entry.domain))];
-  const errorDomains = [
-    ...new Set(
-      entries
-        .filter((entry) => entry.error_reason_translation_key)
-        .map((entry) => entry.error_reason_translation_domain || entry.domain),
-    ),
-  ];
-
-  await Promise.all([
-    hass.loadBackendTranslation("title", domains),
-    hass.loadBackendTranslation("config", domains),
-    errorDomains.length
-      ? hass.loadBackendTranslation("exceptions", errorDomains)
-      : undefined,
-  ]);
-};
-
 /**
  * What `loadEntryTranslations` loads for these entries, as one string: the
  * same for two lists that need the same strings. An entry that starts to
@@ -253,48 +223,12 @@ export const translationsKey = (entries: FailedIntegration[]): string =>
     .join(",");
 
 /**
- * Why it failed, the way Home Assistant's integrations page says it
- * (`ha-config-integration-page.ts`, `renderConfigEntryError`): the
- * translated message of what was raised, else the integration's own words
- * for that error, else what it said. Nothing when it said nothing: the page
- * says "check the logs" then, which a dashboard has no business sending
- * everybody to.
- */
-export const entryReason = (
-  hass: HomeAssistant,
-  entry: FailedIntegration,
-): string => {
-  if (!entry.reason) {
-    return "";
-  }
-
-  if (entry.error_reason_translation_key) {
-    const domain = entry.error_reason_translation_domain || entry.domain;
-    return (
-      hass.localize(
-        `component.${domain}.exceptions.${entry.error_reason_translation_key}.message`,
-        entry.error_reason_translation_placeholders ?? undefined,
-      ) || entry.reason
-    );
-  }
-
-  return (
-    hass.localize(`component.${entry.domain}.config.error.${entry.reason}`) ||
-    entry.reason
-  );
-};
-
-/**
  * Whether reloading can help. Home Assistant refuses to reload an entry in
  * a state that is not recoverable (`ConfigEntryState`), and only a restart
  * clears it.
  */
 export const canReload = (entry: FailedIntegration): boolean =>
   entry.state === "setup_error" || entry.state === "setup_retry";
-
-/** Where the integration is in Settings. */
-export const integrationPath = (entry: FailedIntegration): string =>
-  `/config/integrations/integration/${entry.domain}`;
 
 /** Sorted by integration name, then by title. */
 export const sortEntries = (

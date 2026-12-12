@@ -8,6 +8,7 @@ with a name reads, so none counts twice.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -46,7 +47,12 @@ from custom_components.spook.happiness.lasts import (
     async_load_lasts,
     async_remove_lasts,
 )
-from custom_components.spook.happiness.readings import CheckState, Reading
+from custom_components.spook.happiness.readings import (
+    CheckState,
+    Found,
+    FoundKind,
+    Reading,
+)
 from custom_components.spook.happiness.sources.claims import CLAIMS, is_claimed
 from custom_components.spook.happiness.sources.config_entries import (
     ENTRY_CHECKS,
@@ -369,13 +375,22 @@ async def test_retrying_shows_with_the_card_and_says_when_it_counts(
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert not _read(hass, lasts)[RETRYING].waiting
 
+    assert not _read(hass, lasts)[RETRYING].found
+
     await pass_time(hass, freezer, timedelta(minutes=1))
-    assert _read(hass, lasts)[RETRYING].waiting == (counts_at,)
+    reading = _read(hass, lasts)[RETRYING]
+    assert reading.waiting == (counts_at,)
+    first_seen = counts_at - timedelta(days=1)
+    waits = Found(
+        FoundKind.CONFIG_ENTRY, entry.entry_id, counts=False, first_seen=first_seen
+    )
+    assert reading.found == (waits,)
 
     await _pass_hours(hass, freezer, 24)
     readings = _read(hass, lasts)
     assert readings[RETRYING] == FAILED
     assert not readings[RETRYING].waiting
+    assert readings[RETRYING].found == (replace(waits, counts=True),)
 
 
 async def test_retrying_stays_shown_while_it_tries_again(
@@ -725,6 +740,10 @@ async def test_an_unload_not_supported_is_a_failed_unload(
 
     assert entry.state is ConfigEntryState.FAILED_UNLOAD
     assert _read(hass, Lasts(hass))[FAILED_UNLOAD] == FAILED
+    # It counts at once, so since when is not kept.
+    assert _read(hass, Lasts(hass))[FAILED_UNLOAD].found == (
+        Found(FoundKind.CONFIG_ENTRY, entry.entry_id),
+    )
 
 
 async def test_needs_reauth(hass: HomeAssistant, flaky: _Flaky) -> None:
@@ -749,6 +768,9 @@ async def test_needs_reauth(hass: HomeAssistant, flaky: _Flaky) -> None:
     assert entry.state is ConfigEntryState.LOADED
     readings = _read(hass, lasts)
     assert readings[NEEDS_REAUTH] == FAILED
+    assert readings[NEEDS_REAUTH].found == (
+        Found(FoundKind.CONFIG_ENTRY, entry.entry_id, first_seen=issue.created),
+    )
     assert readings[FROM_INTEGRATIONS] == PASSED
 
 
@@ -768,9 +790,9 @@ async def test_an_ignored_reauth_is_not_open(
         ignore=True,
     )
 
-    assert _read(hass, Lasts(hass))[NEEDS_REAUTH] == Reading(
-        CheckState.IGNORED, findings_ignored=1
-    )
+    reading = _read(hass, Lasts(hass))[NEEDS_REAUTH]
+    assert reading == Reading(CheckState.IGNORED, findings_ignored=1)
+    assert not reading.found
 
 
 async def test_a_reauth_from_before_a_restart_is_not_open(

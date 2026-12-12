@@ -7,13 +7,15 @@
  *
  * In a list across the lenses it says which lens it is in, and what it
  * would add to the number instead of its state. With the way, it links to
- * where it gets solved. As the lead, it is what to do next: big, with its
- * way as the button of the page.
+ * where it gets solved: to each thing it found by name, where it can name
+ * them, else to the page they are on. As the lead, it is what to do next:
+ * big, with its way as the button of the page.
  *
  * A failing check is worth a look, not urgent: it takes Spook's colour,
  * never orange. Orange is for what needs you soon.
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
+import type { HappinessFound } from "@spook/shared/websocket/happiness-list-found";
 import type {
   HappinessCheck,
   HappinessCheckState,
@@ -27,6 +29,7 @@ import {
   keptPercent,
 } from "../happiness";
 import { useHass } from "../hass";
+import HappinessFoundThings from "./HappinessFoundThings.vue";
 import HappinessWay from "./HappinessWay.vue";
 
 const props = defineProps<{
@@ -43,6 +46,8 @@ const props = defineProps<{
   showWay?: boolean;
   /** Spook's open issues, to say what one of his own rules found. */
   issues?: readonly RepairsIssue[];
+  /** The things it found, for a check that can name them. */
+  found?: readonly HappinessFound[];
   /**
    * What it found that does not count yet: how many, and from when they
    * do, in place of its description and state. Without a time, the one
@@ -80,7 +85,7 @@ const strings = computed(() => checkStrings(props.checkKey, props.check));
 // What one of Spook's own rules found, while it fails. Empty while its
 // issues are not read yet: then it goes by the rule's name, like when it
 // passes.
-const found = computed(() =>
+const ruleFound = computed(() =>
   props.check.spook_rule && props.check.state === "failed" && props.issues
     ? issuesOfRule(props.checkKey, props.issues)
     : [],
@@ -100,7 +105,7 @@ const name = computed(() => {
   if (props.waiting) {
     return t(`${strings.value}.name`) || props.checkKey;
   }
-  const [worst] = found.value;
+  const [worst] = ruleFound.value;
   if (worst) {
     return issueTitle(hass.value, worst);
   }
@@ -117,13 +122,21 @@ const description = computed(() => {
     const when = countsWhen(props.check.counts_at, hass.value);
     return `${howMany}. ${t("happiness.waiting.counts_from", { when })}`;
   }
-  if (found.value.length) {
-    return found.value.length > 1
-      ? t("happiness.cheer.more", { count: found.value.length - 1 })
+  if (ruleFound.value.length) {
+    return ruleFound.value.length > 1
+      ? t("happiness.cheer.more", { count: ruleFound.value.length - 1 })
       : "";
   }
   return failingString("description") || t(`${strings.value}.description`);
 });
+
+// Only what this row is about: what counts, or what still waits. A check can
+// have both, each in a row of its own.
+const things = computed(() =>
+  props.showWay
+    ? (props.found ?? []).filter((thing) => thing.counts === !props.waiting)
+    : [],
+);
 
 // Waiting without a time: the one low battery of three never counts alone.
 const alone = computed(() => props.waiting && !props.check.counts_at);
@@ -190,9 +203,10 @@ const stateText = computed(() => {
       <p v-if="description" class="mt-2 text-sm/relaxed text-muted">
         {{ description }}
       </p>
+      <HappinessFoundThings v-if="things.length" :found="things" />
     </div>
     <HappinessWay
-      v-if="showWay"
+      v-if="showWay && !things.length"
       :check-key="checkKey"
       :check="check"
       prominent
@@ -218,7 +232,8 @@ const stateText = computed(() => {
       <div v-if="description" class="text-xs/relaxed text-muted">
         {{ description }}
       </div>
-      <HappinessWay v-if="showWay" :check-key="checkKey" :check="check" />
+      <HappinessFoundThings v-if="things.length" :found="things" />
+      <HappinessWay v-else-if="showWay" :check-key="checkKey" :check="check" />
     </div>
     <span
       v-if="gain"

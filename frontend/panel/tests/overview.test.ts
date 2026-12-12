@@ -1,6 +1,14 @@
-import { flushPromises, type VueWrapper } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type DOMWrapper,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RepairsIssue } from "@spook/shared/repairs";
+import type { HappinessFound } from "@spook/shared/websocket/happiness-list-found";
+import type { SpookHappiness } from "@spook/shared/websocket/happiness-subscribe";
+import { TICK } from "../src/composables/now";
 import { RETRY_AFTER } from "../src/composables/rules";
 import {
   check,
@@ -15,6 +23,11 @@ afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
 });
+
+// The clock is one for the whole panel. A panel left mounted keeps it running
+// on the timer of its own test. Last, so it runs first: before the page is
+// emptied above.
+enableAutoUnmount(afterEach);
 
 const ghostOf = (wrapper: VueWrapper) =>
   wrapper.find("svg.spook-ghost").attributes("data-mood");
@@ -1057,5 +1070,215 @@ describe("what would cheer Spook up most", () => {
     const wrapper = await mounted(happiness({ integration_missing: check() }));
 
     expect(wrapper.find("[data-noticed]").exists()).toBe(false);
+  });
+});
+
+describe("the things a check found, by name", () => {
+  const HOUR = 60 * 60 * 1000;
+  const ago = (hours: number) =>
+    new Date(Date.now() - hours * HOUR).toISOString();
+
+  const device = (
+    id: string,
+    changes: Partial<HappinessFound> = {},
+  ): HappinessFound => ({
+    kind: "device",
+    thing_id: id,
+    counts: true,
+    first_seen: ago(26.5),
+    name: `Device ${id}`,
+    area: "Hallway",
+    integration: null,
+    ...changes,
+  });
+
+  const OFFLINE = happiness({
+    mesh_devices_offline: check({ state: "failed", credit: 0.94, gain: 1 }),
+  });
+
+  const mounted = async (
+    home: SpookHappiness,
+    found: Record<string, HappinessFound[]>,
+    change: (stub: ReturnType<typeof homeAssistant>) => void = () => undefined,
+  ) => {
+    const stub = homeAssistant();
+    stub.state.happiness = home;
+    stub.state.found = found;
+    change(stub);
+    const { wrapper } = await mountPanel(stub.hass);
+    return { wrapper, ...stub };
+  };
+
+  const texts = (row: DOMWrapper<Element>) =>
+    row
+      .findAll("[data-found-thing]")
+      .map((thing) => thing.text().replace(/\s+/g, " "));
+
+  it("names the devices, with their room and how long, in place of the button", async () => {
+    const { wrapper } = await mounted(OFFLINE, {
+      mesh_devices_offline: [
+        device("motion"),
+        device("plug", { area: null, first_seen: null }),
+      ],
+    });
+
+    const row = wrapper.find(
+      '[data-cheer] [data-check="mesh_devices_offline"]',
+    );
+    expect(texts(row)).toEqual([
+      'Device motion · Hallway · <component.spook.config_panel.happiness.found.at_least {"duration":"26 hours"}>',
+      "Device plug",
+    ]);
+    expect(row.find('[data-found-thing="motion"] a').attributes("href")).toBe(
+      "/xray/device/motion?lens=problems",
+    );
+    expect(row.find("[data-way-page]").exists()).toBe(false);
+  });
+
+  it("names an integration with its reason, and leads straight to it", async () => {
+    const { wrapper } = await mounted(
+      happiness({
+        integration_retrying: check({ state: "failed", weight: 1, gain: 1 }),
+      }),
+      {
+        integration_retrying: [
+          device("entry", {
+            kind: "config_entry",
+            name: "Bridge upstairs",
+            area: null,
+            integration: {
+              domain: "hue",
+              reason: "No route to <b>host</b>",
+              error_reason_translation_domain: null,
+              error_reason_translation_key: null,
+              error_reason_translation_placeholders: null,
+            },
+          }),
+        ],
+      },
+      ({ hass }) => {
+        const localize = vi.mocked(hass.localize).getMockImplementation()!;
+        vi.mocked(hass.localize).mockImplementation((key, values) =>
+          key === "component.hue.title"
+            ? "Philips Hue"
+            : key.startsWith("component.hue.")
+              ? ""
+              : localize(key, values),
+        );
+      },
+    );
+
+    const row = wrapper.find(
+      '[data-cheer] [data-check="integration_retrying"]',
+    );
+    expect(texts(row)).toEqual([
+      "Philips Hue · Bridge upstairs · No route to <b>host</b>",
+    ]);
+    expect(row.find('[data-found-thing="entry"] a').attributes("href")).toBe(
+      "/config/integrations/integration/hue",
+    );
+    expect(row.find("[data-way-page]").exists()).toBe(false);
+  });
+
+  it("keeps the button when nothing could be named", async () => {
+    const { wrapper } = await mounted(
+      OFFLINE,
+      { mesh_devices_offline: [device("motion")] },
+      ({ state }) => {
+        state.refuseFound = { code: "unknown_command", message: "Nope" };
+      },
+    );
+
+    const row = wrapper.find(
+      '[data-cheer] [data-check="mesh_devices_offline"]',
+    );
+    expect(row.find("[data-found-things]").exists()).toBe(false);
+    expect(row.find("[data-way-page]").exists()).toBe(true);
+  });
+
+  it("drops the names when they cannot be read again", async () => {
+    const { wrapper, state, fireHappiness } = await mounted(OFFLINE, {
+      mesh_devices_offline: [device("motion")],
+    });
+    const row = () =>
+      wrapper.find('[data-cheer] [data-check="mesh_devices_offline"]');
+    expect(texts(row())).toHaveLength(1);
+
+    state.refuseFound = { code: "unknown_error", message: "Nope" };
+    fireHappiness({ happiness: structuredClone(OFFLINE) });
+    await flushPromises();
+
+    // Another device can be behind it by now.
+    expect(row().find("[data-found-things]").exists()).toBe(false);
+    expect(row().find("[data-way-page]").exists()).toBe(true);
+  });
+
+  it("keeps up with a new name, which is no change of the happiness", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { wrapper, state } = await mounted(OFFLINE, {
+      mesh_devices_offline: [device("motion")],
+    });
+
+    state.found = {
+      mesh_devices_offline: [device("motion", { name: "Hallway sensor" })],
+    };
+    vi.advanceTimersByTime(TICK);
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-cheer] [data-found-thing="motion"] a').text(),
+    ).toBe("Hallway sensor");
+  });
+
+  it("names what does not count yet only where that is listed", async () => {
+    const { wrapper } = await mounted(
+      happiness({
+        mesh_devices_offline: check({
+          state: "failed",
+          credit: 0.94,
+          gain: 1,
+          waiting: 1,
+          counts_at: "2026-12-13T07:00:00Z",
+        }),
+      }),
+      {
+        mesh_devices_offline: [
+          device("old"),
+          device("new", { counts: false, area: null, first_seen: ago(2.5) }),
+        ],
+      },
+    );
+
+    expect(texts(wrapper.find("[data-cheer]"))).toHaveLength(1);
+    expect(wrapper.find('[data-cheer] [data-found-thing="old"]').exists()).toBe(
+      true,
+    );
+    expect(texts(wrapper.find("[data-noticed]"))).toEqual([
+      'Device new · <component.spook.config_panel.happiness.found.at_least {"duration":"2 hours"}>',
+    ]);
+  });
+
+  it("folds a long list, and not for a single one more", async () => {
+    const devices = (count: number) =>
+      Array.from({ length: count }, (_, index) => device(String(index)));
+    const { wrapper } = await mounted(OFFLINE, {
+      mesh_devices_offline: devices(7),
+    });
+
+    const row = wrapper.find(
+      '[data-cheer] [data-check="mesh_devices_offline"]',
+    );
+    expect(texts(row)).toHaveLength(5);
+    expect(row.find("[data-found-more]").text()).toBe(
+      '<component.spook.config_panel.xray.list.more {"count":2}>',
+    );
+    await row.find("[data-found-more]").trigger("click");
+    expect(texts(row)).toHaveLength(7);
+
+    const { wrapper: six } = await mounted(OFFLINE, {
+      mesh_devices_offline: devices(6),
+    });
+    expect(texts(six.find("[data-cheer]"))).toHaveLength(6);
+    expect(six.find("[data-found-more]").exists()).toBe(false);
   });
 });

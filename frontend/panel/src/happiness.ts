@@ -275,6 +275,40 @@ export const countsWhen = (
   }).format(moment);
 };
 
+/** How many of the things behind a check show before the rest folds away. */
+export const FOUND_SHOWN = 5;
+
+const HOUR = 60 * 60 * 1000;
+
+/**
+ * How long something lasts so far, in words, like "26 hours" or "3 days":
+ * hours for the first two days, whole ones that passed. Nothing under a
+ * minute. The browser knows how every language says it.
+ */
+export const lastedFor = (
+  since: string,
+  language: string,
+  now: Date = new Date(),
+): string => {
+  const lasted = now.getTime() - new Date(since).getTime();
+  const [unit, length] =
+    lasted >= 48 * HOUR
+      ? ["day", 24 * HOUR]
+      : lasted >= HOUR
+        ? ["hour", HOUR]
+        : ["minute", HOUR / 60];
+  const count = Math.floor(lasted / (length as number));
+  if (count < 1) {
+    return "";
+  }
+
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: unit as string,
+    unitDisplay: "long",
+  }).format(count);
+};
+
 /** A page of Home Assistant itself where a check gets solved. */
 export type HomeAssistantPage =
   "repairs" | "backups" | "updates" | "integrations" | "devices" | "settings";

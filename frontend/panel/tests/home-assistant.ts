@@ -25,6 +25,7 @@ import type {
   SpookHappinessEvent,
 } from "@spook/shared/websocket/happiness-subscribe";
 import type { HappinessMove } from "@spook/shared/websocket/happiness-list-moves";
+import type { HappinessFoundAnswer } from "@spook/shared/websocket/happiness-list-found";
 import type { HappinessThing } from "@spook/shared/websocket/happiness-list-things";
 import type { Inventory } from "@spook/shared/websocket/inventory-list";
 import type { XrayUsageCounts } from "@spook/shared/websocket/xray-usage-counts";
@@ -328,6 +329,10 @@ export const homeAssistant = (
     refuseMoves: undefined as { code: string; message: string } | undefined,
     /** What `spook/happiness/list_things` answers. */
     things: [] as HappinessThing[],
+    /** What `spook/happiness/list_found` answers, by the key of the check. */
+    found: {} as HappinessFoundAnswer["found"],
+    /** Set to make `spook/happiness/list_found` fail with this error. */
+    refuseFound: undefined as { code: string; message: string } | undefined,
     /** The issue IDs `repairs/ignore_issue` refuses to change. */
     refuseIgnoreOf: [] as string[],
     /** Set to make `spook/happiness/list_things` fail with this error. */
@@ -888,6 +893,11 @@ export const homeAssistant = (
         await holdSessionRemove;
         return answer;
       }
+      case "spook/happiness/list_found":
+        if (state.refuseFound) {
+          throw state.refuseFound;
+        }
+        return { found: structuredClone(state.found) };
       case "spook/happiness/list_things":
         if (state.refuseThings) {
           throw state.refuseThings;

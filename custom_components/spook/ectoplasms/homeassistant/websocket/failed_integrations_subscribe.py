@@ -26,6 +26,7 @@ from ....base.websocket import (
     async_end_with_spook,
 )
 from ....const import DOMAIN
+from ....happiness.found import entry_reason
 from ....happiness.lasts import DATA_HAPPINESS_LASTS
 from ....happiness.sources.config_entries import ENTRY_CHECKS, async_trouble_state
 
@@ -296,12 +297,7 @@ def _row(
         "title": entry.title,
         "only_entry": only_entry,
         "state": entry.state.value,
-        "reason": entry.reason,
-        "error_reason_translation_domain": entry.error_reason_translation_domain,
-        "error_reason_translation_key": entry.error_reason_translation_key,
-        "error_reason_translation_placeholders": (
-            entry.error_reason_translation_placeholders
-        ),
+        **entry_reason(entry),
         "since": since.isoformat() if since is not None else None,
         "trying": False,
     }

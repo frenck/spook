@@ -7,7 +7,6 @@ under Spook, the check could not look: it never passes or fails on a guess.
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.config_entries import ConfigEntryState
@@ -17,7 +16,13 @@ from homeassistant.util import dt as dt_util
 
 from ...base.settings import async_get_settings
 from ...const import LOGGER
-from ..readings import CheckState, Reading, share_reading, share_waiting
+from ..readings import (
+    CheckState,
+    Found,
+    FoundKind,
+    Reading,
+    found_reading,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -177,21 +182,27 @@ def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Read
     counts_after = async_get_settings(hass).happiness_counts_after
     lasts.async_forget_all_but(MESH_DEVICES_OFFLINE, judged.keys() | kept)
 
-    healthy = 0
     found = []
     for device_id, offline in judged.items():
         if not offline:
             lasts.async_forget(MESH_DEVICES_OFFLINE, device_id)
-            healthy += 1
             continue
 
-        if not lasts.async_has_lasted(MESH_DEVICES_OFFLINE, device_id, counts_after):
-            healthy += 1
-        if counts_at := lasts.async_counts_at(
-            MESH_DEVICES_OFFLINE, device_id, counts_after
-        ):
-            found.append(counts_at)
+        # Asking whether it lasted also notes the first sighting, so that comes
+        # before asking when it was.
+        found.append(
+            Found(
+                FoundKind.DEVICE,
+                device_id,
+                counts=lasts.async_has_lasted(
+                    MESH_DEVICES_OFFLINE, device_id, counts_after
+                ),
+                first_seen=lasts.async_first_seen(MESH_DEVICES_OFFLINE, device_id),
+            )
+        )
 
-    reading = share_reading(healthy, len(judged))
-    waiting = share_waiting(len(judged), found, dt_util.utcnow())
-    return {MESH_DEVICES_OFFLINE: replace(reading, waiting=waiting)}
+    return {
+        MESH_DEVICES_OFFLINE: found_reading(
+            len(judged), found, counts_after, dt_util.utcnow()
+        )
+    }
