@@ -21,6 +21,12 @@
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
+import {
+  entryReason,
+  integrationName,
+  integrationPath,
+  loadEntryTranslations,
+} from "@spook/shared/config-entry";
 import type { HomeAssistant, LocalizeFunc } from "@spook/shared/hass";
 import type { FailedIntegration } from "@spook/shared/websocket/failed-integrations-subscribe";
 import {
@@ -35,10 +41,6 @@ import type { ghostMarkup } from "./common/ghost";
 import { brandIconUrl, brandsToken } from "./failed-integrations/brands";
 import {
   canReload,
-  entryReason,
-  integrationName,
-  integrationPath,
-  loadEntryTranslations,
   translationsKey,
   reloadEntry,
   sortEntries,

@@ -7,7 +7,7 @@ import type { HappinessCheck } from "@spook/shared/websocket/happiness-subscribe
 import { computed } from "vue";
 import { useStrings } from "../composables/strings";
 import { wayTo } from "../happiness";
-import { navigateInHomeAssistant } from "../hass";
+import { followInHomeAssistant } from "../hass";
 
 const props = defineProps<{
   checkKey: string;
@@ -22,16 +22,6 @@ const props = defineProps<{
 const t = useStrings();
 
 const way = computed(() => wayTo(props.checkKey, props.check));
-
-const openInHomeAssistant = (event: MouseEvent, path: string) => {
-  // A click with a modifier is somebody opening a new tab: leave it be.
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
-    return;
-  }
-  if (navigateInHomeAssistant(path)) {
-    event.preventDefault();
-  }
-};
 </script>
 
 <template>
@@ -72,7 +62,7 @@ const openInHomeAssistant = (event: MouseEvent, path: string) => {
       :variant="prominent ? 'solid' : 'outline'"
       icon="i-mdi-open-in-app"
       :data-way-page="way.page"
-      @click="openInHomeAssistant($event, way.path)"
+      @click="followInHomeAssistant($event, way.path)"
     >
       {{ t(`happiness.ways.${way.page}`) }}
     </UButton>

@@ -6,6 +6,7 @@
  * running. Once Spook proved itself, and only once, a quiet ask for a star.
  */
 import { timeAgo } from "@spook/shared/time";
+import { fetchHappinessFound } from "@spook/shared/websocket/happiness-list-found";
 import { computed, ref, watch } from "vue";
 import HappinessCheer from "../components/HappinessCheer.vue";
 import HappinessLenses from "../components/HappinessLenses.vue";
@@ -14,6 +15,7 @@ import QuietSection from "../components/QuietSection.vue";
 import ScoreRing from "../components/ScoreRing.vue";
 import SpookGhost from "../components/SpookGhost.vue";
 import StarAsk from "../components/StarAsk.vue";
+import { useAskedWithHappiness } from "../composables/asked-with-happiness";
 import { useSpookHappiness } from "../composables/happiness";
 import { useSpookIssues } from "../composables/issues";
 import { useSpookRules } from "../composables/rules";
@@ -55,6 +57,14 @@ const {
   loaded: happinessLoaded,
   problem: happinessProblem,
 } = useSpookHappiness();
+// Which devices and integrations are behind a check. Only a hint: without
+// it, like when it cannot be read, a check leads to the page they are on.
+const { answer: foundAnswer } = useAskedWithHappiness(
+  fetchHappinessFound,
+  happiness,
+  happinessProblem,
+);
+const found = computed(() => foundAnswer.value?.found ?? {});
 const toast = useToast();
 const now = useNow();
 
@@ -455,9 +465,10 @@ const urgent = computed(() => counts.value.critical + counts.value.error);
         v-if="happiness.number !== null"
         :happiness="happiness"
         :issues="open"
+        :found="found"
       />
-      <HappinessLenses :happiness="happiness" :issues="open" />
-      <HappinessNoticed :happiness="happiness" :issues="open" />
+      <HappinessLenses :happiness="happiness" :issues="open" :found="found" />
+      <HappinessNoticed :happiness="happiness" :issues="open" :found="found" />
     </template>
 
     <QuietSection v-if="loaded && !problem" :title="t('overview.found.title')">

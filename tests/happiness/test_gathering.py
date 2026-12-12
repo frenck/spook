@@ -29,6 +29,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components import spook
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.happiness import gathering as gathering_module
 from custom_components.spook.happiness.gathering import (
     DATA_HAPPINESS,
     QUIET_FOR,
@@ -39,7 +40,14 @@ from custom_components.spook.happiness.gathering import (
     async_setup_happiness,
 )
 from custom_components.spook.happiness.lasts import DATA_HAPPINESS_LASTS
-from custom_components.spook.happiness.readings import CheckState
+from custom_components.spook.happiness.readings import (
+    CheckState,
+    Found,
+    FoundKind,
+    Reading,
+)
+from custom_components.spook.happiness.sources.mesh import MESH_DEVICES_OFFLINE
+from custom_components.spook.happiness.timeline import DATA_HAPPINESS_TIMELINE
 from tests.dispatcher_helpers import listen
 
 from .happiness_helpers import (
@@ -273,6 +281,41 @@ async def test_working_out_the_same_tells_nobody(
 
     assert not sent
     assert async_get_happiness(hass) is before
+
+    stop()
+    await manager.async_on_unload()
+
+
+async def test_another_thing_behind_a_check_is_told_and_is_no_move(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test one device that takes the place of another reaches who follows it.
+
+    The number stays where it is, so the timeline says nothing. The names
+    next to the number changed, so a panel has to hear.
+    """
+    offline = Found(FoundKind.DEVICE, "hallway")
+    monkeypatch.setattr(
+        gathering_module,
+        "async_read_mesh_devices",
+        lambda *_: {MESH_DEVICES_OFFLINE: Reading(CheckState.FAILED, found=(offline,))},
+    )
+    manager = await set_up_rules(hass, freezer, stand_in_rule(RULE, RULE_DOMAIN))
+    stop = await async_setup_happiness(hass, manager)
+    await pass_time(hass, freezer, QUIET_FOR + timedelta(seconds=10))
+    before = async_get_happiness(hass)
+    assert before is not None
+    moves = hass.data[DATA_HAPPINESS_TIMELINE].async_moves()
+    moves_before = len(moves)
+    sent = _follow(hass)
+
+    offline = Found(FoundKind.DEVICE, "kitchen")
+    await pass_time(hass, freezer, WORKED_OUT_EVERY)
+
+    assert len(sent) == 1
+    assert sent[0].number == before.number
+    assert sent[0].checks[MESH_DEVICES_OFFLINE].found == (offline,)
+    assert len(hass.data[DATA_HAPPINESS_TIMELINE].async_moves()) == moves_before
 
     stop()
     await manager.async_on_unload()

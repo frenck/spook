@@ -11,15 +11,17 @@ import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { HomeAssistant } from "@spook/shared/hass";
 import type { FailedIntegration } from "@spook/shared/websocket/failed-integrations-subscribe";
+import {
+  integrationName,
+  integrationPath,
+  loadEntryTranslations,
+} from "@spook/shared/config-entry";
 import { loadTranslations, localize } from "@spook/shared/localize";
 import { defineBadge } from "../registration";
 import { badgeStyles } from "./common/badge";
 import { fireTapAction, setShown } from "./common/cards";
 import { ListDialog, pressByKey, type ListContent } from "./common/list-dialog";
 import {
-  integrationName,
-  integrationPath,
-  loadEntryTranslations,
   translationsKey,
   watchFailedIntegrations,
   type FailedStatus,

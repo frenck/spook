@@ -60,6 +60,20 @@ export const navigateInHomeAssistant = (path: string): boolean => {
 };
 
 /**
+ * Follows a link to a page of Home Assistant itself, in the main window. A
+ * press with a modifier is somebody opening a new tab: that one is left to
+ * the browser, like a panel outside Home Assistant.
+ */
+export const followInHomeAssistant = (event: MouseEvent, path: string) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+    return;
+  }
+  if (navigateInHomeAssistant(path)) {
+    event.preventDefault();
+  }
+};
+
+/**
  * Opens Home Assistant's more info dialog of an entity, on its settings,
  * in the main window. False when the panel does not run in Home Assistant.
  */

@@ -15,7 +15,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from ...base.settings import Settings, async_get_settings
-from ..readings import CheckState, Reading
+from ..readings import CheckState, Found, FoundKind, Reading
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -170,8 +170,8 @@ def _async_waiting(
     check: _EntryCheck,
     entries: list[ConfigEntry],
     states: dict[str, ConfigEntryState],
-) -> tuple[datetime, ...]:
-    """Return when each entry of this check that does not count yet will.
+) -> dict[str, datetime]:
+    """Return when each entry of this check that does not count yet will, by its ID.
 
     Only once the failed integrations card shows it too, after a quarter of
     an hour or the minutes set: one that loads after a slow start is no
@@ -183,13 +183,13 @@ def _async_waiting(
     by: one that did not load is no retry in progress.
     """
     if check.lasts is None:
-        return ()
+        return {}
 
     counts_after = check.lasts(settings)
     shown_after = min(counts_after, settings.failed_integrations_after)
     now = dt_util.utcnow()
 
-    waiting = []
+    waiting = {}
     for entry in entries:
         state = states[entry.entry_id]
         if state not in check.failing and state not in _PASSING_THROUGH:
@@ -200,9 +200,9 @@ def _async_waiting(
             continue
 
         if (counts_at := first_seen + counts_after) > now:
-            waiting.append(counts_at)
+            waiting[entry.entry_id] = counts_at
 
-    return tuple(sorted(waiting))
+    return waiting
 
 
 @callback
@@ -257,9 +257,23 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
             for entry in entries
             if _async_counts(settings, lasts, check, entry, states[entry.entry_id])
         ]
+        waiting = _async_waiting(settings, lasts, check, entries, states)
         readings[check.key] = Reading(
             CheckState.FAILED if failing else CheckState.PASSED,
-            waiting=_async_waiting(settings, lasts, check, entries, states),
+            waiting=tuple(sorted(waiting.values())),
+            found=tuple(
+                Found(
+                    FoundKind.CONFIG_ENTRY,
+                    entry_id,
+                    counts=counts,
+                    first_seen=lasts.async_first_seen(check.key, entry_id),
+                )
+                for counts, entry_ids in (
+                    (True, [entry.entry_id for entry in failing]),
+                    (False, waiting),
+                )
+                for entry_id in entry_ids
+            ),
         )
 
     return readings
