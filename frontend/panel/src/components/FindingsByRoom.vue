@@ -28,6 +28,7 @@ import {
 import { checkStrings, HAPPINESS_DOCUMENTATION } from "../happiness";
 import { useHass } from "../hass";
 import { checkGain, groupThings, thingGain, type FindingName } from "../things";
+import EmptyState from "./EmptyState.vue";
 import FindingWhy from "./FindingWhy.vue";
 import QuietSection from "./QuietSection.vue";
 
@@ -39,6 +40,8 @@ const props = defineProps<{
   /** Why there is no answer, of the happiness or of the things. */
   problem: RulesProblem | undefined;
   happiness: SpookHappiness | null;
+  /** True when the other views have no open finding to show either. */
+  nothingOpen: boolean;
   /** Only this check, like after following a check of the happiness here. */
   rule?: string;
 }>();
@@ -140,15 +143,24 @@ const gainOf = (check: HappinessThingCheck) =>
     />
 
     <template v-if="loaded && !problem">
-      <QuietSection
-        v-if="shown.length === 0"
-        :title="t('happiness.things.title')"
-        data-things-empty
-      >
-        <p class="px-4 text-[13px] text-muted sm:px-5">
-          {{ t("happiness.things.empty") }}
-        </p>
-      </QuietSection>
+      <!-- The nap is only for when the other views are empty too. A finding
+           that costs nothing is not in here, and neither is one about no one
+           thing, like the energy dashboard: that one does cost something. -->
+      <template v-if="shown.length === 0">
+        <EmptyState
+          v-if="nothingOpen"
+          mood="asleep"
+          :title="t('repairs.empty.title')"
+          :text="t('repairs.empty.text')"
+        />
+        <EmptyState
+          v-else
+          mood="shrug"
+          :title="t('happiness.things.title')"
+          :text="t('happiness.things.empty')"
+          data-things-empty
+        />
+      </template>
 
       <template v-else>
         <p class="px-4 text-[13px] text-muted sm:px-5" data-things-intro>

@@ -13,7 +13,13 @@ import {
   groupThings,
   thingGain,
 } from "../src/things";
-import { check, happiness, homeAssistant, mountPanel } from "./home-assistant";
+import {
+  check,
+  happiness,
+  homeAssistant,
+  issue,
+  mountPanel,
+} from "./home-assistant";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -369,7 +375,7 @@ describe("the findings by room", () => {
     expect(wrapper.find("[data-inventory]").exists()).toBe(false);
   });
 
-  it("shows the things in place of the findings and the ignored ones", async () => {
+  it("shows the things in place of the findings", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = HOME;
     state.things = [thing("automation.hall")];
@@ -378,7 +384,6 @@ describe("the findings by room", () => {
 
     expect(wrapper.find("[data-findings-by-room]").exists()).toBe(true);
     expect(wrapper.find("[data-findings]").exists()).toBe(false);
-    expect(wrapper.find("[data-ignored]").exists()).toBe(false);
   });
 
   it("shows only one rule's things, with that rule only", async () => {
@@ -397,12 +402,48 @@ describe("the findings by room", () => {
     expect(wrapper.find("[data-only-rule]").exists()).toBe(true);
   });
 
-  it("says when nothing costs anything", async () => {
+  it("shows the ghost asleep when nothing is open, like the other views", async () => {
     const { hass, state } = homeAssistant();
     state.happiness = HOME;
 
     const { wrapper } = await mountPanel(hass, BY_ROOM);
 
-    expect(wrapper.find("[data-things-empty]").exists()).toBe(true);
+    expect(wrapper.find("[data-empty-title]").text()).toContain(
+      "repairs.empty.title",
+    );
+    expect(wrapper.find("[data-things-empty]").exists()).toBe(false);
+  });
+
+  it.each([
+    ["costs nothing", "unused_blueprints_one"],
+    [
+      "is about no one thing",
+      "energy_unknown_references_energy_unknown_references",
+    ],
+  ])("takes no nap when what is open %s", async (_, issueId) => {
+    const { hass, state } = homeAssistant([issue({ issue_id: issueId })]);
+    state.happiness = HOME;
+
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
+
+    expect(wrapper.find("[data-things-empty]").text()).toContain(
+      "happiness.things.empty",
+    );
+    expect(wrapper.text()).not.toContain("repairs.empty.title");
+  });
+
+  it("folds the ignored findings away below, like the other views", async () => {
+    const { hass, state } = homeAssistant([
+      issue({ ignored: true, dismissed_version: "2026.12.0" }),
+    ]);
+    state.happiness = HOME;
+
+    const { wrapper } = await mountPanel(hass, BY_ROOM);
+
+    expect(wrapper.find("[data-empty-title]").text()).toContain(
+      "repairs.empty.title",
+    );
+    await wrapper.find("[data-ignored-toggle]").trigger("click");
+    expect(wrapper.findAll("[data-ignored] [data-group]")).toHaveLength(1);
   });
 });
