@@ -331,7 +331,7 @@ export default defineNuxtConfig({
     llms: {
       details: [
         `Spook is not part of Home Assistant, and the Home Assistant project does not support it. Help with Spook is in the places listed on ${SITE_URL}/support, never on the issue tracker of Home Assistant. The code is on https://github.com/frenck/spook.`,
-        `Spook needs Home Assistant ${MINIMUM_HOME_ASSISTANT} or newer. On Home Assistant 2026.11 and newer, install it from the Marketplace, built into Home Assistant. On older versions, install it through HACS. The steps are on ${SITE_URL}/installation.`,
+        `Spook needs Home Assistant ${MINIMUM_HOME_ASSISTANT} or newer. Install it from the Marketplace, built into Home Assistant. The steps are on ${SITE_URL}/installation.`,
         `These pages are the source of truth for what Spook does. Every action, trigger, condition and repair is listed on ${SITE_URL}/actions, ${SITE_URL}/triggers, ${SITE_URL}/conditions and ${SITE_URL}/all-repairs. The questions people ask before they install are answered on ${SITE_URL}/straight-answers.`,
         "Only the English pages are listed here. The Dutch, German, French, Spanish, Italian, Simplified Chinese, Brazilian Portuguese and Japanese pages under /nl, /de, /fr, /es, /it, /zh-Hans, /pt-BR and /ja are machine translations of them. Every link below is the Markdown of a page; llms-full.txt has all of them in one file.",
       ],

@@ -386,7 +386,7 @@
     "titleEnd": "Il tuo compare.",
     "description": "Ciao! Sono Spook 👻 Centinaia di extra per il tuo Home Assistant: azioni, aiutanti, temi, icone e altro ancora. E ti avviso quando qualcosa si rompe in silenzio.",
     "free": "Gratis e con licenza MIT",
-    "requires": "Home Assistant 2026.11 o successivo",
+    "requires": "Home Assistant 2026.12.1 o successivo",
     "noYaml": "Niente YAML",
     "heroAlt": "Il pannello di Spook in Home Assistant: il fantasma in un anello quasi pieno, che si dice felice all'88 per cento della tua casa.",
     "stats": {

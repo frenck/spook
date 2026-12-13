@@ -84,8 +84,8 @@
     },
     {
       "id": "spook-and-ha-mcp-compared",
-      "hash": "3c917929c818b697",
-      "source": "bed322d338b70d9c",
+      "hash": "acb3b4199ab288cc",
+      "source": "23629279c05b8f25",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -104,8 +104,8 @@
         "state": "estado",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-ha-mcp-is-the-better-pick",

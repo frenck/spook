@@ -386,7 +386,7 @@
     "titleEnd": "Je homie.",
     "description": "Hoi! Ik ben Spook 👻 Honderden extra's voor je Home Assistant: acties, helpers, thema's, iconen en meer. En ik vertel het je als er stilletjes iets stuk ging.",
     "free": "Gratis en MIT-licentie",
-    "requires": "Home Assistant 2026.11 of nieuwer",
+    "requires": "Home Assistant 2026.12.1 of nieuwer",
     "noYaml": "Geen YAML nodig",
     "heroAlt": "Spooks paneel in Home Assistant: de geest in een bijna volle ring, die zegt dat hij voor 88 procent blij is met je huis.",
     "stats": {

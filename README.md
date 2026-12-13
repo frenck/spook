@@ -9,7 +9,7 @@ Free. No YAML. Set up in a few minutes.
 [![GitHub stars](https://img.shields.io/github/stars/frenck/spook.svg?style=flat&label=stars)](https://github.com/frenck/spook/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/frenck/spook/total.svg)](https://github.com/frenck/spook/releases)
 [![Latest release](https://img.shields.io/github/release/frenck/spook.svg)](https://github.com/frenck/spook/releases)
-[![Home Assistant 2026.11 or newer](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41bdf5.svg)](https://spook.boo/installation)
+[![Home Assistant 2026.12.1 or newer](https://img.shields.io/badge/Home%20Assistant-2026.12.1%2B-41bdf5.svg)](https://spook.boo/installation)
 
 ![Spook's panel: the ghost, 88 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
 
@@ -51,7 +51,7 @@ Nothing crashes. Things just stop. Spook finds them.
 
 ## Get Spook
 
-You need Home Assistant 2026.11 or newer.
+You need Home Assistant 2026.12.1 or newer.
 
 [![Open Spook in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=frenck&repository=spook&category=integration)
 

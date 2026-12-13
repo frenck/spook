@@ -91,13 +91,13 @@
     },
     {
       "id": "which-home-assistant",
-      "hash": "6b45ee275eed1df2",
-      "source": "bfacd3ff8b79cc95",
+      "hash": "26d75e23d1be3cd5",
+      "source": "c033ac37d48eae13",
       "glossary": {
         "AI agent": "agente de IA"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-13"
     },
     {
       "id": "the-skill-and-the-tools",

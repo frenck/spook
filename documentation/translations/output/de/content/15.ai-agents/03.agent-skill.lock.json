@@ -91,13 +91,13 @@
     },
     {
       "id": "which-home-assistant",
-      "hash": "d23d7c0a701e41f5",
-      "source": "bfacd3ff8b79cc95",
+      "hash": "782cbe577c62b762",
+      "source": "c033ac37d48eae13",
       "glossary": {
         "AI agent": "KI-Agent"
       },
       "model": "manual",
-      "date": "2026-12-11"
+      "date": "2026-12-13"
     },
     {
       "id": "the-skill-and-the-tools",

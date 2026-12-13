@@ -386,7 +386,7 @@
     "titleEnd": "あなたの相棒。",
     "description": "こんにちは！Spookです 👻 あなたのHome Assistantに数百の追加機能を。アクション、ヘルパー、テーマ、アイコンなど。いつの間にか何かが壊れたときも、お知らせします。",
     "free": "無料、MITライセンス",
-    "requires": "Home Assistant 2026.11以降",
+    "requires": "Home Assistant 2026.12.1以降",
     "noYaml": "YAMLは不要",
     "heroAlt": "Home AssistantのSpookのパネル。ほぼいっぱいのリングの中のおばけが、この家に88パーセント満足していると伝えています。",
     "stats": {

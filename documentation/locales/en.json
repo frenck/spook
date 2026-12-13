@@ -385,7 +385,7 @@
     "titleEnd": "Your homie.",
     "description": "Hi! I'm Spook 👻 Hundreds of extras for your Home Assistant: actions, helpers, themes, icons and more. I also tell you when something quietly broke.",
     "free": "Free & MIT licensed",
-    "requires": "Home Assistant 2026.11 or newer",
+    "requires": "Home Assistant 2026.12.1 or newer",
     "noYaml": "No YAML needed",
     "heroAlt": "Spook's panel in Home Assistant: the ghost in a ring that is almost full, saying “I am 88 percent happy with your home”.",
     "stats": {

@@ -62,8 +62,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "bc73ea00b0960307",
-      "source": "3f934c825091c4a4",
+      "hash": "b9fafbc02c4d9c08",
+      "source": "eb8db562b8f902f6",
       "glossary": {
         "Excluded from Spook": "Von Spook ausgeschlossen",
         "What I skip": "Was ich auslasse",
@@ -83,20 +83,20 @@
         "script": "Skript",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "4362d906c1f7db31",
-      "source": "6a5d3600bd0b4ac7",
+      "hash": "cbecadb80c14a18a",
+      "source": "aa6c1fc568d5f69b",
       "glossary": {
         "device": "Gerät",
         "entity": "Entität",
         "integration": "Integration"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-spook-is-the-better-pick",

@@ -78,8 +78,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "fbd315a197bfc86b",
-      "source": "a3f4f5b9c23e2ccb",
+      "hash": "8dc0f781f729e815",
+      "source": "df39938eb52a0496",
       "glossary": {
         "Ignore": "Ignorieren",
         "Excluded from Spook": "Von Spook ausgeschlossen",
@@ -104,13 +104,13 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",
-      "hash": "f62158a6be160065",
-      "source": "b9dc18e61800b44f",
+      "hash": "12c5f6c8a9e4536a",
+      "source": "0b66a6265dd57a00",
       "glossary": {
         "automation": "Automation",
         "device": "Gerät",
@@ -119,8 +119,8 @@
         "integration": "Integration",
         "repair": "Reparatur"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-spook-is-the-better-pick",

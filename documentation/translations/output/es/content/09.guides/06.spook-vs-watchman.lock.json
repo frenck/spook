@@ -81,8 +81,8 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "d995ee5952ff3a8a",
-      "source": "550e4ce184f1f4d4",
+      "hash": "31068dd2c4a977d1",
+      "source": "a8f4ff756265157b",
       "glossary": {
         "Ignore": "Ignorar",
         "Excluded from Spook": "Excluido de Spook",
@@ -109,13 +109,13 @@
         "list": "lista",
         "number": "número"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "8e12c714684986c8",
-      "source": "f7cbccfd0f43e016",
+      "hash": "0c5a0b05182de377",
+      "source": "b664d1ad3af11a5b",
       "glossary": {
         "action": "acción",
         "device": "dispositivo",
@@ -125,8 +125,8 @@
         "restart": "reiniciar",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-spook-is-the-better-pick",

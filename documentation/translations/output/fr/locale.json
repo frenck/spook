@@ -386,7 +386,7 @@
     "titleEnd": "Votre pote.",
     "description": "Salut ! Moi, c'est Spook 👻 Des centaines d'extras pour votre Home Assistant : actions, entrées, thèmes, icônes et plus encore. Et je vous préviens quand quelque chose casse sans bruit.",
     "free": "Gratuit, sous licence MIT",
-    "requires": "Home Assistant 2026.11 ou plus récent",
+    "requires": "Home Assistant 2026.12.1 ou plus récent",
     "noYaml": "Pas besoin de YAML",
     "heroAlt": "Le panneau de Spook dans Home Assistant : le fantôme dans un anneau presque plein, qui se dit heureux à 88 pour cent de votre maison.",
     "stats": {

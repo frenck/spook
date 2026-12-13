@@ -386,7 +386,7 @@
     "titleEnd": "terroríficamente potente.",
     "description": "¡Hola! Soy Spook 👻 Cientos de extras para tu Home Assistant: acciones, ayudantes, temas, iconos y más. Y te aviso cuando algo se rompe sin hacer ruido.",
     "free": "Gratis y con licencia MIT",
-    "requires": "Home Assistant 2026.11 o posterior",
+    "requires": "Home Assistant 2026.12.1 o posterior",
     "noYaml": "Sin necesidad de YAML",
     "heroAlt": "El panel de Spook en Home Assistant: el fantasma en un anillo casi lleno, que dice estar feliz al 88 por ciento con tu casa.",
     "stats": {
