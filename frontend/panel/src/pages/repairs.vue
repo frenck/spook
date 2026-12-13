@@ -403,6 +403,7 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
         :loaded="thingsLoaded"
         :problem="thingsProblem ?? happinessProblem"
         :happiness="happiness"
+        :nothing-open="open.length === 0"
         :rule="onlyRule"
       />
 
@@ -467,7 +468,7 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
       </section>
 
       <QuietSection
-        v-if="view !== 'room' && ignored.length"
+        v-if="ignored.length"
         :title="t('repairs.ignored_count', { count: ignored.length })"
         data-ignored
       >
@@ -493,7 +494,7 @@ const changeAll = async (issues: RepairsIssue[], ignore: boolean) => {
             {{ t("repairs.ignored_text") }}
           </p>
           <div class="border-y border-default">
-            <template v-if="view === 'thing'">
+            <template v-if="view !== 'urgent'">
               <FindingGroup
                 v-for="group in ignoredGroups"
                 :key="group.key"
