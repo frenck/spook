@@ -58,6 +58,7 @@ from custom_components.spook.xray.links.link import (
     Links,
     Measured,
     NothingHereError,
+    identifiers_of,
     links_of,
     older,
     route_known,
@@ -1597,3 +1598,21 @@ def test_measured_as_an_answer() -> None:
         "at": now.isoformat(),
         "exact": True,
     }
+
+
+def test_identifiers_of_reads_two_parts_of_any_shape() -> None:
+    """Test the identifiers of one part are left out, of three cut to two."""
+    assert sorted(
+        identifiers_of(
+            [
+                ("hue", "kitchen-lamp"),
+                ("homekit", "entry", "homekit.bridge"),
+                ("weatherflow_forecast",),
+                ["mqtt", "zigbee2mqtt_bridge_0x00124b0012345678"],
+            ]
+        )
+    ) == [
+        ("homekit", "entry"),
+        ("hue", "kitchen-lamp"),
+        ("mqtt", "zigbee2mqtt_bridge_0x00124b0012345678"),
+    ]

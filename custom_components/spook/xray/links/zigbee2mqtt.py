@@ -63,6 +63,7 @@ from .link import (
     Measured,
     NothingHereError,
     Signal,
+    identifiers_of,
 )
 
 # Zigbee2MQTT's link quality is the same 0 to 255 as ZHA's: the radio's LQI
@@ -126,14 +127,14 @@ def bridges_of(devices: Iterable[dr.DeviceEntry]) -> set[str]:
         for device in devices
         if any(
             domain == MQTT and identifier.startswith(BRIDGE_PREFIX)
-            for domain, identifier, *_ in device.identifiers
+            for domain, identifier in identifiers_of(device.identifiers)
         )
     }
 
 
 def ieee_of(device: dr.DeviceEntry) -> str | None:
     """Return the IEEE address of a Zigbee2MQTT device, None for anything else."""
-    for domain, identifier, *_ in device.identifiers:
+    for domain, identifier in identifiers_of(device.identifiers):
         if domain != MQTT or not identifier.startswith(DEVICE_PREFIX):
             continue
         if IEEE.fullmatch(ieee := identifier.removeprefix(DEVICE_PREFIX)):
@@ -349,7 +350,7 @@ class Zigbee2MqttLinks(LinkReader):
             return False
         return config_entry_id == self.entry.entry_id and any(
             domain == MQTT and identifier.startswith(DEVICE_PREFIX)
-            for domain, identifier, *_ in identifiers
+            for domain, identifier in identifiers_of(identifiers)
         )
 
     @callback
