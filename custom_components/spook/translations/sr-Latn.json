@@ -276,26 +276,26 @@
                 "name": "Raspoloženje",
                 "state": {
                     "over_the_moon": "Presrećan",
-                    "happy": "Zadovoljan",
-                    "okay": "Dobro je",
-                    "uneasy": "Uznemiren",
-                    "spooked": "Uplašen"
+                    "happy": "Srećan",
+                    "okay": "Dobro",
+                    "uneasy": "Zabrinut",
+                    "spooked": "Uznemiren"
                 }
             },
             "happiness_configuration": {
                 "name": "Konfiguracija"
             },
             "happiness_reliable": {
-                "name": "Pouzdano"
+                "name": "Pouzdanost"
             },
             "happiness_up_to_date": {
-                "name": "Ažurirano"
+                "name": "Ažurnost"
             },
             "happiness_recoverable": {
                 "name": "Mogućnost oporavka"
             },
             "happiness_secure": {
-                "name": "Bezbedno"
+                "name": "Bezbednost"
             },
             "happiness_system": {
                 "name": "Sistem"
@@ -7833,21 +7833,21 @@
             "hero": {
                 "number": "Zadovoljan sam vašim domom {number} posto",
                 "mood": {
-                    "over_the_moon": "Vaš dom teško da može biti bolji. Nastavljam da lebdim unaokolo i javiću vam kada se to promeni.",
-                    "happy": "Vaš dom je u dobrom stanju. Nekoliko sitnica bi mi ulepšalo dan.",
-                    "okay": "Vaš dom funkcioniše. Nekoliko stvari ispod bi me razveselilo.",
-                    "uneasy": "Nekim stvarima u vašem domu bi dobro došla provera. Pregledi ispod pokazuju gde.",
-                    "spooked": "Malo sam se uplašio. Pregledi ispod pokazuju šta me proganja i odakle da počnete."
+                    "over_the_moon": "Vaš dom teško da može biti bolji. Sve je odlično, a obavestiću vas ako se to promeni.",
+                    "happy": "Vaš dom je u dobrom stanju. Nekoliko sitnica bi ga učinilo još boljim.",
+                    "okay": "Vaš dom funkcioniše. Nekoliko stvari u nastavku bi moglo da se popravi.",
+                    "uneasy": "Nekim stvarima u vašem domu treba posvetiti pažnju. Pregledi u nastavku pokazuju gde.",
+                    "spooked": "Pronašao sam nekoliko zabrinjavajućih stvari. Pregledi u nastavku pokazuju šta zahtava pažnju i odakle da počnete."
                 },
-                "capped": "Sve ukupno iznosi {total}. Zadržavam na {number} dok ova provera ne prođe: {check}.",
-                "looking": "Dajte mi nekoliko minuta nakon pokretanja. Najviše petnaest. Tada ćete dobiti broj.",
+                "capped": "Kada se sve sabere, rezultat je {total}. Ograničavam ga na {number} dok ova provera ne prođe: {check}.",
+                "looking": "Dajte mi nekoliko minuta nakon pokretanja. Najviše petnaest. Tada ćete dobiti rezultat.",
                 "no_score": {
-                    "title": "Još uvek nemam šta da ocenim",
-                    "text": "Nijedna od mojih provera se trenutno ne računa u vašem domu. Pregledi ispod objašnjavaju zašto."
+                    "title": "Još nema ničega za ocenjivanje",
+                    "text": "Nijedna od mojih provera trenutno ne utiče na rezultat vašeg doma. Pregledi u nastavku pokazuju zašto."
                 },
-                "learn_more": "Kako računam broj",
-                "first_round": "Provere koje su obavile prvi pregled: {done} od {total}",
-                "almost": "Svaka provera je obavila svoj pregled. Čim se u vašem domu sve smiri na minut, dobićete broj."
+                "learn_more": "Kako izračunavam rezultat",
+                "first_round": "Provere koje su prvi put izvršene: {done} od {total}",
+                "almost": "Sve provere su izvršene. Kada vaš dom bude mirovao jedan minut, dobićete rezultat."
             },
             "confidence": {
                 "based_on": "Na osnovu {counted} od {checks} provera",
@@ -7862,13 +7862,13 @@
             },
             "lenses": {
                 "title": "Kako vidim vaš dom",
-                "passing": "{passed} od {counted} provera prolazi",
+                "passing": "{passed} od {counted} provera je uspešno",
                 "description": {
-                    "configuration": "Da li vaše automatizacije, skripte, kontrolne table i pomoćnici pokazuju na stvari koje postoje.",
-                    "reliable": "Da li sve što treba da radi, zaista i radi.",
+                    "configuration": "Da li vaše automatizacije, skripte, kontrolne table i pomoćnici upućuju na postojeće entitete.",
+                    "reliable": "Da li sve što bi trebalo da radi zaista radi.",
                     "up_to_date": "Da li su Home Assistant i okruženje na kome radi dovoljno ažurni.",
-                    "recoverable": "Da li bi rezervna kopija mogla da vrati vaš dom.",
-                    "secure": "Da li Home Assistant ili Supervisor kažu da nešto nije bezbedno.",
+                    "recoverable": "Da li bi rezervna kopija mogla da vrati vaš dom u prethodno stanje.",
+                    "secure": "Da li Home Assistant ili Supervisor prijavljuju nešto nije bezbedno.",
                     "system": "Da li je uređaj na kojem radi Home Assistant ispravan."
                 },
                 "parts": {
@@ -7877,36 +7877,36 @@
                     "helpers": "Pomoćnici i entiteti"
                 },
                 "groups": {
-                    "failing": "za pregled",
+                    "failing": "Potrebno proveriti",
                     "left_out": "Izostavljeno",
-                    "passing": "Prolazi",
-                    "not_applying": "Nije za vaš dom"
+                    "passing": "Uspešno",
+                    "not_applying": "Ne odnosi se na vaš dom"
                 },
                 "kept": "zadržava {percent} posto",
                 "learn_more": "Pročitajte više o ovom pregledu",
                 "not_counting": {
-                    "could_not_look": "Trenutno nisam mogao ovde da pogledam",
-                    "off": "Njegove provere su isključene",
+                    "could_not_look": "Trenutno nije moguće izvršiti proveru",
+                    "off": "Ove provere su isključene",
                     "not_for_home": "Ništa ovde se ne odnosi na vaš dom",
-                    "ignored": "Ignorisali ste ono što sam ovde pronašao"
+                    "ignored": "Ignorisali ste ono što je ovde pronađeno"
                 }
             },
             "states": {
-                "passed": "Prolazi",
-                "failed": "Ne prolazi",
+                "passed": "Uspešno",
+                "failed": "Neuspešno",
                 "off": "Isključeno",
                 "ignored": "Ignorisano",
-                "could_not_look": "Nije bilo moguće proveriti",
-                "nothing_to_look_at": "Nije za vaš dom"
+                "could_not_look": "Provera nije moguća",
+                "nothing_to_look_at": "Ne odnosi se na vaš dom"
             },
             "cheer": {
-                "title": "Šta bi me najviše razveselilo",
-                "empty": "Ništa me trenutno ne proganja.",
-                "gain": "+{gain} na moj broj",
-                "gain_title": "Koliko ovo dodaje broju kada prođe",
+                "title": "Šta bi me najviše obradovalo",
+                "empty": "Trenutno me ništa ne zabrinjava.",
+                "gain": "+{gain} na moj rezultat",
+                "gain_title": "Koliko ovo doprinosi rezultatu kada provera prođe",
                 "show_fewer": "Prikaži manje",
-                "more": "Još sličnih: {count}",
-                "show_more": "Još onoga što bi me obradovalo: {count}"
+                "more": "Još ovakvih: {count}",
+                "show_more": "Prikaži još stvari koje bi me obradovale: {count}"
             },
             "noticed": {
                 "title": "Stvari koje sam primetio",
@@ -7923,10 +7923,10 @@
                 "settings": "Otvori podešavanja"
             },
             "timeline": {
-                "title": "Kako se kretalo moje zadovoljstvo",
+                "title": "Kako se moje zadovoljstvo menjalo",
                 "chart": "Moje zadovoljstvo tokom vremena",
-                "moves": "Šta ga je pokrenulo",
-                "empty": "Još uvek se ništa nije pomerilo. Od sada beležim svaku promenu i razlog za nju.",
+                "moves": "Šta ga je promenilo",
+                "empty": "Još uvek nema promena. Od sada beležim svaku promenu i razlog za nju.",
                 "learn_more": "Kako vremenska linija funkcioniše",
                 "no_number": "Ništa",
                 "show_all": "Prikaži sve: {count}",
@@ -7946,9 +7946,9 @@
                     "added": "Provera {check} je nova u načinu na koji računam broj",
                     "removed": "Provera {check} više nije deo načina na koji računam broj",
                     "moved": "Provera {check} se pomerila",
-                    "now_apply": "Provere koje se sada odnose na vaš dom i prolaze: {count}",
-                    "no_longer_apply": "Provere koje su prolazile, a više se ne odnose na vaš dom: {count}",
-                    "number": "Broj se pomerio"
+                    "now_apply": "Provere koje se sada odnose na vaš dom i uspešno prolaze: {count}",
+                    "no_longer_apply": "Uspešne provere koje se više ne odnose na vaš dom: {count}",
+                    "number": "Rezultat se promenio"
                 },
                 "model_versions": {
                     "1": "Prva verzija."
