@@ -17,6 +17,9 @@ pixels square: about 690 dpi on a sticker of 7.5 cm.
     meetup/back.png         for the backing paper: an issue Spook found
     meetup/back.pdf         the same, as a vector PDF at the size to order
 
+    meetup/front-print.pdf  front-plain.pdf and back.pdf again, with Spook in a
+    meetup/back-print.pdf   cyan that ink can reach: these are the ones to order
+
 The back uses the brand fonts from Google Fonts, so rendering it needs a
 network connection.
 """
@@ -47,6 +50,10 @@ BORDER = 72
 STICKER_MM = 75
 MM_PER_UNIT = STICKER_MM / (455 - 57 + 2 * PRINT_BORDER)
 WHITE = (255, 255, 255, 255)
+
+# The brand cyan is brighter than CMYK ink can print, so a printer turns it into
+# a pale blue. This one is darker, but stays saturated on paper.
+PRINT_CYAN = "#00bcc7"
 
 # Edge pixels above this, after a blur, count as part of a grown shape.
 EDGE = 8
@@ -164,15 +171,19 @@ def sized_pdf(page: Page, svg: str, target: Path) -> tuple[float, float]:
     return width_mm, height_mm
 
 
+def flat_ghost(page: Page, css: str) -> str:
+    """Return the ghost without a border, as a flat SVG."""
+    svg = ghost(None, 512).replace("<svg ", "<svg data-still ", 1)
+    svg = svg.replace('viewBox="0 0 512 512"', 'viewBox="40 60 432 380"', 1)
+    show(page, svg, 512, css)
+    return page.evaluate(FLATTEN)
+
+
 def write_front(page: Page, css: str, target: Path) -> tuple[float, float]:
     """Write the front as PNG, SVG and PDF. Return the PDF's size in mm."""
     die_cut_front(render_ghost(page, css)).save(target / "front.png", dpi=(690, 690))
 
-    svg = ghost(None, 512).replace("<svg ", "<svg data-still ", 1)
-    svg = svg.replace('viewBox="0 0 512 512"', 'viewBox="40 60 432 380"', 1)
-    show(page, svg, 512, css)
-    flat = page.evaluate(FLATTEN)
-
+    flat = flat_ghost(page, css)
     sized_pdf(page, flat, target / "front-plain.pdf")
 
     front = print_svg(flat)
@@ -180,12 +191,10 @@ def write_front(page: Page, css: str, target: Path) -> tuple[float, float]:
     return sized_pdf(page, front, target / "front.pdf")
 
 
-def write_back(
+def write_back_pdf(
     page: Page, css: str, target: Path, width_mm: float, height_mm: float
 ) -> None:
-    """Write the backing paper as PNG, and as a PDF the size of the front."""
-    back(page, css).convert("RGB").save(target / "back.png", dpi=(690, 690))
-
+    """Write the backing paper as a PDF the size of the front."""
     happy = ghost(BACK_FACE, 440, theme="light").replace("<svg ", "<svg data-still ", 1)
     back_html = BACK.format(css=css, size=SIZE, ghost=happy)
     styles = back_html.split("<style>")[1].split("</style>")[0]
@@ -193,7 +202,7 @@ def write_back(
 
     # Scale the 2048 pixel layout down to the sticker's height.
     zoom = height_mm / (SIZE * 25.4 / 96)
-    (target / "back.pdf").write_bytes(
+    target.write_bytes(
         pdf_page(
             page,
             f'<style>{styles}</style><div style="zoom: {zoom:.4f}">{content}</div>',
@@ -217,7 +226,12 @@ def export() -> None:
         page = browser.new_page()
 
         width_mm, height_mm = write_front(page, css, target)
-        write_back(page, css, target, width_mm, height_mm)
+        back(page, css).convert("RGB").save(target / "back.png", dpi=(690, 690))
+        write_back_pdf(page, css, target / "back.pdf", width_mm, height_mm)
+
+        print_css = f"{css}\n:root {{ --spook-cyan-400: {PRINT_CYAN}; }}\n"
+        sized_pdf(page, flat_ghost(page, print_css), target / "front-print.pdf")
+        write_back_pdf(page, print_css, target / "back-print.pdf", width_mm, height_mm)
 
         browser.close()
 
