@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { useClipboard } from "@vueuse/core";
-import { withoutTrailingSlash } from "ufo";
 
-const route = useRoute();
 const toast = useToast();
 const { copy, copied } = useClipboard();
 const site = useSiteConfig();
 const { t } = useI18n();
+const { pagePath } = useSiteLanguage();
 
 // Every page also exists as plain Markdown under /raw, for pasting into an
-// assistant or reading without the site around it.
-const routePath = computed(() => withoutTrailingSlash(route.path));
-const rawPath = computed(() => `/raw${routePath.value}.md`);
+// assistant or reading without the site around it. In English only, see `llms`
+// in `nuxt.config.ts`: a translated page hands out the page it follows.
+const rawPath = computed(() => `/raw${pagePath.value}.md`);
 
 const items = computed(() => [
   {
