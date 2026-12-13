@@ -9,6 +9,19 @@
 
 @source "../../../content/**/*";
 
+/*
+ * The share cards (`OgImage/Spook.takumi.vue`) have fonts of their own names.
+ * What makes the cards reads one value per name from this stylesheet, and does
+ * not know about languages: with `--font-sans` it took the Japanese list, and
+ * Chinese cards came out as boxes. So these name every web font a card may
+ * need. Which of the last two goes first: `server/plugins/og-japanese.ts`.
+ */
+@theme {
+  --font-card-sans: "Figtree", "Noto Sans SC", "Noto Sans JP";
+  --font-card-display: "Space Grotesk", "Noto Sans SC", "Noto Sans JP";
+  --font-card-mono: "JetBrains Mono", "Noto Sans SC", "Noto Sans JP";
+}
+
 :root {
   --ui-container: 76rem;
 
