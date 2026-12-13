@@ -6,13 +6,13 @@
   "name": "Braun Health BLE",
   "device": "Braun ThermoScan 7+ or 4 Connect thermometer",
   "reviewed": {
-    "ref": "v0.1.20",
-    "manifest_sha256": "76078144320638bd0b9d24f7b3826ab165b593681950035bfa8bfdf8545567bb",
+    "ref": "v0.1.21",
+    "manifest_sha256": "e5235273cc429f63d2d3bfaf3e065a3ab7d01aabe8f6eb4a08f6da26d4813712",
     "config_flow_sha256": "2d1fe45fa27484a8cc7861e879512f3e2ea48e0b28105eb4fbb14d8ab59e924c",
     "other_files_sha256": {
       "models.py": "3e9e5842e1626b4c5321611fe915d19a7faa8ae9a9a86596057c5cb02f171538"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-13",
     "by": "frenck",
     "evidence": "manifest.json:4-20 matches ThermoScan and ExactFit names and services. config_flow.py:112-126 aborts what models.py:108-120 does not place in a model, then shows the pairing or the people form (182-188, 233-253)"
   },

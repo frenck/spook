@@ -6,10 +6,10 @@
   "name": "BedJet",
   "device": "BedJet",
   "reviewed": {
-    "ref": "2.3.0",
-    "manifest_sha256": "71478f340531e938e48c921b23a5b17354a9067550bcff4a534993249c7a069f",
+    "ref": "2.3.1",
+    "manifest_sha256": "78946b8fc93e6956836cb83fa5b54a769f7f05b1e99d880f2710e0cd2307a745",
     "config_flow_sha256": "be81d82c78f69d52332a4a59c74ed12be4fc7dcb704af6c971df1b02e3884d63",
-    "date": "2026-12-01",
+    "date": "2026-12-13",
     "by": "frenck",
     "evidence": "manifest.json:4-18 has three matchers. config_flow.py:55-71 connects with config_flow.py:27-42, which asks the device what it is and turns it away when it is neither a BedJet 3 nor a PowerLayer. Spook does not ask the device, so it keeps only the matcher that says it is a BedJet on its own"
   },
