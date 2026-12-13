@@ -386,7 +386,7 @@
     "titleEnd": "Dein Kumpel.",
     "description": "Hi! Ich bin Spook 👻 Hunderte Extras für dein Home Assistant: Aktionen, Helfer, Themes, Symbole und mehr. Und ich sage dir, wenn still und leise etwas kaputtging.",
     "free": "Kostenlos und MIT-lizenziert",
-    "requires": "Home Assistant 2026.11 oder neuer",
+    "requires": "Home Assistant 2026.12.1 oder neuer",
     "noYaml": "Kein YAML nötig",
     "heroAlt": "Spooks Panel in Home Assistant: der Geist in einem fast vollen Ring, der sagt, dass er zu 88 Prozent mit deinem Zuhause zufrieden ist.",
     "stats": {

@@ -21,11 +21,11 @@
     },
     {
       "id": "what-you-need",
-      "hash": "985dd0174f85a8dc",
-      "source": "d340a432e65c26e2",
+      "hash": "9c4a162838c9966e",
+      "source": "ff5f7bf71d3055d5",
       "glossary": {},
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "set-up-home-assistant",

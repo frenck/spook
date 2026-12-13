@@ -386,7 +386,7 @@
     "titleEnd": "你的好兄弟。",
     "description": "嗨！我是 Spook 👻 为你的 Home Assistant 带来数百项额外功能：动作、辅助元素、主题、图标等等。有东西悄悄坏掉时，我也会告诉你。",
     "free": "免费，MIT 许可",
-    "requires": "Home Assistant 2026.11 或更新版本",
+    "requires": "Home Assistant 2026.12.1 或更新版本",
     "noYaml": "不用写 YAML",
     "heroAlt": "Home Assistant 中的 Spook 面板：一个几乎填满的圆环里的幽灵，说它对你的家有 88% 满意。",
     "stats": {

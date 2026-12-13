@@ -80,8 +80,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "1f6157f2034524b0",
-      "source": "a3f4f5b9c23e2ccb",
+      "hash": "fab29b030b5c75d8",
+      "source": "df39938eb52a0496",
       "glossary": {
         "Ignore": "忽略",
         "Excluded from Spook": "从 Spook 中排除",
@@ -108,13 +108,13 @@
         "tools": "工具",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",
-      "hash": "a64ab148e07bd6d0",
-      "source": "b9dc18e61800b44f",
+      "hash": "d2b907d24c0693d9",
+      "source": "0b66a6265dd57a00",
       "glossary": {
         "automation": "自动化",
         "device": "设备",
@@ -124,8 +124,8 @@
         "repair": "修复",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-spook-is-the-better-pick",

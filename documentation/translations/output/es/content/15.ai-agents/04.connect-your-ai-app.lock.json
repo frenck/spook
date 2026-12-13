@@ -25,15 +25,15 @@
     },
     {
       "id": "what-you-need",
-      "hash": "0cb6bd50a2f994a0",
-      "source": "81c2e49763a71364",
+      "hash": "5655b55d7f7bb474",
+      "source": "08981c3e9c41e46d",
       "glossary": {
         "AI agent": "agente de IA",
         "tools": "herramientas",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "set-up-home-assistant",

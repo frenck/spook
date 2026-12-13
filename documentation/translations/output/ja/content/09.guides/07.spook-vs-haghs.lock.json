@@ -63,8 +63,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "224f1dc6f0c1fb17",
-      "source": "3f934c825091c4a4",
+      "hash": "564ee245bf5176d0",
+      "source": "eb8db562b8f902f6",
       "glossary": {
         "Excluded from Spook": "Spook から除外",
         "What I skip": "スキップするもの",
@@ -86,21 +86,21 @@
         "tools": "ツール",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "dc520f0ed20eaf2a",
-      "source": "6a5d3600bd0b4ac7",
+      "hash": "4588fe4a29cca9b8",
+      "source": "aa6c1fc568d5f69b",
       "glossary": {
         "device": "デバイス",
         "entity": "エンティティ",
         "integration": "統合",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-spook-is-the-better-pick",

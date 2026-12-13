@@ -21,14 +21,14 @@
     },
     {
       "id": "requirements",
-      "hash": "1cac0612f536fc58",
-      "source": "f9055e4f9dd2998e",
+      "hash": "81425b2abc061b05",
+      "source": "98fcc5e2be09faaf",
       "glossary": {
         "Settings": "Paramètres",
         "About": "À propos"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-05"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "installation",

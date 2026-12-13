@@ -66,8 +66,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "d9d876d5cd8857be",
-      "source": "3f934c825091c4a4",
+      "hash": "82b92cd3ca3cbf20",
+      "source": "eb8db562b8f902f6",
       "glossary": {
         "Excluded from Spook": "Excluido de Spook",
         "What I skip": "Lo que omito",
@@ -90,13 +90,13 @@
         "list": "lista",
         "recorder": "registrador"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "f93ee8db3f28b539",
-      "source": "6a5d3600bd0b4ac7",
+      "hash": "c132050f296ba2dd",
+      "source": "aa6c1fc568d5f69b",
       "glossary": {
         "device": "dispositivo",
         "entity": "entidad",
@@ -104,8 +104,8 @@
         "list": "lista",
         "recorder": "registrador"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "when-spook-is-the-better-pick",

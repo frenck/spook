@@ -21,13 +21,13 @@
     },
     {
       "id": "what-you-need",
-      "hash": "91d621baec8b19b1",
-      "source": "81c2e49763a71364",
+      "hash": "3213552f1a5f6e15",
+      "source": "08981c3e9c41e46d",
       "glossary": {
         "AI agent": "KI-Agent"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "model": "manual",
+      "date": "2026-12-13"
     },
     {
       "id": "set-up-home-assistant",
