@@ -68,10 +68,9 @@ A page is cut into sections: one heading and what is under it. Each section is t
 
 Every page of the docs. The home page, the tour and the straight answers through their data files, and the site's own words through `locale.json`.
 
-The blog is different. A post is English, unless its front matter says `translate: true`. Release posts and announcements are news: they go stale in weeks, long before a translation finds readers. An article meant to be read for years is worth translating, so it says so:
+The blog is different. A post is English, unless its front matter says `translate: true`. Most release posts and announcements are news: they go stale in weeks, long before a translation finds readers. An article meant to be read for years is worth translating, and so is the post of a big release, like Spook 6. Those say so:
 
 ```yaml
-kind: article
 translate: true
 ```
 

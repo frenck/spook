@@ -38,7 +38,7 @@ _TERM = re.compile(r":term\[([^\]]*)\](?:\{to=\"([^\"]*)\"\})?")
 _TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$", re.MULTILINE)
 
 # The front matter a translation rewrites. Everything else is the site's.
-_TEXT_KEYS = ("title", "description", "subtitle")
+_TEXT_KEYS = ("title", "description", "subtitle", "imageAlt")
 _SEO_TEXT_KEYS = ("title", "description")
 
 # The component props a translation rewrites.

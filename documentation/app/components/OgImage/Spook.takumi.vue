@@ -54,8 +54,11 @@ const titleSize = computed(() => {
   return visual.value ? 52 : 60;
 });
 
+// Written out with the `https://`: not everybody reads `.boo` as a web address.
 const address = computed(() =>
-  props.path && props.path !== "/" ? `spook.boo${props.path}` : "spook.boo",
+  props.path && props.path !== "/"
+    ? `https://spook.boo${props.path}`
+    : "https://spook.boo",
 );
 </script>
 

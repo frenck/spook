@@ -17,6 +17,27 @@ import { readEverydayState, SETPOINT } from "./everyday-home";
 import { names } from "./names";
 import { takeShots, type Shot } from "./shot";
 
+// What Spook skips in the picture of his list. Nothing is wrong with any of
+// these, so no other picture changes while they are on it.
+const SKIPPED = [
+  { kind: "entity", thing_id: "automation.morning_routine" },
+  { kind: "area", thing_id: "office" },
+  { kind: "dashboard", thing_id: "camera-wall" },
+];
+
+/** Put them on the list of what Spook skips, or take them off again. */
+async function skip(page: Page, change: "add" | "remove") {
+  await page.evaluate(
+    async ({ change, skipped }) => {
+      const { hass } = document.querySelector("home-assistant") as any;
+      for (const thing of skipped) {
+        await hass.callWS({ type: `spook/exclusions/${change}`, ...thing });
+      }
+    },
+    { change, skipped: SKIPPED },
+  );
+}
+
 /** Ask Home Assistant to do something, as the person in the pictures. */
 async function act(page: Page, domain: string, service: string, data: object) {
   await page.evaluate(
@@ -457,7 +478,24 @@ const panel: Shot[] = [
   panelPage("panel-guide-tools", "tools/icons", "[data-icon]"),
   panelPage("panel-guide-sessions", "tools/sessions", "[data-user]"),
   panelPage("panel-guide-settings", "settings", "[data-jump]"),
-  panelPage("panel-guide-skips", "settings?section=skipped", "[data-jump]"),
+  {
+    ...panelPage(
+      "panel-guide-skips",
+      "settings?section=skipped",
+      "[data-jump]",
+    ),
+    // A list with something on it says more than an empty one.
+    takesTurns: true,
+    async prepare(page) {
+      await skip(page, "add");
+      // The panel reads the list when it opens, so it has to open again.
+      await page.reload();
+      await spookPanel(page).locator("[data-jump]").first().waitFor();
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(2_000);
+    },
+    restore: (page) => skip(page, "remove"),
+  },
   panelPage("panel-guide-sidebar", "settings?section=sidebar", "[data-jump]"),
   panelPage("panel-export", "tools/export", "[data-inventory]"),
   panelPage("panel-tools-phone", "tools/export", "[data-inventory]", {
