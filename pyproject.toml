@@ -154,7 +154,7 @@ dev = [
   "aiohue==4.9.3",  # Required by Philips Hue, which the hue link tests build bridges with
   "aiosqlite==0.22.1",
   "aiousbwatcher==1.1.2",  # Required by usb, which the Bluetooth tests import
-  "async-upnp-client==0.49.1",  # Required by the SSDP integration discovery listens along with
+  "async-upnp-client==0.49.2",  # Required by the SSDP integration discovery listens along with
   "base36==0.1.1",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
   "cached-ipaddress==1.1.2",
   "fonttools==4.69.1",  # Reads the path data design/icons/icons.py cuts an off icon from
