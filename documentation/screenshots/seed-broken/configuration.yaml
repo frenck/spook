@@ -24,7 +24,7 @@ alert:
 
 notify:
   - platform: group
-    name: "${broken.phones}"
+    name: phones
     services:
       - action: mobile_app_old_phone
 

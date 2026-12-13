@@ -11,6 +11,7 @@
  *
  *   npm run screenshots                     # English
  *   LANGUAGES=en,nl,de npm run screenshots  # one after the other
+ *   HOMES=broken,X-ray npm run screenshots  # not all four homes
  *   KEEP=1 npm run screenshots              # leave the last one running
  *
  * Anything after `--` goes to Playwright, like `-- -g repair` for only
@@ -23,13 +24,29 @@ import { convertHandMade } from "./pictures.ts";
 // What goes to Playwright as it is, like `-g repair`.
 const asked = process.argv.slice(2);
 
-const languages = (process.env.LANGUAGES ?? "en")
-  .split(",")
-  .map((language) => language.trim())
-  .filter(Boolean);
+function list(value: string): string[] {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+const languages = list(process.env.LANGUAGES ?? "en");
+
+// The homes to go through: all of them, unless some are named.
+const everyHome = homes.map(({ name }) => name);
+const wanted = list(process.env.HOMES ?? everyHome.join(","));
+const unknown = wanted.filter((name) => !everyHome.includes(name));
+if (unknown.length) {
+  console.error(
+    `No home ${unknown.join(", ")}. There is ${everyHome.join(", ")}.`,
+  );
+  process.exit(2);
+}
 
 const runs = languages.flatMap((language) =>
   homes
+    .filter(({ name }) => wanted.includes(name))
     .filter((home) => shotsOf(home, language, asked).size > 0)
     .map((home) => ({ home, language })),
 );

@@ -318,6 +318,7 @@ blueprints:
     light: Luce
 
 examples:
+  browser_tab: Casa al mare
   new_area: Stanza segreta
   new_area_alias: Nascondiglio
   area_alias: Salotto
@@ -393,7 +394,7 @@ xray:
     kitchen: Cucina
     bedroom: Camera da letto
     hallway: Corridoio
-    meter_cupboard: Vano contatori
+    meter_cupboard: Ripostiglio dei contatori
     landing: Pianerottolo
     office: Studio
     bathroom: Bagno
@@ -493,7 +494,6 @@ broken:
   old_alarm: Luce con allarme attivo
   message: È iniziata la sera d'inverno.
   freezer_door: Porta del congelatore aperta
-  phones: Telefoni
   homekit: Apple Casa
   laundry: Bucato
   average: Temperatura media

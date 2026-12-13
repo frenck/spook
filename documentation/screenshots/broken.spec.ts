@@ -132,7 +132,8 @@ const others: Shot[] = [
   repair(
     "notify-unknown-members",
     "notify_unknown_group_members",
-    "broken.phones",
+    // Spook calls it by its action, which has the same name in any language.
+    () => "notify.phones",
   ),
   repair(
     "proximity-unknown-zone",

@@ -318,6 +318,7 @@ blueprints:
     light: Luz
 
 examples:
+  browser_tab: Casa de la playa
   new_area: Habitación secreta
   new_area_alias: Escondite
   area_alias: Sala de estar
@@ -449,7 +450,7 @@ xray:
     basement_plug: Enchufe del sótano
     garden_plug: Enchufe del jardín
     shed_door_sensor: Sensor de la puerta del cobertizo
-    gateway: Puerta de enlace
+    gateway: Gateway
     core_switch: Switch principal
     hallway_access_point: Punto de acceso del pasillo
     office_access_point: Punto de acceso del despacho
@@ -495,7 +496,6 @@ broken:
   old_alarm: Luz con la alarma activada
   message: Ha empezado la tarde de invierno.
   freezer_door: Puerta del congelador abierta
-  phones: Teléfonos
   homekit: Apple Casa
   laundry: Colada
   average: Temperatura media

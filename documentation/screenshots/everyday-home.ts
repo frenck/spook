@@ -14,8 +14,10 @@ import {
   addSpook,
   checkEmojiFont,
   connect,
+  deleteTheRoomsOfOnboarding,
   ignoreOthers,
   nameAutomationsAfterTheirId,
+  nameTheShoppingList,
   LANGUAGE,
   onboard,
   setOptions,
@@ -27,7 +29,7 @@ import {
   writeStorage,
   type Tokens,
 } from "./home-assistant";
-import { names } from "./names";
+import { areaIds, names } from "./names";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -104,6 +106,7 @@ export default async function setUpEveryday(): Promise<void> {
     const config = await connection.call("get_config");
     return config.state === "RUNNING" ? true : undefined;
   });
+  await deleteTheRoomsOfOnboarding(connection, areaIds("xray.area"));
   await setUpOwner(connection, tokens.access_token);
 
   // The networks with their devices, and a hub that does not answer.
@@ -132,6 +135,7 @@ export default async function setUpEveryday(): Promise<void> {
   await act("light", "turn_off", { entity_id: "light.light_strip" });
 
   await nameAutomationsAfterTheirId(connection);
+  await nameTheShoppingList(connection, LANGUAGE);
 
   // The sensor of the bedroom window fell silent two days ago. Spook's card
   // only shows a device after a day, and keeps since when over a restart, so

@@ -319,6 +319,7 @@ blueprints:
     light: Lumière
 
 examples:
+  browser_tab: Maison de plage
   new_area: Pièce secrète
   new_area_alias: Planque
   area_alias: Séjour
@@ -395,7 +396,7 @@ xray:
     kitchen: Cuisine
     bedroom: Chambre
     hallway: Couloir
-    meter_cupboard: Placard technique
+    meter_cupboard: Placard des compteurs
     landing: Palier
     office: Bureau
     bathroom: Salle de bain
@@ -450,7 +451,7 @@ xray:
     garden_plug: Prise du jardin
     shed_door_sensor: Capteur de la porte de l'abri
     gateway: Passerelle
-    core_switch: Switch principal
+    core_switch: Switch central
     hallway_access_point: Point d'accès du couloir
     office_access_point: Point d'accès du bureau
     p1_meter: Compteur électrique
@@ -495,7 +496,6 @@ broken:
   old_alarm: Lumière quand l'alarme est active
   message: Le soir d'hiver a commencé.
   freezer_door: Porte du congélateur ouverte
-  phones: Téléphones
   homekit: Apple Maison
   laundry: Lessive
   average: Température moyenne
