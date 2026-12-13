@@ -149,7 +149,12 @@ const icons: Shot[] = [
         .filter({ has: panel.locator("[data-search]") })
         .last(),
     undefined,
-    { viewport: { width: 1000, height: 760 } },
+    // From the search field down to the sixth row of icons.
+    {
+      until: (page) =>
+        spookPanel(page).locator("[data-grid] [data-icon]").nth(35),
+      cutout: true,
+    },
   ),
   iconsPage("icons-tab-mine", "?icon=my:sail-boat", detail, undefined, {
     ...DETAIL,

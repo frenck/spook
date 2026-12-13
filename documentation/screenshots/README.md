@@ -7,6 +7,7 @@ when you add a shot.
 ```bash
 npm run screenshots                     # English, light and dark
 LANGUAGES=en,nl,de npm run screenshots  # one language after the other
+HOMES=broken,X-ray npm run screenshots  # two of the four homes, see below
 KEEP=1 npm run screenshots              # leave the last Home Assistant running
 npm run screenshots -- -g repair        # only the shots matching "repair"
 npm run screenshots:report              # what is missing, without making any
@@ -66,6 +67,7 @@ the look Home Assistant has by itself.
 
 One home cannot show everything, so there are four. A run goes through all
 of them, in every language, and skips a home none of the asked shots is from.
+`HOMES` names the ones to go through: `home`, `everyday`, `broken` and `X-ray`.
 
 - The small home, in `seed/`: a few things in it are broken, the way they are
   in most homes. For the actions, the triggers and the conditions, and what a

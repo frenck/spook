@@ -1557,7 +1557,9 @@ const more: Shot[] = [
       ];
     },
     padding: 8,
-    viewport: { width: 1000, height: 800 },
+    // High enough for the whole menu: where the buttons at the top of the
+    // page need a second line, it starts lower, and scrolls in a lower one.
+    viewport: { width: 1000, height: 900 },
   },
   {
     // The menu of an integration entry, with Disable ringed: how to turn

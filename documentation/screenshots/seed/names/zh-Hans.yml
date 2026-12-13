@@ -321,6 +321,7 @@ blueprints:
     light: 灯
 
 examples:
+  browser_tab: 海滨小屋
   new_area: 密室
   new_area_alias: 藏身处
   area_alias: 起居室
@@ -372,10 +373,7 @@ examples:
   answer_yes: 关上
   answer_no: 不用管
 
-# From Spook's own Chinese action names. No word for zones: Spook calls a
-# zone "区域" in its actions, the same word as an area, where Home Assistant
-# says "地点". Neither finds only the zone actions, so the shot is skipped
-# until Spook's translation says "地点".
+# From Spook's own Chinese action names.
 search:
   area: 区域
   floor: 楼层
@@ -385,6 +383,7 @@ search:
   input_select: 选项
   person: 设备追踪器
   repairs: 问题
+  zone: 地点
 
 # The home of the X-ray shots.
 xray:
@@ -398,8 +397,8 @@ xray:
     kitchen: 厨房
     bedroom: 卧室
     hallway: 走廊
-    meter_cupboard: 电表间
-    landing: 楼梯平台
+    meter_cupboard: 电表柜
+    landing: 楼梯口
     office: 书房
     bathroom: 浴室
     basement: 地下室
@@ -427,7 +426,7 @@ xray:
     homelab_plug: 机柜插座
     desk_lamp: 台灯
     mirror_light: 镜前灯
-    shed_plug: 棚屋插座
+    shed_plug: 工具棚插座
     front_door_lock: 前门门锁
     hallway_motion: 走廊人体感应
     living_room_climate: 客厅温度计
@@ -451,7 +450,7 @@ xray:
     z_wave_stick: Z-Wave 适配器
     basement_plug: 地下室插座
     garden_plug: 花园插座
-    shed_door_sensor: 棚屋门传感器
+    shed_door_sensor: 工具棚门传感器
     gateway: 网关
     core_switch: 核心交换机
     hallway_access_point: 走廊无线接入点
@@ -498,7 +497,6 @@ broken:
   old_alarm: 布防时开灯
   message: 冬日傍晚开始了。
   freezer_door: 冰柜门开着
-  phones: 手机
   homekit: 苹果家庭
   laundry: 洗衣
   average: 平均温度
@@ -512,7 +510,7 @@ broken:
   min_max: 最暖的房间
   harbour: 港口
   sailing: 帆船
-  shed_light: 棚屋灯
+  shed_light: 工具棚灯
   basketball: 篮球架
   living_room_heater: 客厅取暖器
   bathroom_heater: 浴室取暖器

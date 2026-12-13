@@ -132,6 +132,23 @@ export function action(
       // The first card is the action's own. An action with a condition in
       // it has cards of its own inside.
       await page.locator("tools-action ha-card").first().waitFor();
+
+      // A field for one label draws before Home Assistant handed it the
+      // labels, calls the one in it an unknown item, and never looks again.
+      const labels = page.locator("tools-action ha-selector-label");
+      if (await labels.count()) {
+        await page.waitForTimeout(1_000);
+        await labels.locator("ha-label-picker").evaluateAll((pickers: any[]) =>
+          Promise.all(
+            pickers.map(async (picker) => {
+              const { value } = picker;
+              picker.value = undefined;
+              await picker.updateComplete;
+              picker.value = value;
+            }),
+          ),
+        );
+      }
     },
     target: (page) => page.locator("tools-action ha-card").first(),
     cutout: true,

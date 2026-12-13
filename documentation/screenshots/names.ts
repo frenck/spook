@@ -54,9 +54,9 @@ export function entityIds(): string[] {
     );
 }
 
-/** Every area of the home, by ID. */
-export function areaIds(): string[] {
-  return Object.keys(load("en").area);
+/** Every area of a home, by ID: the one in seed/, or the X-ray one. */
+export function areaIds(home: "area" | "xray.area" = "area"): string[] {
+  return Object.keys(dig(load("en"), home));
 }
 
 export function names(language: string) {

@@ -25,6 +25,7 @@ import {
   addSpook,
   checkEmojiFont,
   connect,
+  deleteTheRoomsOfOnboarding,
   ignoreOthers,
   nameAutomationsAfterTheirId,
   onboard,
@@ -34,7 +35,7 @@ import {
   waitForRepairs,
   type Tokens,
 } from "./home-assistant";
-import { names } from "./names";
+import { areaIds, names } from "./names";
 import {
   METERS,
   SHOT_HOUR,
@@ -210,6 +211,8 @@ export async function setUpXray(language: string): Promise<void> {
     const config = await connection.call("get_config");
     return config.state === "RUNNING" ? true : undefined;
   });
+
+  await deleteTheRoomsOfOnboarding(connection, areaIds("xray.area"));
 
   // The networks, added the way a user adds them: through their setup flow.
   for (const handler of ["zha", "unifi", "hue", "zwave_js"]) {

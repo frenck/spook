@@ -4,9 +4,10 @@
 home: Spookの家
 
 area:
-  # The names Home Assistant gives these when it is onboarded in Japanese.
+  # The names Home Assistant gives these when it is onboarded in Japanese,
+  # but for the kitchen: that one has the word the pages use.
   living_room: リビングルーム
-  kitchen: 台所
+  kitchen: キッチン
   bedroom: 寝室
   hallway: 廊下
   attic: 屋根裏
@@ -32,13 +33,13 @@ dashboard:
 
 light:
   living_room_lamp: リビングのランプ
-  kitchen_lights: 台所の照明
+  kitchen_lights: キッチンの照明
   hallway_light: 廊下の照明
   bedroom_lamp: 寝室のランプ
 
 input_boolean:
   living_room_lamp: リビングのランプ
-  kitchen_lights: 台所の照明
+  kitchen_lights: キッチンの照明
   hallway_light: 廊下の照明
   bedroom_lamp: 寝室のランプ
   dehumidifier_power: 除湿機の電源
@@ -93,7 +94,7 @@ automation:
     description: テレビの再生が始まったらリビングを暗くします。
   weekday_morning_lights:
     name: 平日の朝の照明
-    description: 平日の朝6時半に台所の照明を一度だけつけます。
+    description: 平日の朝6時半にキッチンの照明を一度だけつけます。
   garage_lights_off_at_night:
     name: 夜にガレージの照明を消す
     description: 真夜中にガレージのものをすべて消します。
@@ -318,6 +319,7 @@ blueprints:
     light: 照明
 
 examples:
+  browser_tab: 海辺の家
   new_area: 隠し部屋
   new_area_alias: 隠れ家
   area_alias: 居間
@@ -390,10 +392,10 @@ xray:
     basement: 地下
   area:
     living_room: リビングルーム
-    kitchen: 台所
+    kitchen: キッチン
     bedroom: 寝室
     hallway: 廊下
-    meter_cupboard: 分電盤スペース
+    meter_cupboard: メーター室
     landing: 2階ホール
     office: 書斎
     bathroom: 浴室
@@ -406,14 +408,14 @@ xray:
     zigbee_coordinator: Zigbeeコーディネーター
     hallway_plug: 廊下のプラグ
     heat_pump_meter: ヒートポンプのメーター
-    kitchen_group: 台所の回路
+    kitchen_group: キッチンの回路
     fridge_plug: 冷蔵庫のプラグ
     washing_machine_plug: 洗濯機のプラグ
     coffee_machine_plug: コーヒーメーカーのプラグ
     oven: オーブン
     dishwasher: 食洗機
     freezer_plug: 冷凍庫のプラグ
-    reading_lamp: 読書ランプ
+    reading_lamp: 読書灯
     tv_plug: テレビのプラグ
     floor_lamp: フロアランプ
     landing_light: 2階ホールの照明
@@ -435,7 +437,7 @@ xray:
     hue_bridge: Hue Bridge
     sofa_lamp: ソファのランプ
     light_strip: ライトストリップ
-    kitchen_pendant: 台所のペンダントライト
+    kitchen_pendant: キッチンのペンダントライト
     counter_light: 調理台の照明
     bedside_lamp: ベッドサイドランプ
     wardrobe_light: クローゼットの照明
@@ -448,7 +450,7 @@ xray:
     garden_plug: 庭のプラグ
     shed_door_sensor: 物置のドアセンサー
     gateway: ゲートウェイ
-    core_switch: メインスイッチ
+    core_switch: コアスイッチ
     hallway_access_point: 廊下のアクセスポイント
     office_access_point: 書斎のアクセスポイント
     p1_meter: 電力メーター
@@ -474,7 +476,7 @@ everyday:
   inside: 室内
   outside: 屋外
   humidity: リビングの湿度
-  kitchen_window: 台所の窓
+  kitchen_window: キッチンの窓
   bathroom_window: 浴室の窓
   windows: 開いている窓
   happiness: 幸せ
@@ -493,7 +495,6 @@ broken:
   old_alarm: 警戒中の照明
   message: 冬の夜が始まりました。
   freezer_door: 冷凍庫のドアが開いている
-  phones: スマートフォン
   homekit: Apple ホーム
   laundry: 洗濯物
   average: 平均温度

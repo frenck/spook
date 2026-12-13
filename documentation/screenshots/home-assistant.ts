@@ -502,7 +502,6 @@ const NAMED_IN_THE_REGISTRY = [
   "siren.hallway_siren",
   "remote.living_room_remote",
   "media_player.kitchen_speaker",
-  "todo.shopping_list",
   "tag.laundry_basket",
   // What the garage sensors left behind, see seed/custom_components.
   "binary_sensor.garage_door_contact",
@@ -674,6 +673,28 @@ async function addTag(
   });
 }
 
+/**
+ * Give the shopping list that onboarding makes its name, and the ID it has in
+ * English. Home Assistant names it in the language of the run, or in English
+ * when it lacks a translation, and makes the ID out of that.
+ */
+export async function nameTheShoppingList(
+  connection: Awaited<ReturnType<typeof connect>>,
+  language: string,
+): Promise<void> {
+  const wanted = "todo.shopping_list";
+  const list = await waitFor("the shopping list to show up", async () => {
+    const entities: { entity_id: string; platform: string }[] =
+      await connection.call("config/entity_registry/list");
+    return entities.find(({ platform }) => platform === "shopping_list");
+  });
+  await connection.call("config/entity_registry/update", {
+    entity_id: list.entity_id,
+    name: names(language).name(wanted),
+    ...(list.entity_id !== wanted && { new_entity_id: wanted }),
+  });
+}
+
 async function nameInTheRegistry(
   connection: Awaited<ReturnType<typeof connect>>,
   language: string,
@@ -697,9 +718,27 @@ async function nameInTheRegistry(
 }
 
 /**
+ * Delete the rooms onboarding added to those of the seed. It skips a room
+ * that is there by name, but a language can have two good words for one: the
+ * Japanese pages have another word for the kitchen than onboarding does.
+ */
+export async function deleteTheRoomsOfOnboarding(
+  connection: Awaited<ReturnType<typeof connect>>,
+  seeded: string[],
+): Promise<void> {
+  const areas: { area_id: string }[] = await connection.call(
+    "config/area_registry/list",
+  );
+  for (const { area_id } of areas) {
+    if (!seeded.includes(area_id)) {
+      await connection.call("config/area_registry/delete", { area_id });
+    }
+  }
+}
+
+/**
  * Check the home came out the same in every language: every entity of the
- * names file under its own ID, and no room twice because onboarding named
- * one differently than the seed.
+ * names file under its own ID, and every room of the seed.
  */
 async function checkTheHome(
   connection: Awaited<ReturnType<typeof connect>>,
@@ -714,10 +753,7 @@ async function checkTheHome(
   const areas: unknown[] = await connection.call("config/area_registry/list");
   const expected = areaIds().length;
   if (areas.length !== expected) {
-    throw new Error(
-      `${areas.length} areas instead of ${expected}: onboarding created ` +
-        "rooms of its own. Use its names for them in seed/names.",
-    );
+    throw new Error(`${areas.length} areas instead of ${expected}`);
   }
 }
 
@@ -1076,8 +1112,10 @@ export async function setUp(language: string): Promise<void> {
   const connection = await connect(tokens.access_token);
 
   await nameEverything(connection, language);
+  await deleteTheRoomsOfOnboarding(connection, areaIds());
   await addFromSetupFlows(connection, tokens, language);
   await addTag(connection);
+  await nameTheShoppingList(connection, language);
   await nameInTheRegistry(connection, language);
   // They still track a phone that is long gone, for Spook to find.
   await setUpOwner(connection, tokens.access_token, [

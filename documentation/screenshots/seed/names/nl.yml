@@ -27,6 +27,7 @@ label:
 dashboard:
   title: Thuis
   upstairs: Boven
+  overview: Overzicht
 
 light:
   living_room_lamp: Woonkamerlamp
@@ -316,6 +317,7 @@ blueprints:
     light: Lamp
 
 examples:
+  browser_tab: Strandhuis
   new_area: Geheime kamer
   new_area_alias: Schuilplaats
   area_alias: Huiskamer
@@ -445,7 +447,7 @@ xray:
     garden_plug: Stekker tuin
     shed_door_sensor: Deursensor schuur
     gateway: Gateway
-    core_switch: Netwerkswitch
+    core_switch: Hoofdswitch
     hallway_access_point: Accesspoint gang
     office_access_point: Accesspoint werkkamer
     p1_meter: Slimme meter
@@ -490,7 +492,6 @@ broken:
   old_alarm: Lamp als het alarm aanstaat
   message: De winteravond is begonnen.
   freezer_door: Vriezerdeur staat open
-  phones: Telefoons
   homekit: Apple Woning
   laundry: Was
   average: Gemiddelde temperatuur

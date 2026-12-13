@@ -321,6 +321,7 @@ blueprints:
     light: Luz
 
 examples:
+  browser_tab: Casa de praia
   new_area: Quarto secreto
   new_area_alias: Esconderijo
   area_alias: Living
@@ -396,7 +397,7 @@ xray:
     kitchen: Cozinha
     bedroom: Quarto
     hallway: Corredor
-    meter_cupboard: Armário do medidor
+    meter_cupboard: Armário dos medidores
     landing: Hall superior
     office: Escritório
     bathroom: Banheiro
@@ -496,7 +497,6 @@ broken:
   old_alarm: Luz com o alarme ligado
   message: A noite de inverno começou.
   freezer_door: Porta do freezer aberta
-  phones: Celulares
   homekit: Apple Casa
   laundry: Roupa
   average: Temperatura média

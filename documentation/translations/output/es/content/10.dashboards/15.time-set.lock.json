@@ -17,15 +17,15 @@
     },
     {
       "id": "intro",
-      "hash": "db8865978643c5bd",
-      "source": "cd778eb6756eda00",
+      "hash": "46669da42d6a3895",
+      "source": "d37758dfb1a48c1d",
       "glossary": {
         "entity": "entidad",
         "helper": "ayudante",
         "datetime": "fecha y hora"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-13"
     },
     {
       "id": "adding-it-to-a-card",

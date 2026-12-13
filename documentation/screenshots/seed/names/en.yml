@@ -523,7 +523,6 @@ broken:
   old_alarm: Light when the alarm is on
   message: Winter evening has started.
   freezer_door: Freezer door is open
-  phones: Phones
   homekit: Apple Home
   laundry: Laundry
   average: Average temperature

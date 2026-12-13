@@ -318,6 +318,7 @@ blueprints:
     light: Licht
 
 examples:
+  browser_tab: Strandhaus
   new_area: Geheimzimmer
   new_area_alias: Versteck
   area_alias: Stube
@@ -447,7 +448,7 @@ xray:
     garden_plug: Steckdose Garten
     shed_door_sensor: Türsensor Schuppen
     gateway: Gateway
-    core_switch: Netzwerk-Switch
+    core_switch: Core-Switch
     hallway_access_point: Access Point Flur
     office_access_point: Access Point Arbeitszimmer
     p1_meter: Stromzähler
@@ -492,7 +493,6 @@ broken:
   old_alarm: Licht bei aktiver Alarmanlage
   message: Der Winterabend hat begonnen.
   freezer_door: Gefriertür ist offen
-  phones: Handys
   homekit: Apple Home
   laundry: Wäsche
   average: Durchschnittstemperatur

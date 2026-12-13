@@ -202,7 +202,13 @@ export default async function setUpBroken(): Promise<void> {
     });
   }
 
-  await connection.call("lovelace/config/save", { config: dashboard(name) });
+  // The seed has an empty default dashboard. Home Assistant lists it under its
+  // name in the language of the home. Without that, Spook has only the English
+  // name for it.
+  await connection.call("lovelace/config/save", {
+    url_path: "lovelace",
+    config: dashboard(name),
+  });
   // The icons have a dashboard to themselves: in a home this new, the address
   // of the default one leads to the overview Home Assistant makes itself.
   await connection.call("lovelace/dashboards/create", {
