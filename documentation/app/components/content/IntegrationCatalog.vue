@@ -14,10 +14,6 @@ const integrations = computed(() =>
         item.path !== "/enhanced-integrations" &&
         !item.stem.endsWith("/.navigation"),
     )
-    .map((item) => ({
-      ...item,
-      meta: item.meta as { offers?: string[] } | undefined,
-    }))
     .sort((a, b) => a.title.localeCompare(b.title, intlLocale.value)),
 );
 

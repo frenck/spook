@@ -6,7 +6,7 @@ interface DocsItem {
   description?: string;
   stem: string;
   navigation?: boolean | { title?: string; icon?: string };
-  meta?: Record<string, unknown>;
+  meta?: { offers?: string[] };
 }
 
 interface SectionConfig {
@@ -41,11 +41,17 @@ export const DOCS_ITEMS_KEY = "docs-items";
 
 const itemsKey = (language: string) => `${DOCS_ITEMS_KEY}-${language}`;
 
-function itemsOf(collection: "docs" | `docs_${string}`) {
-  return queryCollection(collection as "docs")
+async function itemsOf(collection: "docs" | `docs_${string}`) {
+  const items = (await queryCollection(collection as "docs")
     .order("stem", "ASC")
     .select("path", "title", "description", "stem", "navigation", "meta")
-    .all() as Promise<DocsItem[]>;
+    .all()) as DocsItem[];
+
+  // This list is written into every page of the site. Of what a page says
+  // about itself, only what it offers is used from here.
+  return items.map(({ meta, ...item }) =>
+    meta?.offers ? { ...item, meta: { offers: meta.offers } } : item,
+  ) as DocsItem[];
 }
 
 /**
