@@ -8118,7 +8118,7 @@
                 "intro": "Sve u čemu moje provere pronađu nešto, po prostorijama, i koliko ispravljanje toga dodaje ukupnom broju. Tamo gde znam zašto je nešto pokvareno, to i navodim.",
                 "shared": "Ne uspeva i na drugim stvarima: {count}",
                 "learn_more": "Kako to računam",
-                "empty": "Trenutno me ništa u vašem domu ništa ne košta.",
+                "empty": "Ono što je otvoreno ništa me ne košta i ne odnosi se samo na jednu stvar. Ostali prikazi to pokazuju.",
                 "no_area": "Nije u prostoriji",
                 "removed": "uklonjeno {time}",
                 "renamed": "preimenovano u {renamed_to} {time}",
