@@ -142,6 +142,16 @@ test("a front matter value that needs quotes gets them", () => {
   assert.ok(restored.includes("description: What it is about.\n"));
 });
 
+test("what is on the picture of a blog post is translated", () => {
+  const text = "---\ntitle: Boo\nimageAlt: A ghost\n---\n";
+  const [section] = segment(text).sections;
+  assert.equal(section!.masked, "title: Boo\nimageAlt: A ghost");
+  assert.equal(
+    unmask("title: Boe\nimageAlt: Een spook", section!, "translated"),
+    "---\ntitle: Boe\nimageAlt: Een spook\n---\n",
+  );
+});
+
 test("the search title and description are translated with the rest of the front matter", () => {
   const page = `---
 title: Light

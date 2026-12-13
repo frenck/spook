@@ -15,7 +15,7 @@
 //
 // Fonts are set with classes, never in a style binding: the build reads the
 // classes to know which fonts to hand the renderer, and cannot see into
-// bindings.
+// bindings. The cards have their own names for them, see `main.css`.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
@@ -54,14 +54,17 @@ const titleSize = computed(() => {
   return visual.value ? 52 : 60;
 });
 
+// Written out with the `https://`: not everybody reads `.boo` as a web address.
 const address = computed(() =>
-  props.path && props.path !== "/" ? `spook.boo${props.path}` : "spook.boo",
+  props.path && props.path !== "/"
+    ? `https://spook.boo${props.path}`
+    : "https://spook.boo",
 );
 </script>
 
 <template>
   <div
-    class="font-sans font-normal"
+    class="font-card-sans font-normal"
     :style="{
       display: 'flex',
       position: 'relative',
@@ -93,7 +96,7 @@ const address = computed(() =>
       <div :style="{ display: 'flex', flexDirection: 'column' }">
         <div
           v-if="eyebrow"
-          class="font-mono font-medium"
+          class="font-card-mono font-medium"
           :style="{
             fontSize: '22px',
             letterSpacing: '3px',
@@ -106,7 +109,7 @@ const address = computed(() =>
         </div>
 
         <div
-          class="font-display font-bold"
+          class="font-card-display font-bold"
           :style="{
             fontSize: `${titleSize}px`,
             lineHeight: 1.02,
@@ -148,7 +151,7 @@ const address = computed(() =>
             }"
           >
             <div
-              class="font-display font-bold"
+              class="font-card-display font-bold"
               :style="{
                 fontSize: '48px',
                 lineHeight: 1,
@@ -158,7 +161,7 @@ const address = computed(() =>
               {{ stat.value }}
             </div>
             <div
-              class="font-mono font-normal"
+              class="font-card-mono font-normal"
               :style="{
                 fontSize: '19px',
                 color: INK_400,
@@ -172,7 +175,7 @@ const address = computed(() =>
       </div>
 
       <div
-        class="font-mono font-medium"
+        class="font-card-mono font-medium"
         :style="{
           fontSize: '22px',
           color: CYAN,

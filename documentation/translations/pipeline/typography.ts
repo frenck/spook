@@ -187,7 +187,7 @@ export function typeset(
     .map((line) => {
       if (kind === "frontmatter") {
         // `title: ...`: the key and its colon are YAML, the value is prose.
-        const pair = line.match(/^([a-z_.]+: )(.*)$/);
+        const pair = line.match(/^([a-zA-Z_.]+: )(.*)$/);
         return pair ? pair[1] + typesetLine(pair[2]!, context) : line;
       }
 

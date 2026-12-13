@@ -21,12 +21,14 @@ import { anchor } from "../../shared/utils/anchor.ts";
  * The front matter keys that hold text for a reader, as dotted paths into
  * nested blocks. `seo.title` and `seo.description` are what search results
  * and browser tabs show instead of the title and description: left
- * untranslated, a translated page would carry an English title.
+ * untranslated, a translated page would carry an English title. `imageAlt` is
+ * what is on the picture of a blog post.
  */
 export const FRONT_MATTER_TEXT = [
   "title",
   "description",
   "subtitle",
+  "imageAlt",
   "navigation.title",
   "seo.title",
   "seo.description",
@@ -520,7 +522,7 @@ function maskFrontMatter(source: string): Omit<Section, "kind"> {
 export function frontMatterValues(masked: string): Map<string, string> {
   const values = new Map<string, string>();
   for (const line of masked.split("\n")) {
-    const match = line.match(/^([a-z_.]+): (.*)$/);
+    const match = line.match(/^([a-zA-Z_.]+): (.*)$/);
     if (match) {
       values.set(match[1]!, match[2]!.trim());
     }

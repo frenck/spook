@@ -1,0 +1,192 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/spook-6.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/spook-6.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "6b732160a1b1e0b9",
+      "source": "124f73e305abde30",
+      "glossary": {
+        "sidebar": "barra lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "intro",
+      "hash": "9a4910e38cb8d05d",
+      "source": "22deb7daf481ea29",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "spook-in-your-ui",
+      "hash": "890173afc4e51241",
+      "source": "86d09c3b657a4ff2",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "is-my-home-okay",
+      "hash": "8ef8620a31d2eba1",
+      "source": "8a8a9db939617c1d",
+      "glossary": {
+        "automation": "automação",
+        "sidebar": "barra lateral"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "too-much-tell-spook-to-shut-up",
+      "hash": "57013beb097fefee",
+      "source": "d47341dde015272d",
+      "glossary": {
+        "alert": "alerta",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "x-ray-look-right-through-your-home",
+      "hash": "b56f4a4f7be6d4fe",
+      "source": "ab1d3d8ecfc49566",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "icon": "ícone",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "new-cards-for-your-dashboard",
+      "hash": "388cf3499324245c",
+      "source": "1fae89ddc4b5bfec",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "integration": "integração",
+        "repair": "reparo",
+        "snooze": "adiar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "help-while-you-write-code",
+      "hash": "bc64272a99576c23",
+      "source": "be3713826645e473",
+      "glossary": {
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "state": "estado",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "over-40-themes",
+      "hash": "5a284ed7959cf3aa",
+      "source": "b494b13d60078d5c",
+      "glossary": {
+        "dashboard": "dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "over-4-000-new-icons-and-any-other-you-like",
+      "hash": "d6c30c016c50ed6a",
+      "source": "6928f24e9193929c",
+      "glossary": {
+        "dashboard": "dashboard",
+        "icon": "ícone",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "spook-in-your-ai",
+      "hash": "af7fd980169bb1e1",
+      "source": "ac242ba7cbf547d2",
+      "glossary": {
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "you-are-the-boss",
+      "hash": "fa4b09a07a821200",
+      "source": "9984649249ce01bc",
+      "glossary": {
+        "Only let AI agents look, never change": "Deixar os agentes de IA só olharem, nunca mudarem",
+        "Read-only": "Somente leitura",
+        "AI agent": "agente de IA",
+        "automation": "automação"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "and-157-new-actions",
+      "hash": "b69c1299998f8554",
+      "source": "231f0f421ba14501",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "automation editor": "editor de automação",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "also-new",
+      "hash": "3c46eec6db41befa",
+      "source": "42f05875ec54f6fc",
+      "glossary": {
+        "attribute": "atributo",
+        "device": "dispositivo",
+        "helper": "helper",
+        "integration": "integração"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "get-it",
+      "hash": "317a336c2b8ad146",
+      "source": "c9557669827f9438",
+      "glossary": {
+        "automation": "automação",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    }
+  ]
+}

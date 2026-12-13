@@ -140,9 +140,12 @@ const blogSchema = z.object({
   kind: z.enum(["release", "article", "announcement"]),
   // Whether the translation pipeline picks it up. Off for news, which goes
   // stale before a translation finds readers; on for an article meant to be
-  // read for years. See `translations/corpus/README.md`.
+  // read for years, or the post of a big release. See `translations/corpus/README.md`.
   translate: z.boolean().default(false),
+  // The picture a link to the post shows, 1200 by 630, instead of the share
+  // card the site makes. `imageAlt` says what is on it.
   image: z.string().optional(),
+  imageAlt: z.string().optional(),
   description: z.string(),
 });
 

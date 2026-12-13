@@ -1,0 +1,194 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/blog/spook-6.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/blog/spook-6.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e245bcff0a50007e",
+      "source": "124f73e305abde30",
+      "glossary": {
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "intro",
+      "hash": "b33c5c874f7e43f4",
+      "source": "22deb7daf481ea29",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "spook-in-your-ui",
+      "hash": "890173afc4e51241",
+      "source": "86d09c3b657a4ff2",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "is-my-home-okay",
+      "hash": "6843b8c4a0f0870d",
+      "source": "8a8a9db939617c1d",
+      "glossary": {
+        "automation": "オートメーション",
+        "sidebar": "サイドバー"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "too-much-tell-spook-to-shut-up",
+      "hash": "e2f346df0f548f7c",
+      "source": "d47341dde015272d",
+      "glossary": {
+        "alert": "アラート",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "x-ray-look-right-through-your-home",
+      "hash": "b923b250ae9ec60e",
+      "source": "ab1d3d8ecfc49566",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "icon": "アイコン",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "new-cards-for-your-dashboard",
+      "hash": "d6225ffc89e6c68c",
+      "source": "1fae89ddc4b5bfec",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "integration": "統合",
+        "repair": "修復",
+        "snooze": "スヌーズ",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "help-while-you-write-code",
+      "hash": "1c1ad1f76525b9b6",
+      "source": "be3713826645e473",
+      "glossary": {
+        "automation": "オートメーション",
+        "condition": "条件",
+        "device": "デバイス",
+        "state": "状態",
+        "template": "テンプレート"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "over-40-themes",
+      "hash": "a34572c8a4a11c34",
+      "source": "b494b13d60078d5c",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "over-4-000-new-icons-and-any-other-you-like",
+      "hash": "a259fa0b33437e03",
+      "source": "6928f24e9193929c",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "spook-in-your-ai",
+      "hash": "0d1218791f9fd12d",
+      "source": "ac242ba7cbf547d2",
+      "glossary": {
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "label": "ラベル",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "you-are-the-boss",
+      "hash": "07c4d053cde4706f",
+      "source": "9984649249ce01bc",
+      "glossary": {
+        "Only let AI agents look, never change": "AIエージェントには見るだけにさせ、変更はさせない",
+        "Read-only": "読み取り専用",
+        "AI agent": "AIエージェント",
+        "automation": "オートメーション",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "and-157-new-actions",
+      "hash": "fffab27dadf3a957",
+      "source": "231f0f421ba14501",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "automation editor": "オートメーションエディタ",
+        "script": "スクリプト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "also-new",
+      "hash": "a4f69dfd7822e566",
+      "source": "42f05875ec54f6fc",
+      "glossary": {
+        "attribute": "属性",
+        "device": "デバイス",
+        "helper": "ヘルパー",
+        "integration": "統合"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "get-it",
+      "hash": "3918a91738dc6e36",
+      "source": "c9557669827f9438",
+      "glossary": {
+        "automation": "オートメーション",
+        "restart": "再起動"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-13"
+    }
+  ]
+}

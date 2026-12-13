@@ -101,14 +101,27 @@ function readable(date: string): string {
 
 const kind = t(`blog.kinds.${post.value.kind}`);
 
-// The share card: what kind of post, and when, above the title.
-defineOgImage("Spook", {
-  kind: "docs",
-  eyebrow: `${kind} · ${readable(published)}`,
-  title,
-  description,
-  path,
-});
+// The share card: the post's own picture when it has one, made at the size
+// of a card. Otherwise what kind of post, and when, above the title.
+if (image) {
+  useSeoMeta({
+    ogImage: image,
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    ogImageAlt: post.value.imageAlt,
+    twitterCard: "summary_large_image",
+    twitterImage: image,
+    twitterImageAlt: post.value.imageAlt,
+  });
+} else {
+  defineOgImage("Spook", {
+    kind: "docs",
+    eyebrow: `${kind} · ${readable(published)}`,
+    title,
+    description,
+    path,
+  });
+}
 
 const toc = computed(() => post.value?.body?.toc?.links ?? []);
 

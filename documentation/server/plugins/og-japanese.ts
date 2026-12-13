@@ -2,7 +2,7 @@
  * Japanese share cards draw their kanji with Noto Sans JP.
  *
  * A card takes a character from the first font that has it. Noto Sans SC
- * comes before Noto Sans JP in `nuxt.config.ts`, so Chinese cards keep
+ * comes before Noto Sans JP in `main.css`, so Chinese cards keep
  * Chinese shapes; on a Japanese card that would draw its kanji the Chinese
  * way. So on a Japanese card, Noto Sans JP goes right after the Latin face of
  * every text, before the Chinese font gets a chance.
@@ -22,8 +22,10 @@ interface CardNode {
 
 function preferJapanese(node: CardNode) {
   const fontFamily = node.style?.fontFamily;
-  if (fontFamily && !fontFamily.includes(JAPANESE_FONT)) {
-    const [latin, ...rest] = fontFamily.split(",");
+  if (fontFamily) {
+    const [latin, ...rest] = fontFamily
+      .split(",")
+      .filter((family) => !family.includes(JAPANESE_FONT));
     node.style!.fontFamily = [latin, `"${JAPANESE_FONT}"`, ...rest].join(",");
   }
 
