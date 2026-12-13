@@ -7628,31 +7628,31 @@
         "rule_health": {
             "filter": "Zahteva pažnju",
             "look": {
-                "looking": "Trenutno proveravam",
+                "looking": "Proverava se",
                 "not_looked_yet": "Još nije provereno",
-                "fine": "Provereno, sve je u redu",
-                "nothing_to_look_at": "Nema ništa za proveru",
-                "could_not_look": "Nije bilo moguće proveriti",
+                "fine": "Nije pronađen problem",
+                "nothing_to_look_at": "Nema ničega za proveru",
+                "could_not_look": "Provera nije moguća",
                 "failed": "Provera nije uspela",
                 "looked": "Provereno",
-                "failed_to_set_up": "Nije podešeno, pa se ne proverava."
+                "failed_to_set_up": "Nije podešeno, pa se ne proverava"
             },
             "not_running": "neuspešno",
-            "look_again": "Proveri ponovo odmah",
+            "look_again": "Proveri ponovo sada",
             "look_again_group": "Proveri ponovo sve ovo",
-            "refused": "Nisam uspeo da zatražim tu proveru. Pokušajte ponovo za trenutak.",
-            "attention": "Provere koje nisu mogle da se izvrše: {count}",
+            "refused": "Nisam mogao da pokrenem ovu proveru. Pokušajte ponovo za nekoliko trenutaka.",
+            "attention": "Provere koje nije bilo moguće izvršiti: {count}",
             "scan": {
-                "look_again": "Proveri ponovo odmah",
-                "looking": "Proveravam",
+                "look_again": "Proveri ponovo sada",
+                "looking": "Proverava se",
                 "progress": "{done} od {total}",
                 "last_look": "poslednja provera · {time}",
-                "no_look_yet": "još nema provere",
+                "no_look_yet": "još nije provereno",
                 "not_looked_yet": "još nije provereno: {count}",
                 "problems": {
                     "not_set_up": "čeka se pokretanje Home Assistant-a",
                     "not_loaded": "Spook trenutno nije dostupan",
-                    "failed": "nije moguće pročitati provere"
+                    "failed": "nije bilo moguće učitati provere"
                 }
             }
         },
@@ -8114,11 +8114,11 @@
                 }
             },
             "things": {
-                "gain_title": "Okvirno koliko ispravljanje ovoga dodaje ukupnom broju",
-                "intro": "Sve u čemu moje provere pronađu nešto, po prostorijama, i koliko ispravljanje toga dodaje ukupnom broju. Tamo gde znam zašto je nešto pokvareno, to i navodim.",
-                "shared": "Ne uspeva i na drugim stvarima: {count}",
-                "learn_more": "Kako to računam",
-                "empty": "Ono što je otvoreno ništa me ne košta i ne odnosi se samo na jednu stvar. Ostali prikazi to pokazuju.",
+                "gain_title": "O tome koliko popravljanje ovoga doprinosi rezultatu",
+                "intro": "Sve što moje provere pronađu po prostorijama i koliko popravljanje toga doprinosi rezultatu. Gde znam zašto je problem nastao, to je i navedeno.",
+                "shared": "Neuspešno i na drugim stavkama: {count}",
+                "learn_more": "Kako izračunavam",
+                "empty": "Ono što je trenutno otvoreno ne utiče na rezultat ili nije vezano za jednu stavku. Prikazano je u drugim pregledima.",
                 "no_area": "Nije u prostoriji",
                 "removed": "uklonjeno {time}",
                 "renamed": "preimenovano u {renamed_to} {time}",
