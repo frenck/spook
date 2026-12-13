@@ -14,40 +14,43 @@ interface Item {
  * sentence somewhere.
  */
 export async function useSpookCounts() {
-  const { data: items } = await useAsyncData(
-    "spook-counts",
-    () =>
-      queryCollection("docs").select("path", "stem", "meta").all() as Promise<
-        Item[]
-      >,
+  // Counted before it goes into the page: what this returns is written into
+  // every page of the site, and the list it counts is long.
+  const { data: counts } = await useAsyncData("spook-counts", async () =>
+    countSpook(
+      (await queryCollection("docs")
+        .select("path", "stem", "meta")
+        .all()) as Item[],
+    ),
   );
 
-  return computed(() => {
-    const all = items.value ?? [];
-    const sectionsOf = (path: string) =>
-      all.find((item) => item.path === path)?.meta?.sections ?? 0;
-    const integrations = all.filter(
-      (item) =>
-        item.stem.includes(".enhanced-integrations/") &&
-        !item.stem.endsWith("/.navigation") &&
-        item.path !== "/enhanced-integrations",
-    );
-    const helpers = all.filter(
-      (item) =>
-        item.stem.includes(".helpers/") &&
-        !item.stem.endsWith("/.navigation") &&
-        item.path !== "/helpers",
-    );
+  return computed(() => counts.value ?? countSpook([]));
+}
 
-    return {
-      actions: sectionsOf("/actions"),
-      triggers: sectionsOf("/triggers"),
-      conditions: sectionsOf("/conditions"),
-      integrations: integrations.length,
-      helpers: helpers.length,
-      // Checks, not repair headings: a page can explain a repair another
-      // page owns, or explain its own Repairs tab.
-      repairs: all.reduce((total, item) => total + (item.meta?.checks ?? 0), 0),
-    };
-  });
+function countSpook(items: Item[]) {
+  const sectionsOf = (path: string) =>
+    items.find((item) => item.path === path)?.meta?.sections ?? 0;
+  const integrations = items.filter(
+    (item) =>
+      item.stem.includes(".enhanced-integrations/") &&
+      !item.stem.endsWith("/.navigation") &&
+      item.path !== "/enhanced-integrations",
+  );
+  const helpers = items.filter(
+    (item) =>
+      item.stem.includes(".helpers/") &&
+      !item.stem.endsWith("/.navigation") &&
+      item.path !== "/helpers",
+  );
+
+  return {
+    actions: sectionsOf("/actions"),
+    triggers: sectionsOf("/triggers"),
+    conditions: sectionsOf("/conditions"),
+    integrations: integrations.length,
+    helpers: helpers.length,
+    // Checks, not repair headings: a page can explain a repair another
+    // page owns, or explain its own Repairs tab.
+    repairs: items.reduce((total, item) => total + (item.meta?.checks ?? 0), 0),
+  };
 }
