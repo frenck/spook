@@ -49,7 +49,18 @@ _BATTERY_DOMAINS: Final = (SENSOR_DOMAIN, BINARY_SENSOR_DOMAIN)
 _MOBILE_APP: Final = "mobile_app"
 
 # What of an entity decides whether it counts, see `_entity_changed`.
-_DECIDING_FIELDS: Final = frozenset({"device_id", "entity_category", "hidden_by"})
+_DECIDING_FIELDS: Final = frozenset(
+    {
+        "device_class",
+        "device_id",
+        "disabled_by",
+        "entity_category",
+        "hidden_by",
+        "original_device_class",
+        "platform",
+        "unit_of_measurement",
+    }
+)
 
 # A start adds thousands of states in a few seconds. Working the list out at
 # most once a second makes that a handful of looks, not one per state.
@@ -79,15 +90,21 @@ def _may_change_batteries(event_data: EventStateChangedData) -> bool:
 
 @callback
 def _entity_changed(event_data: Mapping[str, Any]) -> bool:
-    """Return whether an entity was hidden or shown, or moved to a device.
+    """Return whether an entity changed in a way that decides what counts.
 
-    Or got another category, which tells the battery of a device from a
-    limit. Its device is one of the things Home Assistant grants reading by.
+    It was hidden or shown, or moved to a device: one of the things Home
+    Assistant grants reading by. Or it is a battery sensor that came, went or
+    changed, which tells the level next to it from a limit. That one may have
+    no state, so the states do not always tell.
+
     What else of the registry decides it, like the labels, Spook's exclusions
     follow, and say so when that changes what is out.
     """
-    if event_data["action"] != "update":
+    if split_entity_id(event_data["entity_id"])[0] not in _BATTERY_DOMAINS:
         return False
+
+    if event_data["action"] != "update":
+        return True
 
     return not _DECIDING_FIELDS.isdisjoint(event_data["changes"])
 

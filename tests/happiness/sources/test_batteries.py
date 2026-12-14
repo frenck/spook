@@ -652,6 +652,28 @@ async def test_a_skipped_battery_is_not_read(
     assert await judged() == {remote, part}
 
 
+async def test_a_phone_with_its_battery_skipped_is_still_a_phone(
+    hass: HomeAssistant,
+) -> None:
+    """Test skipping the battery of a phone leaves no other one of it judged.
+
+    Only the companion app tells it is a phone. Battery Notes adds a sensor
+    that does not.
+    """
+    await async_follow_exclusions(hass)
+    phone = add_battery_device(hass, BatteryDeviceParts("mobile_app", {"level": "5"}))
+    _level(hass, phone, "5", platform="battery_notes")
+    level = er.async_get(hass).async_get_entity_id(
+        "sensor", "mobile_app", "device-level"
+    )
+    assert level is not None
+
+    async_get_settings(hass).async_add_exclusion("entity", level)
+    await hass.async_block_till_done()
+
+    assert phone not in async_battery_devices(hass)
+
+
 async def test_a_skipped_limit_leaves_the_level(hass: HomeAssistant) -> None:
     """Test skipping what is no level tells which one is: the last one left."""
     await async_follow_exclusions(hass)

@@ -162,17 +162,17 @@ def async_every_battery_device(hass: HomeAssistant) -> dict[str, BatteryDevice]:
             devices.setdefault(entry.device_id, BatteryDevice()).rechargeable = True
             continue
 
-        if (
-            entry.disabled
-            or _device_class(entry) != _BATTERY
-            or exclusions.is_excluded("entity", entry.entity_id)
-        ):
+        if entry.disabled or _device_class(entry) != _BATTERY:
+            continue
+
+        # A phone is still one with its own battery skipped.
+        if entry.platform in _RECHARGEABLE_PLATFORMS:
+            devices.setdefault(entry.device_id, BatteryDevice()).rechargeable = True
+
+        if exclusions.is_excluded("entity", entry.entity_id):
             continue
 
         device = devices.setdefault(entry.device_id, BatteryDevice())
-        if entry.platform in _RECHARGEABLE_PLATFORMS:
-            device.rechargeable = True
-
         if entry.domain == "binary_sensor":
             device.low_sensors.append(entry.entity_id)
         elif _is_level(entry):
