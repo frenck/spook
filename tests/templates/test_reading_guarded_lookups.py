@@ -455,6 +455,46 @@ def test_a_long_test_is_not_gone_through_for_each_of_its_parts(
     assert compared < parts * 100
 
 
+def _long_chain(branches: int, last: str) -> str:
+    """Return a loop with an `if` of so many branches, and then `last`."""
+    middle = "".join(f"{{% elif key == 'k{index}' %}}" for index in range(branches))
+    return (
+        "{% set target = {'area_id': 'kitchen', 'floor_id': 'attic'} %}"
+        f"{{% for key in target %}}{{% if key == 'label_id' %}}{middle}{last}"
+        "{% endif %}{% endfor %}"
+    )
+
+
+def test_a_long_chain_of_elifs_does_not_keep_every_test_before(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each `elif` runs where those before do not hold, but that is told only so far."""
+    most_told = 0
+    told_at = template_reading._Reader._told_at
+
+    def _measured(
+        reader: template_reading._Reader, env: template_reading._Env | None
+    ) -> tuple[template_reading._Told, ...]:
+        nonlocal most_told
+        most_told = max(most_told, len(env.told) if env is not None else 0)
+        return told_at(reader, env)
+
+    monkeypatch.setattr(template_reading._Reader, "_told_at", _measured)
+    template = _long_chain(1000, "{% else %}{{ area_entities(target[key]) }}")
+
+    assert read_template(template).unread is None
+    assert 0 < most_told <= template_reading._TOLD_AT_MOST
+
+
+def test_a_branch_far_down_still_goes_by_its_own_key() -> None:
+    """What its own test says is told, however many `elif`s come before it."""
+    template = _long_chain(
+        1000, "{% elif key == 'area_id' %}{{ area_entities(target[key]) }}"
+    )
+
+    assert registry_lookups_in_reading(read_template(template), "areas") == {"kitchen"}
+
+
 def test_a_markdown_card_goes_by_the_branches_too() -> None:
     """A dashboard reads its templates the same way."""
     card = {

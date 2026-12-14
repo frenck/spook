@@ -1208,6 +1208,10 @@ _WAYS_TOLD = 8
 # How much of a test is read for what it says about a key, so a chain of a
 # thousand `and` is not gone through a thousand times.
 _TEST_PARTS_READ = 64
+# How much the branches around a place may say before a test that does not
+# hold adds nothing more. An `elif` runs where none of the tests before it
+# hold: kept for each of a thousand, that is half a million things told.
+_TOLD_AT_MOST = 64
 
 
 # What gives a name a value nobody can tell from here, for the doubt it is.
@@ -3014,6 +3018,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         The same ones, with what the test says about those used as a key.
         """
         if not self._key_names:
+            return env
+        # Where a test does hold it is always told: that is what ties a
+        # lookup to its own key, however far down the `elif`s it is.
+        if not holds and env is not None and len(env.told) >= _TOLD_AT_MOST:
             return env
         told = tuple(
             _Told(_in_force(name, env) or name, keys, one_of)
