@@ -1980,6 +1980,9 @@ class _Key:
 
     key: str | int | None
     besides: frozenset[str | int] = frozenset()
+    # A name an `if` holds to this key, not a key written there. What a
+    # mapping has under a key worked out when it renders may be at it too.
+    told: bool = False
 
 
 type _Step = _Pick | _Key
@@ -2281,7 +2284,7 @@ def _steps_at(
     """
     only, besides = _keys_told(name, told)
     if only is not None:
-        return [_Key(key) for key in sorted(only, key=str)]
+        return [_Key(key, told=True) for key in sorted(only, key=str)]
     return [_Key(None, besides)] if besides else [any_member]
 
 
@@ -7019,7 +7022,11 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
             return [
                 pair.value
                 for pair in pairs
-                if isinstance(pair.key, nodes.Const) and pair.key.value == step.key
+                if (
+                    pair.key.value == step.key
+                    if isinstance(pair.key, nodes.Const)
+                    else step.told
+                )
             ]
         return _items_at(keys, step)
 

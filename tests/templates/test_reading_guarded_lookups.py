@@ -342,6 +342,17 @@ _TARGET = (
             {"attic"},
             set(),
         ),
+        # A key worked out when it renders may be the one the branch is for.
+        (
+            (
+                "{% for key, value in {kind: 'attic', 'floor_id': 'cellar'}.items() %}"
+                "{% if key == 'area_id' %}{{ area_entities(value) }}"
+                "{% else %}{{ floor_areas(value) }}{% endif %}{% endfor %}"
+            ),
+            {"attic"},
+            {"attic", "cellar"},
+            set(),
+        ),
         # Nothing that says which key it is: any of them, as before.
         (
             (
