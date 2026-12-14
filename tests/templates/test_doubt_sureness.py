@@ -787,3 +787,59 @@ def test_a_call_block_written_as_a_target_is_a_doubt() -> None:
     }
 
     assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
+
+
+@pytest.mark.parametrize(
+    ("guard", "unsure"),
+    [
+        # Any key of `repeat` may be the item, which a template makes.
+        ("true", {UNSURE_WORKED_OUT}),
+        ("key != 'index'", {UNSURE_WORKED_OUT}),
+        ("key == 'item'", {UNSURE_WORKED_OUT}),
+        ("key != 'item'", set()),
+        ("key not in ['item', 'index']", set()),
+    ],
+)
+def test_a_rendered_item_is_in_doubt_unless_ruled_out(
+    guard: str, unsure: set[str]
+) -> None:
+    """An `if` around a lookup can say that the item of a loop never gets there."""
+    looked_up = (
+        f"{{% for key in repeat %}}{{% if {guard} %}}"
+        "{{ states(repeat[key]) }}{% endif %}{% endfor %}"
+    )
+    loop = {
+        "repeat": {
+            "for_each": ["light.kitchen", "{{ 'light.' ~ 'hall' }}"],
+            "sequence": [{"action": "test.run", "data": {"message": looked_up}}],
+        }
+    }
+
+    assert unsure_in_configuration(loop) == unsure
+
+
+@pytest.mark.parametrize(
+    ("holder", "key", "rest", "unsure"),
+    [
+        # What an event holds comes from outside, and so does an item a
+        # template makes.
+        ("wait", "trigger", ".event.data.entity_id", {UNSURE_WORKED_OUT}),
+        ("repeat", "item", "", {UNSURE_WORKED_OUT}),
+        # The configuration says these.
+        ("wait", "trigger", ".entity_id", set()),
+        ("wait", "completed", "", set()),
+        ("repeat", "index", "", set()),
+    ],
+)
+def test_a_key_an_if_tells_is_as_sure_as_one_written(
+    holder: str, key: str, rest: str, unsure: set[str]
+) -> None:
+    """`wait[key]` where `key` is `trigger` is `wait.trigger`."""
+    written = f"{{{{ states({holder}.{key}{rest}) }}}}"
+    told = (
+        f"{{% for key in {holder} %}}{{% if key == '{key}' %}}"
+        f"{{{{ states({holder}[key]{rest}) }}}}{{% endif %}}{{% endfor %}}"
+    )
+
+    assert unsure_in_template(written, frozenset()) == unsure
+    assert unsure_in_template(told, frozenset()) == unsure

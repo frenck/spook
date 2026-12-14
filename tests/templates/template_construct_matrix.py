@@ -4378,12 +4378,6 @@ REGISTRY_LOOKUP_ROWS: tuple[Construct, ...] = (
         "area_entities_of_nothing",
         Family.REGISTRY_LOOKUP,
         "{{ area_entities('') }}",
-        areas=right(""),
-        lookups=miss(
-            today=[],
-            right=[("", "area ID, area name, area alias")],
-            note=_AREA_MEMBERS,
-        ),
     ),
     Construct(
         "area_entities_of_a_looked_up_area",
