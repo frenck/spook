@@ -197,6 +197,22 @@ export interface HomeAssistant {
     themes?: Record<string, ThemeDefinition>;
   };
 
+  /** What somebody picked for the sidebar: open, hidden, or only its icons. */
+  dockedSidebar?: "docked" | "always_hidden" | "auto";
+
+  /** Whether the frontend leaves out its sidebar and menu button. */
+  kioskMode?: boolean;
+
+  /** The login. In one of the apps, it has what that app can do itself. */
+  auth?: {
+    external?: {
+      config: {
+        /** The app draws the sidebar, so the frontend does not. */
+        hasSidebar?: boolean;
+      };
+    };
+  };
+
   /** The websocket connection the frontend holds to Home Assistant. */
   connection: {
     /**
