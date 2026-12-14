@@ -6863,7 +6863,7 @@
         },
         "logger_level": {
             "options": {
-                "debug": "Felsökning",
+                "debug": "Felsök",
                 "info": "Info",
                 "warning": "Varning",
                 "error": "Fel",
@@ -8008,7 +8008,7 @@
             "cheer": {
                 "title": "Vad som skulle pigga upp mig mest",
                 "empty": "Inget hemsöker mig just nu.",
-                "gain": "+{gain} till min siffra",
+                "gain": "+{gain} till mitt nummer",
                 "gain_title": "Vad det här lägger till siffran när det uppfylls",
                 "more": "Fler sådana: {count}",
                 "show_more": "Mer som skulle pigga upp mig: {count}",
@@ -8072,7 +8072,7 @@
             "things": {
                 "title": "Vad varje sak kostar mig",
                 "intro": "Allt som mina kontroller hittar något i, per område, och vad det lägger till siffran att rätta till det. Där jag vet varför ett fynd gick sönder säger jag det.",
-                "empty": "Inget i ditt hem kostar mig något just nu.",
+                "empty": "Det som är öppet kostar mig ingenting, eller handlar inte om en sak. De andra åsikterna visar det.",
                 "learn_more": "Hur jag räknar ihop det",
                 "no_area": "Inte i ett område",
                 "gain_title": "Ungefär vad det lägger till siffran att rätta till det här",
