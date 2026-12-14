@@ -29,11 +29,24 @@ const INTEGRATION_PATH = "/config/integrations/integration/spook";
 
 // Whether the panel has an item in the sidebar, by Spook's setting and what
 // an administrator changed in Home Assistant. Then it is a page of the
-// sidebar, not a page under Settings: narrow, it offers the button that
-// opens the sidebar, and there is no way back to go.
+// sidebar, not a page under Settings: it offers the button that opens a
+// hidden sidebar, and there is no way back to go.
 const inSidebar = computed(() => {
   const panel = hass.value.panels?.spook;
   return Boolean(panel?.title) && panel?.show_in_sidebar !== false;
+});
+
+// Whether to offer the button that opens the sidebar. The same rule as
+// `ha-menu-button`, which Home Assistant puts on its own pages: the sidebar
+// is folded away, by a narrow window or by the choice of who is looking. In
+// kiosk mode, and in an app with a sidebar of its own, there is no button.
+const showMenuButton = computed(() => {
+  const { dockedSidebar, kioskMode, auth } = hass.value;
+  if (kioskMode || auth?.external?.config.hasSidebar) {
+    return false;
+  }
+
+  return narrow.value || dockedSidebar === "always_hidden";
 });
 
 const groups = [
@@ -119,9 +132,7 @@ const goTo = (path: string) => (event: MouseEvent) => {
 const back = goTo(INTEGRATION_PATH);
 const openSpook = goTo("/spook");
 
-// Narrow, Home Assistant folds its sidebar away, and a panel in the sidebar
-// offers the button that opens it. Home Assistant listens for this event on
-// the panel's element.
+// Home Assistant listens for this event on the panel's element.
 const openSidebar = (event: MouseEvent) => {
   event.currentTarget?.dispatchEvent(
     new Event("hass-toggle-menu", { bubbles: true, composed: true }),
@@ -141,7 +152,7 @@ const openSidebar = (event: MouseEvent) => {
         data-xray-bar
       >
         <UButton
-          v-if="narrow"
+          v-if="showMenuButton"
           icon="i-mdi-menu"
           variant="ghost"
           color="neutral"
@@ -191,7 +202,7 @@ const openSidebar = (event: MouseEvent) => {
         class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-default bg-default px-2 sm:px-4"
       >
         <UButton
-          v-if="inSidebar && narrow"
+          v-if="inSidebar && showMenuButton"
           icon="i-mdi-menu"
           variant="ghost"
           color="neutral"
