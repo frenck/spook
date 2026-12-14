@@ -7997,7 +7997,7 @@
                 },
                 "low_batteries": {
                     "name": "Slabe baterije",
-                    "description": "Uređaj koji sam prijavljuje da mu je baterija slaba. Uređaj koji to ne prijavljuje sam smatra se da ima slabu bateriju na 20 posto ili manje. Udeo od svih uređaja na baterije. Telefoni, usisivači, kosilice, uređaji koji se sami pune i kućne baterije sa kontrolne table energije su izuzeti."
+                    "description": "Uređaj koji sam prijavljuje da mu je baterija slaba. Uređaj koji to ne prijavljuje sam smatra se da ima slabu bateriju na 20 posto ili manje. Udeo od svih uređaja na baterije. Telefoni, usisivači, kosilice, uređaji koji se sami pune, kućne baterije i ono što preskočite su izuzeti."
                 },
                 "home_assistant_age": {
                     "name": "Zastarelost Home Assistant-a",
@@ -8025,10 +8025,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Automatske rezervne kopije su uključene",
-                    "description": "Postoji raspored i određena lokacija za čuvanje rezervnih kopija.",
+                    "description": "Raspored ili automatizacija ih pravi, a postoji i mesto gde se čuvaju.",
                     "failing": {
                         "name": "Još nema automatskih rezervnih kopija",
-                        "description": "Ništa samostalno ne pravi rezervnu kopiju. Zadajte raspored i mesto gde će se čuvati."
+                        "description": "Ništa ne pravi rezervnu kopiju samo od sebe. Podesite raspored ili automatizaciju, kao i mesto gde će se čuvati."
                     }
                 },
                 "automatic_backup_works": {
@@ -8134,6 +8134,13 @@
             },
             "found": {
                 "at_least": "najmanje {duration}"
+            },
+            "switch": {
+                "refused": "Nisam mogao da potvrdim stanje tog prekidača. Stranica prikazuje trenutno stanje.",
+                "switched_off": "Više ne računam: {check}",
+                "off": "Isključi proveru",
+                "on": "Uključi proveru",
+                "where": "Provera je isključena. Pronaći ćete je pod „Izuzeto“, u prikazu {lens}."
             }
         },
         "spook_dashboard": {
@@ -8151,7 +8158,7 @@
         "settings_page": {
             "batteries": {
                 "level": {
-                    "description": "Baterija na ovom procentu ili ispod njega smatra se slabom. Prema tome se ravna moje zadovoljstvo, kao i moja kartica i bedž za baterije, osim ako ne navedu sopstveni prag. Kućna baterija sa kontrolne table energije nikada nije slaba: ona se prazni s namerom.",
+                    "description": "Baterija na ovom procentu ili ispod njega smatra se slabom. Prema tome se ravna moje zadovoljstvo, kao i moja kartica i bedž za baterije, osim ako ne navedu sopstveni prag. Kućna baterija nikada nije slaba: ona se prazni s namerom.",
                     "name": "Slaba na"
                 },
                 "title": "Baterije"
@@ -9987,7 +9994,7 @@
                 },
                 "side": {
                     "not_in_house_text": "Nije vezano ni za jednu prostoriju, kao što je kontrolna tabla.",
-                    "only_show_text": "Popravka se rešava ili ignoriše na stranici za popravke u Home Assistant-u.",
+                    "only_show_text": "Izaberite popravku i Home Assistant će otvoriti svoj dijalog za nju.",
                     "in_area": "{device}, {area}",
                     "nothing_text": "Svi uređaji su dostupni, nijedna baterija nije slaba i nema otvorenih popravki.",
                     "only_show": "Ovde samo prikazujem stanje.",
