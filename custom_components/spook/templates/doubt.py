@@ -83,11 +83,14 @@ def _named_by_the_configuration(finding: Finding) -> bool:
     too, can name any entity.
     """
     path = finding.path
+    # The key alone: one an `if` says is the same as one written there.
+    first = path[0].key if path and isinstance(path[0], _Key) else None
+
     # The items of a repeat are given to its loop when the configuration
     # lists them. Left here, they are what its `for_each` renders to.
     if finding.value == _REPEAT:
-        return path[:1] != (_Key(_ITEM),)
-    if finding.value == "wait" and path[:1] == (_Key("trigger"),):
+        return first != _ITEM
+    if finding.value == "wait" and first == "trigger":
         path = path[1:]
     elif finding.value != "trigger":
         return finding.value in _HANDED_BY_HOME_ASSISTANT
