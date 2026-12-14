@@ -922,6 +922,49 @@ async def test_a_removed_homekit_bridge(
     assert "too many values to unpack" not in caplog.text
 
 
+def _async_domain_only_device(hass: HomeAssistant) -> dr.DeviceEntry:
+    """Add a device whose identifier is only its domain, of one part."""
+    forecast = MockConfigEntry(domain="weatherflow_forecast")
+    forecast.add_to_hass(hass)
+    return dr.async_get(hass).async_get_or_create(
+        config_entry_id=forecast.entry_id,
+        identifiers={("weatherflow_forecast",)},  # type: ignore[arg-type]
+    )
+
+
+async def test_a_device_with_an_identifier_of_one_part(
+    hass: HomeAssistant, mqtt_mock: MqttMockHAClient
+) -> None:
+    """Test a device with an identifier of one part does not stop Spook.
+
+    Home Assistant asks for two, and does not check: some integrations write
+    only their domain.
+    """
+    home = await Home(hass).async_set_up()
+    _async_domain_only_device(hass)
+
+    stop = await async_setup_xray_links(hass)
+
+    routes = async_get_zigbee2mqtt_routes(hass)
+    assert routes is not None
+    await async_ask(hass, routes, home.bridge)
+    assert len(_asked(mqtt_mock)) == 1
+    stop()
+
+
+@pytest.mark.usefixtures("routes")
+async def test_a_removed_device_with_an_identifier_of_one_part(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test removing a device with an identifier of one part raises nothing."""
+    await Home(hass).async_set_up()
+    device = _async_domain_only_device(hass)
+    dr.async_get(hass).async_remove_device(device.id)
+    await hass.async_block_till_done()
+
+    assert "not enough values to unpack" not in caplog.text
+
+
 async def test_unloading_stops_listening(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Sequence
     from datetime import datetime
 
     from homeassistant.config_entries import ConfigEntry
@@ -150,6 +150,16 @@ def same_connection(kind: str, value: str) -> tuple[str, str]:
     if kind == CONNECTION_BLUETOOTH:
         return kind, value.upper()
     return kind, value
+
+
+def identifiers_of(identifiers: Iterable[Sequence[str]]) -> list[tuple[str, str]]:
+    """Return the domain and the identifier of each of a device's identifiers.
+
+    Home Assistant asks for two parts, but does not check what it gets: a
+    HomeKit bridge writes three, and some integrations write only one, their
+    domain. One part names nothing to read, so it is left out.
+    """
+    return [(found[0], found[1]) for found in identifiers if len(found) > 1]
 
 
 @dataclass(frozen=True, slots=True)

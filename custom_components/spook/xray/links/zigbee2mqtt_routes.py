@@ -56,7 +56,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from ...const import DOMAIN
-from .link import Measured
+from .link import Measured, identifiers_of
 from .zigbee import (
     CHILD,
     COORDINATOR,
@@ -486,9 +486,9 @@ class XrayZigbee2MqttRoutes:
         """Return every Zigbee2MQTT bridge in the registry, by its coordinator."""
         bridges: dict[str, dr.DeviceEntry] = {}
         for device in dr.async_get(self.hass).devices:
-            # Of every integration, and some write more than the two parts
-            # Home Assistant asks for: a HomeKit bridge has three.
-            for domain, identifier, *_ in device.identifiers:
+            # Of every integration, and not all write the two parts Home
+            # Assistant asks for: `identifiers_of` reads those that do not.
+            for domain, identifier in identifiers_of(device.identifiers):
                 if domain == MQTT and identifier.startswith(BRIDGE_PREFIX):
                     ieee = identifier.removeprefix(BRIDGE_PREFIX)
                     if IEEE.fullmatch(ieee):
@@ -789,7 +789,7 @@ class XrayZigbee2MqttRoutes:
         self, event: Event[dr.EventDeviceRegistryUpdatedData]
     ) -> None:
         """Forget the routes of a bridge that was removed."""
-        for domain, identifier, *_ in event.data["device"]["identifiers"]:
+        for domain, identifier in identifiers_of(event.data["device"]["identifiers"]):
             if domain != MQTT or not identifier.startswith(BRIDGE_PREFIX):
                 continue
             key = identifier.removeprefix(BRIDGE_PREFIX)
@@ -935,7 +935,7 @@ def _is_bridge_removed(data: dr.EventDeviceRegistryUpdatedData) -> bool:
     """Return whether a registry change is a bridge of Zigbee2MQTT going."""
     return data["action"] == "remove" and any(
         domain == MQTT and identifier.startswith(BRIDGE_PREFIX)
-        for domain, identifier, *_ in data["device"]["identifiers"]
+        for domain, identifier in identifiers_of(data["device"]["identifiers"])
     )
 
 
