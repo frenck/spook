@@ -1542,9 +1542,18 @@ def core_references(entity: Any, kind: CoreReferenceKind) -> set[str]:
 
     A copy, because Home Assistant caches the set it hands out, and the
     repairs add to what they get.
+
+    Only the strings in it. A list in the action data holding a template,
+    like `label_id: ["{{ tag }}"]`, hands Home Assistant's list the
+    `Template` itself. That is no ID, and Spook's own walker reads what it
+    names.
     """
     try:
-        return set(getattr(entity, f"referenced_{kind}"))
+        return {
+            reference
+            for reference in getattr(entity, f"referenced_{kind}")
+            if isinstance(reference, str)
+        }
     except TypeError as err:
         LOGGER.debug(
             "Home Assistant could not list the %s %s references, "

@@ -160,9 +160,9 @@ async def test_one_unreadable_does_not_stop_the_empty_ones(
     one go and give up on the first they cannot read.
     """
     created = {
-        "area_id": lambda: ar.async_get(hass).async_create("Attic").id,
-        "floor_id": lambda: fr.async_get(hass).async_create("Attic").floor_id,
-        "label_id": lambda: lr.async_get(hass).async_create("Attic").label_id,
+        "area_id": lambda: ar.async_get(hass).async_create("Unused").id,
+        "floor_id": lambda: fr.async_get(hass).async_create("Unused").floor_id,
+        "label_id": lambda: lr.async_get(hass).async_create("Unused").label_id,
     }[key]()
     freezer.tick(_AGED)
     await _async_set_up(
@@ -239,3 +239,38 @@ async def test_a_draft_home_assistant_cannot_list_is_still_checked(
     found = await async_check_draft(hass, domain, draft)
 
     assert found["entities"] == ["light.xghost"]
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+async def test_a_templated_label_in_a_list_is_no_label(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, domain: str
+) -> None:
+    """Test a template in a list of labels does not stop the unused labels.
+
+    Home Assistant lists the `Template` itself as a label then, and reading
+    it as a name raised an `AttributeError` for the whole round (#3152).
+    """
+    unused = lr.async_get(hass).async_create("Unused").label_id
+    freezer.tick(_AGED)
+    await _async_set_up(
+        hass,
+        domain,
+        {
+            "templated": [
+                {
+                    "variables": {"tag": "owner_first"},
+                },
+                {
+                    "action": "homeassistant.add_label_to_entity",
+                    "data": {"label_id": ["{{ tag }}"], "entity_id": ["light.x"]},
+                },
+            ]
+        },
+    )
+    repair = importlib.import_module(
+        "custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels"
+    ).SpookRepair(hass)
+
+    await repair.async_inspect()
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"unused_labels_{unused}")
