@@ -115,6 +115,7 @@ describe("where a floor's lines leave to", () => {
           level: 1,
           icon: null,
           outside: false,
+          position: 0,
           areas: ["bedroom"],
         },
         {
@@ -123,6 +124,7 @@ describe("where a floor's lines leave to", () => {
           level: 0,
           icon: null,
           outside: false,
+          position: 1,
           areas: ["patio"],
         },
       ],
@@ -292,11 +294,11 @@ describe("the lines the picture draws", () => {
 
   it.each([
     // A Zigbee mesh with its end devices: 27 of the backbone, 58 in all.
-    ["c2ce934a8df3", 27, 58],
+    ["3cdfc917ce4f", 27, 58],
     // Thirty Hue bulbs on their bridge: no backbone, thirty lines to a hub.
     ["42169b8f2ace", 0, 30],
     // A coordinator, its plug, and the Hue bulb on its bridge.
-    ["14ec1098dc04", 1, 6],
+    ["29d68b769b4d", 1, 6],
   ])("draws every line of the whole home %s", (key, backbone, every) => {
     const { answer, home, overview } = readBack(key);
 
@@ -428,7 +430,7 @@ describe("the lines the picture draws", () => {
   });
 
   it("counts what is on a device by the backbone only", () => {
-    const { answer } = readBack("c2ce934a8df3");
+    const { answer } = readBack("3cdfc917ce4f");
     const leaf = answer.lines.find((line) => !line.backbone)!;
     const id = (leaf.from as { id: string }).id;
 
@@ -441,7 +443,7 @@ describe("a twin on Connections", () => {
   it("is drawn as what its twin says it is, under its own name", () => {
     // The plug of this home says nothing of what it is; a twin from
     // another integration is a power sensor. Its kind stays its own.
-    const { answer, overview: key } = CASES.cases["14ec1098dc04"]!;
+    const { answer, overview: key } = CASES.cases["29d68b769b4d"]!;
     const plain = CASES.overviews[key]!;
     const plug = answer!.devices.find(
       (device) => device.here && device.way !== "hub",

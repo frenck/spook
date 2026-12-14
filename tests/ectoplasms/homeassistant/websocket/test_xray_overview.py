@@ -146,6 +146,35 @@ async def test_marking_a_place_ticks(
     assert (kitchen["outside"], kitchen["outside_from"]) == (True, "floor")
 
 
+async def test_a_changed_level_ticks_and_moves_the_floor(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    house: dict[str, str],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an open X-ray hears a new level, and gets the new order on it."""
+    floors = fr.async_get(hass)
+    floors.async_update(house["garden"], level=0)
+    floors.async_update(house["ground"], level=-1)
+    client = await hass_ws_client(hass)
+    msg_id = (await _call(client, type=SUBSCRIBE))["id"]
+    before = (await _call(client, type=OVERVIEW))["result"]
+    assert [floor["id"] for floor in before["floors"]] == [
+        house["garden"],
+        house["ground"],
+    ]
+
+    floors.async_update(house["ground"], level=1)
+    await _tick(hass, freezer)
+
+    assert (await _next_event(client, msg_id))["changed"] == ["floors"]
+    after = (await _call(client, type=OVERVIEW))["result"]
+    assert [floor["id"] for floor in after["floors"]] == [
+        house["ground"],
+        house["garden"],
+    ]
+
+
 async def test_a_floor_ticks_for_an_area_moved_onto_it_a_moment_ago(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

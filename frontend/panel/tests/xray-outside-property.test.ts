@@ -144,6 +144,7 @@ const overviewOf = (
       level: floors.length - index,
       icon: null,
       outside: outsideFloors.includes(id),
+      position: index,
       areas: rooms.filter((room) => room.floor === id).map((room) => room.id),
     })),
     areas,

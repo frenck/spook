@@ -436,6 +436,7 @@ describe("where the house puts each room", () => {
     level: null,
     icon: null,
     outside: false,
+    position: 0,
     areas,
   });
 

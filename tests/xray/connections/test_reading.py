@@ -5,9 +5,16 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import MockConfigEntry
 import pytest
+
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    floor_registry as fr,
+)
 
 from custom_components.spook.xray.connections import answer
 from custom_components.spook.xray.connections.reading import (
@@ -20,10 +27,14 @@ from custom_components.spook.xray.connections.scopes import (
     _merged_hub_line,  # pylint: disable=protected-access
     read_floor,
 )
+from custom_components.spook.xray.model import async_overview, async_read_model
 
 from . import xray_connections_cases as cases_helper
 from .xray_big_home import big_home
 from .xray_connections_cases import answer_case, load_cases, recorded
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
 
 CASES = load_cases()
 
@@ -791,6 +802,52 @@ def test_a_loop_still_comes_in_next_to_a_way_that_stays_upstairs() -> None:
     assert floor is not None
     assert floor["above"]["devices"] == len(["far", "attic_plug"])
     assert floor["above"]["through"] == [{"id": "plug", "count": 2}]
+
+
+@pytest.mark.parametrize(
+    ("levels", "above", "below"),
+    [
+        pytest.param((-1, 0, 1), "first", "basement", id="by level"),
+        pytest.param((None, 0, 1), "basement", "first", id="a floor without a level"),
+    ],
+)
+async def test_above_and_below_follow_the_levels(
+    hass: HomeAssistant,
+    levels: tuple[int | None, int, int],
+    above: str,
+    below: str,
+) -> None:
+    """Test floors listed from the ground up: above is the higher level.
+
+    A plug on each floor, the other two going through the one on the ground
+    floor. With a level missing, Home Assistant's order says what is above,
+    the way the picture draws it.
+    """
+    floors: dict[str, str] = {}
+    plugs: dict[str, str] = {}
+    entry = MockConfigEntry(domain="zha")
+    entry.add_to_hass(hass)
+    for name, level in zip(("basement", "ground", "first"), levels, strict=True):
+        floor = fr.async_get(hass).async_create(name, level=level)
+        area = ar.async_get(hass).async_create(f"{name} hall", floor_id=floor.floor_id)
+        plug = dr.async_get(hass).async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("zha", name)}, name=name
+        )
+        dr.async_get(hass).async_update_device(plug.id, area_id=area.id)
+        floors[name] = floor.floor_id
+        plugs[name] = plug.id
+    links = _links([])
+    links["links"] = [
+        _link(plugs[name], plugs["ground"], behind=[plugs[name]])
+        for name in ("basement", "first")
+    ]
+
+    reading = read(async_overview(hass, async_read_model(hass)), links)
+    found = read_floor(reading, floors["ground"])
+
+    assert found is not None
+    assert found["above"]["places"] == [floors[above]]
+    assert found["below"]["places"] == [floors[below]]
 
 
 # The network Home Assistant is on itself: a router's client table, Wi-Fi

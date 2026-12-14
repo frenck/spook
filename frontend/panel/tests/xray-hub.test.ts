@@ -114,6 +114,7 @@ const overview = (): XrayOverview => ({
       level: 1,
       icon: null,
       outside: false,
+      position: 0,
       areas: ["bedroom"],
     },
     {
@@ -122,6 +123,7 @@ const overview = (): XrayOverview => ({
       level: 0,
       icon: null,
       outside: false,
+      position: 1,
       areas: ["hall"],
     },
   ],

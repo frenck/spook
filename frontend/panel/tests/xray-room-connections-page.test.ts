@@ -91,6 +91,7 @@ const house = (links?: XrayRealLink[], signals: XraySignal[] = []) => {
         level: 1,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["bedroom"],
       },
       {
@@ -99,6 +100,7 @@ const house = (links?: XrayRealLink[], signals: XraySignal[] = []) => {
         level: 0,
         icon: null,
         outside: false,
+        position: 1,
         areas: ["hallway", "meter"],
       },
     ],

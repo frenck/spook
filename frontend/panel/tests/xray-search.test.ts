@@ -53,6 +53,7 @@ const plugs = (): XrayOverview =>
         level: 1,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["office"],
       },
       {
@@ -61,6 +62,7 @@ const plugs = (): XrayOverview =>
         level: 0,
         icon: null,
         outside: false,
+        position: 1,
         areas: ["hallway", "kitchen"],
       },
     ],

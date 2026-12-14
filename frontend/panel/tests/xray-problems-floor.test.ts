@@ -64,8 +64,9 @@ const overview = (): XrayOverview =>
       { id: "attic", name: "Attic", level: 2 },
       { id: "up", name: "Upstairs", level: 1 },
       { id: "down", name: "Ground floor", level: 0 },
-    ].map((floor) => ({
+    ].map((floor, position) => ({
       ...floor,
+      position,
       icon: null,
       outside: false,
       areas: AREAS.filter(([, , on]) => on === floor.id).map(([id]) => id),

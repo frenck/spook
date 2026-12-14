@@ -84,6 +84,8 @@ export interface HubFloor {
   name: string | null;
   rooms: HubRoom[];
   devices: number;
+  /** Its place in a list, see `inListOrder`. No floor goes after every floor. */
+  position: number;
 }
 
 /** Devices not behind it, by the hub they connect through or their network. */
@@ -96,7 +98,7 @@ export interface HubElsewhere {
 }
 
 export interface HubReading extends NotReadHome {
-  /** The devices behind it, sure to go, by floor. */
+  /** The devices behind it, sure to go, by floor, top down. */
   floors: HubFloor[];
   /** How many devices are behind it, sure to go. */
   behind: number;
@@ -133,7 +135,7 @@ const rowsOf = (
     (uses[kind] ?? []).map((place) => ({ kind, place })),
   );
 
-/** The devices behind the hub, by floor in the user's order, then by room. */
+/** The devices behind the hub, by floor top down, then by room. */
 const byFloor = (
   ids: readonly string[],
   overview: XrayOverview,
@@ -165,6 +167,7 @@ const byFloor = (
     id: string | null,
     name: string | null,
     areas: readonly string[],
+    position: number,
   ): HubFloor => {
     const shown = areas.filter((area) => rooms.has(area)).map(room);
     return {
@@ -172,16 +175,18 @@ const byFloor = (
       name,
       rooms: shown,
       devices: shown.reduce((sum, each) => sum + each.devices.length, 0),
+      position,
     };
   };
 
   const onFloors = overview.floors.map((each) =>
-    floor(each.id, each.name, each.areas),
+    floor(each.id, each.name, each.areas, each.position),
   );
   const onNoFloor = floor(
     null,
     null,
     overview.areas.filter((area) => area.floor === null).map((area) => area.id),
+    overview.floors.length,
   );
   const noRoom: HubFloor[] = rooms.has(null)
     ? [
@@ -190,6 +195,7 @@ const byFloor = (
           name: null,
           rooms: [room(null)],
           devices: rooms.get(null)!.length,
+          position: overview.floors.length + 1,
         },
       ]
     : [];

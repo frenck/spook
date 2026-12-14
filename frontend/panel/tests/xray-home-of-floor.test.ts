@@ -40,6 +40,7 @@ const floor = (id: string, areas: string[], outside = false): XrayFloor => ({
   level: null,
   icon: null,
   outside,
+  position: 0,
   areas,
 });
 

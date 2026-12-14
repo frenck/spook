@@ -12,6 +12,7 @@ import type { HubReading, HubRow } from "../../xray-hub";
 import { hubRowSentence } from "../../xray-hub-words";
 import type { ImpactGroupKey } from "../../xray-impact";
 import { GROUP_ICONS } from "../../xray-impact-words";
+import { inListOrder } from "../../xray-list";
 import XrayImpactRow from "./XrayImpactRow.vue";
 
 const props = defineProps<{
@@ -177,7 +178,7 @@ const floorName = (floor: HubReading["floors"][number]) =>
         {{ t("xray.uses.hub.behind_text", { device: hub }) }}
       </p>
       <div
-        v-for="floor in reading.floors"
+        v-for="floor in inListOrder(reading.floors)"
         :key="floor.id ?? floorName(floor)"
         class="mb-3"
       >

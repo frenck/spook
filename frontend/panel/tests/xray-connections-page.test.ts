@@ -1562,6 +1562,7 @@ const house = () => {
         level: 1,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["bedroom", "office"],
       },
       {
@@ -1570,6 +1571,7 @@ const house = () => {
         level: 0,
         icon: null,
         outside: false,
+        position: 1,
         areas: ["living", "kitchen"],
       },
     ],
@@ -1687,6 +1689,7 @@ const busyHouse = () => {
         level: 1,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["attic", "loft"],
       },
       {
@@ -1695,6 +1698,7 @@ const busyHouse = () => {
         level: 0,
         icon: null,
         outside: false,
+        position: 1,
         areas: ["west", "storage", "east", "porch"],
       },
     ],
@@ -1891,6 +1895,7 @@ const tallHouse = () => {
         level: 2,
         icon: null,
         outside: false,
+        position: 0,
         areas: upstairs,
       },
       {
@@ -1899,6 +1904,7 @@ const tallHouse = () => {
         level: 1,
         icon: null,
         outside: false,
+        position: 1,
         areas: [],
       },
       {
@@ -1907,6 +1913,7 @@ const tallHouse = () => {
         level: 0,
         icon: null,
         outside: false,
+        position: 2,
         areas: ["hall"],
       },
     ],

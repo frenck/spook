@@ -26,6 +26,7 @@ import type {
 import type { Icon } from "./spook-icons";
 import { entityIconOf } from "./xray-area-icons";
 import { drawnAs, readThings } from "./xray";
+import { inListOrder } from "./xray-list";
 
 /**
  * A thing, of no kind X-ray has an icon for: a helper, or one that is gone.
@@ -275,7 +276,7 @@ export const tracePath = (
 ): string | undefined =>
   id ? `/config/${kind}/trace/${encodeURIComponent(id)}` : undefined;
 
-/** A room it comes to, with where it is, in the order of the house. */
+/** A room it comes to, with where it is, for the list. */
 export interface PlaceRoomShown {
   room: PlaceRoom;
   /** Null for no room yet. */
@@ -285,8 +286,8 @@ export interface PlaceRoomShown {
 }
 
 /**
- * The rooms it comes to in the order the house draws them: floors top
- * down in the user's order, then the rooms on no floor, then no room yet.
+ * The rooms it comes to in the order of a list: by floor, the way Home
+ * Assistant orders them, then the rooms on no floor, then no room yet.
  */
 export const roomsInOrder = (
   reading: PlaceReading,
@@ -295,7 +296,7 @@ export const roomsInOrder = (
   const areas = new Map(overview.areas.map((area) => [area.id, area]));
   const floorIds = new Set(overview.floors.map((floor) => floor.id));
   const order: { id: string | null; floor: string | null }[] = [
-    ...overview.floors.flatMap((floor) =>
+    ...inListOrder(overview.floors).flatMap((floor) =>
       floor.areas.map((id) => ({ id, floor: floor.name })),
     ),
     ...overview.areas

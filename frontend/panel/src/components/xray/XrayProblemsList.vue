@@ -20,6 +20,7 @@ import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
 import { followRepair, REPAIRS_PATH } from "../../home-assistant-repairs";
 import { momentWords } from "../../xray-focus-words";
+import { inListOrder } from "../../xray-list";
 import {
   deviceSentences,
   floorRepairs,
@@ -109,7 +110,7 @@ const repairRow = (key: string): Row | undefined => {
 
 const onFloors = computed(() => floorRepairs(props.problems));
 
-/** The floors in the order of the house, with their rooms that want a look. */
+/** The floors as Home Assistant orders them, with their rooms that want a look. */
 const floors = computed(() => {
   const groups: {
     key: string;
@@ -139,9 +140,9 @@ const floors = computed(() => {
           )
       : [];
 
-  // Every floor first, in the order of the house: one without rooms can
-  // still have a repair, like Spook's own about an empty floor.
-  for (const floor of props.overview.floors) {
+  // Every floor first, in the order of a list: one without rooms can still
+  // have a repair, like Spook's own about an empty floor.
+  for (const floor of inListOrder(props.overview.floors)) {
     groups.push({
       key: floor.id,
       name: floor.name,

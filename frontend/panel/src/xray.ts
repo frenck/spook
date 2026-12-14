@@ -72,6 +72,8 @@ export interface DrawnFloor {
   devices: number;
   /** Marked outside: every area on it is outside too. */
   outside: boolean;
+  /** Its place in Home Assistant's own order, for a list: `inListOrder`. */
+  position: number;
 }
 
 /** A thing that needs a look, and the area it is in, if any. */
@@ -313,6 +315,7 @@ export const readHome = (overview: XrayOverview): Home => {
       areas: onFloor,
       devices: onFloor.reduce((sum, area) => sum + area.devices.length, 0),
       outside: floor.outside,
+      position: floor.position,
     };
   });
 
