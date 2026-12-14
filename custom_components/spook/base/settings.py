@@ -99,6 +99,12 @@ SIGNAL_OUTSIDE_CHANGED: SignalType[OutsideKind, str] = SignalType(
     f"{DOMAIN}_outside_changed"
 )
 
+#: Sent after a check of Spook's happiness was switched off, or on again. Not
+#: sent for a change that changed nothing.
+SIGNAL_HAPPINESS_CHECKS_CHANGED: SignalType[()] = SignalType(
+    f"{DOMAIN}_happiness_checks_changed"
+)
+
 #: Sent after one of Spook's own settings changed, like the level a
 #: battery counts as low at, or discovery switched off. Not sent for a change that changed nothing.
 SIGNAL_SETTINGS_CHANGED: SignalType[()] = SignalType(f"{DOMAIN}_settings_changed")
@@ -289,6 +295,11 @@ _OUTSIDE_KEYS: Final[Mapping[OutsideKind, str]] = {
 #: catalogue somebody said they do not want, by the ID of the idea. Spook's
 #: AI tools leave them out of what they suggest.
 IDEAS_NOT_WANTED: Final = "ideas_not_wanted"
+
+#: Forever once shipped, it is the key on disk: the checks of Spook's
+#: happiness somebody switched off, by their key. Not Spook's own rules: those
+#: are switched as rules.
+HAPPINESS_CHECKS_OFF: Final = "happiness_checks_off"
 
 #: Forever once shipped, it is the key on disk: what AI agents may do in this
 #: house with Spook's tools. Only what differs from everything on is kept.
@@ -554,6 +565,27 @@ def _read_outside(stored: object) -> dict[OutsideKind, set[str]]:
 
     if dropped:
         LOGGER.debug("Spook dropped %s places outside it could not read", dropped)
+
+    return read
+
+
+def _read_happiness_checks_off(stored: object) -> set[str]:
+    """Return the checks of the happiness that are off, read back from disk.
+
+    A key that is not text is no check, and is dropped. One the catalogue no
+    longer knows is kept: a later Spook may know it again.
+    """
+    keys = stored.get(HAPPINESS_CHECKS_OFF) if isinstance(stored, Mapping) else None
+    if keys is None:
+        return set()
+
+    if not isinstance(keys, list):
+        LOGGER.debug("Spook could not read the checks that are off, forgetting them")
+        return set()
+
+    read = {key for key in keys if isinstance(key, str) and key}
+    if dropped := sum(not isinstance(key, str) or not key for key in keys):
+        LOGGER.debug("Spook dropped %s checks that are off it could not read", dropped)
 
     return read
 
@@ -833,6 +865,7 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         self._always_on_meant = _read_always_on_meant(stored)
         self._outside = _read_outside(stored)
         self._ideas_not_wanted = _read_ideas_not_wanted(stored)
+        self._happiness_checks_off = _read_happiness_checks_off(stored)
         self._agent_tools = _read_agent_tools(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
@@ -1140,6 +1173,27 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         return True
 
     @property
+    def happiness_checks_off(self) -> frozenset[str]:
+        """Return the checks of the happiness somebody switched off, by key."""
+        return frozenset(self._happiness_checks_off)
+
+    @callback
+    def async_set_happiness_checks_enabled(self, switches: Mapping[str, bool]) -> None:
+        """Switch checks of the happiness off or on, and tell who follows them.
+
+        One write and one signal, however many there are. A check that already
+        is what it is asked to be is no change, and nobody is told.
+        """
+        switched_off = {key for key, enabled in switches.items() if not enabled}
+        checks_off = (self._happiness_checks_off - set(switches)) | switched_off
+        if checks_off == self._happiness_checks_off:
+            return
+
+        self._happiness_checks_off = checks_off
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_HAPPINESS_CHECKS_CHANGED)
+
+    @property
     def agent_tools(self) -> AgentTools:
         """Return what AI agents may do in this house with Spook's tools."""
         return self._agent_tools
@@ -1278,17 +1332,15 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
             {key: value for key, value in self._texts.items() if value is not None}
         )
 
-        if self._icon_uploads:
-            data[_ICON_UPLOADS] = sorted(self._icon_uploads)
-
-        if self._always_on_meant:
-            data[ALWAYS_ON_MEANT] = sorted(self._always_on_meant)
+        listed = {
+            _ICON_UPLOADS: self._icon_uploads,
+            ALWAYS_ON_MEANT: self._always_on_meant,
+            IDEAS_NOT_WANTED: self._ideas_not_wanted,
+            HAPPINESS_CHECKS_OFF: self._happiness_checks_off,
+        }
+        data.update({key: sorted(ids) for key, ids in listed.items() if ids})
 
         data.update(_outside_to_save(self._outside))
-
-        if self._ideas_not_wanted:
-            data[IDEAS_NOT_WANTED] = sorted(self._ideas_not_wanted)
-
         data.update(_agent_tools_to_save(self._agent_tools))
         return data
 

@@ -323,6 +323,8 @@ export const homeAssistant = (
     happiness: null as SpookHappiness | null,
     /** Set to make `spook/happiness/subscribe` fail with this error. */
     refuseHappiness: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/happiness/update` fail with this error. */
+    refuseSwitch: undefined as { code: string; message: string } | undefined,
     /** What `spook/happiness/list_moves` answers, the oldest first. */
     moves: [] as HappinessMove[],
     /** Set to make `spook/happiness/list_moves` fail with this error. */
@@ -893,6 +895,11 @@ export const homeAssistant = (
         await holdSessionRemove;
         return answer;
       }
+      case "spook/happiness/update":
+        if (state.refuseSwitch) {
+          throw state.refuseSwitch;
+        }
+        return null;
       case "spook/happiness/list_found":
         if (state.refuseFound) {
           throw state.refuseFound;

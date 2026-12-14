@@ -28,8 +28,10 @@ from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components import spook
+from custom_components.spook.base.settings import async_get_settings
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.happiness import gathering as gathering_module
+from custom_components.spook.happiness.catalogue import Lens
 from custom_components.spook.happiness.gathering import (
     DATA_HAPPINESS,
     QUIET_FOR,
@@ -441,6 +443,69 @@ async def test_a_finding_that_comes_due_is_counted_on_the_tick(
     await pass_time(hass, freezer, WORKED_OUT_EVERY)
     assert len(sent) == 1
     assert sent[0].checks["integration_setup_failed"].state is CheckState.FAILED
+
+    stop()
+    await manager.async_on_unload()
+
+
+async def test_a_check_switched_off_leaves_the_number_at_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    stuck: _Stuck,
+) -> None:
+    """Test a check that is off does not count, and counts again once on.
+
+    What it finds while it is off keeps its time: the setup error gets no new
+    quarter of an hour when the check is switched on.
+    """
+    manager = await set_up_rules(hass, freezer, stand_in_rule(RULE, RULE_DOMAIN))
+    stop = await async_setup_happiness(hass, manager)
+    await pass_time(hass, freezer, QUIET_FOR + timedelta(seconds=10))
+    settings = async_get_settings(hass)
+    sent = _follow(hass)
+
+    settings.async_set_happiness_checks_enabled({"integration_setup_failed": False})
+    assert len(sent) == 1
+    assert sent[0].checks["integration_setup_failed"].state is CheckState.OFF
+
+    stuck.fails_with = ConfigEntryError("Broken")
+    entry = MockConfigEntry(domain=STUCK)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await pass_time(hass, freezer, timedelta(minutes=20))
+    happiness = async_get_happiness(hass)
+    assert happiness is not None
+    assert happiness.checks["integration_setup_failed"].state is CheckState.OFF
+    assert "integration_setup_failed" not in happiness.lenses[Lens.RELIABLE].failing
+
+    settings.async_set_happiness_checks_enabled({"integration_setup_failed": True})
+    happiness = async_get_happiness(hass)
+    assert happiness is not None
+    assert happiness.checks["integration_setup_failed"].state is CheckState.FAILED
+
+    stop()
+    await manager.async_on_unload()
+
+
+async def test_only_a_check_that_can_be_switched_off_is(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test what else is on the list on disk switches nothing off.
+
+    A check that lost its switch in a newer Spook counts again, and one this
+    Spook does not know is no reading.
+    """
+    async_get_settings(hass).async_set_happiness_checks_enabled(
+        {RULE: False, "integration_needs_reauth": False, "a_check_of_tomorrow": False}
+    )
+    manager = await set_up_rules(hass, freezer, stand_in_rule(RULE, RULE_DOMAIN))
+    stop = await async_setup_happiness(hass, manager)
+    await pass_time(hass, freezer, QUIET_FOR + timedelta(seconds=10))
+
+    happiness = async_get_happiness(hass)
+    assert happiness is not None
+    assert happiness.counts.checks_off == 0
+    assert "a_check_of_tomorrow" not in happiness.checks
 
     stop()
     await manager.async_on_unload()

@@ -70,6 +70,12 @@ class Check:
     cap: int | None = None
     spook_rule: bool = False
 
+    #: Whether somebody can leave the check out of the happiness. For a check
+    #: that asks for one way of doing things and has no issue to ignore, like
+    #: a backup made by the machine under Home Assistant. Spook's own rules
+    #: have a switch of their own, which stops the rule itself.
+    can_switch_off: bool = False
+
     @property
     def noticed(self) -> bool:
         """Return if the check is only listed, never counted in a sum."""
@@ -204,23 +210,33 @@ _OUTSIDE_AUTOMATIONS: Final = (
 # integration states, lens by lens. A cap only goes on a finding where being
 # wrong is unlikely.
 _OUTSIDE: Final = (
-    Check("integration_setup_failed", Lens.RELIABLE, WEIGHT_BROKEN),
+    Check(
+        "integration_setup_failed", Lens.RELIABLE, WEIGHT_BROKEN, can_switch_off=True
+    ),
     Check("integration_needs_reauth", Lens.RELIABLE, WEIGHT_BROKEN),
     Check("integration_missing", Lens.RELIABLE, WEIGHT_BROKEN),
     Check("repairs_from_integrations", Lens.RELIABLE, WEIGHT_BROKEN),
-    Check("mesh_devices_offline", Lens.RELIABLE, WEIGHT_BROKEN),
-    Check("integration_retrying", Lens.RELIABLE, WEIGHT_AMISS),
-    Check("integration_failed_unload", Lens.RELIABLE, WEIGHT_AMISS),
-    Check("low_batteries", Lens.RELIABLE, WEIGHT_AMISS),
-    Check(HOME_ASSISTANT_AGE, Lens.UP_TO_DATE, WEIGHT_LOSS),
+    Check("mesh_devices_offline", Lens.RELIABLE, WEIGHT_BROKEN, can_switch_off=True),
+    Check("integration_retrying", Lens.RELIABLE, WEIGHT_AMISS, can_switch_off=True),
+    Check(
+        "integration_failed_unload", Lens.RELIABLE, WEIGHT_AMISS, can_switch_off=True
+    ),
+    Check("low_batteries", Lens.RELIABLE, WEIGHT_AMISS, can_switch_off=True),
+    Check(HOME_ASSISTANT_AGE, Lens.UP_TO_DATE, WEIGHT_LOSS, can_switch_off=True),
     Check("unsupported_versions", Lens.UP_TO_DATE, WEIGHT_BROKEN),
     Check("firmware_rejected", Lens.UP_TO_DATE, WEIGHT_BROKEN),
     Check("restart_waiting", Lens.UP_TO_DATE, WEIGHT_AMISS),
     Check("reboot_waiting", Lens.UP_TO_DATE, WEIGHT_AMISS),
-    Check("automatic_backup_on", Lens.RECOVERABLE, WEIGHT_BROKEN),
-    Check("automatic_backup_works", Lens.RECOVERABLE, WEIGHT_LOSS, cap=CAP_NOT_OKAY),
+    Check("automatic_backup_on", Lens.RECOVERABLE, WEIGHT_BROKEN, can_switch_off=True),
+    Check(
+        "automatic_backup_works",
+        Lens.RECOVERABLE,
+        WEIGHT_LOSS,
+        cap=CAP_NOT_OKAY,
+        can_switch_off=True,
+    ),
     Check("backup_reached_every_location", Lens.RECOVERABLE, WEIGHT_BROKEN),
-    Check("backup_leaves_machine", Lens.RECOVERABLE, WEIGHT_AMISS),
+    Check("backup_leaves_machine", Lens.RECOVERABLE, WEIGHT_AMISS, can_switch_off=True),
     Check("leaked_password", Lens.SECURE, WEIGHT_LOSS, cap=CAP_NOT_OKAY),
     Check("docker_exposed", Lens.SECURE, WEIGHT_LOSS, cap=CAP_NOT_OKAY),
     Check("apps_unprotected", Lens.SECURE, WEIGHT_BROKEN),

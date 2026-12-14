@@ -1282,3 +1282,163 @@ describe("the things a check found, by name", () => {
     expect(six.find("[data-found-more]").exists()).toBe(false);
   });
 });
+
+describe("switching a check off", () => {
+  const CONFIG = "component.spook.config_panel.happiness";
+
+  /** A home without automatic backups, that also keeps retrying one. */
+  const homeWith = (backup: Parameters<typeof check>[0]) =>
+    happiness(
+      {
+        automatic_backup_on: check({
+          lens: "recoverable",
+          can_switch_off: true,
+          ...backup,
+        }),
+        integration_retrying: check({
+          state: "failed",
+          weight: 1,
+          gain: 1,
+          can_switch_off: true,
+        }),
+        leaked_password: check({ lens: "secure", state: "failed", gain: 0 }),
+        low_batteries: check({ can_switch_off: true, waiting: 1 }),
+        mesh_devices_offline: check({ can_switch_off: true }),
+      },
+      { number: 80, total: 80, mood: "okay" },
+    );
+  const FAILING = homeWith({ state: "failed", credit: 0, gain: 12 });
+  const SWITCHED_OFF = homeWith({ state: "off", credit: null });
+
+  const mounted = async (home: SpookHappiness) => {
+    const mock = homeAssistant();
+    mock.state.happiness = home;
+    return { ...mock, wrapper: (await mountPanel(mock.hass)).wrapper };
+  };
+
+  /** What was asked to be switched, in order. */
+  const switchesOf = (callWS: { mock: { calls: unknown[][] } }) =>
+    callWS.mock.calls
+      .map(([message]) => message as { type: string; checks?: unknown })
+      .filter(({ type }) => type === "spook/happiness/update")
+      .map(({ checks }) => checks);
+
+  it("is there for a check that fails and can be, next to its way", async () => {
+    const { wrapper } = await mounted(FAILING);
+    await wrapper.find("[data-cheer-all]").trigger("click");
+
+    const lead = wrapper.find("[data-cheer] [data-lead]");
+    expect(lead.find("[data-way-page]").exists()).toBe(true);
+    // By the name of the check, and not by what it found.
+    expect(lead.find('[data-switch="off"]').attributes("aria-label")).toBe(
+      `<${CONFIG}.switch.off>: <${CONFIG}.checks.automatic_backup_on.name>`,
+    );
+
+    const hasSwitch = (key: string) =>
+      wrapper.find(`[data-check="${key}"] [data-switch]`).exists();
+    expect(hasSwitch("integration_retrying")).toBe(true);
+    // It has an issue to ignore.
+    expect(hasSwitch("leaked_password")).toBe(false);
+    // What only waits costs nothing yet.
+    expect(wrapper.find('[data-check="low_batteries"]').exists()).toBe(true);
+    expect(hasSwitch("low_batteries")).toBe(false);
+
+    await wrapper.find('[data-lens="reliable"]').trigger("click");
+    await wrapper.find('[data-unfold="passing"]').trigger("click");
+    const passing = wrapper.find('[data-check="mesh_devices_offline"]');
+    expect(passing.exists()).toBe(true);
+    expect(passing.find("[data-switch]").exists()).toBe(false);
+  });
+
+  it("is there next to the things a check found, which take the place of its way", async () => {
+    const mock = homeAssistant();
+    mock.state.happiness = happiness({
+      mesh_devices_offline: check({
+        state: "failed",
+        gain: 3,
+        can_switch_off: true,
+      }),
+    });
+    mock.state.found = {
+      mesh_devices_offline: [
+        {
+          kind: "device",
+          thing_id: "plug",
+          counts: true,
+          first_seen: null,
+          name: "Christmas plug",
+          area: null,
+          integration: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(mock.hass);
+
+    const lead = wrapper.find("[data-cheer] [data-lead]");
+    expect(lead.find("[data-found-things]").exists()).toBe(true);
+    expect(lead.find("[data-way]").exists()).toBe(false);
+    expect(lead.find('[data-switch="off"]').exists()).toBe(true);
+  });
+
+  it("switches it off, and says where it went, with the way back", async () => {
+    const { wrapper, callWS, fireHappiness } = await mounted(FAILING);
+
+    await wrapper
+      .find('[data-cheer] [data-lead] [data-switch="off"]')
+      .trigger("click");
+    // Another check leads by the time somebody presses Undo.
+    fireHappiness({ happiness: SWITCHED_OFF });
+    await flushPromises();
+    expect(switchesOf(callWS)).toEqual([{ automatic_backup_on: false }]);
+
+    const undo = await vi.waitFor(() => {
+      const button = [...document.body.querySelectorAll("button")].find(
+        (candidate) => candidate.textContent?.includes("repairs.undo"),
+      );
+      expect(button).toBeDefined();
+      return button!;
+    });
+    expect(document.body.textContent).toContain(
+      `<${CONFIG}.switch.switched_off {"check":"<${CONFIG}.checks.automatic_backup_on.name>"}>`,
+    );
+    undo.click();
+    await flushPromises();
+
+    expect(switchesOf(callWS)).toEqual([
+      { automatic_backup_on: false },
+      { automatic_backup_on: true },
+    ]);
+  });
+
+  it("has the way back on where the check was left out", async () => {
+    const { wrapper, callWS } = await mounted(SWITCHED_OFF);
+    await wrapper.find('[data-lens="recoverable"]').trigger("click");
+
+    const row = wrapper.find(
+      '[data-group="left_out"] [data-check="automatic_backup_on"]',
+    );
+    expect(row.text()).toContain(`<${CONFIG}.states.off>`);
+    await row.find('[data-switch="on"]').trigger("click");
+    await flushPromises();
+
+    expect(switchesOf(callWS)).toEqual([{ automatic_backup_on: true }]);
+  });
+
+  it("says so when Home Assistant refuses", async () => {
+    const { wrapper, state } = await mounted(FAILING);
+    state.refuseSwitch = { code: "cannot_switch", message: "No such check." };
+
+    await wrapper
+      .find('[data-cheer] [data-lead] [data-switch="off"]')
+      .trigger("click");
+    await flushPromises();
+
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain("No such check."),
+    );
+    expect(document.body.textContent).toContain(`<${CONFIG}.switch.refused>`);
+    expect(document.body.textContent).not.toContain(
+      `${CONFIG}.switch.switched_off`,
+    );
+  });
+});

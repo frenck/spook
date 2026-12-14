@@ -31,6 +31,7 @@ declare module 'vue' {
     HappinessFoundThings: typeof import('./src/components/HappinessFoundThings.vue')['default']
     HappinessLenses: typeof import('./src/components/HappinessLenses.vue')['default']
     HappinessNoticed: typeof import('./src/components/HappinessNoticed.vue')['default']
+    HappinessSwitch: typeof import('./src/components/HappinessSwitch.vue')['default']
     HappinessWay: typeof import('./src/components/HappinessWay.vue')['default']
     HomeAssistantIcon: typeof import('./src/components/HomeAssistantIcon.vue')['default']
     IconCompose: typeof import('./src/components/IconCompose.vue')['default']

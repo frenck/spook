@@ -69,6 +69,25 @@ def test_caps_are_only_on_outside_checks() -> None:
     assert not [check.key for check in CHECKS if check.spook_rule and check.cap]
 
 
+def test_the_checks_that_can_be_switched_off() -> None:
+    """Test which checks can be left out of the happiness, and no others.
+
+    The ones that ask for one way of doing things, and have no issue to
+    ignore. Spook's own rules are switched as rules.
+    """
+    assert {check.key for check in CHECKS if check.can_switch_off} == {
+        "integration_setup_failed",
+        "integration_retrying",
+        "integration_failed_unload",
+        "mesh_devices_offline",
+        "low_batteries",
+        "home_assistant_age",
+        "automatic_backup_on",
+        "automatic_backup_works",
+        "backup_leaves_machine",
+    }
+
+
 def test_parts_are_only_in_the_configuration_lens() -> None:
     """Test every configuration check has a part, and no other check does."""
     assert all(

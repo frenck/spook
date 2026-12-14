@@ -88,6 +88,11 @@ export interface HappinessCheck {
   /** Whether the check is one of Spook's own rules. */
   spook_rule: boolean;
   /**
+   * Whether `spook/happiness/update` can switch it off, and on again. Not
+   * there from a Spook that cannot.
+   */
+  can_switch_off?: boolean;
+  /**
    * The cap the check holds the number at when it fails. Null for Home
    * Assistant's age, which has a ladder of them: the cap of the happiness
    * says which one bites.
