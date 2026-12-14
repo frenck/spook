@@ -8621,10 +8621,10 @@ def _rendered_item(finding: Finding, given: Mapping[str, Iterable[Any]]) -> bool
     return bool(
         finding.value == _REPEAT
         # A key nobody can tell from here, like `repeat['it' ~ 'em']`, may
-        # be the item too.
+        # be the item too, unless an `if` around it says it is not.
         and finding.path
         and isinstance(step := finding.path[0], _Key)
-        and step.key in (_ITEM, None)
+        and (step.key == _ITEM or (step.key is None and _ITEM not in step.besides))
         and any(
             isinstance(repeat, dict) and _holds_a_template(repeat.get(_ITEM))
             for repeat in given.get(_REPEAT, ())

@@ -103,3 +103,27 @@ async def test_an_entity_named_like_a_file_is_still_found(hass: HomeAssistant) -
     }
 
     assert await _named(hass, action) == {"light.gone", "sensor.pdf", "camera.jpg"}
+
+
+@pytest.mark.parametrize("data_key", ["data", "data_template"])
+@pytest.mark.parametrize(
+    ("filename", "named"),
+    [
+        ("camera.jpg", set()),
+        (["camera.jpg", "light.png"], set()),
+        ("{{ 'doorbell.jpg' if rang else 'camera.jpg' }}", set()),
+        ("{{ states('camera.gone') }}.jpg", {"camera.gone"}),
+        (["camera.jpg", "{{ states('camera.gone') }}"], {"camera.gone"}),
+    ],
+)
+async def test_a_file_handed_to_a_script_is_no_entity(
+    hass: HomeAssistant, data_key: str, filename: Any, named: set[str]
+) -> None:
+    """`script.turn_on` hands on the same fields, one level deeper."""
+    action = {
+        "action": "script.turn_on",
+        "target": {"entity_id": "script.print"},
+        data_key: {"variables": {"filename": filename, "light": "light.gone"}},
+    }
+
+    assert await _named(hass, action) == {"script.print", "light.gone"} | named

@@ -339,6 +339,33 @@ def _is_plain_text(service: str | None, key: str, value: Any) -> bool:
     )
 
 
+async def _extract_entities_from_field(  # noqa: PLR0913 # pylint: disable=too-many-arguments
+    hass: HomeAssistant,
+    service: str | None,
+    key: str,
+    value: Any,
+    *,
+    known_services: set[str],
+    shadowed: frozenset[str],
+) -> set[str]:
+    """Extract entities from what one field of the data of an action holds."""
+    if _is_plain_text(service, key, value):
+        return set()
+
+    # Some actions take several files by `filename`, and each is a template
+    # or plain text of its own.
+    if isinstance(value, list):
+        value = [item for item in value if not _is_plain_text(service, key, item)]
+
+    return await async_extract_entities_from_value(
+        hass,
+        value,
+        known_services=known_services,
+        shadowed=shadowed,
+        written_is_reference=not _is_text_field(service, key),
+    )
+
+
 async def _extract_entities_from_service_data(
     hass: HomeAssistant,
     config: dict[str, Any],
@@ -366,23 +393,14 @@ async def _extract_entities_from_service_data(
             for key, value in data_value.items():
                 if _should_skip_service_data_value(service, key):
                     continue
-                if _is_plain_text(service, key, value):
-                    continue
-
-                # Some actions take several files by `filename`, and each is
-                # a template or plain text of its own.
-                resolved = (
-                    [item for item in value if not _is_plain_text(service, key, item)]
-                    if isinstance(value, list)
-                    else value
-                )
                 entities.update(
-                    await async_extract_entities_from_value(
+                    await _extract_entities_from_field(
                         hass,
-                        resolved,
+                        service,
+                        key,
+                        value,
                         known_services=known_services,
                         shadowed=shadowed,
-                        written_is_reference=not _is_text_field(service, key),
                     )
                 )
 
@@ -450,10 +468,15 @@ async def _extract_entities_from_script_variables(
         if not isinstance(variables, dict):
             continue
 
-        for value in variables.values():
+        for key, value in variables.items():
             entities.update(
-                await async_extract_entities_from_value(
-                    hass, value, known_services=known_services, shadowed=shadowed
+                await _extract_entities_from_field(
+                    hass,
+                    "script.turn_on",
+                    key,
+                    value,
+                    known_services=known_services,
+                    shadowed=shadowed,
                 )
             )
 
