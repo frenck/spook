@@ -238,6 +238,10 @@ const { data: themeCount } = await useAsyncData(
   },
 );
 
+// The dashboard in the gallery. It is not in the frame of `Screenshot`, so it
+// asks for its size itself.
+const dashboardSizes = useScreenshotSizes("spook-dashboard");
+
 // Rendered like every code block in the docs: highlighted, with the file
 // name on top and a copy button.
 const { data: example } = await useAsyncData("home-example", () =>
@@ -741,12 +745,14 @@ const { data: example } = await useAsyncData("home-example", () =>
             class="overflow-hidden rounded-xl bg-(image:--screenshot-backdrop) p-3 ring ring-default sm:p-4"
           >
             <img
+              v-bind="dashboardSizes?.light"
               :src="screenshot('spook-dashboard', 'light')"
               :alt="t('home.looks.cardsAlt')"
               loading="lazy"
               class="w-full rounded-lg drop-shadow-md dark:hidden"
             />
             <img
+              v-bind="dashboardSizes?.dark"
               :src="screenshot('spook-dashboard', 'dark')"
               :alt="t('home.looks.cardsAlt')"
               loading="lazy"

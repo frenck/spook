@@ -296,3 +296,11 @@ li:has(.toc-in-view) ~ li .toc-in-view {
 main {
   overflow-x: clip;
 }
+
+/*
+ * The picture at the top of the support page. Markdown gives it no size, and
+ * without its shape here, the page jumps when it arrives.
+ */
+img[src$="/images/support.png"] {
+  aspect-ratio: 16 / 9;
+}

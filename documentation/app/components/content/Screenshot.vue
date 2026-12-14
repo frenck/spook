@@ -4,7 +4,7 @@
 //
 // Home Assistant wears the Spook theme in it. The rest of the branding is
 // around it: Spook's backdrop, and the ghost peeking out from behind.
-// No fixed size: most are cropped to what they show, so each has its own.
+// Most are cropped to what they show, so each has a size of its own.
 const props = withDefaults(
   defineProps<{
     name: string;
@@ -32,6 +32,12 @@ const arrival = computed(
 // Home Assistant in the reader's language, when this shot was made in it.
 const { screenshot } = useSiteLanguage();
 
+// Without its size on the image, the page jumps when the picture arrives.
+const sizes = useScreenshotSizes(
+  () => props.name,
+  () => props.language,
+);
+
 // A drop shadow follows the shape of the picture, so a dialog cut out along
 // its rounded corners gets rounded shadows too, which a box shadow would not.
 const picture = computed(() => [
@@ -49,12 +55,14 @@ const picture = computed(() => [
       <!-- Both are in the page, CSS shows one. A hidden lazy image is never
            downloaded, so a visitor only loads the one they see. -->
       <img
+        v-bind="sizes?.light"
         :src="screenshot(name, 'light', language)"
         :alt="alt"
         loading="lazy"
         :class="[picture, 'dark:hidden']"
       />
       <img
+        v-bind="sizes?.dark"
         :src="screenshot(name, 'dark', language)"
         :alt="alt"
         loading="lazy"
