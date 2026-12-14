@@ -274,6 +274,7 @@ const menu = computed(() => {
           />
           <FixInRepairs
             v-if="only"
+            :repair="only"
             :label="t('repairs.fix')"
             :urgent="urgent"
           />

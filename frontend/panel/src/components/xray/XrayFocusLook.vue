@@ -9,7 +9,7 @@
  * reads as its leader, the way Rooms and Problems draw it. The repair the
  * page was opened from comes first, and says so. A read that failed says
  * so, with the way to try again: never quiet, as if nothing wants a look.
- * Only shows: a repair leads to Home Assistant's repairs page.
+ * Only shows: a repair opens in Home Assistant's own dialog for it.
  */
 import type {
   XrayProblemRepair,
@@ -18,7 +18,8 @@ import type {
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
 import type { RulesProblem } from "../../composables/rules";
-import { navigateInHomeAssistant, useHass } from "../../hass";
+import { useHass } from "../../hass";
+import { followRepair, REPAIRS_PATH } from "../../home-assistant-repairs";
 import { momentWords } from "../../xray-focus-words";
 import {
   deviceSentences,
@@ -43,9 +44,6 @@ const props = defineProps<{
 const emit = defineEmits<{ retry: [] }>();
 const t = useStrings();
 const hass = useHass();
-
-// Where every repair is: Home Assistant opens no single one by address.
-const REPAIRS_PATH = "/config/repairs";
 
 const when = (at: string) => momentWords(at, hass.value);
 const entityName = (id: string) =>
@@ -74,14 +72,8 @@ const repairs = computed(() =>
     ),
 );
 
-const openRepairs = (event: MouseEvent) => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
-    return;
-  }
-  if (navigateInHomeAssistant(REPAIRS_PATH)) {
-    event.preventDefault();
-  }
-};
+const openRepair = (event: MouseEvent, repair: XrayProblemRepair) =>
+  void followRepair(event, hass.value, repair);
 </script>
 
 <template>
@@ -123,7 +115,7 @@ const openRepairs = (event: MouseEvent) => {
           class="xray-look-row"
           :data-came-from="item.key === cameFrom || undefined"
           data-xray-focus-look-repair
-          @click="openRepairs"
+          @click="openRepair($event, item.repair)"
         >
           <span class="xray-look-row-icon" data-kind="repair">
             <UIcon
@@ -144,7 +136,7 @@ const openRepairs = (event: MouseEvent) => {
             </span>
             <span class="block text-sm text-muted">{{ item.by }}.</span>
           </span>
-          <UIcon name="i-mdi-open-in-new" class="size-4 shrink-0" />
+          <UIcon name="i-mdi-chevron-right" class="size-4 shrink-0" />
         </a>
       </li>
     </ul>

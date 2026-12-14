@@ -94,7 +94,11 @@ useIntoViewWhenCameBack(row, () => props.cameBack);
         {{ t("repairs.undo") }}
       </UButton>
       <template v-else>
-        <FixInRepairs :label="t('repairs.fix')" :urgent="urgent" />
+        <FixInRepairs
+          :repair="issue"
+          :label="t('repairs.fix')"
+          :urgent="urgent"
+        />
         <UDropdownMenu :items="menu" :content="{ align: 'end' }">
           <UButton
             size="xs"

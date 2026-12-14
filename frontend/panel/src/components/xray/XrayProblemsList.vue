@@ -5,8 +5,8 @@
  * under the floor's name, in none of its rooms. The rooms where nothing
  * does in one line, and last what sits nowhere in the house.
  *
- * Only shows. A room leads to its page, a repair to Home Assistant's
- * repairs page, where it is fixed or ignored.
+ * Only shows. A room leads to its page, a repair opens in Home
+ * Assistant's own dialog for it.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type {
@@ -17,7 +17,8 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
-import { navigateInHomeAssistant, useHass } from "../../hass";
+import { useHass } from "../../hass";
+import { followRepair, REPAIRS_PATH } from "../../home-assistant-repairs";
 import { momentWords } from "../../xray-focus-words";
 import {
   deviceSentences,
@@ -45,10 +46,6 @@ const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 
-// Where every repair is, fixed or ignored: Home Assistant opens no single
-// one by address.
-const REPAIRS_PATH = "/config/repairs";
-
 const when = (at: string) => momentWords(at, hass.value);
 const entityName = (entityId: string) =>
   (hass.value.states[entityId]?.attributes.friendly_name as
@@ -68,7 +65,7 @@ interface Row {
   spook: boolean;
   name: string;
   sentences: string[];
-  /** A repair: it leads to the repairs page. */
+  /** A repair: select it and it opens. */
   repair: boolean;
 }
 
@@ -221,14 +218,8 @@ const roomTo = (areaId: string | null) => ({
   query: keptQuery(route.query),
 });
 
-const openRepairs = (event: MouseEvent) => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
-    return;
-  }
-  if (navigateInHomeAssistant(REPAIRS_PATH)) {
-    event.preventDefault();
-  }
-};
+const openRepair = (event: MouseEvent, key: string) =>
+  void followRepair(event, hass.value, props.problems.repairs[key]!);
 </script>
 
 <template>
@@ -264,7 +255,7 @@ const openRepairs = (event: MouseEvent) => {
             class="xray-look-row"
             :data-came-from="row.key === cameFrom || undefined"
             data-xray-look-repair
-            @click="openRepairs"
+            @click="openRepair($event, row.key)"
           >
             <span class="xray-look-row-icon" data-kind="repair">
               <UIcon :name="lookIcon(row)" />
@@ -286,7 +277,7 @@ const openRepairs = (event: MouseEvent) => {
                 {{ row.sentences.join(" ") }}
               </span>
             </span>
-            <UIcon name="i-mdi-open-in-new" class="size-4 shrink-0" />
+            <UIcon name="i-mdi-chevron-right" class="size-4 shrink-0" />
           </a>
         </li>
       </ul>
@@ -322,7 +313,7 @@ const openRepairs = (event: MouseEvent) => {
               :data-came-from="
                 (row.repair && row.key === cameFrom) || undefined
               "
-              @click="row.repair ? openRepairs($event) : undefined"
+              @click="row.repair ? openRepair($event, row.key) : undefined"
             >
               <span class="xray-look-row-icon" :data-kind="row.kind">
                 <UIcon :name="lookIcon(row)" />
@@ -349,7 +340,7 @@ const openRepairs = (event: MouseEvent) => {
               </span>
               <UIcon
                 v-if="row.repair"
-                name="i-mdi-open-in-new"
+                name="i-mdi-chevron-right"
                 class="size-4 shrink-0"
               />
             </component>
@@ -388,7 +379,7 @@ const openRepairs = (event: MouseEvent) => {
               class="xray-look-row"
               :data-came-from="row.key === cameFrom || undefined"
               data-xray-look-repair
-              @click="openRepairs"
+              @click="openRepair($event, row.key)"
             >
               <span class="xray-look-row-icon" data-kind="repair">
                 <UIcon :name="lookIcon(row)" />
@@ -406,7 +397,7 @@ const openRepairs = (event: MouseEvent) => {
                   {{ t("xray.from_repair.this_one") }}
                 </span>
               </span>
-              <UIcon name="i-mdi-open-in-new" class="size-4 shrink-0" />
+              <UIcon name="i-mdi-chevron-right" class="size-4 shrink-0" />
             </a>
           </li>
         </ul>

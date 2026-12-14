@@ -13,6 +13,10 @@
  * No browser: the CodeMirror parts that matter run in Node.js. Those are
  * installed into a temporary directory, so Spook does not depend on them.
  *
+ * The last checks are about Spook's panel, not the editor: what it leans on
+ * to open a repair in Home Assistant's own dialog. See
+ * `panel/src/home-assistant-repairs.ts`.
+ *
  * `HOME_ASSISTANT_FRONTEND_REF` picks the branch, tag or commit of
  * home-assistant/frontend. `dev` by default.
  *
@@ -92,6 +96,7 @@ function coreFile(path: string): Promise<string> {
 }
 
 const EDITOR = "src/components/ha-code-editor.ts";
+const REPAIRS = "src/panels/config/repairs";
 const YAML_EDITOR = "src/components/ha-yaml-editor.ts";
 const RESOURCES = "src/resources/codemirror.ts";
 const STYLES = "src/resources/styles.ts";
@@ -2966,11 +2971,104 @@ const CHECKS: Check[] = [
       );
     },
   },
+  {
+    what: "The routes of Home Assistant load the rows of its Repairs page",
+    why: "Fix in Spook's panel opens a repair on top of it, with `ha-config-repairs`. When no page loaded that yet, the panel gets there through `partial-panel-resolver`, which the panel is in, and then through `ha-panel-config`: by the `load` of their `routerOptions`.",
+    async check() {
+      const resolver = await frontendFile(
+        "src/layouts/partial-panel-resolver.ts",
+      );
+      expect(
+        /@customElement\("partial-panel-resolver"\)\s*class \w+ extends HassRouterPage/.test(
+          resolver,
+        ),
+        "partial-panel-resolver is no router anymore",
+      );
+      expect(
+        /config: \{\s*load: \(\) => import\("\.\.\/panels\/config\/ha-panel-config"\)/.test(
+          resolver,
+        ) && /routes\[panel\.url_path\] = /.test(resolver),
+        "partial-panel-resolver has no route that loads ha-panel-config",
+      );
+      const router = await frontendFile("src/layouts/hass-router-page.ts");
+      expect(
+        /protected createRenderRoot\(\) \{\s*return this;/.test(router) &&
+          /this\.appendChild\(panelEl\);/.test(router),
+        "a router no longer has its page as a plain child, for `closest`",
+      );
+      const settings = await frontendFile(
+        "src/panels/config/ha-panel-config.ts",
+      );
+      expect(
+        /protected routerOptions: RouterOptions = \{/.test(settings) &&
+          /\n {6}repairs: \{\s*tag: "[^"]+",\s*load: \(\) => import\("\.\/repairs\/ha-config-repairs-dashboard"\)/.test(
+            settings,
+          ),
+        "ha-panel-config has no repairs route that loads the Repairs page",
+      );
+      const page = await frontendFile(
+        `${REPAIRS}/ha-config-repairs-dashboard.ts`,
+      );
+      expect(
+        page.includes('import "./ha-config-repairs";'),
+        "the Repairs page no longer imports ha-config-repairs",
+      );
+    },
+  },
+  {
+    what: "`ha-config-repairs` opens the dialog of the repair whose row is pressed",
+    why: "Spook's panel hands it one repair, finds the row that holds it as `issue`, and presses that: Home Assistant then picks the dialog. Without it, Fix goes to the Repairs page.",
+    async check() {
+      const rows = await frontendFile(`${REPAIRS}/ha-config-repairs.ts`);
+      expect(
+        rows.includes('@customElement("ha-config-repairs")') &&
+          /public hass!/.test(rows) &&
+          /public narrow\b/.test(rows) &&
+          /public repairsIssues\?: RepairsIssue\[\]/.test(rows),
+        "ha-config-repairs no longer takes `hass`, `narrow` and `repairsIssues`",
+      );
+      expect(
+        /\.issue=\$\{issue\}[\s\S]*?@click=\$\{this\._openShowMoreDialog\}/.test(
+          rows,
+        ),
+        "a row no longer holds its `issue`, or no longer opens it when pressed",
+      );
+    },
+  },
+  {
+    what: "A dialog opens on a `show-dialog` event, with its `dialogImport`",
+    why: "Spook's panel holds that event of `ha-config-repairs` until the dialog is loaded, and sends it on as it was. A dialog that cannot load then ends on the Repairs page, not in nothing.",
+    async check() {
+      const manager = await frontendFile("src/dialogs/make-dialog-manager.ts");
+      expect(
+        /addEventListener\(\s*"show-dialog"/.test(manager) &&
+          /dialogImport,[\s\S]*?\} = e\.detail;/.test(manager),
+        "the dialog manager no longer reads `dialogImport` from `show-dialog`",
+      );
+      for (const path of [
+        `${REPAIRS}/show-repair-issue-dialog.ts`,
+        "src/dialogs/config-flow/show-dialog-data-entry-flow.ts",
+      ]) {
+        const show = await frontendFile(path);
+        expect(
+          /fireEvent\(element, "show-dialog", \{[\s\S]*?dialogImport:/.test(
+            show,
+          ),
+          `${path} no longer fires \`show-dialog\` with a \`dialogImport\``,
+        );
+      }
+      const hass = await frontendFile("src/types.ts");
+      expect(
+        hass.includes("loadFragmentTranslation(fragment: string)"),
+        "`hass` no longer has loadFragmentTranslation, for the words of Settings",
+      );
+    },
+  },
 ];
 
 let failed = 0;
 console.log(
-  `Spook in the code editor, against home-assistant/frontend@${REF}\n`,
+  `Spook in the code editor and its panel, against home-assistant/frontend@${REF}\n`,
 );
 for (const { what, why, check } of CHECKS) {
   try {
@@ -2986,7 +3084,7 @@ for (const { what, why, check } of CHECKS) {
 
 if (failed) {
   console.log(
-    `\n${failed} of ${CHECKS.length} failed. Spook stays out of the code editor where they fail.`,
+    `\n${failed} of ${CHECKS.length} failed. Where they fail, Spook stays out of the code editor, and Fix in its panel goes to the Repairs page.`,
   );
   process.exit(1);
 }

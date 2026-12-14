@@ -14,6 +14,7 @@ on:
     paths:
       - "frontend/dashboard/src/code-editor*"
       - "frontend/dashboard/src/code-editor/**"
+      - "frontend/panel/src/home-assistant-repairs.ts"
       - "frontend/scripts/check-code-editor.ts"
       - ".github/workflows/code-editor-ha-dev.yaml"
   workflow_dispatch:
