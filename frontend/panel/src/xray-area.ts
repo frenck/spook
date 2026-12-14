@@ -11,7 +11,8 @@
  *   fixed order, and the doors beside it.
  *
  * Like the whole home (`xray.ts`), nothing here measures text in the
- * browser: widths come from the length of a name.
+ * browser: widths come from the length of a name. What the page measured
+ * once it was drawn is handed in, like the chips of entities.
  */
 import type {
   XrayArea,
@@ -475,8 +476,23 @@ const groupHeight = (group: RoomGroup<string>, tileHeight: number) =>
   Math.ceil(group.devices.length / columnsOf(group)) * tileHeight +
   GROUP_PADDING;
 
-/** The height of chips flowing in lines this wide. */
-const chipsHeight = (entities: readonly XrayAreaEntity[], width: number) => {
+/**
+ * How tall the page drew the chips, without the head over them. A chip says
+ * the state of its entity too, live and in the language of the moment, so
+ * only the page knows how they wrap.
+ */
+export interface DrawnChips {
+  /** The entities placed here without their device. */
+  loose?: number;
+  /** The entities of the open device. */
+  open?: number;
+}
+
+/**
+ * The height of chips flowing in lines this wide: a first guess by their
+ * names, until the page drew them.
+ */
+const guessChips = (entities: readonly XrayAreaEntity[], width: number) => {
   let lines = 1;
   let used = 0;
   for (const entity of entities) {
@@ -487,7 +503,7 @@ const chipsHeight = (entities: readonly XrayAreaEntity[], width: number) => {
     }
     used += (used > 0 ? 8 : 0) + chip;
   }
-  return GROUP_HEAD + lines * 40 - 8 + GROUP_PADDING;
+  return lines * 40 - 8;
 };
 
 /** Groups in rows, in their order, as many next to each other as fit. */
@@ -539,7 +555,7 @@ export interface RoomToLay<Key extends string = GroupKey> {
  * a row at the bottom of the room, so nothing else moves.
  *
  * `tileHeight` is the room a tile takes down, for a lens that says more
- * under a name.
+ * under a name. `drawnChips` is how tall the page drew the chips.
  */
 /** Where a device or a door starts and ends across the room. */
 export interface Span {
@@ -583,6 +599,7 @@ export const layoutRoom = <Key extends string = GroupKey>(
   openId?: string,
   tileHeight = TILE_HEIGHT,
   openLead = 0,
+  drawnChips: DrawnChips = {},
 ): RoomLayout<Key> => {
   const rows = rowsOf(room.groups);
   // Wide enough for the widest row, and for the chips of a few entities.
@@ -626,9 +643,11 @@ export const layoutRoom = <Key extends string = GroupKey>(
   }
 
   const left = ROOM_X + ROOM_PADDING;
+  const chipsWidth = inner - 2 * GROUP_PADDING;
   let loose: PlacedChips | undefined;
   if (room.loose.length > 0) {
-    const height = chipsHeight(room.loose, inner - 2 * GROUP_PADDING);
+    const chips = drawnChips.loose ?? guessChips(room.loose, chipsWidth);
+    const height = GROUP_HEAD + chips + GROUP_PADDING;
     loose = { entities: room.loose, x: left, y, width: inner, height };
     y += height + GAP;
   }
@@ -638,22 +657,18 @@ export const layoutRoom = <Key extends string = GroupKey>(
   // jump on a select.
   // A lens with words for the open device puts them over its chips,
   // `openLead` tall with the head: then a device without entities opens too.
-  const openHeight = (tile: PlacedTile) => {
+  const openHeight = (tile: PlacedTile, drawn?: number) => {
     const { entities } = tile.device;
-    const chips =
-      entities.length > 0
-        ? chipsHeight(entities, inner - 2 * GROUP_PADDING)
-        : undefined;
-    if (openLead > 0) {
-      return (
-        openLead +
-        (chips === undefined ? GROUP_PADDING - 8 : chips - GROUP_HEAD) +
-        GAP
-      );
+    if (entities.length === 0) {
+      return openLead > 0 ? openLead + GROUP_PADDING - 8 + GAP : 0;
     }
-    return chips === undefined ? 0 : chips + GAP;
+    const chips = drawn ?? guessChips(entities, chipsWidth);
+    return (openLead || GROUP_HEAD) + chips + GROUP_PADDING + GAP;
   };
-  const reserved = Math.max(0, ...[...tiles.values()].map(openHeight));
+  const reserved = Math.max(
+    0,
+    ...[...tiles.values()].map((tile) => openHeight(tile)),
+  );
   const bottomOpen = y + reserved - GAP + ROOM_PADDING;
 
   const lines: RoomLayout<Key>["lines"] = [];
@@ -661,7 +676,7 @@ export const layoutRoom = <Key extends string = GroupKey>(
   let open: PlacedChips | undefined;
   if (openTile && (openTile.device.entities.length > 0 || openLead > 0)) {
     const entities = openTile.device.entities;
-    const height = openHeight(openTile) - GAP;
+    const height = openHeight(openTile, drawnChips.open) - GAP;
     open = { entities, x: left, y, width: inner, height };
     y += height + GAP;
   }

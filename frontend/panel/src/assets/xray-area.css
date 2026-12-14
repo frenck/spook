@@ -222,6 +222,15 @@
   color: var(--xray-primary);
 }
 
+/* In a room a long state wraps: cut off, it would take the name along. */
+.xray-group .xray-chip {
+  height: auto;
+  min-height: 32px;
+  padding-block: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* The open device's links out, to its doors. */
 .xray-link {
   fill: none;

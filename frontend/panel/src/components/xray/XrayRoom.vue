@@ -38,6 +38,7 @@ import { useXrayUses } from "../../composables/xray-uses";
 import { homeOfArea, readHome } from "../../xray";
 import {
   layoutRoom,
+  type DrawnChips,
   readRoom,
   roomTileHeight,
   type Door,
@@ -267,6 +268,8 @@ const openOwnUse = computed(() => {
 // How tall those words are, measured once drawn: one line and the way to
 // the side, until then.
 const openLead = ref(80);
+// How tall the chips of entities are, measured once drawn.
+const drawnChips = ref<DrawnChips>({});
 
 const pickedSide = useTemplateRef<ComponentPublicInstance>("pickedSide");
 /** To the side, where what uses the picked device is said in full. */
@@ -282,6 +285,7 @@ const layout = computed(() =>
         open.value?.id,
         roomTileHeight(room.value.groups),
         props.lens === "who_uses" ? openLead.value : 0,
+        drawnChips.value,
       )
     : undefined,
 );
@@ -446,6 +450,7 @@ const openDevices = (event: MouseEvent) => {
         @select="select"
         @side="toSide"
         @lead="(height) => (openLead = height)"
+        @chips="(of, height) => (drawnChips = { ...drawnChips, [of]: height })"
       >
         <template v-if="fromRepair" #bar>
           <XrayFromRepair
