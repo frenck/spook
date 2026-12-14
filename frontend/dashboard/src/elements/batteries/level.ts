@@ -1,7 +1,6 @@
 /**
  * The level a battery counts as low at, as Spook has it set, followed once
- * per page. With the home batteries of the energy dashboard, which are
- * never low.
+ * per page. With the home batteries, which are never low.
  *
  * Set on the Settings page of Spook's panel, and read by Spook's happiness
  * too, so the card and Spook agree on what is low. A card with its own

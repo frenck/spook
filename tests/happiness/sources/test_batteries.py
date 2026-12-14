@@ -42,9 +42,14 @@ from homeassistant.const import (
     STATE_ON,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    EntityCategory,
     Platform,
 )
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    label_registry as lr,
+)
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.util import dt as dt_util
 
@@ -62,6 +67,7 @@ from custom_components.spook.happiness.lasts import (
 from custom_components.spook.happiness.readings import CheckState, Reading
 from custom_components.spook.happiness.sources.batteries import (
     LOW_BATTERIES,
+    async_battery_devices,
     async_devices_on_battery,
     async_read_batteries,
 )
@@ -72,6 +78,19 @@ from custom_components.spook.base.settings import (
     async_get_settings,
 )
 
+from custom_components.spook.energy_dashboard.home_batteries import (
+    async_setup_home_batteries,
+)
+from custom_components.spook.issues.exclusions import async_label_id
+
+from tests.battery_device_helpers import (
+    HELIOS,
+    SOLIS,
+    SOLIS_LEVELS,
+    BatteryDeviceParts,
+    add_battery_device,
+    async_follow_exclusions,
+)
 from tests.home_battery_helpers import async_make_home_battery
 
 if TYPE_CHECKING:
@@ -515,6 +534,178 @@ async def test_only_a_home_battery_is_nothing_to_look_at(
     assert _read(hass, Lasts(hass)) == NOTHING_TO_LOOK_AT
 
 
+@pytest.mark.parametrize("parts", [SOLIS, HELIOS], ids=["solis", "helios"])
+async def test_an_energy_system_is_never_low(
+    hass: HomeAssistant, parts: BatteryDeviceParts
+) -> None:
+    """Test the devices of #3179 and #3181 are not judged, without a dashboard."""
+    add_battery_device(hass, parts)
+    await async_setup_home_batteries(hass)
+
+    assert _read(hass, Lasts(hass)) == NOTHING_TO_LOOK_AT
+
+
+async def test_levels_that_may_be_limits_say_nothing(hass: HomeAssistant) -> None:
+    """Test a device with several main levels is not judged: nobody can tell.
+
+    The sensors of #3179, without anything that says it is an inverter.
+    """
+    add_battery_device(
+        hass,
+        BatteryDeviceParts("somebody", SOLIS_LEVELS),
+    )
+    await async_setup_home_batteries(hass)
+
+    assert _read(hass, Lasts(hass)) == NOTHING_TO_LOOK_AT
+
+
+async def test_one_empty_pack_of_two_is_low(hass: HomeAssistant) -> None:
+    """Test a lock with two packs is low when one is: both are its own.
+
+    Home Assistant has an integration put the battery a device runs on
+    under its diagnostics. That holds for every pack of it.
+    """
+    lock = add_battery_device(
+        hass,
+        BatteryDeviceParts(
+            "matter",
+            {"node-1-battery": "90", "node-2-battery": "5"},
+            category=EntityCategory.DIAGNOSTIC,
+        ),
+    )
+    await async_setup_home_batteries(hass)
+
+    (found,) = _read(hass, Lasts(hass)).found
+    assert found.thing_id == lock
+
+
+async def test_a_meter_on_batteries_still_runs_low(hass: HomeAssistant) -> None:
+    """Test an energy meter that runs on a battery is low when that is."""
+    meter = add_battery_device(
+        hass,
+        BatteryDeviceParts(
+            "iometer",
+            {"1234_battery_level": "5"},
+            {"1234_power": "power", "1234_total_consumption": "energy"},
+        ),
+    )
+    await async_setup_home_batteries(hass)
+
+    (found,) = _read(hass, Lasts(hass)).found
+    assert found.thing_id == meter
+
+
+async def test_a_skipped_battery_is_not_read(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """Test what is skipped or labelled is no battery, at once and until it is back.
+
+    The entity, its device, or the device that one is part of.
+    """
+    await async_follow_exclusions(hass)
+    label_id = async_label_id(hass)
+    assert label_id is not None
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    settings = async_get_settings(hass)
+    remote = _device(hass, entry, "remote")
+    level = _level(hass, remote, "5")
+    part = devices.async_get_or_create_child(
+        config_entry_id=entry.entry_id,
+        identifiers={(THINGS, "keypad")},
+        parent_device_id=remote,
+    ).id
+    _entity(
+        hass,
+        part,
+        Platform.SENSOR,
+        "keypad-level",
+        "5",
+        device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+
+    async def judged() -> set[str]:
+        await hass.async_block_till_done()
+        return set(async_battery_devices(hass))
+
+    assert await judged() == {remote, part}
+
+    settings.async_add_exclusion("entity", level)
+    assert await judged() == {part}
+    settings.async_remove_exclusion("entity", level)
+    assert await judged() == {remote, part}
+
+    settings.async_add_exclusion("device", remote)
+    assert await judged() == set()
+    settings.async_remove_exclusion("device", remote)
+    assert await judged() == {remote, part}
+
+    entities.async_update_entity(level, labels={label_id})
+    assert await judged() == {part}
+    entities.async_update_entity(level, labels=set())
+
+    devices.async_update_device(remote, labels={label_id})
+    assert await judged() == set()
+
+    # Deleting the label takes it off everything.
+    lr.async_get(hass).async_delete(label_id)
+    assert await judged() == {remote, part}
+
+
+async def test_a_phone_with_its_battery_skipped_is_still_a_phone(
+    hass: HomeAssistant,
+) -> None:
+    """Test skipping the battery of a phone leaves no other one of it judged.
+
+    Only the companion app tells it is a phone. Battery Notes adds a sensor
+    that does not.
+    """
+    await async_follow_exclusions(hass)
+    phone = add_battery_device(hass, BatteryDeviceParts("mobile_app", {"level": "5"}))
+    _level(hass, phone, "5", platform="battery_notes")
+    level = er.async_get(hass).async_get_entity_id(
+        "sensor", "mobile_app", "device-level"
+    )
+    assert level is not None
+
+    async_get_settings(hass).async_add_exclusion("entity", level)
+    await hass.async_block_till_done()
+
+    assert phone not in async_battery_devices(hass)
+
+
+async def test_a_skipped_limit_leaves_the_level(hass: HomeAssistant) -> None:
+    """Test skipping what is no level tells which one is: the last one left."""
+    await async_follow_exclusions(hass)
+    device_id = add_battery_device(
+        hass, BatteryDeviceParts("car", {"level": "5", "charge_to": "80"})
+    )
+    assert device_id not in async_battery_devices(hass)
+
+    registry = er.async_get(hass)
+    level = registry.async_get_entity_id("sensor", "car", "device-level")
+    limit = registry.async_get_entity_id("sensor", "car", "device-charge_to")
+    assert limit is not None
+    async_get_settings(hass).async_add_exclusion("entity", limit)
+    await hass.async_block_till_done()
+
+    assert async_battery_devices(hass)[device_id].level_sensors == [level]
+
+
+async def test_a_second_integration_on_a_device_hides_no_low_battery(
+    hass: HomeAssistant,
+) -> None:
+    """Test a battery sensor another integration adds leaves the device judged.
+
+    Battery Notes adds one to every device with a battery, in the category
+    of the one it copies. That is the same battery twice, not a limit.
+    """
+    remote = add_battery_device(hass, BatteryDeviceParts("hue", {"battery": "5"}))
+    _level(hass, remote, "5", platform="battery_notes")
+
+    assert len(async_battery_devices(hass)[remote].level_sensors) == 2  # noqa: PLR2004
+
+
 async def test_on_battery_counts_what_charges_too(
     hass: HomeAssistant, entry: MockConfigEntry
 ) -> None:
@@ -584,7 +775,7 @@ async def test_an_unavailable_sibling_does_not_hide_a_low_battery(
     _batteries_at(hass, entry, "90", "90", "90", "90")
     device_id = _device(hass, entry, "two-batteries")
     low = "5" if sensor is _level else STATE_ON
-    sensor(hass, device_id, low)
+    sensor(hass, device_id, low, entity_category=EntityCategory.DIAGNOSTIC)
     _entity(
         hass,
         device_id,
@@ -593,6 +784,7 @@ async def test_an_unavailable_sibling_does_not_hide_a_low_battery(
         STATE_UNAVAILABLE,
         device_class="battery",
         unit_of_measurement=PERCENTAGE if sensor is _level else None,
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
     lasts = Lasts(hass)
     assert _read(hass, lasts) == PASSED

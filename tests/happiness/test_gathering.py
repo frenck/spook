@@ -48,8 +48,14 @@ from custom_components.spook.happiness.readings import (
     FoundKind,
     Reading,
 )
+from custom_components.spook.happiness.sources.batteries import LOW_BATTERIES
 from custom_components.spook.happiness.sources.mesh import MESH_DEVICES_OFFLINE
 from custom_components.spook.happiness.timeline import DATA_HAPPINESS_TIMELINE
+from tests.battery_device_helpers import (
+    BatteryDeviceParts,
+    add_battery_device,
+    async_follow_exclusions,
+)
 from tests.dispatcher_helpers import listen
 
 from .happiness_helpers import (
@@ -382,6 +388,32 @@ async def test_spook_gathers_while_it_is_loaded(
     await hass.async_block_till_done()
 
     assert DATA_HAPPINESS not in hass.data
+
+
+async def test_a_battery_skipped_goes_once_things_are_quiet(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a low battery somebody skips is gone at once, not on the next tick."""
+    manager = await set_up_rules(hass, freezer, stand_in_rule(RULE, RULE_DOMAIN))
+    await async_follow_exclusions(hass)
+    remote = add_battery_device(hass, BatteryDeviceParts("hue", {"battery": "5"}))
+    stop = await async_setup_happiness(hass, manager)
+    await pass_time(hass, freezer, QUIET_FOR + timedelta(seconds=10))
+    happiness = async_get_happiness(hass)
+    assert happiness is not None
+    assert [found.thing_id for found in happiness.checks[LOW_BATTERIES].found] == [
+        remote
+    ]
+
+    async_get_settings(hass).async_add_exclusion("device", remote)
+    await pass_time(hass, freezer, timedelta(seconds=7))
+
+    happiness = async_get_happiness(hass)
+    assert happiness is not None
+    assert happiness.checks[LOW_BATTERIES].state is CheckState.NOTHING_TO_LOOK_AT
+
+    stop()
+    await manager.async_on_unload()
 
 
 @pytest.mark.usefixtures("stuck")

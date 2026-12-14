@@ -29,7 +29,6 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, override
 from urllib.parse import urlencode
 
-from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import (
@@ -59,8 +58,13 @@ from ..energy_dashboard.home_batteries import (
     SIGNAL_HOME_BATTERIES_CHANGED,
     async_home_battery_devices,
 )
-from ..happiness.sources.batteries import async_battery_devices, async_battery_is_low
+from ..happiness.sources.batteries import (
+    async_battery_is_low,
+    async_every_battery_device,
+    async_judged_battery_devices,
+)
 from ..house.outside import async_outside
+from ..issues.exclusions import SIGNAL_EXCLUDED_CHANGED
 from ..llm_tools.base import async_on_put_away
 from ..search.word_search import KeptIndex
 from .links import SIGNAL_XRAY_LINKS_CHANGED
@@ -74,6 +78,7 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE
 
     from ..happiness.sources.batteries import BatteryDevice
+    from ..issues.exclusions import ExcludedKind
 
 DATA_XRAY: HassKey[Xray] = HassKey("spook_xray")
 
@@ -225,6 +230,7 @@ class ModelEntity:
     disabled: bool
     #: What it is about: not hidden, not a setting or a diagnostic.
     main: bool
+    #: Says how full a battery of its device is.
     battery: bool
 
 
@@ -353,15 +359,6 @@ def _same_things(devices: Iterable[dr.DeviceEntry]) -> dict[str, tuple[str, ...]
         if len(group) > 1
         for device_id in group
     }
-
-
-def _is_battery(entry: er.RegistryEntry) -> bool:
-    """Return whether an entity says how full a battery is."""
-    return (
-        entry.domain == "sensor"
-        and (entry.device_class or entry.original_device_class)
-        == SensorDeviceClass.BATTERY
-    )
 
 
 def _areas_of(
@@ -597,6 +594,14 @@ def async_read_model(  # pylint: disable=too-many-locals
     }
     devices = _async_read_devices(hass, areas, integration_names or {})
 
+    every_battery = async_every_battery_device(hass)
+    batteries = async_judged_battery_devices(hass, every_battery)
+    levels = {
+        entity_id
+        for battery in every_battery.values()
+        for entity_id in battery.level_sensors
+    }
+
     entities: dict[str, ModelEntity] = {}
     of_device: dict[str, list[str]] = defaultdict(list)
     main_domains: dict[str, set[str]] = defaultdict(set)
@@ -616,7 +621,7 @@ def async_read_model(  # pylint: disable=too-many-locals
             area_id=area_id,
             disabled=entry.disabled_by is not None,
             main=entry.entity_category is None and entry.hidden_by is None,
-            battery=_is_battery(entry),
+            battery=entry.entity_id in levels,
         )
 
         if device is not None:
@@ -647,7 +652,6 @@ def async_read_model(  # pylint: disable=too-many-locals
     for device in sorted(devices.values(), key=lambda device: device.name.casefold()):
         in_area[device.area_id].append(device)
 
-    batteries = async_battery_devices(hass)
     home_batteries = async_home_battery_devices(hass)
     return Model(
         floors=floors,
@@ -726,10 +730,9 @@ def async_device_battery_low(
     """Return whether a device's battery is low right now, at Spook's level.
 
     Read the way Spook's happiness and its batteries card read it: one that
-    charges itself, like a phone, is never low, nor is a home battery of the
-    energy dashboard, and a device that says low on its own is. One that
-    cannot say right now is not low. Its level still shows, see
-    `async_device_battery`.
+    charges itself, like a phone, is never low, nor is a home battery, and a
+    device that says low on its own is. One that cannot say right now is not
+    low. Its level still shows, see `async_device_battery`.
     """
     if (battery := model.batteries.get(device.id)) is None:
         return False
@@ -1560,7 +1563,8 @@ class Xray(KeptIndex[Model]):
 
         The registries, for the model. The states and Spook's battery level,
         for a device becoming reachable or not and a battery running low. The
-        home batteries of the energy dashboard, which are never low.
+        home batteries, which are never low, and what Spook's skip list or
+        label keeps out, which is no battery at all.
         The repairs, for what wants a look.
         And since when a device is not reachable, once that is known, and
         the real links of a device, once they changed.
@@ -1578,7 +1582,10 @@ class Xray(KeptIndex[Model]):
             async_dispatcher_connect(
                 self.hass,
                 SIGNAL_HOME_BATTERIES_CHANGED,
-                self._async_home_batteries_changed,
+                self._async_batteries_changed,
+            ),
+            async_dispatcher_connect(
+                self.hass, SIGNAL_EXCLUDED_CHANGED, self._async_excluded_changed
             ),
             async_dispatcher_connect(
                 self.hass,
@@ -1720,13 +1727,19 @@ class Xray(KeptIndex[Model]):
         self._async_tick_about(CHANGED_FLOORS, [area.id for area in areas])
 
     @callback
-    def _async_home_batteries_changed(self) -> None:
-        """Read again, and tick for every area: a home battery is never low.
+    def _async_batteries_changed(self) -> None:
+        """Read again, and tick for every area: other batteries can be low.
 
         The model holds which batteries are judged, so it goes out of date.
         """
         areas = () if (model := self._index) is None else model.devices_in
         self._async_note(CHANGED_STATES, areas)
+
+    @callback
+    def _async_excluded_changed(self, changed: set[ExcludedKind]) -> None:
+        """Read the batteries again: one was skipped or labelled, or is back."""
+        if "entity" in changed:
+            self._async_batteries_changed()
 
     @callback
     def _async_unreachable_noted(self, device_ids: list[str]) -> None:

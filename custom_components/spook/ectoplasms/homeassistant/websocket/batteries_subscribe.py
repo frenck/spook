@@ -22,6 +22,11 @@ from ....base.websocket import (
     async_end_with_spook,
 )
 from ....const import DOMAIN, LOGGER
+from ....energy_dashboard.home_batteries import (
+    SIGNAL_HOME_BATTERIES_CHANGED,
+    async_home_battery_devices,
+)
+from ....happiness.sources.batteries import async_doubtful_levels
 from ....issues.exclusions import SIGNAL_EXCLUDED_CHANGED, async_get_exclusions
 
 if TYPE_CHECKING:
@@ -42,6 +47,20 @@ _BATTERY_DOMAINS: Final = (SENSOR_DOMAIN, BINARY_SENSOR_DOMAIN)
 
 # Phones and tablets: somebody carries those around and charges them.
 _MOBILE_APP: Final = "mobile_app"
+
+# What of an entity decides whether it counts, see `_entity_changed`.
+_DECIDING_FIELDS: Final = frozenset(
+    {
+        "device_class",
+        "device_id",
+        "disabled_by",
+        "entity_category",
+        "hidden_by",
+        "original_device_class",
+        "platform",
+        "unit_of_measurement",
+    }
+)
 
 # A start adds thousands of states in a few seconds. Working the list out at
 # most once a second makes that a handful of looks, not one per state.
@@ -71,17 +90,23 @@ def _may_change_batteries(event_data: EventStateChangedData) -> bool:
 
 @callback
 def _entity_changed(event_data: Mapping[str, Any]) -> bool:
-    """Return whether an entity was hidden or shown, or moved to a device.
+    """Return whether an entity changed in a way that decides what counts.
 
-    Its device is one of the things Home Assistant grants reading by. What
-    else of the registry decides it, like the labels, Spook's exclusions
+    It was hidden or shown, or moved to a device: one of the things Home
+    Assistant grants reading by. Or it is a battery sensor that came, went or
+    changed, which tells the level next to it from a limit. That one may have
+    no state, so the states do not always tell.
+
+    What else of the registry decides it, like the labels, Spook's exclusions
     follow, and say so when that changes what is out.
     """
-    if event_data["action"] != "update":
+    if split_entity_id(event_data["entity_id"])[0] not in _BATTERY_DOMAINS:
         return False
 
-    changes = event_data["changes"]
-    return "hidden_by" in changes or "device_id" in changes
+    if event_data["action"] != "update":
+        return True
+
+    return not _DECIDING_FIELDS.isdisjoint(event_data["changes"])
 
 
 @callback
@@ -112,6 +137,9 @@ def async_batteries(hass: HomeAssistant, may_read: Callable[[str], bool]) -> lis
     - What Spook's list or label keeps out: the entity, its device, the
       device that one is part of, its area or its floor. The same as
       Spook's repairs, see `issues/exclusions.py`.
+    - A level that may be none, like a limit next to the real one, see
+      `async_doubtful_levels`. Of a home battery they stay: it is never low,
+      and they say whether it went silent.
     - What this user may not read.
 
     Which is low, and which charges, the frontend works out from the states:
@@ -119,6 +147,8 @@ def async_batteries(hass: HomeAssistant, may_read: Callable[[str], bool]) -> lis
     """
     entity_registry = er.async_get(hass)
     exclusions = async_get_exclusions(hass)
+    home_batteries = async_home_battery_devices(hass)
+    doubtful: dict[str, set[str]] = {}
     batteries: list[str] = []
     for state in hass.states.async_all(_BATTERY_DOMAINS):
         entity_id = state.entity_id
@@ -132,6 +162,13 @@ def async_batteries(hass: HomeAssistant, may_read: Callable[[str], bool]) -> lis
 
         if exclusions.is_excluded("entity", entity_id) or not may_read(entity_id):
             continue
+
+        device_id = entry.device_id if entry is not None else None
+        if device_id is not None and device_id not in home_batteries:
+            if device_id not in doubtful:
+                doubtful[device_id] = async_doubtful_levels(hass, device_id)
+            if entity_id in doubtful[device_id]:
+                continue
 
         batteries.append(entity_id)
 
@@ -185,6 +222,10 @@ class _BatteriesSubscription:
                 EVENT_USER_UPDATED,
                 self._async_changed,
                 event_filter=self._is_this_user,
+            ),
+            # Another home battery: that keeps every level it has.
+            async_dispatcher_connect(
+                self._hass, SIGNAL_HOME_BATTERIES_CHANGED, self._async_changed
             ),
             # Spook's list or label, and what is in what: sent after Spook
             # worked out again what that keeps out.

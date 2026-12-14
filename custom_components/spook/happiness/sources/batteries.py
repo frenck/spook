@@ -11,16 +11,19 @@ from dataclasses import dataclass, field
 import math
 from typing import TYPE_CHECKING, Final
 
-from homeassistant.const import PERCENTAGE, STATE_OFF, STATE_ON
+from homeassistant.const import PERCENTAGE, STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from ...base.settings import async_get_settings
 from ...energy_dashboard.home_batteries import async_home_battery_devices
+from ...issues.exclusions import async_get_exclusions
 from ..readings import Found, FoundKind, found_reading
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from homeassistant.core import HomeAssistant
 
     from ..lasts import Lasts
@@ -80,23 +83,81 @@ def async_devices_on_battery(hass: HomeAssistant) -> set[str]:
     }
 
 
+def _is_level(entry: er.RegistryEntry) -> bool:
+    """Return whether an entity says it is a battery level, in percent.
+
+    Home Assistant only allows percent for a battery sensor
+    (`components/sensor/const.py:660`). Another unit is no level.
+    """
+    return (
+        entry.domain == "sensor"
+        and not entry.disabled
+        and _device_class(entry) == _BATTERY
+        and entry.unit_of_measurement in (None, PERCENTAGE)
+    )
+
+
+def _levels_among(sensors: list[er.RegistryEntry]) -> list[str]:
+    """Return which battery sensors of one device are a level of its own battery.
+
+    Per integration: one that adds a battery sensor to the device of another,
+    like Battery Notes, says it again, and leaves nothing to doubt.
+
+    One is taken at its word. Of several, the rest can be limits, targets or
+    forecasts, with the same device class as the level. Home Assistant has an
+    integration put the battery a device runs on under its diagnostics, so
+    when all of them are there, each is a battery of its own: the packs of a
+    lock, a keypad and its base. Otherwise nobody can tell, and none is.
+    """
+    by_integration: dict[str, list[er.RegistryEntry]] = {}
+    for sensor in sensors:
+        by_integration.setdefault(sensor.platform, []).append(sensor)
+
+    return [
+        sensor.entity_id
+        for of_one in by_integration.values()
+        if len(of_one) == 1
+        or all(sensor.entity_category is EntityCategory.DIAGNOSTIC for sensor in of_one)
+        for sensor in of_one
+    ]
+
+
 @callback
-def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
-    """Return every enabled device with a battery that does not charge itself.
+def async_doubtful_levels(hass: HomeAssistant, device_id: str) -> set[str]:
+    """Return the battery sensors of a device that nobody can tell are a level.
+
+    See `_levels_among`. What Spook's skip list or label keeps out is not
+    among them, and leaves no doubt either.
+    """
+    exclusions = async_get_exclusions(hass)
+    sensors = [
+        entry
+        for entry in er.async_entries_for_device(er.async_get(hass), device_id)
+        if _is_level(entry) and not exclusions.is_excluded("entity", entry.entity_id)
+    ]
+    return {sensor.entity_id for sensor in sensors}.difference(_levels_among(sensors))
+
+
+@callback
+def async_every_battery_device(hass: HomeAssistant) -> dict[str, BatteryDevice]:
+    """Return every device with a battery, what charges itself and all.
 
     From the registries, not the states: a reload has every entity
     unavailable for a moment, and the device is still the same device.
 
-    A home battery of the energy dashboard is not one of them either: it is
-    run down on purpose, and never low. Every judge of a low battery starts
-    here, so none of them calls it low.
+    What Spook's skip list or label keeps out is not read as a battery: the
+    entity, or everything on its device, the device that one is part of, its
+    area or its floor. The same as for Spook's repairs.
     """
+    exclusions = async_get_exclusions(hass)
     devices: dict[str, BatteryDevice] = {}
+    levels: dict[str, list[er.RegistryEntry]] = {}
     for entry in er.async_get(hass).entities.values():
         if entry.device_id is None:
             continue
 
-        # A disabled charging sensor or robot still says what the device is.
+        # A disabled charging sensor or robot still says what the device is,
+        # and so does one that is skipped.
         if _is_rechargeable(entry):
             devices.setdefault(entry.device_id, BatteryDevice()).rechargeable = True
             continue
@@ -104,19 +165,34 @@ def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
         if entry.disabled or _device_class(entry) != _BATTERY:
             continue
 
-        device = devices.setdefault(entry.device_id, BatteryDevice())
+        # A phone is still one with its own battery skipped.
         if entry.platform in _RECHARGEABLE_PLATFORMS:
-            device.rechargeable = True
-        elif entry.domain == "binary_sensor":
-            device.low_sensors.append(entry.entity_id)
-        # Home Assistant only allows percent for a battery sensor
-        # (`components/sensor/const.py:660`). Another unit is no level.
-        elif entry.domain == "sensor" and entry.unit_of_measurement in (
-            None,
-            PERCENTAGE,
-        ):
-            device.level_sensors.append(entry.entity_id)
+            devices.setdefault(entry.device_id, BatteryDevice()).rechargeable = True
 
+        if exclusions.is_excluded("entity", entry.entity_id):
+            continue
+
+        device = devices.setdefault(entry.device_id, BatteryDevice())
+        if entry.domain == "binary_sensor":
+            device.low_sensors.append(entry.entity_id)
+        elif _is_level(entry):
+            levels.setdefault(entry.device_id, []).append(entry)
+
+    for device_id, sensors in levels.items():
+        devices[device_id].level_sensors = _levels_among(sensors)
+
+    return devices
+
+
+@callback
+def async_judged_battery_devices(
+    hass: HomeAssistant, devices: Mapping[str, BatteryDevice]
+) -> dict[str, BatteryDevice]:
+    """Return which of these devices have a battery that can be low.
+
+    Not one that charges itself, and not a home battery: that is run down on
+    purpose.
+    """
     device_registry = dr.async_get(hass)
     home_batteries = async_home_battery_devices(hass)
     return {
@@ -128,6 +204,15 @@ def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
         and (registered := device_registry.async_get(device_id)) is not None
         and not registered.disabled
     }
+
+
+@callback
+def async_battery_devices(hass: HomeAssistant) -> dict[str, BatteryDevice]:
+    """Return every enabled device with a battery that can be low.
+
+    Every judge of a low battery starts here, so they agree on what one is.
+    """
+    return async_judged_battery_devices(hass, async_every_battery_device(hass))
 
 
 def _low_or_cannot_say(readings: list[bool | None]) -> bool | None:

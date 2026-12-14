@@ -20,7 +20,7 @@ from pytest_homeassistant.common import (
 
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
-from homeassistant.const import PERCENTAGE, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import PERCENTAGE, STATE_ON, STATE_UNAVAILABLE, EntityCategory
 from homeassistant.core import Context
 from homeassistant.helpers import (
     area_registry as ar,
@@ -31,11 +31,24 @@ from homeassistant.helpers import (
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.base.settings import (
+    DEFAULT_LOW_BATTERY_LEVEL,
+    async_get_settings,
+)
+from custom_components.spook.energy_dashboard.home_batteries import (
+    async_setup_home_batteries,
+)
 from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.house.integration_diagnostics import MAX_CHARACTERS
-from custom_components.spook.base.settings import DEFAULT_LOW_BATTERY_LEVEL
 import pytest
+from tests.battery_device_helpers import (
+    HELIOS,
+    SOLIS,
+    BatteryDeviceParts,
+    add_battery_device,
+    async_follow_exclusions,
+)
 from tests.home_battery_helpers import async_make_home_battery
 
 if TYPE_CHECKING:
@@ -1009,6 +1022,28 @@ async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
         assert len(json.dumps(result.data)) <= MAX_CHARACTERS
 
 
+async def test_health_reads_no_limit_and_no_skipped_battery(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an agent hears of the same low batteries as X-ray: the real one only.
+
+    Not the inverter of #3179 or the forecast of #3181, and not a battery
+    whose device is skipped.
+    """
+    await async_follow_exclusions(hass)
+    add_battery_device(hass, SOLIS)
+    add_battery_device(hass, HELIOS)
+    remote = add_battery_device(hass, BatteryDeviceParts("hue", {"battery": "5"}))
+    skipped = add_battery_device(hass, BatteryDeviceParts("zha", {"battery": "5"}))
+    async_get_settings(hass).async_add_exclusion("device", skipped)
+    await async_setup_home_batteries(hass)
+    await hass.async_block_till_done()
+
+    result = await _call(hass, "spook__health", hass_admin_user, section="batteries")
+
+    assert [row["device_id"] for row in result.data["batteries"]["items"]] == [remote]
+
+
 async def test_health_does_not_call_an_unreadable_battery_fine(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -1029,6 +1064,7 @@ async def test_health_does_not_call_an_unreadable_battery_fine(
         device_id=device.id,
         original_device_class="battery",
         unit_of_measurement=PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
     hass.states.async_set(entity.entity_id, STATE_UNAVAILABLE)
 
@@ -1049,6 +1085,7 @@ async def test_health_does_not_call_an_unreadable_battery_fine(
         device_id=device.id,
         original_device_class="battery",
         unit_of_measurement=PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
     hass.states.async_set(sibling.entity_id, "80")
 

@@ -15,6 +15,7 @@ import pytest
 
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.auth.permissions import PermissionLookup
+from homeassistant.const import EntityCategory
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -25,10 +26,12 @@ from custom_components.spook.base.settings import async_get_settings
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.homeassistant.websocket.batteries_subscribe import (
     _device_area_changed,
+    _entity_changed,
 )
 from custom_components.spook.issues.exclusions import async_label_id
 
 from tests.bare_spook_helpers import bare_spook
+from tests.battery_device_helpers import BatteryDeviceParts, add_battery_device
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -265,6 +268,119 @@ def test_which_device_changes_count_as_a_move(
 ) -> None:
     """Test only a change of where a device is works the batteries out again."""
     assert _device_area_changed(event_data) is moved
+
+
+@pytest.mark.parametrize(
+    ("event_data", "may_change"),
+    [
+        # One more or one less next to a level says whether it can be a limit.
+        ({"action": "create", "entity_id": "sensor.limit"}, True),
+        ({"action": "remove", "entity_id": "sensor.limit"}, True),
+        ({"action": "create", "entity_id": "light.desk"}, False),
+        *(
+            (
+                {
+                    "action": "update",
+                    "entity_id": "sensor.limit",
+                    "changes": {changed: None},
+                },
+                changed != "name",
+            )
+            for changed in (
+                "device_class",
+                "device_id",
+                "disabled_by",
+                "entity_category",
+                "hidden_by",
+                "name",
+                "original_device_class",
+                "platform",
+                "unit_of_measurement",
+            )
+        ),
+    ],
+)
+def test_which_entity_changes_can_change_the_batteries(
+    event_data: dict[str, Any],
+    may_change: bool,  # noqa: FBT001
+) -> None:
+    """Test everything of an entity that decides works the batteries out again."""
+    assert _entity_changed(event_data) is may_change
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_limit_without_a_state_that_goes_sends_them_again(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the level comes back with the limit gone, without any state change."""
+    add_battery_device(hass, BatteryDeviceParts("limits", {"1": "5", "2": "80"}))
+    registry = er.async_get(hass)
+    level = registry.async_get_entity_id("sensor", "limits", "device-1")
+    limit = registry.async_get_entity_id("sensor", "limits", "device-2")
+    assert level is not None
+    assert limit is not None
+    hass.states.async_remove(limit)
+    await hass.async_block_till_done()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert await _next_event(client, msg_id) == {"batteries": _COUNTED}
+
+    registry.async_remove(limit)
+    await _let_it_settle(hass, freezer)
+
+    assert await _next_event(client, msg_id) == {
+        "batteries": sorted([*_COUNTED, level])
+    }
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_level_that_may_be_a_limit_is_not_sent(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the card gets no limits, so it calls low what Spook calls low.
+
+    A home battery keeps its levels: the card hears that it is one, and they
+    say whether it went silent. The packs of a lock come along too, and leave
+    once the integration says they are no batteries of its own.
+    """
+    levels = {"1": "0", "2": "81"}
+    add_battery_device(hass, BatteryDeviceParts("limits", levels))
+    add_battery_device(
+        hass, BatteryDeviceParts("inverter", levels, {"battery_power": "power"})
+    )
+    add_battery_device(
+        hass, BatteryDeviceParts("lock", levels, category=EntityCategory.DIAGNOSTIC)
+    )
+    await hass.async_block_till_done()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+
+    registry = er.async_get(hass)
+
+    def of(platform: str) -> set[str]:
+        return {
+            entity_id
+            for number in levels
+            if (
+                entity_id := registry.async_get_entity_id(
+                    "sensor", platform, f"device-{number}"
+                )
+            )
+        }
+
+    seen = set((await _next_event(client, msg_id))["batteries"])
+    assert seen == {*_COUNTED, *of("inverter"), *of("lock")}
+
+    for entity_id in of("lock"):
+        registry.async_update_entity(entity_id, entity_category=None)
+    await _let_it_settle(hass, freezer)
+
+    seen = set((await _next_event(client, msg_id))["batteries"])
+    assert seen == {*_COUNTED, *of("inverter")}
 
 
 async def test_the_list_changing_sends_the_batteries_again(

@@ -81,13 +81,14 @@ export interface SpookSettings
 export type SpookTextSetting = keyof SpookTextSettings;
 
 /**
- * The home batteries of the energy dashboard. Run down on purpose, so never
+ * The home batteries: the ones of the energy dashboard, and the devices that
+ * measure battery power or stored energy. Run down on purpose, so never
  * low, whatever the level a battery is low at.
  */
 export interface SpookHomeBatteries {
-  /** The devices of what the energy dashboard's batteries name. */
+  /** The devices that are a home battery. */
   devices: string[];
-  /** What they name, for a battery entity without a device. */
+  /** What the energy dashboard names, for a battery without a device. */
   entities: string[];
 }
 
