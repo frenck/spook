@@ -8155,10 +8155,10 @@
         },
         "automatic_backup_on": {
           "name": "Automatic backups are on",
-          "description": "There is a schedule, and somewhere to put the backup.",
+          "description": "A schedule or an automation makes them, and there is somewhere to put them.",
           "failing": {
             "name": "No automatic backups yet",
-            "description": "Nothing makes a backup by itself. Give it a schedule and a place to put them."
+            "description": "Nothing makes a backup by itself. Give it a schedule, or an automation, and a place to put them."
           }
         },
         "automatic_backup_works": {

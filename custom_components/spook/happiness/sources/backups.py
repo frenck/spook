@@ -71,6 +71,7 @@ _SCHEDULE_SETTLED: Final = timedelta(hours=25)
 
 # The most a schedule leaves between two runs. Custom days are days of the
 # week, so a week. Overdue is later than that, by the days somebody set.
+# Without a schedule, the widest one Home Assistant has stands in: a week.
 _DAILY_GAP: Final = timedelta(days=1)
 _CUSTOM_DAYS_GAP: Final = timedelta(days=7)
 
@@ -105,21 +106,46 @@ def _async_manager(hass: HomeAssistant) -> BackupManager | None:
         return None
 
 
-def _is_on(manager: BackupManager) -> bool:
-    """Return whether the automatic backup can run at all.
+def _has_schedule(manager: BackupManager) -> bool:
+    """Return whether Home Assistant itself runs the automatic backup.
 
     A schedule of never, or of custom days without a day, schedules nothing
-    (`components/backup/config.py:543-547`). Without a location there is
-    nowhere to put one.
+    (`components/backup/config.py:543-547`).
+    """
+    schedule = manager.config.data.schedule
+    if schedule.recurrence == _CUSTOM_DAYS:
+        return bool(schedule.days)
+
+    return schedule.recurrence != _NEVER
+
+
+@callback
+def _async_is_on(hass: HomeAssistant, manager: BackupManager) -> bool:
+    """Return whether something makes the automatic backup.
+
+    Home Assistant's own schedule, or something else that runs it, like an
+    automation with the `backup.create_automatic` action. Nothing says that
+    one is there but the stamp every attempt leaves, whoever asked for it
+    (`components/backup/manager.py:1174-1176`). So the newest attempt has to
+    be as recent as a weekly schedule would have it.
+
+    An attempt, not a completed one: one that keeps failing is on and does
+    not work, which weighs more than being off.
+
+    Without a location there is nowhere to put one.
     """
     config = manager.config.data
-    if config.schedule.recurrence == _NEVER:
+    if not config.create_backup.agent_ids:
         return False
 
-    if config.schedule.recurrence == _CUSTOM_DAYS and not config.schedule.days:
+    if _has_schedule(manager):
+        return True
+
+    if (attempted := config.last_attempted_automatic_backup) is None:
         return False
 
-    return bool(config.create_backup.agent_ids)
+    allowed = _CUSTOM_DAYS_GAP + async_get_settings(hass).backup_late
+    return dt_util.utcnow() - attempted <= allowed
 
 
 @callback
@@ -256,10 +282,10 @@ def async_read_backups(hass: HomeAssistant, issues: Issues) -> dict[str, Reading
     """Return whether the home can be brought back, by the key of the check.
 
     Without the backup integration none of these could look. Any home can
-    have it, so none has nothing to look at for lack of it. Without an
-    automatic backup that can run, the three that judge it have nothing to
-    look at: they do not fail along with it. That also leaves a failed issue
-    from before the schedule was switched off out, which stays forever.
+    have it, so none has nothing to look at for lack of it. Without anything
+    that makes an automatic backup, the three that judge it have nothing to
+    look at: they do not fail along with it. That also leaves out a failed
+    issue from long before the schedule was switched off, which stays forever.
     """
     if (manager := _async_manager(hass)) is None:
         return dict.fromkeys(
@@ -272,7 +298,7 @@ def async_read_backups(hass: HomeAssistant, issues: Issues) -> dict[str, Reading
             Reading(CheckState.COULD_NOT_LOOK),
         )
 
-    if not _is_on(manager):
+    if not _async_is_on(hass, manager):
         # Switched on again later, it waits for its first run again.
         hass.data.pop(DATA_SCHEDULE_SEEN, None)
         return {AUTOMATIC_BACKUP_ON: Reading(CheckState.FAILED)} | dict.fromkeys(

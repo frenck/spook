@@ -339,6 +339,59 @@ async def test_automatic_backups_are_on_with_a_schedule_and_a_location(  # pylin
     assert _read(hass)[AUTOMATIC_BACKUP_ON] == reading
 
 
+@pytest.mark.parametrize(
+    "recurrence", [ScheduleRecurrence.NEVER, ScheduleRecurrence.CUSTOM_DAYS]
+)
+async def test_an_automation_makes_the_automatic_backup(
+    hass: HomeAssistant, recurrence: ScheduleRecurrence
+) -> None:
+    """Test backups made without a schedule are on, until they stop coming.
+
+    A week, plus the day a backup can be late. Once none came for longer, it
+    is off, and that alone: the other three have nothing to look at.
+    """
+    manager = await _set_up_backup(hass)
+    _schedule(manager, recurrence)
+
+    _completed(manager, timedelta(days=8, minutes=-1))
+    assert _read(hass) == dict.fromkeys(RECOVERABLE, PASSED)
+
+    _completed(manager, timedelta(days=8, minutes=1))
+    assert _read(hass) == {AUTOMATIC_BACKUP_ON: FAILED} | dict.fromkeys(
+        JUDGING, NOTHING_TO_LOOK_AT
+    )
+
+    async_get_settings(hass).async_set_numbers({BACKUP_LATE_DAYS: 3})
+    assert _read(hass)[AUTOMATIC_BACKUP_ON] == PASSED
+
+
+async def test_an_automation_without_a_location_makes_no_backup(
+    hass: HomeAssistant,
+) -> None:
+    """Test an attempt with nowhere to put the backup does not count."""
+    manager = await _set_up_backup(hass)
+    _schedule(manager, ScheduleRecurrence.NEVER, agent_ids=())
+    _completed(manager, timedelta(hours=1))
+
+    assert _read(hass)[AUTOMATIC_BACKUP_ON] == FAILED
+
+
+async def test_an_automation_that_keeps_failing_is_on_and_does_not_work(
+    hass: HomeAssistant,
+) -> None:
+    """Test attempts without a schedule that never complete end up overdue."""
+    manager = await _set_up_backup(hass)
+    _schedule(manager, ScheduleRecurrence.NEVER)
+    _completed(manager, timedelta(days=8, minutes=1))
+    manager.config.data.last_attempted_automatic_backup = dt_util.now()
+    _read(hass)
+    _time_passes(hass, SETTLED)
+
+    found = _read(hass)
+    assert found[AUTOMATIC_BACKUP_ON] == PASSED
+    assert found[AUTOMATIC_BACKUP_WORKS] == FAILED
+
+
 def test_a_schedule_of_custom_days_without_a_day_runs_nothing() -> None:
     """Test Home Assistant schedules nothing for never, or custom days without one."""
     assert (
@@ -399,13 +452,16 @@ async def test_a_failure_from_before_the_schedule_was_switched_off(
 ) -> None:
     """Test a failed issue left from a schedule that is off now is not judged.
 
-    Only a clean automatic backup clears it, and none comes any more.
+    Only a clean automatic backup clears it, and none comes any more. Right
+    after, the attempt could be an automation's: then it did fail.
     """
     manager = await _set_up_backup(hass)
     _schedule(manager)
     _not_made(manager)
     _schedule(manager, ScheduleRecurrence.NEVER)
+    assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == FAILED
 
+    manager.config.data.last_attempted_automatic_backup -= timedelta(days=9)
     assert _read(hass)[AUTOMATIC_BACKUP_WORKS] == NOTHING_TO_LOOK_AT
 
 
