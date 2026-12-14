@@ -216,8 +216,8 @@ describe("the Problems page of one floor", () => {
     expect(row.text()).toContain(
       'xray.look.side.on_floor {"floor":"Ground floor"}',
     );
-    // Only the repairs page: nothing to fix, ignore or delete here.
-    expect(row.attributes("href")).toBe("/config/repairs");
+    // Only to Home Assistant: nothing to fix, ignore or delete here.
+    expect(row.attributes("href")).toBe("/config/repairs?historyBack=1");
     expect(wrapper.find("[data-xray-look-section=not_in_house]").exists()).toBe(
       false,
     );

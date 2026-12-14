@@ -132,7 +132,11 @@ useIntoViewWhenCameBack(row, () => props.cameBack);
         </UButton>
       </template>
       <template v-else>
-        <FixInRepairs :label="t('repairs.open_in_repairs')" :urgent="urgent" />
+        <FixInRepairs
+          :repair="issue"
+          :label="t('repairs.fix')"
+          :urgent="urgent"
+        />
         <UButton
           v-if="xray"
           :to="xray"

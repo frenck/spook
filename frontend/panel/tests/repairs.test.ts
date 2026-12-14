@@ -118,9 +118,12 @@ describe("the repairs", () => {
     expect(wrapper.findAll("[data-issue]")).toHaveLength(1);
   });
 
-  it("sends fixing to Home Assistant's own Repairs", async () => {
+  it("goes to Home Assistant's own Repairs when the dialog does not open", async () => {
     const navigate = vi.fn();
-    const parent = { customPanel: { navigate } } as unknown as Window;
+    const parent = Object.assign(new EventTarget(), {
+      location: { href: "http://home/spook/repairs/findings" },
+      customPanel: { navigate },
+    }) as unknown as Window;
     vi.spyOn(window, "parent", "get").mockReturnValue(
       parent as Window & typeof globalThis,
     );
@@ -129,6 +132,7 @@ describe("the repairs", () => {
 
     const fix = wrapper.find('[data-issue] a[href^="/config/repairs"]');
     await fix.trigger("click");
+    await flushPromises();
 
     expect(navigate).toHaveBeenCalledExactlyOnceWith(
       "/config/repairs?historyBack=1",
@@ -1090,9 +1094,12 @@ describe("the findings by thing", () => {
     expect(door.find("time").classes()).toContain("sr-only");
   });
 
-  it("sends fixing to Home Assistant's own Repairs", async () => {
+  it("goes to Home Assistant's own Repairs when the dialog does not open", async () => {
     const navigate = vi.fn();
-    const parent = { customPanel: { navigate } } as unknown as Window;
+    const parent = Object.assign(new EventTarget(), {
+      location: { href: "http://home/spook/repairs/findings" },
+      customPanel: { navigate },
+    }) as unknown as Window;
     vi.spyOn(window, "parent", "get").mockReturnValue(
       parent as Window & typeof globalThis,
     );
@@ -1103,6 +1110,7 @@ describe("the findings by thing", () => {
     const { wrapper } = await mountPanel(hass, "/repairs");
 
     await groupOf(wrapper, DOOR).find("[data-fix]").trigger("click");
+    await flushPromises();
 
     expect(navigate).toHaveBeenCalledExactlyOnceWith(
       "/config/repairs?historyBack=1",

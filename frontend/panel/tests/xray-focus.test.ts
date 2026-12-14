@@ -3314,7 +3314,7 @@ describe("the page of a device under Problems", () => {
         .attributes("data-xray-focus-look-device"),
     ).toBe("unreachable");
     expect(look.find("[data-xray-focus-look-repair]").attributes("href")).toBe(
-      "/config/repairs",
+      "/config/repairs?historyBack=1",
     );
     // The whole home: a repair that names it can sit in another room.
     expect(problemAsks(fake)[0]?.[0]).toEqual({

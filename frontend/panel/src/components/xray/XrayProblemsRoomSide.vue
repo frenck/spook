@@ -16,7 +16,8 @@ import type {
 import { computed } from "vue";
 import { useStrings } from "../../composables/strings";
 import { repairKey } from "../../composables/xray-from-repair";
-import { navigateInHomeAssistant, useHass } from "../../hass";
+import { useHass } from "../../hass";
+import { followRepair, REPAIRS_PATH } from "../../home-assistant-repairs";
 import { momentWords } from "../../xray-focus-words";
 import {
   deviceSentences,
@@ -36,10 +37,6 @@ const props = defineProps<{
 }>();
 const t = useStrings();
 const hass = useHass();
-
-// Where every repair is, fixed or ignored: Home Assistant opens no single
-// one by address.
-const REPAIRS_PATH = "/config/repairs";
 
 const when = (at: string) => momentWords(at, hass.value);
 
@@ -112,14 +109,8 @@ const nothing = computed(
   () => devices.value.length === 0 && repairs.value.length === 0,
 );
 
-const openRepairs = (event: MouseEvent) => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
-    return;
-  }
-  if (navigateInHomeAssistant(REPAIRS_PATH)) {
-    event.preventDefault();
-  }
-};
+const openRepair = (event: MouseEvent, repair: XrayProblemRepair) =>
+  void followRepair(event, hass.value, repair);
 </script>
 
 <template>
@@ -190,7 +181,7 @@ const openRepairs = (event: MouseEvent) => {
             class="xray-look-row"
             :data-came-from="item.key === cameFrom || undefined"
             data-xray-look-repair
-            @click="openRepairs"
+            @click="openRepair($event, item.repair)"
           >
             <span class="xray-look-row-icon" data-kind="repair">
               <UIcon
@@ -215,7 +206,7 @@ const openRepairs = (event: MouseEvent) => {
                 {{ item.gone }}
               </span>
             </span>
-            <UIcon name="i-mdi-open-in-new" class="size-4 shrink-0" />
+            <UIcon name="i-mdi-chevron-right" class="size-4 shrink-0" />
           </a>
         </li>
       </ul>

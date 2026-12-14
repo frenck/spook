@@ -535,7 +535,7 @@ describe("the whole home through Problems, as a list", () => {
 });
 
 describe("a room through Problems", () => {
-  it("says every reason in the side, and leads repairs to Home Assistant's page", async () => {
+  it("says every reason in the side, and leads repairs to Home Assistant's own", async () => {
     const { hass } = home(WANTS_A_LOOK);
     const { wrapper } = await mountPanel(
       hass,
@@ -550,7 +550,7 @@ describe("a room through Problems", () => {
       "xray.look.low_level",
     );
     expect(side.find("[data-xray-look-repair]").attributes("href")).toBe(
-      "/config/repairs",
+      "/config/repairs?historyBack=1",
     );
   });
 

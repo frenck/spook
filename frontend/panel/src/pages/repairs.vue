@@ -4,8 +4,8 @@
  * one dashboard are one thing to put right, by room, with what each thing
  * costs Spook's happiness, or the most urgent first, as a plain list.
  * Ignore one here, or take that back. Or skip what it is about altogether,
- * on Spook's own list. Fixing one happens in Home Assistant's own Repairs,
- * which this links to.
+ * on Spook's own list. Fixing one happens in Home Assistant's own dialog
+ * for it, on top of this page.
  */
 import { issueTitle, type RepairsIssue } from "@spook/shared/repairs";
 import { fetchHappinessThings } from "@spook/shared/websocket/happiness-list-things";

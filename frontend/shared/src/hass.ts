@@ -296,4 +296,10 @@ export interface HomeAssistant {
     integration?: string | string[],
     configFlow?: boolean,
   ): Promise<LocalizeFunc>;
+
+  /**
+   * Loads the frontend's own translations of one of its panels, like
+   * `config` for Settings. Cheap after the first call too.
+   */
+  loadFragmentTranslation(fragment: string): Promise<LocalizeFunc | undefined>;
 }
