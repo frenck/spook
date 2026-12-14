@@ -120,7 +120,10 @@ describe("the repairs", () => {
 
   it("goes to Home Assistant's own Repairs when the dialog does not open", async () => {
     const navigate = vi.fn();
-    const parent = { customPanel: { navigate } } as unknown as Window;
+    const parent = Object.assign(new EventTarget(), {
+      location: { href: "http://home/spook/repairs/findings" },
+      customPanel: { navigate },
+    }) as unknown as Window;
     vi.spyOn(window, "parent", "get").mockReturnValue(
       parent as Window & typeof globalThis,
     );
@@ -1093,7 +1096,10 @@ describe("the findings by thing", () => {
 
   it("goes to Home Assistant's own Repairs when the dialog does not open", async () => {
     const navigate = vi.fn();
-    const parent = { customPanel: { navigate } } as unknown as Window;
+    const parent = Object.assign(new EventTarget(), {
+      location: { href: "http://home/spook/repairs/findings" },
+      customPanel: { navigate },
+    }) as unknown as Window;
     vi.spyOn(window, "parent", "get").mockReturnValue(
       parent as Window & typeof globalThis,
     );

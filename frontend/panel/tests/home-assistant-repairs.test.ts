@@ -98,16 +98,21 @@ const homeAssistant = ({
     shown((event as CustomEvent).detail),
   );
 
-  vi.spyOn(window, "parent", "get").mockReturnValue({
+  const main = Object.assign(new EventTarget(), {
+    location: { href: "http://home/spook/repairs/findings" },
     customPanel,
     customElements: { get: () => (defined ? class {} : undefined) },
     document: { createElement: make },
     CustomEvent,
-  } as unknown as Window & typeof globalThis);
+  });
+  vi.spyOn(window, "parent", "get").mockReturnValue(
+    main as unknown as Window & typeof globalThis,
+  );
 
   const hass = fakeHass({ callWS: vi.fn(async () => ({ issues })) as never });
   return {
     hass,
+    main,
     customPanel,
     navigate,
     shown,
@@ -258,6 +263,37 @@ describe("a repair that does not open", () => {
     // Nothing is left that could still open a dialog over that page.
     expect(customPanel.childElementCount).toBe(0);
   });
+
+  it.each(["location-changed", "popstate"])(
+    "leaves somebody alone who went elsewhere while it loaded, by %s",
+    async (moved) => {
+      vi.useFakeTimers();
+      const { hass, main, customPanel, navigate, shown, loadConfig } =
+        homeAssistant();
+      let loaded!: () => void;
+      loadConfig.mockReturnValueOnce(
+        new Promise((resolve) => {
+          loaded = resolve;
+        }),
+      );
+
+      const followed = press().follow(hass);
+      await vi.advanceTimersByTimeAsync(1_000);
+      main.location.href = "http://home/spook/xray";
+      main.dispatchEvent(new Event(moved));
+      // Done at once, not after the timeout: the next press counts.
+      await followed;
+      loaded();
+      await vi.advanceTimersByTimeAsync(20_000);
+
+      expect(navigate).not.toHaveBeenCalled();
+      expect(shown).not.toHaveBeenCalled();
+      expect(customPanel.childElementCount).toBe(0);
+
+      await press().follow(hass);
+      expect(shown).toHaveBeenCalledOnce();
+    },
+  );
 
   it("opens the next one after a failure", async () => {
     const { hass, shown, loadConfig } = homeAssistant();

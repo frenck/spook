@@ -147,13 +147,18 @@ let opening = false;
 
 /**
  * Opens the dialog of a repair, or the Repairs page when that fails. Says
- * whether it is the dialog.
+ * whether it is the dialog. Neither for somebody who went to another page
+ * while it loaded: that is where they want to be.
  */
 const openRepair = async (
   customPanel: HTMLElement,
   hass: HomeAssistant,
   repair: RepairId,
 ): Promise<boolean> => {
+  const main = window.parent;
+  const pressedOn = main.location.href;
+  const wentElsewhere = () => main.location.href !== pressedOn;
+
   const gaveUp = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLong = new Promise<never>((_, reject) => {
@@ -163,19 +168,38 @@ const openRepair = async (
     );
   });
 
+  // How the panel follows the main window too: see src/history.ts.
+  let onMoved!: () => void;
+  const left = new Promise<never>((_, reject) => {
+    onMoved = () => {
+      if (wentElsewhere()) {
+        reject(new Error("Went to another page meanwhile"));
+      }
+    };
+  });
+  main.addEventListener("popstate", onMoved);
+  main.addEventListener("location-changed", onMoved);
+
   try {
     await Promise.race([
       pressRow(customPanel, hass, repair, gaveUp.signal),
       tooLong,
+      left,
     ]);
     return true;
   } catch (error) {
     gaveUp.abort();
+    if (wentElsewhere()) {
+      return false;
+    }
+
     console.warn("Spook could not open the repair, only the page", error);
     navigateInHomeAssistant(REPAIRS_PATH);
     return false;
   } finally {
     clearTimeout(timer);
+    main.removeEventListener("popstate", onMoved);
+    main.removeEventListener("location-changed", onMoved);
   }
 };
 
