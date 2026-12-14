@@ -1611,7 +1611,7 @@ wheels = [
 
 [[package]]
 name = "hap-python"
-version = "6.0.0"
+version = "6.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "chacha20poly1305-reuseable" },
@@ -1621,9 +1621,9 @@ dependencies = [
     { name = "pylibsrtp" },
     { name = "zeroconf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e9/ea/f246a1b4226f5cac69732c98815c84156af4b2dd9b72e19a5410c521cd95/hap_python-6.0.0.tar.gz", hash = "sha256:26ec5115d35b731eb8476019135d8ceab3101560e4fe58d69407e29ebefc12d0", size = 710400, upload-time = "2026-12-11T10:38:51.575Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c1/62/7f6c55baab9906e3df9c5adf1678cfa7081d81a038360c9a0b4353d46392/hap_python-6.0.1.tar.gz", hash = "sha256:7a75d15ce880b66ad5362ce0c19d89b6cd7e109e3d2c3d3f0dcdb1bb6a109d26", size = 716647, upload-time = "2026-12-14T10:40:03.101Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/76/59b79558222c07129db3f0218095536eb05931cb9a8a80b0a6e4609bd504/hap_python-6.0.0-py3-none-any.whl", hash = "sha256:b07a51e84a93c3f2cd4ed353666e9dbdb2080f8d9eab3f0c7566f28a64b0a014", size = 503599, upload-time = "2026-12-11T10:38:50.258Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/8f/aada320089a1e88941626e8aa24c2a2971bc957c6b284d7052726f0c5669/hap_python-6.0.1-py3-none-any.whl", hash = "sha256:03fecf5147656490ee1a39ce154b1fa80f8752e895e820c586d01c8da2651965", size = 504556, upload-time = "2026-12-14T10:40:01.218Z" },
 ]
 
 [[package]]
@@ -3676,7 +3676,7 @@ dev = [
     { name = "gazetteer-matcher", specifier = "==1.2.0" },
     { name = "ha-ffmpeg", specifier = "==3.2.2" },
     { name = "ha-silabs-firmware-client", specifier = "==0.4.0" },
-    { name = "hap-python", specifier = "==6.0.0" },
+    { name = "hap-python", specifier = "==6.0.1" },
     { name = "hassil", specifier = "==3.13.1" },
     { name = "home-assistant-intents", specifier = "==2026.12.1" },
     { name = "homekit-audio-proxy", specifier = "==1.2.1" },
