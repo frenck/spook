@@ -66,7 +66,7 @@
             "start": "正在启动 {name} 的设置。"
         },
         "create_entry": {
-            "welcome": "我来了 👻\n\n给我几分钟四处看看。我很可能会发现一些东西。它们本来就存在。今天没有什么坏掉。你可以在[修复](/config/repairs)中找到它们。\n\n想用一个数字看看你家的情况吗？[打开我的面板](/spook)。之后，你可以在侧边栏中找到它，名称是 **Spook**。没看到？前往**设置** > **设备与服务** > **Spook**，然后选择 **Spook 设置**。\n\n第一次见我？[你的最初十分钟]({documentation_url}/usage)会带你熟悉一下。"
+            "welcome": "我来了 👻\n\n给我几分钟四处看看。我很可能会发现一些东西。它们本来就存在。今天没有什么坏掉。你可以在[修复](/config/repairs)中找到它们。\n\n想用一个数字看看你家的情况吗？[打开我的面板](/spook)。之后，你可以在侧边栏找到 **Spook**。找不到？前往 **设置** > **设备与服务** > **Spook**，然后选择 **Spook 设置**。\n\n第一次见我？[你的最初十分钟]({documentation_url}/usage)会带你熟悉一下。"
         }
     },
     "entity": {
@@ -7987,7 +7987,7 @@
             "things": {
                 "title": "每件事物让我损失多少",
                 "intro": "我的检查在哪些事物上发现了问题（按区域），以及把它们修好能给数字加多少。如果我知道某个发现为什么会出问题，我也会说出来。",
-                "empty": "现在你家里没有东西让我损失什么。",
+                "empty": "当前未解决的问题要么不会让我损失什么，要么不针对单个事物。其他视图会显示它们。",
                 "learn_more": "我是怎么合计的",
                 "no_area": "不在任何区域",
                 "gain_title": "关于把它修好会给数字加多少",
@@ -8161,6 +8161,9 @@
                 "counts_from": "自 {when} 起计入",
                 "alone_badge": "不计入",
                 "alone_title": "少于五个中的一个不会单独影响我的幸福值，两个才会。"
+            },
+            "found": {
+                "at_least": "持续至少 {duration}"
             }
         },
         "spook_dashboard": {
@@ -10597,7 +10600,8 @@
                 "unknown_area_id": "没有区域的 ID 是 {value}。",
                 "unknown_floor_id": "没有楼层的 ID 是 {value}。",
                 "unknown_label_id": "没有标签的 ID 是 {value}。",
-                "unknown_entity_renamed_to": "{entity_id} 已不存在。它在 {renamed_on} 被重命名为 {renamed_to}。"
+                "unknown_entity_renamed_to": "{entity_id} 已不存在。它在 {renamed_on} 被重命名为 {renamed_to}。",
+                "unknown_state_always_a_number": "{entity_id} 的状态始终是数字，因此从来不会是 {state}。"
             },
             "quick_fix": {
                 "replace": "替换为 {value}"
