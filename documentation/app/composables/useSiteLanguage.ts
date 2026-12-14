@@ -144,6 +144,7 @@ export function useSiteLanguage() {
     translated,
     pagePath,
     localTo,
+    screenshotLanguage,
     screenshot,
     shareScreenshot,
     intlLocale,

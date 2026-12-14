@@ -9,6 +9,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 
 export const SCREENSHOTS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -50,4 +51,31 @@ export function webpOnDisk(language: string, mode: Mode): string[] {
 /** The small WebP copies for the share cards, see `savePicture` in pictures.ts. */
 export function shareCopiesOnDisk(language: string): string[] {
   return namesIn(join(SCREENSHOTS, language, "share"), ".webp");
+}
+
+/** How big a screenshot is, in pixels. */
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/**
+ * The sizes of every screenshot of a language, by name. Of both modes, as
+ * they are not always the same: a few differ some pixels in height.
+ */
+export async function sizesOnDisk(
+  language: string,
+): Promise<Record<string, Record<Mode, Size>>> {
+  const format = formatOf(language);
+  const sizeOf = async (mode: Mode, name: string): Promise<Size> => {
+    const file = join(SCREENSHOTS, language, mode, `${name}.${format}`);
+    const { width, height } = await sharp(file).metadata();
+    return { width, height };
+  };
+
+  const sizes = shotsOnDisk(language, "light").map(async (name) => [
+    name,
+    { light: await sizeOf("light", name), dark: await sizeOf("dark", name) },
+  ]);
+  return Object.fromEntries(await Promise.all(sizes));
 }
