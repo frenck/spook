@@ -53,7 +53,7 @@ def async_describe_settings(hass: HomeAssistant) -> dict[str, Any]:
 def async_settings_event(hass: HomeAssistant) -> dict[str, Any]:
     """Return every setting, so one event on its own is the full picture.
 
-    With the home batteries of the energy dashboard: no setting, but what
+    With the home batteries, see `home_batteries.py`: no setting, but what
     the level a battery is low at never applies to.
     """
     return {
@@ -140,7 +140,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         """Send the settings, and again whenever one changes.
 
         An event holds `settings`, all of them, and `home_batteries`: the
-        devices and entities of the energy dashboard's batteries, never low.
+        devices and entities that are a home battery, never low.
         When Spook unloads, a last event holds `not_loaded` and the
         subscription ends: subscribe again once it is back.
         """

@@ -3,7 +3,8 @@
  *
  * Which entities are a battery Spook decides, and sends: a `sensor` or a
  * `binary_sensor` with device class `battery`, not hidden, not of a phone,
- * and not left out by Spook's list or label. See `counted.ts`.
+ * not one that may be a limit, and not left out by Spook's list or label.
+ * See `counted.ts`.
  *
  * What is low and what charges is decided the way Home Assistant's own
  * Maintenance view decides it (frontend
@@ -19,9 +20,9 @@
  *
  * - The threshold is the user's. 20 percent by default, like that view.
  * - One row per device, however many battery entities it has.
- * - Home batteries are never low: the ones of the energy dashboard, which
- *   store solar or grid energy and run down on purpose. Spook says which
- *   those are, see `level.ts`. One that went silent still shows.
+ * - Home batteries are never low: they store solar or grid energy and run
+ *   down on purpose. Spook says which those are, see `level.ts`. One that
+ *   went silent still shows.
  * - A battery that went silent: unavailable for a day. A home that starts,
  *   or an integration that reloads, makes it unavailable for a moment, and
  *   so does a device out of reach for an hour. Neither is a row.

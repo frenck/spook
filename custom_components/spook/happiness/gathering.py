@@ -27,6 +27,7 @@ from ..base.settings import (
     async_get_settings,
 )
 from ..const import DOMAIN, LOGGER
+from ..issues.exclusions import SIGNAL_EXCLUDED_CHANGED
 from ..repairs import RepairSetupState
 from .catalogue import CHECKS_BY_KEY
 from .lasts import async_load_lasts
@@ -195,6 +196,10 @@ class HappinessGathering:  # pylint: disable=too-many-instance-attributes
             # Like the level a battery counts as low at.
             async_dispatcher_connect(
                 self.hass, SIGNAL_SETTINGS_CHANGED, self._async_something_changed
+            ),
+            # A battery skipped in the panel, or one that got Spook's label.
+            async_dispatcher_connect(
+                self.hass, SIGNAL_EXCLUDED_CHANGED, self._async_something_changed
             ),
             # Home Assistant sends it for every state an entry goes through
             # (`config_entries.py:1251-1281`), and for one added or removed

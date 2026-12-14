@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from homeassistant.const import PERCENTAGE, STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import PERCENTAGE, STATE_ON, STATE_UNAVAILABLE, EntityCategory
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -18,6 +18,9 @@ from homeassistant.helpers import (
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
+from custom_components.spook.energy_dashboard.home_batteries import (
+    async_setup_home_batteries,
+)
 from custom_components.spook.llm_tools import base as llm_tools
 from custom_components.spook.xray import model as xray_module
 from custom_components.spook.house.tools import async_low_batteries
@@ -53,6 +56,13 @@ import pytest
 from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
 from tests.dispatcher_helpers import listen
+from tests.battery_device_helpers import (
+    HELIOS,
+    SOLIS,
+    BatteryDeviceParts,
+    add_battery_device,
+    async_follow_exclusions,
+)
 from tests.home_battery_helpers import async_make_home_battery
 
 if TYPE_CHECKING:
@@ -375,18 +385,17 @@ async def test_the_state_of_a_device_comes_from_its_entities(
         entity(gone, "gone_off", disabled_by=er.RegistryEntryDisabler.USER), "on"
     )
 
+    # Packs of its own: several levels that are none would not count.
+    pack = {
+        "original_device_class": "battery",
+        "entity_category": EntityCategory.DIAGNOSTIC,
+    }
     fine = device("fine")
     hass.states.async_set(entity(fine, "fine_1"), STATE_UNAVAILABLE)
     hass.states.async_set(entity(fine, "fine_2"), "21")
-    hass.states.async_set(
-        entity(fine, "battery_1", original_device_class="battery"), "57"
-    )
-    hass.states.async_set(
-        entity(fine, "battery_2", original_device_class="battery"), "12.4"
-    )
-    hass.states.async_set(
-        entity(fine, "battery_3", original_device_class="battery"), "unknown"
-    )
+    hass.states.async_set(entity(fine, "battery_1", **pack), "57")
+    hass.states.async_set(entity(fine, "battery_2", **pack), "12.4")
+    hass.states.async_set(entity(fine, "battery_3", **pack), "unknown")
 
     off = device("off")
     registry.async_update_device(off.id, disabled_by=dr.DeviceEntryDisabler.USER)
@@ -1294,6 +1303,64 @@ async def test_a_home_battery_shows_its_level_and_is_never_low(
     model = await xray.async_index()
     rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
     assert rows[home_battery]["battery_low"]
+
+
+@pytest.mark.parametrize(
+    ("parts", "level"), [(SOLIS, None), (HELIOS, 15)], ids=["solis", "helios"]
+)
+async def test_a_limit_is_no_level_in_x_ray(
+    hass: HomeAssistant, parts: BatteryDeviceParts, level: int | None
+) -> None:
+    """Test the devices of #3179 and #3181 are not low, and a limit is not shown.
+
+    Of the levels of the inverter nobody can tell which is the battery's,
+    so X-ray says none. Never the 0 percent of a limit.
+    """
+    device_id = add_battery_device(hass, parts)
+    await async_setup_home_batteries(hass)
+
+    (row,) = async_overview(hass, async_read_model(hass))["devices"]
+
+    assert row["id"] == device_id
+    assert row["battery"] == level
+    assert not row["battery_low"]
+
+
+async def test_a_skipped_battery_leaves_x_ray_at_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a battery skipped in the panel is not low in X-ray, and ticks.
+
+    Off the list again, it is low again. The device itself stays: skipping
+    says not to report it, not to hide it.
+    """
+    await async_follow_exclusions(hass)
+    device_id = add_battery_device(hass, BatteryDeviceParts("hue", {"battery": "5"}))
+    xray = async_get_xray(hass)
+
+    async def row() -> dict[str, Any]:
+        (found,) = async_overview(hass, await xray.async_index())["devices"]
+        return found
+
+    assert (await row())["battery_low"]
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    settings = async_get_settings(hass)
+    settings.async_add_exclusion("device", device_id)
+    await _pass(hass, freezer)
+
+    assert ticks == [(["states"], {None})]
+    skipped = await row()
+    assert skipped["id"] == device_id
+    assert skipped["battery"] is None
+    assert not skipped["battery_low"]
+
+    settings.async_remove_exclusion("device", device_id)
+    await _pass(hass, freezer)
+    assert (await row())["battery_low"]
 
 
 async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:

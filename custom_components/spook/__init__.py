@@ -275,7 +275,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # without Spook's tools only speaks once it finds the API registered.
     await async_setup_llm_api(hass, entry)
 
-    # The home batteries of the energy dashboard, never a low battery.
+    # The home batteries, never a low battery.
     # Before happiness and X-ray, which judge batteries from their first look.
     entry.async_on_unload(await async_setup_home_batteries(hass))
 

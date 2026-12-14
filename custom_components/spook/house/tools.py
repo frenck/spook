@@ -356,9 +356,9 @@ def async_low_batteries(hass: HomeAssistant, below: int) -> LowBatteries:
     """Return the devices with a battery at or below the level, lowest first.
 
     Read with the same rules Spook's happiness reads them with: a phone or a
-    robot that charges itself is never low, nor is a home battery of the
-    energy dashboard, and a device that says low on its own is low, whatever
-    its level.
+    robot that charges itself is never low, nor is a home battery, and a
+    device that says low on its own is low, whatever its level. What Spook's
+    skip list or label keeps out is not read.
     """
     device_registry = dr.async_get(hass)
 
