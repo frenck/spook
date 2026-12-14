@@ -29,6 +29,7 @@ from ..templates.reading import (
 )
 from .entity_filtering import (
     ENTITY_ID_PATTERN,
+    KEYS_NAMING_A_FILE,
     NEVER_AN_ENTITY_PREFIXES,
     async_drop_existing_action_names,
     async_get_all_services,
@@ -318,18 +319,25 @@ _FREE_TEXT_FIELDS: dict[str, frozenset[str]] = {
 
 
 def _is_text_field(service: str | None, key: str) -> bool:
-    """Return whether this data field holds words, whatever is written in it."""
+    """Return whether this data field holds words, whatever is written in it.
+
+    Or the name of a file, whichever action it is for.
+    """
+    if key in KEYS_NAMING_A_FILE:
+        return True
     return service is not None and key in _FREE_TEXT_FIELDS.get(
         service.split(".", 1)[0], ()
     )
 
 
 def _is_plain_text(service: str | None, key: str, value: Any) -> bool:
-    """Return whether this data value is plain text, not something to resolve."""
-    return (
-        _is_text_field(service, key)
-        and isinstance(value, str)
-        and not is_template_string(value)
+    """Return whether this data value is plain text, not something to resolve.
+
+    Or a list of it: some actions take several files by `filename`.
+    """
+    return _is_text_field(service, key) and all(
+        isinstance(text, str) and not is_template_string(text)
+        for text in (value if isinstance(value, list) else [value])
     )
 
 

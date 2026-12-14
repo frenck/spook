@@ -55,6 +55,7 @@ from homeassistant.helpers.template import TemplateEnvironment
 from ..base.configuration_cache import CACHE_SIZE, per_configuration
 from ..const import LOGGER, YIELD_AFTER
 from ..references.entity_filtering import (
+    KEYS_NAMING_A_FILE,
     NEVER_AN_ENTITY_PREFIXES,
     is_device_id_shaped,
     is_not_an_entity_id,
@@ -1966,10 +1967,12 @@ class _Pick(Enum):
 class _Key:
     """The member at one key: `x.kitchen`, `x['kitchen']`, `x[0]`.
 
-    `None` for a key nobody can tell from here, `x[room]`: any member.
+    `None` for a key nobody can tell from here, `x[room]`: any member. But
+    those at the keys in `besides`, which an `if` around it rules out.
     """
 
     key: str | int | None
+    besides: frozenset[str | int] = frozenset()
 
 
 type _Step = _Pick | _Key
@@ -2048,6 +2051,20 @@ class _Bound:
     node: nodes.Node
     env: _Env | None
     each: str | None = None
+    # The name of the key, for the value of `for key, value in x.items()`.
+    key: _Env | None = None
+
+
+# What an `if` says about a name used as a key, in the branch it runs:
+# `key == 'area_id'` holds it to that one, the `else` to any but that one.
+# The name by its record, so the same name given another value is another
+# one, or by its text when the template gives it no value.
+@dataclass(frozen=True, slots=True)
+class _Told:
+    name: _Env | str
+    keys: frozenset[str | int]
+    # It is one of `keys`, or it is none of them.
+    one_of: bool
 
 
 # The names in force at one point of a template, newest first. Never
@@ -2065,6 +2082,21 @@ class _Env:
     # Also holds a value nobody can tell from here, and what gives it:
     # like a macro argument worked out where the macro is called.
     unknown: str | None = None
+    # What the `if` this record opens a branch of says (`_Reader._branch`).
+    told_here: tuple[_Told, ...] = ()
+    # And that of every branch around it.
+    told: tuple[_Told, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Take over what the branches around this record say."""
+        around = self.parent.told if self.parent is not None else ()
+        told = (*around, *self.told_here) if self.told_here else around
+        object.__setattr__(self, "told", told)
+
+
+# The name of a record that opens a branch. It names nothing, so no name the
+# template uses ever finds it.
+_BRANCH = ""
 
 
 # Where a lookup like `trigger.to_state.context.user_id` starts: the name it
@@ -2154,6 +2186,126 @@ def _one_constant(node: nodes.Node) -> bool | None:
     return None
 
 
+def _told_by(
+    test: nodes.Node, *, holds: bool
+) -> Iterator[tuple[str, frozenset[str | int], bool]]:
+    """Yield what a test says about the names it holds against constants.
+
+    The name, the constants, and whether it is one of them or none of them.
+    For where the test holds, or where it does not: `a and b` says both of
+    its sides where it holds, `a or b` denies both where it does not. The
+    other way around either side may be the one, so that says nothing.
+    """
+    stack = [(test, holds)]
+    while stack:
+        node, holds = stack.pop()
+        if isinstance(node, nodes.Not):
+            stack.append((node.node, not holds))
+        elif isinstance(node, (nodes.And, nodes.Or)):
+            if holds is isinstance(node, nodes.And):
+                stack.extend([(node.left, holds), (node.right, holds)])
+        elif (compared := _name_compared(node)) is not None:
+            name, keys, one_of = compared
+            yield name, keys, one_of is holds
+
+
+def _name_compared(
+    node: nodes.Node,
+) -> tuple[str, frozenset[str | int], bool] | None:
+    """Return the name one comparison holds against constants, and those.
+
+    `key == 'area_id'`, `'area_id' != key`, `key in ['area_id', 'areas']`.
+    With whether the comparison holds when the name is one of them. `None`
+    for anything else.
+    """
+    if not isinstance(node, nodes.Compare) or len(node.ops) != 1:
+        return None
+
+    [operand] = node.ops
+    left, right = node.expr, operand.expr
+    if operand.op in _EQUALITY_OPERATORS:
+        if isinstance(right, nodes.Name):
+            left, right = right, left
+        constants = [right]
+    elif operand.op in _MEMBERSHIP_OPERATORS and isinstance(
+        right, (nodes.List, nodes.Tuple)
+    ):
+        constants = right.items
+    else:
+        return None
+
+    keys = [_literal_key(constant) for constant in constants]
+    if not isinstance(left, nodes.Name) or None in keys:
+        return None
+    return left.name, frozenset(keys), operand.op not in _NEGATIVE_OPERATORS
+
+
+def _keys_told(
+    name: _Env | str, told: tuple[_Told, ...]
+) -> tuple[frozenset[str | int] | None, frozenset[str | int]]:
+    """Return the keys a name may hold, and those it does not.
+
+    `None` for the first when nothing says which ones it may hold.
+    """
+    only: frozenset[str | int] | None = None
+    besides: frozenset[str | int] = frozenset()
+    for each in told:
+        if each.name != name:
+            continue
+        if each.one_of:
+            only = each.keys if only is None else only & each.keys
+        else:
+            besides |= each.keys
+    return (None if only is None else only - besides), besides
+
+
+def _steps_at(
+    name: _Env | str, told: tuple[_Told, ...], any_member: _Step
+) -> list[_Step]:
+    """Return the steps that take the member at a key that is a name.
+
+    One for each key the branches around it leave. `any_member` when they
+    say nothing about the name.
+    """
+    only, besides = _keys_told(name, told)
+    if only is not None:
+        return [_Key(key) for key in sorted(only, key=str)]
+    return [_Key(None, besides)] if besides else [any_member]
+
+
+def _key_name(node: nodes.Node) -> str | None:
+    """Return the name a member is looked up by: `x[key]`, `x.get(key)`."""
+    if isinstance(node, nodes.Getitem):
+        key = node.arg
+    elif (
+        isinstance(node, nodes.Call)
+        and isinstance(node.node, nodes.Getattr)
+        and node.node.attr == "get"
+        and node.args
+    ):
+        key = node.args[0]
+    else:
+        return None
+    return key.name if isinstance(key, nodes.Name) else None
+
+
+def _key_of_items(node: nodes.Node) -> str | None:
+    """Return the name of the key in `for key, value in x.items()`."""
+    if (
+        isinstance(node, nodes.For)
+        and isinstance(node.target, nodes.Tuple)
+        and isinstance(node.target.items[0], nodes.Name)
+    ):
+        return node.target.items[0].name
+    return None
+
+
+def _names_used_as_keys(tree: nodes.Template) -> set[str]:
+    """Return the names a template looks a member up by, anywhere."""
+    names = (_key_name(node) or _key_of_items(node) for node in every_node(tree))
+    return {name for name in names if name is not None}
+
+
 def _string(node: nodes.Node | None) -> str | None:
     """Return the text of a string literal, or `None` for anything else."""
     if isinstance(node, nodes.Const) and isinstance(node.value, str):
@@ -2206,9 +2358,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._names: dict[tuple[Any, ...], Finding] = {}
         # The bindings followed so far, how many names deep the reader is,
         # and how many more times it may follow one.
-        self._followed: dict[tuple[int, _Use, int], _Bound] = {}
+        self._followed: dict[tuple[Any, ...], _Bound] = {}
         self._following = 0
         self._follows_left = follows_left
+        # The names used as a key anywhere, the only ones it matters what an
+        # `if` says about. And what the branches the reader came through say,
+        # while it follows a name to where it was given.
+        self._key_names = _names_used_as_keys(tree)
+        self._told: tuple[_Told, ...] = ()
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
@@ -2328,7 +2485,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._doubts: dict[tuple[_Context, Doubt], None] = {}
         # The doubts of each follow, for where the same binding is followed
         # again, and those of the follows the reader is in.
-        self._doubts_of_follow: dict[tuple[int, _Use, int], tuple[Doubt, ...]] = {}
+        self._doubts_of_follow: dict[tuple[Any, ...], tuple[Doubt, ...]] = {}
         self._collecting_doubts: list[dict[Doubt, None]] = []
         # Where `states` is gone through, and the `states` that only spell
         # out one entity, by identity.
@@ -2809,11 +2966,53 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _if(self, node: nodes.If, env: _Env | None) -> _Env | None:
         """Read an `if`, leaving out a branch a constant test never takes."""
         tests, branches = _live_branches(node)
-        for test in tests:
-            self._expression(test, env)
 
-        afterwards = [self._statements(body, env) for body in branches]
+        # Each branch runs where its own test holds and those before do not.
+        # The last may have no test of its own: the `else`.
+        inside: list[_Env | None] = []
+        names = env
+        for test in tests:
+            self._expression(test, names)
+            inside.append(self._branch(test, names, holds=True))
+            names = self._branch(test, names, holds=False)
+        inside.append(names)
+
+        afterwards = [
+            self._statements(body, names)
+            for body, names in zip(branches, inside, strict=False)
+        ]
         return _merged(env, afterwards)
+
+    def _branch(
+        self, test: nodes.Node, env: _Env | None, *, holds: bool
+    ) -> _Env | None:
+        """Return the names in force where a test holds, or where it does not.
+
+        The same ones, with what the test says about those used as a key.
+        """
+        if not self._key_names:
+            return env
+        told = tuple(
+            _Told(_in_force(name, env) or name, keys, one_of)
+            for name, keys, one_of in _told_by(test, holds=holds)
+            if name in self._key_names
+        )
+        return _Env(_BRANCH, (), env, told_here=told) if told else env
+
+    def _branch_of(
+        self, node: nodes.Node, part: nodes.Node, env: _Env | None
+    ) -> _Env | None:
+        """Return the names in force in one part of an expression.
+
+        `a if test else b` runs each side where the test says so, and the
+        right side of an `and` only runs where the left one holds, that of
+        an `or` where it does not.
+        """
+        if isinstance(node, nodes.CondExpr) and part is not node.test:
+            return self._branch(node.test, env, holds=part is node.expr1)
+        if isinstance(node, (nodes.And, nodes.Or)) and part is node.right:
+            return self._branch(node.left, env, holds=isinstance(node, nodes.And))
+        return env
 
     def _for(self, node: nodes.For, env: _Env | None) -> _Env | None:
         """Read a loop: its name stands for each item of what it goes over.
@@ -2834,6 +3033,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         inner = _loop_names(node.target, node.iter, env)
         if node.test is not None:
             self._expression(node.test, inner)
+            inner = self._branch(node.test, inner, holds=True)
         after_body = _carried_out(env, self._statements(node.body, inner))
         if count is not None:
             return after_body
@@ -3057,9 +3257,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         With a stack, not recursion: `a or b or c` 2000 times over is a
         tree 2000 levels deep.
         """
-        stack = [node]
+        stack = [(node, env)]
         while stack:
-            stack.extend(self._look_at(stack.pop(), env))
+            part, names = stack.pop()
+            stack.extend(
+                (inside, self._branch_of(part, inside, names))
+                for inside in self._look_at(part, names)
+            )
 
     def _look_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
         self, node: nodes.Node, env: _Env | None
@@ -4433,7 +4637,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._worked_out(use)
             self._doubt_value(node, env, use)
         for part, part_use in parts:
-            self._reference(part, env, part_use)
+            self._reference(part, self._branch_of(node, part, env), part_use)
 
     def _slices_text(self, node: nodes.Node, env: _Env | None) -> bool:
         """Return whether a value may be a slice of text: `'xlight.a'[1:]`.
@@ -4580,7 +4784,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         for pair in _kept_pairs(node):
             if use.many:
                 self._reference(pair.key, env, use)
-            if use.whole:
+            if use.whole and not _names_a_file(pair.key):
                 self._reference(pair.value, env, use)
 
     def _passed_on(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
@@ -4610,8 +4814,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if (member := _member_of(node)) is not None:
             container, key, default = member
-            parts = [(container, _with_step(use, key))]
-            if default is not None and not _has_key(container, key):
+            steps: list[_Step] = [key]
+            if (name := _key_name(node)) is not None:
+                steps = _steps_at(_in_force(name, env) or name, self._told_at(env), key)
+            parts = [(container, _with_step(use, step)) for step in steps]
+            if default is not None and not all(
+                isinstance(step, _Key) and _has_key(container, step) for step in steps
+            ):
                 parts.append((default, use))
             return parts
 
@@ -4693,12 +4902,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._doubt(replace(use, path=use.path[1:]), _SEEN_FROM_THE_CALL)
             set_on = _set_on_namespace(namespace, step.key, env)
             if set_on is not None:
-                self._follow_record(set_on, replace(use, path=use.path[1:]))
+                # Set in an earlier turn of a loop, the key was another one:
+                # the branches here say nothing about it.
+                self._follow_record(set_on, replace(use, path=use.path[1:]), ())
                 return
 
         record = _in_force(name, env)
         if record is not None:
-            self._follow_record(record, use)
+            self._follow_record(record, use, self._told_at(env))
             if self._seen_from_the_call(name, record):
                 self._doubt(use, _SEEN_FROM_THE_CALL)
             if not record.open:
@@ -4739,10 +4950,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and _in_force(name, self._outside_macro[-1]) is record
         )
 
-    def _follow_record(self, record: _Env, use: _Use) -> None:
+    def _told_at(self, env: _Env | None) -> tuple[_Told, ...]:
+        """Return what the branches around a part say about the keys used in it.
+
+        Those around where it is written, and those the reader came through
+        to get there: a name used in a branch was given its value before it.
+        """
+        if env is None or not env.told:
+            return self._told
+        return tuple(dict.fromkeys((*self._told, *env.told)))
+
+    def _follow_record(self, record: _Env, use: _Use, told: tuple[_Told, ...]) -> None:
         """Read what a name stands for where it is in force, doubts included."""
-        for each in record.bound:
-            self._follow(each, use)
+        before, self._told = self._told, told
+        try:
+            for each in record.bound:
+                self._follow(each, use)
+        finally:
+            self._told = before
         if record.unknown is not None:
             self._doubt(use, record.unknown)
 
@@ -4760,7 +4985,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if self._following >= _FOLLOWING_LIMIT:
             self._doubt(use, _TOO_DEEP)
             return
-        key = (id(bound), use, self._following)
+        key = (id(bound), use, self._following, self._told)
         if key in self._followed:
             # Followed before, maybe from a macro no call runs: its doubts
             # hold here too.
@@ -4772,14 +4997,19 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._spend_a_follow()
         self._collecting_doubts.append(collected := {})
 
+        uses = [use]
         if bound.each == "item":
-            use = _with_step(use, _Pick.ANY)
+            uses = [_with_step(use, _Pick.ANY)]
         elif bound.each == "value":
-            use = _with_step(use, _Pick.VALUE)
+            steps: list[_Step] = [_Pick.VALUE]
+            if bound.key is not None:
+                steps = _steps_at(bound.key, self._told, _Pick.VALUE)
+            uses = [_with_step(use, step) for step in steps]
 
         self._following += 1
         try:
-            self._reference(bound.node, bound.env, use)
+            for each in uses:
+                self._reference(bound.node, bound.env, each)
         finally:
             self._following -= 1
             self._collecting_doubts.pop()
@@ -6053,7 +6283,8 @@ def _loop_names(target: nodes.Node, over: nodes.Node, env: _Env | None) -> _Env 
         # Both go over what was in force before the loop, not over the key.
         key, value = target.items
         inner = _Env(key.name, (_Bound(over, env, "item"),), env)  # type: ignore[attr-defined]
-        return _Env(value.name, (_Bound(over, env, "value"),), inner)  # type: ignore[attr-defined]
+        of_key = _Bound(over, env, "value", inner)
+        return _Env(value.name, (of_key,), inner)  # type: ignore[attr-defined]
 
     return _unknown(target, env, _LOOPED_OVER)
 
@@ -6109,7 +6340,7 @@ def _merged(before: _Env | None, branches: list[_Env | None]) -> _Env | None:
     for after in branches:
         env = after
         while env is not None and env is not before:
-            if env.name not in changed:
+            if env.name not in changed and env.name != _BRANCH:
                 changed.append(env.name)
             env = env.parent
     changed.sort(key=lambda name: "." in name)
@@ -6716,8 +6947,15 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
         pairs = _kept_pairs(container)
         keys = [pair.key for pair in pairs]
         values = [pair.value for pair in pairs]
-        if step is _Pick.VALUE or (isinstance(step, _Key) and step.key is None):
+        if step is _Pick.VALUE:
             return values
+        if isinstance(step, _Key) and step.key is None:
+            return [
+                pair.value
+                for pair in pairs
+                if not isinstance(pair.key, nodes.Const)
+                or pair.key.value not in step.besides
+            ]
         if isinstance(step, _Key):
             return [
                 pair.value
@@ -6738,7 +6976,8 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
         return [
             keyword.value
             for keyword in container.kwargs
-            if step.key is None or keyword.key == step.key
+            if keyword.key == step.key
+            or (step.key is None and keyword.key not in step.besides)
         ]
 
     return None
@@ -6786,6 +7025,11 @@ def _kept_pairs(container: nodes.Dict) -> list[nodes.Pair]:
         key = pair.key.value if isinstance(pair.key, nodes.Const) else id(pair)
         kept[key] = pair
     return list(kept.values())
+
+
+def _names_a_file(key: nodes.Node) -> bool:
+    """Return whether what a mapping holds at a key is the name of a file."""
+    return isinstance(key, nodes.Const) and key.value in KEYS_NAMING_A_FILE
 
 
 def _items_at(items: list[nodes.Node], step: _Step) -> list[nodes.Node]:
@@ -7289,7 +7533,7 @@ def _given_whole(value: Any, finding: Finding) -> list[Any]:
         for key, held in value.items():
             if finding.many:
                 found.extend(_given_whole(key, finding))
-            if finding.whole:
+            if finding.whole and key not in KEYS_NAMING_A_FILE:
                 found.extend(_given_whole(held, finding))
         return found
 
@@ -7303,8 +7547,10 @@ def _given_parts(value: Any, step: _Step) -> list[Any]:
     if not isinstance(value, dict):
         return []
 
-    if step is _Pick.VALUE or (isinstance(step, _Key) and step.key is None):
+    if step is _Pick.VALUE:
         return list(value.values())
+    if isinstance(step, _Key) and step.key is None:
+        return [held for key, held in value.items() if key not in step.besides]
     if isinstance(step, _Key):
         return [value[step.key]] if step.key in value else []
     return _items_at(list(value), step)
@@ -7514,10 +7760,12 @@ def _looked_up(
 
     A literal as written. A name left to whoever renders the template is
     filled in from `given` the way `entity_ids_in_reading` fills it in.
-    Compared, handed on or written out is no lookup of a registry.
+    Compared, handed on or written out is no lookup of a registry. Nor is
+    empty text: nothing has an empty ID or name, so it is what a variable
+    holds when there is nothing to look up, like `default('')`.
     """
     for finding in reading.findings:
-        if finding.how is How.LOOKED_UP:
+        if finding.how is How.LOOKED_UP and finding.value.strip():
             yield finding, finding.value
 
     given = _held_to_go_through_again(given)
@@ -7526,7 +7774,8 @@ def _looked_up(
             continue
         for value in given.get(finding.value, ()):
             for text in _given_text(value, finding):
-                yield finding, text
+                if text.strip():
+                    yield finding, text
 
 
 # `device_attr` and `is_device_attr` take a value with a dot the way
@@ -8303,11 +8552,13 @@ def _rendered_item(finding: Finding, given: Mapping[str, Iterable[Any]]) -> bool
     Like `for_each: ["light.kitchen", "{{ states('input_text.lamp') }}"]`:
     the kitchen is known, the other one only running tells.
     """
-    return (
+    return bool(
         finding.value == _REPEAT
         # A key nobody can tell from here, like `repeat['it' ~ 'em']`, may
         # be the item too.
-        and finding.path[:1] in ((_Key(_ITEM),), (_Key(None),))
+        and finding.path
+        and isinstance(step := finding.path[0], _Key)
+        and step.key in (_ITEM, None)
         and any(
             isinstance(repeat, dict) and _holds_a_template(repeat.get(_ITEM))
             for repeat in given.get(_REPEAT, ())
