@@ -143,53 +143,53 @@ const pressRow = async (
   );
 };
 
-let opening = false;
+/** Why an attempt ended that nobody waits for anymore. */
+const NO_LONGER_WANTED = "Somebody went on to something else";
+
+/** The attempt under way. */
+let pending:
+  | { repair: RepairId; attempt: AbortController; done: Promise<boolean> }
+  | undefined;
 
 /**
  * Opens the dialog of a repair, or the Repairs page when that fails. Says
- * whether it is the dialog. Neither for somebody who went to another page
- * while it loaded: that is where they want to be.
+ * whether it is the dialog. Neither for somebody who went to another page,
+ * or on to another repair, while it loaded: that is what they want to see.
  */
 const openRepair = async (
   customPanel: HTMLElement,
   hass: HomeAssistant,
   repair: RepairId,
+  attempt: AbortController,
 ): Promise<boolean> => {
-  const main = window.parent;
-  const pressedOn = main.location.href;
-  const wentElsewhere = () => main.location.href !== pressedOn;
-
-  const gaveUp = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const tooLong = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error("Home Assistant took too long")),
-      OPEN_TIMEOUT_IN_MS,
-    );
+  const { signal } = attempt;
+  const ended = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason));
   });
+
+  const timer = setTimeout(
+    () => attempt.abort(new Error("Home Assistant took too long")),
+    OPEN_TIMEOUT_IN_MS,
+  );
 
   // How the panel follows the main window too: see src/history.ts.
-  let onMoved!: () => void;
-  const left = new Promise<never>((_, reject) => {
-    onMoved = () => {
-      if (wentElsewhere()) {
-        reject(new Error("Went to another page meanwhile"));
-      }
-    };
-  });
+  const main = window.parent;
+  const pressedOn = main.location.href;
+  const onMoved = () => {
+    if (main.location.href !== pressedOn) {
+      attempt.abort(NO_LONGER_WANTED);
+    }
+  };
   main.addEventListener("popstate", onMoved);
   main.addEventListener("location-changed", onMoved);
 
   try {
-    await Promise.race([
-      pressRow(customPanel, hass, repair, gaveUp.signal),
-      tooLong,
-      left,
-    ]);
+    await Promise.race([pressRow(customPanel, hass, repair, signal), ended]);
     return true;
   } catch (error) {
-    gaveUp.abort();
-    if (wentElsewhere()) {
+    // Takes the rows away, also when it was one of the steps that failed.
+    attempt.abort(error);
+    if (signal.reason === NO_LONGER_WANTED) {
       return false;
     }
 
@@ -226,22 +226,33 @@ export const followRepair = async (
   event.preventDefault();
   const pressed = event.currentTarget as HTMLElement;
 
-  // A second press while the first is under way: one dialog, one flow.
-  if (opening) {
+  // Another press on the same repair waits along: one dialog, one flow. One
+  // on another repair takes over: the newest press is the one that counts.
+  if (
+    pending?.repair.domain === repair.domain &&
+    pending.repair.issue_id === repair.issue_id
+  ) {
+    await pending.done;
     return;
   }
-  opening = true;
-  try {
-    if (await openRepair(customPanel, hass, repair)) {
-      // A closed dialog gives the focus back to the iframe, not to what had
-      // it in there.
-      window.addEventListener(
-        "focus",
-        () => pressed.focus({ preventScroll: true }),
-        { once: true },
-      );
-    }
-  } finally {
-    opening = false;
+  pending?.attempt.abort(NO_LONGER_WANTED);
+
+  const attempt = new AbortController();
+  const done = openRepair(customPanel, hass, repair, attempt);
+  const mine = { repair, attempt, done };
+  pending = mine;
+  const opened = await done;
+  if (pending === mine) {
+    pending = undefined;
+  }
+
+  if (opened) {
+    // A closed dialog gives the focus back to the iframe, not to what had
+    // it in there.
+    window.addEventListener(
+      "focus",
+      () => pressed.focus({ preventScroll: true }),
+      { once: true },
+    );
   }
 };

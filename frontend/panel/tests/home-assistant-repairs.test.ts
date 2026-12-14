@@ -127,11 +127,11 @@ const press = (init: MouseEventInit = {}) => {
   document.body.append(button);
   const event = new MouseEvent("click", { cancelable: true, ...init });
   // Followed the way a button does it: from its own listener.
-  const follow = async (hass: ReturnType<typeof fakeHass>) => {
+  const follow = async (hass: ReturnType<typeof fakeHass>, repair = REPAIR) => {
     const { followRepair } = await import("../src/home-assistant-repairs");
     let followed: Promise<void> | undefined;
     button.addEventListener("click", (each) => {
-      followed = followRepair(each, hass, REPAIR);
+      followed = followRepair(each, hass, repair);
     });
     button.dispatchEvent(event);
     return followed;
@@ -203,6 +203,55 @@ describe("a repair in Home Assistant's own dialog", () => {
     expect(second.event.defaultPrevented).toBe(true);
   });
 
+  it("has a second press on the same repair wait for the first", async () => {
+    const { hass, loadConfig } = homeAssistant();
+    let loaded!: () => void;
+    loadConfig.mockReturnValueOnce(
+      new Promise((resolve) => {
+        loaded = resolve;
+      }),
+    );
+
+    const first = press().follow(hass);
+    await flushPromises();
+    const second = vi.fn();
+    const followed = press().follow(hass).then(second);
+    await flushPromises();
+    // Done now, and the button would say it is not busy anymore.
+    expect(second).not.toHaveBeenCalled();
+
+    loaded();
+    await Promise.all([first, followed]);
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it("opens the newest when another repair is pressed while one loads", async () => {
+    const other = { domain: "hue", issue_id: "other" };
+    const { hass, customPanel, navigate, shown, loadConfig } = homeAssistant({
+      issues: [REPAIR, other],
+    });
+    let loaded!: () => void;
+    loadConfig.mockReturnValue(
+      new Promise((resolve) => {
+        loaded = resolve;
+      }),
+    );
+
+    const first = press().follow(hass);
+    await flushPromises();
+    const second = press().follow(hass, other);
+    await first;
+    loaded();
+    await second;
+    await flushPromises();
+
+    expect(shown).toHaveBeenCalledOnce();
+    expect(customPanel.lastElementChild).toHaveProperty("repairsIssues", [
+      other,
+    ]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("gives the focus back to what was pressed, once", async () => {
     const { hass } = homeAssistant();
     const { button, follow } = press();
@@ -262,6 +311,26 @@ describe("a repair that does not open", () => {
     expect(shown).not.toHaveBeenCalled();
     // Nothing is left that could still open a dialog over that page.
     expect(customPanel.childElementCount).toBe(0);
+  });
+
+  it("opens no dialog over the Repairs page when it loads after all", async () => {
+    vi.useFakeTimers();
+    const { hass, navigate, shown, detail } = homeAssistant();
+    let loaded!: () => void;
+    detail.dialogImport.mockReturnValueOnce(
+      new Promise((resolve) => {
+        loaded = resolve;
+      }),
+    );
+
+    const followed = press().follow(hass);
+    await vi.advanceTimersByTimeAsync(11_000);
+    await followed;
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(PAGE);
+
+    loaded();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(shown).not.toHaveBeenCalled();
   });
 
   it.each(["location-changed", "popstate"])(
