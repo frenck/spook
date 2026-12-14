@@ -333,6 +333,9 @@ _HOME_BATTERIES = {
     "goalzero": BatteryDeviceParts(
         "goalzero", {"1234/socPercent": "5"}, {"1234/wattsOut": "power"}
     ),
+    "written as SoC": BatteryDeviceParts(
+        "test", {"1234_battery_SoC": "5"}, {"1234_active_power": "power"}
+    ),
     "tibber": BatteryDeviceParts(
         "tibber", {"1234_storage.stateOfCharge": "5"}, {"1234_x": "current"}
     ),

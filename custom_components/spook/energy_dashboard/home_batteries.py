@@ -93,9 +93,10 @@ _OF_A_BATTERY: Final = re.compile(r"batt|storage|charg|(?:^|[^a-z])bat(?:[^a-z]|
 
 # A level of stored energy, by what integrations call it: `battery_soc`,
 # `state_of_charge_pct`. The battery a device runs on is a `battery`, or a
-# `battery_level`, never a state of charge.
+# `battery_level`, never a state of charge. Splitting words turns `SoC` into
+# `so_c`.
 _STATE_OF_CHARGE: Final = re.compile(
-    r"(?:^|[^a-z])soc(?:[^a-z]|$)|stat(?:e|ement)[^a-z]?of[^a-z]?(?:charge|energy)"
+    r"(?:^|[^a-z])so_?c(?:[^a-z]|$)|stat(?:e|ement)[^a-z]?of[^a-z]?(?:charge|energy)"
 )
 
 # Where a word starts in a name like `socPercent`.
