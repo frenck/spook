@@ -331,13 +331,11 @@ def _is_text_field(service: str | None, key: str) -> bool:
 
 
 def _is_plain_text(service: str | None, key: str, value: Any) -> bool:
-    """Return whether this data value is plain text, not something to resolve.
-
-    Or a list of it: some actions take several files by `filename`.
-    """
-    return _is_text_field(service, key) and all(
-        isinstance(text, str) and not is_template_string(text)
-        for text in (value if isinstance(value, list) else [value])
+    """Return whether this data value is plain text, not something to resolve."""
+    return (
+        _is_text_field(service, key)
+        and isinstance(value, str)
+        and not is_template_string(value)
     )
 
 
@@ -370,10 +368,18 @@ async def _extract_entities_from_service_data(
                     continue
                 if _is_plain_text(service, key, value):
                     continue
+
+                # Some actions take several files by `filename`, and each is
+                # a template or plain text of its own.
+                resolved = (
+                    [item for item in value if not _is_plain_text(service, key, item)]
+                    if isinstance(value, list)
+                    else value
+                )
                 entities.update(
                     await async_extract_entities_from_value(
                         hass,
-                        value,
+                        resolved,
                         known_services=known_services,
                         shadowed=shadowed,
                         written_is_reference=not _is_text_field(service, key),

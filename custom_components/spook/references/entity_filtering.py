@@ -131,12 +131,11 @@ _DOMAIN = r"(?:" + "|".join(KNOWN_DOMAINS) + r")"
 ENTITY_ID_PATTERN = _DOMAIN + r"\." + _OBJECT_ID
 
 # The keys that hold the name of a file, in the data of an action. Every
-# action of Home Assistant that takes a `filename` means a file by it, and
-# the `content_id` of an attachment (`smtp.send_message`) is often named
-# after one. `doorbell.jpg` is shaped like an entity ID, and `camera.jpg`
-# even has the domain of one. The key tells them apart, the extension does
-# not: an entity may well be called `sensor.pdf`.
-KEYS_NAMING_A_FILE = frozenset({"content_id", "filename"})
+# action of Home Assistant that takes a `filename` means a file by it.
+# `doorbell.jpg` is shaped like an entity ID, and `camera.jpg` even has the
+# domain of one. The key tells them apart, the extension does not: an entity
+# may well be called `sensor.pdf`.
+KEYS_NAMING_A_FILE = frozenset({"filename"})
 
 # `scene.create` builds a scene at runtime, named after its `scene_id`.
 _SCENE_CREATE_ACTIONS = ("scene.create",)

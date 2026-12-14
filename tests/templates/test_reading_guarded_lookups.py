@@ -27,6 +27,7 @@ from custom_components.spook.dashboards.extraction import (
     extract_markdown_floors_from_dashboard_node,
     extract_markdown_labels_from_dashboard_node,
 )
+from custom_components.spook.templates import reading as template_reading
 from custom_components.spook.templates.reading import (
     device_ids_in_reading,
     entity_ids_in_reading,
@@ -36,6 +37,8 @@ from custom_components.spook.templates.reading import (
 import pytest
 
 if TYPE_CHECKING:
+    from jinja2 import nodes
+
     from homeassistant.core import HomeAssistant
 
 _KINDS = ("area", "device", "entity", "floor", "label")
@@ -327,6 +330,18 @@ _TARGET = (
             {"attic"},
             set(),
         ),
+        # An `and` inside an `or`, where the value is one of its sides.
+        (
+            (
+                f"{_TARGET}{{% for key in target %}}"
+                "{{ area_entities((key == 'area_id' and target[key]) or []) }}"
+                "{{ floor_areas((key != 'floor_id' or target[key]) or wanted) }}"
+                "{% endfor %}"
+            ),
+            {"kitchen"},
+            {"attic"},
+            set(),
+        ),
         # Nothing that says which key it is: any of them, as before.
         (
             (
@@ -389,6 +404,44 @@ def test_a_branch_says_which_entity_and_device_is_looked_up() -> None:
     assert entity_ids_in_reading(reading, given=given) == {"light.gone"}
     assert device_ids_in_reading(reading, given=given) == {"gone"}
     assert registry_lookups_in_reading(reading, "areas", given=given) == {"attic"}
+
+
+@pytest.mark.parametrize("ifs", [12, 30])
+@pytest.mark.parametrize("given", ["'light.gone'", "target[key]"])
+def test_many_branches_do_not_take_the_budget(ifs: int, given: str) -> None:
+    """A name given again in every branch is not followed once per way there."""
+    branches = "".join(
+        f"{{% if key == 'k{index}' %}}{{% set lamp = lamp %}}"
+        "{% else %}{% set lamp = lamp %}{% endif %}"
+        for index in range(ifs)
+    )
+    reading = read_template(
+        "{% set target = {'entity_id': 'light.gone'} %}"
+        f"{{% set lamp = {given} %}}{branches}{{{{ states(lamp) }}}}{{{{ target[key] }}}}"
+    )
+
+    assert reading.unread is None
+    assert entity_ids_in_reading(reading) == {"light.gone"}
+
+
+def test_a_long_test_is_not_gone_through_for_each_of_its_parts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """What a chain of `and` says is read from a few of its parts, not from all."""
+    parts = 1000
+    compared = 0
+    name_compared = template_reading._name_compared
+
+    def _counted(node: nodes.Node) -> object:
+        nonlocal compared
+        compared += 1
+        return name_compared(node)
+
+    monkeypatch.setattr(template_reading, "_name_compared", _counted)
+    chain = " and ".join(f"a{index}" for index in range(parts))
+
+    assert read_template(f"{{{{ {chain} }}}}{{{{ target[key] }}}}").unread is None
+    assert compared < parts * 100
 
 
 def test_a_markdown_card_goes_by_the_branches_too() -> None:

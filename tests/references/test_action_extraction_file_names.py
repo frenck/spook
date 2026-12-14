@@ -52,7 +52,6 @@ async def test_an_attachment_is_no_entity(hass: HomeAssistant) -> None:
         {"filename": "camera.jpg"},
         {"filename": ["camera.jpg", "light.png"]},
         {"filename": "{{ 'doorbell.jpg' if rang else 'camera.jpg' }}"},
-        {"attachments": "{{ [{'content_id': 'camera.jpg'}] }}"},
     ],
 )
 async def test_the_name_of_a_file_is_no_entity(
@@ -77,6 +76,7 @@ def test_a_file_a_variable_holds_is_no_entity() -> None:
         # Next to the name of a file, and looked up to make one.
         {"attachments": "{{ [{'filename': 'camera.jpg', 'camera': 'camera.gone'}] }}"},
         {"filename": "{{ states('camera.gone') }}.jpg"},
+        {"filename": ["camera.jpg", "{{ states('camera.gone') }}"]},
         {"attachments": "{{ [{'filename': states('camera.gone')}] }}"},
         # What the key is called says it, not what the value ends with.
         {"camera": "camera.gone", "filename": "camera.jpg"},
@@ -95,7 +95,11 @@ async def test_an_entity_named_like_a_file_is_still_found(hass: HomeAssistant) -
     """Under any other key, it is an entity whatever it ends with."""
     action = {
         "action": "script.print",
-        "data": {"first": "sensor.pdf", "second": "{{ 'camera.jpg' }}"},
+        "data": {
+            "content_id": "light.gone",
+            "first": "sensor.pdf",
+            "second": "{{ 'camera.jpg' }}",
+        },
     }
 
-    assert await _named(hass, action) == {"sensor.pdf", "camera.jpg"}
+    assert await _named(hass, action) == {"light.gone", "sensor.pdf", "camera.jpg"}

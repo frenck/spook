@@ -1201,6 +1201,13 @@ _FOLLOWING_LIMIT = 32
 # with each `set`. Past the budget the template is given up on.
 _FOLLOWS_PER_NODE = 4
 _FOLLOWS_AT_LEAST = 1000
+# In how many ways the branches a name is read in may say something else
+# about the keys it was given with, each a follow of its own. Past that it is
+# followed without what they say: ten `if`s in a row would be a thousand ways.
+_WAYS_TOLD = 8
+# How much of a test is read for what it says about a key, so a chain of a
+# thousand `and` is not gone through a thousand times.
+_TEST_PARTS_READ = 64
 
 
 # What gives a name a value nobody can tell from here, for the doubt it is.
@@ -2195,9 +2202,14 @@ def _told_by(
     For where the test holds, or where it does not: `a and b` says both of
     its sides where it holds, `a or b` denies both where it does not. The
     other way around either side may be the one, so that says nothing.
+
+    No more than `_TEST_PARTS_READ` of it, the nearest first. Less said only
+    leaves more keys a name may hold.
     """
     stack = [(test, holds)]
-    while stack:
+    for _ in range(_TEST_PARTS_READ):
+        if not stack:
+            return
         node, holds = stack.pop()
         if isinstance(node, nodes.Not):
             stack.append((node.node, not holds))
@@ -2366,6 +2378,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # while it follows a name to where it was given.
         self._key_names = _names_used_as_keys(tree)
         self._told: tuple[_Told, ...] = ()
+        self._ways_told: defaultdict[tuple[_Bound, _Use, int], set[Any]] = defaultdict(
+            set
+        )
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
@@ -2502,6 +2517,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._call_caller: set[str] = set()
         self._collect_definitions(tree)
         self._collect_scoped_macros(tree)
+        if self._key_names:
+            # Each follow may be done again for every way the branches differ.
+            self._follows_left += _WAYS_TOLD * max(
+                self._follows_left - follows_left, _FOLLOWS_AT_LEAST
+            )
 
     def read(self) -> TemplateReading:
         """Read the whole template and return what it names."""
@@ -3013,6 +3033,34 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if isinstance(node, (nodes.And, nodes.Or)) and part is node.right:
             return self._branch(node.left, env, holds=isinstance(node, nodes.And))
         return env
+
+    def _branches_inside(
+        self, node: nodes.Node, env: _Env | None
+    ) -> dict[int, _Env | None]:
+        """Return the names in force in each part a value may be, by identity.
+
+        The branches of a ternary, and the operands of a chain of `and` and
+        `or`, however deep in it, as `_operands` takes it apart.
+        """
+        if not self._key_names:
+            return {}
+        if isinstance(node, nodes.CondExpr):
+            return {
+                id(part): self._branch_of(node, part, env)
+                for part in (node.expr1, node.expr2)
+                if part is not None
+            }
+
+        inside: dict[int, _Env | None] = {}
+        stack = [(node, env)]
+        while stack:
+            part, names = stack.pop()
+            if isinstance(part, (nodes.And, nodes.Or)):
+                stack.append((part.left, names))
+                stack.append((part.right, self._branch_of(part, part.right, names)))
+            else:
+                inside[id(part)] = names
+        return inside
 
     def _for(self, node: nodes.For, env: _Env | None) -> _Env | None:
         """Read a loop: its name stands for each item of what it goes over.
@@ -4636,8 +4684,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if not parts:
             self._worked_out(use)
             self._doubt_value(node, env, use)
+        inside = self._branches_inside(node, env)
         for part, part_use in parts:
-            self._reference(part, self._branch_of(node, part, env), part_use)
+            self._reference(part, inside.get(id(part), env), part_use)
 
     def _slices_text(self, node: nodes.Node, env: _Env | None) -> bool:
         """Return whether a value may be a slice of text: `'xlight.a'[1:]`.
@@ -4980,12 +5029,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         `_FOLLOWING_LIMIT` names deep; past that, nothing is found, and that
         is a doubt. Where
         each way to a binding is used another way, that does not bound the
-        ways: the budget of the read does.
+        ways: the budget of the read does. And once per way the branches it
+        is read in differ in what they say about a key, up to `_WAYS_TOLD`.
         """
         if self._following >= _FOLLOWING_LIMIT:
             self._doubt(use, _TOO_DEEP)
             return
-        key = (id(bound), use, self._following, self._told)
+        if told := self._told:
+            ways = self._ways_told[bound, use, self._following]
+            if told in ways or len(ways) < _WAYS_TOLD:
+                ways.add(told)
+            else:
+                told = ()
+
+        key = (id(bound), use, self._following, told)
         if key in self._followed:
             # Followed before, maybe from a macro no call runs: its doubts
             # hold here too.
@@ -5003,14 +5060,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         elif bound.each == "value":
             steps: list[_Step] = [_Pick.VALUE]
             if bound.key is not None:
-                steps = _steps_at(bound.key, self._told, _Pick.VALUE)
+                steps = _steps_at(bound.key, told, _Pick.VALUE)
             uses = [_with_step(use, step) for step in steps]
 
         self._following += 1
+        before, self._told = self._told, told
         try:
             for each in uses:
                 self._reference(bound.node, bound.env, each)
         finally:
+            self._told = before
             self._following -= 1
             self._collecting_doubts.pop()
             self._doubts_of_follow[key] = tuple(collected)
