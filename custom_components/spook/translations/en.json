@@ -8039,6 +8039,13 @@
         "devices": "Open the devices",
         "settings": "Open the settings"
       },
+      "switch": {
+        "off": "Switch check off",
+        "on": "Switch check on",
+        "switched_off": "I no longer count: {check}",
+        "where": "The check is off. You find it under Left out, in the lens {lens}.",
+        "refused": "I could not confirm that switch. The page shows how things are now."
+      },
       "timeline": {
         "title": "How my happiness moved",
         "chart": "My happiness over time",

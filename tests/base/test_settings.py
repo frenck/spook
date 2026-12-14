@@ -20,9 +20,11 @@ from custom_components.spook.base.settings import (
     DATA_SETTINGS,
     DEFAULT_LOW_BATTERY_LEVEL,
     DISCOVERY,
+    HAPPINESS_CHECKS_OFF,
     IDEAS_NOT_WANTED,
     LOW_BATTERY_LEVEL,
     SIGNAL_EXCLUSIONS_CHANGED,
+    SIGNAL_HAPPINESS_CHECKS_CHANGED,
     SIGNAL_RULES_CHANGED,
     SIGNAL_SETTINGS_CHANGED,
     STORAGE_KEY,
@@ -31,6 +33,7 @@ from custom_components.spook.base.settings import (
     async_remove_settings,
     async_setup_settings,
 )
+from tests.dispatcher_helpers import listen
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -1277,3 +1280,88 @@ async def test_ideas_not_wanted_that_make_no_sense_are_dropped(
     await async_setup_settings(hass)
 
     assert async_get_settings(hass).ideas_not_wanted == read
+
+
+async def test_every_check_of_the_happiness_is_on_by_default(
+    hass: HomeAssistant,
+) -> None:
+    """Test a Spook that was never told anything leaves no check out."""
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).happiness_checks_off == frozenset()
+
+
+async def test_checks_of_the_happiness_are_one_signal_per_change(
+    hass: HomeAssistant,
+) -> None:
+    """Test switching several is one signal, and switching twice is none."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    told: list[frozenset[str]] = []
+    listen(
+        hass,
+        SIGNAL_HAPPINESS_CHECKS_CHANGED,
+        lambda: told.append(settings.happiness_checks_off),
+    )
+
+    both = {"low_batteries": False, "automatic_backup_on": False}
+    settings.async_set_happiness_checks_enabled(both)
+    settings.async_set_happiness_checks_enabled(both)
+    assert told == [set(both)]
+
+    # The other one stays off.
+    settings.async_set_happiness_checks_enabled({"low_batteries": True})
+    assert told == [set(both), {"automatic_backup_on"}]
+
+
+async def test_checks_of_the_happiness_that_are_off_are_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test they go on disk, and leave nothing behind once on again."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    settings.async_set_happiness_checks_enabled(
+        {"low_batteries": False, "automatic_backup_on": False}
+    )
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"][HAPPINESS_CHECKS_OFF] == [
+        "automatic_backup_on",
+        "low_batteries",
+    ]
+
+    settings.async_set_happiness_checks_enabled(
+        {"low_batteries": True, "automatic_backup_on": True}
+    )
+    await _write_it_down(hass, freezer)
+    assert HAPPINESS_CHECKS_OFF not in hass_storage[STORAGE_KEY]["data"]
+
+
+@pytest.mark.parametrize(
+    ("stored", "read"),
+    [
+        (["low_batteries", "", 7, None], {"low_batteries"}),
+        ("low_batteries", set()),
+        ({"low_batteries": True}, set()),
+        # A check the catalogue no longer knows is kept: a later Spook may.
+        (["a_check_of_tomorrow"], {"a_check_of_tomorrow"}),
+    ],
+)
+async def test_checks_that_are_off_and_make_no_sense_are_dropped(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    stored: object,
+    read: set[str],
+) -> None:
+    """Test a damaged list keeps what it can read, and sets up anyway."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, HAPPINESS_CHECKS_OFF: stored},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).happiness_checks_off == read

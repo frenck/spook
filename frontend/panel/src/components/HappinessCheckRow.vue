@@ -30,6 +30,7 @@ import {
 } from "../happiness";
 import { useHass } from "../hass";
 import HappinessFoundThings from "./HappinessFoundThings.vue";
+import HappinessSwitch from "./HappinessSwitch.vue";
 import HappinessWay from "./HappinessWay.vue";
 
 const props = defineProps<{
@@ -141,6 +142,17 @@ const things = computed(() =>
 // Waiting without a time: the one low battery of three never counts alone.
 const alone = computed(() => props.waiting && !props.check.counts_at);
 
+// Off where it fails and gets solved, for a home it does not fit, and on
+// wherever it is off. What only waits costs nothing yet, so there is nothing
+// to switch off.
+const canSwitch = computed(
+  () =>
+    !!props.check.can_switch_off &&
+    !props.waiting &&
+    (props.check.state === "off" ||
+      (!!props.showWay && props.check.state === "failed")),
+);
+
 const look = computed(() => {
   if (props.waiting) {
     return { icon: "i-mdi-timer-sand", color: "text-dimmed" };
@@ -205,12 +217,20 @@ const stateText = computed(() => {
       </p>
       <HappinessFoundThings v-if="things.length" :found="things" />
     </div>
-    <HappinessWay
-      v-if="showWay && !things.length"
-      :check-key="checkKey"
-      :check="check"
-      prominent
-    />
+    <div class="flex flex-wrap items-center gap-2">
+      <HappinessWay
+        v-if="showWay && !things.length"
+        :check-key="checkKey"
+        :check="check"
+        prominent
+      />
+      <HappinessSwitch
+        v-if="canSwitch"
+        :check-key="checkKey"
+        :check="check"
+        prominent
+      />
+    </div>
   </li>
   <li
     v-else
@@ -233,7 +253,19 @@ const stateText = computed(() => {
         {{ description }}
       </div>
       <HappinessFoundThings v-if="things.length" :found="things" />
-      <HappinessWay v-else-if="showWay" :check-key="checkKey" :check="check" />
+      <div class="flex flex-wrap gap-x-1.5">
+        <HappinessWay
+          v-if="showWay && !things.length"
+          :check-key="checkKey"
+          :check="check"
+        />
+        <HappinessSwitch
+          v-if="canSwitch"
+          class="mt-1.5"
+          :check-key="checkKey"
+          :check="check"
+        />
+      </div>
     </div>
     <span
       v-if="gain"

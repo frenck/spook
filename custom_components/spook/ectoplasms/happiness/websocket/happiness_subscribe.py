@@ -53,6 +53,8 @@ def _check(result: CheckResult) -> dict[str, Any]:
         "weight": check.weight,
         "noticed": check.noticed,
         "spook_rule": check.spook_rule,
+        # Whether `spook/happiness/update` can leave it out, and take it back.
+        "can_switch_off": check.can_switch_off,
         # The cap the check holds the number at when it fails. Home
         # Assistant's age has a ladder of them instead, so it has none here:
         # the cap of the happiness says which one bites.
