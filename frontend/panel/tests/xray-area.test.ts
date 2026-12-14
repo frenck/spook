@@ -501,6 +501,80 @@ describe("inside a room", () => {
     }
   });
 
+  it("grows the boxes of entities with how their chips wrap", async () => {
+    // Happy DOM lays nothing out: each list of chips gets a height, and the
+    // observers fire when the test says so.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const LOOSE = 232;
+    const OPEN = 112;
+    const prototype = HTMLElement.prototype;
+    const own = Object.getOwnPropertyDescriptor(prototype, "offsetHeight");
+    Object.defineProperty(prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.matches("[data-xray-loose-entities] > ul")) {
+          return LOOSE;
+        }
+        return this.matches("[data-xray-open] > ul") ? OPEN : 0;
+      },
+    });
+
+    try {
+      const answer = livingRoom();
+      answer.entities = [
+        {
+          entity_id: "input_button.console",
+          name: "Console",
+          domain: "input_button",
+          icon: null,
+        },
+      ];
+      const { hass } = withArea(answer);
+      const { wrapper } = await mountPanel(
+        hass,
+        "/xray/area/living?device=climate",
+      );
+      for (const observer of observers) {
+        observer();
+      }
+      await flushPromises();
+
+      const box = (selector: string) => {
+        const { style } = wrapper.find<HTMLElement>(selector).element;
+        const top = Number.parseFloat(style.top);
+        return { top, bottom: top + Number.parseFloat(style.height) };
+      };
+      const loose = box("[data-xray-loose-entities]");
+      const open = box("[data-xray-open]");
+      const room = box("[data-xray-room]");
+
+      // Its chips, the head over them and the room under them.
+      expect(loose.bottom - loose.top).toBe(30 + LOOSE + 12);
+      expect(open.bottom - open.top).toBe(30 + OPEN + 12);
+      // What is under it moves down, and the room ends under that.
+      expect(open.top).toBeGreaterThan(loose.bottom);
+      expect(room.bottom).toBeGreaterThan(open.bottom);
+    } finally {
+      if (own) {
+        Object.defineProperty(prototype, "offsetHeight", own);
+      } else {
+        delete (prototype as unknown as Record<string, unknown>).offsetHeight;
+      }
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("starts the room under the bar, as tall as a long name wraps it", async () => {
     // Happy DOM lays nothing out: the box gets a size, the bar a height of
     // two rows, and the observers fire when the test says so.

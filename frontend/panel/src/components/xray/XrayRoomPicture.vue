@@ -16,6 +16,7 @@ import {
   useTemplateRef,
   watch,
   type ComponentPublicInstance,
+  type ShallowRef,
 } from "vue";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
@@ -34,6 +35,7 @@ import type { Mark } from "../../xray";
 import {
   pastTheEdge,
   type Door,
+  type DrawnChips,
   type PlacedChips,
   type Room,
   type RoomLayout,
@@ -84,22 +86,44 @@ const emit = defineEmits<{
   side: [];
   /** How tall the open device's words are, with the head over them. */
   lead: [height: number];
+  /** How tall these chips are, without the head over them. */
+  chips: [of: keyof DrawnChips, height: number | undefined];
 }>();
 const t = useStrings();
 
+/** Says how tall an element is drawn: once it is there, and on a change. */
+const whenDrawn = (
+  drawn: Readonly<ShallowRef<HTMLElement | null>>,
+  say: (height: number) => void,
+) => {
+  let observer: ResizeObserver | undefined;
+  watch(
+    drawn,
+    (element) => {
+      observer?.disconnect();
+      if (!element || typeof ResizeObserver === "undefined") {
+        return;
+      }
+      observer = new ResizeObserver(() => say(element.offsetHeight));
+      observer.observe(element);
+    },
+    { flush: "post", immediate: true },
+  );
+  onBeforeUnmount(() => observer?.disconnect());
+};
+
 // The words over the open device's chips are measured, so the layout
-// gives them exactly their room, whatever they wrap to.
-const openLead = useTemplateRef<HTMLElement>("openLead");
-let leadObserver: ResizeObserver | undefined;
-watch(openLead, (element) => {
-  leadObserver?.disconnect();
-  if (!element || typeof ResizeObserver === "undefined") {
-    return;
-  }
-  leadObserver = new ResizeObserver(() => emit("lead", element.offsetHeight));
-  leadObserver.observe(element);
-});
-onBeforeUnmount(() => leadObserver?.disconnect());
+// gives them exactly their room, whatever they wrap to. So are the chips:
+// each says its state too, and wraps to another line when that changes.
+whenDrawn(useTemplateRef<HTMLElement>("openLead"), (height) =>
+  emit("lead", height),
+);
+whenDrawn(useTemplateRef<HTMLElement>("looseChips"), (height) =>
+  emit("chips", "loose", height || undefined),
+);
+whenDrawn(useTemplateRef<HTMLElement>("openChips"), (height) =>
+  emit("chips", "open", height || undefined),
+);
 
 /** The mark of a device and how many places use it, through What uses it. */
 const useOf = (id: string) => {
@@ -535,7 +559,7 @@ const place = (box: {
 
           <section
             v-if="layout.loose"
-            class="xray-group absolute"
+            class="xray-group absolute pt-7.5"
             :style="place(layout.loose)"
             :aria-label="t('xray.room.loose.label')"
             data-xray-loose-entities
@@ -545,7 +569,7 @@ const place = (box: {
               {{ t("xray.room.loose.title") }} ·
               {{ layout.loose.entities.length }}
             </span>
-            <ul class="flex flex-wrap gap-2 px-3 pt-7.5">
+            <ul ref="looseChips" class="flex flex-wrap gap-2 px-3">
               <li
                 v-for="entity in chipsOf(layout.loose, false)"
                 :key="entity.id"
@@ -553,9 +577,9 @@ const place = (box: {
               >
                 <UIcon
                   :name="entity.icon"
-                  class="size-3.5 text-(--xray-muted)"
+                  class="size-3.5 shrink-0 text-(--xray-muted)"
                 />
-                <span class="truncate">{{ entity.name }}</span>
+                <span>{{ entity.name }}</span>
                 <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
               </li>
             </ul>
@@ -564,6 +588,7 @@ const place = (box: {
           <section
             v-if="layout.open && openTile"
             class="xray-group absolute"
+            :class="openSays === undefined ? 'pt-7.5' : undefined"
             data-kind="open"
             :style="place(layout.open)"
             :aria-label="
@@ -600,8 +625,8 @@ const place = (box: {
             </div>
             <ul
               v-if="layout.open.entities.length > 0"
+              ref="openChips"
               class="flex flex-wrap gap-2 px-3"
-              :class="openSays === undefined ? 'pt-7.5' : undefined"
             >
               <li
                 v-for="entity in chipsOf(layout.open, true)"
@@ -611,9 +636,9 @@ const place = (box: {
               >
                 <UIcon
                   :name="entity.icon"
-                  class="size-3.5 text-(--xray-muted)"
+                  class="size-3.5 shrink-0 text-(--xray-muted)"
                 />
-                <span class="truncate">{{ entity.name }}</span>
+                <span>{{ entity.name }}</span>
                 <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
               </li>
             </ul>
