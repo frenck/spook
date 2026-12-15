@@ -584,6 +584,10 @@ def _async_read_floors(hass: HomeAssistant) -> dict[str, ModelFloor]:
     A floor does not need a level. With one missing, nothing says where that
     floor goes, so all of them stay in Home Assistant's order. Floors on the
     same level keep that order among themselves.
+
+    A floor marked outside, like the garden, is no storey of the house, so
+    it needs no level. Without one, it keeps its place in Home Assistant's
+    order and the others are sorted around it.
     """
     floors = [
         ModelFloor(
@@ -596,9 +600,20 @@ def _async_read_floors(hass: HomeAssistant) -> dict[str, ModelFloor]:
         for position, floor in enumerate(fr.async_get(hass).async_list_floors())
     ]
 
-    levels = {floor.id: floor.level for floor in floors if floor.level is not None}
-    if len(levels) == len(floors):
-        floors.sort(key=lambda floor: -levels[floor.id])
+    outside = async_outside(hass)
+    storeys = [
+        floor
+        for floor in floors
+        if floor.level is not None or not outside.floor_is_outside(floor.id)
+    ]
+    levels = {floor.id: floor.level for floor in storeys if floor.level is not None}
+    if len(levels) < len(storeys):
+        return {floor.id: floor for floor in floors}
+
+    # The storeys fill the places they had, top down. An outside floor
+    # without a level stays where it is.
+    top_down = iter(sorted(storeys, key=lambda floor: -levels[floor.id]))
+    floors = [next(top_down) if floor.id in levels else floor for floor in floors]
 
     return {floor.id: floor for floor in floors}
 
@@ -1744,17 +1759,19 @@ class Xray(KeptIndex[Model]):
     def _async_outside_changed(self, kind: OutsideKind, place_id: str) -> None:
         """Tick once a floor or an area was marked outside, or no longer.
 
-        The model stays as it is: what is outside is read at every ask. A
-        floor ticks as a floor, and for its areas, which are outside by it.
-        Those come from the registry, not the model: an area moved to
-        another floor a moment ago is on it already there.
+        What is outside is read at every ask, so an area leaves the model as
+        it is. A floor does not: a floor without a level that is outside, or
+        no longer, can change the order of all floors. A floor ticks as a
+        floor, and for its areas, which are outside by it. Those come from
+        the registry, not the model: an area moved to another floor a moment
+        ago is on it already there.
         """
         if kind == "area":
             self._async_tick_about(CHANGED_AREAS, [place_id])
             return
 
         areas = ar.async_get(self.hass).areas.get_areas_for_floor(place_id)
-        self._async_tick_about(CHANGED_FLOORS, [area.id for area in areas])
+        self._async_note(CHANGED_FLOORS, [area.id for area in areas])
 
     @callback
     def _async_batteries_changed(self) -> None:

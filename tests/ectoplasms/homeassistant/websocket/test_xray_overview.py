@@ -175,6 +175,51 @@ async def test_a_changed_level_ticks_and_moves_the_floor(
     ]
 
 
+async def test_marking_a_floor_outside_moves_the_floors(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    house: dict[str, str],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an open X-ray gets the new order once a floor is marked outside.
+
+    The garden has no level, so the house keeps Home Assistant's order.
+    Marked outside, it needs none, and the floors that have one are sorted.
+    """
+    floors = fr.async_get(hass)
+    basement = floors.async_create("Basement", level=-1)
+    floors.async_update(house["ground"], level=0)
+    client = await hass_ws_client(hass)
+    msg_id = (await _call(client, type=SUBSCRIBE))["id"]
+    before = (await _call(client, type=OVERVIEW))["result"]
+    assert [floor["id"] for floor in before["floors"]] == [
+        house["garden"],
+        house["ground"],
+        basement.floor_id,
+    ]
+    floors.async_reorder([basement.floor_id, house["garden"], house["ground"]])
+    await _tick(hass, freezer)
+    await _next_event(client, msg_id)
+    # Read again, so X-ray holds the new order before the garden is marked.
+    reordered = (await _call(client, type=OVERVIEW))["result"]
+    assert [floor["id"] for floor in reordered["floors"]] == [
+        basement.floor_id,
+        house["garden"],
+        house["ground"],
+    ]
+
+    async_get_settings(hass).async_set_outside("floor", house["garden"], outside=True)
+    await _tick(hass, freezer)
+
+    assert (await _next_event(client, msg_id))["changed"] == ["floors"]
+    after = (await _call(client, type=OVERVIEW))["result"]
+    assert [floor["id"] for floor in after["floors"]] == [
+        house["ground"],
+        house["garden"],
+        basement.floor_id,
+    ]
+
+
 async def test_a_floor_ticks_for_an_area_moved_onto_it_a_moment_ago(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
