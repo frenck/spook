@@ -1314,7 +1314,7 @@
             "title": "{script} koristi oznake koje više ne postoje"
         },
         "script_unknown_service_references": {
-            "description": "[{script}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u Home Assistant-u:\n\n{services}\n\nKorak koji poziva neku od ovih akција ne može da je izvrši.\n\n[Uredite skriptu]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{script}]({edit}) (`{entity_id}`) poziva akcije koje nisam mogao da pronađem u Home Assistant-u:\n\n{services}\n\nKorak koji poziva neku od ovih akcija ne može da je izvrši.\n\n[Uredite skriptu]({edit}) i izaberite zamenske akcije, ili vratite integraciju koja ih je pružala.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{script} poziva akcije koje više ne postoje"
         },
         "user_issue": {
@@ -1627,7 +1627,7 @@
                 "step": {
                     "init": {
                         "title": "Prostoriji {area} nedostaje senzor temperature",
-                        "description": "{area} koristi senzor vlažnosti koji nisam mogao da pronađem:\n\n{entities}\n\nAssist i kartice prostorije ne mogu da očitaju vlažnost sa njega.\n\nIzaberite zamenski senzor u podešavanjima prostorije ili mi recite da ovo preskočim. Mogu da obrišem podešavanje ako je njegov senzor označen kao obrisan.\n\nSpook 👻 Vaš pomoćnik.",
+                        "description": "{area} koristi senzor temperature koji nisam mogao da pronađem:\n\n{entities}\n\nAssist i kartice prostorije ne mogu da očitaju temperaturu sa njega.\n\nIzaberite zamenski senzor u podešavanjima prostorije ili mi recite da ovo preskočim. Mogu da obrišem podešavanje ako je njegov senzor označen kao obrisan.\n\nSpook 👻 Vaš pomoćnik.",
                         "menu_options": {
                             "remove": "Obriši podešavanje",
                             "manage": "Dozvoli mi da sam popravim",
@@ -1757,7 +1757,7 @@
             "title": "{script} ima akcije za koje treba ponovo da izaberete integraciju"
         },
         "script_never_true_templates": {
-            "description": "[{script}]({edit}) (`{entity_id}`) ima šablone koji nikada ne mogu da prođu, šta god da se desi u vašem domu:\n\n{templates}\n\nOnako kako su napisani, nikada ne daju rezultat `true`. Uslov sa takvim šablonom nikada ne prolazi, a čekanje se završava tek po isteku vremena. U `not_to` ili `not_from`, čekanje se završava pri svakoj promeni.\n\nObično su u pitanju navodnici oko šablona, nedostatak vitičastih zagrada ili `on` tamo gde uslov traži `true`. Više detalja navodi svaki mogući uzрок.\n\n[Uredite skriptu]({edit}) i učinite da svaki šablon daje `true` kada treba da prođe. Pokretač stanja ili uslov stanja nikada ne obrađuje šablon u svojim poljima `to`, `from`, `not_to`, `not_from` ili `state`: umesto toga koristite šablonski pokretač ili uslov.\n\nSpook 👻 Vaš pomoćnik.",
+            "description": "[{script}]({edit}) (`{entity_id}`) ima šablone koji nikada ne mogu da prođu, šta god da se desi u vašem domu:\n\n{templates}\n\nOnako kako su napisani, nikada ne daju rezultat `true`. Uslov sa takvim šablonom nikada ne prolazi, a čekanje se završava tek po isteku vremena. U `not_to` ili `not_from`, čekanje se završava pri svakoj promeni.\n\nObično su u pitanju navodnici oko šablona, nedostatak vitičastih zagrada ili `on` tamo gde uslov traži `true`. Više detalja navodi svaki mogući uzrok.\n\n[Uredite skriptu]({edit}) i učinite da svaki šablon daje `true` kada treba da prođe. Pokretač stanja ili uslov stanja nikada ne obrađuje šablon u svojim poljima `to`, `from`, `not_to`, `not_from` ili `state`: umesto toga koristite šablonski pokretač ili uslov.\n\nSpook 👻 Vaš pomoćnik.",
             "title": "{script} ima šablone koji nikada ne mogu da prođu"
         },
         "script_unknown_icons": {
@@ -1800,7 +1800,7 @@
                     "ignored_entry": "{integration} i dalje ima ignorisanu stavku na [stranici Integracije](/config/integrations/dashboard), a Marketplace zadržava integraciju koja ima stavku bilo koje vrste. Prvo obrišite tu ignorisanu stavku, pa pokušajte ponovo.",
                     "marketplace": "Nisam mogao da naložim Marketplace-u da deinstalira integraciju {integration}. Marketplace nije učitan, zauzet je time ili je nije deinstalirao. Umesto toga, deinstalirajte je na [njenoj stranici na Marketplace-u](/marketplace/repository/{repository_id}).",
                     "issue_ignored": "Od sada se neću oglašavati povodom integracije {integration}.",
-                    "gone": "Fascikla integracije {integration} već ne postoji, tako da nema ničega za uklanjanje. Proveriću ponovo sam i skloniti ovu popravкu.",
+                    "gone": "Fascikla integracije {integration} već ne postoji, tako da nema ničega za uklanjanje. Proveriću ponovo sam i skloniti ovu popravku.",
                     "manage": "Integraciju {integration} možete deinstalirati sami [na stranici u Marketplace-u](/marketplace/repository/{repository_id})."
                 },
                 "step": {
@@ -1992,7 +1992,7 @@
         },
         "unknown_yaml_helper_sources": {
             "title": "{helper} koristi izvorne entitete koje nisam mogao da pronađem",
-            "description": "Pomoćnik  {helper} (`{domain}`, `{entity_id}`) koristi izvorne entitete koje nisam mogao da pronađem:\n\n{sources}\n\nBez svojih izvora ovaj pomoćnik ne radi. Извор -> Izvor iz integracije koja se još pokreće izgleda isto: tada ova popravka nestaje sama od sebe.\n\nU vašoj YAML konfiguraciji usmerite pomoćnika na entitet koji je zauzeo njegovo mesto, ili uklonite pomoćnika. Zatim ponovo pokrenite Home Assistant, ili ponovo učitajte pomoćnika ako može ponovo da se učita.\n\nSpook 👻 Vaš pomoćnik."
+            "description": "Pomoćnik {helper} (`{domain}`, `{entity_id}`) koristi izvorne entitete koje nisam mogao da pronađem:\n\n{sources}\n\nBez svojih izvora ovaj pomoćnik ne radi. Izvor iz integracije koja se još pokreće izgleda isto: tada ova popravka nestaje sama od sebe.\n\nU vašoj YAML konfiguraciji usmerite pomoćnika na entitet koji je zauzeo njegovo mesto, ili uklonite pomoćnika. Zatim ponovo pokrenite Home Assistant, ili ponovo učitajte pomoćnika ako može ponovo da se učita.\n\nSpook 👻 Vaš pomoćnik."
         },
         "lovelace_unknown_floor_references": {
             "description": "Kontrolna tabla [{dashboard}]({edit}) koristi spratove koje nisam mogao da pronađem u vašem domu:\n\n{floors}\n\nAkcija nad njima ne radi ništa, a kartica ne prikazuje ništa o njima.\n\n[Uredite kontrolnu tablu]({edit}) i izaberite spratove na koje ste mislili, ili ih uklonite.\n\nSpook 👻 Vaš pomoćnik.",
@@ -2355,7 +2355,7 @@
         },
         "input_select_shuffle": {
             "name": "Izmešaj opcije",
-            "description": "Nasumično meša listu opcija za izbor kod entiteta padajuće liste. Ova izmena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja Home Assistant-а."
+            "description": "Nasumično meša listu opcija za izbor kod entiteta padajuće liste. Ova izmena nije trajna i biće poništena nakon ponovnog učitavanja ili ponovnog pokretanja Home Assistant-a."
         },
         "input_select_sort": {
             "name": "Sortiraj opcije",
@@ -4265,7 +4265,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključeni. Sami će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4275,7 +4275,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -5974,7 +5974,7 @@
                     "description": "Kada se problem ponovo pojavljuje. Navedite ovo ili Trajanje, ne oba."
                 }
             },
-            "description": "Ignoriše problem na određeno vreme i ponovo ga vraća kada vreme istekne. Navedite koliko dugo ili do kada — jedno od ta dva. Preživljava ponovno pokretanje Home Assistant-а, tako da odlaganje ne postane tiho trajno ignorisanje.",
+            "description": "Ignoriše problem na određeno vreme i ponovo ga vraća kada vreme istekne. Navedite koliko dugo ili do kada — jedno od ta dva. Preživljava ponovno pokretanje Home Assistant-a, tako da odlaganje ne postane tiho trajno ignorisanje.",
             "name": "Odloži problem"
         },
         "todo_shift_due": {
@@ -6569,7 +6569,7 @@
         },
         "all_of": {
             "name": "Sve ovo se dogodilo",
-            "description": "Aktivira se kada se svaki od nekoliko pokretača aktivira unutar istog vremenskog okvira, bilo kojim redosledom. Sopstveni pokretači Home Assistant-а su lista u kojoj je dovoljan bilo koji od njih; ovo je suprotno od toga.",
+            "description": "Aktivira se kada se svaki od nekoliko pokretača aktivira unutar istog vremenskog okvira, bilo kojim redosledom. Sopstveni pokretači Home Assistant-a su lista u kojoj je dovoljan bilo koji od njih; ovo je suprotno od toga.",
             "fields": {
                 "within": {
                     "description": "Koliko blizu jedan drugom moraju da budu. Vremenski okvir je klizni, tako da se pokretač koji se aktivirao ranije od ovog perioda zaboravlja dok ostali nastavljaju da se računaju.",
@@ -7229,7 +7229,7 @@
             },
             "script_unknown_state_references": {
                 "name": "Nepoznata referencirana stanja u skriptama",
-                "description": "Pronаlazi skripte koje čekaju na stanje ili proveravaju stanje u kojem se njihov entitet nikada ne nalazi."
+                "description": "Pronalazi skripte koje čekaju na stanje ili proveravaju stanje u kojem se njihov entitet nikada ne nalazi."
             },
             "script_unknown_trigger_references": {
                 "name": "Nepoznati referencirani pokretači u skriptama",
@@ -8662,7 +8662,7 @@
                         "title": "Šta kaže Home Assistant"
                     },
                     "home": "Uređaj {device} ga prosleđuje Home Assistant-u.",
-                    "intro_one": "Uređaj {device} komunicira sa {next}, a {next} ga prosleđuje Home Assistant-u.",
+                    "intro_one": "Uređaj {device} komunicira sa {next}, a {next} ga prosleđuje do Home Assistant-a.",
                     "intro": "Uređaj {device} komunicira sa uređajem {next}, i tako redom, sve do Home Assistant-а.",
                     "strength": {
                         "none": "Nije stiglo tamo",
@@ -9218,7 +9218,7 @@
                     "crossing": "Uređaji čiji put do doma prelazi preko ovog sprata: {count}.",
                     "downstairs": "dole",
                     "label": "{floor} i kako njegovi uređaji dopiru do Home Assistant-a",
-                    "open": "{floor}: kako njegovi uređaji dopiru do Home Assistant-а",
+                    "open": "{floor}: kako njegovi uređaji dopiru do Home Assistant-a",
                     "lean_link": "Od {from} do {to}, uređaji koji se oslanjaju na ovu vezu: {count}",
                     "home": "Home Assistant",
                     "home_here": "Home Assistant živi ovde.",
