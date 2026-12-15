@@ -6,10 +6,10 @@
   "name": "Nespresso Smart",
   "device": "Nespresso Bluetooth coffee machine",
   "reviewed": {
-    "ref": "v2026.12.2",
-    "manifest_sha256": "98db074b49e4e77d8990d1638c244a6b014e109a11ed751e7fd76c1ab78e199e",
+    "ref": "v2026.12.3",
+    "manifest_sha256": "8cb329677be529b15b1c4bc7b1510ac2a386bbd3ff69bfe39aa5b40075890e77",
     "config_flow_sha256": "3330a7b099450d4b7ccd4bbf4dfc291f87dd324987a8313a4e5fde7f68786863",
-    "date": "2026-12-13",
+    "date": "2026-12-15",
     "by": "frenck",
     "evidence": "manifest.json:4-8 matches one of three services, one per machine family. config_flow.py:141-179 takes every one of them by address and shows the confirm form (181-217)"
   },
