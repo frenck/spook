@@ -1585,12 +1585,12 @@
                 "step": {
                     "init": {
                         "menu_options": {
-                            "remove": "Obriši suvišne kopije, zadrži najnoviju",
+                            "remove": "Obriši suvišne kopije, zadrži jednu",
                             "ignore": "Ostavi ih, prestani da mi govoriš",
                             "manage": "Dozvoli mi da sam popravim"
                         },
                         "title": "{resource} je naveden kao resurs kontrolne table više puta",
-                        "description": "Ovaj resurs kontrolne table je naveden više puta. Broj pojavljivanja: {count}.\n\n{resources}\n\nPregledač učitava svaku kopiju. Kartica se registruje na prvoj, a sledeća ne uspeva, što izgleda kao pokvarena kartica. Obično je resurs za novu verziju dodat pored starog.\n\nMogu da obrišem suvišne kopije i zadržim onu koja je poslednja dodata.\n\nSpook 👻 Vaš pomoćnik."
+                        "description": "Ovaj resurs kontrolne table je naveden više puta. Broj pojavljivanja: {count}.\n\n{resources}\n\nPregledač učitava svaku kopiju. Kartica se registruje na prvoj, a sledeća ne uspeva, što izgleda kao pokvarena kartica. Obično je resurs za novu verziju dodat pored starog.\n\nMogu da obrišem suvišne kopije. Zadržavam onu koju Marketplace održava ažurnom, ili u suprotnom onu koja je poslednja dodata.\n\nSpook 👻 Vaš pomoćnik."
                     }
                 },
                 "abort": {
