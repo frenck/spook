@@ -992,12 +992,15 @@ def test_the_library_is_the_one_home_assistant_runs() -> None:
     """Test the library the tests build with is the one Home Assistant's Z-Wave JS uses.
 
     When Home Assistant moves to another, check the reader against it, then
-    pin it here and in `pyproject.toml`. On Home Assistant's development
-    branch, the daily check fails here first.
+    pin it in `pyproject.toml`. The daily check against Home Assistant's
+    development branch installs the one that branch pins, so the reader is
+    tested against it before it ships.
     """
     manifest = json.loads((_COMPONENTS / "zwave_js/manifest.json").read_text())
-    assert "zwave-js-server-python==0.75.0" in manifest["requirements"], (
+    assert (
+        f"zwave-js-server-python=={version('zwave-js-server-python')}"
+        in manifest["requirements"]
+    ), (
         "Home Assistant moved to another zwave-js-server-python: check X-ray's "
         "Z-Wave reader against it, and pin that one."
     )
-    assert version("zwave-js-server-python") == "0.75.0"

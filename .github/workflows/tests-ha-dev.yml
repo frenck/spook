@@ -36,12 +36,51 @@ jobs:
       - name: 🏗 Install dependencies
         run: uv sync --frozen --dev
 
+      - name: ⤵️ Check out Home Assistant dev
+        run: |
+          git clone --quiet --depth 1 --branch dev \
+            https://github.com/home-assistant/core.git "${RUNNER_TEMP}/core"
+
+      - name: 🌍 Add the translations to Home Assistant dev
+        # A git checkout of Home Assistant has no translations: they are
+        # built for a release. Without them, every translated string is its
+        # key. Take the other languages from the release installed above,
+        # and build English from the strings of dev.
+        run: |
+          release="$(uv run --no-sync python -c \
+            'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent)')"
+          for translations in "${release}"/components/*/translations; do
+            component="$(basename "$(dirname "${translations}")")"
+            target="${RUNNER_TEMP}/core/homeassistant/components/${component}"
+            if [ -d "${target}" ]; then
+              cp -r "${translations}" "${target}/"
+            fi
+          done
+
+          cd "${RUNNER_TEMP}/core"
+          "${GITHUB_WORKSPACE}/.venv/bin/python" -m script.translations develop --all
+
       - name: 👻 Install Home Assistant dev
         run: |
-          uv pip install --prerelease=allow \
-            "homeassistant @ git+https://github.com/home-assistant/core.git@dev"
+          uv pip install --prerelease=allow "${RUNNER_TEMP}/core"
           uv run --no-sync python -c \
             'from homeassistant.const import __version__; print(f"Home Assistant {__version__}")'
+
+      - name: 📚 Install the libraries Home Assistant dev moved to
+        # Installing Home Assistant brings its own requirements, not those
+        # of its integrations. The tests set up Z-Wave JS, Bluetooth and
+        # more on the libraries `uv.lock` pins for the current release.
+        run: |
+          uv run --no-sync python script/ha_dev_requirements.py "${RUNNER_TEMP}/core" \
+            | tee "${RUNNER_TEMP}/requirements.txt"
+          if [ -s "${RUNNER_TEMP}/requirements.txt" ]; then
+            uv pip install --prerelease=allow -r "${RUNNER_TEMP}/requirements.txt"
+          fi
+
+      - name: 🧪 Install the test harness of Home Assistant dev
+        # The harness lives in the Home Assistant repository and moves
+        # with it. The released one is written for the current release.
+        run: uv pip install --prerelease=allow "${RUNNER_TEMP}/core/packages/pytest-homeassistant"
 
       - name: 🚀 Run tests
         # `python -m` puts the checkout on the path, so the plugin below
