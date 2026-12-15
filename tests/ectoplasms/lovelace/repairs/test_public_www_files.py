@@ -991,3 +991,124 @@ async def test_the_event_loop_gets_a_turn_between_dashboards(
     await _async_inspect(hass)
 
     assert happened[:3] == ["dash-one", "a turn", "dash-two"]
+
+
+async def test_a_file_a_local_file_camera_shows_is_in_use(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a file a Local File camera shows is in use. #3199.
+
+    It names the file by its path on disk, not by a link into `www`: on
+    purpose, as a browser would cache the link. Kept in the options of its
+    config entry, and in the `file_path` of its camera, which an action can
+    change.
+    """
+    await hass.async_add_executor_job(
+        _write,
+        www,
+        "images/snapshot/latest.jpg",
+        "images/snapshot/driveway.jpg",
+        "images/snapshot/old.jpg",
+    )
+    MockConfigEntry(
+        domain="local_file",
+        options={"file_path": str(www / "images" / "snapshot" / "latest.jpg")},
+    ).add_to_hass(hass)
+    hass.states.async_set(
+        "camera.driveway",
+        "idle",
+        {"file_path": f"{www}/images/snapshot/driveway.jpg"},
+    )
+    _set_dashboards(hass)
+
+    await _async_inspect(hass)
+
+    issue = _issue(issue_registry, "images")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == (
+        "- `/local/images/snapshot/old.jpg`"
+    )
+
+
+async def test_a_path_on_disk_into_www_is_in_use_however_written(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    tmp_path: Path,
+) -> None:
+    """Test every way to write a path on disk into `www` names its file.
+
+    Through a configuration folder that is a link to the real one, or the
+    real one itself. With slashes doubled, or the wrong way around. Or from
+    the folder Home Assistant runs in, which is the configuration folder.
+    """
+    real = tmp_path / "real"
+    (real / "www").mkdir(parents=True)
+    (tmp_path / "config").symlink_to(real, target_is_directory=True)
+    hass.config.config_dir = str(tmp_path / "config")
+    await hass.async_add_executor_job(
+        _write,
+        real / "www",
+        "linked.jpg",
+        "real.jpg",
+        "doubled.jpg",
+        "backslashed.jpg",
+        "relative.jpg",
+        "dotted.jpg",
+    )
+    hass.states.async_set(
+        "sensor.paths",
+        "on",
+        {
+            "linked": f"{tmp_path}/config/www/linked.jpg",
+            "real": f"{real}/www/real.jpg",
+            "doubled": f"{tmp_path}/config//www//doubled.jpg",
+            "backslashed": f"{tmp_path}/config/www/backslashed.jpg".replace("/", "\\"),
+            "relative": "www/relative.jpg",
+            "dotted": "./www/dotted.jpg",
+        },
+    )
+    _set_dashboards(hass)
+
+    await _async_inspect(hass)
+
+    assert _issue(issue_registry, ".") is None
+
+
+async def test_a_path_that_only_looks_like_one_into_www_is_not_it(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a path into another `www`, or to the folder, names no file.
+
+    `/media/www/` is the media folder, `wwwold` is another folder, and a
+    path to a folder says something writes there, not that its files are
+    meant to be public.
+    """
+    await hass.async_add_executor_job(
+        _write, www, "printer/cover.png", "printer/preview.png", "plan.png"
+    )
+    hass.states.async_set(
+        "sensor.paths",
+        "on",
+        {
+            "media": "/media/www/printer/cover.png",
+            "inside": f"/backup{www}/plan.png",
+            "lookalike": f"{www}old/printer/preview.png",
+            "folder": f"{www}/printer",
+        },
+    )
+    _set_dashboards(hass)
+
+    await _async_inspect(hass)
+
+    issue = _issue(issue_registry, "printer")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == (
+        "- `/local/printer/cover.png`\n- `/local/printer/preview.png`"
+    )
+    assert _issue(issue_registry, ".")
