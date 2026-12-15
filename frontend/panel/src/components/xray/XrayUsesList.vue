@@ -15,6 +15,7 @@ import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
 import { useHass } from "../../hass";
 import type { DrawnArea, DrawnDevice, DrawnFloor, Home } from "../../xray";
+import { inListOrder } from "../../xray-list";
 import type { UsesHome } from "../../xray-uses";
 import { roomSentence, thingSentence } from "../../xray-uses-words";
 import XrayUsesSide from "./XrayUsesSide.vue";
@@ -61,15 +62,15 @@ const rowOf = (area: DrawnArea) => ({
   things: thingsSaid(area.devices),
 });
 
-// Floors top down, then the rooms on none, then No room yet: the order of
-// the picture.
+// Floors as Home Assistant orders them, then the rooms on none, then No room
+// yet.
 const groups = computed(() => {
   const groups: {
     key: string;
     title?: string;
     outside?: boolean;
     rows: ReturnType<typeof rowOf>[];
-  }[] = props.home.floors
+  }[] = inListOrder(props.home.floors)
     .filter((floor) => floor.areas.length > 0)
     .map((floor) => ({
       key: `floor:${floor.id}`,

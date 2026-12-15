@@ -23,6 +23,7 @@ const overview = () =>
         level: 1,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["landing"],
       },
       {
@@ -31,6 +32,7 @@ const overview = () =>
         level: 0,
         icon: null,
         outside: false,
+        position: 1,
         areas: ["living", "utility"],
       },
     ],

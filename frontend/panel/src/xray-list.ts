@@ -3,10 +3,12 @@
  * their areas, the devices in them. For a screen reader, a phone, or anyone
  * who would rather read than look.
  *
- * Read from the same `Home` the picture draws, in the same order, with the
- * same marks. What the picture leaves to the eye, the list says: what a
- * device connects through, how many connect through a hub, that two devices
- * are one thing. Only what the overview returns.
+ * Read from the same `Home` the picture draws, with the same marks. Only the
+ * floors can go another way: the picture stacks them by level, the list has
+ * them as Home Assistant does, see `inListOrder`. What the picture leaves to
+ * the eye, the list says: what a device connects through, how many connect
+ * through a hub, that two devices are one thing. Only what the overview
+ * returns.
  *
  * Three steps, each a plain function of what it gets:
  *
@@ -21,6 +23,15 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import type { DrawnArea, DrawnDevice, Home, Mark } from "./xray";
+
+/**
+ * The floors in Home Assistant's own order, the one every list keeps. The
+ * picture puts the highest level on top; a list reads the way somebody
+ * ordered their floors, like from the ground up.
+ */
+export const inListOrder = <Floor extends { position: number }>(
+  floors: readonly Floor[],
+): Floor[] => [...floors].sort((one, other) => one.position - other.position);
 
 /** A room with more devices than this is long: its quiet devices fold away. */
 export const LONG_ROOM = 8;
@@ -289,7 +300,7 @@ export const listHome = (home: Home, overview: XrayOverview): ListBranch[] => {
   };
 
   const floorRows = new Map(overview.floors.map((floor) => [floor.id, floor]));
-  const floors = home.floors.map((floor): ListFloor => {
+  const floors = inListOrder(home.floors).map((floor): ListFloor => {
     const areas = floor.areas.map(listArea);
     return {
       kind: "floor",

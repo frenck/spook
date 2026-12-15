@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * What one automation or script reaches, as a list: room by room in the
- * order of the house, every device it touches with what it does with it,
- * and what the house does not draw. Never cut short: the picture says a
- * few names, this has them all.
+ * What one automation or script reaches, as a list: room by room, floor by
+ * floor as Home Assistant orders them, every device it touches with what it
+ * does with it, and what the house does not draw. Never cut short: the
+ * picture says a few names, this has them all.
  *
  * Each device opens that device under What uses it, the view kept.
  */

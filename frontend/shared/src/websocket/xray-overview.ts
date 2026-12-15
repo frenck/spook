@@ -3,9 +3,10 @@
  * device, and counts. Administrators only: how a home hangs together says a
  * lot about it.
  *
- * Floors and areas come in the order the user put them in. Home Assistant
- * keeps floors highest level first, so the first floor is the top of the
- * house. The states are read when asked: ask again on every tick of
+ * Floors come top down by their level, so the first floor is the top of the
+ * house. With a level missing they come in Home Assistant's own order, which
+ * `position` always says. Areas come in the order the user put them in. The
+ * states are read when asked: ask again on every tick of
  * `spook/xray/subscribe`. See `custom_components/spook/xray/model.py`.
  *
  * Each floor and area says whether it is outside, like the garden or the
@@ -35,6 +36,8 @@ export interface XrayFloor {
   icon: string | null;
   /** Whether somebody marked the floor as outside. */
   outside: boolean;
+  /** Its place in Home Assistant's own order, from 0. A list keeps that one. */
+  position: number;
   /** Its areas by ID, in the order of the user. */
   areas: string[];
 }

@@ -73,6 +73,7 @@ const overview = (): XrayOverview =>
         level: 0,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["kitchen"],
       },
     ],

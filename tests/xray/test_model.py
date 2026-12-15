@@ -283,6 +283,59 @@ async def test_a_child_device_is_where_its_parent_is(hass: HomeAssistant) -> Non
     ]
 
 
+@pytest.mark.parametrize(
+    ("levels", "top_down"),
+    [
+        pytest.param(
+            {"Ground": 0, "First": 1, "Attic": 2},
+            ["Attic", "First", "Ground"],
+            id="listed from the ground up",
+        ),
+        pytest.param(
+            {"Attic": 2, "First": 1, "Ground": 0},
+            ["Attic", "First", "Ground"],
+            id="listed from the top down",
+        ),
+        pytest.param(
+            {"Ground": 0, "Basement": -1, "First": 1},
+            ["First", "Ground", "Basement"],
+            id="a basement under the ground",
+        ),
+        pytest.param(
+            {"Ground": 0, "Annex": 1, "First": 1, "Attic": 2},
+            ["Attic", "Annex", "First", "Ground"],
+            id="two floors on one level",
+        ),
+        pytest.param(
+            {"Ground": 0, "Garden": None, "First": 1},
+            ["Ground", "Garden", "First"],
+            id="one floor without a level",
+        ),
+        pytest.param(
+            {"Ground": None, "First": None},
+            ["Ground", "First"],
+            id="no levels at all",
+        ),
+    ],
+)
+async def test_the_floors_go_top_down_by_level(
+    hass: HomeAssistant, levels: dict[str, int | None], top_down: list[str]
+) -> None:
+    """Test the highest level is on top, unless a floor has no level.
+
+    Each still says its place in Home Assistant's own order, for the lists.
+    """
+    registry = fr.async_get(hass)
+    for name, level in levels.items():
+        registry.async_create(name, level=level)
+
+    floors = async_overview(hass, async_read_model(hass))["floors"]
+
+    assert [floor["name"] for floor in floors] == top_down
+    in_the_list = sorted(floors, key=lambda floor: floor["position"])
+    assert [floor["name"] for floor in in_the_list] == list(levels)
+
+
 async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> None:
     """Test the overview: floors, areas in the user's order, no room, services."""
     ground = fr.async_get(hass).async_create("Ground floor", level=0)
@@ -305,6 +358,7 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
             "level": 0,
             "icon": None,
             "outside": False,
+            "position": 0,
             "areas": [kitchen.id],
         }
     ]

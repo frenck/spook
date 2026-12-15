@@ -59,6 +59,7 @@ describe("the icon of an area in X-ray", () => {
           level: 0,
           icon: null,
           outside: false,
+          position: 0,
           areas: AREAS,
         },
       ],

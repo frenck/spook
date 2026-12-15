@@ -207,6 +207,8 @@ class ModelFloor:
     name: str
     level: int | None
     icon: str | None
+    #: Its place in Home Assistant's own order, the one a list keeps.
+    position: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,6 +292,7 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
 class Model:  # pylint: disable=too-many-instance-attributes
     """The home, read from the registries at one moment."""
 
+    #: Top down, see `_async_read_floors`.
     floors: dict[str, ModelFloor]
     areas: dict[str, ModelArea]
     devices: dict[str, ModelDevice]
@@ -571,6 +574,36 @@ async def async_integration_names(hass: HomeAssistant) -> dict[str, str]:
 
 
 @callback
+def _async_read_floors(hass: HomeAssistant) -> dict[str, ModelFloor]:
+    """Return the floors top down: the highest level first.
+
+    The one place that says which floor is above which, for the picture of
+    the house and for the words about it. Home Assistant lists floors as they
+    were made, or as somebody put them, which can be from the ground up.
+
+    A floor does not need a level. With one missing, nothing says where that
+    floor goes, so all of them stay in Home Assistant's order. Floors on the
+    same level keep that order among themselves.
+    """
+    floors = [
+        ModelFloor(
+            id=floor.floor_id,
+            name=floor.name,
+            level=floor.level,
+            icon=floor.icon,
+            position=position,
+        )
+        for position, floor in enumerate(fr.async_get(hass).async_list_floors())
+    ]
+
+    levels = {floor.id: floor.level for floor in floors if floor.level is not None}
+    if len(levels) == len(floors):
+        floors.sort(key=lambda floor: -levels[floor.id])
+
+    return {floor.id: floor for floor in floors}
+
+
+@callback
 def async_read_model(  # pylint: disable=too-many-locals
     hass: HomeAssistant, integration_names: Mapping[str, str] | None = None
 ) -> Model:
@@ -580,12 +613,7 @@ def async_read_model(  # pylint: disable=too-many-locals
     between two other things on the event loop, and nothing changes halfway.
     The names of the integrations are looked up before, as that may wait.
     """
-    floors = {
-        floor.floor_id: ModelFloor(
-            id=floor.floor_id, name=floor.name, level=floor.level, icon=floor.icon
-        )
-        for floor in fr.async_get(hass).async_list_floors()
-    }
+    floors = _async_read_floors(hass)
     areas = {
         area.id: ModelArea(
             id=area.id, name=area.name, floor_id=area.floor_id, icon=area.icon
@@ -784,8 +812,9 @@ def _in_no_room(model: Model) -> tuple[list[str], list[str]]:
 def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
     """Return the whole home: floors, areas, a row per device, and counts.
 
-    Floors and areas come in the order the user put them in. The devices of
-    an area come by name. The states are read now, the rest is the model.
+    Floors come top down, each with its place in Home Assistant's own order.
+    Areas come in the order the user put them in. The devices of an area come
+    by name. The states are read now, the rest is the model.
     What is outside too: Spook's setting, not the registries.
     """
     no_room, services = _in_no_room(model)
@@ -805,6 +834,7 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
                 "level": floor.level,
                 "icon": floor.icon,
                 "outside": outside.floor_is_outside(floor.id),
+                "position": floor.position,
                 "areas": [
                     area.id
                     for area in model.areas.values()

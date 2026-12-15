@@ -60,6 +60,7 @@ const twoFloors = (): XrayOverview =>
         level: 1,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["bedroom"],
       },
       {
@@ -68,6 +69,7 @@ const twoFloors = (): XrayOverview =>
         level: 0,
         icon: null,
         outside: false,
+        position: 1,
         areas: ["kitchen"],
       },
     ],
@@ -237,6 +239,7 @@ describe("the picture", () => {
       level: -1,
       icon: null,
       outside: false,
+      position: 2,
       areas: [],
     });
     const { wrapper } = await mountPanel(hass, "/xray");
@@ -481,6 +484,7 @@ const threeFloors = (): XrayOverview => {
       level: 2 - level,
       icon: null,
       outside: false,
+      position: level,
       areas: rooms.filter((room) => room.floor === id).map((room) => room.id),
     })),
     areas,

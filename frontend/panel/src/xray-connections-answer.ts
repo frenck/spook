@@ -446,6 +446,8 @@ export const roomFromAnswer = (
       areas: rooms.map((room) => room.area),
       devices: own.size,
       outside: area.outside,
+      // A room drawn as a floor: the only one, and never in a list.
+      position: 0,
     },
     rooms,
     lines,

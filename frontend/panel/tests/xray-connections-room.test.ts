@@ -72,6 +72,7 @@ const house = () => {
         level: 1,
         icon: null,
         outside: false,
+        position: 0,
         areas: ["landing"],
       },
       {
@@ -80,6 +81,7 @@ const house = () => {
         level: 0,
         icon: null,
         outside: false,
+        position: 1,
         areas: ["hallway", "meter"],
       },
     ],

@@ -43,9 +43,11 @@ KITCHEN_AND_HALL_KWH = 0.3
 def _model() -> Model:
     """Return a home of three floors, a room on none, one on a floor gone."""
     floors = {
-        "ground": ModelFloor(id="ground", name="Ground floor", level=0, icon=None),
-        "up": ModelFloor(id="up", name="Upstairs", level=1, icon=None),
-        "attic": ModelFloor(id="attic", name="Attic", level=2, icon=None),
+        "ground": ModelFloor(
+            id="ground", name="Ground floor", level=0, icon=None, position=0
+        ),
+        "up": ModelFloor(id="up", name="Upstairs", level=1, icon=None, position=1),
+        "attic": ModelFloor(id="attic", name="Attic", level=2, icon=None, position=2),
     }
     areas = {
         area.id: area

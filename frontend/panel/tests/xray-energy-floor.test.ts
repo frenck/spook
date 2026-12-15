@@ -173,8 +173,9 @@ const overview = (): XrayOverview =>
       { id: "down", name: "Ground floor", level: 0, icon: null, areas: [] },
       // Nothing on it yet.
       { id: "attic", name: "Attic", level: 2, icon: null, areas: [] },
-    ].map((floor) => ({
+    ].map((floor, position) => ({
       ...floor,
+      position,
       outside: false,
       areas: AREAS.filter(([, , on]) => on === floor.id).map(([id]) => id),
     })),

@@ -83,6 +83,7 @@ const homeOf = (
         level: floors.length - index,
         icon: null,
         outside: floor.outside,
+        position: index,
         areas: rooms
           .filter((room) => room.floor === floor.id)
           .map((room) => room.id),
@@ -945,6 +946,6 @@ describe("the lines of the house, with nothing marked outside", () => {
       }
     }
 
-    expect(hash.digest("hex")).toBe("49c05719d46a6c468dc1e60a3c64bc2f6f2d2861");
+    expect(hash.digest("hex")).toBe("6a7fc587c486ae6a844682ad644d2710d5f734cc");
   });
 });
