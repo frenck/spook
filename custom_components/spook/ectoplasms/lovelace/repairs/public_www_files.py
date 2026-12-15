@@ -69,7 +69,27 @@ _BARE_LINK = re.compile(r"(?<![\w.%/-])local/")
 _MEDIA_SOURCE = re.compile(r"""media-source://[^\s'"()<>]*""")
 
 
-def _as_browsers_read_it(text: str, *, bare_links: bool) -> str:
+def _paths_into(www: Path) -> re.Pattern[str]:
+    """Return how a path on disk into `www` starts.
+
+    Through the configuration folder as Home Assistant knows it, and as it
+    is when that is a link to another folder. With slashes doubled, as the
+    file system reads them as one. Or from the folder Home Assistant runs
+    in, which is the configuration folder: `www/` or `./www/`. Not part of
+    a longer path, as `/media/www/` is another folder. Up to the slash
+    behind `www`, so `wwwold` is not it.
+    """
+    spellings = {www.as_posix(), www.resolve().as_posix()}
+    absolute = "|".join(
+        "/+".join(re.escape(part) for part in spelling.split("/"))
+        for spelling in sorted(spellings)
+    )
+    return re.compile(rf"(?<![\w.%/-])(?:{absolute}|(?:\./+)?www)/+")
+
+
+def _as_browsers_read_it(
+    text: str, paths_into_www: re.Pattern[str], *, bare_links: bool
+) -> str:
     r"""Return this text with its links into `www` written the one same way.
 
     A browser reads a backslash in a web address as a slash, so
@@ -82,12 +102,19 @@ def _as_browsers_read_it(text: str, *, bare_links: bool) -> str:
     question. Only in dashboards: elsewhere `local/` is just as often the
     start of something else, like an MQTT topic, and one with a template in
     it would pass for a link that can point at any file.
+
+    A path on disk into `www`, like the file a Local File camera shows, is
+    read as the link to that file. Whoever put the path there means that
+    file. #3199.
     """
     if "\\" in text:
         text = text.replace("\\", "/")
 
     if "media-source://" in text:
         text = _MEDIA_SOURCE.sub("", text)
+
+    if "www" in text:
+        text = paths_into_www.sub(_LOCAL_PREFIX, text)
 
     if bare_links:
         text = _BARE_LINK.sub(_LOCAL_PREFIX, text)
@@ -96,7 +123,11 @@ def _as_browsers_read_it(text: str, *, bare_links: bool) -> str:
 
 
 def _collect_local_links(
-    node: Any, found: set[str], *, bare_links: bool = False
+    node: Any,
+    found: set[str],
+    paths_into_www: re.Pattern[str],
+    *,
+    bare_links: bool = False,
 ) -> None:
     """Collect every text in this config that links into `www`.
 
@@ -110,18 +141,18 @@ def _collect_local_links(
     reads them, as they are before it decodes anything.
     """
     if isinstance(node, str):
-        if "local" not in node:
+        if "local" not in node and "www" not in node:
             return
 
-        link = _as_browsers_read_it(node, bare_links=bare_links)
+        link = _as_browsers_read_it(node, paths_into_www, bare_links=bare_links)
         if _LOCAL_PREFIX in link:
             found.add(link)
     elif isinstance(node, Mapping):
         for value in node.values():
-            _collect_local_links(value, found, bare_links=bare_links)
+            _collect_local_links(value, found, paths_into_www, bare_links=bare_links)
     elif isinstance(node, (list, tuple, set)):
         for value in node:
-            _collect_local_links(value, found, bare_links=bare_links)
+            _collect_local_links(value, found, paths_into_www, bare_links=bare_links)
 
 
 def _folders_built_into(links: Iterable[str]) -> set[str] | None:
@@ -272,6 +303,10 @@ class SpookRepair(AbstractSpookRepair):
         """Trigger an inspection."""
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
+        www = Path(self.hass.config.path("www"))
+        # Following a link to the configuration folder touches the disk.
+        paths_into_www = await self.hass.async_add_executor_job(_paths_into, www)
+
         # Collect what dashboards and themes link to, and what runs: states,
         # automations, scripts and config entries. Those files are left alone.
         in_use: set[str] = set()
@@ -302,14 +337,16 @@ class SpookRepair(AbstractSpookRepair):
                 raise CouldNotLook(msg) from err
 
             self._unreadable_dashboards.discard(url_path)
-            _collect_local_links(config, in_use, bare_links=True)
+            _collect_local_links(config, in_use, paths_into_www, bare_links=True)
 
             # Every text of a dashboard is looked at, and loading one Home
             # Assistant stores hands the event loop no turn of its own.
             await asyncio.sleep(0)
 
-        _collect_local_links(self.hass.data.get(DATA_THEMES, {}), in_use)
-        await self._async_collect_running_links(in_use)
+        _collect_local_links(
+            self.hass.data.get(DATA_THEMES, {}), in_use, paths_into_www
+        )
+        await self._async_collect_running_links(in_use, paths_into_www)
 
         # Issues raised before go as well. Unlike a dashboard that cannot be
         # read, a template is here to stay.
@@ -322,7 +359,7 @@ class SpookRepair(AbstractSpookRepair):
 
         public = await self.hass.async_add_executor_job(
             _public_files,
-            Path(self.hass.config.path("www")),
+            www,
             # As written and decoded both: a link may spell a file's name out,
             # or encode it the way a URL does.
             "\n".join(in_use | {unquote(link) for link in in_use}),
@@ -345,7 +382,9 @@ class SpookRepair(AbstractSpookRepair):
                 },
             )
 
-    async def _async_collect_running_links(self, found: set[str]) -> None:
+    async def _async_collect_running_links(
+        self, found: set[str], paths_into_www: re.Pattern[str]
+    ) -> None:
         """Collect what states, automations, scripts and config entries link to.
 
         A picture set with `customize:` or by an integration ends up in a
@@ -355,7 +394,7 @@ class SpookRepair(AbstractSpookRepair):
         """
         slice_started = time.monotonic()
         for config in self._running_configs():
-            _collect_local_links(config, found)
+            _collect_local_links(config, found, paths_into_www)
             if time.monotonic() - slice_started > YIELD_AFTER:
                 await asyncio.sleep(0)
                 slice_started = time.monotonic()
