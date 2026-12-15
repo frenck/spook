@@ -16,8 +16,8 @@
             "not_accepted_built_in": "Podešavanje integracije {name} nije prihvatilo ovaj uređaj: {reason}\n\nSpook ga neće ponovo predlagati za ovaj uređaj dok se Home Assistant ponovo ne pokrene.",
             "start_failed_built_in": "Podešavanje integracije {name} nije pokrenuto: {error}",
             "set_up_built_in": "Integracija {name} se samostalno podesila za ovaj uređaj.",
-            "ended_on_its_own_built_in": "Podešavanje integracije {name} se samostalno završilo pre nego što je moglo da bude prikazano. Pronađite integraciju {name} u odeljku **Podešavanja** > **Uređaji i usluge** da biste je podesili.",
-            "no_infrared_emitter": "Integracija {name} šalje svoje komande putem infracrvenog predajnika, a Home Assistant trenutno nema nijedan. Kada ga bude imao, pronađite integraciju {name} u odeljku **Podešavanja** > **Uređaji i usluge** da biste je podesili."
+            "ended_on_its_own_built_in": "Podešavanje integracije {name} se samostalno završilo pre nego što je moglo da bude prikazano. Pronađite integraciju {name} u odeljku **Podešavanja** > **Uređaji i servisi** da biste je podesili.",
+            "no_infrared_emitter": "Integracija {name} šalje svoje komande putem infracrvenog predajnika, a Home Assistant trenutno nema nijedan. Kada ga bude imao, pronađite integraciju {name} u odeljku **Podešavanja** > **Uređaji i servisi** da biste je podesili."
         },
         "step": {
             "user": {
@@ -189,7 +189,7 @@
                 "name": "Brave"
             },
             "homeassistant_media_player": {
-                "name": "Medijski plejeri"
+                "name": "Medija plejeri"
             },
             "homeassistant_number": {
                 "name": "Brojevi"
@@ -1131,7 +1131,7 @@
             "message": "Pregled je kontrolna tabla koju Home Assistant podrazumevano otvara i čuva za sebe. Spook je ne briše."
         },
         "tag_id_taken": {
-            "message": "Već postoji oznaka sa ID-jem {tag_id}."
+            "message": "Već postoji tag sa ID-jem {tag_id}."
         },
         "logbook_left_out_by_recorder": {
             "message": "Snimač je podešen da izostavi {entity_id}, pa se ništa o njemu ne čuva."
@@ -1626,7 +1626,7 @@
             "fix_flow": {
                 "step": {
                     "init": {
-                        "title": "Prostoriji {area} nedostaje senzor vlažnosti",
+                        "title": "Prostoriji {area} nedostaje senzor temperature",
                         "description": "{area} koristi senzor vlažnosti koji nisam mogao da pronađem:\n\n{entities}\n\nAssist i kartice prostorije ne mogu da očitaju vlažnost sa njega.\n\nIzaberite zamenski senzor u podešavanjima prostorije ili mi recite da ovo preskočim. Mogu da obrišem podešavanje ako je njegov senzor označen kao obrisan.\n\nSpook 👻 Vaš pomoćnik.",
                         "menu_options": {
                             "remove": "Obriši podešavanje",
@@ -1714,7 +1714,7 @@
         },
         "script_unknown_state_references": {
             "title": "{script} proverava stanja koja nisam video",
-            "description": "[{script}]({edit}) (`{entity_id}`) proverava stanja koja nisam video:\n\n{states}\n\nPokretač koji čeka na neko od ovih stanja možda se neće aktivirati. Uslov koji ga traži možda nikada neće proći.\n\n[Uredite skriptu]({edit}) i proverite pravopis u odnosu na stvarno stanje entiteta. `On` и `on` се разликују.\n\nSpook 👻 Vaš pomoćnik."
+            "description": "[{script}]({edit}) (`{entity_id}`) proverava stanja koja nisam video:\n\n{states}\n\nPokretač koji čeka na neko od ovih stanja možda se neće aktivirati. Uslov koji ga traži možda nikada neće proći.\n\n[Uredite skriptu]({edit}) i proverite pravopis u odnosu na stvarno stanje entiteta. `On` i `on` se razlikuju.\n\nSpook 👻 Vaš pomoćnik."
         },
         "automation_unknown_trigger_id_references": {
             "title": "{automation} proverava ID-jeve pokretača koje nikada ne šalje",
@@ -1992,7 +1992,7 @@
         },
         "unknown_yaml_helper_sources": {
             "title": "{helper} koristi izvorne entitete koje nisam mogao da pronađem",
-            "description": "Помоћник {helper} (`{domain}`, `{entity_id}`) користи изворне ентитете које нисам могао да пронађем:\n\n{sources}\n\nБез својих извора овај помоћник не ради. Извор из интеграције која се још покреће изгледа исто: тада ова поправка нестаје сама од себе.\n\nУ вашој „YAML“ конфигурацији усмерите помоћника на ентитет који је заузео његово место, или уклоните помоћника. Затим поново покрените „Home Assistant“, или поново учитајте помоћника ако може поново да се учита.\n\n„Spook“ 👻 Ваш помоћник."
+            "description": "Pomoćnik  {helper} (`{domain}`, `{entity_id}`) koristi izvorne entitete koje nisam mogao da pronađem:\n\n{sources}\n\nBez svojih izvora ovaj pomoćnik ne radi. Извор -> Izvor iz integracije koja se još pokreće izgleda isto: tada ova popravka nestaje sama od sebe.\n\nU vašoj YAML konfiguraciji usmerite pomoćnika na entitet koji je zauzeo njegovo mesto, ili uklonite pomoćnika. Zatim ponovo pokrenite Home Assistant, ili ponovo učitajte pomoćnika ako može ponovo da se učita.\n\nSpook 👻 Vaš pomoćnik."
         },
         "lovelace_unknown_floor_references": {
             "description": "Kontrolna tabla [{dashboard}]({edit}) koristi spratove koje nisam mogao da pronađem u vašem domu:\n\n{floors}\n\nAkcija nad njima ne radi ništa, a kartica ne prikazuje ništa o njima.\n\n[Uredite kontrolnu tablu]({edit}) i izaberite spratove na koje ste mislili, ili ih uklonite.\n\nSpook 👻 Vaš pomoćnik.",
@@ -3161,7 +3161,7 @@
             "fields": {
                 "include_ignored": {
                     "description": "Prikaži i ignorisane probleme.",
-                    "name": "Uključi ingorisano"
+                    "name": "Uključi ignorisano"
                 },
                 "domain": {
                     "name": "Domen",
@@ -4111,7 +4111,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključeni. Sami će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4121,7 +4121,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4165,7 +4165,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključeni. Sami će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4175,7 +4175,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4185,7 +4185,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključeni. Sami će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4195,7 +4195,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4205,7 +4205,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključeni. Sami će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4215,7 +4215,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4235,7 +4235,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4245,7 +4245,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključene. Same će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4255,7 +4255,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju isključena. Sama će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključene. Same će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -4265,7 +4265,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju isključeni. Sami će se ponovo uključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
@@ -5305,7 +5305,7 @@
                 },
                 "remaining": {
                     "description": "Koliko vremena je preostalo tajmeru, najmanje jedna sekunda. Ako je duže od trajanja tajmera, povećava se i samo trajanje.",
-                    "name": "Preostalo vrem"
+                    "name": "Preostalo vreme"
                 }
             },
             "name": "Postavi preostalo vreme",
@@ -5508,7 +5508,7 @@
         "counter_decrement": {
             "fields": {
                 "amount": {
-                    "name": "Vrednst",
+                    "name": "Vrednost",
                     "description": "Za koliko treba umanjiti brojač, kao umnožak njegovog koraka. Izostavite da biste ga pomerili za jedan korak."
                 }
             },
@@ -6481,7 +6481,7 @@
             "fields": {
                 "condition": {
                     "name": "Uslov",
-                    "description": "• Uslov koji se prati. Aktiviranje počinje kada postane tačan, a prestaje kada prestane da bude tačan."
+                    "description": "Uslov koji se prati. Aktiviranje počinje kada postane tačan, a prestaje kada prestane da bude tačan."
                 },
                 "every": {
                     "name": "Svakih",
@@ -6603,7 +6603,7 @@
                     "description": "Pokretači koje treba sačekati. Aktiviranje bilo kog od njih započinje niz, a ponovno aktiviranje bilo kog od njih ga produžava, tako da se više pokretača spaja u jedno umesto da idu jedan po jedan."
                 }
             },
-            "name": "Nakon što se ustalii"
+            "name": "Nakon što se ustali"
         },
         "integration_added": {
             "name": "Integracija je dodata",
@@ -6732,7 +6732,7 @@
                     "description": "Samo promene koje ne idu na jedno od ovih stanja."
                 },
                 "to": {
-                    "description": "Samo promene које idu na jedno od ovih stanja.",
+                    "description": "Samo promene koje idu na jedno od ovih stanja.",
                     "name": "Na stanje"
                 },
                 "entity_category": {
@@ -7439,8 +7439,8 @@
             },
             "summary": "Uključeno {on} od {total} provera",
             "group_count": "Uključeno: {on}/{total}",
-            "switch_all_on": "Uključi svе",
-            "switch_all_off": "Isključi svа",
+            "switch_all_on": "Uključi sve",
+            "switch_all_off": "Isključi sve",
             "on": "Uključeno",
             "off": "Isključeno",
             "open_issues": "{count} otvorenih",
@@ -7836,7 +7836,7 @@
                     "happy": "Vaš dom je u dobrom stanju. Nekoliko sitnica bi ga učinilo još boljim.",
                     "okay": "Vaš dom funkcioniše. Nekoliko stvari u nastavku bi moglo da se popravi.",
                     "uneasy": "Nekim stvarima u vašem domu treba posvetiti pažnju. Pregledi u nastavku pokazuju gde.",
-                    "spooked": "Pronašao sam nekoliko zabrinjavajućih stvari. Pregledi u nastavku pokazuju šta zahtava pažnju i odakle da počnete."
+                    "spooked": "Pronašao sam nekoliko zabrinjavajućih stvari. Pregledi u nastavku pokazuju šta zahteva pažnju i odakle da počnete."
                 },
                 "capped": "Kada se sve sabere, rezultat je {total}. Ograničavam ga na {number} dok ova provera ne prođe: {check}.",
                 "looking": "Dajte mi nekoliko minuta nakon pokretanja. Najviše petnaest. Tada ćete dobiti rezultat.",
@@ -7867,7 +7867,7 @@
                     "reliable": "Da li sve što bi trebalo da radi zaista radi.",
                     "up_to_date": "Da li su Home Assistant i okruženje na kome radi dovoljno ažurni.",
                     "recoverable": "Da li bi rezervna kopija mogla da vrati vaš dom u prethodno stanje.",
-                    "secure": "Da li Home Assistant ili Supervisor prijavljuju nešto nije bezbedno.",
+                    "secure": "Da li Home Assistant ili Supervisor prijavljuju da nešto nije bezbedno.",
                     "system": "Da li je uređaj na kojem radi Home Assistant ispravan."
                 },
                 "parts": {
@@ -7938,7 +7938,7 @@
                     "worse": "{check} ne prolazi sa još većim odstupanjem",
                     "better": "{check} ima manje problema",
                     "switched_off": "Isključili ste {check}",
-                    "switched_on": "Uključili ste{check}",
+                    "switched_on": "Uključili ste {check}",
                     "ignored": "Ignorisali ste ono što je {check} pronašao",
                     "could_not_look": "Nije bilo moguće proveriti {check}",
                     "nothing_to_look_at": "{check} se više ne odnosi na vaš dom",
@@ -8876,7 +8876,7 @@
                     "label": "Uđi u prostoriju {area}, {text}"
                 },
                 "open": {
-                    "title": "28. {device}: glavni entiteti",
+                    "title": "{device}: glavni entiteti",
                     "label": "Glavni entiteti uređaja {device}"
                 },
                 "devices": "Uređaji: {count}",
@@ -9497,7 +9497,7 @@
                     "nowhere_behind": "Od toga, čvorišta pronađena preko onoga što je iza njih: {count}"
                 },
                 "kind_names": {
-                    "automation": "Automatizacijе",
+                    "automation": "Automatizacije",
                     "dashboard": "Kontrolne table",
                     "group": "Grupe",
                     "helper": "Pomoćnici",
@@ -9914,7 +9914,7 @@
                     "say_unknown_today": "Ni mreža, ni sunce, ni kućni merač danas još uvek nemaju statistiku, tako da ne mogu da utvrdim koliko je vaš dom potrošio.",
                     "from_missing": "Trenutno nema vrednosti. Računa se kao 0, baš kao što radi i kontrolna tabla energije.",
                     "missing_today": "Danas još uvek nema statistike: {names}. Računa se kao 0, baš kao što radi i kontrolna tabla energije.",
-                    "say_nothing_many": "Ништа не мери потрошњу у {count} просторија, тако да не могу све да сместим.",
+                    "say_nothing_many": "Ništa ne meri potrošnju u {count} prostorija, tako da ne mogu sve da smestim.",
                     "say_nothing_one": "Ništa ne meri potrošnju u jednoj prostoriji, tako da ne mogu sve da smestim.",
                     "not_known": "Nije poznato",
                     "not_counted_title": "Nije na vašoj kontrolnoj tabli energije",
@@ -10117,7 +10117,7 @@
             },
             "outside": {
                 "title": "Spolja",
-                "text": "Ono što ste označili da je na otvorenom nije u kući. Ono što ste označili kao spoljašnje nije u kući. Izmenite to pod „Spolja“ u mojim podešavanjima.",
+                "text": "Ono što ste označili kao spoljašnje nije u kući. Izmenite to pod „Spolja“ u mojim podešavanjima.",
                 "nothing_inside": "Sve ovde je spolja.",
                 "label": "Prostorije van doma"
             }
@@ -10220,7 +10220,7 @@
                     "unreadable": "Ono što sam napravio od nje i dalje nije ikona koju mogu da pročitam.",
                     "picture_nothing": "Na ovom pragu od nje ne ostaje ništa. Smanjite prag ili uključite odnosno isključite opciju „Invertuj“.",
                     "picture_unreadable": "Ne mogu da je pročitam kao sliku. Prihvatam PNG, JPEG, WebP i GIF.",
-                    "picture_too_large": "Димензије су {width} са {height} пиксела. Прихватам највише {limit} мегапиксела.",
+                    "picture_too_large": "Dimenzije su {width} sa {height} piksela. Prihvatam najviše {limit} megapiksela.",
                     "picture_too_busy": "Precrtano je u {count} oblika, što je daleko previše za ikonu. Izgleda kao fotografija. Najbolje funkcioniše logo ili silueta na jednobojnoj pozadini.",
                     "picture_came_out_wrong": "Ono što sam precrtao ispalo je drugačije od slike, pa je ne čuvam. Pokušajte sa većim uglađivanjem ili drugim pragom."
                 },
@@ -10910,7 +10910,7 @@
                 },
                 "organizing": {
                     "name": "Organizovanje",
-                    "description": "• Preimenujte stvari, razvrstajte ih po spratovima, prostorijama i kategorijama, vodite beleške."
+                    "description": "Preimenujte stvari, razvrstajte ih po spratovima, prostorijama i kategorijama, vodite beleške."
                 },
                 "people_and_access": {
                     "name": "Ljudi i pristup",
@@ -10935,7 +10935,7 @@
                 "length": "{count} od {longest} znakova",
                 "description": "Svaki AI agent ovo pročita pre nego što počne.",
                 "placeholder": "Na primer: Ventilator u kupatilu na spratu je namerno na tajmeru. Dnevnu sobu zovemo „jazbina“. Nikada ne diraj grejač u akvarijumu.",
-                "refused": "Nisam mogao ovo da sačuvam. Ono što si upisao je i dalje ovde.",
+                "refused": "Nisam mogao ovo da sačuvam. Ono što ste upisali je i dalje ovde.",
                 "title": "Reci AI agentima nešto o ovom domu"
             },
             "unknown_group": "Sve ostalo",
