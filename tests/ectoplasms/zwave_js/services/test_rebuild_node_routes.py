@@ -278,7 +278,9 @@ async def test_an_area_with_a_device_its_network_forgot_is_refused(
 ) -> None:
     """A node removed while Home Assistant was off leaves its device behind.
 
-    Z-Wave JS passes over such a device named outright, not one in an area.
+    Z-Wave JS passes over such a device named outright. Before Home Assistant
+    2027.1 it refuses one in an area. From 2027.1 on, it passes over that one
+    too (home-assistant/core#197883), and the area has no node left.
     """
     shed = ar.async_get(hass).async_create("Shed")
     dr.async_get(hass).async_get_or_create(
@@ -289,6 +291,10 @@ async def test_an_area_with_a_device_its_network_forgot_is_refused(
 
     with pytest.raises(ServiceValidationError) as raised:
         await async_call(hass, "rebuild_node_routes", hass_admin_user, area_id=shed.id)
+
+    if raised.value.translation_key == "zwave_js_no_nodes":
+        assert _rebuilt(server) == []
+        return
 
     assert raised.value.translation_key == "zwave_js_node_not_found"
     assert "is not known to its network" in str(raised.value)
