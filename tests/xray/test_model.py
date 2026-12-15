@@ -336,6 +336,54 @@ async def test_the_floors_go_top_down_by_level(
     assert [floor["name"] for floor in in_the_list] == list(levels)
 
 
+@pytest.mark.parametrize(
+    ("levels", "outside", "top_down"),
+    [
+        pytest.param(
+            {"Garden": None, "Ground": 0, "First": 1},
+            {"Garden"},
+            ["Garden", "First", "Ground"],
+            id="an outside floor without a level keeps its place",
+        ),
+        pytest.param(
+            {"Ground": 0, "Garden": None, "First": 1, "Basement": -1},
+            {"Garden"},
+            ["First", "Garden", "Ground", "Basement"],
+            id="the others are sorted around it",
+        ),
+        pytest.param(
+            {"Ground": 0, "Garden": -1, "First": 1},
+            {"Garden"},
+            ["First", "Ground", "Garden"],
+            id="an outside floor with a level is sorted by it",
+        ),
+        pytest.param(
+            {"Ground": 0, "Garden": None, "First": None},
+            {"Garden"},
+            ["Ground", "Garden", "First"],
+            id="a floor inside without a level still keeps the order",
+        ),
+    ],
+)
+async def test_an_outside_floor_needs_no_level(
+    hass: HomeAssistant,
+    levels: dict[str, int | None],
+    outside: set[str],
+    top_down: list[str],
+) -> None:
+    """Test a floor marked outside without a level does not stop the sorting."""
+    registry = fr.async_get(hass)
+    settings = async_get_settings(hass)
+    for name, level in levels.items():
+        floor = registry.async_create(name, level=level)
+        if name in outside:
+            settings.async_set_outside("floor", floor.floor_id, outside=True)
+
+    floors = async_overview(hass, async_read_model(hass))["floors"]
+
+    assert [floor["name"] for floor in floors] == top_down
+
+
 async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> None:
     """Test the overview: floors, areas in the user's order, no room, services."""
     ground = fr.async_get(hass).async_create("Ground floor", level=0)
