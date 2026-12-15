@@ -1870,11 +1870,11 @@ wheels = [
 
 [[package]]
 name = "infrared-protocols"
-version = "10.9.0"
+version = "10.10.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b1/72/f91987f5cff63b7fb215f3676417fd59cfabe115b42842d2e53b4545cee3/infrared_protocols-10.9.0.tar.gz", hash = "sha256:f6b3c1143c26b3c028bbe239bc8fa3932d606f86e5e44d09a2c02a5e6ef571d9", size = 123378, upload-time = "2026-12-04T14:26:53.024Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/10/e34da7207b05470e97dfbe3f0b2550dfd8a877e97295f4bf304f009bdcc1/infrared_protocols-10.10.0.tar.gz", hash = "sha256:2a118ac3832177dfdad8eb1d57882f13388abb855568b80a4c13b058e9c7f19b", size = 124017, upload-time = "2026-12-14T22:59:19.918Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dc/41/a3b7af757c8ad525f2eae8bc8435da5f04e33f45e34f21c7327392c06357/infrared_protocols-10.9.0-py3-none-any.whl", hash = "sha256:45bf6737c0a9fa970ab5b6d6b318fa1ce3bbc979b01fb5c118941c5bd7a7372d", size = 190560, upload-time = "2026-12-04T14:26:51.888Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/ae/285a670a91719bb87c3160a2d929b7c6136b7a95567f52200f4d410e5553/infrared_protocols-10.10.0-py3-none-any.whl", hash = "sha256:658130286e96d758c6446ade69e395f92c9d21eaddf14d10f09ef14a8fa9fb2b", size = 193380, upload-time = "2026-12-14T22:59:18.35Z" },
 ]
 
 [[package]]
@@ -3680,7 +3680,7 @@ dev = [
     { name = "hassil", specifier = "==3.13.1" },
     { name = "home-assistant-intents", specifier = "==2026.12.1" },
     { name = "homekit-audio-proxy", specifier = "==1.2.1" },
-    { name = "infrared-protocols", specifier = "==10.9.0" },
+    { name = "infrared-protocols", specifier = "==10.10.0" },
     { name = "matter-python-client", specifier = "==1.6.1" },
     { name = "mutagen", specifier = "==1.48.1" },
     { name = "numpy", specifier = "==2.5.5" },
