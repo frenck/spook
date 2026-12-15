@@ -75,14 +75,13 @@ async def test_removing_clears_every_extra_copy(hass: HomeAssistant) -> None:
     assert _urls(resources) == ["/local/card.js?v=3"]
 
 
-async def test_removing_keeps_the_hacs_copy_even_when_it_is_older(
+async def test_removing_keeps_the_marketplace_copy_over_a_hacs_one(
     hass: HomeAssistant,
 ) -> None:
-    """HACS only looks after its own `/hacsfiles/` entry.
+    """The Marketplace looks after its `/local/community/` entry only.
 
-    Clear that one and HACS adds it back on its next update, next to the
-    `/local/community/` copy that was kept, and the duplicate is back. So the
-    HACS copy stays, even though it was not the last one added.
+    Clear that one and the Marketplace adds it back on its next update, next
+    to the `/hacsfiles/` copy that was kept, and the duplicate is back.
     """
     resources = _FakeStorageResources(
         [
@@ -94,42 +93,52 @@ async def test_removing_keeps_the_hacs_copy_even_when_it_is_older(
 
     await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
 
-    assert _urls(resources) == ["/hacsfiles/button-card/button-card.js?hacstag=1"]
+    assert _urls(resources) == ["/local/community/button-card/button-card.js?v=3"]
 
 
-async def test_removing_keeps_the_most_recent_of_several_hacs_copies(
+async def test_removing_keeps_the_first_of_several_hacs_copies(
     hass: HomeAssistant,
 ) -> None:
-    """Among the HACS copies, the newest is still the one meant."""
+    """The Marketplace moves the first to `/local/community/` and updates it."""
     resources = _FakeStorageResources(
         [
             "/hacsfiles/button-card/button-card.js?hacstag=1",
             "/hacsfiles/button-card/button-card.js?hacstag=2",
-            "/local/community/button-card/button-card.js?v=3",
         ]
     )
     hass.data["lovelace"] = SimpleNamespace(resources=resources)
 
     await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
 
-    assert _urls(resources) == ["/hacsfiles/button-card/button-card.js?hacstag=2"]
+    assert _urls(resources) == ["/hacsfiles/button-card/button-card.js?hacstag=1"]
 
 
-async def test_removing_copies_all_through_local_community_keeps_the_last(
+async def test_removing_keeps_the_copy_the_marketplace_updates(
     hass: HomeAssistant,
 ) -> None:
-    """Without a HACS copy among them, the usual rule applies."""
+    """The Marketplace keeps the first copy in its folder up to date. #3219.
+
+    Moving from HACS, the Marketplace rewrites `/hacsfiles/` as
+    `/local/community/`. Next to a copy added by hand above it, that leaves
+    the old HACS copy last, with the version it had then. `/local/` is
+    cached for a month, so keeping that one can hand the browser an older
+    card than the one installed.
+    """
     resources = _FakeStorageResources(
         [
-            "/local/community/button-card/button-card.js?v=1",
-            "/local/community/button-card/button-card.js?v=2",
+            "/local/community/gauge-card-pro/gauge-card-pro.js?v=1-3.0.0",
+            "/local/community/gauge-card-pro/gauge-card-pro.js?hacstag=1250",
         ]
     )
     hass.data["lovelace"] = SimpleNamespace(resources=resources)
 
-    await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
+    await _flow(
+        hass, _key("/hacsfiles/gauge-card-pro/gauge-card-pro.js")
+    ).async_step_remove()
 
-    assert _urls(resources) == ["/local/community/button-card/button-card.js?v=2"]
+    assert _urls(resources) == [
+        "/local/community/gauge-card-pro/gauge-card-pro.js?v=1-3.0.0"
+    ]
 
 
 async def test_removing_leaves_other_resources_alone(hass: HomeAssistant) -> None:

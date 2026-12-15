@@ -26,8 +26,8 @@ _LOCAL_PREFIXES = ("/local/", "/hacsfiles/")
 # serves `<config>/www` as `/local`. So `/local/community/card/card.js` and
 # `/hacsfiles/card/card.js` are one file on disk, and listing both loads the
 # card twice. Both get the `/hacsfiles/` form in the key: that is the one HACS
-# writes and keeps updating, so most existing keys, and the issue IDs made
-# from them, stay what they were.
+# wrote, so most existing keys, and the issue IDs made from them, stay what
+# they were. The Marketplace, which replaced HACS, still serves both.
 _HACS_PREFIX = "/hacsfiles/"
 _HACS_THROUGH_LOCAL_PREFIX = "/local/community/"
 
@@ -126,17 +126,30 @@ def redundant_item_ids(items: Iterable[dict], key: str) -> list[str]:
     version instead of editing the old one, that is the version somebody
     actually meant to end up with.
 
-    Unless one of them is a `/hacsfiles/` copy: then the last of those is
-    kept. HACS only ever maintains its own `/hacsfiles/` entry, and adds it
-    back when it is gone. Clearing it in favour of a `/local/community/` copy
-    brings the duplicate straight back on the next HACS update.
+    Unless the Marketplace installed it: then the copy it keeps up to date
+    is kept. That is the first one in `/local/community/`, which it gives
+    the version installed on every update, and adds back when it is gone.
+    Any other copy keeps the version it had when it was added, and `/local/`
+    is cached for a month, so that can be an older card than the one
+    installed. #3219.
+
+    Without a `/local/community/` copy, the first `/hacsfiles/` one. That is
+    where HACS put it, and the Marketplace moves it to `/local/community/`
+    when Home Assistant starts, in the same place in the list.
     """
     matching = [item for item in items if item.get("url") and group_key(item) == key]
     if not matching:
         return []
 
+    from_marketplace = [
+        item for item in matching if item["url"].startswith(_HACS_THROUGH_LOCAL_PREFIX)
+    ]
     from_hacs = [item for item in matching if item["url"].startswith(_HACS_PREFIX)]
-    kept = (from_hacs or matching)[-1]
+    if from_marketplace or from_hacs:
+        kept = (from_marketplace or from_hacs)[0]
+    else:
+        kept = matching[-1]
+
     return [item["id"] for item in matching if item is not kept and item.get("id")]
 
 

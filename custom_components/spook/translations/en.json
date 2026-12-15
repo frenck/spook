@@ -2038,9 +2038,9 @@
         "step": {
           "init": {
             "title": "{resource} is a dashboard resource more than once",
-            "description": "This dashboard resource is listed more than once. Times listed: {count}\n\n{resources}\n\nThe browser loads every copy. The card registers itself on the first, and the next fails, which looks like a broken card. Usually a resource for a new version was added next to the old one.\n\nI can clear the extra copies and keep the one added last.\n\nSpook 👻 Your homie.",
+            "description": "This dashboard resource is listed more than once. Times listed: {count}\n\n{resources}\n\nThe browser loads every copy. The card registers itself on the first, and the next fails, which looks like a broken card. Usually a resource for a new version was added next to the old one.\n\nI can clear the extra copies. I keep the one the Marketplace keeps up to date, or else the one added last.\n\nSpook 👻 Your homie.",
             "menu_options": {
-              "remove": "Clear the extra copies, keep the most recent",
+              "remove": "Clear the extra copies, keep one",
               "ignore": "Leave them, stop telling me",
               "manage": "Let me fix it myself"
             }
