@@ -47,7 +47,12 @@ interface RouterElement extends HTMLElement {
   };
 }
 
-/** The element that draws the rows of the Repairs page. */
+/**
+ * The element that draws the rows of the Repairs page. Up to Home Assistant
+ * 2026.12 it takes `hass`. Since 2027.1 it finds what it needs above it, on
+ * the root element of Home Assistant, which the panel is in, and leaves
+ * `hass` alone.
+ */
 interface RowsElement extends HTMLElement {
   hass: HomeAssistant;
   narrow: boolean;
