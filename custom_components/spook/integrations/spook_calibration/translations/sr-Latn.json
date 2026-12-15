@@ -10,7 +10,7 @@
                     "entity_id": "Izvorni entitet"
                 },
                 "data_description": {
-                    "offset": "Dodaje se na vrednost izvora. Za senzor koji pokazuje 1,5 stepeni više unesite -1,5. Izražava se u mernoj jedinici koju prijavljuje izvor.",
+                    "offset": "Dodaje se na vrednost izvora. Za senzor koji pokazuje 1,5 stepeni više unesite -1,5. Izražava se u istoj mernoj jedinici kao i izvor.",
                     "factor": "Vrednost izvora se prvo množi ovim brojem. Ostavite 1 ako želite da dodate samo pomeraj."
                 }
             }
@@ -27,7 +27,7 @@
                     "entity_id": "Izvorni entitet"
                 },
                 "data_description": {
-                    "offset": "Dodaje se na vrednost izvora. Za senzor koji pokazuje 1,5 stepeni više unesite -1,5. Izražava se u mernoj jedinici koju prijavljuje izvor.",
+                    "offset": "Dodaje se na vrednost izvora. Za senzor koji pokazuje 1,5 stepeni više unesite -1,5. Izražava se u istoj mernoj jedinici kao i izvor.",
                     "factor": "Vrednost izvora se prvo množi ovim brojem. Ostavite 1 ako želite da dodate samo pomeraj."
                 },
                 "description": "Ovaj pomoćnik ispravlja senzor koji ne očitava tačno: temperaturu višu za stepen ili vlažnost nižu za nekoliko procenata. Prikazuje vrednost izvora pomnoženu faktorom, uz dodat pomeraj."
