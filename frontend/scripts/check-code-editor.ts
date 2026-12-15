@@ -3017,16 +3017,57 @@ const CHECKS: Check[] = [
   },
   {
     what: "`ha-config-repairs` opens the dialog of the repair whose row is pressed",
-    why: "Spook's panel hands it one repair, finds the row that holds it as `issue`, and presses that: Home Assistant then picks the dialog. Without it, Fix goes to the Repairs page.",
+    why: "Spook's panel hands it one repair, finds the row that holds it as `issue`, and presses that: Home Assistant then picks the dialog. The element sits in the custom panel, so what it does not get from `hass` it has to find above that: on the root element. Without it, Fix goes to the Repairs page.",
     async check() {
       const rows = await frontendFile(`${REPAIRS}/ha-config-repairs.ts`);
       expect(
         rows.includes('@customElement("ha-config-repairs")') &&
-          /public hass!/.test(rows) &&
           /public narrow\b/.test(rows) &&
           /public repairsIssues\?: RepairsIssue\[\]/.test(rows),
-        "ha-config-repairs no longer takes `hass`, `narrow` and `repairsIssues`",
+        "ha-config-repairs no longer takes `narrow` and `repairsIssues`",
       );
+
+      // Up to 2026.12 it took `hass`, which the panel hands it. Since 2027.1
+      // it reads Lit contexts, which the root element provides: every one of
+      // them has to come from there, or a row draws without it.
+      const contexts = Array.from(
+        rows.matchAll(/@consume\(\{\s*context: (\w+)/g),
+        (match) => match[1]!,
+      );
+      // Shortcuts like `@consumeLocalize()` read the contexts of their file.
+      if (/@consume\w+\(/.test(rows)) {
+        const shortcuts = await frontendFile(
+          "src/common/decorators/consume-context-entry.ts",
+        );
+        const imported = /import \{([^}]*)\} from "\.\.\/\.\.\/data\/context";/
+          .exec(shortcuts)?.[1]
+          ?.match(/\w+Context\b/g);
+        expect(
+          imported !== undefined,
+          "the shortcuts of `@consume` no longer say which contexts they read",
+        );
+        contexts.push(...imported!);
+      }
+      expect(
+        /public hass!/.test(rows) || contexts.length > 0,
+        "ha-config-repairs takes no `hass` and reads no context: where does it get Home Assistant from?",
+      );
+
+      if (contexts.length > 0) {
+        const root = await frontendFile("src/state/hass-element.ts");
+        expect(
+          /\n {2}contextMixin,/.test(root),
+          "the root element no longer provides the contexts",
+        );
+        const provided = await frontendFile("src/state/context-mixin.ts");
+        const missing = contexts.filter(
+          (context) => !new RegExp(`context: ${context}\\b`).test(provided),
+        );
+        expect(
+          missing.length === 0,
+          `the root element does not provide ${[...new Set(missing)].join(", ")}`,
+        );
+      }
       expect(
         /\.issue=\$\{issue\}[\s\S]*?@click=\$\{this\._openShowMoreDialog\}/.test(
           rows,
