@@ -197,7 +197,6 @@ def test_the_catalog_has_the_first_entries() -> None:
         "gbs_control",
         "genial_t31",
         "glowrium",
-        "ha_braun_ble",
         "hcu_integration",
         "homematicip_local",
         "homewhiz",

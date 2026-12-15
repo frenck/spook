@@ -7,10 +7,10 @@
   "device": "Plejd lighting",
   "card": "integration",
   "reviewed": {
-    "ref": "v0.22.2",
-    "manifest_sha256": "16d95a5e0dc52fc708b7d9788e71b1da29231012d3bf86efc7a81c65d813ff19",
+    "ref": "v0.22.4",
+    "manifest_sha256": "2c46918bfc0ff68d5e34906283ba6cc379b61371be3deec61266dbea894f93ab",
     "config_flow_sha256": "b7ed1fc98fb20d8a977064d51f1fe85c8267df26fe9a3309b5ac587213c13f5b",
-    "date": "2026-12-12",
+    "date": "2026-12-15",
     "by": "frenck",
     "evidence": "manifest.json:4-9 matches Plejd's connectable mesh service UUID. config_flow.py:32-42 takes the first device it hears into the user step, and aborts for every other one: once any entry exists (34-35) and while its own flow is in progress (39-40), because the devices it hears are most likely one mesh. A site is picked from the Plejd account after that (config_flow.py:101-150), so one card for the integration is what upstream shows too"
   },
