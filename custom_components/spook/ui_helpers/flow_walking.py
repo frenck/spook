@@ -24,6 +24,19 @@ from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
+# Home Assistant 2027.1 can hide a field of a form until another field has
+# a certain value, like the time of a Times of the Day helper while it
+# follows the sun. A hidden field is not asked for, not even a required one.
+# The fields as the UI is sent them say so, once this adds it. Before 2027.1
+# no field is hidden. Can go once Spook requires Home Assistant 2027.1 or later.
+try:
+    from homeassistant.data_entry_flow import (
+        add_visible_conditions_to_serialized_schema,
+    )
+    from homeassistant.helpers.field_visibility import get_hidden_fields
+except ImportError:
+    add_visible_conditions_to_serialized_schema = None
+
 if TYPE_CHECKING:
     from collections.abc import Collection
 
@@ -82,7 +95,35 @@ def form_fields(result: FlowResult) -> list[dict[str, Any]]:
     """Return the fields of a form, the way the UI is sent them."""
     if (schema := result.get("data_schema")) is None:
         return []
-    return list(probatio.to_field_list(schema, custom_serializer=cv.custom_serializer))
+
+    fields = list(
+        probatio.to_field_list(schema, custom_serializer=cv.custom_serializer)
+    )
+    if add_visible_conditions_to_serialized_schema is not None:
+        add_visible_conditions_to_serialized_schema(schema, fields)
+    return fields
+
+
+def _hidden(fields: list[dict[str, Any]], values: Mapping[str, Any]) -> set[str]:
+    """Return the fields of a form hidden with these values filled in.
+
+    The way Home Assistant decides it: on what is filled in, with the
+    defaults of what is not.
+    """
+    visible_by_field = {
+        form_field["name"]: form_field["visible"]
+        for form_field in fields
+        if "visible" in form_field
+    }
+    if not visible_by_field:
+        return set()
+
+    filled = {
+        form_field["name"]: form_field["default"]
+        for form_field in fields
+        if "default" in form_field
+    }
+    return get_hidden_fields(visible_by_field, filled | dict(values))
 
 
 def offered(result: FlowResult) -> list[str]:
@@ -134,7 +175,8 @@ def _fill(
         elif form_field.get("required") and "default" not in form_field:
             missing.append(name)
 
-    return values, missing
+    hidden = _hidden(fields, values)
+    return values, [name for name in missing if name not in hidden]
 
 
 def _abort(manager: FlowManager[Any, Any, Any], result: FlowResult) -> None:

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from pytest_homeassistant.common import MockConfigEntry
+
 from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import entity_registry as er
@@ -15,12 +17,12 @@ import voluptuous as vol
 from custom_components.spook.ectoplasms.tod.services import set_times
 from tests.ui_helpers.helper_options_helpers import Watched, reloads_that_wait, watching
 
-from .conftest import TOD, async_set_times, async_set_up, local
+from .conftest import TOD, async_set_times, async_set_up, local, time_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from pytest_homeassistant.common import MockConfigEntry, MockUser
+    from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
 
@@ -58,11 +60,14 @@ async def test_each_field_changes_only_itself(
     value: str,
 ) -> None:
     """The other time, and the name, stay as they were."""
-    before = dict(quiet_hours.options)
+    other = "before" if field == "after" else "after"
+    kept = time_of(quiet_hours, other)
 
     await async_set_times(hass, hass_admin_user, entity_id=QUIET, **{field: value})
 
-    assert dict(quiet_hours.options) == {**before, f"{field}_time": value}
+    assert time_of(quiet_hours, field) == value
+    assert time_of(quiet_hours, other) == kept
+    assert quiet_hours.options["name"] == "Quiet hours"
 
 
 async def test_the_helper_follows_the_new_times(
@@ -95,8 +100,8 @@ async def test_an_off_time_earlier_than_the_on_time_spans_midnight(
         hass, hass_admin_user, entity_id=QUIET, after="20:00", before="06:00"
     )
 
-    assert quiet_hours.options["after_time"] == "20:00:00"
-    assert quiet_hours.options["before_time"] == "06:00:00"
+    assert time_of(quiet_hours, "after") == "20:00:00"
+    assert time_of(quiet_hours, "before") == "06:00:00"
     assert on_and_off(hass) == (
         "on",
         local(20).isoformat(),
@@ -124,7 +129,7 @@ async def test_a_time_is_stored_the_way_the_dialog_stores_it(
     """With seconds, so the next call with the same time sees it unchanged."""
     await async_set_times(hass, hass_admin_user, entity_id=QUIET, before="7:30")
 
-    assert quiet_hours.options["before_time"] == "07:30:00"
+    assert time_of(quiet_hours, "before") == "07:30:00"
 
 
 async def test_something_to_change_is_needed(
@@ -281,3 +286,37 @@ async def test_the_next_step_sees_the_new_times(
         )
 
     assert on_and_off(hass)[:2] == ("off", local(23, 30).isoformat())
+
+
+@pytest.mark.skipif(
+    set_times.CONF_TIME is None, reason="Home Assistant 2027.1 brought the sun"
+)
+async def test_a_helper_on_at_sunset_gets_the_time(
+    hass: HomeAssistant, quiet_hours: MockConfigEntry, hass_admin_user: MockUser
+) -> None:
+    """A helper that turns on at sunset turns on at the time it is given.
+
+    Its dialog picks a time instead of the sun first. Without that, the time
+    would be left out as a field the dialog does not show.
+    """
+    _ = quiet_hours
+    entry = MockConfigEntry(
+        domain=TOD,
+        title="Evening",
+        version=2,
+        options={
+            "name": "Evening",
+            "after": {"event": "sunset"},
+            "before": {"time": "23:59:00"},
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await async_set_times(
+        hass, hass_admin_user, entity_id="binary_sensor.evening", after="19:00"
+    )
+
+    assert entry.options["after"] == {"time": "19:00:00"}
+    assert entry.options["before"] == {"time": "23:59:00"}
