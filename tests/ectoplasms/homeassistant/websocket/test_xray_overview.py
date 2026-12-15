@@ -200,6 +200,13 @@ async def test_marking_a_floor_outside_moves_the_floors(
     floors.async_reorder([basement.floor_id, house["garden"], house["ground"]])
     await _tick(hass, freezer)
     await _next_event(client, msg_id)
+    # Read again, so X-ray holds the new order before the garden is marked.
+    reordered = (await _call(client, type=OVERVIEW))["result"]
+    assert [floor["id"] for floor in reordered["floors"]] == [
+        basement.floor_id,
+        house["garden"],
+        house["ground"],
+    ]
 
     async_get_settings(hass).async_set_outside("floor", house["garden"], outside=True)
     await _tick(hass, freezer)
