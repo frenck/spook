@@ -72,7 +72,8 @@ jobs:
         # more on the libraries `uv.lock` pins for the current release.
         run: |
           uv run --no-sync python script/ha_dev_requirements.py "${RUNNER_TEMP}/core" \
-            | tee "${RUNNER_TEMP}/requirements.txt"
+            > "${RUNNER_TEMP}/requirements.txt"
+          cat "${RUNNER_TEMP}/requirements.txt"
           if [ -s "${RUNNER_TEMP}/requirements.txt" ]; then
             uv pip install --prerelease=allow -r "${RUNNER_TEMP}/requirements.txt"
           fi
