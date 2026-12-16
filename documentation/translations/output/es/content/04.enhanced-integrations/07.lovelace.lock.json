@@ -619,10 +619,9 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "be4b118718c8964b",
-      "source": "0719f38326deb87e",
+      "hash": "f4f48d5a7ca720a0",
+      "source": "3b5efeecd40a6165",
       "glossary": {
-        "Clear the extra copies, keep the most recent": "Limpiar las copias sobrantes y quedarse con la más reciente",
         "Let me fix it myself": "Lo arreglo yo mismo",
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
@@ -636,13 +635,13 @@
         "string": "cadena",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-16"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "66de0137929b4600",
-      "source": "2e094cec41b4e712",
+      "hash": "9027ea79236f6c91",
+      "source": "8b89f5087cc00b46",
       "glossary": {
         "attribute": "atributo",
         "automation": "automatización",
@@ -663,7 +662,7 @@
         "frontend": "frontend"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-16"
     }
   ]
 }

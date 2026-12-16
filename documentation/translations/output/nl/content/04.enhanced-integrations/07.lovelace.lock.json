@@ -459,10 +459,9 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "b745658b0bc038fb",
-      "source": "0719f38326deb87e",
+      "hash": "1dc6c34bb22a4f36",
+      "source": "3b5efeecd40a6165",
       "glossary": {
-        "Clear the extra copies, keep the most recent": "Ruim de extra kopieën op, behoud de recentste",
         "Let me fix it myself": "Ik los het zelf op",
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
@@ -472,13 +471,13 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-16"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "a0dc3cdd15957fd3",
-      "source": "2e094cec41b4e712",
+      "hash": "d0446cb44bfc8d01",
+      "source": "8b89f5087cc00b46",
       "glossary": {
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -495,7 +494,7 @@
         "template": "template"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-16"
     }
   ]
 }
