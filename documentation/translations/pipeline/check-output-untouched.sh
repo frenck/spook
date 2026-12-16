@@ -107,8 +107,19 @@ for path in "${changed_output[@]}"; do
   # to the lock file is when the translation was last made.
   source_commit="$(git rev-list -1 "${merge_base}" -- "${source_path}")"
   lock_commit="$(git rev-list -1 "${merge_base}" -- "${lock_path}")"
-  if [[ -z "${source_commit}" ]] || [[ -z "${lock_commit}" ]] ||
-    git merge-base --is-ancestor "${source_commit}" "${lock_commit}"; then
+  if [[ -z "${source_commit}" ]] || [[ -z "${lock_commit}" ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
+  # A section the pipeline could not translate stays English, with an
+  # empty fingerprint in the lock. A page with one is behind too.
+  base_lock="$(git show "${merge_base}:${lock_path}")"
+  if [[ "${base_lock}" == *'"hash": ""'* ]]; then
+    continue
+  fi
+
+  if git merge-base --is-ancestor "${source_commit}" "${lock_commit}"; then
     unexplained_output+=("${path}")
   fi
 done
