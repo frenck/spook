@@ -209,6 +209,12 @@ async def test_a_ui_bridge_saves_the_sensors_it_linked_by_itself(
     # pylint: disable-next=no-member
     await entry.runtime_data.homekit.async_configure_accessories()
 
+    # HomeKit linked the doorbell, in the settings it runs with. Those are
+    # its own: there is no public way to them.
+    # pylint: disable-next=no-member
+    running = entry.runtime_data.homekit._config["camera.porch"]  # noqa: SLF001
+    assert running["linked_doorbell_sensor"] == "event.porch_doorbell"
+
     saved = entry.options["entity_config"]["camera.porch"]
 
     # Home Assistant 2027.1 copies deep (home-assistant/core#196984): a new
