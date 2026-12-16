@@ -175,8 +175,12 @@ def _fill(
         elif form_field.get("required") and "default" not in form_field:
             missing.append(name)
 
+    # Home Assistant drops a hidden field, and all of a hidden section, before
+    # it checks the form. So does this: nothing hidden is asked for, and
+    # nothing hidden counts as taken.
     hidden = _hidden(fields, values)
-    return values, [name for name in missing if name not in hidden]
+    shown = {name: value for name, value in values.items() if name not in hidden}
+    return shown, [name for name in missing if name.partition(".")[0] not in hidden]
 
 
 def _abort(manager: FlowManager[Any, Any, Any], result: FlowResult) -> None:
