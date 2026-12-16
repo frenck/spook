@@ -70,25 +70,32 @@ fi
 # on the base branch after the translation was last made, and this brings
 # the translation along. A page whose translation is up to date has nothing
 # to catch up on, so a change to it is still a hand edit.
+catch_up_pattern="^${output_directory}([^/]+)/content/(.+)\.(md|lock\.json)$"
 unexplained_output=()
 for path in "${changed_output[@]}"; do
-  page="${path#"${output_directory}"*/content/}"
-  if [[ "${page}" == "${path}" ]]; then
+  # A deleted translation is not a catch-up: its readers lose the page.
+  if [[ ! -f "${path}" ]] || [[ ! "${path}" =~ ${catch_up_pattern} ]]; then
     unexplained_output+=("${path}")
     continue
   fi
 
-  source_path="documentation/content/${page%.lock.json}"
-  if [[ "${source_path}" != *.md ]]; then
-    source_path="${source_path}.md"
+  language="${BASH_REMATCH[1]}"
+  page="${BASH_REMATCH[2]}"
+  source_path="documentation/content/${page}.md"
+  lock_path="${output_directory}${language}/content/${page}.lock.json"
+  if [[ ! -f "${source_path}" ]]; then
+    unexplained_output+=("${path}")
+    continue
   fi
 
+  # The lock file holds a fingerprint of the English each section was made
+  # from. Making the translation again after the English changed always
+  # changes it, also when the wording stays the same. So the last change
+  # to the lock file is when the translation was last made.
   source_commit="$(git rev-list -1 "${merge_base}" -- "${source_path}")"
-  output_commit="$(git rev-list -1 "${merge_base}" -- "${path}")"
-  if [[ -z "${source_commit}" ]] || {
-    [[ -n "${output_commit}" ]] &&
-      git merge-base --is-ancestor "${source_commit}" "${output_commit}"
-  }; then
+  lock_commit="$(git rev-list -1 "${merge_base}" -- "${lock_path}")"
+  if [[ -z "${source_commit}" ]] || [[ -z "${lock_commit}" ]] ||
+    git merge-base --is-ancestor "${source_commit}" "${lock_commit}"; then
     unexplained_output+=("${path}")
   fi
 done
