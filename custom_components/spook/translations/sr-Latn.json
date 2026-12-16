@@ -34,7 +34,7 @@
             },
             "explain": {
                 "title": "Pronađeno: {device}",
-                "description": "Uređaj u blizini se oglašava: **{device}**. Home Assistant nema ugrađenu integraciju za njega. **{name}**, autora {author}, je jedna od njih, iz Marketplace-a.\n\n{name} je prilagođena integracija koju pravi i održava {author}. Home Assistant je ne pregleda, a Spook je samo proverio da li je namenjena ovom uređaju. Pogledajte [njeno spremište]({repository_url}) pre nego što je instalirate.\n\nIzaberite **Instaliraj** da biste je preuzeli putem Marketplace-a. Ništa se ne instalira dok to ne uradite. Kada se preuzme, podešavanje za {name} preuzima dalje za ovaj uređaj.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})",
+                "description": "Uređaj u blizini se oglašava: **{device}**. Home Assistant nema ugrađenu integraciju za njega. **{name}**, autora {author}, je jedna od njih, iz Marketplace-a.\n\n{name} je prilagođena integracija koju pravi i održava {author}. Home Assistant je ne pregleda, a Spook je samo proverio da li je namenjena ovom uređaju. Pogledajte [njegov repozitorijum]({repository_url}) pre nego što je instalirate.\n\nIzaberite **Instaliraj** da biste je preuzeli putem Marketplace-a. Ništa se ne instalira dok to ne uradite. Kada se preuzme, podešavanje za {name} preuzima dalje za ovaj uređaj.\n\nKako Spook pronalazi ovakve uređaje]({documentation_url})",
                 "submit": "Instaliraj"
             },
             "accept_marketplace_warning": {
@@ -49,7 +49,7 @@
             },
             "choose": {
                 "title": "Izaberite integraciju",
-                "description": "Uređaj u blizini se oglašava kao: **{device}**. Home Assistant nema ugrađenu integraciju za njega. Više od jedne integracije iz prodavnice Marketplace je napravljeno za njega:\n\n{candidates}\n\nTo su prilagođene integracije i svaku od njih je napravio i održava njen autor. Home Assistant ih ne proverava, a Spook je samo proverio da li je svaka namenjena ovom uređaju. Spook ne bira umesto vas: navedene su po nazivu. Pogledajte njihova spremišta (repozitorijume) i izaberite onu koju želite ispod.\n\nJoš uvek ništa nije instalirano. Sledeći korak vam govori više o onoj koju ste izabrali.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})"
+                "description": "Uređaj u blizini se oglašava kao: **{device}**. Home Assistant nema ugrađenu integraciju za njega. Više od jedne integracije iz prodavnice Marketplace je napravljeno za njega:\n\n{candidates}\n\nTo su prilagođene integracije i svaku od njih je napravio i održava njen autor. Home Assistant ih ne proverava, a Spook je samo proverio da li je svaka namenjena ovom uređaju. Spook ne bira umesto vas: navedene su po nazivu. Pogledajte njihove repozitorijume i izaberite onaj koji želite ispod.\n\nJoš uvek ništa nije instalirano. Sledeći korak vam govori više o onoj koju ste izabrali.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})"
             },
             "explain_built_in": {
                 "title": "Pronađeno: {device}",
@@ -1032,7 +1032,7 @@
             "message": "{statistic_id} ima klasu uređaja {device_class}, a pojedinačnom uređaju na energetskoj kontrolnoj tabli je potrebna klasa uređaja energija."
         },
         "energy_device_recorder_busy": {
-            "message": "{statistic_id} nema senzor, pa je njegova statistika jedino što može da se proveri, a zapisivač (recorder) nije odgovorio na vreme. Pokušajte ponovo za trenutak."
+            "message": "{statistic_id} nema senzor, pa je njegova statistika jedino što može da se proveri, a snimač (recorder) nije odgovorio na vreme. Pokušajte ponovo za trenutak."
         },
         "energy_device_no_last_reset": {
             "message": "{statistic_id} ima klasu stanja merenje (measurement) bez poslednjeg resetovanja, pa energetska kontrolna tabla ne može da zna kada počinje da broji iznova."
@@ -1152,7 +1152,7 @@
             "message": "Ne postoji uređaj koji se prati {entity_id}."
         },
         "repairs_snooze_unknown_issue": {
-            "message": "Ne postoji otvoren problem {issue_id} iz domena {domain}. Akcija Lista problema navodi otvorene probleme, sa njihovim domenom i ID-jem."
+            "message": "Ne postoji otvoren problem {issue_id} iz domena {domain}. Akcija Prikaži probleme navodi otvorene probleme, sa njihovim domenom i ID-jem."
         },
         "energy_device_power_not_found": {
             "message": "Ne postoji senzor {stat_rate}."
@@ -1425,7 +1425,7 @@
                 },
                 "abort": {
                     "issue_ignored": "Od sada se neću oglašavati povodom ovog pomoćnika.",
-                    "manage": "Ovim pomoćnikom možete sami upravljati na stranici [Pomoćnici ](/config/helpers).",
+                    "manage": "Ovim pomoćnikom možete sami upravljati na stranici [Pomoćnici](/config/helpers).",
                     "too_few_members": "Pomoćnik za minimum/maksimum zahteva najmanje dva člana, pa bi uklanjanje nedostajućih ostavilo premalo. Ponovo konfigurišite ili uklonite pomoćnika sami na stranici [Pomoćnici](/config/helpers).",
                     "changed": "Nijedan od navedenih senzora više ne treba da se ukloni. Ostavio sam pomoćnika kakvog jeste."
                 }
@@ -2380,11 +2380,11 @@
                     "description": "ID statistike (ID entiteta) za uvoz."
                 },
                 "has_mean": {
-                    "description": "Ako statistika ima srednju vrednost.",
+                    "description": "Da li statistika ima srednju vrednost.",
                     "name": "Sadrži srednju vrednost"
                 },
                 "has_sum": {
-                    "description": "Ako statistika ima sumu.",
+                    "description": "Da li statistika ima sumu.",
                     "name": "Sadrži sumu"
                 },
                 "unit_of_measurement": {
@@ -2953,7 +2953,7 @@
         },
         "input_select_random": {
             "name": "Izaberi nasumičnu opciju",
-            "description": "Izaberite nasumičnu opciju za entitet padajuće liste.",
+            "description": "Bira nasumičnu opciju za entitet padajuće liste.",
             "fields": {
                 "options": {
                     "name": "Opcije",
@@ -3525,7 +3525,7 @@
                 },
                 "entity_id": {
                     "name": "Entitet",
-                    "description": "Entitet/entiteti kojima se dodaje(u) pseudonim(i)."
+                    "description": "Entitet (ili entiteti) kojima se dodaju pseudonimi."
                 }
             }
         },
@@ -3537,7 +3537,7 @@
                 },
                 "entity_id": {
                     "name": "Entitet",
-                    "description": "Entitet/entiteti sa kojih se uklanja(ju) pseudonim(i)."
+                    "description": "Entitet (ili entiteti) sa kojih se uklanjaju pseudonimi."
                 }
             },
             "name": "Ukloni pseudonim sa entiteta",
@@ -3761,7 +3761,7 @@
         },
         "media_player_increase_volume": {
             "name": "Pojačaj zvuk",
-            "description": "Pojačava zvuk medijskog plejera za uneti korak, zaustavljajući se na maksimalnoj jačini zvuka.",
+            "description": "Pojačava zvuk medija plejera za uneti korak, zaustavljajući se na maksimalnoj jačini zvuka.",
             "fields": {
                 "step": {
                     "name": "Korak",
@@ -3771,7 +3771,7 @@
         },
         "media_player_decrease_volume": {
             "name": "Smanji zvuk",
-            "description": "Smanjuje zvuk medijskog plejera za uneti korak, zaustavljajući se kada se potpuno utiša.",
+            "description": "Smanjuje zvuk medija plejera za uneti korak, zaustavljajući se kada se potpuno utiša.",
             "fields": {
                 "step": {
                     "name": "Korak",
@@ -3859,7 +3859,7 @@
                 }
             },
             "name": "Ažuriraj prostoriju",
-            "description": "Menja postojeću oblast. Sve što izostavite zadržava vrednost koju već ima. Pseudonimi i oznake zamenjuju one koje oblast već ima. Postavite sprat, ikonu, sliku ili senzore na null da biste ih obrisali."
+            "description": "Menja postojeću prostoriju. Sve što izostavite zadržava vrednost koju već ima. Pseudonimi i oznake zamenjuju one koje prostorija već ima. Postavite sprat, ikonu, sliku ili senzore na null da biste ih obrisali."
         },
         "homeassistant_update_floor": {
             "fields": {
@@ -3939,7 +3939,7 @@
                 },
                 "schedule_id": {
                     "name": "ID entiteta rasporeda",
-                    "description": "ID entiteta za novi raspored. Prefiks „schedule“ se dodaje automatski. Ako nije naveden, ID entiteta će biti generisan na osnovu naziva."
+                    "description": "ID entiteta za novi raspored. Prefiks schedule. se dodaje automatski. Ako nije naveden, ID entiteta će biti generisan na osnovu naziva."
                 },
                 "sunday": {
                     "name": "Nedelja",
@@ -3985,7 +3985,7 @@
         },
         "automation_run": {
             "name": "Pokreni",
-            "description": "Pokreće automatizaciju kao da se aktivirao jedan od njenih sopstvenih pokretača, tako da njeni uslovi i radnje mogu da prepoznaju o kom pokretaču je reč.",
+            "description": "Pokreće automatizaciju kao da se aktivirao jedan od njenih sopstvenih pokretača, tako da njeni uslovi i akcije mogu da prepoznaju o kom pokretaču je reč.",
             "fields": {
                 "trigger": {
                     "name": "Pokretač",
@@ -4001,7 +4001,7 @@
                 },
                 "skip_condition": {
                     "name": "Preskoči uslove",
-                    "description": "Pokreće radnje bez prethodne provere uslova automatizacije."
+                    "description": "Pokreće akcije bez prethodne provere uslova automatizacije."
                 }
             }
         },
@@ -4127,7 +4127,7 @@
         },
         "scene_snapshot": {
             "name": "Snimak stanja",
-            "description": "Beleži trenutni izgled entiteta, njihovo stanje i atribute, pod određenim ID-jem, kako bi se kasnije vratili pomoću akcije Obnovi. Spook čuva snimak stanja, tako da ostaje sačuvan i nakon ponovnog pokretanja Home Assistant-a.",
+            "description": "Beleži trenutni izgled entiteta, njihovo stanje i atribute, pod određenim ID-jem, kako bi se kasnije vratili pomoću akcije Vrati. Spook čuva snimak stanja, tako da ostaje sačuvan i nakon ponovnog pokretanja Home Assistanta.",
             "fields": {
                 "snapshot_id": {
                     "name": "ID snimka stanja",
@@ -4151,7 +4151,7 @@
         },
         "scene_forget": {
             "name": "Zaboravi",
-            "description": "Uklanja snimak stanja sačuvan pomoću akcije „Snimi stanje“. Entiteti u njemu ostaju u trenutnom stanju.",
+            "description": "Uklanja snimak stanja sačuvan pomoću akcije „Snimak stanja“. Entiteti u njemu ostaju u trenutnom stanju.",
             "fields": {
                 "snapshot_id": {
                     "name": "ID snimka stanja",
@@ -4377,7 +4377,7 @@
         },
         "homeassistant_list_config_entries": {
             "name": "Prikaži integracije",
-            "description": "Prikazuje stavke integracija, one sa kontrolne table integracija, sa njihovim stanjem, kao što je učitano ili čeka na ponovni pokušaj. Nikada njihove lozinke, tokene ili druga podešavanja.",
+            "description": "Prikazuje stavke integracija, one sa kontrolne table integracija, sa njihovim stanjem, kao što je učitano ili čeka se ponovni pokušaj. Nikada njihove lozinke, tokene ili druga podešavanja.",
             "fields": {
                 "domain": {
                     "name": "Integracija",
@@ -5275,7 +5275,7 @@
             "fields": {
                 "path": {
                     "name": "Datoteka",
-                    "description": "Pune putanje datoteka koje treba obrisati. Daje ih akcija „Izlistaj datoteke“."
+                    "description": "Pune putanje datoteka koje treba obrisati. Daje ih akcija „Prikaži datoteke“."
                 }
             }
         },
@@ -5355,7 +5355,7 @@
         },
         "script_list_scheduled_runs": {
             "name": "Prikaži zakazana pokretanja",
-            "description": "Prikazuje pokretanja skripti zakazana pomoću radnji Pokreni za i Pokreni u: kada svako počinje, promenljive koje prosleđuje skripti i korisnika koji ga je zakazao. Prvo pokretanje je na početku."
+            "description": "Prikazuje pokretanja skripti zakazana pomoću akcija Pokreni za i Pokreni u: kada svako počinje, promenljive koje prosleđuje skripti i korisnika koji ga je zakazao. Prvo pokretanje je na početku."
         },
         "homeassistant_list_sessions": {
             "name": "Prikaži sesije",
@@ -5375,7 +5375,7 @@
                 }
             },
             "name": "Odjavi sesiju",
-            "description": "Odjavljuje sesiju ili uklanja dugotrajni pristupni token, na osnovu ID-a koji daje akcija „Izlistaj sesije“."
+            "description": "Odjavljuje sesiju ili uklanja dugotrajni pristupni token, na osnovu ID-ja koji daje akcija „Prikaži sesije“."
         },
         "energy_add_device": {
             "name": "Dodaj pojedinačni uređaj",
@@ -5959,7 +5959,7 @@
             "fields": {
                 "domain": {
                     "name": "Domen",
-                    "description": "Integracija koja je prijavila problem. Dobija se putem akcije „Lista problema“."
+                    "description": "Integracija koja je prijavila problem. Dobija se putem akcije „Prikaži probleme“."
                 },
                 "duration": {
                     "name": "Trajanje",
@@ -5967,7 +5967,7 @@
                 },
                 "issue_id": {
                     "name": "ID problema",
-                    "description": "ID problema. Dobija se putem akcije „Lista problema“."
+                    "description": "ID problema. Dobija se putem akcije „Prikaži probleme“."
                 },
                 "until": {
                     "name": "Do",
@@ -7372,7 +7372,7 @@
                 "name": "Nepoznate referencirane oznake u šablonima"
             },
             "template_unknown_area_references": {
-                "description": "Pronalazi šablone koji koriste oblast koja više ne postoji.",
+                "description": "Pronalazi šablone koji koriste prostoriju koja više ne postoji.",
                 "name": "Nepoznate referencirane prostorije u šablonima"
             },
             "template_unknown_state_references": {
@@ -7585,7 +7585,7 @@
         "exclusions": {
             "label": {
                 "name": "Izuzeto iz Spook-a",
-                "description": "Spook izostavlja sve sa ovom oznakom iz svojih popravki. Kada se primeni na uređaj ili oblast, to važi i za sve unutar njih."
+                "description": "Spook izostavlja sve sa ovom oznakom iz svojih popravki. Kada se primeni na uređaj ili prostoriju, to važi i za sve unutar njih."
             }
         },
         "state_badge": {
@@ -9464,7 +9464,7 @@
                     "list_label": "Šta koristi uređaj {device}, prema tome šta radi sa njim"
                 },
                 "side": {
-                    "count_text": "Automatizacija, skripta, scena, grupa, pomoćnik, šablon ili kontrolna tabla koja navodi jedan od entiteta uređaja, ili do njega dolazi preko njegove oblasti, sprata ili oznake. Automatizacije i skripte se takođe računaju kada navode sam uređaj. Šablonski entitet iz YAML-a računa se samo preko oblasti, spratova i oznaka koje navodi. Ja samo prikazujem stanje. Ništa ovde ne uklanja bilo šta.",
+                    "count_text": "Automatizacija, skripta, scena, grupa, pomoćnik, šablon ili kontrolna tabla koja navodi jedan od entiteta uređaja, ili do njega dolazi preko njegove prostorije, sprata ili oznake. Automatizacije i skripte se takođe računaju kada navode sam uređaj. Šablonski entitet iz YAML-a računa se samo preko prostorija, spratova i oznaka koje navodi. Ja samo prikazujem stanje. Ništa ovde ne uklanja bilo šta.",
                     "not_loaded": "Nije moguće učitati: {count}",
                     "more": "Još {count}",
                     "drawn": "Kontrolne table koje Home Assistant sam iscrtava: {count}",
@@ -9526,7 +9526,7 @@
                     "thing": "{device}: {said}",
                     "loose": "Nije na spratu",
                     "rooms": "Prostorije",
-                    "label": "Prostorije i šta šta koristi u njima"
+                    "label": "Prostorije i šta koristi uređaje u njima"
                 },
                 "tile": {
                     "used_devices": "Uređaji koje nešto koristi: {count}",
