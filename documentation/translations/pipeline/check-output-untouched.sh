@@ -88,6 +88,19 @@ for path in "${changed_output[@]}"; do
     continue
   fi
 
+  # Catching up writes the lock file again, with the English it was made
+  # from now. A page changed without its lock was not made again.
+  lock_changed=false
+  for changed in "${changed_output[@]}"; do
+    if [[ "${changed}" == "${lock_path}" ]]; then
+      lock_changed=true
+    fi
+  done
+  if [[ "${lock_changed}" == false ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
   # The lock file holds a fingerprint of the English each section was made
   # from. Making the translation again after the English changed always
   # changes it, also when the wording stays the same. So the last change
