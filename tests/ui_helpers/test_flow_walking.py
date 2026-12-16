@@ -76,3 +76,29 @@ def test_what_a_hidden_section_requires_is_not_asked_for() -> None:
 
     assert values == {}
     assert missing == []
+
+
+def test_a_hidden_field_in_a_shown_section_is_ignored() -> None:
+    """Test a field given while hidden inside a section is said to be ignored.
+
+    The section is taken, so without saying so the field would vanish
+    without a word.
+    """
+    advanced = {
+        "name": "advanced",
+        "type": "expandable",
+        "schema": [
+            {"name": "port", "type": "integer"},
+            {"name": "token", "type": "string", "visible": CUSTOM_ONLY},
+        ],
+    }
+    fields = _fields(advanced)
+    given = {"advanced": {"port": 80, "token": "secret"}}
+
+    values, missing = flow_walking._fill(fields, given, keep_current=False)
+
+    assert values == {"advanced": {"port": 80}}
+    assert missing == []
+    assert flow_walking._not_taken_in_sections(fields, given, values) == [
+        "advanced.token"
+    ]

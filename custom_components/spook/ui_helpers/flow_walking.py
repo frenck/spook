@@ -202,7 +202,7 @@ class _Walk:
     keep_current: bool
     clear: Collection[str]
     used: set[str] = field(default_factory=set)
-    #: Fields given inside a section that the section does not have.
+    #: Fields given inside a section that the section did not take.
     unknown: set[str] = field(default_factory=set)
 
     def ignored(self) -> list[str]:
@@ -250,30 +250,39 @@ async def _async_step(
         )
 
     walk.used.update(name for name in values if name in walk.options)
-    walk.unknown.update(_unknown_in_sections(fields, walk.options))
+    walk.unknown.update(_not_taken_in_sections(fields, walk.options, values))
     return await manager.async_configure(result["flow_id"], values)
 
 
-def _unknown_in_sections(
-    fields: list[dict[str, Any]], given: Mapping[str, Any]
+def _not_taken_in_sections(
+    fields: list[dict[str, Any]],
+    given: Mapping[str, Any],
+    values: Mapping[str, Any],
 ) -> list[str]:
-    """Return the fields given inside a section that it does not have.
+    """Return the fields given inside a section that it did not take.
 
-    The section itself is taken, so without this a misspelled field in it
-    would vanish without a word.
+    A field the section does not have, or one it hides. The section itself
+    is taken, so without this a misspelled or hidden field in it would
+    vanish without a word. A section not taken at all is ignored as a whole.
     """
-    unknown = []
+    not_taken = []
     for form_field in fields:
-        nested_given = given.get(form_field["name"])
-        if form_field.get("type") != "expandable" or not isinstance(
-            nested_given, Mapping
+        name = form_field["name"]
+        nested_given = given.get(name)
+        if (
+            form_field.get("type") != "expandable"
+            or not isinstance(nested_given, Mapping)
+            or name not in values
         ):
             continue
-        known = {nested["name"] for nested in form_field["schema"]}
-        unknown.extend(
-            f"{form_field['name']}.{name}" for name in nested_given if name not in known
+
+        taken = values[name]
+        not_taken.extend(
+            f"{name}.{nested_name}"
+            for nested_name in nested_given
+            if nested_name not in taken
         )
-    return unknown
+    return not_taken
 
 
 async def async_walk(  # noqa: PLR0913 # pylint: disable=too-many-arguments
