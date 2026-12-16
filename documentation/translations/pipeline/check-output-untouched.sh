@@ -114,7 +114,12 @@ for path in "${changed_output[@]}"; do
 
   # A section the pipeline could not translate stays English, with an
   # empty fingerprint in the lock. A page with one is behind too.
-  base_lock="$(git show "${merge_base}:${lock_path}")"
+  # A lock the base branch does not have, like one deleted there, has
+  # nothing to catch up on.
+  if ! base_lock="$(git show "${merge_base}:${lock_path}" 2>/dev/null)"; then
+    unexplained_output+=("${path}")
+    continue
+  fi
   if [[ "${base_lock}" == *'"hash": ""'* ]]; then
     continue
   fi
