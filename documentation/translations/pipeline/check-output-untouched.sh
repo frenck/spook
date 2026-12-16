@@ -14,9 +14,9 @@
 #
 #   documentation/translations/pipeline/check-output-untouched.sh [base-ref]
 #
-# Compares the working tree against the point where it left the base ref
-# (default: origin/main). Untracked files are not seen, so stage or commit
-# new files first.
+# Needs git and jq. Compares the working tree against the point where it
+# left the base ref (default: origin/main). Untracked files are not seen,
+# so stage or commit new files first.
 set -euo pipefail
 
 base_ref="${1:-origin/main}"
@@ -70,6 +70,12 @@ fi
 # on the base branch after the translation was last made, and this brings
 # the translation along. A page whose translation is up to date has nothing
 # to catch up on, so a change to it is still a hand edit.
+# The locks are JSON. Without jq a catch-up would be taken for a hand edit.
+if ! command -v jq >/dev/null; then
+  echo "This check needs jq to read the translation locks: https://jqlang.org" >&2
+  exit 2
+fi
+
 catch_up_pattern="^${output_directory}([^/]+)/content/(.+)\.(md|lock\.json)$"
 unexplained_output=()
 for path in "${changed_output[@]}"; do
