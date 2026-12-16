@@ -34,7 +34,7 @@
             },
             "explain": {
                 "title": "Pronađeno: {device}",
-                "description": "Uređaj u blizini se oglašava: **{device}**. Home Assistant nema ugrađenu integraciju za njega. **{name}**, autora {author}, je jedna od njih, iz Marketplace-a.\n\n{name} je prilagođena integracija koju pravi i održava {author}. Home Assistant je ne pregleda, a Spook je samo proverio da li je namenjena ovom uređaju. Pogledajte [njegov repozitorijum]({repository_url}) pre nego što je instalirate.\n\nIzaberite **Instaliraj** da biste je preuzeli putem Marketplace-a. Ništa se ne instalira dok to ne uradite. Kada se preuzme, podešavanje za {name} preuzima dalje za ovaj uređaj.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})",
+                "description": "Uređaj u blizini se oglašava: **{device}**. „Home Assistant“ nema ugrađenu integraciju za njega. **{name}**, autora {author}, je jedna od njih, iz „Marketplace“-a.\n\n{name} je prilagođena integracija koju pravi i održava {author}. „Home Assistant“ je ne pregleda, a „Spook“ je samo proverio da li je namenjena ovom uređaju. Pogledajte [njegov repozitorijum]({repository_url}) pre nego što je instalirate.\n\nIzaberite **Instaliraj** da biste je preuzeli putem „Marketplace“-a. Ništa se ne instalira dok to ne uradite. Kada se preuzme, podešavanje za {name} preuzima dalje za ovaj uređaj.\n\n[Kako „Spook“ pronalazi ovakve uređaje]({documentation_url})",
                 "submit": "Instaliraj"
             },
             "accept_marketplace_warning": {
@@ -315,7 +315,7 @@
     },
     "exceptions": {
         "all_of_attach_failed": {
-            "message": "Nije moguće povezati sve pokretače „all-of” pokretača."
+            "message": "Nije moguće povezati sve pokretače unutar grupe „Sve ovo se dogodilo“."
         },
         "area_not_found": {
             "message": "Prostorija {area_id} nije pronađena."
@@ -1152,7 +1152,7 @@
             "message": "Ne postoji uređaj koji se prati {entity_id}."
         },
         "repairs_snooze_unknown_issue": {
-            "message": "Ne postoji otvoren problem {issue_id} iz domena {domain}. Akcija Prikaži probleme navodi otvorene probleme, sa njihovim domenom i ID-jem."
+            "message": "Ne postoji otvoren problem {issue_id} iz domena {domain}. Akcija „Prikaži probleme“ navodi otvorene probleme, sa njihovim domenom i ID-jem."
         },
         "energy_device_power_not_found": {
             "message": "Ne postoji senzor {stat_rate}."
@@ -1376,7 +1376,7 @@
                         "description": "Vaša kontrolna tabla energije koristi entitete koje nisam mogao da pronađem:\n\n{entities}\n\nKontrolna tabla ne dobija nova očitavanja od njih. Ako je senzor preimenovan, ponovo ga izaberite u [podešavanjima energije](/config/energy) da biste sačuvali njegovu istoriju na kontrolnoj tabli.\n\nMogu da uklonim stavke označene kao obrisane. Uklanjanje merača uklanja njegov izvor ili uređaj sa kontrolne table, uključujući i njegovu istoriju. Uklanjanje cene ili troška briše samo to podešavanje, dok statistika ostaje sačuvana. Sami proverite ostale stavke ili mi recite da ih preskočim.\n\nSpook 👻 Vaš pomoćnik.",
                         "menu_options": {
                             "remove": "Izbaci obrisane iz konfiguracije energije",
-                            "manage": "Dozvoli mi da uradim to sam",
+                            "manage": "Dozvoli mi da sam popravim",
                             "ignore": "Zadrži ih, prestani da me obaveštavaš"
                         }
                     }
@@ -1438,7 +1438,7 @@
                 "step": {
                     "init": {
                         "title": "Prazna prostorija: {area}",
-                        "description": "Prostorija {area} nema uređaja ni entiteta, i ništa je ne pominje.\n\nUklonite je ili je zadržite i Spook je više neće prijavljivati.\n\nSpook 👻 Vaš pomoćnik.",
+                        "description": "Prostorija {area} nema uređaja ni entiteta, i ništa je ne pominje.\n\nUklonite je ili je zadržite i „Spook“ je više neće prijavljivati.\n\n„Spook“ 👻 Vaš pomoćnik.",
                         "menu_options": {
                             "remove": "Ukloni ovu praznu prostoriju",
                             "ignore": "Zadrži, prestani da me obaveštavaš",
@@ -1807,7 +1807,7 @@
                     "init": {
                         "menu_options": {
                             "ignore": "Zadrži, prestani da me obaveštavaš",
-                            "manage": "Dozvoli mi da uradim to sam",
+                            "manage": "Dozvoli mi da sam popravim",
                             "remove": "Ukloni je preko Marketplace-a"
                         },
                         "description": "Prilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nInstalirali ste je preko Marketplace-a. Više vam nije potrebna? Izaberite **Ukloni je preko Marketplace-a**. Proveriću još jednom da je ništa ne koristi, a zatim prepustiti Marketplace-u da je deinstalira, isto kao na [njenoj stranici u Marketplace-u](/marketplace/repository/{repository_id}).\n\nI dalje planirate da je koristite? Zadržite je, a ja ću je ostaviti na miru.\n\nSpook 👻 Vaš pomoćnik.",
@@ -1887,7 +1887,7 @@
                     "init": {
                         "menu_options": {
                             "ignore": "Zadrži ih, prestani da me obaveštavaš",
-                            "manage": "Dozvoli mi da uradim to sam",
+                            "manage": "Dozvoli mi da sam popravim",
                             "remove": "Ukloni ih iz konfiguracije energije"
                         },
                         "title": "Vaša kontrolna tabla energije koristi solarne prognoze koje više ne postoje",
@@ -3993,7 +3993,7 @@
                 },
                 "trigger_data": {
                     "name": "Podaci pokretača",
-                    "description": "Dodatni podaci za promenljivu pokretača, kao što su to_state ili entity_id, koji zamenjuju ono što bi pravi pokretač prosledio prilikom pokretanja."
+                    "description": "odatni podaci za promenljivu trigger, kao što su to_state ili entity_id, koji zamenjuju ono što bi pravi pokretač prosledio prilikom pokretanja."
                 },
                 "variables": {
                     "name": "Promenljive",
@@ -4736,7 +4736,7 @@
             "description": "Otkazuje zakazano pokretanje („Pokreni za“ ili „Pokreni u“) za skriptu. Skripta koja nema zakazano pokretanje ostaje nepromenjena."
         },
         "derivative_set_time_window": {
-            "description": "Menja vremenski prozor preko kog senzori izvoda glačaju svoju vrednost, kao što to čini njihov dijalog opcija. Ostala njihova podešavanja ostaju kakva jesu. Svaki pomoćnik koji se promeni ponovo se učitava.",
+            "description": "Menja vremenski prozor u kojem senzori izvoda uprosečuju svoju vrednost, baš kao i njihov dijalog sa opcijama. Ostala podešavanja ostaju kakva jesu. Svaki pomoćnik koji se promeni ponovo se učitava.",
             "fields": {
                 "entity_id": {
                     "name": "Senzori izvoda",
@@ -6749,7 +6749,7 @@
         },
         "signed_in": {
             "name": "Neko se prijavio",
-            "description": "Pokreće se kada se neko prijavi u Home Assistant, u pregledaču ili aplikaciji. Otkriva se kada se pregledač ili aplikacija poveže, što se dešava odmah nakon prijave. Prijava putem REST API-ja samo čeka na sledeću koja se poveže. Prijave koje se dogode dok okidač ne sluša ne prijavljuju se naknadno. Povratak ili ostanak na nalogu se ne računa.",
+            "description": "Pokreće se kada se neko prijavi u Home Assistant, u pregledaču ili aplikaciji. Otkriva se kada se pregledač ili aplikacija poveže, što se dešava odmah nakon prijave. Prijava putem REST API-ja samo čeka na sledeću koja se poveže. Prijave koje se dogode dok pokretač ne sluša ne prijavljuju se naknadno. Povratak ili ostanak na nalogu se ne računa.",
             "fields": {
                 "person": {
                     "name": "Osobe",
