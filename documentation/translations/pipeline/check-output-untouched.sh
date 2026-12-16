@@ -7,6 +7,9 @@
 # pipeline itself. Anything else is a hand edit, and the next run throws
 # it away.
 #
+# A translated page that was behind its English page on the base branch
+# may catch up on its own, without the English changing again.
+#
 # Usage, from anywhere in the repository:
 #
 #   documentation/translations/pipeline/check-output-untouched.sh [base-ref]
@@ -62,6 +65,39 @@ if [[ "${has_cause}" == true ]]; then
   echo "Generated translations changed, together with their source. Fine."
   exit 0
 fi
+
+# A translated page may also catch up on its own: its English page changed
+# on the base branch after the translation was last made, and this brings
+# the translation along. A page whose translation is up to date has nothing
+# to catch up on, so a change to it is still a hand edit.
+unexplained_output=()
+for path in "${changed_output[@]}"; do
+  page="${path#"${output_directory}"*/content/}"
+  if [[ "${page}" == "${path}" ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
+  source_path="documentation/content/${page%.lock.json}"
+  if [[ "${source_path}" != *.md ]]; then
+    source_path="${source_path}.md"
+  fi
+
+  source_commit="$(git rev-list -1 "${merge_base}" -- "${source_path}")"
+  output_commit="$(git rev-list -1 "${merge_base}" -- "${path}")"
+  if [[ -z "${source_commit}" ]] || {
+    [[ -n "${output_commit}" ]] &&
+      git merge-base --is-ancestor "${source_commit}" "${output_commit}"
+  }; then
+    unexplained_output+=("${path}")
+  fi
+done
+
+if [[ "${#unexplained_output[@]}" -eq 0 ]]; then
+  echo "Generated translations caught up with English that changed before. Fine."
+  exit 0
+fi
+changed_output=("${unexplained_output[@]}")
 
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   echo "::error title=Machine-translated files were edited by hand::See the log of this step for what to do instead."
