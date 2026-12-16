@@ -507,7 +507,7 @@
             "message": "Iznos {amount} ne odgovara entitetu {entity_id}, koji se pomera u koracima od {step}. Koristite umnožak koraka {step}, ili izostavite iznos da biste se pomerili za jedan korak."
         },
         "yaml_schedule_not_editable": {
-            "message": "{entity_id} je raspored iz vaše YAML konfiguracije, koji Spook ne može da promeni. Umesto toga, uredi ga direktno u vašoj konfiguraciji."
+            "message": "{entity_id} je raspored iz vaše YAML konfiguracije, koji Spook ne može da promeni. Umesto toga, uredite ga direktno u vašoj konfiguraciji."
         },
         "area_nothing_to_update": {
             "message": "Nema ništa za ažuriranje u prostoriji {area_id}: navedite barem jedno od {fields}."
@@ -8049,7 +8049,7 @@
                 },
                 "backup_leaves_machine": {
                     "name": "Kopija se prenosi van ovog uređaja",
-                    "description": "Nisu sve lokacije sačuvane na disku ovom uređaju.",
+                    "description": "Nisu sve lokacije sačuvane na disku ovog uređaju.",
                     "failing": {
                         "name": "Svaka rezervna kopija ostaje na ovom uređaju",
                         "description": "Ako joj otkaže disk, sa njom odlaze i rezervne kopije. Dodajte lokaciju negde drugde."
