@@ -39,7 +39,7 @@
             },
             "accept_marketplace_warning": {
                 "title": "Prvo otvorite Marketplace",
-                "description": "Marketplace traži od svih da pročitaju njegovo upozorenje pre nego što se bilo šta instalira iz njega, a niko ovde to još nije uradio. Spook na to ne odgovara umesto vas.\n\n\n[Otvorite {name} u Marketplace-u]({marketplace_url}), pročitajte upozorenje i instalirajte ga tamo. Zatim se vratite ovde i izaberite **Nastavi**.",
+                "description": "Marketplace traži od svih da pročitaju njegovo upozorenje pre nego što se bilo šta instalira iz njega, a niko ovde to još nije uradio. Spook na to ne odgovara umesto vas.\n\n[Otvorite {name} u Marketplace-u]({marketplace_url}), pročitajte upozorenje i instalirajte ga tamo. Zatim se vratite ovde i izaberite **Nastavi**.",
                 "submit": "Nastavi"
             },
             "install_in_marketplace": {
@@ -849,7 +849,7 @@
             "message": "Entitet {entity_id} je {filter} filter, koji nema podešavanja {settings}. Ništa nije promenjeno."
         },
         "filter_window_is_a_duration": {
-            "message": "Entitet {entity_id} je {filter} filter: njegova veličina prozora je trajanje, poput \"00:05:00\", a ne broj uzoraka."
+            "message": "Entitet {entity_id} je {filter} filter: njegova veličina prozora je trajanje, poput „00:05:00”, a ne broj uzoraka."
         },
         "filter_window_is_samples": {
             "message": "Entitet {entity_id} je {filter} filter: njegova veličina prozora je broj uzoraka, a ne trajanje."
@@ -1425,7 +1425,7 @@
                 },
                 "abort": {
                     "issue_ignored": "Od sada se neću oglašavati povodom ovog pomoćnika.",
-                    "manage": "Ovim pomoćnikom možete sami upravljati na stranici  [Pomoćnici ](/config/helpers).",
+                    "manage": "Ovim pomoćnikom možete sami upravljati na stranici [Pomoćnici ](/config/helpers).",
                     "too_few_members": "Pomoćnik za minimum/maksimum zahteva najmanje dva člana, pa bi uklanjanje nedostajućih ostavilo premalo. Ponovo konfigurišite ili uklonite pomoćnika sami na stranici [Pomoćnici](/config/helpers).",
                     "changed": "Nijedan od navedenih senzora više ne treba da se ukloni. Ostavio sam pomoćnika kakvog jeste."
                 }
@@ -1449,7 +1449,7 @@
                 "abort": {
                     "issue_ignored": "Spook vas od sada neće obaveštavati o ovoj prostoriji.",
                     "manage": "Ovom prostorijom možete sami upravljati na stranici [Prostorije](/config/areas/dashboard).",
-                    "changed": "Ova prostorija se ponovo koristi otkako ju je Spook proverio: ili sadrži nešto ili je koristi neka automatizacija ili skripta. Zbog toga nije menjana. Spook će automatski ponovo izvršiti proveru i ažurirati ovu stavku popravke"
+                    "changed": "Ova prostorija se ponovo koristi otkako ju je Spook proverio: ili sadrži nešto ili je koristi neka automatizacija ili skripta. Zbog toga nije menjana. Spook će automatski ponovo izvršiti proveru i ažurirati ovu stavku popravke."
                 }
             }
         },
@@ -2331,7 +2331,7 @@
                 },
                 "issue_id": {
                     "name": "ID problema",
-                    "description": "Problem može imati identifikator, što vam omogućava da ga kasnije otkažete pomoću tog ID-ja ako je potrebno. Takođe sprečava kreiranje duplikata problema. Ako se ne navede, generiše se nasumični ID. Spook ga čuva sa prefiksom \"user_\" ispred: \"battery_low\" postaje \"user_battery_low\", što je ono što prikazuje akcija „Prikaži probleme“. Akcija „Ukloni problem“ ga prihvata bez tog prefiksa \"user_\"."
+                    "description": "Problem može imati identifikator, što vam omogućava da ga kasnije otkažete pomoću tog ID-ja ako je potrebno. Takođe sprečava kreiranje duplikata problema. Ako se ne navede, generiše se nasumični ID. Spook ga čuva sa prefiksom „user_” ispred: „battery_low” postaje „user_battery_low”, što je ono što prikazuje akcija „Prikaži probleme“. Akcija „Ukloni problem“ ga prihvata bez tog prefiksa „user_”."
                 },
                 "description": {
                     "name": "Opis",
@@ -2829,7 +2829,7 @@
             "fields": {
                 "issue_id": {
                     "name": "ID problema",
-                    "description": "ID problema naveden u akciji „Kreiraj problem“, bez prefiksa \"user_\" koji Spook stavlja ispred njega. Akcija „Prikaži probleme“ ga prikazuje sa tim prefiksom \"user_\"."
+                    "description": "ID problema naveden u akciji „Kreiraj problem“, bez prefiksa „user_“ koji Spook stavlja ispred njega. Akcija „Prikaži probleme“ ga prikazuje sa tim prefiksom „user_“."
                 }
             },
             "description": "Uklanja ručno kreirani problem iz Home Assistant Popravki. Ova akcija može ukloniti samo probleme kreirane pomoću akcije `repairs_create`.",
@@ -3939,7 +3939,7 @@
                 },
                 "schedule_id": {
                     "name": "ID entiteta rasporeda",
-                    "description": "ID entiteta za novi raspored. Prefiks „schedule“. se dodaje automatski. Ako nije naveden, ID entiteta će biti generisan na osnovu naziva."
+                    "description": "ID entiteta za novi raspored. Prefiks „schedule“ se dodaje automatski. Ako nije naveden, ID entiteta će biti generisan na osnovu naziva."
                 },
                 "sunday": {
                     "name": "Nedelja",
@@ -4680,7 +4680,7 @@
                     "name": "Opseg odstupanja"
                 },
                 "window_size": {
-                    "description": "Broj uzoraka koje filter posmatra za niskopropusni filter, filter odstupanja ili filter prigušenja. Vremensko trajanje (poput \"00:05:00\") za vremenski zasnovan pokretni prosek ili vremenski filter prigušenja.",
+                    "description": "Broj uzoraka koje filter posmatra za niskopropusni filter, filter odstupanja ili filter prigušenja. Vremensko trajanje (poput „00:05:00“) za vremenski zasnovan pokretni prosek ili vremenski filter prigušenja.",
                     "name": "Veličina prozora"
                 },
                 "time_constant": {
@@ -5959,7 +5959,7 @@
             "fields": {
                 "domain": {
                     "name": "Domen",
-                    "description": "Integracija koja je prijavila problem. Dobija se putem akcije „Lista problema“"
+                    "description": "Integracija koja je prijavila problem. Dobija se putem akcije „Lista problema“."
                 },
                 "duration": {
                     "name": "Trajanje",
@@ -5967,7 +5967,7 @@
                 },
                 "issue_id": {
                     "name": "ID problema",
-                    "description": "ID problema. Dobija se putem akcije „Lista problema“"
+                    "description": "ID problema. Dobija se putem akcije „Lista problema“."
                 },
                 "until": {
                     "name": "Do",
@@ -8049,7 +8049,7 @@
                 },
                 "backup_leaves_machine": {
                     "name": "Kopija se prenosi van ovog uređaja",
-                    "description": "Nisu sve lokacije sačuvane na disku ovog uređaju.",
+                    "description": "Nisu sve lokacije sačuvane na disku ovog uređaja.",
                     "failing": {
                         "name": "Svaka rezervna kopija ostaje na ovom uređaju",
                         "description": "Ako joj otkaže disk, sa njom odlaze i rezervne kopije. Dodajte lokaciju negde drugde."
@@ -8663,7 +8663,7 @@
                     },
                     "home": "Uređaj {device} ga prosleđuje Home Assistant-u.",
                     "intro_one": "Uređaj {device} komunicira sa {next}, a {next} ga prosleđuje do Home Assistant-a.",
-                    "intro": "Uređaj {device} komunicira sa uređajem {next}, i tako redom, sve do Home Assistant-а.",
+                    "intro": "Uređaj {device} komunicira sa uređajem {next}, i tako redom, sve do Home Assistant-a.",
                     "strength": {
                         "none": "Nije stiglo tamo",
                         "unknown": "Nema očitavanja",
@@ -10934,7 +10934,7 @@
             "instructions": {
                 "length": "{count} od {longest} znakova",
                 "description": "Svaki AI agent ovo pročita pre nego što počne.",
-                "placeholder": "Na primer: Ventilator u kupatilu na spratu je namerno na tajmeru. Dnevnu sobu zovemo „jazbina“. Nikada ne diraj grejač u akvarijumu.",
+                "placeholder": "Na primer: Ventilator u kupatilu na spratu je namerno na tajmeru. Dnevnu sobu zovemo „jazbina“. Nikada ne dirajte grejač u akvarijumu.",
                 "refused": "Nisam mogao ovo da sačuvam. Ono što ste upisali je i dalje ovde.",
                 "title": "Reci AI agentima nešto o ovom domu"
             },
