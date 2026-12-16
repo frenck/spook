@@ -21,7 +21,7 @@
         },
         "step": {
             "user": {
-                "description": "Pregledam vaš Home Assistant tražeći duhove: stvari koje vaše automatizacije, skripte i kontrolne table i dalje koriste, a kojih više nema. Kao i ostatke koje niko nije počistio. Ono što pronađem, naći ćete pod Popravke.\n\nTakođe donosim dodatne akcije, okidače, uslove i pomoćnike za vaše automatizacije.\n\nJedna iskrena stvar: ja nisam deo samog Home Assistanta. Ako se nešto ponaša čudno nakon što me pustite unutra, [javite mi]({issue_tracker_url}).\n\nDa uletim?",
+                "description": "Pregledam vaš Home Assistant tražeći duhove: stvari koje vaše automatizacije, skripte i kontrolne table i dalje koriste, a kojih više nema. Kao i ostatke koje niko nije počistio. Ono što pronađem, naći ćete pod Popravke.\n\nTakođe donosim dodatne akcije, pokretače, uslove i pomoćnike za vaše automatizacije.\n\nJedna iskrena stvar: ja nisam deo samog Home Assistanta. Ako se nešto ponaša čudno nakon što me pustite unutra, [javite mi]({issue_tracker_url}).\n\nDa uletim?",
                 "title": "Bu! Ja sam Spook, vaš pomoćnik 👻"
             },
             "already_configured": {
@@ -34,7 +34,7 @@
             },
             "explain": {
                 "title": "Pronađeno: {device}",
-                "description": "Uređaj u blizini se oglašava: **{device}**. Home Assistant nema ugrađenu integraciju za njega. **{name}**, autora {author}, je jedna od njih, iz Marketplace-a.\n\n{name} je prilagođena integracija koju pravi i održava {author}. Home Assistant je ne pregleda, a Spook je samo proverio da li je namenjena ovom uređaju. Pogledajte [njegov repozitorijum]({repository_url}) pre nego što je instalirate.\n\nIzaberite **Instaliraj** da biste je preuzeli putem Marketplace-a. Ništa se ne instalira dok to ne uradite. Kada se preuzme, podešavanje za {name} preuzima dalje za ovaj uređaj.\n\nKako Spook pronalazi ovakve uređaje]({documentation_url})",
+                "description": "Uređaj u blizini se oglašava: **{device}**. Home Assistant nema ugrađenu integraciju za njega. **{name}**, autora {author}, je jedna od njih, iz Marketplace-a.\n\n{name} je prilagođena integracija koju pravi i održava {author}. Home Assistant je ne pregleda, a Spook je samo proverio da li je namenjena ovom uređaju. Pogledajte [njegov repozitorijum]({repository_url}) pre nego što je instalirate.\n\nIzaberite **Instaliraj** da biste je preuzeli putem Marketplace-a. Ništa se ne instalira dok to ne uradite. Kada se preuzme, podešavanje za {name} preuzima dalje za ovaj uređaj.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})",
                 "submit": "Instaliraj"
             },
             "accept_marketplace_warning": {
@@ -66,7 +66,7 @@
             "start": "Pokretanje podešavanja za {name}."
         },
         "create_entry": {
-            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći nekoliko stvari. Već su bile tamo. Ništa se nije pokvarilo danas. Pronaći ćete ih pod [Popravke](/config/repairs).\n\nŽelite da vidite kako vaš dom napreduje, u brojkama? [Otvori moj panel](/spook). Kasnije ćete ga pronaći kao **Spook** u bočnoj traci. Nije tamo? Idite na **Podešavanja** > **Uređaji i servisi** > **Spook** i izaberite **Podešavanja Spook-a**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage) će vam pokazati put."
+            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći nekoliko stvari. Već su bile tamo. Ništa se nije pokvarilo danas. Pronaći ćete ih pod [Popravke](/config/repairs).\n\nŽelite da vidite kako vaš dom napreduje, u brojkama? [Otvorite moj panel](/spook). Kasnije ćete ga pronaći kao **Spook** u bočnoj traci. Nije tamo? Idite na **Podešavanja** > **Uređaji i servisi** > **Spook** i izaberite **Podešavanja Spook-a**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage) će vam pokazati put."
         }
     },
     "entity": {
@@ -375,7 +375,7 @@
             "message": "Unos integracije {config_entry_id} nije pronađen."
         },
         "debounce_attach_failed": {
-            "message": "Nije moguće povezati sve pokretače „debounce” pokretača."
+            "message": "Nije moguće povezati sve pokretače za opciju „Nakon što se ustali“."
         },
         "device_not_found": {
             "message": "Uređaj {device_id} nije pronađen."
@@ -486,7 +486,7 @@
             "message": "Vrednost {value} za {entity_id} nije broj."
         },
         "watchdog_arming_attach_failed": {
-            "message": "Nije moguće povezati pokretače aktiviranja pokretača za nadgledanje."
+            "message": "Nije moguće povezati pokretače koji aktiviraju nadgledanje."
         },
         "watchdog_expected_attach_failed": {
             "message": "Nije moguće povezati očekivane pokretače pokretača za nadgledanje."
@@ -519,10 +519,10 @@
             "message": "Nema ništa za ažuriranje na spratu {floor_id}: navedite barem jedno od {fields}."
         },
         "area_name_taken": {
-            "message": "Naziv {name} je već zauzet od strane prostorije {area_id}."
+            "message": "Naziv {name} već koristi prostorija {area_id}."
         },
         "floor_name_taken": {
-            "message": "Naziv {name} je već zauzet od strane sprata {floor_id}."
+            "message": "Naziv {name} već koristi sprat {floor_id}."
         },
         "schedule_blocks_invalid": {
             "message": "Ovi vremenski blokovi ne odgovaraju entitetu {entity_id}: {error}. Ništa nije promenjeno."
@@ -633,7 +633,7 @@
             "message": "Aplikacije i fascikle ulaze u rezervnu kopiju samo uz Supervisor, kao što je slučaj na operativnom sistemu Home Assistant. Ovaj Home Assistant pravi rezervnu kopiju samo sebe: svojih podešavanja i, ako želite, svoje baze podataka."
         },
         "backup_busy": {
-            "message": "Rezervna kopija se trenutno pravi, otprema ili vraća ({state}). Jedna po jedna: pokušajte ponovo kada se to završi."
+            "message": "Rezervna kopija se trenutno pravi, otprema ili vraća ({state}). Može se raditi samo jedna po jedna: pokušajte ponovo kada se tekuća završi."
         },
         "backup_busy_stopped_after_failures": {
             "message": "Pravljenje ili vraćanje rezervne kopije je započeto tokom brisanja, pa ostatak nije obrisan. Ništa još nije obrisano, a ove stavke nisu mogle biti obrisane sa svake lokacije: {failures}. Pokušajte ponovo kada se to završi."
@@ -924,7 +924,7 @@
             "message": "Navedite bar jednu jedinicu za postavljanje ili vrednost null da biste se vratili na jedinicu koju bira Home Assistant."
         },
         "frontend_update_panel_fixed_name": {
-            "message": "Home Assistant uvek naziva prodavnicu Marketplace, pa se drugi naziv za {url_path} ne bi prikazao. Ništa nije izmenjeno."
+            "message": "Home Assistant uvek naziva prodavnicu „Marketplace”, pa se drugi naziv za {url_path} ne bi prikazao. Ništa nije izmenjeno."
         },
         "unit_not_changeable": {
             "message": "Home Assistant ne može da prikaže {entity_id} u drugoj jedinici. Pretvara samo entitet sa klasom uređaja i jedinicom koju ume da pretvori, kao što je temperatura u °C ili snaga u W."
@@ -1182,7 +1182,7 @@
             "message": "URL putanja kontrolne table mora sadržati crticu između dva slova ili cifre, kao dashboard-{url_path}, tako da nikada ne zauzme mesto stranice samog Home Assistanta."
         },
         "lovelace_url_path_taken": {
-            "message": "URL putanja {url_path} je već zauzeta od strane kontrolne table ili stranice u Home Assistant-u. Unesite drugu."
+            "message": "„URL“ putanju {url_path} već koristi neka kontrolna tabla ili stranica u „Home Assistant“-u. Unesite drugu."
         },
         "default_code_wrong_format": {
             "message": "Šifra ne odgovara entitetu {entity_id}, koji prihvata šifru u formatu {code_format}."
@@ -1561,7 +1561,7 @@
                         "menu_options": {
                             "remove": "Obriši ovu statistiku",
                             "ignore": "Zadrži ih, prestani da me obaveštavaš",
-                            "manage": "Dozvoli mi da uradim to sam"
+                            "manage": "Dozvoli mi da sam popravim"
                         },
                         "title": "Dugoročna statistika bez entiteta",
                         "description": "Home Assistant čuva dugoročnu statistiku za ove stavke, a nijedan entitet više nije povezan sa njima:\n\n{statistics}\n\nObično je senzor uklonjen, a njegova istorija je ostala. One zauzimaju prostor u vašoj bazi podataka i prikazuju se kao opcije u graficima i na kontrolnoj tabli energije.\n\nMogu da ih obrišem. To trajno briše istoriju, pa ću prvo ponovo proveriti i ostaviti sve što se u međuvremenu vratilo.\n\nSpook 👻 Vaš pomoćnik."
@@ -1586,10 +1586,10 @@
                     "init": {
                         "menu_options": {
                             "remove": "Obriši suvišne kopije, zadrži jednu",
-                            "ignore": "Ostavi ih, prestani da mi govoriš",
+                            "ignore": "Zadrži ih, prestani da me obaveštavaš",
                             "manage": "Dozvoli mi da sam popravim"
                         },
-                        "title": "{resource} je naveden kao resurs kontrolne table više puta",
+                        "title": "Resurs kontrolne table {resource} je naveden više puta",
                         "description": "Ovaj resurs kontrolne table je naveden više puta. Broj pojavljivanja: {count}.\n\n{resources}\n\nPregledač učitava svaku kopiju. Kartica se registruje na prvoj, a sledeća ne uspeva, što izgleda kao pokvarena kartica. Obično je resurs za novu verziju dodat pored starog.\n\nMogu da obrišem suvišne kopije. Zadržavam onu koju Marketplace održava ažurnom, ili u suprotnom onu koja je poslednja dodata.\n\nSpook 👻 Vaš pomoćnik."
                     }
                 },
@@ -1599,7 +1599,7 @@
                     "yaml": "Ovi resursi se nalaze u vašoj YAML konfiguraciji, pa ne mogu da ih izmenim umesto vas. U odeljku resources: konfiguracije vaše kontrolne table uklonite kopije resursa {resource} koje vam više nisu potrebne."
                 }
             },
-            "title": "{resource} je naveden kao resurs kontrolne table više puta"
+            "title": "Resurs kontrolne table {resource} je naveden više puta"
         },
         "lovelace_missing_resources_yaml": {
             "title": "Resursi kontrolne table upućuju na datoteke koje više ne postoje",
@@ -3911,7 +3911,7 @@
                 }
             },
             "name": "Ažuriraj uređaj",
-            "description": "Menja postojeći uređaj. Sve što izostavite zadržava vrednost koju već ima. Oznake zamenjuju one koje uređaj već ima. Postavite naziv ili oblast na null da biste ih obrisali: obrisani naziv se vraća na onaj koji mu je dodelila njegova integracija."
+            "description": "Menja postojeći uređaj. Sve što izostavite zadržava vrednost koju već ima. Oznake zamenjuju one koje uređaj već ima. Postavite naziv ili prostoriju na null da biste ih obrisali: obrisani naziv se vraća na onaj koji mu je dodelila njegova integracija."
         },
         "schedule_create": {
             "name": "Kreiraj raspored",
@@ -6079,7 +6079,7 @@
                     "description": "Vraća samo pokretanja koja su se završila greškom, uključujući i zaustavljanje sa greškom."
                 }
             },
-            "description": "Vraća rezime poslednjih pokretanja automatizacije: kada je pokrenuta, okidač koji ju je pokrenuo, kako se završila, eventualnu grešku i poslednji dostignuti korak. Iz tragova koje čuva Home Assistant, počevši od najnovijeg."
+            "description": "Vraća rezime poslednjih pokretanja automatizacije: kada je pokrenuta, pokretač koji ju je pokrenuo, kako se završila, eventualnu grešku i poslednji dostignuti korak. Iz zapisa praćenja koje čuva Home Assistant, počevši od najnovijeg."
         },
         "script_get_traces": {
             "name": "Preuzmi zapise praćenja",
@@ -6093,7 +6093,7 @@
                     "description": "Vraća samo pokretanja koja su se završila greškom, uključujući i zaustavljanje sa greškom."
                 }
             },
-            "description": "Vraća rezime poslednjih pokretanja skripte: kada je pokrenuta, kako se završila, eventualnu grešku i poslednji dostignuti korak. Iz tragova koje čuva Home Assistant, počevši od najnovijeg."
+            "description": "Vraća rezime poslednjih pokretanja skripte: kada je pokrenuta, kako se završila, eventualnu grešku i poslednji dostignuti korak. Iz zapisa praćenja koje čuva Home Assistant, počevši od najnovijeg."
         },
         "climate_increase_humidity": {
             "fields": {
@@ -6592,7 +6592,7 @@
             }
         },
         "debounce": {
-            "description": "Aktivira se nakon što pokretač prestane da se aktivira neko vreme, tako da niz uzastopnih okidanja stigne kao jedno. Senzor pokreta ne prijavljuje pokret jednom, već dvadeset puta.",
+            "description": "Aktivira se nakon što pokretač prestane da se aktivira neko vreme, tako da niz uzastopnih aktiviranja stigne kao jedno. Senzor pokreta ne prijavljuje pokret jednom, već dvadeset puta.",
             "fields": {
                 "for": {
                     "name": "U trajanju od",
@@ -7458,7 +7458,7 @@
             },
             "groups": {
                 "alert": "Upozorenja",
-                "assist_pipeline": "Asistent",
+                "assist_pipeline": "Assist tokovi",
                 "automation": "Automatizacije",
                 "energy": "Energija",
                 "group": "Grupe",
@@ -7481,7 +7481,7 @@
             "skippable": "Šta možete da preskočite za ovu proveru: {kinds}"
         },
         "repairs_card": {
-            "reported": "{time} od integracije {integration}",
+            "reported": "{time} · prijavila integracija {integration}",
             "ignore": "Ignoriši",
             "more": "I još {count}",
             "empty": "Nema ništa za popravku. Sve je u redu.",
@@ -8233,7 +8233,7 @@
                 "title": "Otkrivanje",
                 "find_devices": {
                     "name": "Pronađi uređaje",
-                    "description": "Osluškujem na vašoj mreži, preko Bluetooth-a i na vašim infracrvenim prijemnicima, uređaje kojima je potrebna integracija koju još nemate. Ono što pronađem prikazuje se kao otkriveno pod Podešavanja, Uređaji i usluge. Poznajem samo uređaje sa sopstvene pregledane liste, i ništa se ne instalira dok ne izaberete Instaliraj. Kada se isključi, prestajem da osluškujem i uklanjam ono što sam pronašao. Integracije koje ste instalirali ostaju instalirane."
+                    "description": "Osluškujem na vašoj mreži, preko Bluetooth-a i na vašim infracrvenim prijemnicima, uređaje kojima je potrebna integracija koju još nemate. Ono što pronađem prikazuje se kao otkriveno pod Podešavanja, Uređaji i servisi. Poznajem samo uređaje sa sopstvene pregledane liste, i ništa se ne instalira dok ne izaberete Instaliraj. Kada se isključi, prestajem da osluškujem i uklanjam ono što sam pronašao. Integracije koje ste instalirali ostaju instalirane."
                 }
             },
             "sections": {
@@ -10685,10 +10685,10 @@
                 "update_conversation_agent": "Izmeni podešavanja AI agenta",
                 "set_timer_remaining": "Izmeni preostalo vreme tajmera",
                 "update_my_icon": "Izmeni jednu od svojih ikona",
-                "set_browser_tab": "Izmeni naslov kartice pregledača",
+                "set_browser_tab": "Promeni naziv kartice pregledača",
                 "check_draft": "Proveri nacrt pre čuvanja",
                 "check_template": "Proveri šablon za greške",
-                "migration_check": "Proveri sve sačuvano zbog starih navika",
+                "migration_check": "Proveri zastarela podešavanja i konfiguracije",
                 "organizing_audit": "Proveri koliko je dom uredan",
                 "energy_validate": "Proveri podešavanja energetske kontrolne table",
                 "access_audit": "Proveri ko može da pristupi Home Assistant-u spolja",
