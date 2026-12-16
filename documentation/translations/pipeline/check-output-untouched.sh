@@ -120,7 +120,8 @@ for path in "${changed_output[@]}"; do
     unexplained_output+=("${path}")
     continue
   fi
-  if [[ "${base_lock}" == *'"hash": ""'* ]]; then
+  if jq --exit-status 'any(.sections[]; .hash == "")' \
+    <<<"${base_lock}" >/dev/null; then
     continue
   fi
 
