@@ -10936,7 +10936,7 @@
                 "description": "Svaki AI agent ovo pročita pre nego što počne.",
                 "placeholder": "Na primer: Ventilator u kupatilu na spratu je namerno na tajmeru. Dnevnu sobu zovemo „jazbina“. Nikada ne dirajte grejač u akvarijumu.",
                 "refused": "Nisam mogao ovo da sačuvam. Ono što ste upisali je i dalje ovde.",
-                "title": "Reci AI agentima nešto o ovom domu"
+                "title": "Recite AI agentima nešto o ovom domu"
             },
             "unknown_group": "Sve ostalo",
             "problems": {
