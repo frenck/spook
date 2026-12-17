@@ -254,7 +254,6 @@ async def test_attribute_probed_for_is_only_reported_for_a_slip(
             ("light.kitchen", ProbedAttribute("off_brightnes")),
             ("light.kitchen", ProbedAttribute("Other")),
             ("light.kitchen", ProbedAttribute("old_state")),
-            ("light.kitchen", "off_with_transition"),
         },
     ) == {
         UnknownAttribute(
@@ -262,8 +261,53 @@ async def test_attribute_probed_for_is_only_reported_for_a_slip(
         ),
         UnknownAttribute("light.kitchen", ProbedAttribute("Other"), "other"),
         UnknownAttribute("light.kitchen", ProbedAttribute("old_state"), None),
-        UnknownAttribute("light.kitchen", "off_with_transition", None),
     }
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_attribute_read_and_probed_for_is_reported_once(
+    hass: HomeAssistant,
+) -> None:
+    """Test an attribute also read outright is judged as read, once.
+
+    It has to be there for that read, whatever another light has.
+    """
+    hass.states.async_set("light.zha_group", "on", {"off_with_transition": False})
+    await _record(hass, "light.kitchen", {"off_brightness": 80})
+
+    assert await async_unknown_attributes(
+        hass,
+        {
+            ("light.kitchen", ProbedAttribute("off_with_transition")),
+            ("light.kitchen", "off_with_transition"),
+        },
+    ) == {UnknownAttribute("light.kitchen", "off_with_transition", None)}
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_attribute_probed_for_waits_for_an_unavailable_light(
+    hass: HomeAssistant,
+) -> None:
+    """Test a probe is not judged while a light could still have it.
+
+    Unavailable, a light shows none of the attributes of its integration.
+    One never seen otherwise could have it. Once seen, what it showed
+    counts, also after it is gone again.
+    """
+    await _record(hass, "light.kitchen", {"off_brightness": 80})
+    hass.states.async_set("light.zha_group", STATE_UNAVAILABLE, {})
+    probe = {("light.kitchen", ProbedAttribute("off_with_transition"))}
+
+    assert await async_unknown_attributes(hass, probe) == set()
+
+    hass.states.async_set("light.zha_group", "on", {"off_with_transition": False})
+    assert await async_unknown_attributes(hass, probe) == set()
+
+    hass.states.async_set("light.zha_group", STATE_UNAVAILABLE, {})
+    assert await async_unknown_attributes(hass, probe) == set()
+
+    hass.states.async_set("light.zha_group", "on", {})
+    assert await async_unknown_attributes(hass, probe) == set()
 
 
 @pytest.mark.usefixtures("recorder_mock")

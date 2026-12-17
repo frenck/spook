@@ -1778,6 +1778,7 @@ READ = {("light.a", "b")}
         ("{{ state_attr('light.a', 'b') in [none, 'x'] }}", PROBED),
         ("{{ 'light.a' | state_attr('b') is none }}", PROBED),
         ("{{ states.light.a.attributes.b is defined }}", PROBED),
+        ("{{ states.light.a.attributes.b is number }}", PROBED),
         ("{{ states.light.a.attributes.get('b') is none }}", PROBED),
         # A name set to it, only asked about, or only used where it holds
         # a value. Issue #3229.
@@ -1797,12 +1798,53 @@ READ = {("light.a", "b")}
             ("{% set s = state_attr('light.a', 'b') %}{{ s is not none and s > 3 }}"),
             PROBED,
         ),
+        # Only asked whether it is true, on either side of the `and`.
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{{ s | int if enabled and s else 0 }}"
+            ),
+            PROBED,
+        ),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{% if flag and s %}{{ s }}{% endif %}"
+            ),
+            PROBED,
+        ),
+        (
+            (
+                "{% set s = states.light.a.attributes.b %}"
+                "{{ s | int if s is defined else 0 }}"
+            ),
+            PROBED,
+        ),
         # Read for what it holds.
         ("{{ state_attr('light.a', 'b') }}", READ),
         ("{{ state_attr('light.a', 'b') == 3 }}", READ),
         ("{{ state_attr('light.a', 'b') in ['x', 'y'] }}", READ),
         ("{{ is_state_attr('light.a', 'b', 3) is none }}", READ),
         ("{% set s = state_attr('light.a', 'b') %}{{ s | int }}", READ),
+        ("{% set s = state_attr('light.a', 'b') %}{{ flag and s }}", READ),
+        # Missing, it reads as undefined here, which is not `none`.
+        ("{{ states.light.a.attributes.b is not none }}", READ),
+        ("{{ states.light.a.attributes.b != none }}", READ),
+        (
+            (
+                "{% set s = states.light.a.attributes.b %}"
+                "{{ s | int if s is not none else 0 }}"
+            ),
+            READ,
+        ),
+        # The guard was on what the name held before.
+        (
+            (
+                "{% if s %}{% set s = state_attr('light.a', 'b') %}"
+                "{{ s + 1 }}{% endif %}"
+            ),
+            READ,
+        ),
         # Used outside of where the test holds.
         (
             "{% set s = state_attr('light.a', 'b') %}{{ s | int if s is none }}",

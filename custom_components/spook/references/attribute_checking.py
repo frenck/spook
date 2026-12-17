@@ -675,11 +675,23 @@ async def _async_look(
     return _Look(state=state, known=known, unknown=attributes - known)
 
 
-def _attributes_of_the_domain(hass: HomeAssistant, domain: str) -> set[str]:
-    """Return every attribute an entity of a domain shows now, or was seen with."""
-    found: set[str] = set()
+def _attributes_of_the_domain(hass: HomeAssistant, domain: str) -> set[str] | None:
+    """Return every attribute an entity of a domain shows now, or was seen with.
+
+    What each shows is noted as seen, so it still counts once it is gone.
+    `None` while that cannot be told: an entity of the domain is unavailable
+    and was never seen any other way since Home Assistant started, and an
+    unavailable entity shows none of the attributes of its integration.
+    """
     for state in hass.states.async_all(domain):
-        found.update(state.attributes)
+        knowledge = _knowledge(hass, state.entity_id)
+        if state.state == STATE_UNAVAILABLE and not knowledge.seen - set(
+            state.attributes
+        ):
+            return None
+        knowledge.see(state.attributes, active=state.state not in _INACTIVE_STATES)
+
+    found: set[str] = set()
     for entity_id, knowledge in hass.data.get(DATA_ATTRIBUTE_KNOWLEDGE, {}).items():
         if split_entity_id(entity_id)[0] == domain:
             found.update(knowledge.seen)
@@ -721,6 +733,15 @@ async def async_unknown_attributes(
     for entity_id, named in pairs:
         attributes_by_entity[entity_id].add(attribute_of(named))
         named_by_entity[entity_id].add(named)
+
+    # Read outright somewhere, it has to be there: the probe adds nothing,
+    # and would only be reported twice.
+    for named_here in named_by_entity.values():
+        named_here -= {
+            named
+            for named in named_here
+            if isinstance(named, ProbedAttribute) and named.attribute in named_here
+        }
 
     # Worked out from memory first: the enums, the generic attributes, and
     # every key ever seen. In a normal house that settles all of it.
@@ -772,7 +793,7 @@ async def _async_findings(
     """
     found: set[UnknownAttribute] = set()
     # Worked out once per domain, and only for a probe that needs it.
-    of_the_domain: dict[str, set[str]] = {}
+    of_the_domain: dict[str, set[str] | None] = {}
     for entity_id, before in suspects.items():
         if (look := await _async_look(hass, entity_id, before.unknown)) is None:
             continue
@@ -814,12 +835,12 @@ def _judged(
     *,
     look: _Look,
     history_is_whole: bool,
-    of_the_domain: dict[str, set[str]],
+    of_the_domain: dict[str, set[str] | None],
 ) -> UnknownAttribute | None:
     """Return the finding for one attribute the entity does not show, if any.
 
     `of_the_domain` holds what every entity of a domain has, filled in only
-    for a probe that needs it.
+    for a probe that needs it, or `None` where that cannot be told yet.
     """
     entity_id = look.state.entity_id
     attribute = attribute_of(named)
@@ -840,7 +861,10 @@ def _judged(
         domain = split_entity_id(entity_id)[0]
         if domain not in of_the_domain:
             of_the_domain[domain] = _attributes_of_the_domain(hass, domain)
-        never_had = attribute not in of_the_domain[domain]
+        known_in_the_domain = of_the_domain[domain]
+        never_had = (
+            known_in_the_domain is not None and attribute not in known_in_the_domain
+        )
 
     if case_slip or never_had:
         return UnknownAttribute(entity_id, named, suggestion)

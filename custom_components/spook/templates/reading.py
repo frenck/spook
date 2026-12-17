@@ -2337,6 +2337,8 @@ def _names_used_as_keys(tree: nodes.Template) -> set[str]:
 # The kind tests are all false for `None`, so passing one means there is a
 # value. Issue #3229.
 _PRESENCE_TESTS = frozenset({"none", "defined", "undefined"})
+# What still tells when a missing attribute reads as undefined, not `none`.
+_DEFINED_TESTS = frozenset({"defined", "undefined"})
 _KIND_TESTS = frozenset(
     {"boolean", "float", "integer", "mapping", "number", "sequence", "string"}
 )
@@ -2347,17 +2349,20 @@ def _is_none(node: nodes.Node) -> bool:
     return isinstance(node, nodes.Const) and node.value is None
 
 
-def _asked_about(node: nodes.Node) -> nodes.Node | None:
+def _asked_about(node: nodes.Node, *, undefined_too: bool) -> nodes.Node | None:
     """Return what a test or a comparison only asks whether it holds a value.
 
     `x is none`, `x is defined`, `x is number`, `x == none`, `x != none`
-    and `x in [none, ...]`, with `not` in front of any of them too.
+    and `x in [none, ...]`, with `not` in front of any of them too. Where
+    what is missing reads as undefined (`undefined_too`), asking about
+    `none` tells nothing: only `defined` and the kind tests do.
     """
     if isinstance(node, nodes.Test):
-        asks = node.name in _PRESENCE_TESTS or node.name in _KIND_TESTS
+        presence = _DEFINED_TESTS if undefined_too else _PRESENCE_TESTS
+        asks = node.name in presence or node.name in _KIND_TESTS
         return node.node if asks and not node.args and not node.kwargs else None
 
-    if not isinstance(node, nodes.Compare) or len(node.ops) != 1:
+    if undefined_too or not isinstance(node, nodes.Compare) or len(node.ops) != 1:
         return None
 
     operand = node.ops[0]
@@ -2376,36 +2381,50 @@ def _asked_about(node: nodes.Node) -> nodes.Node | None:
     return None
 
 
-def _holding_a_value(test: nodes.Node) -> frozenset[str]:
+def _holding_a_value(test: nodes.Node, *, undefined_too: bool) -> frozenset[str]:
     """Return the names that hold a value wherever this test holds.
 
     `x`, `x is not none`, `x != none` and `x is number`, alone or joined
-    with `and`.
+    with `and`. Where what is missing reads as undefined (`undefined_too`),
+    `x is defined` and `x is not undefined` in place of the ones on `none`.
     """
     if isinstance(test, nodes.And):
-        return _holding_a_value(test.left) | _holding_a_value(test.right)
+        return _holding_a_value(
+            test.left, undefined_too=undefined_too
+        ) | _holding_a_value(test.right, undefined_too=undefined_too)
     if isinstance(test, nodes.Name):
         return frozenset({test.name})
 
-    subject: nodes.Node | None = None
+    subject = _said_to_hold_a_value(test, undefined_too=undefined_too)
+    if isinstance(subject, nodes.Name):
+        return frozenset({subject.name})
+    return frozenset()
+
+
+def _said_to_hold_a_value(
+    test: nodes.Node, *, undefined_too: bool
+) -> nodes.Node | None:
+    """Return what one test, not joined with others, says holds a value."""
     if isinstance(test, nodes.Not) and isinstance(test.node, nodes.Test):
-        if test.node.name == "none" and not test.node.args:
-            subject = test.node.node
-    elif isinstance(test, nodes.Test) and test.name in _KIND_TESTS:
-        subject = test.node
-    elif (
-        isinstance(test, nodes.Compare)
+        absent = "undefined" if undefined_too else "none"
+        holds = test.node.name == absent and not test.node.args
+        return test.node.node if holds else None
+
+    if isinstance(test, nodes.Test):
+        holds = test.name in _KIND_TESTS or (undefined_too and test.name == "defined")
+        return test.node if holds and not test.args else None
+
+    if (
+        not undefined_too
+        and isinstance(test, nodes.Compare)
         and len(test.ops) == 1
         and test.ops[0].op == "ne"
     ):
         if _is_none(test.ops[0].expr):
-            subject = test.expr
-        elif _is_none(test.expr):
-            subject = test.ops[0].expr
-
-    if isinstance(subject, nodes.Name):
-        return frozenset({subject.name})
-    return frozenset()
+            return test.expr
+        if _is_none(test.expr):
+            return test.ops[0].expr
+    return None
 
 
 def _given_once(tree: nodes.Template) -> dict[str, nodes.Node]:
@@ -2444,10 +2463,15 @@ class _Probes:  # pylint: disable=too-few-public-methods
     attributes is told it is a probe. Also when the template `set`s a name
     to the read, and the name is only asked about, or only used where a
     test says it holds a value: `{{ saved | int if saved is number }}`.
+
+    With `undefined_too`, for a read that gives undefined for what is
+    missing, like `states.light.a.attributes.b`: that is not `none`, so
+    a test on `none` lets it through.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, undefined_too: bool) -> None:
         """Start with nothing found."""
+        self._undefined_too = undefined_too
         self.probes: set[int] = set()
         # Where a name is asked about, by identity, the names asked about
         # anywhere, and the names used for what they hold somewhere.
@@ -2467,11 +2491,21 @@ class _Probes:  # pylint: disable=too-few-public-methods
 
     def _walk(self, node: nodes.Node, holding: frozenset[str]) -> None:
         """Go through a node, knowing which names hold a value there."""
-        if (subject := _asked_about(node)) is not None:
+        if (
+            subject := _asked_about(node, undefined_too=self._undefined_too)
+        ) is not None:
             if isinstance(subject, nodes.Name):
                 self._asked_about_name(subject)
             else:
                 self.probes.add(id(subject))
+
+        if (
+            isinstance(node, nodes.Assign)
+            and isinstance(node.target, nodes.Name)
+            and node.target.name in holding
+        ):
+            # A guard on what the name held before says nothing of this.
+            self._used.add(node.target.name)
 
         if isinstance(node, nodes.Name):
             self._name(node, holding)
@@ -2481,7 +2515,7 @@ class _Probes:  # pylint: disable=too-few-public-methods
             # The right side of an `and` only runs where the left one holds.
             self._asked_as_a_test(node.left)
             self._walk(node.left, holding)
-            self._walk(node.right, holding | _holding_a_value(node.left))
+            self._walk(node.right, holding | self._holding(node.left))
         else:
             for child in node.iter_child_nodes():
                 self._walk(child, holding)
@@ -2502,7 +2536,7 @@ class _Probes:  # pylint: disable=too-few-public-methods
         self._asked_as_a_test(node.test)
         self._walk(node.test, holding)
 
-        inside = holding | _holding_a_value(node.test)
+        inside = holding | self._holding(node.test)
         if isinstance(node, nodes.If):
             for child in node.body:
                 self._walk(child, inside)
@@ -2514,10 +2548,23 @@ class _Probes:  # pylint: disable=too-few-public-methods
         if node.expr2 is not None:
             self._walk(node.expr2, holding)
 
+    def _holding(self, test: nodes.Node) -> frozenset[str]:
+        """Return the names that hold a value wherever this test holds."""
+        return _holding_a_value(test, undefined_too=self._undefined_too)
+
     def _asked_as_a_test(self, test: nodes.Node) -> None:
-        """Note a name that is a test on its own: `{% if saved %}`."""
+        """Note a name that is a test on its own: `{% if saved %}`.
+
+        Also on either side of an `and` or an `or`, or behind a `not`,
+        where all it gives the test is whether it is true.
+        """
         if isinstance(test, nodes.Name):
             self._asked_about_name(test)
+        elif isinstance(test, (nodes.And, nodes.Or)):
+            self._asked_as_a_test(test.left)
+            self._asked_as_a_test(test.right)
+        elif isinstance(test, nodes.Not):
+            self._asked_as_a_test(test.node)
 
     def _asked_about_name(self, node: nodes.Name) -> None:
         """Note a name asked whether it holds a value, there."""
@@ -2525,13 +2572,20 @@ class _Probes:  # pylint: disable=too-few-public-methods
         self._asked_names.add(node.name)
 
 
-def _only_probed(tree: nodes.Template) -> frozenset[int]:
-    """Return the identity of every expression a template only asks about."""
+def _only_probed(tree: nodes.Template) -> tuple[frozenset[int], frozenset[int]]:
+    """Return the identity of every expression a template only asks about.
+
+    Twice: for a read that gives `none` for what is missing, like
+    `state_attr`, and for one that gives undefined.
+    """
     try:
-        return _Probes().find(tree)
+        return (
+            _Probes(undefined_too=False).find(tree),
+            _Probes(undefined_too=True).find(tree),
+        )
     except RecursionError:
         # Too deep to tell: nothing is a probe, the way it was before.
-        return frozenset()
+        return frozenset(), frozenset()
 
 
 def _string(node: nodes.Node | None) -> str | None:
@@ -2593,8 +2647,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # `if` says about. And what the branches the reader came through say,
         # while it follows a name to where it was given.
         self._key_names = _names_used_as_keys(tree)
-        # What the template only asks whether it holds a value, by identity.
-        self._probes = _only_probed(tree)
+        # What the template only asks whether it holds a value, by identity:
+        # for a read that gives `none` for what is missing, and for one that
+        # gives undefined.
+        self._probes, self._probes_undefined_too = _only_probed(tree)
         self._told: tuple[_Told, ...] = ()
         self._ways_told: defaultdict[tuple[_Bound, _Use, int], set[Any]] = defaultdict(
             set
@@ -5721,9 +5777,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             attribute = self._literal_text(node.arg)
 
         if attribute is not None:
+            # A missing attribute reads as undefined here, which is not `none`.
+            probed = id(node) in self._probes_undefined_too
             self._paired_with(
                 self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
-                _Half.of_attribute(attribute, probed=id(node) in self._probes),
+                _Half.of_attribute(attribute, probed=probed),
             )
 
     def _attribute_got(self, node: nodes.Call, env: _Env | None) -> None:
