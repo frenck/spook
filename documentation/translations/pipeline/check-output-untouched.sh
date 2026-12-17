@@ -7,13 +7,16 @@
 # pipeline itself. Anything else is a hand edit, and the next run throws
 # it away.
 #
+# A translated page that was behind its English page on the base branch
+# may catch up on its own, without the English changing again.
+#
 # Usage, from anywhere in the repository:
 #
 #   documentation/translations/pipeline/check-output-untouched.sh [base-ref]
 #
-# Compares the working tree against the point where it left the base ref
-# (default: origin/main). Untracked files are not seen, so stage or commit
-# new files first.
+# Needs git and jq. Compares the working tree against the point where it
+# left the base ref (default: origin/main). Untracked files are not seen,
+# so stage or commit new files first.
 set -euo pipefail
 
 base_ref="${1:-origin/main}"
@@ -62,6 +65,82 @@ if [[ "${has_cause}" == true ]]; then
   echo "Generated translations changed, together with their source. Fine."
   exit 0
 fi
+
+# A translated page may also catch up on its own: its English page changed
+# on the base branch after the translation was last made, and this brings
+# the translation along. A page whose translation is up to date has nothing
+# to catch up on, so a change to it is still a hand edit.
+# The locks are JSON. Without jq a catch-up would be taken for a hand edit.
+if ! command -v jq >/dev/null; then
+  echo "This check needs jq to read the translation locks: https://jqlang.org" >&2
+  exit 2
+fi
+
+catch_up_pattern="^${output_directory}([^/]+)/content/(.+)\.(md|lock\.json)$"
+unexplained_output=()
+for path in "${changed_output[@]}"; do
+  # A deleted translation is not a catch-up: its readers lose the page.
+  if [[ ! -f "${path}" ]] || [[ ! "${path}" =~ ${catch_up_pattern} ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
+  language="${BASH_REMATCH[1]}"
+  page="${BASH_REMATCH[2]}"
+  source_path="documentation/content/${page}.md"
+  lock_path="${output_directory}${language}/content/${page}.lock.json"
+  if [[ ! -f "${source_path}" ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
+  # Catching up writes the lock file again, with the English it was made
+  # from now. A page changed without its lock was not made again.
+  lock_changed=false
+  for changed in "${changed_output[@]}"; do
+    if [[ "${changed}" == "${lock_path}" ]]; then
+      lock_changed=true
+    fi
+  done
+  if [[ "${lock_changed}" == false ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
+  # The lock file holds a fingerprint of the English each section was made
+  # from. Making the translation again after the English changed always
+  # changes it, also when the wording stays the same. So the last change
+  # to the lock file is when the translation was last made.
+  source_commit="$(git rev-list -1 "${merge_base}" -- "${source_path}")"
+  lock_commit="$(git rev-list -1 "${merge_base}" -- "${lock_path}")"
+  if [[ -z "${source_commit}" ]] || [[ -z "${lock_commit}" ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
+  # A section the pipeline could not translate stays English, with an
+  # empty fingerprint in the lock. A page with one is behind too.
+  # A lock the base branch does not have, like one deleted there, has
+  # nothing to catch up on.
+  if ! base_lock="$(git show "${merge_base}:${lock_path}" 2>/dev/null)"; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+  if jq --exit-status 'any(.sections[]; .hash == "")' \
+    <<<"${base_lock}" >/dev/null; then
+    continue
+  fi
+
+  if git merge-base --is-ancestor "${source_commit}" "${lock_commit}"; then
+    unexplained_output+=("${path}")
+  fi
+done
+
+if [[ "${#unexplained_output[@]}" -eq 0 ]]; then
+  echo "Generated translations caught up with English that changed before. Fine."
+  exit 0
+fi
+changed_output=("${unexplained_output[@]}")
 
 if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
   echo "::error title=Machine-translated files were edited by hand::See the log of this step for what to do instead."
