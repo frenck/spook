@@ -8019,20 +8019,22 @@ def attribute_pairs_in_reading(
     `ProbedAttribute`, unless it is read outright too.
     """
     given = _held_to_go_through_again(given)
-    return _read_outright_wins(
+    return read_outright_wins(
         (entity_id, ProbedAttribute(pair.value) if pair.probed else pair.value)
         for pair in reading.attributes
         for entity_id in _paired_entity_ids(pair, given)
     )
 
 
-def _read_outright_wins(
+def read_outright_wins(
     pairs: Iterable[tuple[str, str | ProbedAttribute]],
 ) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the pairs without a probe of an attribute also read outright.
 
     Read outright, it has to be there, whatever the probe asks. Kept, the
-    probe would only be reported a second time, as the same line.
+    probe would only be reported a second time, as the same line. For the
+    pairs of one owner only, like one automation: another owner that only
+    asks is judged on its own.
     """
     pairs = frozenset(pairs)
     return frozenset(
@@ -9473,7 +9475,7 @@ def attribute_pairs_in_configuration(
     An attribute one template reads outright and another only asks about
     is read outright, see `attribute_pairs_in_reading`.
     """
-    return _read_outright_wins(
+    return read_outright_wins(
         _in_configuration(config, shadowed, attribute_pairs_in_reading)
     )
 

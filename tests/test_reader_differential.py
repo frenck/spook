@@ -496,7 +496,13 @@ def test_every_reader_and_kind_the_base_has_is_asked(script: ModuleType) -> None
         if function.__module__ == module.__name__ and not name.startswith("_")
     }
     # Helpers that read no template or configuration of their own.
-    helpers = {"compared_states", "every_node", "is_template_string", "template_tree"}
+    helpers = {
+        "compared_states",
+        "every_node",
+        "is_template_string",
+        "read_outright_wins",
+        "template_tree",
+    }
     assert public - helpers == set(shape["template_readers"]) | set(
         shape["configuration_readers"]
     ) - set(script.USAGE_READERS)
