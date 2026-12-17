@@ -1082,8 +1082,12 @@ def async_raw_config_references(
     )
 
 
-# What Home Assistant gives a run itself, whatever the variables say.
-_GIVEN_BY_HOME_ASSISTANT = frozenset({"context", "repeat", "this", "trigger", "wait"})
+# What Home Assistant gives a run itself, whatever the variables say. And
+# what a trigger hands the template it renders on what it receives, like
+# the payload of an MQTT message.
+_GIVEN_BY_HOME_ASSISTANT = frozenset(
+    {"context", "repeat", "this", "trigger", "value", "value_json", "wait"}
+)
 
 
 def fixed_variables(config: Any) -> dict[str, frozenset[str]]:

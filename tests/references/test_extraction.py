@@ -771,6 +771,8 @@ def test_a_branch_somebody_rules_out_themselves_is_still_read() -> None:
         ({"sequence": [{"variables": {"x": "a"}}]}, {}),
         # Home Assistant's own.
         ({"variables": {"trigger": "a", "repeat": "a"}}, {}),
+        # What a trigger hands the template it renders on a message.
+        ({"trigger_variables": {"value": "a", "value_json": "a"}}, {}),
         # The data of an action belongs to what is called.
         ({"actions": [{"data": {"variables": {"x": "a"}}}]}, {}),
     ],
