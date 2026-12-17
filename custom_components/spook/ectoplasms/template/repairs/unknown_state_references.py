@@ -50,9 +50,9 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from ....references.extraction import AttributeValue
-    from ....templates.reading import ComparedState
+    from ....templates.reading import ComparedState, ProbedAttribute
 
-type Pairs = set[tuple[str, str | ComparedState | AttributeValue]]
+type Pairs = set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]]
 
 
 def _references_in_template_entity(
@@ -311,7 +311,9 @@ class SpookRepair(AbstractSpookRepair):
 
 def _findings(
     pairs: Pairs,
-    by_pair: dict[tuple[str, str | ComparedState | AttributeValue], UnknownName],
+    by_pair: dict[
+        tuple[str, str | ComparedState | ProbedAttribute | AttributeValue], UnknownName
+    ],
 ) -> dict[str, UnknownName]:
     """Return what of the pairs one template names is unknown, by reference.
 

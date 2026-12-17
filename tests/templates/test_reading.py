@@ -37,6 +37,7 @@ from custom_components.spook.templates.reading import (
     Hands,
     How,
     Kind,
+    ProbedAttribute,
     Span,
     TemplateReading,
     Unread,
@@ -1757,6 +1758,91 @@ def test_an_attribute_pair_is_read_the_way_home_assistant_runs_it(
     template: str, expected: set[tuple[str, str]]
 ) -> None:
     """An attribute read of an entity, in every form Home Assistant takes it."""
+    assert attribute_pairs_in_template(template) == expected
+
+
+PROBED = {("light.a", ProbedAttribute("b"))}
+READ = {("light.a", "b")}
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Asked whether it is there, in every way that only asks that.
+        ("{{ state_attr('light.a', 'b') is not none }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is none }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is defined }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is number }}", PROBED),
+        ("{{ state_attr('light.a', 'b') != none }}", PROBED),
+        ("{{ none == state_attr('light.a', 'b') }}", PROBED),
+        ("{{ state_attr('light.a', 'b') in [none, 'x'] }}", PROBED),
+        ("{{ 'light.a' | state_attr('b') is none }}", PROBED),
+        ("{{ states.light.a.attributes.b is defined }}", PROBED),
+        ("{{ states.light.a.attributes.get('b') is none }}", PROBED),
+        # A name set to it, only asked about, or only used where it holds
+        # a value. Issue #3229.
+        ("{% set s = state_attr('light.a', 'b') %}{{ s is not none }}", PROBED),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{{ s | int if zha and s is number else 0 }}"
+            ),
+            PROBED,
+        ),
+        (
+            "{% set s = state_attr('light.a', 'b') %}{% if s %}{{ s }}{% endif %}",
+            PROBED,
+        ),
+        (
+            ("{% set s = state_attr('light.a', 'b') %}{{ s is not none and s > 3 }}"),
+            PROBED,
+        ),
+        # Read for what it holds.
+        ("{{ state_attr('light.a', 'b') }}", READ),
+        ("{{ state_attr('light.a', 'b') == 3 }}", READ),
+        ("{{ state_attr('light.a', 'b') in ['x', 'y'] }}", READ),
+        ("{{ is_state_attr('light.a', 'b', 3) is none }}", READ),
+        ("{% set s = state_attr('light.a', 'b') %}{{ s | int }}", READ),
+        # Used outside of where the test holds.
+        (
+            "{% set s = state_attr('light.a', 'b') %}{{ s | int if s is none }}",
+            READ,
+        ),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{% if s is defined %}{{ s }}{% endif %}"
+            ),
+            READ,
+        ),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{% if s %}{% else %}{{ s }}{% endif %}"
+            ),
+            READ,
+        ),
+        # Set and never asked about is no question.
+        ("{% set s = state_attr('light.a', 'b') %}", READ),
+        # A name given another value too may hold that one where it is used.
+        (
+            ("{% set s = state_attr('light.a', 'b') %}{% set s = 1 %}{{ s is none }}"),
+            READ,
+        ),
+        # The same attribute read both ways is both.
+        (
+            (
+                "{{ state_attr('light.a', 'b') is none }}"
+                "{{ state_attr('light.a', 'b') }}"
+            ),
+            PROBED | READ,
+        ),
+    ],
+)
+def test_an_attribute_only_asked_about_is_a_probe(
+    template: str, expected: set[tuple[str, str | ProbedAttribute]]
+) -> None:
+    """An attribute read only to see whether the entity has it says so."""
     assert attribute_pairs_in_template(template) == expected
 
 

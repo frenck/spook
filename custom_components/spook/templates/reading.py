@@ -184,6 +184,9 @@ class Pair:
     # Every state the comparison names, this one too, as written. Empty for
     # an attribute.
     listed: tuple[str, ...] = ()
+    # An attribute read only to see whether the entity has it, see
+    # `ProbedAttribute`. Never set for a state.
+    probed: bool = False
 
 
 class StateLookup(StrEnum):
@@ -2024,11 +2027,14 @@ class _Half:
     # Each as written, and the span of its literal.
     values: tuple[tuple[str, Span | None], ...]
     negative: bool = False
+    probed: bool = False
 
     @classmethod
-    def of_attribute(cls, attribute: tuple[str, Span | None]) -> _Half:
+    def of_attribute(
+        cls, attribute: tuple[str, Span | None], *, probed: bool = False
+    ) -> _Half:
         """Return the half of a pair that is one attribute."""
-        return cls(attribute=True, values=(attribute,))
+        return cls(attribute=True, values=(attribute,), probed=probed)
 
     @classmethod
     def of_states(
@@ -2325,6 +2331,209 @@ def _names_used_as_keys(tree: nodes.Template) -> set[str]:
     return {name for name in names if name is not None}
 
 
+# Tests that ask whether there is a value at all, and tests that ask what
+# kind of value it is. Neither goes by the value itself, and an attribute
+# that is not there (`state_attr` hands back `None`) only makes them false.
+# The kind tests are all false for `None`, so passing one means there is a
+# value. Issue #3229.
+_PRESENCE_TESTS = frozenset({"none", "defined", "undefined"})
+_KIND_TESTS = frozenset(
+    {"boolean", "float", "integer", "mapping", "number", "sequence", "string"}
+)
+
+
+def _is_none(node: nodes.Node) -> bool:
+    """Return whether a node is the literal `none`."""
+    return isinstance(node, nodes.Const) and node.value is None
+
+
+def _asked_about(node: nodes.Node) -> nodes.Node | None:
+    """Return what a test or a comparison only asks whether it holds a value.
+
+    `x is none`, `x is defined`, `x is number`, `x == none`, `x != none`
+    and `x in [none, ...]`, with `not` in front of any of them too.
+    """
+    if isinstance(node, nodes.Test):
+        asks = node.name in _PRESENCE_TESTS or node.name in _KIND_TESTS
+        return node.node if asks and not node.args and not node.kwargs else None
+
+    if not isinstance(node, nodes.Compare) or len(node.ops) != 1:
+        return None
+
+    operand = node.ops[0]
+    if operand.op in _EQUALITY_OPERATORS:
+        if _is_none(operand.expr):
+            return node.expr
+        if _is_none(node.expr):
+            return operand.expr
+    if (
+        operand.op in ("in", "notin")
+        and isinstance(operand.expr, (nodes.List, nodes.Tuple))
+        and all(isinstance(item, nodes.Const) for item in operand.expr.items)
+        and any(_is_none(item) for item in operand.expr.items)
+    ):
+        return node.expr
+    return None
+
+
+def _holding_a_value(test: nodes.Node) -> frozenset[str]:
+    """Return the names that hold a value wherever this test holds.
+
+    `x`, `x is not none`, `x != none` and `x is number`, alone or joined
+    with `and`.
+    """
+    if isinstance(test, nodes.And):
+        return _holding_a_value(test.left) | _holding_a_value(test.right)
+    if isinstance(test, nodes.Name):
+        return frozenset({test.name})
+
+    subject: nodes.Node | None = None
+    if isinstance(test, nodes.Not) and isinstance(test.node, nodes.Test):
+        if test.node.name == "none" and not test.node.args:
+            subject = test.node.node
+    elif isinstance(test, nodes.Test) and test.name in _KIND_TESTS:
+        subject = test.node
+    elif (
+        isinstance(test, nodes.Compare)
+        and len(test.ops) == 1
+        and test.ops[0].op == "ne"
+    ):
+        if _is_none(test.ops[0].expr):
+            subject = test.expr
+        elif _is_none(test.expr):
+            subject = test.ops[0].expr
+
+    if isinstance(subject, nodes.Name):
+        return frozenset({subject.name})
+    return frozenset()
+
+
+def _given_once(tree: nodes.Template) -> dict[str, nodes.Node]:
+    """Return what a `set` gives each name the template gives nothing else.
+
+    A name given more than once may hold something else where it is used.
+    """
+    given: dict[str, nodes.Node] = {}
+    bindings: Counter[str] = Counter()
+    for node in every_node(tree):
+        if isinstance(node, nodes.Assign) and isinstance(node.target, nodes.Name):
+            given[node.target.name] = node.node
+        bindings.update(_names_bound(node))
+    return {name: value for name, value in given.items() if bindings[name] == 1}
+
+
+def _names_bound(node: nodes.Node) -> list[str]:
+    """Return the names one node gives a value: a `set`, a loop, a macro, an import."""
+    if isinstance(node, nodes.Name):
+        return [node.name] if node.ctx in ("store", "param") else []
+    if isinstance(node, nodes.Macro):
+        return [node.name]
+    if isinstance(node, nodes.Import):
+        return [node.target]
+    if isinstance(node, nodes.FromImport):
+        return [name if isinstance(name, str) else name[1] for name in node.names]
+    return []
+
+
+class _Probes:  # pylint: disable=too-few-public-methods
+    """Find what a template only asks whether it holds a value.
+
+    That is how a template finds out whether an entity has an attribute
+    only some entities have: `state_attr(lamp, 'off_brightness') is not
+    none`. Such a read works fine on an entity without it, so a reader of
+    attributes is told it is a probe. Also when the template `set`s a name
+    to the read, and the name is only asked about, or only used where a
+    test says it holds a value: `{{ saved | int if saved is number }}`.
+    """
+
+    def __init__(self) -> None:
+        """Start with nothing found."""
+        self.probes: set[int] = set()
+        # Where a name is asked about, by identity, the names asked about
+        # anywhere, and the names used for what they hold somewhere.
+        self._asked: set[int] = set()
+        self._asked_names: set[str] = set()
+        self._used: set[str] = set()
+
+    def find(self, tree: nodes.Template) -> frozenset[int]:
+        """Return the identity of every expression a template only asks about."""
+        self._walk(tree, frozenset())
+        self.probes.update(
+            id(value)
+            for name, value in _given_once(tree).items()
+            if name in self._asked_names and name not in self._used
+        )
+        return frozenset(self.probes)
+
+    def _walk(self, node: nodes.Node, holding: frozenset[str]) -> None:
+        """Go through a node, knowing which names hold a value there."""
+        if (subject := _asked_about(node)) is not None:
+            if isinstance(subject, nodes.Name):
+                self._asked_about_name(subject)
+            else:
+                self.probes.add(id(subject))
+
+        if isinstance(node, nodes.Name):
+            self._name(node, holding)
+        elif isinstance(node, (nodes.If, nodes.CondExpr)):
+            self._branches(node, holding)
+        elif isinstance(node, nodes.And):
+            # The right side of an `and` only runs where the left one holds.
+            self._asked_as_a_test(node.left)
+            self._walk(node.left, holding)
+            self._walk(node.right, holding | _holding_a_value(node.left))
+        else:
+            for child in node.iter_child_nodes():
+                self._walk(child, holding)
+
+    def _name(self, node: nodes.Name, holding: frozenset[str]) -> None:
+        """Note a name used for what it holds, where nothing says it holds a value."""
+        if (
+            node.ctx == "load"
+            and id(node) not in self._asked
+            and node.name not in holding
+        ):
+            self._used.add(node.name)
+
+    def _branches(
+        self, node: nodes.If | nodes.CondExpr, holding: frozenset[str]
+    ) -> None:
+        """Go through an `if`, knowing what its test says in the first branch."""
+        self._asked_as_a_test(node.test)
+        self._walk(node.test, holding)
+
+        inside = holding | _holding_a_value(node.test)
+        if isinstance(node, nodes.If):
+            for child in node.body:
+                self._walk(child, inside)
+            for child in (*node.elif_, *node.else_):
+                self._walk(child, holding)
+            return
+
+        self._walk(node.expr1, inside)
+        if node.expr2 is not None:
+            self._walk(node.expr2, holding)
+
+    def _asked_as_a_test(self, test: nodes.Node) -> None:
+        """Note a name that is a test on its own: `{% if saved %}`."""
+        if isinstance(test, nodes.Name):
+            self._asked_about_name(test)
+
+    def _asked_about_name(self, node: nodes.Name) -> None:
+        """Note a name asked whether it holds a value, there."""
+        self._asked.add(id(node))
+        self._asked_names.add(node.name)
+
+
+def _only_probed(tree: nodes.Template) -> frozenset[int]:
+    """Return the identity of every expression a template only asks about."""
+    try:
+        return _Probes().find(tree)
+    except RecursionError:
+        # Too deep to tell: nothing is a probe, the way it was before.
+        return frozenset()
+
+
 def _string(node: nodes.Node | None) -> str | None:
     """Return the text of a string literal, or `None` for anything else."""
     if isinstance(node, nodes.Const) and isinstance(node.value, str):
@@ -2384,6 +2593,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # `if` says about. And what the branches the reader came through say,
         # while it follows a name to where it was given.
         self._key_names = _names_used_as_keys(tree)
+        # What the template only asks whether it holds a value, by identity.
+        self._probes = _only_probed(tree)
         self._told: tuple[_Told, ...] = ()
         self._ways_told: defaultdict[tuple[_Bound, _Use, int], set[Any]] = defaultdict(
             set
@@ -5125,7 +5336,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         for found, named in self._entities_paired(entity, env, use):
             for value, span in half.values:
                 target.setdefault(
-                    Pair(found, named, value, span, half.negative, listed)
+                    Pair(found, named, value, span, half.negative, listed, half.probed)
                 )
 
     def _entities_paired(
@@ -5374,7 +5585,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if bound is None:
             return None
 
-        half = self._half_of(name, bound, negative=negative)
+        half = self._half_of(
+            name, bound, negative=negative, probed=id(node) in self._probes
+        )
         parameter, kinds = next(iter(lookup.takes.items()))
         if half is None or parameter not in bound:
             return None
@@ -5383,12 +5596,23 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         return bound[parameter], use, half
 
     def _half_of(
-        self, name: str, bound: Mapping[str, nodes.Node], *, negative: bool
+        self,
+        name: str,
+        bound: Mapping[str, nodes.Node],
+        *,
+        negative: bool,
+        probed: bool = False,
     ) -> _Half | None:
-        """Return the attribute or the states a lookup names, when it names literals."""
+        """Return the attribute or the states a lookup names, when it names literals.
+
+        Only `state_attr` hands over the attribute as it is, so only its
+        read can be a probe: `is_state_attr` holds it to a value.
+        """
         if (parameter := _ATTRIBUTE_LOOKUPS.get(name)) is not None:
             attribute = self._literal_text(bound.get(parameter))
-            return _Half.of_attribute(attribute) if attribute is not None else None
+            if attribute is None:
+                return None
+            return _Half.of_attribute(attribute, probed=probed and name == _STATE_ATTR)
 
         if name != _IS_STATE:
             return None
@@ -5499,7 +5723,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if attribute is not None:
             self._paired_with(
                 self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
-                _Half.of_attribute(attribute),
+                _Half.of_attribute(attribute, probed=id(node) in self._probes),
             )
 
     def _attribute_got(self, node: nodes.Call, env: _Env | None) -> None:
@@ -5518,7 +5742,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if _is_member(attributes, _ATTRIBUTES) and attribute is not None:
             self._paired_with(
                 self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
-                _Half.of_attribute(attribute),
+                _Half.of_attribute(attribute, probed=id(node) in self._probes),
             )
 
     def _paired_with(self, sources: list[_StateSource], half: _Half) -> None:
@@ -6003,6 +6227,7 @@ def _pairs_in_order(found: dict[Pair, None]) -> tuple[Pair, ...]:
                 pair.entity.value,
                 pair.value,
                 pair.negative,
+                pair.probed,
             ),
         )
     )
@@ -7702,17 +7927,35 @@ def not_entity_ids_in_template(
     return not_entity_ids_in_reading(read_template(template, shadowed))
 
 
+@dataclass(frozen=True, slots=True)
+class ProbedAttribute:
+    """An attribute read only to find out whether the entity has it.
+
+    `state_attr(lamp, 'off_brightness') is not none`: only some lights have
+    it, and the template asks so it can leave the others alone. That works
+    fine on an entity that never had it. That is how a guard is written,
+    the way `not_to: unavailable` is for a state. So the attribute checker
+    judges these by a rule of its own, and needs to know.
+
+    An attribute read for what it holds is no `ProbedAttribute`, only the
+    text.
+    """
+
+    attribute: str
+
+
 def attribute_pairs_in_reading(
     reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
-) -> frozenset[tuple[str, str]]:
+) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the (entity ID, attribute) pairs a template reading names.
 
     The entity the way `entity_ids_in_reading` takes it, `given` too; the
-    attribute as written.
+    attribute as written. An attribute only asked about is a
+    `ProbedAttribute`.
     """
     given = _held_to_go_through_again(given)
     return frozenset(
-        (entity_id, pair.value)
+        (entity_id, ProbedAttribute(pair.value) if pair.probed else pair.value)
         for pair in reading.attributes
         for entity_id in _paired_entity_ids(pair, given)
     )
@@ -7812,7 +8055,7 @@ def attribute_pairs_in_template(
     shadowed: frozenset[str] = frozenset(),
     *,
     given: Mapping[str, Iterable[Any]] | None = None,
-) -> frozenset[tuple[str, str]]:
+) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the (entity ID, attribute) pairs a template names."""
     return attribute_pairs_in_reading(read_template(template, shadowed), given=given)
 
@@ -9142,7 +9385,7 @@ def not_entity_ids_in_configuration(
 
 def attribute_pairs_in_configuration(
     config: Any, shadowed: frozenset[str] = frozenset()
-) -> frozenset[tuple[str, str]]:
+) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the (entity ID, attribute) pairs the templates of a configuration name."""
     return _in_configuration(config, shadowed, attribute_pairs_in_reading)
 

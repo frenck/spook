@@ -38,6 +38,7 @@ from ..references.extraction import (
 )
 from ..templates.reading import (
     ComparedState,
+    ProbedAttribute,
     attribute_pairs_in_reading,
     compared_states,
     state_pairs_in_reading,
@@ -52,7 +53,9 @@ from .extraction import (
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-type Pair = tuple[str, str]
+# An attribute only asked about says so, the way the automation readers say
+# it.
+type Pair = tuple[str, str | ProbedAttribute]
 type Group = frozenset[Pair]
 # A state compared as one of a list, or as what it must not be, says so,
 # the way the automation readers say it.
@@ -760,9 +763,11 @@ def reported(
     return {pair for group in groups if group <= unknown for pair in group}
 
 
-def as_written(pair: StatePair) -> Pair:
-    """Return a pair with the state as it is written, however it was compared."""
+def as_written(pair: StatePair | Pair) -> tuple[str, str]:
+    """Return a pair as it is written, however it was compared or read."""
     entity_id, name = pair
     if isinstance(name, ComparedState):
         return entity_id, name.state
+    if isinstance(name, ProbedAttribute):
+        return entity_id, name.attribute
     return entity_id, name

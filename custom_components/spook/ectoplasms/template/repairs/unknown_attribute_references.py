@@ -17,6 +17,7 @@ from ....references.attribute_checking import (
     NAMES_THE_STATE_HINT,
     UnknownAttribute,
     async_unknown_attributes,
+    attribute_of,
     did_you_mean,
     names_the_state,
 )
@@ -44,21 +45,28 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
+    from ....templates.reading import ProbedAttribute
 
-def _reference(entity_id: str, attribute: str) -> str:
+# An entity, and an attribute of it as a template reads it.
+type _Pair = tuple[str, str | ProbedAttribute]
+
+
+def _reference(entity_id: str, attribute: str | ProbedAttribute) -> str:
     """Return how an unknown attribute is written down in an issue.
 
-    The same way the automation and script repairs write it down.
+    The same way the automation and script repairs write it down: the
+    attribute, however it was read.
     """
-    return f"{entity_id}:{attribute}"
+    return f"{entity_id}:{attribute_of(attribute)}"
 
 
 def _finding_line(finding: UnknownAttribute) -> str:
     """Return how one unknown attribute reads in the issue."""
-    line = f"- `{finding.attribute}` of `{finding.entity_id}`"
+    attribute = attribute_of(finding.attribute)
+    line = f"- `{attribute}` of `{finding.entity_id}`"
     if finding.suggestion is not None:
-        line += did_you_mean(finding.attribute, finding.suggestion)
-    elif names_the_state(finding.entity_id, finding.attribute):
+        line += did_you_mean(attribute, finding.suggestion)
+    elif names_the_state(finding.entity_id, attribute):
         line += f" ({NAMES_THE_STATE_HINT})"
     return line
 
@@ -166,7 +174,7 @@ class SpookRepair(AbstractSpookRepair):
         self._named_in_yaml[template_entity.entity_id] = named
         return named[1]
 
-    def _pairs_in(self, references: NamedReferences) -> set[tuple[str, str]]:
+    def _pairs_in(self, references: NamedReferences) -> set[_Pair]:
         """Return the (entity ID, attribute) pairs a configuration names.
 
         Resolved every round rather than remembered: what a registry ID stands
@@ -198,7 +206,7 @@ class SpookRepair(AbstractSpookRepair):
 
         entries = self.hass.config_entries.async_entries(self.domain)
 
-        named: dict[str, tuple[ConfigEntry, Mapping[str, Any], set[tuple[str, str]]]]
+        named: dict[str, tuple[ConfigEntry, Mapping[str, Any], set[_Pair]]]
         named = {}
         for entry in entries:
             # Reading the options is CPU-bound, and a helper with actions can
@@ -210,7 +218,7 @@ class SpookRepair(AbstractSpookRepair):
                 self._pairs_in(self._references_in(entry)),
             )
 
-        named_in_yaml: dict[str, tuple[YamlTemplateEntity, set[tuple[str, str]]]]
+        named_in_yaml: dict[str, tuple[YamlTemplateEntity, set[_Pair]]]
         named_in_yaml = {}
         for template_entity in async_get_yaml_template_entities(self.hass):
             await asyncio.sleep(0)
@@ -236,7 +244,9 @@ class SpookRepair(AbstractSpookRepair):
         by_pair = {
             (finding.entity_id, finding.attribute): finding for finding in unknown
         }
-        self._await_attributes(by_pair)
+        self._await_attributes(
+            (entity_id, attribute_of(attribute)) for entity_id, attribute in by_pair
+        )
 
         for entry, options, pairs in named.values():
             # The recorder was asked in between. A helper removed or changed
@@ -300,10 +310,10 @@ class SpookRepair(AbstractSpookRepair):
 
 
 def _findings(
-    pairs: set[tuple[str, str]], by_pair: dict[tuple[str, str], UnknownAttribute]
+    pairs: set[_Pair], by_pair: dict[_Pair, UnknownAttribute]
 ) -> list[UnknownAttribute]:
     """Return what of the pairs one template names is unknown, in order."""
     return sorted(
         (by_pair[pair] for pair in pairs & by_pair.keys()),
-        key=lambda finding: (finding.entity_id, finding.attribute),
+        key=lambda finding: (finding.entity_id, attribute_of(finding.attribute)),
     )

@@ -55,7 +55,7 @@ from ..dashboards.extraction import (
     noting_where_read,
     parts_read,
 )
-from ..references.attribute_checking import async_unknown_attributes
+from ..references.attribute_checking import async_unknown_attributes, attribute_of
 from ..references.entity_filtering import (
     async_filter_known_device_ids,
     async_filter_known_entity_ids,
@@ -86,6 +86,7 @@ from ..templates.reading import (
     ComparedState,
     Finding,
     Pair,
+    ProbedAttribute,
     StateAsNumber,
     StateComparedWithNumber,
     StateLookup,
@@ -1349,7 +1350,7 @@ async def _async_attributes(
     hass: HomeAssistant, templates: list[_Template]
 ) -> list[Placed]:
     """Return the attributes the templates read that their entity does not have."""
-    where: dict[tuple[str, str], list[tuple[_Template, Pair]]] = {}
+    where: dict[tuple[str, str | ProbedAttribute], list[tuple[_Template, Pair]]] = {}
     for template in templates:
         for pair in template.references.attributes:
             for named in attribute_pairs_in_reading(
@@ -1361,14 +1362,15 @@ async def _async_attributes(
 
     placed: list[Placed] = []
     for unknown in await async_unknown_attributes(hass, where):
-        placeholders = {"entity_id": unknown.entity_id, "attribute": unknown.attribute}
+        attribute = attribute_of(unknown.attribute)
+        placeholders = {"entity_id": unknown.entity_id, "attribute": attribute}
         key = "unknown_attribute"
         if unknown.suggestion:
             placeholders["suggestion"] = unknown.suggestion
             key = "unknown_attribute_suggestion"
         placed.extend(
             Placed(
-                *_pair_place(template, pair, unknown.attribute),
+                *_pair_place(template, pair, attribute),
                 "warning",
                 "unknown_attribute",
                 key,

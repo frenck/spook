@@ -37,6 +37,7 @@ from custom_components.spook.references.attribute_checking import (
     names_the_state,
     suggest_name,
 )
+from custom_components.spook.templates.reading import ProbedAttribute
 
 if TYPE_CHECKING:
     from homeassistant.components.recorder import Recorder
@@ -230,6 +231,38 @@ async def test_attribute_never_had_is_reported(
     ) == {
         UnknownAttribute("sensor.weather_alert", "alerts", "alert"),
         UnknownAttribute("sensor.weather_alert", "nothing", None),
+    }
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_attribute_probed_for_is_only_reported_for_a_slip(
+    hass: HomeAssistant,
+) -> None:
+    """Test an attribute only asked about is reported for a slip alone.
+
+    Asking whether an entity has an attribute works fine on one that never
+    had it, as long as another kind of light has it. A slip of one it has
+    never finds it, and neither does an attribute no light has. Issue #3229.
+    """
+    hass.states.async_set("light.zha_group", "on", {"off_with_transition": False})
+    await _record(hass, "light.kitchen", {"off_brightness": 80}, {"other": 1})
+
+    assert await async_unknown_attributes(
+        hass,
+        {
+            ("light.kitchen", ProbedAttribute("off_with_transition")),
+            ("light.kitchen", ProbedAttribute("off_brightnes")),
+            ("light.kitchen", ProbedAttribute("Other")),
+            ("light.kitchen", ProbedAttribute("old_state")),
+            ("light.kitchen", "off_with_transition"),
+        },
+    ) == {
+        UnknownAttribute(
+            "light.kitchen", ProbedAttribute("off_brightnes"), "off_brightness"
+        ),
+        UnknownAttribute("light.kitchen", ProbedAttribute("Other"), "other"),
+        UnknownAttribute("light.kitchen", ProbedAttribute("old_state"), None),
+        UnknownAttribute("light.kitchen", "off_with_transition", None),
     }
 
 

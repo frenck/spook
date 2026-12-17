@@ -44,6 +44,7 @@ from ..const import LOGGER
 from ..templates.reading import (
     TEMPLATE_ENTITY_DATA_KEYS,
     ComparedState,
+    ProbedAttribute,
     attribute_pairs_in_configuration,
     compared_states,
     is_template_string,
@@ -858,12 +859,15 @@ class NamedReferences:
     # Written out: the entity, or a registry ID, and the attribute or state.
     # For states, that can also be a value of one of the entity's attributes,
     # and a state held to be one of a list, or to not be it, says so.
-    pairs: frozenset[tuple[str, str | ComparedState | AttributeValue]]
+    pairs: frozenset[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]]
     # Spook's own state triggers, and the attribute, state or attribute
     # value each names. Which entities that is depends on the house as it is
     # right now, so it is left to the caller to resolve, the way the trigger
     # does.
-    followed: tuple[tuple[dict[str, Any], str | ComparedState | AttributeValue], ...]
+    followed: tuple[
+        tuple[dict[str, Any], str | ComparedState | ProbedAttribute | AttributeValue],
+        ...,
+    ]
 
 
 def _attribute_reference(config: dict[str, Any]) -> tuple[Any, Any] | None:
@@ -1151,7 +1155,7 @@ def _state_values(
     *,
     in_condition: bool = False,
     negated: bool = False,
-) -> list[str | ComparedState | AttributeValue]:
+) -> list[str | ComparedState | ProbedAttribute | AttributeValue]:
     """Return what a state trigger or condition waits for under these keys.
 
     States, or with an `attribute:` written out, values of that attribute.
@@ -1184,7 +1188,7 @@ def _state_values(
 
 def _state_reference(
     config: dict[str, Any], *, negated: bool = False
-) -> tuple[Any, list[str | ComparedState | AttributeValue]] | None:
+) -> tuple[Any, list[str | ComparedState | ProbedAttribute | AttributeValue]] | None:
     """Return the entity IDs and states a state trigger or condition names.
 
     `negated` says a condition is under an odd number of `not` conditions.
@@ -1204,7 +1208,7 @@ def _state_reference(
 
 def _followed_states(
     config: dict[str, Any],
-) -> list[str | ComparedState | AttributeValue]:
+) -> list[str | ComparedState | ProbedAttribute | AttributeValue]:
     """Return the states a Spook state trigger names, if it is one.
 
     Following an attribute, its `to` and `from` are that attribute's values.
@@ -1254,8 +1258,10 @@ def _negates(config: dict[str, Any], key: str) -> bool:
 
 def _walk_state_references(
     config: Any,
-    found: set[tuple[str, str | ComparedState | AttributeValue]],
-    followed: list[tuple[dict[str, Any], str | ComparedState | AttributeValue]],
+    found: set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]],
+    followed: list[
+        tuple[dict[str, Any], str | ComparedState | ProbedAttribute | AttributeValue]
+    ],
     *,
     negated: bool = False,
 ) -> None:
@@ -1307,8 +1313,12 @@ def extract_state_references_from_config(config: Any) -> NamedReferences:
     pruned = without_disabled_steps(config)
     shadowed = names_given_to_templates(config)
 
-    found: set[tuple[str, str | ComparedState | AttributeValue]] = set()
-    followed: list[tuple[dict[str, Any], str | ComparedState | AttributeValue]] = []
+    found: set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]] = (
+        set()
+    )
+    followed: list[
+        tuple[dict[str, Any], str | ComparedState | ProbedAttribute | AttributeValue]
+    ] = []
     _walk_state_references(pruned, found, followed)
 
     found.update(state_pairs_in_configuration(without_never_rendered(pruned), shadowed))
