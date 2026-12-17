@@ -807,18 +807,32 @@ def _async_device_row(
     }
 
 
+def _switched_off(model: Model, device: ModelDevice) -> bool:
+    """Return whether a device is disabled, and every twin of it too.
+
+    One whose twin still works is a thing that works, the way the panel's
+    `withTwins` reads it.
+    """
+    return device.disabled and all(
+        model.devices[twin_id].disabled for twin_id in device.same_as
+    )
+
+
 def _in_no_room(model: Model) -> tuple[list[str], list[str]]:
     """Return the devices without an area: the ones in a home, and services.
 
     A service, like a weather forecast, is nowhere, so it is no room to
-    assign yet either.
+    assign yet either. Nor is a device somebody disabled: it asks for
+    nothing, like the mowers of a cloud account that are not used here.
+    It is not drawn. One with a room stays in it, switched off.
     """
     no_room: list[str] = []
     services: list[str] = []
     for device_id in model.devices_in.get(None, ()):
-        if model.devices[device_id].service:
+        device = model.devices[device_id]
+        if device.service:
             services.append(device_id)
-        else:
+        elif not _switched_off(model, device):
             no_room.append(device_id)
     return no_room, services
 
@@ -841,6 +855,8 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
         device.id: _async_device_row(hass, model, device, low_at)
         for device in model.devices.values()
     }
+    # Switched off with no room: drawn nowhere, so not counted as off.
+    not_drawn = set(model.devices_in.get(None, ())) - {*no_room, *services}
     return {
         "floors": [
             {
@@ -888,7 +904,9 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
                 for row in rows.values()
             ),
             "disabled": sum(
-                row["state"] == STATE_DISABLED and row["kind"] != KIND_SERVICE
+                row["state"] == STATE_DISABLED
+                and row["kind"] != KIND_SERVICE
+                and row["id"] not in not_drawn
                 for row in rows.values()
             ),
         },
@@ -909,15 +927,16 @@ def _async_entity_row(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
     }
 
 
-def _links_leaving(
-    model: Model, area_id: str | None, device_ids: Iterable[str]
-) -> list[dict[str, Any]]:
+def _links_leaving(model: Model, device_ids: list[str]) -> list[dict[str, Any]]:
     """Return the links between the devices of an area and devices elsewhere.
 
     Each link goes from a device to the one it connects through, is part
     of, or is the same thing as. `outside` says which end is not in the
-    area. A link inside the area is drawn by the area itself.
+    area. A link inside the area is drawn by the area itself. In the area
+    means on its list: a switched off device without a room is not on the
+    one of No room yet, so a link to it leaves.
     """
+    listed = set(device_ids)
     links: list[dict[str, Any]] = []
 
     def link(kind: str, from_id: str, to_id: str, outside: str) -> None:
@@ -934,16 +953,16 @@ def _links_leaving(
     for device_id in device_ids:
         device = model.devices[device_id]
         hub = model.devices.get(device.hub_id) if device.hub_id else None
-        if hub is not None and hub.area_id != area_id:
+        if hub is not None and hub.id not in listed:
             link(LINK_THROUGH, device.id, hub.id, hub.id)
         for behind_id in device.behind:
-            if model.devices[behind_id].area_id != area_id:
+            if behind_id not in listed:
                 link(LINK_THROUGH, behind_id, device.id, behind_id)
         parent = model.devices.get(device.part_of) if device.part_of else None
-        if parent is not None and parent.area_id != area_id:
+        if parent is not None and parent.id not in listed:
             link(LINK_PART_OF, device.id, parent.id, parent.id)
         for same_id in device.same_as:
-            if model.devices[same_id].area_id != area_id:
+            if same_id not in listed:
                 link(LINK_SAME_THING, device.id, same_id, same_id)
 
     return links
@@ -992,7 +1011,7 @@ def async_area(
             }
         )
 
-    links = _links_leaving(model, area_id, device_ids)
+    links = _links_leaving(model, device_ids)
     others = sorted({link["outside"] for link in links})
     loose = model.loose_in.get(area_id, ()) if area_id is not None else ()
     return {
