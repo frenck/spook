@@ -2101,16 +2101,16 @@ wheels = [
 
 [[package]]
 name = "matter-python-client"
-version = "1.6.1"
+version = "1.6.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "dacite" },
     { name = "orjson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e0/2c/43a559f641d3088b064f2b314f854e8c1b936b9ae70c577f72f5395f3fdd/matter_python_client-1.6.1.tar.gz", hash = "sha256:9d4201a5b530a5adf7b690a6ad2b12c89535c2a1c79d32e69027264c1020bd4d", size = 265903, upload-time = "2026-11-25T17:41:05.346Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6f/fb/99dcc64c4d08ce04fd8c2c5271469525246f99259427e277c8d265c06f23/matter_python_client-1.6.2.tar.gz", hash = "sha256:1c07ad64960629392c38970ca3d4c17a7250ae476e386ac7df628caf7e356494", size = 275693, upload-time = "2026-12-17T12:43:58.085Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3d/de/48b529998b9de11970a69fee97a3fd69f5e9012d98a29797d047da1a06b6/matter_python_client-1.6.1-py3-none-any.whl", hash = "sha256:d7d82da4be17dc1c6c100cdf4bdb2a379e0f6df6d3846a61ddae42ca94f4ffe8", size = 361443, upload-time = "2026-11-25T17:41:03.851Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/ea/250539716d6ec431f7307c046f0cfbf7d6cba7d5458745fcf47e72e90ea7/matter_python_client-1.6.2-py3-none-any.whl", hash = "sha256:082e2d0741601cea5b97a6d97df8edbe49599a56b56203018761195cef8a9496", size = 375739, upload-time = "2026-12-17T12:43:56.684Z" },
 ]
 
 [[package]]
@@ -3681,7 +3681,7 @@ dev = [
     { name = "home-assistant-intents", specifier = "==2026.12.1" },
     { name = "homekit-audio-proxy", specifier = "==1.2.1" },
     { name = "infrared-protocols", specifier = "==10.10.0" },
-    { name = "matter-python-client", specifier = "==1.6.1" },
+    { name = "matter-python-client", specifier = "==1.6.2" },
     { name = "mutagen", specifier = "==1.48.1" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "pre-commit-hooks", specifier = "==6.0.0" },
