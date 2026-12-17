@@ -1105,9 +1105,10 @@ def fixed_variables(config: Any) -> dict[str, frozenset[str]]:
     response in.
 
     `automation.trigger` can hand an automation variables too, and those
-    win over its own. That is somebody running it by hand with values of
-    their choosing, not what the configuration does: the blueprint input
-    is what is judged, like everywhere else.
+    win over its own. Whoever calls it like that, by hand or from another
+    automation, overrides what the blueprint was given on purpose. That is
+    left out on purpose too: the blueprint input is what is judged, like
+    everywhere else.
     """
     if not isinstance(config, dict) or "sequence" in config:
         return {}
