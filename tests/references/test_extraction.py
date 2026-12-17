@@ -766,6 +766,21 @@ def test_a_branch_somebody_rules_out_themselves_is_still_read() -> None:
             {"variables": {"x": "a"}, "actions": [{"response_variable": "x"}]},
             {},
         ),
+        # An item a repeat goes over is data, whatever its keys are called.
+        (
+            {
+                "variables": {"x": "a"},
+                "actions": [
+                    {
+                        "repeat": {
+                            "for_each": [{"response_variable": "x"}],
+                            "sequence": [],
+                        }
+                    }
+                ],
+            },
+            {"x": {"a"}},
+        ),
         # Whoever calls a script hands it any variable they like.
         ({"variables": {"x": "a"}, "sequence": []}, {}),
         ({"sequence": [{"variables": {"x": "a"}}]}, {}),

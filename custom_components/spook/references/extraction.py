@@ -1132,7 +1132,11 @@ def _stays_text(value: Any) -> bool:
 
 
 def _response_variables(node: Any) -> set[str]:
-    """Return the names steps store their response in, wherever they nest."""
+    """Return the names steps store their response in, wherever they nest.
+
+    Not in a payload, nor in the items a repeat goes over: those are data,
+    never a step.
+    """
     names: set[str] = set()
     waiting = [node]
     while waiting:
@@ -1143,7 +1147,7 @@ def _response_variables(node: Any) -> set[str]:
             if isinstance(name := part.get(_RESPONSE_VARIABLE), str):
                 names.add(name)
             waiting.extend(
-                value for key, value in part.items() if key not in _PAYLOAD_KEYS
+                value for key, value in part.items() if key not in VALUE_KEYS
             )
     return names
 
