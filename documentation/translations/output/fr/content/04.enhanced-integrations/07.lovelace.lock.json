@@ -613,10 +613,9 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "ea1bb0f4ed7ae0ba",
-      "source": "0719f38326deb87e",
+      "hash": "b4b6014220c01eb0",
+      "source": "3b5efeecd40a6165",
       "glossary": {
-        "Clear the extra copies, keep the most recent": "Supprimer les copies superflues, garder la plus récente",
         "Let me fix it myself": "Laissez-moi le corriger",
         "Settings": "Paramètres",
         "Dashboards": "Tableaux de bord",
@@ -630,13 +629,13 @@
         "string": "chaîne",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-16"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "5fe2419c7f54f34a",
-      "source": "2e094cec41b4e712",
+      "hash": "628c108faf2e184c",
+      "source": "8b89f5087cc00b46",
       "glossary": {
         "attribute": "attribut",
         "automation": "automatisation",
@@ -656,7 +655,7 @@
         "known limitations": "limites connues"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-16"
     }
   ]
 }
