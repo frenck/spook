@@ -126,6 +126,17 @@ for path in "${changed_output[@]}"; do
     unexplained_output+=("${path}")
     continue
   fi
+
+  # Making the page again writes new fingerprints into its sections. A lock
+  # with the same sections as on the base branch was only touched, like a
+  # bumped date next to a hand edit.
+  base_sections="$(jq --sort-keys --compact-output '.sections' <<<"${base_lock}")"
+  current_sections="$(jq --sort-keys --compact-output '.sections' "${lock_path}")"
+  if [[ "${base_sections}" == "${current_sections}" ]]; then
+    unexplained_output+=("${path}")
+    continue
+  fi
+
   if jq --exit-status 'any(.sections[]; .hash == "")' \
     <<<"${base_lock}" >/dev/null; then
     continue
