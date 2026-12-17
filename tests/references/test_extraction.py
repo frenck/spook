@@ -7,9 +7,12 @@ from typing import Any
 import pytest
 
 from custom_components.spook.references.extraction import (
+    blueprint_config_to_judge,
     event_payload_keys_to_leave_alone,
+    extract_attribute_references_from_config,
     extract_platform_keys_from_config,
     extract_targets_from_config,
+    fixed_variables,
     mentioned_only_in_disabled_steps,
     numeric_state_threshold_entities,
     numeric_threshold_entities,
@@ -668,3 +671,110 @@ def test_an_event_type_of_another_shape_names_no_integration(event_type: Any) ->
     assert event_payload_keys_to_leave_alone(config) == frozenset(
         {"event_data", "event_data_template"}
     )
+
+
+# The example of issue #3245, after the Cover Control Automation blueprint.
+POSITION_SOURCE = {
+    "variables": {
+        "blind": "cover.example",
+        "position_source": "current_position_attr",
+        "current_position": (
+            "{% set source = position_source %}"
+            "{% if source == 'current_position_attr' %}"
+            "{{ state_attr(blind, 'current_position') }}"
+            "{% elif source == 'position_attr' %}"
+            "{{ state_attr(blind, 'position') }}"
+            "{% endif %}"
+        ),
+    },
+    "triggers": [{"trigger": "state", "entity_id": "input_boolean.example"}],
+    "actions": [
+        {
+            "if": [
+                (
+                    "{{ position_source == 'position_attr'"
+                    " and state_attr(blind, 'position') is none }}"
+                )
+            ],
+            "then": [{"stop": "This cover has no position attribute"}],
+        }
+    ],
+}
+
+
+def test_a_branch_a_blueprint_input_rules_out_names_no_attribute() -> None:
+    """Test an attribute read only where an input picks another way is left out.
+
+    The blueprint reads `current_position` or `position`, by the input. Only
+    the one picked is ever read. Issue #3245.
+    """
+    judged = blueprint_config_to_judge(POSITION_SOURCE, made_from_blueprint=True)
+
+    assert extract_attribute_references_from_config(judged).pairs == {
+        ("cover.example", "current_position")
+    }
+
+
+def test_a_branch_a_blueprint_input_picks_is_still_read() -> None:
+    """Test the attribute of the way the input picks is read."""
+    config = {
+        **POSITION_SOURCE,
+        "variables": {
+            **POSITION_SOURCE["variables"],
+            "position_source": "position_attr",
+        },
+    }
+    judged = blueprint_config_to_judge(config, made_from_blueprint=True)
+
+    assert extract_attribute_references_from_config(judged).pairs == {
+        ("cover.example", "position")
+    }
+
+
+def test_a_branch_somebody_rules_out_themselves_is_still_read() -> None:
+    """Test the same, written by hand, is still read: they can fix what it guards."""
+    judged = blueprint_config_to_judge(POSITION_SOURCE, made_from_blueprint=False)
+
+    assert extract_attribute_references_from_config(judged).pairs == {
+        ("cover.example", "current_position"),
+        ("cover.example", "position"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        ({"variables": {"x": "a"}}, {"x": {"a"}}),
+        # Set again later in the run: either of them.
+        (
+            {"variables": {"x": "a"}, "actions": [{"variables": {"x": "b"}}]},
+            {"x": {"a", "b"}},
+        ),
+        ({"trigger_variables": {"x": "a"}}, {"x": {"a"}}),
+        # Set by a template too: anything.
+        (
+            {"variables": {"x": "a"}, "actions": [{"variables": {"x": "{{ y }}"}}]},
+            {},
+        ),
+        # Home Assistant makes a number, a boolean or a list of these.
+        ({"variables": {"x": "1"}}, {}),
+        ({"variables": {"x": "True"}}, {}),
+        ({"variables": {"x": "['a']"}}, {}),
+        ({"variables": {"x": 1}}, {}),
+        # Also given by a step.
+        (
+            {"variables": {"x": "a"}, "actions": [{"response_variable": "x"}]},
+            {},
+        ),
+        # Whoever calls a script hands it any variable they like.
+        ({"variables": {"x": "a"}, "sequence": []}, {}),
+        ({"sequence": [{"variables": {"x": "a"}}]}, {}),
+        # Home Assistant's own.
+        ({"variables": {"trigger": "a", "repeat": "a"}}, {}),
+        # The data of an action belongs to what is called.
+        ({"actions": [{"data": {"variables": {"x": "a"}}}]}, {}),
+    ],
+)
+def test_fixed_variables(config: dict[str, Any], expected: dict[str, set[str]]) -> None:
+    """Test a variable is fixed only when every value it may hold is known text."""
+    assert fixed_variables(config) == expected

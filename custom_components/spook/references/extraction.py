@@ -13,6 +13,7 @@ never to replace it.
 
 from __future__ import annotations
 
+from ast import literal_eval
 from collections.abc import Container, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -50,6 +51,7 @@ from ..templates.reading import (
     is_template_string,
     registry_lookups_in_configuration,
     state_pairs_in_configuration,
+    variable_values,
 )
 from .entity_filtering import (
     KNOWN_DOMAINS,
@@ -625,6 +627,16 @@ def with_blueprint_switches_off(config: Any, *, in_payload: bool = False) -> Any
     return copied
 
 
+class MadeFromBlueprint(dict[str, Any]):
+    """The copy of a blueprint's config to judge, which says so.
+
+    What an input of the blueprint fixes, whoever uses it cannot change
+    either, see `fixed_variables`.
+    """
+
+    __slots__ = ()
+
+
 @per_configuration
 def _blueprint_config_to_judge(config: Any) -> Any:
     """Return the copy of a blueprint's config to judge, one per config.
@@ -634,7 +646,8 @@ def _blueprint_config_to_judge(config: Any) -> Any:
     with the automation until it reloaded. The same copy is found again
     instead, and goes with the automation, like those readings.
     """
-    return with_blueprint_switches_off(config)
+    judged = with_blueprint_switches_off(config)
+    return MadeFromBlueprint(judged) if isinstance(judged, dict) else judged
 
 
 def config_to_judge(entity: Any, config: Any) -> Any:
@@ -1069,6 +1082,62 @@ def async_raw_config_references(
     )
 
 
+# What Home Assistant gives a run itself, whatever the variables say.
+_GIVEN_BY_HOME_ASSISTANT = frozenset({"context", "repeat", "this", "trigger", "wait"})
+
+
+def fixed_variables(config: Any) -> dict[str, frozenset[str]]:
+    """Return the variables of an automation that only ever hold the text given.
+
+    Each with that text. A variable is fixed when every value it is given,
+    wherever, is text Home Assistant leaves as it is: no template, nothing
+    it makes a number, a boolean or a list of. Set again later in the run,
+    it may hold either. A blueprint input is such text once the blueprint
+    is filled in, unless it is left to a default that is a template.
+
+    Nothing of a script: whoever calls it hands it any variable they like,
+    and it holds that until the script sets it. Nor what a step stores its
+    response in.
+    """
+    if not isinstance(config, dict) or "sequence" in config:
+        return {}
+
+    given_otherwise = _GIVEN_BY_HOME_ASSISTANT | _response_variables(config)
+    return {
+        name: frozenset(values)
+        for name, values in variable_values(config).items()
+        if name not in given_otherwise and all(_stays_text(value) for value in values)
+    }
+
+
+def _stays_text(value: Any) -> bool:
+    """Return whether Home Assistant hands a variable given this as the text itself."""
+    if not isinstance(value, str) or is_template_string(value):
+        return False
+    try:
+        literal_eval(value)
+    except ValueError, TypeError, SyntaxError, MemoryError, RecursionError:
+        return True
+    return False
+
+
+def _response_variables(node: Any) -> set[str]:
+    """Return the names steps store their response in, wherever they nest."""
+    names: set[str] = set()
+    waiting = [node]
+    while waiting:
+        part = waiting.pop()
+        if isinstance(part, list):
+            waiting.extend(part)
+        elif isinstance(part, dict):
+            if isinstance(name := part.get(_RESPONSE_VARIABLE), str):
+                names.add(name)
+            waiting.extend(
+                value for key, value in part.items() if key not in _PAYLOAD_KEYS
+            )
+    return names
+
+
 def extract_attribute_references_from_config(config: Any) -> NamedReferences:
     """Return the attributes a raw configuration names, and of which entities.
 
@@ -1090,16 +1159,25 @@ def extract_attribute_references_from_config(config: Any) -> NamedReferences:
     gives a meaning of its own, like a variable called `states`. Used as a
     filter, the lookup is still Home Assistant's: a variable does not hide
     a filter.
+
+    Made from a blueprint, an attribute read only in a branch that a fixed
+    variable rules out is left out too (`fixed_variables`): the input picked
+    another way, and the branch never runs. Somebody who wrote such a
+    branch themselves can fix what it reads, so there it is still read,
+    like a templated `enabled`. #3245.
     """
     pruned = without_disabled_steps(config)
     shadowed = names_given_to_templates(config)
+    fixed = fixed_variables(config) if isinstance(config, MadeFromBlueprint) else None
 
     found: set[tuple[str, str]] = set()
     followed: list[tuple[dict[str, Any], str]] = []
     _walk_attribute_references(pruned, found, followed)
 
     found.update(
-        attribute_pairs_in_configuration(without_never_rendered(pruned), shadowed)
+        attribute_pairs_in_configuration(
+            without_never_rendered(pruned), shadowed, fixed
+        )
     )
 
     return NamedReferences(pairs=frozenset(found), followed=tuple(followed))

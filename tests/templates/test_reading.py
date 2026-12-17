@@ -1892,6 +1892,91 @@ def test_an_attribute_only_asked_about_is_a_probe(
     assert attribute_pairs_in_template(template) == expected
 
 
+FIXED = {"source": frozenset({"a"})}
+READ_IN_B = "{{ state_attr('light.a', 'b') }}"
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Only where `source` is `b`, which it never is. Issue #3245.
+        (f"{{% if source == 'b' %}}{READ_IN_B}{{% endif %}}", set()),
+        (
+            (
+                f"{{% if source == 'a' %}}{{% elif source == 'b' %}}{READ_IN_B}"
+                "{% endif %}"
+            ),
+            set(),
+        ),
+        (f"{{% if source in ['b', 'c'] %}}{READ_IN_B}{{% endif %}}", set()),
+        (f"{{% if source == 'b' and x %}}{READ_IN_B}{{% endif %}}", set()),
+        ("{{ source == 'b' and state_attr('light.a', 'b') is none }}", set()),
+        ("{{ state_attr('light.a', 'b') if source == 'b' else 0 }}", set()),
+        (
+            f"{{% set s = source %}}{{% if s == 'b' %}}{READ_IN_B}{{% endif %}}",
+            set(),
+        ),
+        (
+            (
+                "{% if source == 'b' %}{% set v = state_attr('light.a', 'b') %}"
+                "{% endif %}{{ v }}"
+            ),
+            set(),
+        ),
+        # Where `source` may be `a`, or anything but `b`.
+        (f"{{% if source == 'a' %}}{READ_IN_B}{{% endif %}}", READ),
+        (f"{{% if source in ['a', 'b'] %}}{READ_IN_B}{{% endif %}}", READ),
+        (f"{{% if source != 'b' %}}{READ_IN_B}{{% endif %}}", READ),
+        (f"{{% if not source == 'b' %}}{READ_IN_B}{{% endif %}}", READ),
+        (f"{{% if source == 'b' %}}{{% else %}}{READ_IN_B}{{% endif %}}", READ),
+        (f"{{% if source == 'b' or x %}}{READ_IN_B}{{% endif %}}", READ),
+        ("{{ source == 'b' or state_attr('light.a', 'b') }}", READ),
+        (f"{{% if source == 'b' %}}{{% endif %}}{READ_IN_B}", READ),
+        (
+            (
+                "{% set v = state_attr('light.a', 'b') %}"
+                "{% if source == 'b' %}{{ v }}{% endif %}"
+            ),
+            READ,
+        ),
+        # Not the variable the configuration gives: nobody can tell.
+        (f"{{% if other == 'b' %}}{READ_IN_B}{{% endif %}}", READ),
+        (
+            f"{{% set source = 'b' %}}{{% if source == 'b' %}}{READ_IN_B}{{% endif %}}",
+            READ,
+        ),
+        (
+            (
+                f"{{% for source in x %}}{{% if source == 'b' %}}{READ_IN_B}"
+                "{% endif %}{% endfor %}"
+            ),
+            READ,
+        ),
+        (
+            (
+                f"{{% set s = source | lower %}}{{% if s == 'b' %}}{READ_IN_B}"
+                "{% endif %}"
+            ),
+            READ,
+        ),
+        # Held to a number: what the text renders as is not told here.
+        (f"{{% if source == 1 %}}{READ_IN_B}{{% endif %}}", READ),
+    ],
+)
+def test_a_branch_a_fixed_variable_rules_out_names_no_attribute(
+    template: str, expected: set[tuple[str, str | ProbedAttribute]]
+) -> None:
+    """An attribute read only where a variable is what it never is, is never read."""
+    assert attribute_pairs_in_template(template, fixed=FIXED) == expected
+
+
+def test_a_branch_is_ruled_out_only_by_what_a_variable_holds() -> None:
+    """Without the values of the variables, every branch may run."""
+    template = f"{{% if source == 'b' %}}{READ_IN_B}{{% endif %}}"
+
+    assert attribute_pairs_in_template(template) == READ
+
+
 def test_an_attribute_one_template_reads_outright_is_no_probe_in_another() -> None:
     """Read outright by one template of a configuration, it has to be there."""
     config = {
