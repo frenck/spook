@@ -49,6 +49,7 @@ from ..templates.reading import (
     attribute_pairs_in_configuration,
     compared_states,
     is_template_string,
+    read_outright_wins,
     registry_lookups_in_configuration,
     state_pairs_in_configuration,
     variable_values,
@@ -1183,13 +1184,18 @@ def extract_attribute_references_from_config(config: Any) -> NamedReferences:
     followed: list[tuple[dict[str, Any], str]] = []
     _walk_attribute_references(pruned, found, followed)
 
-    found.update(
-        attribute_pairs_in_configuration(
-            without_never_rendered(pruned), shadowed, fixed
-        )
+    # A trigger or condition on an attribute needs it there, like a template
+    # that reads it outright: a template only asking about it adds nothing.
+    pairs = read_outright_wins(
+        {
+            *found,
+            *attribute_pairs_in_configuration(
+                without_never_rendered(pruned), shadowed, fixed
+            ),
+        }
     )
 
-    return NamedReferences(pairs=frozenset(found), followed=tuple(followed))
+    return NamedReferences(pairs=pairs, followed=tuple(followed))
 
 
 # Where a state trigger, and Spook's own, names the states it waits for.

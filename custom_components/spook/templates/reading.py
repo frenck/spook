@@ -8151,7 +8151,7 @@ def attribute_pairs_in_reading(
     branch holds one to text it never holds is never read: it is left out.
     """
     given = _held_to_go_through_again(given)
-    return _read_outright_wins(
+    return read_outright_wins(
         (entity_id, ProbedAttribute(pair.value) if pair.probed else pair.value)
         for pair in reading.attributes
         if not fixed or not _ruled_out(pair, fixed)
@@ -8167,13 +8167,15 @@ def _ruled_out(pair: Pair, fixed: Mapping[str, frozenset[str]]) -> bool:
     )
 
 
-def _read_outright_wins(
+def read_outright_wins(
     pairs: Iterable[tuple[str, str | ProbedAttribute]],
 ) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the pairs without a probe of an attribute also read outright.
 
     Read outright, it has to be there, whatever the probe asks. Kept, the
-    probe would only be reported a second time, as the same line.
+    probe would only be reported a second time, as the same line. For the
+    pairs of one owner only, like one automation: another owner that only
+    asks is judged on its own.
     """
     pairs = frozenset(pairs)
     return frozenset(
@@ -9621,12 +9623,12 @@ def attribute_pairs_in_configuration(
     out is left out, see there too.
     """
     if not fixed:
-        return _read_outright_wins(
+        return read_outright_wins(
             _in_configuration(config, shadowed, attribute_pairs_in_reading)
         )
     # Handed on as part of the key the answer is remembered by.
     held = frozenset(fixed.items())
-    return _read_outright_wins(
+    return read_outright_wins(
         _in_configuration(config, shadowed, _attribute_pairs_ruled_out_by, held)
     )
 

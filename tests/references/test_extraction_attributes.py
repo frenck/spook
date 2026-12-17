@@ -518,3 +518,30 @@ def test_other_names_leave_lookups_alone() -> None:
     }
 
     assert extract_attribute_references_from_config(config).pairs == PAIR
+
+
+def test_an_attribute_a_trigger_follows_is_no_probe_in_a_template() -> None:
+    """Test a probe gives way to a trigger on the same attribute.
+
+    The trigger follows the attribute, so it has to be there: whatever the
+    template asks, it is reported once, as what the trigger names.
+    """
+    config = {
+        "triggers": [
+            {
+                "trigger": "state",
+                "entity_id": "light.kitchen",
+                "attribute": "brightness",
+            }
+        ],
+        "conditions": [
+            {
+                "condition": "template",
+                "value_template": (
+                    "{{ state_attr('light.kitchen', 'brightness') is not none }}"
+                ),
+            }
+        ],
+    }
+
+    assert extract_attribute_references_from_config(config).pairs == PAIR

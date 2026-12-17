@@ -757,3 +757,32 @@ async def test_looks_again_when_an_entity_shows_up(
     assert _issue(issue_registry, entry)
 
     await repair.async_deactivate()
+
+
+async def test_a_slip_both_followed_and_probed_for_is_one_line(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a slip a condition names and a template asks about is listed once."""
+    hass.states.async_set("light.kitchen", "on", {"brightness": 255})
+    entry = _attribute_switch(
+        hass,
+        [
+            _brightness_condition("Brightness"),
+            {
+                "condition": "template",
+                "value_template": (
+                    "{{ state_attr('light.kitchen', 'Brightness') is not none }}"
+                ),
+            },
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = _issue(issue_registry, entry)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["attributes"] == (
+        "- `Brightness` of `light.kitchen` (did you mean `brightness`?)"
+    )
