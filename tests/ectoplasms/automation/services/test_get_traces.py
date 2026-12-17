@@ -17,6 +17,7 @@ from homeassistant.components.trace.const import (
     DEFAULT_STORED_TRACES,
 )
 from homeassistant.components.trace.models import RestoredTrace
+from homeassistant.components.trace.util import _async_store_restored_trace
 from homeassistant.core import Context
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.json import JSONEncoder
@@ -35,6 +36,7 @@ import custom_components.spook  # noqa: F401  # pylint: disable=unused-import
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
+    from homeassistant.components.trace.models import BaseTrace
     from homeassistant.core import HomeAssistant
 
 GO = "spook_go"
@@ -44,6 +46,16 @@ FRONT_DOOR = "automation.front_door"
 
 # Fewer traces than Home Assistant keeps by default.
 KEEPS = 2
+
+
+def _kept_runs(hass: HomeAssistant) -> list[BaseTrace]:
+    """Return the runs Home Assistant kept a trace of for the front door.
+
+    Home Assistant 2027.1 keeps them in a bucket per way they ended, where
+    2026.12 has one bucket of runs. Every trace says whether it is a run.
+    """
+    buckets = hass.data[DATA_TRACE][FRONT_DOOR]
+    return [trace for trace in buckets.all_traces() if not trace.not_triggered]
 
 
 def _automation(actions: list[dict[str, Any]], **extra: Any) -> dict[str, Any]:
@@ -149,7 +161,7 @@ async def test_the_run_id_is_the_one_of_the_trace(hass: HomeAssistant) -> None:
 
     [run] = (await _traces(hass))[FRONT_DOOR]["runs"]
 
-    assert list(hass.data[DATA_TRACE]["automation.front_door"].runs) == [run["run_id"]]
+    assert [trace.run_id for trace in _kept_runs(hass)] == [run["run_id"]]
 
 
 async def test_a_run_that_failed(hass: HomeAssistant) -> None:
@@ -174,7 +186,7 @@ async def test_no_secrets_in_the_response(hass: HomeAssistant) -> None:
     response = await _traces(hass)
 
     # The trace holds it, in the variables and in the error.
-    trace = next(iter(hass.data[DATA_TRACE]["automation.front_door"].runs.values()))
+    [trace] = _kept_runs(hass)
     assert SECRET in json.dumps(trace.as_extended_dict(), default=str)
 
     assert SECRET not in json.dumps(response)
@@ -233,7 +245,7 @@ async def test_the_newest_first(hass: HomeAssistant) -> None:
     await _fire(hass, times=3)
 
     runs = (await _traces(hass))[FRONT_DOOR]["runs"]
-    kept = list(hass.data[DATA_TRACE]["automation.front_door"].runs)
+    kept = [trace.run_id for trace in _kept_runs(hass)]
 
     assert [run["run_id"] for run in runs] == kept[::-1]
     assert [run["started"] for run in runs] == sorted(
@@ -360,7 +372,7 @@ async def test_a_run_of_before_a_restart(hass: HomeAssistant) -> None:
     await _setup(hass, _automation([NOTHING]))
     await _fire(hass)
 
-    live = next(iter(hass.data[DATA_TRACE]["automation.front_door"].runs.values()))
+    [live] = _kept_runs(hass)
     stored = json.loads(json.dumps(live.as_dict(), cls=JSONEncoder))
     stored["short_dict"]["run_id"] = stored["extended_dict"]["run_id"] = "earlier"
     for part in ("short_dict", "extended_dict"):
@@ -368,14 +380,13 @@ async def test_a_run_of_before_a_restart(hass: HomeAssistant) -> None:
             "start": "2026-01-01T10:00:00+00:00",
             "finish": "2026-01-01T10:00:01.500000+00:00",
         }
-    buckets = hass.data[DATA_TRACE]["automation.front_door"]
-    buckets.runs["earlier"] = RestoredTrace(stored)
+    _async_store_restored_trace(hass, RestoredTrace(stored))
 
     # A trigger that looked at a change and did not fire is no run.
     looked = copy.deepcopy(stored)
     looked["short_dict"]["run_id"] = looked["extended_dict"]["run_id"] = "looked"
     looked["short_dict"]["not_triggered"] = True
-    buckets.not_triggered["looked"] = RestoredTrace(looked)
+    _async_store_restored_trace(hass, RestoredTrace(looked))
 
     runs = (await _traces(hass))[FRONT_DOOR]["runs"]
 

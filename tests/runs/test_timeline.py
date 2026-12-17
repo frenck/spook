@@ -19,6 +19,7 @@ from pytest_homeassistant.components.recorder.common import (
 from homeassistant.components.person import async_create_person
 from homeassistant.components.trace.const import DATA_TRACE
 from homeassistant.components.trace.models import RestoredTrace
+from homeassistant.components.trace.util import _async_store_restored_trace
 from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -920,7 +921,9 @@ async def test_a_trigger_described_with_a_password(
         blocking=True,
     )
     await hass.async_block_till_done()
-    trace = next(iter(hass.data[DATA_TRACE]["automation.hallway_motion"].runs.values()))
+    # Home Assistant 2027.1 keeps the runs in a bucket per way they ended,
+    # where 2026.12 has one bucket of runs. Both still hand out all of them.
+    [trace] = hass.data[DATA_TRACE]["automation.hallway_motion"].all_traces()
     trace.set_trigger_description("called http://admin:hunter2@camera.local/snap")
 
     result = await _call(hass, _RUNS, hass_admin_user, entity_id=_AUTOMATION)
@@ -978,8 +981,7 @@ async def test_restored_and_live_runs_in_order(
     hass.states.async_set(_MOTION, "on")
     await hass.async_block_till_done()
 
-    buckets = hass.data[DATA_TRACE]["automation.hallway_motion"]
-    [live] = buckets.runs.values()
+    [live] = hass.data[DATA_TRACE]["automation.hallway_motion"].all_traces()
     live_start = live.as_short_dict()["timestamp"]["start"]
     restored_start = (live_start - timedelta(seconds=1)).isoformat()
     short = {
@@ -1003,7 +1005,7 @@ async def test_restored_and_live_runs_in_order(
             },
         }
     )
-    buckets.runs["restored"] = restored
+    _async_store_restored_trace(hass, restored)
 
     result = await _call(hass, _RUNS, hass_admin_user, entity_id=_AUTOMATION, limit=1)
 
