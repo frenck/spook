@@ -35,7 +35,7 @@
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "1.21.0",
+    "@anthropic-ai/sdk": "1.22.0",
     "@nuxt/fonts": "1.2.2",
     "@playwright/test": "1.66.0",
     "micromark": "4.0.3",
