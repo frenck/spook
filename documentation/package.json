@@ -24,7 +24,7 @@
     "@nuxt/image": "2.2.1",
     "@nuxt/ui": "4.13.3",
     "@nuxtjs/i18n": "10.8.0",
-    "@nuxtjs/sitemap": "9.4.0",
+    "@nuxtjs/sitemap": "9.4.1",
     "@takumi-rs/core": "2.23.2",
     "feed": "6.0.0",
     "minisearch": "7.2.0",
