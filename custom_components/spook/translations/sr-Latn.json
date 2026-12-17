@@ -4071,7 +4071,7 @@
             "fields": {
                 "duration": {
                     "name": "Trajanje",
-                    "description": "Koliko dugo ostaju uključena. Sama će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
+                    "description": "Koliko dugo ostaju uključeni. Sami će se ponovo isključiti kada ovo vreme istekne, čak i ako se u međuvremenu ponovo pokrene Home Assistant."
                 }
             }
         },
