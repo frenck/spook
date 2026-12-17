@@ -2286,16 +2286,19 @@ def _name_compared(
 
 
 def _guards(
-    said: list[tuple[str, frozenset[str | int], bool]], env: _Env | None
+    said: list[tuple[str, frozenset[str | int], bool]],
+    env: _Env | None,
+    given_late: Collection[str],
 ) -> tuple[_Guard, ...]:
     """Return what a test that holds holds the variables of the configuration to.
 
-    `said` is what `_told_by` says about the test where it holds.
+    `said` is what `_told_by` says about the test where it holds. A name in
+    `given_late` may hold a value of the template's, whatever is in force.
     """
     guards: list[_Guard] = []
     for name, keys, one_of in said:
         texts = frozenset(key for key in keys if isinstance(key, str))
-        if not one_of or len(texts) != len(keys):
+        if not one_of or len(texts) != len(keys) or name in given_late:
             continue
         if (variable := _variable_named(name, env)) is not None:
             guards.append((variable, texts))
@@ -3311,8 +3314,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 if pair.named:
                     continue
                 if (entity := _moved_from_raw(pair.entity, start)) is not None:
+                    # What the text holds a variable to is up to whoever
+                    # renders it later, not to this configuration.
                     pairs.setdefault(
-                        replace(pair, entity=entity, span=_moved(pair.span, start))
+                        replace(
+                            pair,
+                            entity=entity,
+                            span=_moved(pair.span, start),
+                            guards=frozenset(),
+                        )
                     )
 
     def _quietly(self, body: list[nodes.Node], env: _Env | None) -> _Env | None:
@@ -3373,7 +3383,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if tells
             else ()
         )
-        guards = _guards(said, env) if guards_it else ()
+        # A macro sees the names where it is called: one the template gives a
+        # value anywhere may hold that there.
+        given_late = self._local if self._in_macro else frozenset()
+        guards = _guards(said, env, given_late) if guards_it else ()
         if not told and not guards:
             return env
         return _Env(_BRANCH, (), env, told_here=told, guards_here=guards)
@@ -5465,12 +5478,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     # Pairs: an entity with an attribute it reads, or a state held against it.
 
     def _pair_up(
-        self, entity: nodes.Node | str, env: _Env | None, use: _Use, half: _Half
+        self,
+        entity: nodes.Node | str,
+        env: _Env | None,
+        use: _Use,
+        half: _Half,
+        read_in: _Env | None = None,
     ) -> None:
-        """Note the pairs of the entities an expression may be with the other half."""
+        """Note the pairs of the entities an expression may be with the other half.
+
+        `read_in` is where the other half is read, when that is not where
+        the entity is: `lamp.attributes.b` reads the attribute where it is
+        written, and `lamp` was given its state object before.
+        """
         target = self._attribute_pairs if half.attribute else self._state_pairs
         listed = () if half.attribute else tuple(value for value, _span in half.values)
-        guards = frozenset(env.guards) if env is not None else frozenset()
+        guards = frozenset(
+            (*(env.guards if env else ()), *(read_in.guards if read_in else ()))
+        )
         for found, named in self._entities_paired(entity, env, use):
             for value, span in half.values:
                 target.setdefault(
@@ -5843,6 +5868,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     self._paired_with(
                         self._state_sources(state, env, 0),
                         _Half.of_states((literal,), negative=negative),
+                        env,
                     )
             return
 
@@ -5850,6 +5876,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._paired_with(
                 self._state_sources(left, env, 0),
                 _Half.of_states(listed, negative=negative),
+                env,
             )
 
     def _attribute_read(
@@ -5873,6 +5900,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._paired_with(
                 self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
                 _Half.of_attribute(attribute, probed=probed),
+                env,
             )
 
     def _attribute_got(self, node: nodes.Call, env: _Env | None) -> None:
@@ -5892,13 +5920,19 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._paired_with(
                 self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
                 _Half.of_attribute(attribute, probed=id(node) in self._probes),
+                env,
             )
 
-    def _paired_with(self, sources: list[_StateSource], half: _Half) -> None:
-        """Follow each entity whose state or state object it is, to pair it."""
+    def _paired_with(
+        self, sources: list[_StateSource], half: _Half, read_in: _Env | None
+    ) -> None:
+        """Follow each entity whose state or state object it is, to pair it.
+
+        `read_in` is where the state or the attribute is read.
+        """
         for source in sources:
             use = replace(source.use, paired=True)
-            self._pair_up(source.entity, source.env, use, half)
+            self._pair_up(source.entity, source.env, use, half, read_in)
 
     def _state_sources(
         self, node: nodes.Node, env: _Env | None, depth: int

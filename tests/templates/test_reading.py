@@ -1923,6 +1923,29 @@ READ_IN_B = "{{ state_attr('light.a', 'b') }}"
             ),
             set(),
         ),
+        # Read through a state object given before the branch.
+        (
+            (
+                "{% set lamp = states.light.a %}"
+                "{% if source == 'b' %}{{ lamp.attributes.b }}{% endif %}"
+            ),
+            set(),
+        ),
+        (
+            (
+                "{% set lamp = states.light.a %}"
+                "{% if source == 'b' %}{{ lamp.attributes.get('b') }}{% endif %}"
+            ),
+            set(),
+        ),
+        # In a macro, where nothing of the template's may be `source`.
+        (
+            (
+                f"{{% macro m() %}}{{% if source == 'b' %}}{READ_IN_B}{{% endif %}}"
+                "{% endmacro %}{{ m() }}"
+            ),
+            set(),
+        ),
         # Where `source` may be `a`, or anything but `b`.
         (f"{{% if source == 'a' %}}{READ_IN_B}{{% endif %}}", READ),
         (f"{{% if source in ['a', 'b'] %}}{READ_IN_B}{{% endif %}}", READ),
@@ -1957,6 +1980,28 @@ READ_IN_B = "{{ state_attr('light.a', 'b') }}"
                 f"{{% set s = source | lower %}}{{% if s == 'b' %}}{READ_IN_B}"
                 "{% endif %}"
             ),
+            READ,
+        ),
+        # A macro sees the names where it is called, set after it too.
+        (
+            (
+                f"{{% macro m() %}}{{% if source == 'b' %}}{READ_IN_B}{{% endif %}}"
+                "{% endmacro %}{% set source = 'b' %}{{ m() }}"
+            ),
+            READ,
+        ),
+        (
+            (
+                f"{{% set s = source %}}{{% macro m() %}}{{% if s == 'b' %}}"
+                f"{READ_IN_B}{{% endif %}}{{% endmacro %}}{{% set s = 'b' %}}"
+                "{{ m() }}"
+            ),
+            READ,
+        ),
+        # Raw text is a template for whoever renders it later, with their
+        # own variables.
+        (
+            f"{{% raw %}}{{% if source == 'b' %}}{READ_IN_B}{{% endif %}}{{% endraw %}}",
             READ,
         ),
         # Held to a number: what the text renders as is not told here.

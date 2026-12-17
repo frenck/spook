@@ -1098,6 +1098,11 @@ def fixed_variables(config: Any) -> dict[str, frozenset[str]]:
     Nothing of a script: whoever calls it hands it any variable they like,
     and it holds that until the script sets it. Nor what a step stores its
     response in.
+
+    `automation.trigger` can hand an automation variables too, and those
+    win over its own. That is somebody running it by hand with values of
+    their choosing, not what the configuration does: the blueprint input
+    is what is judged, like everywhere else.
     """
     if not isinstance(config, dict) or "sequence" in config:
         return {}
