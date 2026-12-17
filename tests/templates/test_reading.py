@@ -2008,6 +2008,16 @@ READ_IN_B = "{{ state_attr('light.a', 'b') }}"
             ),
             READ,
         ),
+        # A state object given in a branch, read in a macro that runs where
+        # it is given again outside of it.
+        (
+            (
+                "{% if source == 'b' %}{% set lamp = states.light.a %}{% endif %}"
+                "{% macro m() %}{{ lamp.attributes.b }}{% endmacro %}"
+                "{% set lamp = states.light.a %}{{ m() }}"
+            ),
+            READ,
+        ),
         # Raw text is a template for whoever renders it later, with their
         # own variables.
         (

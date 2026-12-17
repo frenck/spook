@@ -2305,6 +2305,11 @@ def _guards(
     return tuple(guards)
 
 
+def _guards_at(env: _Env | None) -> frozenset[_Guard]:
+    """Return what the branches around a place hold the variables to."""
+    return frozenset(env.guards) if env is not None else frozenset()
+
+
 def _variable_named(name: str, env: _Env | None) -> str | None:
     """Return the variable of the configuration a name is, or `None`.
 
@@ -5490,19 +5495,18 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         env: _Env | None,
         use: _Use,
         half: _Half,
-        read_in: _Env | None = None,
+        guards: frozenset[_Guard] | None = None,
     ) -> None:
         """Note the pairs of the entities an expression may be with the other half.
 
-        `read_in` is where the other half is read, when that is not where
-        the entity is: `lamp.attributes.b` reads the attribute where it is
-        written, and `lamp` was given its state object before.
+        `guards` are those of the branches around where the other half is
+        read, when that is not where the entity is; by default, those
+        around `env`.
         """
         target = self._attribute_pairs if half.attribute else self._state_pairs
         listed = () if half.attribute else tuple(value for value, _span in half.values)
-        guards = frozenset(
-            (*(env.guards if env else ()), *(read_in.guards if read_in else ()))
-        )
+        if guards is None:
+            guards = _guards_at(env)
         for found, named in self._entities_paired(entity, env, use):
             for value, span in half.values:
                 target.setdefault(
@@ -5935,11 +5939,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     ) -> None:
         """Follow each entity whose state or state object it is, to pair it.
 
-        `read_in` is where the state or the attribute is read.
+        `read_in` is where the state or the attribute is read. Only the
+        branches around that count: `lamp.attributes.b` reads the attribute
+        there, and in a macro `lamp` may be another state object by then
+        than the one given it in a branch.
         """
+        guards = _guards_at(read_in)
         for source in sources:
             use = replace(source.use, paired=True)
-            self._pair_up(source.entity, source.env, use, half, read_in)
+            self._pair_up(source.entity, source.env, use, half, guards)
 
     def _state_sources(
         self, node: nodes.Node, env: _Env | None, depth: int
