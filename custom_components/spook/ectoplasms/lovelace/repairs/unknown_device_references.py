@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 from ....dashboards.extraction import (
     extract_devices_from_dashboard_node,
@@ -66,6 +66,7 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
     inspect_events = {
         EVENT_COMPONENT_LOADED,
         EVENT_LOVELACE_UPDATED,
+        ar.EVENT_AREA_REGISTRY_UPDATED,
         dr.EVENT_DEVICE_REGISTRY_UPDATED,
     }
     reference_label = "devices"
@@ -125,16 +126,22 @@ class SpookRepair(AbstractSpookLovelaceReferencesRepair):
             self.hass, device_ids=unknown_references
         )
         unknown_in_the_browser = unknown_references - unknown_anywhere
+        area_ids = async_get_all_area_ids(self.hass)
 
         views = config.get("views") if isinstance(config, dict) else None
         for view_index, view in enumerate(views if isinstance(views, list) else []):
             if not isinstance(view, dict):
                 continue
 
+            # What an area has is that area where `area_name` and `labels`
+            # are handed it: no broken device on this view.
             named_anywhere = (
                 extract_devices_from_dashboard_node(view)
                 | extract_markdown_devices_from_dashboard_node(view)
-                | extract_markdown_devices_or_areas_from_dashboard_node(view)
+                | (
+                    extract_markdown_devices_or_areas_from_dashboard_node(view)
+                    - area_ids
+                )
             )
             if unknown_anywhere & named_anywhere or (
                 unknown_in_the_browser & extract_devices_the_browser_looks_up(view)

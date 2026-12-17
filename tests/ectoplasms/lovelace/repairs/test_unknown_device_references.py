@@ -942,3 +942,32 @@ async def test_a_gone_device_handed_to_area_name_is_still_reported(
 
     assert placeholders
     assert placeholders["devices"] == f"- `{_GHOST}`"
+
+
+async def test_the_view_to_open_is_where_the_old_area_is_no_area(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test the edit link skips a view where the area's ID is the area.
+
+    `area_name` on the first view finds the area. `device_attr` on the
+    second finds no device: that is the view to open.
+    """
+    _old_area(hass)
+
+    placeholders = await _devices_reported(
+        hass,
+        issue_registry,
+        [
+            {
+                "path": "attic",
+                "cards": [_markdown(f"{{{{ area_name('{_OLD_AREA}') }}}}")],
+            },
+            {
+                "path": "hall",
+                "cards": [_markdown(f"{{{{ device_attr('{_OLD_AREA}', 'name') }}}}")],
+            },
+        ],
+    )
+
+    assert placeholders
+    assert placeholders["edit"] == "/lovelace/hall?edit=1"

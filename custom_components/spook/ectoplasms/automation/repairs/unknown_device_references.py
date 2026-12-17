@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components import automation
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 from ....references.devices import (
     device_ids_named_in,
@@ -27,6 +27,7 @@ class SpookRepair(DeviceReferencesRepairMixin, AbstractSpookAutomationReferences
     repair = "automation_unknown_device_references"
     inspect_events = {
         automation.EVENT_AUTOMATION_RELOADED,
+        ar.EVENT_AREA_REGISTRY_UPDATED,
         dr.EVENT_DEVICE_REGISTRY_UPDATED,
     }
     inspect_config_entry_changed = True

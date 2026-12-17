@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.core import CoreState
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 from ....references.devices import device_ids_in_raw_config
 from ....references.entity_filtering import (
@@ -38,6 +38,7 @@ class SpookRepair(
     inspect_events = {
         EVENT_COMPONENT_LOADED,
         EVENT_TEMPLATE_RELOADED,
+        ar.EVENT_AREA_REGISTRY_UPDATED,
         dr.EVENT_DEVICE_REGISTRY_UPDATED,
     }
     kind = "devices"

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components import script
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 from ....references.devices import device_ids_named_in
 from ....references.entity_filtering import (
@@ -29,7 +29,7 @@ class SpookRepair(
 
     domain = script.DOMAIN
     repair = "script_unknown_device_references"
-    inspect_events = {dr.EVENT_DEVICE_REGISTRY_UPDATED}
+    inspect_events = {ar.EVENT_AREA_REGISTRY_UPDATED, dr.EVENT_DEVICE_REGISTRY_UPDATED}
     inspect_config_entry_changed = True
     inspect_on_entity_added_or_removed = "script"
 

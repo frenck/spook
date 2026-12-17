@@ -15,8 +15,14 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.spook.ectoplasms.automation.repairs.unknown_device_references import (
     SpookRepair as AutomationSpookRepair,
 )
+from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
+    SpookRepair as LovelaceSpookRepair,
+)
 from custom_components.spook.ectoplasms.script.repairs.unknown_device_references import (
     SpookRepair as ScriptSpookRepair,
+)
+from custom_components.spook.ectoplasms.template.repairs.unknown_device_references import (
+    SpookRepair as TemplateSpookRepair,
 )
 import pytest
 
@@ -387,3 +393,21 @@ async def test_an_area_id_handed_to_a_device_lookup_is_still_reported(
 
     template = f"{{{{ area_name('{_OLD_AREA}') }}}}{{{{ device_attr('{_OLD_AREA}', 'name') }}}}"
     assert await _unknown_devices(hass, domain, template) == {_OLD_AREA}
+
+
+@pytest.mark.parametrize(
+    "repair_class",
+    [
+        pytest.param(AutomationSpookRepair, id="automation"),
+        pytest.param(ScriptSpookRepair, id="script"),
+        pytest.param(TemplateSpookRepair, id="template"),
+        pytest.param(LovelaceSpookRepair, id="lovelace"),
+    ],
+)
+def test_an_area_coming_or_going_is_worth_a_look(repair_class: type) -> None:
+    """Test the device repairs look again when an area comes or goes.
+
+    An old area's ID handed to `area_name` turns into an unknown device once
+    the area is removed.
+    """
+    assert ar.EVENT_AREA_REGISTRY_UPDATED in repair_class.inspect_events
