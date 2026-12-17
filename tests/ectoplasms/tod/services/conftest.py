@@ -34,6 +34,17 @@ def local(hour: int, minute: int = 0, *, day: int = 3) -> datetime:
     return datetime(2026, 12, day, hour, minute, tzinfo=dt_util.get_default_time_zone())
 
 
+def time_of(entry: MockConfigEntry, moment: str) -> str | None:
+    """Return when a helper turns on (after) or off (before), as stored.
+
+    Home Assistant 2027.1 stores {"time": ...} under after and before, where
+    2026.12 stores the times under after_time and before_time.
+    """
+    if isinstance(stored := entry.options.get(moment), dict):
+        return stored.get("time")
+    return entry.options.get(f"{moment}_time")
+
+
 async def async_add_tod(
     hass: HomeAssistant, name: str, after: str, before: str
 ) -> MockConfigEntry:

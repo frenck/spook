@@ -43,6 +43,17 @@ CONSOLE_TIME_OPTIONS = {
 }
 
 
+def options_of(entry: MockConfigEntry) -> dict[str, Any]:
+    """Return the options of a sensor, without its custom period.
+
+    Home Assistant 2027.1 gives every sensor a period, and a sensor of
+    before that a custom one: start, end and duration, the rest compared.
+    """
+    options = dict(entry.options)
+    assert options.pop("period", "custom") == "custom"
+    return options
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(
     recorder_mock: Any, enable_custom_integrations: None

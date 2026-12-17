@@ -24,6 +24,19 @@ from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
+# Home Assistant 2027.1 can hide a field of a form until another field has
+# a certain value, like the time of a Times of the Day helper while it
+# follows the sun. A hidden field is not asked for, not even a required one.
+# The fields as the UI is sent them say so, once this adds it. Before 2027.1
+# no field is hidden. Can go once Spook requires Home Assistant 2027.1 or later.
+try:
+    from homeassistant.data_entry_flow import (
+        add_visible_conditions_to_serialized_schema,
+    )
+    from homeassistant.helpers.field_visibility import get_hidden_fields
+except ImportError:
+    add_visible_conditions_to_serialized_schema = None
+
 if TYPE_CHECKING:
     from collections.abc import Collection
 
@@ -82,7 +95,35 @@ def form_fields(result: FlowResult) -> list[dict[str, Any]]:
     """Return the fields of a form, the way the UI is sent them."""
     if (schema := result.get("data_schema")) is None:
         return []
-    return list(probatio.to_field_list(schema, custom_serializer=cv.custom_serializer))
+
+    fields = list(
+        probatio.to_field_list(schema, custom_serializer=cv.custom_serializer)
+    )
+    if add_visible_conditions_to_serialized_schema is not None:
+        add_visible_conditions_to_serialized_schema(schema, fields)
+    return fields
+
+
+def _hidden(fields: list[dict[str, Any]], values: Mapping[str, Any]) -> set[str]:
+    """Return the fields of a form hidden with these values filled in.
+
+    The way Home Assistant decides it: on what is filled in, with the
+    defaults of what is not.
+    """
+    visible_by_field = {
+        form_field["name"]: form_field["visible"]
+        for form_field in fields
+        if "visible" in form_field
+    }
+    if not visible_by_field:
+        return set()
+
+    filled = {
+        form_field["name"]: form_field["default"]
+        for form_field in fields
+        if "default" in form_field
+    }
+    return get_hidden_fields(visible_by_field, filled | dict(values))
 
 
 def offered(result: FlowResult) -> list[str]:
@@ -134,7 +175,12 @@ def _fill(
         elif form_field.get("required") and "default" not in form_field:
             missing.append(name)
 
-    return values, missing
+    # Home Assistant drops a hidden field, and all of a hidden section, before
+    # it checks the form. So does this: nothing hidden is asked for, and
+    # nothing hidden counts as taken.
+    hidden = _hidden(fields, values)
+    shown = {name: value for name, value in values.items() if name not in hidden}
+    return shown, [name for name in missing if name.partition(".")[0] not in hidden]
 
 
 def _abort(manager: FlowManager[Any, Any, Any], result: FlowResult) -> None:
@@ -156,7 +202,7 @@ class _Walk:
     keep_current: bool
     clear: Collection[str]
     used: set[str] = field(default_factory=set)
-    #: Fields given inside a section that the section does not have.
+    #: Fields given inside a section that the section did not take.
     unknown: set[str] = field(default_factory=set)
 
     def ignored(self) -> list[str]:
@@ -204,30 +250,39 @@ async def _async_step(
         )
 
     walk.used.update(name for name in values if name in walk.options)
-    walk.unknown.update(_unknown_in_sections(fields, walk.options))
+    walk.unknown.update(_not_taken_in_sections(fields, walk.options, values))
     return await manager.async_configure(result["flow_id"], values)
 
 
-def _unknown_in_sections(
-    fields: list[dict[str, Any]], given: Mapping[str, Any]
+def _not_taken_in_sections(
+    fields: list[dict[str, Any]],
+    given: Mapping[str, Any],
+    values: Mapping[str, Any],
 ) -> list[str]:
-    """Return the fields given inside a section that it does not have.
+    """Return the fields given inside a section that it did not take.
 
-    The section itself is taken, so without this a misspelled field in it
-    would vanish without a word.
+    A field the section does not have, or one it hides. The section itself
+    is taken, so without this a misspelled or hidden field in it would
+    vanish without a word. A section not taken at all is ignored as a whole.
     """
-    unknown = []
+    not_taken = []
     for form_field in fields:
-        nested_given = given.get(form_field["name"])
-        if form_field.get("type") != "expandable" or not isinstance(
-            nested_given, Mapping
+        name = form_field["name"]
+        nested_given = given.get(name)
+        if (
+            form_field.get("type") != "expandable"
+            or not isinstance(nested_given, Mapping)
+            or name not in values
         ):
             continue
-        known = {nested["name"] for nested in form_field["schema"]}
-        unknown.extend(
-            f"{form_field['name']}.{name}" for name in nested_given if name not in known
+
+        taken = values[name]
+        not_taken.extend(
+            f"{name}.{nested_name}"
+            for nested_name in nested_given
+            if nested_name not in taken
         )
-    return unknown
+    return not_taken
 
 
 async def async_walk(  # noqa: PLR0913 # pylint: disable=too-many-arguments
