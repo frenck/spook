@@ -6,10 +6,10 @@
   "name": "Violet Pool Controller",
   "device": "PoolDigital Violet pool controller",
   "reviewed": {
-    "ref": "v2.8.3",
-    "manifest_sha256": "d3eadc14b837ae64c55b69c530c0b8aca7377a4687139709be624ea2618872e5",
+    "ref": "v2.8.4",
+    "manifest_sha256": "fb5d4b071b73f8d098f1d42a8fb741ee7281a1f54c1208031ad50cb685500be3",
     "config_flow_sha256": "be5a9010c9e32f71efb17eb8efb37f8ac6789808e214975a8d7d77e7ea701ddd",
-    "date": "2026-12-10",
+    "date": "2026-12-17",
     "by": "frenck",
     "evidence": "manifest.json:26-34 listens on _http._tcp for violet* and on _violet-controller._tcp. config_flow.py:284-330 takes every announcement, only skipping a controller already configured, and shows the credentials form at config_flow.py:332-361; the connection test runs after that form"
   },

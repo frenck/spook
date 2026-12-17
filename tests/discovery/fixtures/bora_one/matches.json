@@ -7,5 +7,27 @@
     "connectable": true,
     "manufacturer_data": {},
     "service_uuids": ["64cbfe50-126b-17ac-774e-f6fa40487dac"]
+  },
+  {
+    "about": "An X BO steam oven as upstream's tests/test_oven.py advertises it, after a real one: its name and BORA's company ID with XBO, no service",
+    "protocol": "bluetooth",
+    "name": "BORA X BO",
+    "address": "AA:BB:CC:DD:EE:04",
+    "connectable": true,
+    "manufacturer_data": {
+      "2902": "58424f2020202032353031485830304143"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "An X BO heard without its name, by its manufacturer data alone",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:05",
+    "connectable": true,
+    "manufacturer_data": {
+      "2902": "58424f"
+    },
+    "service_uuids": []
   }
 ]

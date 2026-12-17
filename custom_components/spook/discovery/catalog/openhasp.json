@@ -6,13 +6,13 @@
   "name": "openHASP",
   "device": "openHASP plate",
   "reviewed": {
-    "ref": "0.7.9",
-    "manifest_sha256": "382959a63f7f87978d598307eb6c8413cd47688ef3698fcd1f62cf98191d3925",
+    "ref": "0.7.10",
+    "manifest_sha256": "88940144f221dbd13b79ee75c9007894cc981ad97bb23be11f24aafc33c4ab71",
     "config_flow_sha256": "cedc01786be4a1203e15f18d7bed9b966cbe26dd4d5094a194a68c6827f271b9",
     "other_files_sha256": {
       "const.py": "c3863fb3c01b67052ce8df36f47a4e999af0e993d734db2eb0c17a5889470928"
     },
-    "date": "2026-12-01",
+    "date": "2026-12-17",
     "by": "frenck",
     "evidence": "manifest.json:13 announces _openhasp._tcp. config_flow.py:89-110 reads node_t, hwid, node, pages, power, light, dim and input from the TXT record by index or parses them, so an announcement without one of them never gets a card; config_flow.py:123-136 aborts a plate whose sw is not on the integration's own major and minor version, const.py:4-5, with the keys at const.py:41-53"
   },
