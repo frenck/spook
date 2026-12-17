@@ -57,7 +57,7 @@ The website is machine-translated. Three directories, three rules:
 
 A translation is wrong? Fix the English source or the corpus, and let the pipeline regenerate the output.
 
-CI enforces this. A pull request that touches `documentation/translations/output/` without a change in `documentation/content/`, `documentation/locales/`, `documentation/translations/corpus/` or `documentation/translations/pipeline/` fails. Run the same check locally:
+CI enforces this. A pull request that touches `documentation/translations/output/` without a change in `documentation/content/`, `documentation/locales/`, `documentation/translations/corpus/` or `documentation/translations/pipeline/` fails. The exception is a page catching up: its English page changed on `main` after its translation was last made. Run the same check locally:
 
 ```bash
 documentation/translations/pipeline/check-output-untouched.sh origin/main

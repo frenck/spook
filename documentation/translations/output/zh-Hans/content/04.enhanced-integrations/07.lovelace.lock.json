@@ -614,10 +614,9 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "93e0b883d210f55d",
-      "source": "0719f38326deb87e",
+      "hash": "e237a9e8003b2801",
+      "source": "3b5efeecd40a6165",
       "glossary": {
-        "Clear the extra copies, keep the most recent": "清除多余副本，保留最新的",
         "Let me fix it myself": "让我自己处理",
         "Settings": "设置",
         "Dashboards": "仪表盘",
@@ -631,13 +630,13 @@
         "string": "字符串",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-16"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "57603a8371e03b92",
-      "source": "2e094cec41b4e712",
+      "hash": "bc9486dd7697895f",
+      "source": "8b89f5087cc00b46",
       "glossary": {
         "attribute": "属性",
         "automation": "自动化",
@@ -657,7 +656,7 @@
         "known limitations": "已知限制"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-16"
     }
   ]
 }
