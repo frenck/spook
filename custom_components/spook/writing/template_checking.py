@@ -60,6 +60,7 @@ from ..references.entity_filtering import (
     async_filter_known_device_ids,
     async_filter_known_entity_ids,
     async_filter_known_services,
+    async_get_all_area_ids,
     async_get_all_entity_ids,
     async_template_areas_not_found,
     async_template_floors_not_found,
@@ -1271,8 +1272,22 @@ def _registry_lookups(hass: HomeAssistant, templates: list[_Template]) -> list[P
             )
 
     where = _per_value(
-        templates, lambda alone, given: device_ids_in_reading(alone, given=given)
+        templates,
+        lambda alone, given: device_ids_in_reading(alone, "devices", given=given),
     )
+
+    # `area_name` and `labels` take an area by its ID, before or after a
+    # device: what an area has is that area.
+    area_ids = async_get_all_area_ids(hass)
+    for device_id, found in _per_value(
+        templates,
+        lambda alone, given: device_ids_in_reading(
+            alone, "devices_or_areas", given=given
+        ),
+    ).items():
+        if device_id not in area_ids:
+            where.setdefault(device_id, []).extend(found)
+
     for device_id in async_filter_known_device_ids(hass, device_ids=set(where)):
         placed.extend(
             Placed(

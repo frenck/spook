@@ -22,7 +22,7 @@ from .extraction import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection
 
     from homeassistant.core import HomeAssistant
 
@@ -80,6 +80,7 @@ def device_ids_named_in(
     entity: Any,
     *,
     leave_out: Callable[[dict[str, Any]], set[str]] | None = None,
+    area_ids: Collection[str] = frozenset(),
 ) -> set[str]:
     """Return the device IDs an automation or script names.
 
@@ -91,6 +92,8 @@ def device_ids_named_in(
     reference. `leave_out` reads the IDs out of the configuration that do
     not count from that list. Only from that list: the walk never reads an
     event payload, so an ID it finds as well is named somewhere else too.
+
+    `area_ids` are the areas there are, see `device_ids_in_raw_config`.
     """
     device_ids = core_references(entity, "devices")
 
@@ -101,17 +104,21 @@ def device_ids_named_in(
         device_ids -= leave_out(raw_config)
 
     shadowed = names_given_to_templates(raw_config)
-    device_ids.update(device_ids_in_raw_config(raw_config, shadowed))
+    device_ids.update(device_ids_in_raw_config(raw_config, shadowed, area_ids=area_ids))
 
     # A disabled step does nothing, so what only it names is left out.
     device_ids -= only_in_disabled_steps(
-        raw_config, lambda found: device_ids_in_raw_config(found, shadowed)
+        raw_config,
+        lambda found: device_ids_in_raw_config(found, shadowed, area_ids=area_ids),
     )
     return device_ids
 
 
 def device_ids_in_raw_config(
-    raw_config: Any, shadowed: frozenset[str] | None = None
+    raw_config: Any,
+    shadowed: frozenset[str] | None = None,
+    *,
+    area_ids: Collection[str] = frozenset(),
 ) -> set[str]:
     """Return the device IDs a configuration names, as it is written down.
 
@@ -122,14 +129,21 @@ def device_ids_in_raw_config(
 
     `shadowed` are the names it gives its templates, as variables or
     fields, which hide a call. Read from `raw_config` when not given.
+
+    `area_ids` are the areas there are. `area_name` and `labels` take one
+    of those as the area, even when it is shaped like a device ID. #3260.
     """
     if shadowed is None:
         shadowed = names_given_to_templates(raw_config)
 
     # Every target, wherever it nests. Home Assistant's own references miss
     # some, like those in repeat sequences.
-    return set(extract_targets_from_config(raw_config).device_ids) | set(
-        device_ids_in_configuration(raw_config, shadowed)
+    return (
+        set(extract_targets_from_config(raw_config).device_ids)
+        | set(device_ids_in_configuration(raw_config, shadowed, "devices"))
+        | device_ids_in_configuration(
+            raw_config, shadowed, "devices_or_areas"
+        ).difference(area_ids)
     )
 
 
