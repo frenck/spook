@@ -161,7 +161,7 @@ class Finding:  # pylint: disable=too-many-instance-attributes
 
 
 @dataclass(frozen=True, slots=True)
-class Pair:
+class Pair:  # pylint: disable=too-many-instance-attributes
     """An entity named together with one of its attributes, or one of its states.
 
     The entity is found the way the entity reader finds it, through names,
@@ -187,6 +187,8 @@ class Pair:
     # An attribute read only to see whether the entity has it, see
     # `ProbedAttribute`. Never set for a state.
     probed: bool = False
+    # What the branches around the lookup hold a variable to, see `_Guard`.
+    guards: frozenset[_Guard] = frozenset()
 
 
 class StateLookup(StrEnum):
@@ -2087,12 +2089,20 @@ class _Told:
     one_of: bool
 
 
+# What a branch holds a variable of the configuration to: `source == 'a'`
+# runs only where `source` is one of these. Only text: a number in a
+# variable is text Home Assistant turns into one, and which is not told
+# here. A branch is never held to what a variable is not: undefined is
+# not `'a'` either, so `!=` may hold where a variable is not given yet.
+type _Guard = tuple[str, frozenset[str]]
+
+
 # The names in force at one point of a template, newest first. Never
 # changed, only added to, so what was in force where a name was given
 # stays as it was. A namespace attribute set with `{% set ns.x = %}` is
 # kept as `ns.x`: no Jinja name holds a dot.
 @dataclass(frozen=True, slots=True, eq=False)
-class _Env:
+class _Env:  # pylint: disable=too-many-instance-attributes
     name: str
     bound: tuple[_Bound, ...]
     parent: _Env | None
@@ -2106,12 +2116,22 @@ class _Env:
     told_here: tuple[_Told, ...] = ()
     # And that of every branch around it.
     told: tuple[_Told, ...] = field(init=False)
+    # What that `if` holds the variables of the configuration to, and every
+    # branch around it.
+    guards_here: tuple[_Guard, ...] = ()
+    guards: tuple[_Guard, ...] = field(init=False)
 
     def __post_init__(self) -> None:
         """Take over what the branches around this record say."""
         around = self.parent.told if self.parent is not None else ()
         told = (*around, *self.told_here) if self.told_here else around
         object.__setattr__(self, "told", told)
+
+        around_guards = self.parent.guards if self.parent is not None else ()
+        guards = (
+            (*around_guards, *self.guards_here) if self.guards_here else around_guards
+        )
+        object.__setattr__(self, "guards", guards)
 
 
 # The name of a record that opens a branch. It names nothing, so no name the
@@ -2263,6 +2283,53 @@ def _name_compared(
     if not isinstance(left, nodes.Name) or None in keys:
         return None
     return left.name, frozenset(keys), operand.op not in _NEGATIVE_OPERATORS
+
+
+def _guards(
+    said: list[tuple[str, frozenset[str | int], bool]],
+    env: _Env | None,
+    given_late: Collection[str],
+) -> tuple[_Guard, ...]:
+    """Return what a test that holds holds the variables of the configuration to.
+
+    `said` is what `_told_by` says about the test where it holds. A name in
+    `given_late` may hold a value of the template's, whatever is in force.
+    """
+    guards: list[_Guard] = []
+    for name, keys, one_of in said:
+        texts = frozenset(key for key in keys if isinstance(key, str))
+        if not one_of or len(texts) != len(keys) or name in given_late:
+            continue
+        if (variable := _variable_named(name, env)) is not None:
+            guards.append((variable, texts))
+    return tuple(guards)
+
+
+def _guards_at(env: _Env | None) -> frozenset[_Guard]:
+    """Return what the branches around a place hold the variables to."""
+    return frozenset(env.guards) if env is not None else frozenset()
+
+
+def _variable_named(name: str, env: _Env | None) -> str | None:
+    """Return the variable of the configuration a name is, or `None`.
+
+    The name itself, when the template gives it no value. Or the one it was
+    set from, once and for all: `{% set source = position_source %}`.
+    """
+    record = _in_force(name, env)
+    if record is None:
+        return name
+    if record.open or record.unknown is not None or len(record.bound) != 1:
+        return None
+
+    [bound] = record.bound
+    if (
+        bound.each is None
+        and isinstance(bound.node, nodes.Name)
+        and _in_force(bound.node.name, bound.env) is None
+    ):
+        return bound.node.name
+    return None
 
 
 def _keys_told(
@@ -2665,8 +2732,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
-        # How many macro bodies deep the reader is.
+        # How many macro bodies deep the reader is, and how many call block
+        # bodies: those run where the macro calls `caller`, maybe later.
         self._in_macro = 0
+        self._in_call_block = 0
 
         # The pairs found so far, kept in the order found. How many `not`
         # turn an expression around, by its `id`, and which `not` have their
@@ -3200,10 +3269,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._blocks.append((self._context, macro, body))
 
         context, self._context = self._context, body
+        self._in_call_block += 1
         try:
             after = _carried_out(env, self._quietly(node.body, inner))
         finally:
             self._context = context
+            self._in_call_block -= 1
         return _merged(env, [env, after])
 
     def _raw(self, start: int, text: str) -> None:
@@ -3252,8 +3323,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 if pair.named:
                     continue
                 if (entity := _moved_from_raw(pair.entity, start)) is not None:
+                    # What the text holds a variable to is up to whoever
+                    # renders it later, not to this configuration.
                     pairs.setdefault(
-                        replace(pair, entity=entity, span=_moved(pair.span, start))
+                        replace(
+                            pair,
+                            entity=entity,
+                            span=_moved(pair.span, start),
+                            guards=frozenset(),
+                        )
                     )
 
     def _quietly(self, body: list[nodes.Node], env: _Env | None) -> _Env | None:
@@ -3289,20 +3367,41 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     ) -> _Env | None:
         """Return the names in force where a test holds, or where it does not.
 
-        The same ones, with what the test says about those used as a key.
+        The same ones, with what the test says about those used as a key,
+        and where it holds, what it holds the variables of the configuration
+        to.
         """
-        if not self._key_names:
-            return env
         # Where a test does hold it is always told: that is what ties a
         # lookup to its own key, however far down the `elif`s it is.
-        if not holds and env is not None and len(env.told) >= _TOLD_AT_MOST:
-            return env
-        told = tuple(
-            _Told(_in_force(name, env) or name, keys, one_of)
-            for name, keys, one_of in _told_by(test, holds=holds)
-            if name in self._key_names
+        tells = bool(self._key_names) and (
+            holds or env is None or len(env.told) < _TOLD_AT_MOST
         )
-        return _Env(_BRANCH, (), env, told_here=told) if told else env
+        # No more guards than that around one place either: fewer only
+        # leaves more branches that may run.
+        guards_it = holds and (env is None or len(env.guards) < _TOLD_AT_MOST)
+        if not tells and not guards_it:
+            return env
+
+        said = list(_told_by(test, holds=holds))
+        told = (
+            tuple(
+                _Told(_in_force(name, env) or name, keys, one_of)
+                for name, keys, one_of in said
+                if name in self._key_names
+            )
+            if tells
+            else ()
+        )
+        # A macro sees the names where it is called, and a call block body
+        # where the macro calls `caller`: one the template gives a value
+        # anywhere may hold that there.
+        given_late = (
+            self._local if self._in_macro or self._in_call_block else frozenset()
+        )
+        guards = _guards(said, env, given_late) if guards_it else ()
+        if not told and not guards:
+            return env
+        return _Env(_BRANCH, (), env, told_here=told, guards_here=guards)
 
     def _branch_of(
         self, node: nodes.Node, part: nodes.Node, env: _Env | None
@@ -5391,15 +5490,36 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     # Pairs: an entity with an attribute it reads, or a state held against it.
 
     def _pair_up(
-        self, entity: nodes.Node | str, env: _Env | None, use: _Use, half: _Half
+        self,
+        entity: nodes.Node | str,
+        env: _Env | None,
+        use: _Use,
+        half: _Half,
+        guards: frozenset[_Guard] | None = None,
     ) -> None:
-        """Note the pairs of the entities an expression may be with the other half."""
+        """Note the pairs of the entities an expression may be with the other half.
+
+        `guards` are those of the branches around where the other half is
+        read, when that is not where the entity is; by default, those
+        around `env`.
+        """
         target = self._attribute_pairs if half.attribute else self._state_pairs
         listed = () if half.attribute else tuple(value for value, _span in half.values)
+        if guards is None:
+            guards = _guards_at(env)
         for found, named in self._entities_paired(entity, env, use):
             for value, span in half.values:
                 target.setdefault(
-                    Pair(found, named, value, span, half.negative, listed, half.probed)
+                    Pair(
+                        found,
+                        named,
+                        value,
+                        span,
+                        half.negative,
+                        listed,
+                        half.probed,
+                        guards,
+                    )
                 )
 
     def _entities_paired(
@@ -5759,6 +5879,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     self._paired_with(
                         self._state_sources(state, env, 0),
                         _Half.of_states((literal,), negative=negative),
+                        env,
                     )
             return
 
@@ -5766,6 +5887,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._paired_with(
                 self._state_sources(left, env, 0),
                 _Half.of_states(listed, negative=negative),
+                env,
             )
 
     def _attribute_read(
@@ -5789,6 +5911,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._paired_with(
                 self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
                 _Half.of_attribute(attribute, probed=probed),
+                env,
             )
 
     def _attribute_got(self, node: nodes.Call, env: _Env | None) -> None:
@@ -5808,13 +5931,23 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._paired_with(
                 self._state_objects(attributes.node, env, 0),  # type: ignore[attr-defined]
                 _Half.of_attribute(attribute, probed=id(node) in self._probes),
+                env,
             )
 
-    def _paired_with(self, sources: list[_StateSource], half: _Half) -> None:
-        """Follow each entity whose state or state object it is, to pair it."""
+    def _paired_with(
+        self, sources: list[_StateSource], half: _Half, read_in: _Env | None
+    ) -> None:
+        """Follow each entity whose state or state object it is, to pair it.
+
+        `read_in` is where the state or the attribute is read. Only the
+        branches around that count: `lamp.attributes.b` reads the attribute
+        there, and in a macro `lamp` may be another state object by then
+        than the one given it in a branch.
+        """
+        guards = _guards_at(read_in)
         for source in sources:
             use = replace(source.use, paired=True)
-            self._pair_up(source.entity, source.env, use, half)
+            self._pair_up(source.entity, source.env, use, half, guards)
 
     def _state_sources(
         self, node: nodes.Node, env: _Env | None, depth: int
@@ -8010,19 +8143,35 @@ class ProbedAttribute:
 
 
 def attribute_pairs_in_reading(
-    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+    reading: TemplateReading,
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
+    fixed: Mapping[str, frozenset[str]] | None = None,
 ) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the (entity ID, attribute) pairs a template reading names.
 
     The entity the way `entity_ids_in_reading` takes it, `given` too; the
     attribute as written. An attribute only asked about is a
     `ProbedAttribute`, unless it is read outright too.
+
+    `fixed` holds the variables known to hold only the text listed, see
+    `reference_extraction.fixed_variables`. An attribute read only where a
+    branch holds one to text it never holds is never read: it is left out.
     """
     given = _held_to_go_through_again(given)
     return read_outright_wins(
         (entity_id, ProbedAttribute(pair.value) if pair.probed else pair.value)
         for pair in reading.attributes
+        if not fixed or not _ruled_out(pair, fixed)
         for entity_id in _paired_entity_ids(pair, given)
+    )
+
+
+def _ruled_out(pair: Pair, fixed: Mapping[str, frozenset[str]]) -> bool:
+    """Return whether a branch around a pair holds a variable to what it never is."""
+    return any(
+        variable in fixed and fixed[variable].isdisjoint(keys)
+        for variable, keys in pair.guards
     )
 
 
@@ -8139,9 +8288,12 @@ def attribute_pairs_in_template(
     shadowed: frozenset[str] = frozenset(),
     *,
     given: Mapping[str, Iterable[Any]] | None = None,
+    fixed: Mapping[str, frozenset[str]] | None = None,
 ) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the (entity ID, attribute) pairs a template names."""
-    return attribute_pairs_in_reading(read_template(template, shadowed), given=given)
+    return attribute_pairs_in_reading(
+        read_template(template, shadowed), given=given, fixed=fixed
+    )
 
 
 def state_pairs_in_template(
@@ -9483,16 +9635,46 @@ def not_entity_ids_in_configuration(
 
 
 def attribute_pairs_in_configuration(
-    config: Any, shadowed: frozenset[str] = frozenset()
+    config: Any,
+    shadowed: frozenset[str] = frozenset(),
+    fixed: Mapping[str, frozenset[str]] | None = None,
 ) -> frozenset[tuple[str, str | ProbedAttribute]]:
     """Return the (entity ID, attribute) pairs the templates of a configuration name.
 
     An attribute one template reads outright and another only asks about
-    is read outright, see `attribute_pairs_in_reading`.
+    is read outright, see `attribute_pairs_in_reading`. What `fixed` rules
+    out is left out, see there too.
     """
+    if not fixed:
+        return read_outright_wins(
+            _in_configuration(config, shadowed, attribute_pairs_in_reading)
+        )
+    # Handed on as part of the key the answer is remembered by.
+    held = frozenset(fixed.items())
     return read_outright_wins(
-        _in_configuration(config, shadowed, attribute_pairs_in_reading)
+        _in_configuration(config, shadowed, _attribute_pairs_ruled_out_by, held)
     )
+
+
+def _attribute_pairs_ruled_out_by(
+    reading: TemplateReading,
+    fixed: frozenset[tuple[str, frozenset[str]]],
+    *,
+    given: Mapping[str, Iterable[Any]],
+) -> frozenset[tuple[str, str | ProbedAttribute]]:
+    """Return the attribute pairs of a reading, with what `fixed` rules out left out."""
+    return attribute_pairs_in_reading(reading, given=given, fixed=dict(fixed))
+
+
+def variable_values(config: Any) -> dict[str, tuple[Any, ...]]:
+    """Return every value a configuration gives each of its variables, as written.
+
+    From every block of variables, wherever it is, like the values its
+    templates are given. Each text once.
+    """
+    values: defaultdict[str, list[Any]] = defaultdict(list)
+    _collect_values(config, values, lambda value: [value])
+    return {name: tuple(held) for name, held in values.items()}
 
 
 def state_pairs_in_configuration(

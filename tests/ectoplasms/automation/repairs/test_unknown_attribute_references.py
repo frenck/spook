@@ -138,6 +138,105 @@ async def test_what_a_blueprint_switches_off_is_not_judged(
     assert not async_issue_about(issue_registry, ISSUE)
 
 
+POSITION_SOURCE_BLUEPRINT = """
+blueprint:
+  name: Cover
+  domain: automation
+  input:
+    blind:
+      selector:
+        entity:
+    position_source:
+      default: current_position_attr
+variables:
+  blind: !input blind
+  position_source: !input position_source
+  current_position: >-
+    {% set source = position_source %}
+    {% if source == 'current_position_attr' %}
+      {{ state_attr(blind, 'current_position') | int(default=101) }}
+    {% elif source == 'position_attr' %}
+      {{ state_attr(blind, 'position') | int(default=101) }}
+    {% endif %}
+triggers:
+  - trigger: event
+    event_type: boo
+actions:
+  - if:
+      - "{{ position_source == 'position_attr' and state_attr(blind, 'position') is none }}"
+    then:
+      - stop: This cover has no position attribute
+"""
+
+
+async def _position_source_automation(
+    hass: HomeAssistant, tmp_path: Path, **inputs: str
+) -> None:
+    """Set up an automation from the blueprint of issue #3245."""
+    hass.config.config_dir = str(tmp_path)
+    blueprint = tmp_path / "blueprints" / "automation" / "frenck" / "cover.yaml"
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(POSITION_SOURCE_BLUEPRINT, encoding="utf-8")
+    hass.states.async_set("cover.example", "open", {"current_position": 100})
+    await async_wait_recording_done(hass)
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "haunted",
+                    "alias": "Haunted",
+                    "use_blueprint": {
+                        "path": "frenck/cover.yaml",
+                        "input": {"blind": "cover.example", **inputs},
+                    },
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("automation.haunted").state == "on"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_what_a_blueprint_input_rules_out_is_not_judged(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    tmp_path: Path,
+) -> None:
+    """Test an attribute read only where an input picks another way is left alone.
+
+    The blueprint reads `current_position` or `position`, by its input. This
+    cover has only the first, and the input picks it. Issue #3245.
+    """
+    await _position_source_automation(hass, tmp_path)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert not async_issue_about(issue_registry, ISSUE)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_what_a_blueprint_input_picks_is_judged(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    tmp_path: Path,
+) -> None:
+    """Test the attribute of the way the input picks is still reported."""
+    await _position_source_automation(hass, tmp_path, position_source="position_attr")
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = async_issue_about(issue_registry, ISSUE)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["attributes"] == (
+        "- `position` of `cover.example`"
+    )
+
+
 @pytest.mark.usefixtures("recorder_mock")
 async def test_what_somebody_switches_with_a_template_is_still_judged(
     hass: HomeAssistant,
