@@ -74,6 +74,28 @@ def _set_dashboards(
     )
 
 
+def _set_resources(hass: HomeAssistant, *urls: str) -> None:
+    """Register these dashboard resources, after the dashboards are set."""
+
+    async def async_get_info() -> dict[str, int]:
+        return {"resources": len(urls)}
+
+    hass.data["lovelace"].resources = SimpleNamespace(
+        async_get_info=async_get_info,
+        async_items=lambda: [
+            {"id": str(index), "type": "module", "url": url}
+            for index, url in enumerate(urls)
+        ],
+    )
+
+
+def _write_text(www: Path, name: str, text: str) -> None:
+    """Create this file under `www`, holding this text."""
+    path = www / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
 async def _async_inspect(hass: HomeAssistant) -> SpookRepair:
     """Run one inspection, cleanup included, and return the repair."""
     repair = SpookRepair(hass)
@@ -1112,3 +1134,151 @@ async def test_a_path_that_only_looks_like_one_into_www_is_not_it(
         "- `/local/printer/cover.png`\n- `/local/printer/preview.png`"
     )
     assert _issue(issue_registry, ".")
+
+
+async def test_a_file_the_code_of_a_resource_links_to_is_in_use(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a file a local card or stylesheet links to in its code is in use. #3273.
+
+    The dashboard names the card, only its code names the image. Read for
+    a registered resource in `www` alone, whatever the cache buster behind
+    it, and for a stylesheet too.
+    """
+    await hass.async_add_executor_job(
+        _write, www, "example.png", "paper.jpg", "unused.png", "orphan.png"
+    )
+    await hass.async_add_executor_job(
+        _write_text,
+        www,
+        "photo-card.js",
+        'const photo = "/local/example.png";\n'
+        'layer.style.backgroundImage = "url(" + photo + ")";\n',
+    )
+    await hass.async_add_executor_job(
+        _write_text,
+        www,
+        "styles/paper.css",
+        "ha-card { background: url(/local/paper.jpg); }",
+    )
+    # Not a resource, so what it says proves nothing.
+    await hass.async_add_executor_job(
+        _write_text, www, "leftover.js", 'const old = "/local/orphan.png";'
+    )
+    _set_dashboards(hass, {"views": [{"cards": [{"type": "custom:photo-card"}]}]})
+    _set_resources(hass, "/local/photo-card.js?v=2", "/local/styles/paper.css")
+
+    await _async_inspect(hass)
+
+    issue = _issue(issue_registry, ".")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == (
+        "- `/local/orphan.png`\n- `/local/unused.png`"
+    )
+
+
+async def test_a_link_code_builds_counts_for_its_folder_only(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a link the code of a resource builds clears its folder, never all.
+
+    Built from `/local/` alone it could be any file in `www`. A template
+    like that makes Spook raise nothing at all, but code builds links all
+    the time, and that would leave nothing to ever report.
+    """
+    await hass.async_add_executor_job(
+        _write, www, "weather/sunny.svg", "weather/rainy.svg", "snapshot.jpg"
+    )
+    await hass.async_add_executor_job(
+        _write_text,
+        www,
+        "weather-card.js",
+        'const icon = "/local/weather/" + condition + ".svg";\n'
+        'const any = "/local/" + name;\n',
+    )
+    _set_dashboards(hass)
+    _set_resources(hass, "/local/weather-card.js")
+
+    await _async_inspect(hass)
+
+    assert _issue(issue_registry, "weather") is None
+    issue = _issue(issue_registry, ".")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/snapshot.jpg`"
+
+
+async def test_code_is_read_again_only_once_it_changed(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test the code of a resource is read again once it changed, not before."""
+    await hass.async_add_executor_job(_write, www, "example.png")
+    await hass.async_add_executor_job(
+        _write_text, www, "photo-card.js", 'const photo = "/local/example.png";'
+    )
+    _set_dashboards(hass)
+    _set_resources(hass, "/local/photo-card.js")
+
+    repair = await _async_inspect(hass)
+    assert _issue(issue_registry, ".") is None
+    read = repair._code  # noqa: SLF001
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert [id(code) for code in repair._code.values()] == [  # noqa: SLF001
+        id(code) for code in read.values()
+    ]
+
+    await hass.async_add_executor_job(
+        _write_text, www, "photo-card.js", 'const photo = "/local/other.png";'
+    )
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    issue = _issue(issue_registry, ".")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/example.png`"
+
+
+async def test_only_code_of_resources_in_www_is_read(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+    tmp_path: Path,
+) -> None:
+    """Test a resource from elsewhere, out of `www` or too big, is not read."""
+    await hass.async_add_executor_job(
+        _write, www, "a.png", "b.png", "c.png", "d.png", "e.png"
+    )
+    await hass.async_add_executor_job(
+        _write_text, tmp_path, "outside.js", 'x = "/local/a.png";'
+    )
+    await hass.async_add_executor_job(
+        _write_text, www, "big.js", 'x = "/local/b.png";' + " " * 3 * 1024 * 1024
+    )
+    await hass.async_add_executor_job(
+        _write_text, www, "image.png.txt", 'x = "/local/c.png";'
+    )
+    _set_dashboards(hass)
+    _set_resources(
+        hass,
+        "/local/../outside.js",
+        "/local/big.js",
+        "/local/image.png.txt",
+        "/local/missing.js",
+        "/hacsfiles/some-card/some-card.js",
+        "https://cdn.example.com/card.js",
+    )
+
+    await _async_inspect(hass)
+
+    issue = _issue(issue_registry, ".")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["count"] == "6"

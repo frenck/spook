@@ -63,6 +63,16 @@ _BUILT_LINK = re.compile(r"""/local/([^\s'"?#]*?)(?:\{\{|\{%|\$\{|['"]\s*[~+])""
 # Not part of a longer path or name: `/media/local/` and `mylocal/` are not it.
 _BARE_LINK = re.compile(r"(?<![\w.%/-])local/")
 
+# A link into `www` in the code of a card or a stylesheet. Up to where a
+# string ends in JavaScript, or a `url()` in CSS. Not past a line either: a
+# bundle squeezed onto one line would otherwise come along whole.
+_CODE_LINK = re.compile(r"""/local/[^\n'"`()<>]*""")
+
+# The code of a resource is read up to this size. A card written by hand is
+# a fraction of it, and what is bigger is a bundle: built by a tool, not by
+# the person who put the image next to it.
+_CODE_READ_LIMIT = 2 * 1024 * 1024
+
 # Media in Home Assistant's media folder, picked with the media selector. Its
 # `local` is the media folder, not `www`. Up to where the link ends in HTML
 # or Markdown, so a link into `www` right behind it stays.
@@ -175,6 +185,93 @@ def _folders_built_into(links: Iterable[str]) -> set[str] | None:
             folders.add(unquote(folder))
 
     return folders
+
+
+@dataclass(frozen=True, slots=True)
+class _CodeLinks:
+    """What the code in one file links to, and the file as it was then."""
+
+    modified: int
+    size: int
+    links: frozenset[str]
+    folders: frozenset[str]
+
+
+def _code_of_resource(url: str, www: Path) -> Path | None:
+    """Return the file in `www` this resource loads, when it is code.
+
+    Like `/local/my-card.js?v=2`. Nothing for a resource from elsewhere, or
+    one that climbs out of `www`.
+    """
+    path = url.partition("#")[0].partition("?")[0]
+    if not path.startswith(_LOCAL_PREFIX):
+        return None
+
+    relative = Path(unquote(path.removeprefix(_LOCAL_PREFIX)))
+    if relative.is_absolute() or ".." in relative.parts or not _is_code(relative):
+        return None
+
+    return www / relative
+
+
+def _links_in_code(
+    text: str, paths_into_www: re.Pattern[str]
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Return the links into `www` this code holds, and the folders it builds into.
+
+    A link the code builds into a folder counts for that folder, as one a
+    template fills in does. One built from `/local/` alone does not count
+    at all. Code builds links to whatever it likes, and taking that for any
+    file in `www` would leave no file to ever report again.
+    """
+    text = _as_browsers_read_it(text, paths_into_www, bare_links=False)
+
+    folders: set[str] = set()
+    for match in _BUILT_LINK.finditer(text):
+        folder, slash, _ = match[1].partition("/")
+        if slash and folder:
+            folders.add(unquote(folder))
+
+    return frozenset(_CODE_LINK.findall(text)), frozenset(folders)
+
+
+def _read_code(
+    files: Iterable[Path],
+    paths_into_www: re.Pattern[str],
+    read_before: Mapping[Path, _CodeLinks],
+) -> dict[Path, _CodeLinks]:
+    """Return what the code in these files links to.
+
+    A file that did not change since it was read last is not read again:
+    this runs every hour, and on every change to a dashboard or a theme.
+    """
+    read: dict[Path, _CodeLinks] = {}
+    for file in files:
+        try:
+            stat = file.stat()
+        except OSError:
+            continue
+
+        known = read_before.get(file)
+        if known and (known.modified, known.size) == (stat.st_mtime_ns, stat.st_size):
+            read[file] = known
+            continue
+
+        if stat.st_size > _CODE_READ_LIMIT:
+            LOGGER.debug(
+                "Spook does not read %s for links into www, it is too big", file
+            )
+            continue
+
+        try:
+            text = file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+
+        links, folders = _links_in_code(text, paths_into_www)
+        read[file] = _CodeLinks(stat.st_mtime_ns, stat.st_size, links, folders)
+
+    return read
 
 
 def _is_code(path: Path) -> bool:
@@ -294,6 +391,10 @@ class SpookRepair(AbstractSpookRepair):
         # hour.
         self._unreadable_dashboards: set[str] = set()
 
+        # What the code of each resource links to, by its file, kept so a
+        # file is read again only once it changed.
+        self._code: dict[Path, _CodeLinks] = {}
+
     async def async_activate(self) -> None:
         """Handle the activating a repair."""
         self._dashboards = self.hass.data[DOMAIN].dashboards
@@ -307,8 +408,9 @@ class SpookRepair(AbstractSpookRepair):
         # Following a link to the configuration folder touches the disk.
         paths_into_www = await self.hass.async_add_executor_job(_paths_into, www)
 
-        # Collect what dashboards and themes link to, and what runs: states,
-        # automations, scripts and config entries. Those files are left alone.
+        # Collect what dashboards and themes link to, what runs: states,
+        # automations, scripts and config entries, and the code of the cards
+        # and stylesheets the dashboards load. Those files are left alone.
         in_use: set[str] = set()
         for key, dashboard in list(self._dashboards.items()):
             # The old default dashboard, a leftover nobody can open. #1593.
@@ -357,6 +459,11 @@ class SpookRepair(AbstractSpookRepair):
             )
             return
 
+        # After the templates: what code builds a link to is never every file.
+        folders_in_use |= await self._async_collect_code_links(
+            www, paths_into_www, in_use
+        )
+
         public = await self.hass.async_add_executor_job(
             _public_files,
             www,
@@ -381,6 +488,38 @@ class SpookRepair(AbstractSpookRepair):
                     ),
                 },
             )
+
+    async def _async_collect_code_links(
+        self, www: Path, paths_into_www: re.Pattern[str], found: set[str]
+    ) -> set[str]:
+        """Collect what the code of the dashboard resources in `www` links to.
+
+        A card made by hand can show an image from `www` that only its code
+        names, like a background. #3273. Only a registered resource: a file
+        nobody loads proves nothing about the files next to it. Returns the
+        folders the code builds links into.
+        """
+        files: set[Path] = set()
+        if (
+            resources := getattr(self.hass.data.get(DOMAIN), "resources", None)
+        ) is not None:
+            # Stored resources load the first time somebody asks for them.
+            await resources.async_get_info()
+            for item in resources.async_items() or []:
+                if isinstance(url := item.get("url"), str) and (
+                    file := _code_of_resource(url, www)
+                ):
+                    files.add(file)
+
+        self._code = await self.hass.async_add_executor_job(
+            _read_code, files, paths_into_www, self._code
+        )
+        folders: set[str] = set()
+        for code in self._code.values():
+            found.update(code.links)
+            folders.update(code.folders)
+
+        return folders
 
     async def _async_collect_running_links(
         self, found: set[str], paths_into_www: re.Pattern[str]
