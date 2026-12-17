@@ -1998,6 +1998,16 @@ READ_IN_B = "{{ state_attr('light.a', 'b') }}"
             ),
             READ,
         ),
+        # And so does a call block body, where the macro calls `caller`.
+        (
+            (
+                "{% set ns = namespace(f=none) %}"
+                "{% macro m() %}{% set ns.f = caller %}{% endmacro %}"
+                f"{{% call m() %}}{{% if source == 'b' %}}{READ_IN_B}{{% endif %}}"
+                "{% endcall %}{% set source = 'b' %}{{ ns.f() }}"
+            ),
+            READ,
+        ),
         # Raw text is a template for whoever renders it later, with their
         # own variables.
         (

@@ -2727,8 +2727,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # Only the top of the template writes the output; a macro, a block
         # `set`, a filter or a call block writes into something else.
         self._writing = True
-        # How many macro bodies deep the reader is.
+        # How many macro bodies deep the reader is, and how many call block
+        # bodies: those run where the macro calls `caller`, maybe later.
         self._in_macro = 0
+        self._in_call_block = 0
 
         # The pairs found so far, kept in the order found. How many `not`
         # turn an expression around, by its `id`, and which `not` have their
@@ -3262,10 +3264,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._blocks.append((self._context, macro, body))
 
         context, self._context = self._context, body
+        self._in_call_block += 1
         try:
             after = _carried_out(env, self._quietly(node.body, inner))
         finally:
             self._context = context
+            self._in_call_block -= 1
         return _merged(env, [env, after])
 
     def _raw(self, start: int, text: str) -> None:
@@ -3383,9 +3387,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if tells
             else ()
         )
-        # A macro sees the names where it is called: one the template gives a
-        # value anywhere may hold that there.
-        given_late = self._local if self._in_macro else frozenset()
+        # A macro sees the names where it is called, and a call block body
+        # where the macro calls `caller`: one the template gives a value
+        # anywhere may hold that there.
+        given_late = (
+            self._local if self._in_macro or self._in_call_block else frozenset()
+        )
         guards = _guards(said, env, given_late) if guards_it else ()
         if not told and not guards:
             return env
