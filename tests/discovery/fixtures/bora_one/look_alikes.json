@@ -16,5 +16,27 @@
     "connectable": false,
     "manufacturer_data": {},
     "service_uuids": ["64cbfe50-126b-17ac-774e-f6fa40487dac"]
+  },
+  {
+    "about": "Another BORA product with BORA's company ID but no XBO at the start of its data (made up)",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:06",
+    "connectable": true,
+    "manufacturer_data": {
+      "2902": "5a424f"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "An X BO heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "BORA X BO",
+    "address": "AA:BB:CC:DD:EE:07",
+    "connectable": false,
+    "manufacturer_data": {
+      "2902": "58424f"
+    },
+    "service_uuids": []
   }
 ]

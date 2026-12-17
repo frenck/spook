@@ -4,14 +4,14 @@
   "domain": "bora_one",
   "repository": "anzezupi/ha-bora-one",
   "name": "BORA One",
-  "device": "BORA cooktop with extractor",
+  "device": "BORA cooktop with extractor or X BO steam oven",
   "reviewed": {
-    "ref": "v1.0.5",
-    "manifest_sha256": "f63f5760446d1a6905de7c7c706c9ca32117962c835fd477e9db82a31ee6ad02",
-    "config_flow_sha256": "7c7a1f7a8e207b6affc7f869ee04c59ae517077b8df859c38d89882f22e32a81",
-    "date": "2026-12-02",
+    "ref": "v1.0.6",
+    "manifest_sha256": "3d3500bde3e0defcea71cce5b9be48de0230111455041cfd82d5131bc5987cfc",
+    "config_flow_sha256": "76d7da05d79eb2dae3245fb84f0b3934c2a51d630b2724e70981e8fead3b825e",
+    "date": "2026-12-17",
     "by": "frenck",
-    "evidence": "manifest.json:4-13 matches BORA's service or the exact name X PURE. config_flow.py:79-90 turns away what config_flow.py:36-39 does not accept: that service, or one of the four cooktop names. config_flow.py:129-165 explains pairing in a form and only pairs once the person submits it"
+    "evidence": "manifest.json:4-22 matches BORA's service, the exact names X PURE and BORA X BO, or company ID 0x0B56 with data starting XBO. config_flow.py:121-132 turns away what config_flow.py:60-66 does not accept: that service, one of the four cooktop names, or an oven (49-57). config_flow.py:171-212 explains pairing in a form and only pairs once the person submits it"
   },
   "rules": [
     {
@@ -22,6 +22,25 @@
       },
       "class": "a",
       "evidence": "manifest.json:5-8. BORA's own service, advertised by an X Pure (upstream's tests, tested on a real X Pure per its README; kalsdjf23/ha-bora documents the same service from a different X Pure)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "BORA X BO",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:13-16. The exact name of BORA's X BO steam oven, with the maker's own name in it; config_flow.py:56-57 takes it. The oven sends no BORA service (config_flow.py:52-53). Upstream's README: contributed and tested by an X BO owner, through an ESPHome Bluetooth proxy, oven support marked experimental"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 2902,
+        "manufacturer_data_start": [88, 66, 79],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:17-21. Company ID 0x0B56 is BORA's own (BORA - Vertriebs GmbH & Co KG in the Bluetooth SIG's assigned numbers), with the product code XBO at the start of the data; config_flow.py:43-57 takes it. Upstream's tests/test_oven.py builds the advertisement from a real X BO"
     }
   ],
   "left_out": [
