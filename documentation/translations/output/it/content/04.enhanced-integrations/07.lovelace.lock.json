@@ -617,10 +617,9 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "1c5c9d782fed7ab1",
-      "source": "0719f38326deb87e",
+      "hash": "30f2d8a79adf796d",
+      "source": "3b5efeecd40a6165",
       "glossary": {
-        "Clear the extra copies, keep the most recent": "Ripulisci le copie di troppo e tieni la più recente",
         "Let me fix it myself": "Lo sistemo da solo",
         "Settings": "Impostazioni",
         "Dashboards": "Plance",
@@ -634,13 +633,13 @@
         "string": "stringa",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-16"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "4a17e11b25985216",
-      "source": "2e094cec41b4e712",
+      "hash": "5f636ab0c80dbd39",
+      "source": "8b89f5087cc00b46",
       "glossary": {
         "attribute": "attributo",
         "automation": "automazione",
@@ -660,7 +659,7 @@
         "known limitations": "limiti noti"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-16"
     }
   ]
 }
