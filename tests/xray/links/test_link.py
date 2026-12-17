@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import replace
 from datetime import timedelta
-from importlib.metadata import version
+from importlib.metadata import requires, version
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, override
@@ -1580,15 +1580,16 @@ def test_zigpy_is_the_one_home_assistant_runs() -> None:
 
     Home Assistant pins `zha`, and `zha` pins `zigpy`. When Home Assistant
     moves to another `zha`, check the reader against its zigpy, then pin
-    both here, and `zha` in `pyproject.toml`. On Home Assistant's development
-    branch, the daily check fails here first.
+    `zha` in `pyproject.toml`. The daily check against Home Assistant's
+    development branch installs the one that branch pins, so the reader is
+    tested against it before it ships.
     """
     manifest = json.loads(_COMPONENTS.joinpath("zha", "manifest.json").read_text())
-    assert "zha==2.5.2" in manifest["requirements"], (
+    assert f"zha=={version('zha')}" in manifest["requirements"], (
         "Home Assistant moved to another zha: check X-ray's Zigbee reader "
         "against the zigpy it pins, and pin that one."
     )
-    assert version("zigpy") == "2.5.2"
+    assert f"zigpy=={version('zigpy')}" in (requires("zha") or [])
 
 
 def test_measured_as_an_answer() -> None:

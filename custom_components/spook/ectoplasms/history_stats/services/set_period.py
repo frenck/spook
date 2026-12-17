@@ -21,6 +21,20 @@ from ....ui_helpers.options import (
     HelperOption,
 )
 
+# Home Assistant 2027.1 gives a sensor a period: a preset like today or
+# yesterday, or a custom one of start, end and duration
+# (home-assistant/core#192597). A preset leaves the three alone, so a
+# sensor this action changes gets a custom period. Before 2027.1 there are
+# no presets: the three are the period. Can go once Spook requires Home
+# Assistant 2027.1 or later.
+try:
+    from homeassistant.components.history_stats.const import (
+        CONF_PERIOD,
+        Period,
+    )
+except ImportError:
+    CONF_PERIOD = None
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -51,6 +65,13 @@ class SpookService(AbstractSpookHelperOptionsService):
         "end": HelperOption(CONF_END, _TEMPLATE, clearable=True),
         "duration": HelperOption(CONF_DURATION, DURATION_WITH_DAYS, clearable=True),
     }
+
+    def _settings(self, data: Mapping[str, Any]) -> dict[str, Any]:
+        """Return the settings the call changes, a custom period with them."""
+        settings = super()._settings(data)
+        if CONF_PERIOD is not None and settings:
+            settings[CONF_PERIOD] = Period.CUSTOM
+        return settings
 
     def _check(self, entity_id: str, settings: Mapping[str, Any]) -> None:
         """Refuse a period without exactly two of start, end and duration.

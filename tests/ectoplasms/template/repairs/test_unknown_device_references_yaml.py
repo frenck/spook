@@ -198,13 +198,14 @@ async def test_device_trigger_or_condition_refuses_all_of_them(
     caplog: pytest.LogCaptureFixture,
     section: dict[str, Any],
 ) -> None:
-    """Test the premise: Home Assistant loads no template entity at all.
+    """Test the premise: Home Assistant does not load its template entities.
 
     A device trigger or condition naming a device that is not there makes
     the whole `template:` configuration invalid. The other template
-    entities in it do not load either.
+    entities in it do not load either. Home Assistant 2027.1 leaves out
+    only the section it is in (home-assistant/core#196208).
     """
-    assert not await async_setup_component(
+    loaded = await async_setup_component(
         hass,
         "template",
         {
@@ -217,7 +218,7 @@ async def test_device_trigger_or_condition_refuses_all_of_them(
     await hass.async_block_till_done()
 
     assert hass.states.get("sensor.haunted") is None
-    assert hass.states.get("sensor.innocent") is None
+    assert (hass.states.get("sensor.innocent") is not None) is loaded
     assert any(
         "Invalid config for 'template'" in error and f"Unknown device '{GONE}'" in error
         for error in _errors(caplog)
@@ -321,6 +322,8 @@ async def test_next_reload_after_removal_is_refused(
 
     The device trigger makes the whole configuration invalid, so the reload
     does nothing: the change to the innocent template entity never takes.
+    Home Assistant 2027.1 leaves out only the haunted section
+    (home-assistant/core#196208): the change takes, the haunted one goes.
     """
     device_id = _light_device(hass)
     await _setup(hass, *_device_steps(device_id))
@@ -332,7 +335,10 @@ async def test_next_reload_after_removal_is_refused(
 
     state = hass.states.get("sensor.innocent")
     assert state
-    assert state.state == "1"
+    if state.state == "2":
+        assert hass.states.get("sensor.haunted") is None
+    else:
+        assert state.state == "1"
     assert any(
         "Invalid config for 'template'" in error
         and f"Unknown device '{device_id}'" in error

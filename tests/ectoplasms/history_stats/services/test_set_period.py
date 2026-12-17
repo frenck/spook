@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
@@ -31,13 +31,14 @@ from .conftest import (
     async_add_history_stats,
     async_set_period,
     async_set_up,
+    options_of,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from freezegun.api import FrozenDateTimeFactory
-    from pytest_homeassistant.common import MockConfigEntry, MockUser
+    from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
 
@@ -142,7 +143,7 @@ async def test_each_field_changes_only_itself(
     await async_set_period(hass, hass_admin_user, entity_id=CONSOLE_TIME, **data)
 
     changed = {key: value for key, value in data.items() if value is not None}
-    assert dict(console_time.options) == {
+    assert options_of(console_time) == {
         **{
             key: value for key, value in CONSOLE_TIME_OPTIONS.items() if key not in data
         },
@@ -195,7 +196,7 @@ async def test_clears_a_template(
     """Null clears it, the way emptying the field in the dialog does."""
     await async_set_period(hass, hass_admin_user, entity_id=CONSOLE_TIME, **data)
 
-    assert dict(console_time.options) == {
+    assert options_of(console_time) == {
         **{key: value for key, value in CONSOLE_TIME_OPTIONS.items() if key != cleared},
         "duration": TWO_HOURS,
     }
@@ -216,7 +217,7 @@ async def test_clears_the_duration(
         start="{{ today_at() }}",
     )
 
-    assert dict(recent.options) == {
+    assert options_of(recent) == {
         **{
             key: value
             for key, value in LAST_TWO_HOURS_OPTIONS.items()
@@ -256,7 +257,7 @@ async def test_exactly_two_of_three(
         f"{CONSOLE_TIME} would have {count} of start, end and duration. A history "
         "stats sensor takes exactly two: the period follows from those"
     )
-    assert dict(console_time.options) == CONSOLE_TIME_OPTIONS
+    assert options_of(console_time) == CONSOLE_TIME_OPTIONS
     watched.flows.assert_not_called()
 
 
@@ -281,8 +282,8 @@ async def test_a_second_sensor_with_three_stops_the_first(
         "entity_id": LAST_TWO_HOURS,
         "count": "3",
     }
-    assert dict(console_time.options) == CONSOLE_TIME_OPTIONS
-    assert dict(recent.options) == LAST_TWO_HOURS_OPTIONS
+    assert options_of(console_time) == CONSOLE_TIME_OPTIONS
+    assert options_of(recent) == LAST_TWO_HOURS_OPTIONS
 
 
 async def test_a_rendered_start_stays_that_moment(
@@ -450,7 +451,7 @@ async def test_a_period_another_sensor_has_is_refused(
 
     assert raised.value.translation_key == "helper_options_same_as_another"
     assert raised.value.translation_placeholders == {"entity_id": CONSOLE_TIME}
-    assert dict(console_time.options) == CONSOLE_TIME_OPTIONS
+    assert options_of(console_time) == CONSOLE_TIME_OPTIONS
     assert console_time.state is ConfigEntryState.LOADED
     assert not hass.config_entries.options.async_progress()
 
@@ -604,7 +605,7 @@ async def test_refused_for_a_non_admin(
             hass, hass_read_only_user, entity_id=CONSOLE_TIME, end="{{ now() }}"
         )
 
-    assert dict(console_time.options) == CONSOLE_TIME_OPTIONS
+    assert options_of(console_time) == CONSOLE_TIME_OPTIONS
     watched.flows.assert_not_called()
 
 
@@ -650,3 +651,50 @@ async def test_a_start_that_is_no_time_is_taken_as_the_dialog_does(
     assert console_time.options["start"] == "soon"
     assert console_time.state is ConfigEntryState.SETUP_RETRY
     assert state_of(hass) == "unavailable"
+
+
+@pytest.mark.skipif(
+    set_period.CONF_PERIOD is None, reason="Home Assistant 2027.1 brought presets"
+)
+async def test_a_preset_becomes_a_custom_period(
+    hass: HomeAssistant,
+    console_time: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    hass_admin_user: MockUser,
+) -> None:
+    """A sensor of a preset like today measures the period it is given.
+
+    A preset leaves start, end and duration alone. Changed by the action,
+    the sensor gets a custom period, the way picking custom in the dialog
+    does. Without that, the new start would be stored and never read.
+    """
+    _ = console_time
+    entry = MockConfigEntry(
+        domain=HISTORY_STATS,
+        title="Console time today",
+        version=2,
+        minor_version=2,
+        options={
+            key: value
+            for key, value in CONSOLE_TIME_OPTIONS.items()
+            if key not in ("start", "end")
+        }
+        | {"name": "Console time today", "period": "today"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Noon: an hour on, then from half past twelve on.
+    await async_play(hass, freezer, "on", 1)
+    await async_set_period(
+        hass,
+        hass_admin_user,
+        entity_id="sensor.console_time_today",
+        start="{{ today_at('12:30') }}",
+        end="{{ now() }}",
+    )
+
+    assert entry.options["period"] == "custom"
+    assert entry.options["start"] == "{{ today_at('12:30') }}"
+    assert hass.states.get("sensor.console_time_today").state == "0.5"

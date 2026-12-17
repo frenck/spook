@@ -616,9 +616,15 @@ async def test_list_pipelines(hass: HomeAssistant, hass_admin_user: MockUser) ->
 
 def _record_run(hass: HomeAssistant, pipeline_id: str, *events: Any) -> str:
     """Record a run the way Assist keeps one for its debug page."""
+    # Where both live, also after Home Assistant 2027.1 took them out of
+    # the pipeline module (home-assistant/core#197568).
     # pylint: disable-next=import-outside-toplevel
-    from homeassistant.components.assist_pipeline.pipeline import (  # noqa: PLC0415
+    from homeassistant.components.assist_pipeline.models import (  # noqa: PLC0415
         PipelineEvent,
+    )
+
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.assist_pipeline.runtime import (  # noqa: PLC0415
         PipelineRunDebug,
     )
 
@@ -1198,7 +1204,7 @@ async def _async_pipeline(hass: HomeAssistant, name: str) -> None:
 def _voice_device(hass: HomeAssistant, *chosen: str) -> None:
     """Add a voice device with a pipeline select per wake word, set to these."""
     # pylint: disable-next=import-outside-toplevel
-    from homeassistant.components.assist_pipeline.pipeline import (  # noqa: PLC0415
+    from homeassistant.components.assist_pipeline.runtime import (  # noqa: PLC0415
         AssistDevice,
     )
 

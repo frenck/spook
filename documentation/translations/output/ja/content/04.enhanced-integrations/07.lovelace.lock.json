@@ -615,10 +615,9 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "1339c734684daac1",
-      "source": "0719f38326deb87e",
+      "hash": "51ee3e34224f3bd0",
+      "source": "3b5efeecd40a6165",
       "glossary": {
-        "Clear the extra copies, keep the most recent": "余分なコピーを削除して、最新のものを残す",
         "Let me fix it myself": "自分で直す",
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
@@ -632,13 +631,13 @@
         "string": "文字列",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-16"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "52ea3328360dc62a",
-      "source": "2e094cec41b4e712",
+      "hash": "df2d7a075a80775b",
+      "source": "8b89f5087cc00b46",
       "glossary": {
         "attribute": "属性",
         "automation": "オートメーション",
@@ -658,7 +657,7 @@
         "known limitations": "既知の制限"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-12"
+      "date": "2026-12-16"
     }
   ]
 }

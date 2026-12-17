@@ -213,20 +213,24 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
         # is no helper of this integration stops all of it, not half of it.
         helpers = self._async_helpers(call.data[CONF_ENTITY_ID])
         for change in helpers:
-            self._check_given(change.entity_id, change.entry.options, given)
+            self._check_given(
+                change.entity_id, self._current(change.entry.options), given
+            )
 
         planned = [
             change
             for change in helpers
-            if not _unchanged(change.entry.options, changes, clear)
+            if not _unchanged(self._current(change.entry.options), changes, clear)
         ]
         for change in planned:
-            self._check(change.entity_id, _after(change.entry.options, changes, clear))
+            current = self._current(change.entry.options)
+            self._check(change.entity_id, _after(current, changes, clear))
 
         for change in planned:
             # Again on what it has now: while the one before reloaded,
             # another call may have changed this one.
-            self._check(change.entity_id, _after(change.entry.options, changes, clear))
+            current = self._current(change.entry.options)
+            self._check(change.entity_id, _after(current, changes, clear))
             await self._async_change(change, changes, clear)
 
     @callback
@@ -256,6 +260,14 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
             helpers.setdefault(entry.entry_id, _Change(entity_id, entry))
 
         return list(helpers.values())
+
+    def _current(self, options: Mapping[str, Any]) -> Mapping[str, Any]:
+        """Return the settings a helper has, by the fields of its dialog.
+
+        The way most helpers store them. One that stores them in another
+        shape than its dialog shows them returns them as the dialog does.
+        """
+        return options
 
     def _check_given(
         self, entity_id: str, current: Mapping[str, Any], given: Mapping[str, Any]

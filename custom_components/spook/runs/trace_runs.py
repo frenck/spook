@@ -216,7 +216,14 @@ async def async_kept_runs(
         await async_restore_traces(hass)
     buckets = hass.data[DATA_TRACE].get(f"{domain}.{item_id}")
 
-    traces = [] if buckets is None else list(buckets.runs.values())
+    # Home Assistant 2027.1 keeps the runs in a bucket per way they ended
+    # (home-assistant/core#179608), where 2026.12 has one `runs` bucket.
+    # Every trace still says whether it is a run, in both.
+    traces = (
+        []
+        if buckets is None
+        else [trace for trace in buckets.all_traces() if not trace.not_triggered]
+    )
     traces.sort(key=started, reverse=True)
     return traces
 

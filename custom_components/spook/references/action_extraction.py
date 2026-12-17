@@ -30,6 +30,7 @@ from ..templates.reading import (
 from .entity_filtering import (
     ENTITY_ID_PATTERN,
     KEYS_NAMING_A_FILE,
+    KNOWN_DOMAINS,
     NEVER_AN_ENTITY_PREFIXES,
     async_drop_existing_action_names,
     async_get_all_services,
@@ -558,13 +559,25 @@ async def async_extract_entities_from_value(
             # Put together for this one reading, so it is not remembered:
             # a new one every round would pile up with the automation.
             with read_once():
-                entities.update(
-                    await async_entity_ids_in_configuration(
-                        {ATTR_ENTITY_ID: value} if written_is_reference else value,
+                looked_up = await async_entity_ids_in_configuration(
+                    value, shadowed, known_services=known_services
+                )
+                entities.update(looked_up)
+
+                if written_is_reference:
+                    written = await async_entity_ids_in_configuration(
+                        {ATTR_ENTITY_ID: value},
                         shadowed,
                         known_services=known_services,
                     )
-                )
+                    # What it only writes out is held to the rule of a value
+                    # written out plainly, below: under a domain of entities.
+                    # `image_1.png` is no entity, picked by a template or not.
+                    entities.update(
+                        entity_id
+                        for entity_id in written - looked_up
+                        if entity_id.partition(".")[0] in KNOWN_DOMAINS
+                    )
         elif not value.startswith(NEVER_AN_ENTITY_PREFIXES) and _ENTITY_ID_RE.match(
             value
         ):

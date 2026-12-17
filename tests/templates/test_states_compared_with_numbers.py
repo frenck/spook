@@ -648,6 +648,7 @@ def test_before_2026_11_the_enabled_of_a_step_is_left_out(
     config = {"actions": [{"event": "x", "enabled": COMPARED}, _condition(COMPARED)]}
     assert states_compared_with_numbers(config) == {"states('sensor.temperature') == 5"}
 
+    monkeypatch.setattr(rendered_in_full, "MAJOR_VERSION", 2026)
     monkeypatch.setattr(rendered_in_full, "MINOR_VERSION", 10)
     # A new configuration: what was read from the first one is remembered.
     config = {"actions": [{"event": "x", "enabled": COMPARED}, _condition(COMPARED)]}
