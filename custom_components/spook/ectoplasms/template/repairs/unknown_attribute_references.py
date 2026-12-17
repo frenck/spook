@@ -27,6 +27,7 @@ from ....references.extraction import (
     extract_attribute_references_from_config,
 )
 from ....repairs import AbstractSpookRepair
+from ....templates.reading import read_outright_wins
 from ...spook.triggers.state_changed import (
     WATCHED_ENTITY_REGISTRY_FIELDS,
     async_watched_entity_ids,
@@ -180,6 +181,10 @@ class SpookRepair(AbstractSpookRepair):
         Resolved every round rather than remembered: what a registry ID stands
         for moves when the entity is renamed, and so does what Spook's own
         trigger in a wait for a trigger watches.
+
+        A template only asking about an attribute gives way to a trigger or
+        condition on it once both name the same entity: that only shows
+        after resolving, for a registry ID or Spook's own trigger.
         """
         pairs = {
             (entity_id, attribute)
@@ -193,7 +198,8 @@ class SpookRepair(AbstractSpookRepair):
                 (entity_id, attribute)
                 for entity_id in async_watched_entity_ids(self.hass, trigger_config)
             )
-        return pairs
+
+        return read_outright_wins(pairs)
 
     async def async_inspect(self) -> None:
         """Trigger an inspection.
