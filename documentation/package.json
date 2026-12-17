@@ -31,7 +31,7 @@
     "nuxt": "4.7.1",
     "nuxt-agent-discovery": "0.9.0",
     "nuxt-llms": "0.3.2",
-    "nuxt-og-image": "7.4.0",
+    "nuxt-og-image": "7.4.1",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
