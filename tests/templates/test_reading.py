@@ -27,6 +27,7 @@ from homeassistant.helpers.template import TemplateEnvironment
 
 from custom_components.spook.templates import reading as template_reading
 from custom_components.spook.templates.reading import (
+    attribute_pairs_in_configuration,
     tokens_in_template,
     HANDING_ON,
     LOOKUPS,
@@ -1779,6 +1780,7 @@ READ = {("light.a", "b")}
         ("{{ 'light.a' | state_attr('b') is none }}", PROBED),
         ("{{ states.light.a.attributes.b is defined }}", PROBED),
         ("{{ states.light.a.attributes.b is number }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is sequence }}", PROBED),
         ("{{ states.light.a.attributes.get('b') is none }}", PROBED),
         # A name set to it, only asked about, or only used where it holds
         # a value. Issue #3229.
@@ -1830,6 +1832,8 @@ READ = {("light.a", "b")}
         # Missing, it reads as undefined here, which is not `none`.
         ("{{ states.light.a.attributes.b is not none }}", READ),
         ("{{ states.light.a.attributes.b != none }}", READ),
+        # Undefined is empty and can be indexed: it passes as a sequence.
+        ("{{ states.light.a.attributes.b is sequence }}", READ),
         (
             (
                 "{% set s = states.light.a.attributes.b %}"
@@ -1871,13 +1875,13 @@ READ = {("light.a", "b")}
             ("{% set s = state_attr('light.a', 'b') %}{% set s = 1 %}{{ s is none }}"),
             READ,
         ),
-        # The same attribute read both ways is both.
+        # Read outright too, it has to be there.
         (
             (
                 "{{ state_attr('light.a', 'b') is none }}"
                 "{{ state_attr('light.a', 'b') }}"
             ),
-            PROBED | READ,
+            READ,
         ),
     ],
 )
@@ -1886,6 +1890,16 @@ def test_an_attribute_only_asked_about_is_a_probe(
 ) -> None:
     """An attribute read only to see whether the entity has it says so."""
     assert attribute_pairs_in_template(template) == expected
+
+
+def test_an_attribute_one_template_reads_outright_is_no_probe_in_another() -> None:
+    """Read outright by one template of a configuration, it has to be there."""
+    config = {
+        "conditions": [{"value_template": "{{ state_attr('light.a', 'b') is none }}"}],
+        "actions": [{"data": {"level": "{{ state_attr('light.a', 'b') }}"}}],
+    }
+
+    assert attribute_pairs_in_configuration(config) == READ
 
 
 def test_names_the_configuration_gives_its_own_meaning_make_no_pair() -> None:

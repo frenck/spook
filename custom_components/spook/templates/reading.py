@@ -2337,11 +2337,13 @@ def _names_used_as_keys(tree: nodes.Template) -> set[str]:
 # The kind tests are all false for `None`, so passing one means there is a
 # value. Issue #3229.
 _PRESENCE_TESTS = frozenset({"none", "defined", "undefined"})
-# What still tells when a missing attribute reads as undefined, not `none`.
-_DEFINED_TESTS = frozenset({"defined", "undefined"})
 _KIND_TESTS = frozenset(
     {"boolean", "float", "integer", "mapping", "number", "sequence", "string"}
 )
+# What still tells when a missing attribute reads as undefined, not `none`.
+# Undefined is empty and can be indexed, so it passes as a sequence.
+_DEFINED_TESTS = frozenset({"defined", "undefined"})
+_KIND_TESTS_UNDEFINED_FAILS = _KIND_TESTS - {"sequence"}
 
 
 def _is_none(node: nodes.Node) -> bool:
@@ -2359,7 +2361,8 @@ def _asked_about(node: nodes.Node, *, undefined_too: bool) -> nodes.Node | None:
     """
     if isinstance(node, nodes.Test):
         presence = _DEFINED_TESTS if undefined_too else _PRESENCE_TESTS
-        asks = node.name in presence or node.name in _KIND_TESTS
+        kinds = _KIND_TESTS_UNDEFINED_FAILS if undefined_too else _KIND_TESTS
+        asks = node.name in presence or node.name in kinds
         return node.node if asks and not node.args and not node.kwargs else None
 
     if undefined_too or not isinstance(node, nodes.Compare) or len(node.ops) != 1:
@@ -2411,7 +2414,11 @@ def _said_to_hold_a_value(
         return test.node.node if holds else None
 
     if isinstance(test, nodes.Test):
-        holds = test.name in _KIND_TESTS or (undefined_too and test.name == "defined")
+        holds = (
+            test.name in _KIND_TESTS_UNDEFINED_FAILS or test.name == "defined"
+            if undefined_too
+            else test.name in _KIND_TESTS
+        )
         return test.node if holds and not test.args else None
 
     if (
@@ -8009,13 +8016,30 @@ def attribute_pairs_in_reading(
 
     The entity the way `entity_ids_in_reading` takes it, `given` too; the
     attribute as written. An attribute only asked about is a
-    `ProbedAttribute`.
+    `ProbedAttribute`, unless it is read outright too.
     """
     given = _held_to_go_through_again(given)
-    return frozenset(
+    return _read_outright_wins(
         (entity_id, ProbedAttribute(pair.value) if pair.probed else pair.value)
         for pair in reading.attributes
         for entity_id in _paired_entity_ids(pair, given)
+    )
+
+
+def _read_outright_wins(
+    pairs: Iterable[tuple[str, str | ProbedAttribute]],
+) -> frozenset[tuple[str, str | ProbedAttribute]]:
+    """Return the pairs without a probe of an attribute also read outright.
+
+    Read outright, it has to be there, whatever the probe asks. Kept, the
+    probe would only be reported a second time, as the same line.
+    """
+    pairs = frozenset(pairs)
+    return frozenset(
+        (entity_id, named)
+        for entity_id, named in pairs
+        if not isinstance(named, ProbedAttribute)
+        or (entity_id, named.attribute) not in pairs
     )
 
 
@@ -9444,8 +9468,14 @@ def not_entity_ids_in_configuration(
 def attribute_pairs_in_configuration(
     config: Any, shadowed: frozenset[str] = frozenset()
 ) -> frozenset[tuple[str, str | ProbedAttribute]]:
-    """Return the (entity ID, attribute) pairs the templates of a configuration name."""
-    return _in_configuration(config, shadowed, attribute_pairs_in_reading)
+    """Return the (entity ID, attribute) pairs the templates of a configuration name.
+
+    An attribute one template reads outright and another only asks about
+    is read outright, see `attribute_pairs_in_reading`.
+    """
+    return _read_outright_wins(
+        _in_configuration(config, shadowed, attribute_pairs_in_reading)
+    )
 
 
 def state_pairs_in_configuration(

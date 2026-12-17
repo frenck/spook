@@ -734,15 +734,6 @@ async def async_unknown_attributes(
         attributes_by_entity[entity_id].add(attribute_of(named))
         named_by_entity[entity_id].add(named)
 
-    # Read outright somewhere, it has to be there: the probe adds nothing,
-    # and would only be reported twice.
-    for named_here in named_by_entity.values():
-        named_here -= {
-            named
-            for named in named_here
-            if isinstance(named, ProbedAttribute) and named.attribute in named_here
-        }
-
     # Worked out from memory first: the enums, the generic attributes, and
     # every key ever seen. In a normal house that settles all of it.
     suspects: dict[str, _Look] = {}

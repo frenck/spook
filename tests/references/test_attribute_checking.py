@@ -265,23 +265,31 @@ async def test_attribute_probed_for_is_only_reported_for_a_slip(
 
 
 @pytest.mark.usefixtures("recorder_mock")
-async def test_attribute_read_and_probed_for_is_reported_once(
+async def test_attribute_read_and_probed_for_are_judged_apart(
     hass: HomeAssistant,
 ) -> None:
-    """Test an attribute also read outright is judged as read, once.
+    """Test a probe and an outright read of the same attribute keep their own verdicts.
 
-    It has to be there for that read, whatever another light has.
+    One automation may only ask about what another reads outright. Each is
+    told what holds for it: a slip is a slip for both, an attribute another
+    light has is only missing for the read.
     """
     hass.states.async_set("light.zha_group", "on", {"off_with_transition": False})
-    await _record(hass, "light.kitchen", {"off_brightness": 80})
+    await _record(hass, "light.kitchen", {"brightness": 80})
 
     assert await async_unknown_attributes(
         hass,
         {
+            ("light.kitchen", ProbedAttribute("Brightness")),
+            ("light.kitchen", "Brightness"),
             ("light.kitchen", ProbedAttribute("off_with_transition")),
             ("light.kitchen", "off_with_transition"),
         },
-    ) == {UnknownAttribute("light.kitchen", "off_with_transition", None)}
+    ) == {
+        UnknownAttribute("light.kitchen", ProbedAttribute("Brightness"), "brightness"),
+        UnknownAttribute("light.kitchen", "Brightness", "brightness"),
+        UnknownAttribute("light.kitchen", "off_with_transition", None),
+    }
 
 
 @pytest.mark.usefixtures("recorder_mock")
