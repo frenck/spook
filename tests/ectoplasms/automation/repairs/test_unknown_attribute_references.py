@@ -520,3 +520,160 @@ async def test_own_name_hides_the_function(
     await SpookRepair(hass).async_inspect()
 
     assert async_issue_about(issue_registry, ISSUE) is None
+
+
+async def _probing_automation(hass: HomeAssistant, probed: str) -> None:
+    """Set up the automation of issue #3229, probing the lamp for an attribute."""
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "haunted",
+                    "alias": "Haunted",
+                    "triggers": [{"trigger": "event", "event_type": "boo"}],
+                    "actions": [
+                        {
+                            "variables": {
+                                "lamp": "light.kitchen",
+                                "zha_light": (
+                                    f"{{{{ state_attr(lamp, '{probed}') is not none }}}}"
+                                ),
+                                "saved_level": (
+                                    "{% set saved = state_attr(lamp, 'off_brightness') %}"
+                                    "{{ saved | int if zha_light and saved is number"
+                                    " else 0 }}"
+                                ),
+                            }
+                        },
+                        {
+                            "action": "light.turn_on",
+                            "target": {"entity_id": "{{ lamp }}"},
+                            "data": (
+                                "{{ {'brightness': saved_level}"
+                                " if saved_level > 0 else {} }}"
+                            ),
+                        },
+                    ],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_attribute_only_probed_for_is_not_judged(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an attribute read only to see whether it is there is left alone.
+
+    Only ZHA lights have `off_with_transition` and `off_brightness`. A
+    blueprint asks whether the lamp has one, and reads the other only once
+    the value read is a number. A lamp without them is what the question is
+    for. Issue #3229.
+    """
+    hass.states.async_set("light.kitchen", "on", {"brightness": 255})
+    hass.states.async_set(
+        "light.zha_group",
+        "on",
+        {"brightness": 255, "off_with_transition": False, "off_brightness": 80},
+    )
+    await async_wait_recording_done(hass)
+    await _probing_automation(hass, "off_with_transition")
+
+    await SpookRepair(hass).async_inspect()
+
+    assert async_issue_about(issue_registry, ISSUE) is None
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_slip_in_an_attribute_probed_for_is_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a probe for a slip of an attribute the lamp has is still reported.
+
+    The probe never finds it, so the guard is always false: a typo, not a
+    question.
+    """
+    hass.states.async_set(
+        "light.kitchen",
+        "on",
+        {"brightness": 255, "off_with_transition": False, "off_brightness": 80},
+    )
+    await async_wait_recording_done(hass)
+    await _probing_automation(hass, "off_with_transtion")
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = async_issue_about(issue_registry, ISSUE)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["attributes"] == (
+        "- `off_with_transtion` of `light.kitchen`"
+        " (did you mean `off_with_transition`?)"
+    )
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_probe_is_judged_apart_from_a_read_elsewhere(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an automation that only asks keeps its finding when another reads outright.
+
+    Both are handed to the checker in one round. The read of the other
+    automation is no reason to pass over the slip in this one.
+    """
+    hass.states.async_set("light.kitchen", "on", {"brightness": 255})
+    await async_wait_recording_done(hass)
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "haunted",
+                    "alias": "Haunted",
+                    "triggers": [{"trigger": "event", "event_type": "boo"}],
+                    "conditions": [
+                        {
+                            "condition": "template",
+                            "value_template": (
+                                "{{ state_attr('light.kitchen', 'Brightness')"
+                                " is not none }}"
+                            ),
+                        }
+                    ],
+                    "actions": [],
+                },
+                {
+                    "id": "spooked",
+                    "alias": "Spooked",
+                    "triggers": [{"trigger": "event", "event_type": "boo"}],
+                    "conditions": [
+                        {
+                            "condition": "template",
+                            "value_template": (
+                                "{{ state_attr('light.kitchen', 'Brightness') > 3 }}"
+                            ),
+                        }
+                    ],
+                    "actions": [],
+                },
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass).async_inspect()
+
+    expected = "- `Brightness` of `light.kitchen` (did you mean `brightness`?)"
+    for issue_id in (ISSUE, ISSUE.replace("haunted", "spooked")):
+        issue = async_issue_about(issue_registry, issue_id)
+        assert issue
+        assert issue.translation_placeholders
+        assert issue.translation_placeholders["attributes"] == expected

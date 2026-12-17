@@ -56,6 +56,7 @@ from ..recorder_database.questions import (
     async_ask_in_time,
     recorder_can_answer,
 )
+from ..templates.reading import ProbedAttribute
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -148,8 +149,14 @@ class UnknownAttribute:
     """An attribute somebody named that its entity does not have."""
 
     entity_id: str
-    attribute: str
+    # Read only to see whether it is there, it says so, see `ProbedAttribute`.
+    attribute: str | ProbedAttribute
     suggestion: str | None
+
+
+def attribute_of(named: str | ProbedAttribute) -> str:
+    """Return the attribute itself, however it was read."""
+    return named.attribute if isinstance(named, ProbedAttribute) else named
 
 
 @dataclass(frozen=True, slots=True)
@@ -668,6 +675,29 @@ async def _async_look(
     return _Look(state=state, known=known, unknown=attributes - known)
 
 
+def _attributes_of_the_domain(hass: HomeAssistant, domain: str) -> set[str] | None:
+    """Return every attribute an entity of a domain shows now, or was seen with.
+
+    What each shows is noted as seen, so it still counts once it is gone.
+    `None` while that cannot be told: an entity of the domain is unavailable
+    and was never seen any other way since Home Assistant started, and an
+    unavailable entity shows none of the attributes of its integration.
+    """
+    for state in hass.states.async_all(domain):
+        knowledge = _knowledge(hass, state.entity_id)
+        if state.state == STATE_UNAVAILABLE and not knowledge.seen - set(
+            state.attributes
+        ):
+            return None
+        knowledge.see(state.attributes, active=state.state not in _INACTIVE_STATES)
+
+    found: set[str] = set()
+    for entity_id, knowledge in hass.data.get(DATA_ATTRIBUTE_KNOWLEDGE, {}).items():
+        if split_entity_id(entity_id)[0] == domain:
+            found.update(knowledge.seen)
+    return found
+
+
 def _worth_asking_about(hass: HomeAssistant, entity_id: str, look: _Look) -> bool:
     """Return whether the recorder can say anything about what is unknown."""
     return any(
@@ -677,7 +707,7 @@ def _worth_asking_about(hass: HomeAssistant, entity_id: str, look: _Look) -> boo
 
 async def async_unknown_attributes(
     hass: HomeAssistant,
-    pairs: Iterable[tuple[str, str]],
+    pairs: Iterable[tuple[str, str | ProbedAttribute]],
 ) -> set[UnknownAttribute]:
     """Return the (entity ID, attribute) pairs whose attribute is unknown.
 
@@ -688,10 +718,21 @@ async def async_unknown_attributes(
     when it differs from a known one in case alone. `Brightness` next to a
     real `brightness` is never meant; anything else might be an attribute
     that simply has not shown up yet.
+
+    An attribute only read to see whether it is there works fine on an
+    entity that never had it: see `ProbedAttribute`. That is how a template
+    tells one kind of light from another, so it is left alone as long as
+    another entity of the same domain has it. A slip is still reported, of
+    case or of one letter of an attribute the entity has: that one is never
+    found, and its guard never holds. So is an attribute no entity of the
+    domain has: the template asks for something that is not there at all,
+    like `old_state`, which only a `state_changed` event carries.
     """
     attributes_by_entity: dict[str, set[str]] = defaultdict(set)
-    for entity_id, attribute in pairs:
-        attributes_by_entity[entity_id].add(attribute)
+    named_by_entity: dict[str, set[str | ProbedAttribute]] = defaultdict(set)
+    for entity_id, named in pairs:
+        attributes_by_entity[entity_id].add(attribute_of(named))
+        named_by_entity[entity_id].add(named)
 
     # Worked out from memory first: the enums, the generic attributes, and
     # every key ever seen. In a normal house that settles all of it.
@@ -726,12 +767,13 @@ async def async_unknown_attributes(
 
         now = dt_util.utcnow()
 
-    return await _async_findings(hass, suspects, with_history, now)
+    return await _async_findings(hass, suspects, named_by_entity, with_history, now)
 
 
 async def _async_findings(
     hass: HomeAssistant,
     suspects: dict[str, _Look],
+    named_by_entity: Mapping[str, set[str | ProbedAttribute]],
     with_history: set[str],
     now: datetime,
 ) -> set[UnknownAttribute]:
@@ -741,6 +783,8 @@ async def _async_findings(
     what it shows now counts as much as what it showed before.
     """
     found: set[UnknownAttribute] = set()
+    # Worked out once per domain, and only for a probe that needs it.
+    of_the_domain: dict[str, set[str] | None] = {}
     for entity_id, before in suspects.items():
         if (look := await _async_look(hass, entity_id, before.unknown)) is None:
             continue
@@ -759,23 +803,60 @@ async def _async_findings(
             and look.state.state != STATE_UNAVAILABLE
             and look.state.last_updated == before.state.last_updated
         )
-        folded = {candidate.casefold() for candidate in look.known}
-        found.update(
-            UnknownAttribute(
-                entity_id=entity_id,
-                attribute=attribute,
-                suggestion=(
-                    None
-                    if names_the_state(entity_id, attribute)
-                    else suggest_name(attribute, look.known)
-                ),
+        for named in named_by_entity[entity_id]:
+            if attribute_of(named) not in look.unknown:
+                continue
+
+            finding = _judged(
+                hass,
+                named,
+                look=look,
+                history_is_whole=history_is_whole,
+                of_the_domain=of_the_domain,
             )
-            for attribute in look.unknown
-            if (
-                attribute.casefold() in folded
-                and attribute not in _unrecorded(look.state)
-            )
-            or (history_is_whole and history_can_tell(look.state, attribute))
-        )
+            if finding is not None:
+                found.add(finding)
 
     return found
+
+
+def _judged(
+    hass: HomeAssistant,
+    named: str | ProbedAttribute,
+    *,
+    look: _Look,
+    history_is_whole: bool,
+    of_the_domain: dict[str, set[str] | None],
+) -> UnknownAttribute | None:
+    """Return the finding for one attribute the entity does not show, if any.
+
+    `of_the_domain` holds what every entity of a domain has, filled in only
+    for a probe that needs it, or `None` where that cannot be told yet.
+    """
+    entity_id = look.state.entity_id
+    attribute = attribute_of(named)
+    suggestion = (
+        None
+        if names_the_state(entity_id, attribute)
+        else suggest_name(attribute, look.known)
+    )
+    folded = {candidate.casefold() for candidate in look.known}
+    case_slip = attribute.casefold() in folded and attribute not in _unrecorded(
+        look.state
+    )
+    never_had = history_is_whole and history_can_tell(look.state, attribute)
+
+    if isinstance(named, ProbedAttribute) and never_had and suggestion is None:
+        # Asking which kind of entity this is: fine as long as there is
+        # another kind that has it.
+        domain = split_entity_id(entity_id)[0]
+        if domain not in of_the_domain:
+            of_the_domain[domain] = _attributes_of_the_domain(hass, domain)
+        known_in_the_domain = of_the_domain[domain]
+        never_had = (
+            known_in_the_domain is not None and attribute not in known_in_the_domain
+        )
+
+    if case_slip or never_had:
+        return UnknownAttribute(entity_id, named, suggestion)
+    return None

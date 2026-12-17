@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
+from custom_components.spook.references.attribute_checking import attribute_of
 from custom_components.spook.references.extraction import names_given_to_templates
 from custom_components.spook.templates.reading import (
     ComparedState,
@@ -174,9 +175,16 @@ def state_as_written(state: str | ComparedState) -> str:
 
 
 def new_attribute_pairs(template: Template) -> frozenset[tuple[str, str]]:
-    """Return what the new reader pairs with an attribute in a template."""
-    return attribute_pairs_in_template(
-        template.template, template.shadowed, given=dict(template.given)
+    """Return what the new reader pairs with an attribute in a template.
+
+    By name: whether an attribute was only asked about is the checker's
+    business, the old readers never said.
+    """
+    return frozenset(
+        (entity_id, attribute_of(attribute))
+        for entity_id, attribute in attribute_pairs_in_template(
+            template.template, template.shadowed, given=dict(template.given)
+        )
     )
 
 

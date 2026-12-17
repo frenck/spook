@@ -84,7 +84,7 @@ async def async_unknown_dashboard_states(
     }
 
 
-def finding_reference(pair: StatePair) -> str:
+def finding_reference(pair: StatePair | Pair) -> str:
     """Return how one finding is written down, the way the automations do.
 
     A state is the state, however it was compared, so an issue keeps its
@@ -196,7 +196,7 @@ class AbstractSpookDashboardEntityNamesRepair(AbstractSpookRepair, ABC):
             }
         )
         if self.inspect_when_attributes_appear:
-            self._await_attributes(unknown)
+            self._await_attributes(map(as_written, unknown))
 
         async for dashboard, url_path, config in async_dashboard_configs(
             self._dashboards

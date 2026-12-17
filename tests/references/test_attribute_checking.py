@@ -37,6 +37,7 @@ from custom_components.spook.references.attribute_checking import (
     names_the_state,
     suggest_name,
 )
+from custom_components.spook.templates.reading import ProbedAttribute
 
 if TYPE_CHECKING:
     from homeassistant.components.recorder import Recorder
@@ -231,6 +232,90 @@ async def test_attribute_never_had_is_reported(
         UnknownAttribute("sensor.weather_alert", "alerts", "alert"),
         UnknownAttribute("sensor.weather_alert", "nothing", None),
     }
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_attribute_probed_for_is_only_reported_for_a_slip(
+    hass: HomeAssistant,
+) -> None:
+    """Test an attribute only asked about is reported for a slip alone.
+
+    Asking whether an entity has an attribute works fine on one that never
+    had it, as long as another kind of light has it. A slip of one it has
+    never finds it, and neither does an attribute no light has. Issue #3229.
+    """
+    hass.states.async_set("light.zha_group", "on", {"off_with_transition": False})
+    await _record(hass, "light.kitchen", {"off_brightness": 80}, {"other": 1})
+
+    assert await async_unknown_attributes(
+        hass,
+        {
+            ("light.kitchen", ProbedAttribute("off_with_transition")),
+            ("light.kitchen", ProbedAttribute("off_brightnes")),
+            ("light.kitchen", ProbedAttribute("Other")),
+            ("light.kitchen", ProbedAttribute("old_state")),
+        },
+    ) == {
+        UnknownAttribute(
+            "light.kitchen", ProbedAttribute("off_brightnes"), "off_brightness"
+        ),
+        UnknownAttribute("light.kitchen", ProbedAttribute("Other"), "other"),
+        UnknownAttribute("light.kitchen", ProbedAttribute("old_state"), None),
+    }
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_attribute_read_and_probed_for_are_judged_apart(
+    hass: HomeAssistant,
+) -> None:
+    """Test a probe and an outright read of the same attribute keep their own verdicts.
+
+    One automation may only ask about what another reads outright. Each is
+    told what holds for it: a slip is a slip for both, an attribute another
+    light has is only missing for the read.
+    """
+    hass.states.async_set("light.zha_group", "on", {"off_with_transition": False})
+    await _record(hass, "light.kitchen", {"brightness": 80})
+
+    assert await async_unknown_attributes(
+        hass,
+        {
+            ("light.kitchen", ProbedAttribute("Brightness")),
+            ("light.kitchen", "Brightness"),
+            ("light.kitchen", ProbedAttribute("off_with_transition")),
+            ("light.kitchen", "off_with_transition"),
+        },
+    ) == {
+        UnknownAttribute("light.kitchen", ProbedAttribute("Brightness"), "brightness"),
+        UnknownAttribute("light.kitchen", "Brightness", "brightness"),
+        UnknownAttribute("light.kitchen", "off_with_transition", None),
+    }
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_attribute_probed_for_waits_for_an_unavailable_light(
+    hass: HomeAssistant,
+) -> None:
+    """Test a probe is not judged while a light could still have it.
+
+    Unavailable, a light shows none of the attributes of its integration.
+    One never seen otherwise could have it. Once seen, what it showed
+    counts, also after it is gone again.
+    """
+    await _record(hass, "light.kitchen", {"off_brightness": 80})
+    hass.states.async_set("light.zha_group", STATE_UNAVAILABLE, {})
+    probe = {("light.kitchen", ProbedAttribute("off_with_transition"))}
+
+    assert await async_unknown_attributes(hass, probe) == set()
+
+    hass.states.async_set("light.zha_group", "on", {"off_with_transition": False})
+    assert await async_unknown_attributes(hass, probe) == set()
+
+    hass.states.async_set("light.zha_group", STATE_UNAVAILABLE, {})
+    assert await async_unknown_attributes(hass, probe) == set()
+
+    hass.states.async_set("light.zha_group", "on", {})
+    assert await async_unknown_attributes(hass, probe) == set()
 
 
 @pytest.mark.usefixtures("recorder_mock")

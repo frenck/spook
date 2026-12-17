@@ -148,7 +148,7 @@ from .references.state_checking import (
     async_listen_for_awaited_states,
     async_unknown_states,
 )
-from .templates.reading import ComparedState
+from .templates.reading import ComparedState, ProbedAttribute
 from .ui_helpers.sources import (
     MIN_MAX_ENTITY_IDS,
     async_helper_sources,
@@ -1702,17 +1702,19 @@ class DeviceReferencesRepairMixin:  # pylint: disable=too-few-public-methods
         return False
 
 
-def _as_written(name: str | ComparedState | AttributeValue) -> Any:
+def _as_written(name: str | ComparedState | ProbedAttribute | AttributeValue) -> Any:
     """Return the attribute, state or attribute value somebody wrote."""
     if isinstance(name, AttributeValue):
         return name.value
     if isinstance(name, ComparedState):
         return name.state
+    if isinstance(name, ProbedAttribute):
+        return name.attribute
     return name
 
 
 def finding_reference(
-    entity_id: str, name: str | ComparedState | AttributeValue
+    entity_id: str, name: str | ComparedState | ProbedAttribute | AttributeValue
 ) -> str:
     """Return how an unknown attribute or state is written down in an issue.
 
@@ -1722,7 +1724,8 @@ def finding_reference(
     value compared the way core does, and both belong in the issue.
 
     A state is the state, however it was compared: the same state named in
-    a list and on its own is one finding, with one best guess.
+    a list and on its own is one finding, with one best guess. So is an
+    attribute, however it was read.
     """
     if isinstance(name, AttributeValue):
         reference = f"{entity_id}[{name.attribute}]:{json.dumps(name.value)}"
@@ -1735,7 +1738,7 @@ class UnknownName:
     """Something an entity never has, named in a configuration."""
 
     entity_id: str
-    name: str | ComparedState | AttributeValue
+    name: str | ComparedState | ProbedAttribute | AttributeValue
     suggestion: str | None
     # Whether it is a state, of an entity that is always a number.
     always_a_number: bool = False
@@ -1763,8 +1766,8 @@ def format_finding(
         line += f" ({ALWAYS_A_NUMBER_HINT})"
     elif (
         names_attributes
-        and isinstance(name, str)
-        and names_the_state(finding.entity_id, name)
+        and isinstance(name, (str, ProbedAttribute))
+        and names_the_state(finding.entity_id, _as_written(name))
     ):
         line += f" ({NAMES_THE_STATE_HINT})"
     return line
@@ -1784,7 +1787,7 @@ def awaited_states(unknown: Iterable[UnknownName]) -> dict[str, frozenset[str]]:
 
 async def async_unknown_states_and_values(
     hass: HomeAssistant,
-    pairs: Iterable[tuple[str, str | ComparedState | AttributeValue]],
+    pairs: Iterable[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]],
     *,
     found_states: Callable[[set[UnknownName]], None] | None = None,
 ) -> set[UnknownName]:
@@ -1874,12 +1877,14 @@ class AbstractSpookUnknownEntityNamesRepair(
 
     @abstractmethod
     async def _async_unknown(
-        self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
+        self,
+        pairs: set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]],
     ) -> set[UnknownName]:
         """Return the (entity ID, name) pairs the entity never has."""
 
     async def _async_unknown_this_round(
-        self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
+        self,
+        pairs: set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]],
     ) -> set[UnknownName]:
         """Return the pairs never there, for the round itself.
 
@@ -1909,7 +1914,7 @@ class AbstractSpookUnknownEntityNamesRepair(
 
     def _named_in(
         self, entity: Any, config: dict[str, Any]
-    ) -> set[tuple[str, str | ComparedState | AttributeValue]]:
+    ) -> set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]]:
         """Return the (entity ID, name) pairs a configuration names.
 
         Read once per configuration, remembered against the configuration
@@ -1952,7 +1957,9 @@ class AbstractSpookUnknownEntityNamesRepair(
         entities = list(self.hass.data[DATA_INSTANCES][self.domain].entities)
 
         configs: dict[str, Any] = {}
-        named: dict[str, set[tuple[str, str | ComparedState | AttributeValue]]] = {}
+        named: dict[
+            str, set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]]
+        ] = {}
         for entity in entities:
             # Reading a configuration is CPU-bound, and one can be big: the
             # event loop gets a turn after each.
@@ -1979,9 +1986,9 @@ class AbstractSpookUnknownEntityNamesRepair(
         by_pair = {(finding.entity_id, finding.name): finding for finding in unknown}
         if self.inspect_when_attributes_appear:
             self._await_attributes(
-                (finding.entity_id, finding.name)
+                (finding.entity_id, _as_written(finding.name))
                 for finding in unknown
-                if isinstance(finding.name, str)
+                if isinstance(finding.name, (str, ProbedAttribute))
             )
 
         self._inspected_configs = configs
@@ -2063,11 +2070,14 @@ class AbstractSpookUnknownAttributesRepair(AbstractSpookUnknownEntityNamesRepair
         return extract_attribute_references_from_config(config)
 
     async def _async_unknown(
-        self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
+        self,
+        pairs: set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]],
     ) -> set[UnknownName]:
         """Return the (entity ID, attribute) pairs the entity never had."""
         attributes = {
-            (entity_id, name) for entity_id, name in pairs if isinstance(name, str)
+            (entity_id, name)
+            for entity_id, name in pairs
+            if isinstance(name, (str, ProbedAttribute))
         }
         return {
             UnknownName(finding.entity_id, finding.attribute, finding.suggestion)
@@ -2113,13 +2123,15 @@ class AbstractSpookUnknownStatesRepair(AbstractSpookUnknownEntityNamesRepair, AB
         return extract_state_references_from_config(config)
 
     async def _async_unknown(
-        self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
+        self,
+        pairs: set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]],
     ) -> set[UnknownName]:
         """Return the (entity ID, state or attribute value) pairs never there."""
         return await async_unknown_states_and_values(self.hass, pairs)
 
     async def _async_unknown_this_round(
-        self, pairs: set[tuple[str, str | ComparedState | AttributeValue]]
+        self,
+        pairs: set[tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]],
     ) -> set[UnknownName]:
         """Return the pairs never there, and wait on the states among them."""
         return await async_unknown_states_and_values(

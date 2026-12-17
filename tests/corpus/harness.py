@@ -73,7 +73,7 @@ from custom_components.spook.repairs import (
     CouldNotLook,
     UnknownName,
 )
-from custom_components.spook.templates.reading import ComparedState
+from custom_components.spook.templates.reading import ComparedState, ProbedAttribute
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -154,14 +154,20 @@ def _say_apart(result: dict[str, Any], is_no_entity_id: Callable[[str], bool]) -
     result[NOT_ENTITY_IDS] = [value for value in reported if is_no_entity_id(value)]
 
 
-def _named(entity_id: str, name: str | ComparedState | AttributeValue) -> str:
+def _named(
+    entity_id: str, name: str | ComparedState | ProbedAttribute | AttributeValue
+) -> str:
     """Return one attribute or state an entity is named with, as a line.
 
     A state compared as one of a list, or as what it must not be, says so,
     with every state of the comparison: `light.kitchen: none (not one of
     "none", "unknown")`. The state checker judges those by rules of their
-    own, so how a state was compared is part of what is read.
+    own, so how a state was compared is part of what is read. An attribute
+    only asked about is written like any other: the case says whether it
+    is expected to be found.
     """
+    if isinstance(name, ProbedAttribute):
+        return f"{entity_id}: {name.attribute}"
     if isinstance(name, AttributeValue):
         return f"{entity_id}[{name.attribute}]: {json.dumps(name.value)}"
     if isinstance(name, ComparedState):
@@ -292,7 +298,9 @@ async def async_component_references(
         # These work out a whole round up front, asking the recorder. Their
         # reading is one step before that, and asked of this entity alone.
         if isinstance(repair, AbstractSpookUnknownEntityNamesRepair):
-            named: set[tuple[str, str | ComparedState | AttributeValue]] = set()
+            named: set[
+                tuple[str, str | ComparedState | ProbedAttribute | AttributeValue]
+            ] = set()
             raw_config = getattr(entity, "raw_config", None)
             # pylint: disable-next=protected-access
             if isinstance(raw_config, dict) and repair._is_inspected(entity):  # noqa: SLF001

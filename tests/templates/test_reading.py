@@ -27,6 +27,7 @@ from homeassistant.helpers.template import TemplateEnvironment
 
 from custom_components.spook.templates import reading as template_reading
 from custom_components.spook.templates.reading import (
+    attribute_pairs_in_configuration,
     tokens_in_template,
     HANDING_ON,
     LOOKUPS,
@@ -37,6 +38,7 @@ from custom_components.spook.templates.reading import (
     Hands,
     How,
     Kind,
+    ProbedAttribute,
     Span,
     TemplateReading,
     Unread,
@@ -1758,6 +1760,146 @@ def test_an_attribute_pair_is_read_the_way_home_assistant_runs_it(
 ) -> None:
     """An attribute read of an entity, in every form Home Assistant takes it."""
     assert attribute_pairs_in_template(template) == expected
+
+
+PROBED = {("light.a", ProbedAttribute("b"))}
+READ = {("light.a", "b")}
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # Asked whether it is there, in every way that only asks that.
+        ("{{ state_attr('light.a', 'b') is not none }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is none }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is defined }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is number }}", PROBED),
+        ("{{ state_attr('light.a', 'b') != none }}", PROBED),
+        ("{{ none == state_attr('light.a', 'b') }}", PROBED),
+        ("{{ state_attr('light.a', 'b') in [none, 'x'] }}", PROBED),
+        ("{{ 'light.a' | state_attr('b') is none }}", PROBED),
+        ("{{ states.light.a.attributes.b is defined }}", PROBED),
+        ("{{ states.light.a.attributes.b is number }}", PROBED),
+        ("{{ state_attr('light.a', 'b') is sequence }}", PROBED),
+        ("{{ states.light.a.attributes.get('b') is none }}", PROBED),
+        # A name set to it, only asked about, or only used where it holds
+        # a value. Issue #3229.
+        ("{% set s = state_attr('light.a', 'b') %}{{ s is not none }}", PROBED),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{{ s | int if zha and s is number else 0 }}"
+            ),
+            PROBED,
+        ),
+        (
+            "{% set s = state_attr('light.a', 'b') %}{% if s %}{{ s }}{% endif %}",
+            PROBED,
+        ),
+        (
+            ("{% set s = state_attr('light.a', 'b') %}{{ s is not none and s > 3 }}"),
+            PROBED,
+        ),
+        # Only asked whether it is true, on either side of the `and`.
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{{ s | int if enabled and s else 0 }}"
+            ),
+            PROBED,
+        ),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{% if flag and s %}{{ s }}{% endif %}"
+            ),
+            PROBED,
+        ),
+        (
+            (
+                "{% set s = states.light.a.attributes.b %}"
+                "{{ s | int if s is defined else 0 }}"
+            ),
+            PROBED,
+        ),
+        # Read for what it holds.
+        ("{{ state_attr('light.a', 'b') }}", READ),
+        ("{{ state_attr('light.a', 'b') == 3 }}", READ),
+        ("{{ state_attr('light.a', 'b') in ['x', 'y'] }}", READ),
+        ("{{ is_state_attr('light.a', 'b', 3) is none }}", READ),
+        ("{% set s = state_attr('light.a', 'b') %}{{ s | int }}", READ),
+        ("{% set s = state_attr('light.a', 'b') %}{{ flag and s }}", READ),
+        # Missing, it reads as undefined here, which is not `none`.
+        ("{{ states.light.a.attributes.b is not none }}", READ),
+        ("{{ states.light.a.attributes.b != none }}", READ),
+        # Undefined is empty and can be indexed: it passes as a sequence.
+        ("{{ states.light.a.attributes.b is sequence }}", READ),
+        (
+            (
+                "{% set s = states.light.a.attributes.b %}"
+                "{{ s | int if s is not none else 0 }}"
+            ),
+            READ,
+        ),
+        # The guard was on what the name held before.
+        (
+            (
+                "{% if s %}{% set s = state_attr('light.a', 'b') %}"
+                "{{ s + 1 }}{% endif %}"
+            ),
+            READ,
+        ),
+        # Used outside of where the test holds.
+        (
+            "{% set s = state_attr('light.a', 'b') %}{{ s | int if s is none }}",
+            READ,
+        ),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{% if s is defined %}{{ s }}{% endif %}"
+            ),
+            READ,
+        ),
+        (
+            (
+                "{% set s = state_attr('light.a', 'b') %}"
+                "{% if s %}{% else %}{{ s }}{% endif %}"
+            ),
+            READ,
+        ),
+        # Set and never asked about is no question.
+        ("{% set s = state_attr('light.a', 'b') %}", READ),
+        # A name given another value too may hold that one where it is used.
+        (
+            ("{% set s = state_attr('light.a', 'b') %}{% set s = 1 %}{{ s is none }}"),
+            READ,
+        ),
+        # Read outright too, it has to be there.
+        (
+            (
+                "{{ state_attr('light.a', 'b') is none }}"
+                "{{ state_attr('light.a', 'b') }}"
+            ),
+            READ,
+        ),
+    ],
+)
+def test_an_attribute_only_asked_about_is_a_probe(
+    template: str, expected: set[tuple[str, str | ProbedAttribute]]
+) -> None:
+    """An attribute read only to see whether the entity has it says so."""
+    assert attribute_pairs_in_template(template) == expected
+
+
+def test_an_attribute_one_template_reads_outright_is_no_probe_in_another() -> None:
+    """Read outright by one template of a configuration, it has to be there."""
+    config = {
+        "conditions": [{"value_template": "{{ state_attr('light.a', 'b') is none }}"}],
+        "actions": [{"data": {"level": "{{ state_attr('light.a', 'b') }}"}}],
+    }
+
+    assert attribute_pairs_in_configuration(config) == READ
 
 
 def test_names_the_configuration_gives_its_own_meaning_make_no_pair() -> None:
