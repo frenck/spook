@@ -31,6 +31,7 @@ from ..dashboards.extraction import (
     extract_entities_from_dashboard_node,
     extract_markdown_areas_from_dashboard_node,
     extract_markdown_devices_from_dashboard_node,
+    extract_markdown_devices_or_areas_from_dashboard_node,
     extract_markdown_entities_from_dashboard_node,
     extract_markdown_floors_from_dashboard_node,
     extract_markdown_floors_or_areas_from_dashboard_node,
@@ -102,6 +103,7 @@ from ..references.entity_filtering import (
     async_filter_known_floor_ids,
     async_filter_known_label_ids,
     async_filter_known_services,
+    async_get_all_area_ids,
     async_get_all_entity_ids,
     async_get_deleted_entities,
     async_get_rename_suggestion_cache,
@@ -528,6 +530,12 @@ async def _async_check_dashboard(
             hass,
             device_ids=_extract_draft_markdown_lookups(
                 config, extract_markdown_devices_from_dashboard_node
+            )
+            | (
+                _extract_draft_markdown_lookups(
+                    config, extract_markdown_devices_or_areas_from_dashboard_node
+                )
+                - async_get_all_area_ids(hass)
             ),
         ),
         "floors": written["floors"]

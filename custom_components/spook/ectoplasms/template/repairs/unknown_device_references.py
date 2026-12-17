@@ -6,11 +6,12 @@ from typing import Any
 
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.core import CoreState
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 from ....references.devices import device_ids_in_raw_config
 from ....references.entity_filtering import (
     async_filter_known_device_ids,
+    async_get_all_area_ids,
     async_get_all_device_ids,
 )
 from ....repairs import DeviceReferencesRepairMixin
@@ -37,6 +38,7 @@ class SpookRepair(
     inspect_events = {
         EVENT_COMPONENT_LOADED,
         EVENT_TEMPLATE_RELOADED,
+        ar.EVENT_AREA_REGISTRY_UPDATED,
         dr.EVENT_DEVICE_REGISTRY_UPDATED,
     }
     kind = "devices"
@@ -52,8 +54,13 @@ class SpookRepair(
         return self.hass.state is CoreState.running
 
     def _async_references(self, config: Any) -> set[str]:
-        """Return the device IDs a configuration names, known or not."""
-        return device_ids_in_raw_config(config)
+        """Return the device IDs a configuration names, known or not.
+
+        An area's ID handed to `area_name` or `labels` is that area.
+        """
+        return device_ids_in_raw_config(
+            config, area_ids=async_get_all_area_ids(self.hass)
+        )
 
     def _async_known_ids(self) -> set[str]:
         """Return the IDs of the devices Home Assistant knows.

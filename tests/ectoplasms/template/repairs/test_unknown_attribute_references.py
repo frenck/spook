@@ -759,6 +759,69 @@ async def test_looks_again_when_an_entity_shows_up(
     await repair.async_deactivate()
 
 
+_PROBED_FOR = {
+    "condition": "template",
+    "value_template": "{{ state_attr('light.kitchen', 'Brightness') is not none }}",
+}
+
+
+async def test_a_slip_probed_for_and_named_by_registry_id_is_one_line(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a probe gives way to a condition naming its entity by registry ID."""
+    registered = entity_registry.async_get_or_create(
+        "light", "demo", "kitchen", suggested_object_id="kitchen"
+    )
+    hass.states.async_set("light.kitchen", "on", {"brightness": 255})
+    entry = _attribute_switch(
+        hass,
+        [_brightness_condition("Brightness", entity_id=registered.id), _PROBED_FOR],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = _issue(issue_registry, entry)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["attributes"] == (
+        "- `Brightness` of `light.kitchen` (did you mean `brightness`?)"
+    )
+
+
+async def test_a_slip_probed_for_and_followed_by_spook_is_one_line(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a probe gives way to Spook's own trigger on the same attribute."""
+    hass.states.async_set("light.kitchen", "on", {"brightness": 255})
+    entry = _attribute_switch(
+        hass,
+        [
+            {
+                "wait_for_trigger": [
+                    {
+                        "trigger": "spook.state_changed",
+                        "target": {"entity_id": ["light.kitchen"]},
+                        "options": {"attribute": "Brightness"},
+                    }
+                ]
+            },
+            _PROBED_FOR,
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = _issue(issue_registry, entry)
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["attributes"] == (
+        "- `Brightness` of `light.kitchen` (did you mean `brightness`?)"
+    )
+
+
 async def test_a_slip_both_followed_and_probed_for_is_one_line(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

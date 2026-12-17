@@ -6,19 +6,29 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
+from homeassistant.helpers import area_registry as ar
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.spook.ectoplasms.automation.repairs.unknown_device_references import (
     SpookRepair as AutomationSpookRepair,
 )
+from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
+    SpookRepair as LovelaceSpookRepair,
+)
 from custom_components.spook.ectoplasms.script.repairs.unknown_device_references import (
     SpookRepair as ScriptSpookRepair,
+)
+from custom_components.spook.ectoplasms.template.repairs.unknown_device_references import (
+    SpookRepair as TemplateSpookRepair,
 )
 import pytest
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import device_registry as dr
 
@@ -281,3 +291,123 @@ async def test_device_lookup_filter_or_test_the_configuration_names_is_read(
     and tests in registries of their own.
     """
     assert await _unknown_devices(hass, domain, template, extra) == {_GHOST_DEVICE}
+
+
+# Areas made before Home Assistant named them after themselves have a
+# `uuid4().hex` for an ID, the very shape of a device ID. #3260.
+_OLD_AREA = "eedfe82c786c265b8dcf4e5c9a8bd625"
+
+# The part of the blueprint of #3260 that matters: the area it is handed
+# goes to `area_name`, which tries an area ID before anything else.
+_AREA_BLUEPRINT = """
+blueprint:
+  name: Area Occupancy Automation
+  domain: automation
+  input:
+    area:
+      name: Area
+      selector:
+        area: {}
+variables:
+  selected_area: !input area
+triggers:
+  - trigger: event
+    event_type: go
+conditions:
+  - condition: template
+    value_template: |-
+      {{ area_name(selected_area) in ['Dachboden'] }}
+actions:
+  - action: persistent_notification.create
+    data:
+      message: "{{ labels(selected_area) }}"
+"""
+
+
+async def _unknown_devices_on_the_blueprint(
+    hass: HomeAssistant, tmp_path: Path, area: str
+) -> set[str]:
+    """Set up an automation on the area blueprint, and ask the repair."""
+    hass.config.config_dir = str(tmp_path)
+    blueprint = tmp_path / "blueprints" / "automation" / "mhetzi" / "presence.yaml"
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(_AREA_BLUEPRINT, encoding="utf-8")
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "attic",
+                "alias": "attic",
+                "use_blueprint": {
+                    "path": "mhetzi/presence.yaml",
+                    "input": {"area": area},
+                },
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    repair = AutomationSpookRepair(hass)
+    await repair._async_setup_inspection()
+    return await repair._async_compute_unknown_references(
+        hass.data["automation"].get_entity("automation.attic")
+    )
+
+
+async def test_an_area_id_shaped_like_a_device_id_is_no_device(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
+    """Test an old area's ID handed to `area_name` or `labels` is the area.
+
+    Both try the area before the device. #3260.
+    """
+    area_registry = ar.async_get(hass)
+    with patch.object(area_registry, "_generate_id", return_value=_OLD_AREA):
+        area_registry.async_create("Dachboden")
+
+    assert await _unknown_devices_on_the_blueprint(hass, tmp_path, _OLD_AREA) == set()
+
+
+async def test_a_device_id_that_no_area_has_is_still_a_device(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
+    """Test a value no area and no device has is still reported as a device."""
+    assert await _unknown_devices_on_the_blueprint(hass, tmp_path, _GHOST_DEVICE) == {
+        _GHOST_DEVICE
+    }
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+async def test_an_area_id_handed_to_a_device_lookup_is_still_reported(
+    hass: HomeAssistant, domain: str
+) -> None:
+    """Test an area's ID where only a device ID goes is still reported.
+
+    `device_attr` never tries an area, so the area does not save it.
+    """
+    area_registry = ar.async_get(hass)
+    with patch.object(area_registry, "_generate_id", return_value=_OLD_AREA):
+        area_registry.async_create("Dachboden")
+
+    template = f"{{{{ area_name('{_OLD_AREA}') }}}}{{{{ device_attr('{_OLD_AREA}', 'name') }}}}"
+    assert await _unknown_devices(hass, domain, template) == {_OLD_AREA}
+
+
+@pytest.mark.parametrize(
+    "repair_class",
+    [
+        pytest.param(AutomationSpookRepair, id="automation"),
+        pytest.param(ScriptSpookRepair, id="script"),
+        pytest.param(TemplateSpookRepair, id="template"),
+        pytest.param(LovelaceSpookRepair, id="lovelace"),
+    ],
+)
+def test_an_area_coming_or_going_is_worth_a_look(repair_class: type) -> None:
+    """Test the device repairs look again when an area comes or goes.
+
+    An old area's ID handed to `area_name` turns into an unknown device once
+    the area is removed.
+    """
+    assert ar.EVENT_AREA_REGISTRY_UPDATED in repair_class.inspect_events
