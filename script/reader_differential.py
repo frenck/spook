@@ -100,6 +100,7 @@ OTHER_CONFIGURATION_READERS = (
     "values_compared_as_text",
     "values_given_to_each_template",
     "values_given_to_templates",
+    "variable_values",
     "without_values_compared_as_text",
 )
 
