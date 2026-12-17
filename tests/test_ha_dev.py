@@ -122,6 +122,19 @@ def test_a_requirement_without_an_exact_pin_is_left_alone(
     assert newer == []
 
 
+def test_a_library_for_another_platform_is_left_alone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A pin behind a marker this venv does not match is not one it runs."""
+    newer = _newer(
+        monkeypatch,
+        tmp_path,
+        {"bluetooth": ['bleak==2.0.0; python_version < "3"']},
+    )
+
+    assert newer == []
+
+
 def test_the_highest_pin_of_two_manifests_wins(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

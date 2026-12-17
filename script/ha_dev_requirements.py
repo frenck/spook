@@ -33,6 +33,10 @@ def newer_requirements(core: Path) -> list[str]:
         for line in json.loads(manifest.read_text()).get("requirements", []):
             requirement = Requirement(line)
 
+            # A library for another platform is not what this venv runs.
+            if requirement.marker and not requirement.marker.evaluate():
+                continue
+
             # Only an exact pin says which version Home Assistant runs.
             pins = [spec for spec in requirement.specifier if spec.operator == "=="]
             if len(pins) != 1:
