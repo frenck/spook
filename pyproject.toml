@@ -186,7 +186,7 @@ dev = [
   "zha==2.5.2",  # Required by ZHA, which the zha tests set up
   "zha-quirks==2.5.1",  # Required by ZHA, which the zha tests set up
   "zizmor==1.33.1",
-  "zwave-js-server-python==0.75.0",  # Required by Z-Wave JS, which the zwave_js tests set up
+  "zwave-js-server-python==0.76.0",  # Required by Z-Wave JS, which the zwave_js tests set up
 ]
 
 [build-system]
