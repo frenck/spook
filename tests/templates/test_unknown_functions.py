@@ -720,6 +720,7 @@ async def test_before_2026_11_the_enabled_of_a_step_is_left_out(
     config = {"actions": [{"event": "x", "enabled": TYPO}, _condition(TYPO)]}
     assert unknown_template_functions(hass, config) == {"state"}
 
+    monkeypatch.setattr(rendered_in_full, "MAJOR_VERSION", 2026)
     monkeypatch.setattr(rendered_in_full, "MINOR_VERSION", 10)
     # A new configuration: what was read from the first one is remembered.
     config = {"actions": [{"event": "x", "enabled": TYPO}, _condition(TYPO)]}

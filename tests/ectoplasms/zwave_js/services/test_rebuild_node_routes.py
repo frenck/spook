@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry
 from zwave_js_server.exceptions import FailedZWaveCommand
@@ -278,7 +279,9 @@ async def test_an_area_with_a_device_its_network_forgot_is_refused(
 ) -> None:
     """A node removed while Home Assistant was off leaves its device behind.
 
-    Z-Wave JS passes over such a device named outright, not one in an area.
+    Z-Wave JS passes over such a device named outright. Before Home Assistant
+    2027.1 it refuses one in an area. From 2027.1 on, it passes over that one
+    too (home-assistant/core#197883), and the area has no node left.
     """
     shed = ar.async_get(hass).async_create("Shed")
     dr.async_get(hass).async_get_or_create(
@@ -289,6 +292,37 @@ async def test_an_area_with_a_device_its_network_forgot_is_refused(
 
     with pytest.raises(ServiceValidationError) as raised:
         await async_call(hass, "rebuild_node_routes", hass_admin_user, area_id=shed.id)
+
+    if raised.value.translation_key == "zwave_js_no_nodes":
+        assert _rebuilt(server) == []
+        return
+
+    assert raised.value.translation_key == "zwave_js_node_not_found"
+    assert "is not known to its network" in str(raised.value)
+    assert _rebuilt(server) == []
+
+
+@pytest.mark.usefixtures("network")
+async def test_a_node_its_network_forgot_is_refused(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    server: FakeServer,
+) -> None:
+    """Test Z-Wave JS refusing a device it cannot find a node for.
+
+    Whether a forgotten device in an area gets this far depends on the
+    release, so Z-Wave JS is made to refuse one here.
+    """
+    with (
+        patch(
+            "homeassistant.components.zwave_js.helpers.async_get_nodes_from_targets",
+            side_effect=ValueError("Device is not a Z-Wave node"),
+        ),
+        pytest.raises(ServiceValidationError) as raised,
+    ):
+        await async_call(
+            hass, "rebuild_node_routes", hass_admin_user, device_id=device_id(hass, 2)
+        )
 
     assert raised.value.translation_key == "zwave_js_node_not_found"
     assert "is not known to its network" in str(raised.value)

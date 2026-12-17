@@ -476,7 +476,12 @@ def test_the_recorder_raises_these_this_way() -> None:
         assert "severity=ir.IssueSeverity.CRITICAL," in raised
     assert util.count("severity=ir.IssueSeverity.CRITICAL,") == 2  # noqa: PLR2004
     assert "is_persistent" not in util
-    assert set(_issue_texts(RECORDER)) == {
+
+    # Home Assistant 2027.1 warns of database files it moved away as corrupt
+    # (home-assistant/core#183612). A warning: not the database's trouble,
+    # so it counts with the other repairs of integrations.
+    texts = set(_issue_texts(RECORDER)) - {"corrupt_database_files"}
+    assert texts == {
         "backup_failed_out_of_resources",
         "database_engine_not_supported_lts",
         "database_engine_too_old",

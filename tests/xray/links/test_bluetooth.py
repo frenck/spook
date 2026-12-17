@@ -75,6 +75,10 @@ STRANGER = "5C:F3:70:00:00:99"
 # Past the wait before a change of links is compared.
 _PAST_COMPARE = timedelta(seconds=31)
 
+# Past the next look of every scanner, which started a moment after the
+# test did.
+_PAST_LOOK = LOOK_AGAIN + timedelta(seconds=1)
+
 _COMPONENTS = Path(ha_const.__file__).parent / "components"
 _HABLUETOOTH = Path(habluetooth.__file__).parent
 
@@ -540,8 +544,11 @@ async def test_looking_again(hass: HomeAssistant, home: Home) -> None:
         )
         assert not ticks
 
-        # Medium now: past the line by the margin.
+        # Medium now: past the line by the margin. Looked at twice: in one
+        # jump, the timers that are due run in the order the event loop keeps
+        # them, and the comparison can come before the look of the kitchen.
         home.bluetooth.hears(home.kitchen, THERMOMETER, -70 - WORD_MARGIN)
+        await look_again()
         await look_again()
         stop()
 
@@ -665,10 +672,15 @@ class Followed:
             self._stop()
 
     async def look(self) -> None:
-        """Let five minutes pass, and the comparison after them."""
-        self._moment += LOOK_AGAIN + _PAST_COMPARE
-        async_fire_time_changed(self.hass, self._moment)
-        await self.hass.async_block_till_done()
+        """Let five minutes pass, and the comparison after them.
+
+        One step each: in one jump, the timers that are due run in the
+        order the event loop keeps them, not always the order of their time.
+        """
+        for step in (_PAST_LOOK, _PAST_COMPARE):
+            self._moment += step
+            async_fire_time_changed(self.hass, self._moment)
+            await self.hass.async_block_till_done()
 
     async def kitchen_hears(self, rssi: int) -> Link:
         """Have the kitchen hear the thermometer, look, and return its link."""

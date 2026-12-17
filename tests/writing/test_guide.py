@@ -557,9 +557,18 @@ async def test_an_example_the_linter_has_words_for_would_not_pass(
 async def test_a_template_entity_example_is_one_home_assistant_reads(
     hass: HomeAssistant, example: Example
 ) -> None:
-    """Test template entities in the guide validate as a `template:` section."""
-    for section in parse_yaml(example.text):
-        await template_config.async_validate_config_section(hass, section)
+    """Test template entities in the guide validate as a `template:` section.
+
+    Read the way Home Assistant reads a configuration: a section it cannot
+    take is left out, and said to be.
+    """
+    sections = parse_yaml(example.text)
+    validated = await template_config.async_validate_config(
+        hass, {"template": sections}
+    )
+
+    assert not validated["template"].has_invalid_sections
+    assert len(validated["template"]) == len(sections)
 
 
 async def test_the_leak_notification_stays_while_a_sensor_is_missing(
