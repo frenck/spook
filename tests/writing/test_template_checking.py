@@ -10,12 +10,14 @@ from dataclasses import replace
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 import yaml
 
 from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.helpers import area_registry as ar
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.base import configuration_cache
@@ -46,7 +48,6 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import (
-        area_registry as ar,
         device_registry as dr,
         entity_registry as er,
         floor_registry as fr,
@@ -351,6 +352,26 @@ async def test_marks_an_unknown_device(hass: HomeAssistant) -> None:
     text = f"{{{{ device_entities('{device_id}') }}}}"
 
     assert await _marked(hass, text) == [("unknown_device", device_id)]
+
+
+async def test_an_old_area_handed_to_area_name_is_not_marked(
+    hass: HomeAssistant,
+) -> None:
+    """Test an area's ID shaped like a device ID is the area for `area_name`.
+
+    Areas made before Home Assistant named areas after themselves have a
+    `uuid4().hex` for an ID. `device_attr` never tries an area. #3260.
+    """
+    old_area = "eedfe82c786c265b8dcf4e5c9a8bd625"
+    area_registry = ar.async_get(hass)
+    with patch.object(area_registry, "_generate_id", return_value=old_area):
+        area_registry.async_create("Dachboden")
+
+    assert await _marked(hass, f"{{{{ area_name('{old_area}') }}}}") == []
+    assert await _marked(hass, f"{{{{ labels('{old_area}') }}}}") == []
+    assert await _marked(hass, f"{{{{ device_attr('{old_area}', 'name') }}}}") == [
+        ("unknown_device", old_area)
+    ]
 
 
 async def test_marks_something_that_is_no_entity_id(hass: HomeAssistant) -> None:

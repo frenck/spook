@@ -1,0 +1,1 @@
+{"base": ["eedfe82c786c265b8dcf4e5c9a8bd625"], "digest": "77c160ac143d8cce", "head": [], "read": "{'type': 'markdown', 'content': \"{{ area_name('eedfe82c786c265b8dcf4e5c9a8bd625') }} {{ labels('eedfe82c786c265b8dcf4e5c9a8bd625') }}\"}", "reader": "extract_markdown_devices_from_dashboard_node"}

@@ -920,12 +920,30 @@ def extract_markdown_devices_from_dashboard_node(node: Any) -> frozenset[str]:
     takes a device ID and nothing else, like `device_attr`, and only in the
     shape of one where it takes more. A card's own placeholder, like
     decluttering-card's `[[device]]`, is filled in before the template ever
-    runs, so it is nothing to look up ahead of time.
+    runs, so it is nothing to look up ahead of time. What `area_name` and
+    `labels` are handed is apart, see
+    `extract_markdown_devices_or_areas_from_dashboard_node`.
     """
+    return _markdown_device_ids(node, "devices")
+
+
+@per_dashboard_node
+def extract_markdown_devices_or_areas_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return the device IDs the markdown cards in a dashboard node hand `area_name` and `labels`.
+
+    Those take an area by its ID too, and an area made before Home
+    Assistant named areas after themselves has the shape of a device ID. So
+    each is a device only when no area has it. #3260.
+    """
+    return _markdown_device_ids(node, "devices_or_areas")
+
+
+def _markdown_device_ids(node: Any, kind: str) -> frozenset[str]:
+    """Return the device IDs the markdown cards in a dashboard node look up, by kind."""
     return frozenset(
         device_id
         for reading in read_markdown_templates(node)
-        for device_id in device_ids_in_reading(reading)
+        for device_id in device_ids_in_reading(reading, kind)
         if not any(mark in device_id for mark in FILLED_IN_LATER)
     )
 

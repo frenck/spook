@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from custom_components.spook.dashboards.extraction import (
     extract_devices_from_dashboard_node,
@@ -14,6 +15,7 @@ from custom_components.spook.writing.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_device_references import (
     SpookRepair,
 )
+from homeassistant.helpers import area_registry as ar
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
@@ -873,3 +875,70 @@ async def test_a_draft_card_with_a_views_option_is_read_whole(
     )
 
     assert found == {"devices": [_GHOST]}
+
+
+# An area made before Home Assistant named areas after themselves: its ID is
+# a `uuid4().hex`, the shape of a device ID. #3260.
+_OLD_AREA = "eedfe82c786c265b8dcf4e5c9a8bd625"
+
+
+def _old_area(hass: HomeAssistant) -> None:
+    """Make an area with an ID like the ones Home Assistant once handed out."""
+    area_registry = ar.async_get(hass)
+    with patch.object(area_registry, "_generate_id", return_value=_OLD_AREA):
+        area_registry.async_create("Dachboden")
+
+
+# Written out whole, so the reader differential reads it too.
+_OLD_AREA_CARD = {
+    "type": "markdown",
+    "content": (
+        "{{ area_name('eedfe82c786c265b8dcf4e5c9a8bd625') }}"
+        " {{ labels('eedfe82c786c265b8dcf4e5c9a8bd625') }}"
+    ),
+}
+
+
+async def test_an_old_area_in_a_markdown_card_is_no_device(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test an area's ID handed to `area_name` or `labels` is the area."""
+    _old_area(hass)
+
+    assert (
+        await _devices_reported(hass, issue_registry, [{"cards": [_OLD_AREA_CARD]}])
+        is None
+    )
+    assert "devices" not in await async_check_draft(hass, "dashboard", _OLD_AREA_CARD)
+
+
+async def test_an_old_area_in_a_markdown_device_lookup_is_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test an area's ID where only a device ID goes is still reported."""
+    _old_area(hass)
+    content = f"{{{{ area_name('{_OLD_AREA}') }}}}{{{{ device_attr('{_OLD_AREA}', 'name') }}}}"
+
+    placeholders = await _devices_reported(
+        hass, issue_registry, [{"cards": [_markdown(content)]}]
+    )
+
+    assert placeholders
+    assert placeholders["devices"] == f"- `{_OLD_AREA}`"
+    assert await async_check_draft(hass, "dashboard", _markdown(content)) == {
+        "devices": [_OLD_AREA]
+    }
+
+
+async def test_a_gone_device_handed_to_area_name_is_still_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a device ID no area and no device has is reported."""
+    placeholders = await _devices_reported(
+        hass,
+        issue_registry,
+        [{"cards": [_markdown(f"{{{{ area_name('{_GHOST}') }}}}")]}],
+    )
+
+    assert placeholders
+    assert placeholders["devices"] == f"- `{_GHOST}`"

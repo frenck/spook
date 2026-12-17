@@ -8194,7 +8194,10 @@ def _kinds(finding: Finding, value: str) -> tuple[Kind, ...]:
 
 
 def device_ids_in_reading(
-    reading: TemplateReading, *, given: Mapping[str, Iterable[Any]] | None = None
+    reading: TemplateReading,
+    kind: str = "any",
+    *,
+    given: Mapping[str, Iterable[Any]] | None = None,
 ) -> frozenset[str]:
     """Return the device IDs a template reading looks up.
 
@@ -8203,11 +8206,23 @@ def device_ids_in_reading(
     Where it takes something else too, only a value shaped like the IDs
     Home Assistant hands out: a device ID has one shape, and anything else
     is one of the other kinds.
+
+    An area made before Home Assistant named areas after themselves has
+    that shape too. `area_name` and `labels` take an area by its ID as
+    well, so what they are handed is a device only when no area has it.
+    Which areas there are is for the caller to ask. `kind` is `devices` for
+    what the other lookups are handed, `devices_or_areas` for what those
+    two are, and `any` for both.
     """
     found: set[str] = set()
     for finding, value in _looked_up(reading, given):
         kinds = _kinds(finding, value)
         if Kind.DEVICE_ID not in kinds:
+            continue
+        tries_an_area = Kind.AREA_ID in kinds
+        if kind == "devices" and tries_an_area:
+            continue
+        if kind == "devices_or_areas" and not tries_an_area:
             continue
         if kinds == (Kind.DEVICE_ID,) or is_device_id_shaped(value):
             found.add(value)
@@ -9488,10 +9503,14 @@ def state_pairs_in_configuration(
 
 
 def device_ids_in_configuration(
-    config: Any, shadowed: frozenset[str] = frozenset()
+    config: Any, shadowed: frozenset[str] = frozenset(), kind: str = "any"
 ) -> frozenset[str]:
-    """Return the device IDs the templates of a configuration look up."""
-    return _in_configuration(config, shadowed, device_ids_in_reading)
+    """Return the device IDs the templates of a configuration look up.
+
+    `kind` is `any`, `devices` or `devices_or_areas`, see
+    `device_ids_in_reading`.
+    """
+    return _in_configuration(config, shadowed, device_ids_in_reading, kind)
 
 
 def registry_lookups_in_configuration(
