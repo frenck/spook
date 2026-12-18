@@ -1,5 +1,5 @@
 import { mapping } from "./action-catalog.ts";
-import type { Entity } from "./entities.ts";
+import { stateChoices, type Entity } from "./entities.ts";
 
 type Parameter = {
   name: string;
@@ -107,15 +107,5 @@ export function argumentValues(entity: Entity, name: string) {
   if (name === "state_attr" || name === "is_state_attr")
     return entity.attributeNames ?? [];
   if (name !== "is_state") return [];
-  const choices = new Set([entity.state, ...(entity.options ?? [])]);
-  if (
-    !entity.options?.length &&
-    (entity.state === "on" || entity.state === "off")
-  ) {
-    choices.add("on");
-    choices.add("off");
-  }
-  return [...choices].filter(
-    (choice) => choice.length > 0 && !/['"\\\p{Cc}]/u.test(choice),
-  );
+  return stateChoices(entity);
 }

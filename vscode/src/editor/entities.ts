@@ -65,6 +65,10 @@ export function targetDomains(
     field === undefined
       ? metadata?.target
       : fieldsOf(services, action).get(field)?.selector;
+  return entityDomains(target);
+}
+
+export function entityDomains(target: unknown) {
   const entity = property(target, "entity");
   const filters = property(entity, "filter") ?? entity;
   const domains = new Set<string>();
@@ -79,4 +83,18 @@ export function targetDomains(
     }
   }
   return domains.size ? [...domains] : undefined;
+}
+
+export function stateChoices(entity: Entity) {
+  const choices = new Set([entity.state, ...(entity.options ?? [])]);
+  if (
+    !entity.options?.length &&
+    (entity.state === "on" || entity.state === "off")
+  ) {
+    choices.add("on");
+    choices.add("off");
+  }
+  return [...choices].filter(
+    (choice) => choice.length > 0 && !/['"\\\p{Cc}]/u.test(choice),
+  );
 }

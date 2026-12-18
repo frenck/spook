@@ -10,7 +10,8 @@ import {
   type Uri,
 } from "vscode";
 import type { Draft } from "./draft.ts";
-import { completionPosition, dashboardPosition } from "./action-position.ts";
+import { dashboardPosition } from "./action-position.ts";
+import { automationPosition } from "./platform-position.ts";
 import { registerTemplateHelp } from "./template-help.ts";
 import { templatePosition } from "./template-position.ts";
 import type { HomeData } from "./home-data.ts";
@@ -28,14 +29,12 @@ export function registerActionCompletion(
   dataFor: (doc: TextDocument) => HomeData | undefined,
 ) {
   function positionFor(doc: TextDocument, offset: number, data: HomeData) {
-    const locate =
-      lookup(doc.uri)?.kind === "dashboard"
-        ? dashboardPosition
-        : completionPosition;
     const text = doc.getText();
-    return (
-      locate(text, offset) ?? templatePosition(text, offset, data.functions)
-    );
+    const span =
+      lookup(doc.uri)?.kind === "dashboard"
+        ? dashboardPosition(text, offset)
+        : automationPosition(text, offset);
+    return span ?? templatePosition(text, offset, data.functions);
   }
 
   const selector = { scheme: "spook" };

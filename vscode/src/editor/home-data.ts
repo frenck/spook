@@ -1,36 +1,19 @@
 import type { EditorClient } from "../protocol/client.ts";
+import { cached, schemaCache } from "./cache.ts";
+import { platformData } from "./platform-data.ts";
 import { functionCatalog } from "./template-functions.ts";
-import { inputFields, type InputField } from "./input-schema.ts";
+import type { InputField } from "./input-schema.ts";
 import { actionCatalog } from "./action-catalog.ts";
 import { entityCatalog } from "./entities.ts";
 
-// Share requests across editors and keystrokes, but never across connections.
-function cached<T>(load: () => Promise<T>, lifetime: number) {
-  let pending: Promise<T> | undefined;
-  let expires = 0;
-  return () => {
-    if (!pending || Date.now() >= expires) {
-      expires = Infinity;
-      pending = load().then(
-        (result) => {
-          expires = Date.now() + lifetime;
-          return result;
-        },
-        (error) => {
-          pending = undefined;
-          throw error;
-        },
-      );
-    }
-    return pending;
-  };
-}
-
 export function homeData(
-  client: Pick<EditorClient, "request">,
+  client: Pick<EditorClient, "request"> &
+    Partial<Pick<EditorClient, "subscribe">>,
   capabilities: string[] = [],
 ) {
-  const schemas = new Map<string, () => Promise<Map<string, InputField>>>();
+  const schemas = schemaCache((action) =>
+    client.request("spook/editor/action_schema", { action }),
+  );
   function loadActions() {
     return cached(async () => {
       const services = await client.request("get_services");
@@ -40,6 +23,8 @@ export function homeData(
   let actions = loadActions();
   const supportsSchemas = capabilities.includes("action.schema");
   return {
+    platforms: platformData(client, capabilities),
+    supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,
     invalidateActions() {
       schemas.clear();
@@ -47,19 +32,7 @@ export function homeData(
     },
     async schema(action: string) {
       if (!supportsSchemas) return new Map<string, InputField>();
-      let load = schemas.get(action);
-      if (!load) {
-        load = cached(async () => {
-          const result = await client.request<{ schema: unknown }>(
-            "spook/editor/action_schema",
-            { action },
-          );
-          return inputFields(result?.schema);
-        }, 30_000);
-        if (schemas.size >= 128) schemas.delete(schemas.keys().next().value!);
-        schemas.set(action, load);
-      }
-      return load().catch(() => new Map<string, InputField>());
+      return schemas.get(action);
     },
     functions: cached(
       async () =>

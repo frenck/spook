@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inputFields } from "../src/editor/input-schema.ts";
-import { actionProblems } from "../src/editor/action-problems.ts";
+import { inputProblems } from "../src/editor/input-problems.ts";
 
 const fields = new Map([
   ["brightness_pct", { required: false, minimum: 0, maximum: 100 }],
@@ -24,7 +24,7 @@ actions:
   - action: light.turn_on
     data: {brightness_pct: 100, unknown: 101}`;
   const requests: string[] = [];
-  const problems = await actionProblems(
+  const problems = await inputProblems(
     text,
     async (id) => {
       requests.push(id);
@@ -54,7 +54,7 @@ test("ignore invalid drafts, dynamic values, non-action mappings and blueprints"
     ),
   ]) {
     assert.deepEqual(
-      await actionProblems(
+      await inputProblems(
         text,
         async () => {
           requests++;
@@ -81,7 +81,7 @@ function script(count: number) {
 
 test("bound background requests and isolate unavailable schemas", async () => {
   let requests = 0;
-  const problems = await actionProblems(
+  const problems = await inputProblems(
     script(50),
     async () => {
       if (++requests === 1) throw Error("offline");
@@ -95,7 +95,7 @@ test("bound background requests and isolate unavailable schemas", async () => {
 
 test("discard stale results and stop scheduling lookups after cancellation", async () => {
   let requests = 0;
-  const problems = await actionProblems(
+  const problems = await inputProblems(
     script(50),
     async () => {
       requests++;
@@ -124,9 +124,40 @@ test("apply position-specific bounds to color channels and skip templates", asyn
     data: {hs_color: [240, 150]}
   - action: light.turn_on
     data: {hs_color: [350, "{{ saturation }}"]}`;
-  const issues = await actionProblems(text, async () => schema, active);
+  const issues = await inputProblems(text, async () => schema, active);
   assert.deepEqual(
     issues.map(({ start, end }) => text.slice(start, end)),
     ["150"],
+  );
+});
+
+test("separate trigger, condition and action schemas even for identical names", async () => {
+  const text = `triggers:
+  - trigger: custom.level
+    options: {level: 31}
+conditions:
+  - condition: or
+    conditions:
+      - condition: custom.level
+        options: {level: 11}
+actions:
+  - action: custom.level
+    data: {level: 20}
+  - if:
+      - condition: custom.level
+        options: {level: "{{ variable }}"}
+    then: []`;
+  const limits = { action: 20, trigger: 30, condition: 10 };
+  const issues = await inputProblems(
+    text,
+    async (name, scope) => {
+      assert.equal(name, "custom.level");
+      return new Map([["level", { required: true, maximum: limits[scope] }]]);
+    },
+    active,
+  );
+  assert.deepEqual(
+    issues.map(({ start, end }) => text.slice(start, end)),
+    ["31", "11"],
   );
 });

@@ -1,7 +1,7 @@
 import { actionMetadata, mapping } from "./action-catalog.ts";
 import { inputHint, type InputField } from "./input-schema.ts";
 
-type Field = {
+export type Field = {
   id: string;
   required: boolean;
   suggestValues?: boolean;
@@ -77,11 +77,24 @@ export function fieldSuggestions(
   existing: string[],
   schema: Map<string, InputField> = new Map(),
 ): Field[] {
+  return inputSuggestions(
+    fieldsOf(services, action),
+    existing,
+    schema,
+    reserved,
+  );
+}
+
+export function inputSuggestions(
+  metadata: Map<string, Record<string, unknown>>,
+  existing: string[],
+  schema: Map<string, InputField>,
+  omitted?: Set<string>,
+): Field[] {
   const used = new Set(existing);
   const fields: Field[] = [];
-  const metadata = fieldsOf(services, action);
   for (const id of schema.keys()) {
-    if (!metadata.has(id) && !reserved.has(id) && /^[a-z_][a-z0-9_]*$/.test(id))
+    if (!metadata.has(id) && !omitted?.has(id) && /^[a-z_][a-z0-9_]*$/.test(id))
       metadata.set(id, {});
   }
   for (const [id, field] of metadata) {
@@ -119,7 +132,7 @@ export function optionSuggestions(
   );
 }
 
-function selectorOptions(value: unknown, input?: InputField): Option[] {
+export function selectorOptions(value: unknown, input?: InputField): Option[] {
   const selector = mapping(value) ? value : {};
   const { select, constant } = selector;
   let choices: unknown[];

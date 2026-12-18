@@ -95,13 +95,28 @@ combines it with field descriptions and selectors. For example, try
 `brightness_pct: 115` under `light.turn_on`. If the home reports a range of
 0–100, the editor underlines `115`. Color lists can have a different range
 for each channel. These warnings apply to literal numbers in the first
-16 distinct actions with numeric inputs. Templates and quoted strings
+16 distinct actions, triggers and conditions per category with numeric inputs. Templates and quoted strings
 are left to Home Assistant. Missing schemas leave selector suggestions intact.
 
 Use block YAML for lists and mappings. Domain filtering does not check every
 device capability. Action descriptions are cached for up to 15 seconds,
 schemas for 30 seconds and entity states for 5 seconds. Action registration
 and removal events invalidate the action caches. Switching homes clears all three.
+
+### Triggers and conditions
+
+Type a space after `trigger:`, legacy `platform:` or `condition:` to see
+classic names and platforms advertised by the connected home. Hover over
+a name for required fields. For example, try `light.turned_on` and complete
+`behavior:` under `options:`. Under `target:`, entity suggestions follow
+the domains the platform accepts.
+
+For a state trigger or condition, choose an entity first. The editor can
+then suggest its attribute names and state values. A trigger condition's
+`id:` suggestions come from the trigger IDs in the current draft. These
+tools also work inside `wait_for_trigger`, `if`, `choose`, repeat conditions
+and logical condition groups. Platform validators that cannot be described
+leave the available selectors and YAML editing intact.
 
 ## Jump to a script or automation
 

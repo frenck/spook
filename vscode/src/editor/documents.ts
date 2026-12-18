@@ -206,7 +206,13 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   context.subscriptions.push(
     definitions,
     registerActionCompletion(lookup, dataFor),
-    { dispose: () => stopWatching?.() },
+    {
+      dispose: () => {
+        stopWatching?.();
+        data?.platforms.dispose();
+        data = undefined;
+      },
+    },
     command("openAutomation", "automation"),
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
@@ -223,6 +229,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   );
   return (remote?: Remote) => {
     stopWatching?.();
+    data?.platforms.dispose();
     connected = remote;
     data = remote && homeData(remote.client, remote.client.result.capabilities);
     stopWatching = remote && data && watchActions(remote.client, data);

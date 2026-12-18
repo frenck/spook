@@ -6,9 +6,7 @@ export type Context =
   | { kind: "field"; action: string; existing: string[] }
   | { kind: "option"; action: string; field: string };
 
-type Position = { start: number; end: number } & Context;
-
-function* rows(section: unknown): Generator<YAMLMap> {
+export function* rows(section: unknown): Generator<YAMLMap> {
   if (isMap(section)) yield section;
   if (isSeq(section)) {
     for (const row of section.items) if (isMap(row)) yield row;
@@ -44,7 +42,7 @@ export function actionName(step: YAMLMap) {
     return name;
 }
 
-function at(node: unknown, offset: number): boolean {
+export function at(node: unknown, offset: number): boolean {
   if (isSeq(node)) return node.items.some((item) => at(item, offset));
   return isScalar(node) && node.range?.[0] === offset;
 }
@@ -58,7 +56,10 @@ function stateEntity(row: YAMLMap, offset: number) {
   );
 }
 
-function context(root: YAMLMap, offset: number): Context | undefined {
+export function actionContext(
+  root: YAMLMap,
+  offset: number,
+): Context | undefined {
   if (!root.has("sequence")) {
     for (const key of ["trigger", "triggers", "condition", "conditions"]) {
       for (const row of rows(root.get(key, true)))
@@ -106,7 +107,9 @@ function tokenAt(text: string, cursor: number) {
   const column = cursor - lineStart;
   const before = line.slice(0, column);
   const after = line.slice(column);
-  const key = /^[ \t]*(\w*)$/.exec(before);
+  const key =
+    /^[ \t]*(\w*)$/.exec(before) ??
+    (/^\w*:/.test(after) ? /^[ \t]*(?:-[ \t]+)+(\w*)$/.exec(before) : null);
   if (key) {
     const suffix = /^\w*(?::[ \t]*|(?=\s|$))/.exec(after);
     if (!suffix) return;
@@ -165,11 +168,11 @@ function dashboardContext(root: YAMLMap, offset: number): Context | undefined {
 
 // Give even a half-written field a valid YAML node. Match its source
 // position in the parsed tree so text inside block scalars cannot qualify.
-function positionAt(
+export function positionAt<T extends { kind: string }>(
   text: string,
   cursor: number,
-  resolve: (root: YAMLMap, offset: number) => Context | undefined,
-): Position | undefined {
+  resolve: (root: YAMLMap, offset: number) => T | undefined,
+): ({ start: number; end: number } & T) | undefined {
   const token = tokenAt(text, cursor);
   if (!token) return;
   const { start, end, offset, key } = token;
@@ -183,7 +186,7 @@ function positionAt(
 }
 
 export function completionPosition(text: string, cursor: number) {
-  return positionAt(text, cursor, context);
+  return positionAt(text, cursor, actionContext);
 }
 
 export function dashboardPosition(text: string, cursor: number) {

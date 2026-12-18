@@ -42,6 +42,7 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+PLATFORM_SCHEMA = {"type": "spook/editor/platform_schema", "kind": "trigger"}
 ACTION_SCHEMA = {"type": "spook/editor/action_schema", "action": "test.hall"}
 FUNCTIONS = {"type": "spook/editor/template_functions"}
 ICONS = {"type": "spook/editor/mdi_paths", "names": ["lamp"]}
@@ -116,6 +117,7 @@ async def _ask(
         ICONS,
         FUNCTIONS,
         ACTION_SCHEMA,
+        PLATFORM_SCHEMA,
     ],
 )
 async def test_access(
@@ -375,3 +377,39 @@ async def test_action_schema(
     assert (await _ask(client, ACTION_SCHEMA))["result"] == {"schema": None}
     invalid = await _ask(client, {**ACTION_SCHEMA, "action": "test.hall.other"})
     assert not invalid["success"]
+
+
+async def test_platform_schema(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Request classic names and a single platform's fields after negotiation."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    for kind in ("trigger", "condition"):
+        request = {**PLATFORM_SCHEMA, "kind": kind}
+        catalog = (await _ask(client, request))["result"]
+        assert {"alias", "enabled"} <= catalog["base"]["properties"].keys()
+        names = catalog["platforms"]
+        assert {"state", "numeric_state", "time"} <= set(names)
+        assert not any("." in name for name in names)
+        response = await _ask(client, {**request, "platform": "state"})
+        fields = response["result"]["schema"]["properties"]
+        assert "entity_id" in fields
+        assert ("from" if kind == "trigger" else "state") in fields
+    for changes in ({"platform": "../state"}, {"kind": "service"}):
+        assert not (await _ask(client, {**PLATFORM_SCHEMA, **changes}))["success"]
+
+
+async def test_spook_platform_options(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Spook's own class validators are discoverable without running them."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    for kind, key, field in (
+        ("trigger", "spook.flapping", "changes"),
+        ("trigger", "spook.cron", "schedule"),
+        ("condition", "spook.chance", "percentage"),
+    ):
+        result = await _ask(client, {**PLATFORM_SCHEMA, "kind": kind, "platform": key})
+        assert field in result["result"]["schema"]["properties"]

@@ -12,7 +12,7 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
-import { actionProblems } from "./action-problems.ts";
+import { inputProblems } from "./input-problems.ts";
 import type { HomeData } from "./home-data.ts";
 import { registerColors } from "./colors.ts";
 import { diagnostics } from "./diagnostics.ts";
@@ -102,11 +102,18 @@ export function registerYamlEditor(
     );
     if (issues.length || draft.kind === "dashboard") return;
     const data = dataFor(doc);
-    if (!data?.supportsSchemas) return;
+    if (!data || (!data.supportsSchemas && !data.supportsPlatforms)) return;
     const version = doc.version;
     const cancelled = () =>
       doc.isClosed || doc.version !== version || dataFor(doc) !== data;
-    void actionProblems(text, data.schema, cancelled).then((warnings) => {
+    void inputProblems(
+      text,
+      (name, scope) =>
+        scope === "action"
+          ? data.schema(name)
+          : data.platforms.schema(scope, name),
+      cancelled,
+    ).then((warnings) => {
       if (!cancelled())
         problems.set(
           doc.uri,

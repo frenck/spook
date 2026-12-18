@@ -89,6 +89,7 @@ async def test_compatibility(
             "template.format",
             "template.functions",
             "action.schema",
+            "platform.schema",
         ],
     }
 

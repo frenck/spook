@@ -1,30 +1,27 @@
-import {
-  fieldSuggestions,
-  optionSuggestions,
-  type Option,
-} from "./action-fields.ts";
+import { fieldSuggestions, optionSuggestions } from "./action-fields.ts";
 import type { Context } from "./action-position.ts";
-import { isEntityField, targetDomains, type Entity } from "./entities.ts";
+import { isEntityField, targetDomains } from "./entities.ts";
 import type { HomeData } from "./home-data.ts";
+import {
+  entityDetail,
+  entityItems,
+  fieldItem,
+  optionItem,
+  type Suggestion,
+} from "./completion-items.ts";
+import type { PlatformContext } from "./platform-position.ts";
+import { platformSuggestions } from "./platform-suggestions.ts";
 
-type Suggestion = {
-  kind: "entity" | "action" | "field" | "option";
-  label: string;
-  detail?: string;
-  description?: string;
-  insertText?: string;
-  required?: boolean;
-  suggestValues?: boolean;
-  replaceQuotes?: boolean;
-};
-
-function entityDetail({ name, state, unit }: Entity) {
-  return [name, [state, unit].filter(Boolean).join(" ")]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-export async function describe(data: HomeData, context: Context, id: string) {
+export async function describe(
+  data: HomeData,
+  context: Context | PlatformContext,
+  id: string,
+) {
+  if ("scope" in context) {
+    return (await platformSuggestions(data, context, "", id)).find(
+      (item) => item.label === id,
+    );
+  }
   if (context.kind === "action") {
     const { actions, services } = await data.actions();
     const action = actions.find((action) => action.id === id);
@@ -61,24 +58,12 @@ export async function describe(data: HomeData, context: Context, id: string) {
   if (entity) return { detail: entityDetail(entity), description: entity.id };
 }
 
-function optionText(option: Option, quote: string) {
-  const { value } = option;
-  if (option.type) return value;
-  if (quote === "'") return value.replaceAll("'", "''");
-  if (quote === '"') return JSON.stringify(value).slice(1, -1);
-  if (
-    /^[a-z_][a-z0-9_.-]*$/i.test(value) &&
-    !/^(?:yes|no|on|off|true|false|null)$/i.test(value)
-  )
-    return value;
-  return JSON.stringify(value);
-}
-
 export async function suggestions(
   data: HomeData,
-  context: Context,
+  context: Context | PlatformContext,
   quote: string,
 ): Promise<Suggestion[]> {
+  if ("scope" in context) return platformSuggestions(data, context, quote);
   if (context.kind === "action") {
     const { actions } = await data.actions();
     return actions.map(({ id, name, description }) => ({
@@ -102,15 +87,7 @@ export async function suggestions(
       context.action,
       context.existing,
       schema,
-    ).map(({ id, required, detail, description, suggestValues }) => ({
-      kind: "field",
-      label: id,
-      insertText: id + ": ",
-      required,
-      suggestValues,
-      detail: [required && "Required", detail].filter(Boolean).join(" · "),
-      description,
-    }));
+    ).map(fieldItem);
   }
   const field = context.kind === "option" ? context.field : undefined;
   if (
@@ -122,21 +99,8 @@ export async function suggestions(
       context.action,
       context.field,
       schema?.get(context.field),
-    ).map((option) => ({
-      kind: "option",
-      label: option.value,
-      detail: option.label,
-      insertText: optionText(option, quote),
-      replaceQuotes: !!option.type && (quote === "'" || quote === '"'),
-    }));
+    ).map((option) => optionItem(option, quote));
   }
   const domains = action ? targetDomains(services, action, field) : undefined;
-  const entities = await data.entities();
-  return entities
-    .filter(({ id }) => !domains || domains.includes(id.split(".")[0]))
-    .map((entity) => ({
-      kind: "entity",
-      label: entity.id,
-      detail: entityDetail(entity),
-    }));
+  return entityItems(await data.entities(), domains);
 }
