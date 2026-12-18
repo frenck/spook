@@ -12,6 +12,7 @@ import {
 import type { Draft } from "./draft.ts";
 import { dashboardPosition } from "./action-position.ts";
 import { automationPosition } from "./platform-position.ts";
+import { structureItems } from "./structure-completion.ts";
 import { registerTemplateHelp } from "./template-help.ts";
 import { templatePosition } from "./template-position.ts";
 import type { HomeData } from "./home-data.ts";
@@ -46,23 +47,23 @@ export function registerActionCompletion(
         if (!data) return;
         const text = doc.getText();
         const version = doc.version;
-        const span = await positionFor(doc, doc.offsetAt(position), data);
-        if (
-          !span ||
+        const stale = () =>
           token.isCancellationRequested ||
           version !== doc.version ||
-          dataFor(doc) !== data
-        )
-          return;
+          dataFor(doc) !== data;
+        const offset = doc.offsetAt(position);
+        const span = await positionFor(doc, offset, data);
+        if (stale()) return;
+        if (!span) {
+          const draft = lookup(doc.uri);
+          if (!draft) return;
+          const items = await structureItems(doc, offset, draft.kind, data);
+          return stale() ? undefined : items;
+        }
         const items = await suggestions(data, span, text[span.start - 1]).catch(
           () => [],
         );
-        if (
-          token.isCancellationRequested ||
-          dataFor(doc) !== data ||
-          doc.version !== version
-        )
-          return;
+        if (stale()) return;
         const range = new Range(
           doc.positionAt(span.start),
           doc.positionAt(span.end),
@@ -137,5 +138,9 @@ export function registerActionCompletion(
       return new Hover(content, range);
     },
   });
-  return Disposable.from(completion, hover, registerTemplateHelp(dataFor));
+  return Disposable.from(
+    completion,
+    hover,
+    registerTemplateHelp(dataFor, (doc) => lookup(doc.uri)?.kind),
+  );
 }

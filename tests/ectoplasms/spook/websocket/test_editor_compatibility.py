@@ -90,6 +90,7 @@ async def test_compatibility(
             "template.functions",
             "action.schema",
             "platform.schema",
+            "yaml.structure",
         ],
     }
 

@@ -103,6 +103,21 @@ device capability. Action descriptions are cached for up to 15 seconds,
 schemas for 30 seconds and entity states for 5 seconds. Action registration
 and removal events invalidate the action caches. Switching homes clears all three.
 
+### Writing a script or automation
+
+Use **Trigger Suggest** on an empty line or after a list marker. Spook asks
+the connected home which keys, action types, and run modes it supports.
+Select `choose` or `if` to insert a condition and a sequence. Press **Tab**
+to move between the slots. Inside a repeat, selecting `count` removes the
+other loop controls from suggestions. Completing an existing key preserves
+its value. Script field suggestions include selector types and their settings.
+
+In Jinja expressions, completion includes script fields, variables declared
+earlier in the current sequence, action responses and applicable built-ins
+such as `repeat` and `wait`. **Go to Definition** on a local name jumps to its
+declaration in the draft. The editor keeps branch-local variables inside
+that branch and does not infer values from a future run.
+
 ### Triggers and conditions
 
 Type a space after `trigger:`, legacy `platform:` or `condition:` to see

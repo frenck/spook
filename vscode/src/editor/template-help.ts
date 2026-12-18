@@ -10,6 +10,8 @@ import {
   SnippetString,
   type TextDocument,
 } from "vscode";
+import type { DocumentKind } from "./draft.ts";
+import { variablesAt } from "./variable-scope.ts";
 import type { HomeData } from "./home-data.ts";
 import { jinjaPosition } from "./template-position.ts";
 import {
@@ -95,6 +97,7 @@ async function completions(data: HomeData, cursor: Cursor, text: string) {
 
 export function registerTemplateHelp(
   dataFor: (doc: TextDocument) => HomeData | undefined,
+  kindFor: (doc: TextDocument) => DocumentKind | undefined,
 ) {
   const selector = { scheme: "spook" };
   const completion = languages.registerCompletionItemProvider(
@@ -102,7 +105,8 @@ export function registerTemplateHelp(
     {
       async provideCompletionItems(doc, position, token) {
         const data = dataFor(doc);
-        if (!data) return;
+        const kind = kindFor(doc);
+        if (!kind) return;
         const text = doc.getText();
         if (!text.includes("{{") && !text.includes("{%")) return;
         const cursor = jinjaPosition(text, doc.offsetAt(position));
@@ -112,7 +116,24 @@ export function registerTemplateHelp(
         )
           return;
         const version = doc.version;
-        const items = await completions(data, cursor, text).catch(() => []);
+        const items = data
+          ? await completions(data, cursor, text).catch(() => [])
+          : [];
+        if (
+          cursor.kind === "function" &&
+          !cursor.quote &&
+          !/^\s*\(/.test(text.slice(cursor.end, cursor.end + 50))
+        ) {
+          for (const variable of variablesAt(text, cursor.start, kind)) {
+            const item = new CompletionItem(
+              variable.name,
+              CompletionItemKind.Variable,
+            );
+            item.detail = variable.detail;
+            item.sortText = "!" + variable.name;
+            items.push(item);
+          }
+        }
         if (
           token.isCancellationRequested ||
           dataFor(doc) !== data ||

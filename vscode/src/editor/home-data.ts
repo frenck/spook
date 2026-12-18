@@ -1,6 +1,7 @@
 import type { EditorClient } from "../protocol/client.ts";
 import { cached, schemaCache } from "./cache.ts";
 import { platformData } from "./platform-data.ts";
+import { structureCatalog } from "./structure.ts";
 import { functionCatalog } from "./template-functions.ts";
 import type { InputField } from "./input-schema.ts";
 import { actionCatalog } from "./action-catalog.ts";
@@ -34,6 +35,13 @@ export function homeData(
       if (!supportsSchemas) return new Map<string, InputField>();
       return schemas.get(action);
     },
+    structure: cached(
+      async () =>
+        capabilities.includes("yaml.structure")
+          ? structureCatalog(await client.request("spook/editor/structure"))
+          : undefined,
+      300_000,
+    ),
     functions: cached(
       async () =>
         capabilities.includes("template.functions")

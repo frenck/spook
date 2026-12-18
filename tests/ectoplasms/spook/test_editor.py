@@ -42,6 +42,7 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+STRUCTURE = {"type": "spook/editor/structure"}
 PLATFORM_SCHEMA = {"type": "spook/editor/platform_schema", "kind": "trigger"}
 ACTION_SCHEMA = {"type": "spook/editor/action_schema", "action": "test.hall"}
 FUNCTIONS = {"type": "spook/editor/template_functions"}
@@ -118,6 +119,7 @@ async def _ask(
         FUNCTIONS,
         ACTION_SCHEMA,
         PLATFORM_SCHEMA,
+        STRUCTURE,
     ],
 )
 async def test_access(
@@ -413,3 +415,16 @@ async def test_spook_platform_options(
     ):
         result = await _ask(client, {**PLATFORM_SCHEMA, "kind": kind, "platform": key})
         assert field in result["result"]["schema"]["properties"]
+
+
+async def test_structure(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Expose the supported YAML forms after negotiating an editor session."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    result = (await _ask(client, STRUCTURE))["result"]
+    assert "triggers" in result["automation"]
+    assert "sequence" in result["script"]
+    assert "then" in result["actions"]["if"]
+    assert "queued" in result["modes"]

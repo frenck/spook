@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { variablesAt } from "../src/editor/variable-scope.ts";
+import type { DocumentKind } from "../src/editor/draft.ts";
+
+function scope(source: string, kind: DocumentKind = "script") {
+  const offset = source.indexOf("⌖");
+  const text = source.replace("⌖", "");
+  return variablesAt(text, offset, kind);
+}
+
+function names(source: string, kind: DocumentKind = "script") {
+  return scope(source, kind)
+    .map((v) => v.name)
+    .sort();
+}
+
+test("fields and earlier declarations are visible in script defaults", () => {
+  const text = `variables:
+  first: private_value
+  second: "{{ ⌖ }}"
+  third: later
+fields:
+  room: {}
+  invalid-key: {}
+sequence: []`;
+  assert.deepEqual(names(text), ["first", "room", "this"]);
+  assert.ok(!JSON.stringify(scope(text)).includes("private_value"));
+  assert.deepEqual(names(text, "dashboard"), []);
+});
+
+test("automation setup and execution have different variables", () => {
+  const base = `trigger_variables:
+  setup: 42
+triggers:
+  - trigger: event
+    event_type: "{{ TYPE }}"
+    variables:
+      first: "{{ trigger }}"
+      second: "{{ SECOND }}"
+variables:
+  room: hallway
+conditions:
+  - "{{ CHECK }}"
+actions:
+  - delay: "{{ DELAY }}"`;
+  const at = (key: string) => names(base.replace(key, "⌖"), "automation");
+  assert.deepEqual(at("TYPE"), ["setup", "this"]);
+  assert.deepEqual(at("SECOND"), ["first", "setup", "this", "trigger"]);
+  assert.deepEqual(at("CHECK"), ["room", "setup", "this", "trigger"]);
+  assert.deepEqual(at("DELAY"), [
+    "context",
+    "room",
+    "setup",
+    "this",
+    "trigger",
+  ]);
+});
+
+test("sequence variables shadow root names and definitions point at declarations", () => {
+  const text = `alias: 👻
+variables:
+  room: downstairs
+sequence:
+  - action: weather.get_forecasts
+    response_variable: forecasts
+  - wait_template: "{{ ready }}"
+  - variables:
+      room: upstairs
+      next: "{{ ⌖ }}"
+  - variables:
+      later: future`.replaceAll("\n", "\r\n");
+  assert.deepEqual(names(text), [
+    "context",
+    "forecasts",
+    "room",
+    "this",
+    "wait",
+  ]);
+  for (const { name, definition } of scope(text)) {
+    if (name === "room" || name === "forecasts") {
+      assert.equal(definition?.start, text.lastIndexOf(name));
+      assert.equal(text.slice(definition?.start, definition?.end), name);
+    } else assert.equal(definition, undefined);
+  }
+  assert.equal(
+    scope(text.replace("upstairs", '"{{ ⌖ }}"')).find((v) => v.name === "room")
+      ?.definition?.start,
+    text.indexOf("room"),
+  );
+});
+
+test("repeat, choose and parallel siblings do not leak declarations", () => {
+  const source = `sequence:
+  - variables: {outer: 1}
+  - repeat:
+      count: "{{ COUNT }}"
+      sequence:
+        - variables: {inner: 2}
+        - choose:
+            - conditions: []
+              sequence:
+                - variables: {other: 3}
+            - conditions: []
+              sequence:
+                - parallel:
+                    - variables: {sibling: 4}
+                    - sequence:
+                        - variables: {local: 5}
+                        - delay: "{{ BODY }}"
+  - delay: "{{ END }}"`;
+  const at = (key: string) => names(source.replace(key, "⌖"));
+  assert.deepEqual(at("COUNT"), ["context", "outer", "this"]);
+  assert.deepEqual(at("BODY"), [
+    "context",
+    "inner",
+    "local",
+    "outer",
+    "repeat",
+    "this",
+  ]);
+  assert.deepEqual(at("END"), ["context", "outer", "this"]);
+});
+
+test("skip action data lookalikes, future outputs and inactive steps", () => {
+  const text = `sequence:
+  - variables: {disabled: 0}
+    enabled: false
+  - if: "{{ check }}"
+    then:
+      - wait_for_trigger: []
+      - service: custom.test
+        data:
+          sequence:
+            - variables: {fake: 1}
+            - delay: "{{ ⌖ }}"
+        response_variable: result
+    else:
+      - variables: {other: 2}`;
+  assert.deepEqual(names(text), ["context", "this", "wait"]);
+  assert.deepEqual(names('description: "{{ ⌖ }}"'), []);
+  assert.deepEqual(names('sequence:\n  - delay: "{{ ⌖'), ["context", "this"]);
+});

@@ -23,6 +23,8 @@ import {
 import { dashboardPosition, documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
 import { homeData, watchActions, type HomeData } from "./home-data.ts";
+import { jinjaPosition } from "./template-position.ts";
+import { variablesAt } from "./variable-scope.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerYamlEditor } from "./yaml-editor.ts";
 import { registerFiles } from "./draft-files.ts";
@@ -43,10 +45,27 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
       async provideDefinition(doc, position, token) {
         const draft = lookup(doc.uri);
         const remote = connected;
-        if (!draft || !remote || draft.home !== remote.home) return;
+        if (!draft) return;
+        const text = doc.getText();
+        const offset = doc.offsetAt(position);
+        const cursor = jinjaPosition(text, offset);
+        if (cursor && !cursor.quote && cursor.kind === "function") {
+          const name = text.slice(cursor.start, cursor.end);
+          const variable = variablesAt(text, offset, draft.kind).find(
+            (entry) => entry.name === name,
+          );
+          if (variable?.definition) {
+            const { start, end } = variable.definition;
+            return new Location(
+              doc.uri,
+              new Range(doc.positionAt(start), doc.positionAt(end)),
+            );
+          }
+        }
+        if (!remote || draft.home !== remote.home) return;
         const entityId = documentReference(
-          doc.getText(),
-          doc.offsetAt(position),
+          text,
+          offset,
           draft.kind === "dashboard" ? dashboardPosition : undefined,
         );
         if (!entityId) return;

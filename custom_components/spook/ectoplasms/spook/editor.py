@@ -35,6 +35,7 @@ OPEN_SCRIPT: Final = "spook/editor/open_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
+STRUCTURE: Final = "spook/editor/structure"
 PLATFORM_SCHEMA: Final = "spook/editor/platform_schema"
 ACTION_SCHEMA: Final = "spook/editor/action_schema"
 TEMPLATE_FUNCTIONS: Final = "spook/editor/template_functions"
@@ -77,6 +78,7 @@ def negotiate(
             (TEMPLATE_FUNCTIONS, "template.functions"),
             (ACTION_SCHEMA, "action.schema"),
             (PLATFORM_SCHEMA, "platform.schema"),
+            (STRUCTURE, "yaml.structure"),
         )
         if command in commands
     ]

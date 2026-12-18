@@ -1,12 +1,7 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
-import {
-  actionContext,
-  actionSteps,
-  at,
-  positionAt,
-  rows,
-} from "./action-position.ts";
+import { actionContext, at, positionAt } from "./action-position.ts";
 
+import { automationSlots, triggerSlots } from "./automation-rows.ts";
 import type { Scope } from "./platform-data.ts";
 type PlatformRow = { scope: Scope; platform: string; row: YAMLMap };
 type Section = "options" | "target";
@@ -31,49 +26,14 @@ function isPlatform(value: unknown): value is string {
   );
 }
 
-function* triggers(section: unknown): Generator<PlatformRow> {
-  for (const row of rows(section)) {
-    const platform = row.get("trigger") ?? row.get("platform");
-    if (isPlatform(platform)) yield { scope: "trigger", platform, row };
-    else if (row.items.length === 1) yield* triggers(row.get("triggers", true));
-  }
-}
-
-function* conditions(section: unknown): Generator<PlatformRow> {
-  for (const row of rows(section)) {
-    const platform = row.get("condition");
-    if (isPlatform(platform)) {
-      yield { scope: "condition", platform, row };
-      if (["and", "or", "not"].includes(platform))
-        yield* conditions(row.get("conditions", true));
-    } else {
-      for (const key of ["and", "or", "not"])
-        yield* conditions(row.get(key, true));
-    }
-  }
-}
-
-// Visit only Home Assistant's condition and trigger slots. Action data and
-// variables can hold arbitrary mappings with the same keys.
 export function* platformRows(root: YAMLMap): Generator<PlatformRow> {
   if (root.has("use_blueprint")) return;
-  if (!root.has("sequence")) {
-    yield* triggers(root.get("triggers", true) ?? root.get("trigger", true));
-    yield* conditions(
-      root.get("conditions", true) ?? root.get("condition", true),
-    );
-  }
-  for (const step of actionSteps(root)) {
-    yield* conditions(step);
-    yield* conditions(step.get("if", true));
-    for (const branch of rows(step.get("choose", true)))
-      yield* conditions(branch.get("conditions", true));
-    const repeat = step.get("repeat", true);
-    if (isMap(repeat)) {
-      yield* conditions(repeat.get("while", true));
-      yield* conditions(repeat.get("until", true));
-    }
-    yield* triggers(step.get("wait_for_trigger", true));
+  const kind = root.has("sequence") ? "script" : "automation";
+  for (const [scope, row] of automationSlots(root, kind)) {
+    if (scope !== "trigger" && scope !== "condition") continue;
+    const platform =
+      row.get(scope) ?? (scope === "trigger" ? row.get("platform") : undefined);
+    if (isPlatform(platform)) yield { scope, platform, row };
   }
 }
 
@@ -146,7 +106,7 @@ function context(root: YAMLMap, offset: number) {
       result.field === "id"
     ) {
       const ids = new Set<string>();
-      for (const { row } of triggers(
+      for (const [, row] of triggerSlots(
         root.get("triggers", true) ?? root.get("trigger", true),
       )) {
         const id = row.get("id");
