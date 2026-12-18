@@ -8,13 +8,16 @@ import {
   type ExtensionContext,
   type TextDocument,
 } from "vscode";
+import type { Remote } from "../connection/session.ts";
 import { render, type Draft, type EditorAPI } from "./automation.ts";
+import { registerActionCompletion } from "./action-completion.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
 export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   const { attach, file, persist, comparison, lookup } = registerFiles(context);
   const live = registerLiveEditor(context, lookup);
+  const actions = registerActionCompletion((uri) => lookup(uri)?.home);
   async function open() {
     const selection = await api.choose();
     if (!selection) return;
@@ -150,10 +153,14 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   }
 
   context.subscriptions.push(
+    actions.provider,
     command("openAutomation"),
     command("compareAutomation", compare),
     command("saveAutomation", save),
     command("reloadAutomation", reload),
   );
-  return live.changeHome;
+  return (remote?: Remote) => {
+    live.changeHome(remote);
+    actions.changeHome(remote);
+  };
 }

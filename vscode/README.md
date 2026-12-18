@@ -18,6 +18,13 @@ or disconnect. Each tab stays bound to its original home.
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
 
+## Action suggestions
+
+Type a space after `action:` or `service:` in an automation step, or run
+**Trigger Suggest** inside the value. The list comes from the connected
+Home Assistant instance and includes custom integrations. Spook caches it
+for up to 15 seconds and clears it when you switch homes.
+
 ## Live feedback
 
 Visible automations listen for simple state triggers and show the current
