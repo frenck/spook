@@ -408,11 +408,12 @@ async def test_an_automation_without_triggers_is_not_reported(
         GUARDED,
         {"condition": "template", "value_template": GUARDED},
         {"condition": "template", "value_template": GUARDED, "enabled": True},
+        {"condition": "template", "value_template": GUARDED, "enabled": "on"},
+        {"condition": "template", "value_template": GUARDED, "enabled": 1},
+        f" {GUARDED}\n",
         "{{ desk_action is not undefined }}",
         "{{ not desk_action is undefined }}",
         "{{ is_state('light.hall', 'on') and desk_action is defined }}",
-        "{{ desk_action }}",
-        "{{ desk_action is string }}",
     ],
 )
 async def test_a_name_a_condition_of_the_automation_asks_for_is_left_alone(
@@ -485,6 +486,16 @@ async def test_a_name_a_condition_of_the_automation_asks_for_is_left_alone(
         ),
         (
             {"conditions": ["{{ desk_action == 'on' }}", GUARDED]},
+            {"desk_action"},
+        ),
+        # Reported in the condition itself.
+        ({"conditions": ["{{ desk_action }}"]}, {"desk_action"}),
+        (
+            {
+                "conditions": [
+                    "{{ desk_action.startswith('o') and desk_action is string }}"
+                ]
+            },
             {"desk_action"},
         ),
         # Asks for another name.

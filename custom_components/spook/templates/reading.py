@@ -7792,17 +7792,26 @@ def names_defined_where_true_in_template(template: str) -> frozenset[str]:
     """Return the names a template only renders true with, given a value.
 
     `{{ x is defined }}`, `{{ x is not undefined }}`, `{{ x }}` or
-    `{{ x is number }}`, alone or joined with `and`, and nothing around it.
-    Read as a template condition reads it: where it holds, each of those
-    names was given a value.
+    `{{ x is number }}`, alone or joined with `and`, and nothing but
+    whitespace around it: Home Assistant strips that off the result. Read
+    as a template condition reads it: where it holds, each of those names
+    was given a value.
     """
     if (tree := template_tree(template)) is None or len(tree.body) != 1:
         return frozenset()
 
     output = tree.body[0]
-    if not isinstance(output, nodes.Output) or len(output.nodes) != 1:
+    if not isinstance(output, nodes.Output):
         return frozenset()
-    return _holding_a_value(output.nodes[0], undefined_too=True)
+
+    parts = [
+        node
+        for node in output.nodes
+        if not (isinstance(node, nodes.TemplateData) and not node.data.strip())
+    ]
+    if len(parts) != 1:
+        return frozenset()
+    return _holding_a_value(parts[0], undefined_too=True)
 
 
 @dataclass(frozen=True, slots=True)

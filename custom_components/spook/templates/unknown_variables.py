@@ -27,6 +27,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import probatio
+
+from homeassistant.helpers import config_validation as cv
+
 from ..base.configuration_cache import read_once
 from ..references.extraction import without_disabled_steps
 from .reading import names_defined_where_true_in_template, read_names_in_configuration
@@ -52,6 +56,7 @@ _CONDITION_KEYS = ("conditions", "condition")
 _VARIABLES = "variables"
 _TEMPLATE_CONDITION = "template"
 _VALUE_TEMPLATE = "value_template"
+_ENABLED = "enabled"
 
 
 def unknown_template_variables(hass: HomeAssistant, config: Any) -> set[str]:
@@ -95,11 +100,24 @@ def _asked_for(condition: Any) -> frozenset[str]:
     if (
         not isinstance(condition, dict)
         or condition.get("condition") != _TEMPLATE_CONDITION
-        or condition.get("enabled", True) is not True
+        or not _always_checked(condition)
         or not isinstance(template := condition.get(_VALUE_TEMPLATE), str)
     ):
         return frozenset()
     return names_defined_where_true_in_template(template)
+
+
+def _always_checked(condition: dict[str, Any]) -> bool:
+    """Return whether a condition is switched on for good, not by a template.
+
+    Home Assistant takes what `cv.boolean` takes there, like `"on"` or `1`.
+    """
+    if _ENABLED not in condition:
+        return True
+    try:
+        return cv.boolean(condition[_ENABLED])
+    except probatio.Invalid:
+        return False
 
 
 def _asked_for_by_the_conditions(
@@ -114,7 +132,9 @@ def _asked_for_by_the_conditions(
     that does not hold stops the run. One that only holds with a value for
     a name gives it to every condition after it and every step. What is
     rendered before it, its `variables` and the conditions before it, may
-    still read the name without one: there it is not given.
+    still read the name without one: there it is not given. So may the
+    condition itself, like `x.y and x is string`: a name the reader reports
+    there stays reported.
     """
     # Disabled conditions are left out of both, so they line up.
     conditions = _conditions_of(without_disabled_steps(config))
@@ -127,7 +147,7 @@ def _asked_for_by_the_conditions(
 
         before = {
             _VARIABLES: rendered.get(_VARIABLES, {}),
-            _CONDITION_KEYS[0]: rendered_conditions[:index],
+            _CONDITION_KEYS[0]: rendered_conditions[: index + 1],
         }
         with read_once():
             read_before = read_names_in_configuration(before, shadowed)
