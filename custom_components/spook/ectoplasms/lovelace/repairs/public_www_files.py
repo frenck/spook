@@ -63,10 +63,20 @@ _BUILT_LINK = re.compile(r"""/local/([^\s'"?#]*?)(?:\{\{|\{%|\$\{|['"]\s*[~+])""
 # Not part of a longer path or name: `/media/local/` and `mylocal/` are not it.
 _BARE_LINK = re.compile(r"(?<![\w.%/-])local/")
 
-# A link into `www` in the code of a card or a stylesheet. Up to where a
-# string ends in JavaScript, or a `url()` in CSS. Not past a line either: a
-# bundle squeezed onto one line would otherwise come along whole.
-_CODE_LINK = re.compile(r"""/local/[^\n'"`()<>]*""")
+# What the frontend loads from a resource as code. Not a source map: what
+# that names, nothing runs.
+_RESOURCE_CODE = frozenset({".cjs", ".css", ".js", ".mjs"})
+
+# How much of the code behind a `/local/` is kept as the link. Where a link
+# ends cannot be told from the outside, as a file may be called
+# `plan (1).png`, so it is kept up to the next `/local/` or the end of the
+# line. And no longer than this: a bundle squeezed onto one line would
+# otherwise come along whole.
+_CODE_LINK_LENGTH = 512
+
+# A file name, extension and all. A link built on behind one only adds what
+# does not change which file it is, like a version to get around the cache.
+_FILE_NAME = re.compile(r"[^/]\.\w+$")
 
 # The code of a resource is read up to this size. A card written by hand is
 # a fraction of it, and what is bigger is a bundle: built by a tool, not by
@@ -208,7 +218,11 @@ def _code_of_resource(url: str, www: Path) -> Path | None:
         return None
 
     relative = Path(unquote(path.removeprefix(_LOCAL_PREFIX)))
-    if relative.is_absolute() or ".." in relative.parts or not _is_code(relative):
+    if (
+        relative.is_absolute()
+        or ".." in relative.parts
+        or relative.suffix.lower() not in _RESOURCE_CODE
+    ):
         return None
 
     return www / relative
@@ -226,13 +240,39 @@ def _links_in_code(
     """
     text = _as_browsers_read_it(text, paths_into_www, bare_links=False)
 
+    links: set[str] = set()
     folders: set[str] = set()
-    for match in _BUILT_LINK.finditer(text):
+    for link in _code_links(text):
+        links.add(link)
+
+        if not (match := _BUILT_LINK.match(link)) or _FILE_NAME.search(match[1]):
+            continue
+
         folder, slash, _ = match[1].partition("/")
         if slash and folder:
             folders.add(unquote(folder))
 
-    return frozenset(_CODE_LINK.findall(text)), frozenset(folders)
+    return frozenset(links), frozenset(folders)
+
+
+def _code_links(text: str) -> Iterator[str]:
+    """Yield every `/local/` in this code, with what follows it.
+
+    Up to the next one, so every character of the code is looked at once,
+    however many there are. A single pattern over the whole file would
+    look at the rest of it again for each.
+    """
+    start = text.find(_LOCAL_PREFIX)
+    while start != -1:
+        following = text.find(_LOCAL_PREFIX, start + 1)
+        end = start + _CODE_LINK_LENGTH
+        if following != -1:
+            end = min(end, following)
+        if (line_end := text.find("\n", start, end)) != -1:
+            end = line_end
+
+        yield text[start:end]
+        start = following
 
 
 def _read_code(

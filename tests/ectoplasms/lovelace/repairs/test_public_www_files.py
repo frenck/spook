@@ -19,6 +19,8 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.lovelace.repairs.public_www_files import (
     SpookRepair,
+    _links_in_code,
+    _paths_into,
 )
 from custom_components.spook.repairs import LookOutcome
 
@@ -1145,17 +1147,26 @@ async def test_a_file_the_code_of_a_resource_links_to_is_in_use(
 
     The dashboard names the card, only its code names the image. Read for
     a registered resource in `www` alone, whatever the cache buster behind
-    it, and for a stylesheet too.
+    it, and for a stylesheet too. Names a link cannot be cut out of by
+    looking for where it ends.
     """
     await hass.async_add_executor_job(
-        _write, www, "example.png", "paper.jpg", "unused.png", "orphan.png"
+        _write,
+        www,
+        "example.png",
+        "paper.jpg",
+        "unused.png",
+        "orphan.png",
+        "plan (1).png",
+        "it's.png",
     )
     await hass.async_add_executor_job(
         _write_text,
         www,
         "photo-card.js",
         'const photo = "/local/example.png";\n'
-        'layer.style.backgroundImage = "url(" + photo + ")";\n',
+        'layer.style.backgroundImage = "url(" + photo + ")";\n'
+        """const plans = ["/local/plan (1).png", "/local/it's.png"];\n""",
     )
     await hass.async_add_executor_job(
         _write_text,
@@ -1189,17 +1200,25 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
 
     Built from `/local/` alone it could be any file in `www`. A template
     like that makes Spook raise nothing at all, but code builds links all
-    the time, and that would leave nothing to ever report.
+    the time, and that would leave nothing to ever report. Behind a whole
+    file name, it only adds a version.
     """
     await hass.async_add_executor_job(
-        _write, www, "weather/sunny.svg", "weather/rainy.svg", "snapshot.jpg"
+        _write,
+        www,
+        "weather/sunny.svg",
+        "weather/rainy.svg",
+        "icons/logo.png",
+        "icons/snapshot.jpg",
+        "snapshot.jpg",
     )
     await hass.async_add_executor_job(
         _write_text,
         www,
         "weather-card.js",
         'const icon = "/local/weather/" + condition + ".svg";\n'
-        'const any = "/local/" + name;\n',
+        'const any = "/local/" + name;\n'
+        'const logo = "/local/icons/logo.png" + "?v=" + version;\n',
     )
     _set_dashboards(hass)
     _set_resources(hass, "/local/weather-card.js")
@@ -1207,6 +1226,11 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
     await _async_inspect(hass)
 
     assert _issue(issue_registry, "weather") is None
+    # Only a version behind a whole file name: that file, not its folder.
+    issue = _issue(issue_registry, "icons")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/icons/snapshot.jpg`"
     issue = _issue(issue_registry, ".")
     assert issue
     assert issue.translation_placeholders
@@ -1265,12 +1289,16 @@ async def test_only_code_of_resources_in_www_is_read(
     await hass.async_add_executor_job(
         _write_text, www, "image.png.txt", 'x = "/local/c.png";'
     )
+    await hass.async_add_executor_job(
+        _write_text, www, "card.js.map", '{"sources": ["/local/d.png"]}'
+    )
     _set_dashboards(hass)
     _set_resources(
         hass,
         "/local/../outside.js",
         "/local/big.js",
         "/local/image.png.txt",
+        "/local/card.js.map",
         "/local/missing.js",
         "/hacsfiles/some-card/some-card.js",
         "https://cdn.example.com/card.js",
@@ -1282,3 +1310,17 @@ async def test_only_code_of_resources_in_www_is_read(
     assert issue
     assert issue.translation_placeholders
     assert issue.translation_placeholders["count"] == "6"
+
+
+def test_code_full_of_links_is_read_in_one_go(tmp_path: Path) -> None:
+    """Test code with a `/local/` over and over is read once, not once per link.
+
+    A pattern looking at the rest of the file again for each one took
+    seconds on a few thousand, and a resource can be 2 MiB of them.
+    """
+    code = '"' + "/local/" * 300_000 + '";\nconst icon = "/local/icons/" + name;'
+
+    links, folders = _links_in_code(code, _paths_into(tmp_path / "www"))
+
+    assert folders == {"icons"}
+    assert '/local/icons/" + name;' in links
