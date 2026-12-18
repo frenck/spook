@@ -57,6 +57,8 @@ function session() {
         "automation.save",
         "script.open",
         "script.save",
+        "dashboard.open",
+        "dashboard.save",
       ],
     });
     return ready;
@@ -140,43 +142,52 @@ test("keep the negotiated socket and correlate replies by request ID", async () 
   await assert.rejects(client.request(open), { code: "disconnected" });
 });
 
-test("script reads require managed ownership and a revision", async () => {
-  const s = session();
-  const client = await s.connect();
-  const script = {
-    key: "hallway",
-    config: { sequence: [] },
-    ownership: "managed",
-    revision: "a",
-  };
-  const read = client.request("spook/editor/open_script");
-  s.success(2, script);
-  assert.deepEqual(await read, script);
-  const write = client.request("spook/editor/save_script");
-  const saved = { revision: "b", loaded: true, load_error: null };
-  s.success(3, saved);
-  assert.deepEqual(await write, saved);
-  const malformed = client.request("spook/editor/open_script");
-  s.success(4, { ...script, ownership: "package" });
-  await assert.rejects(malformed, { code: "invalid_response" });
-  assert.equal(s.closed(), 1);
-});
+for (const [kind, config] of Object.entries({
+  script: { sequence: [] },
+  dashboard: {
+    views: [
+      { cards: [{ type: "custom:unfamiliar", extra: [0, false, null] }] },
+    ],
+  },
+})) {
+  test(`${kind} reads require managed ownership and a revision`, async () => {
+    const s = session();
+    const client = await s.connect();
+    const document = {
+      key: "hallway",
+      config,
+      ownership: "managed",
+      revision: "a",
+    };
+    const read = client.request(`spook/editor/open_${kind}`);
+    s.success(2, document);
+    assert.deepEqual(await read, document);
+    const write = client.request(`spook/editor/save_${kind}`);
+    const saved = { revision: "b", loaded: true, load_error: null };
+    s.success(3, saved);
+    assert.deepEqual(await write, saved);
+    const malformed = client.request(`spook/editor/open_${kind}`);
+    s.success(4, { ...document, ownership: "yaml" });
+    await assert.rejects(malformed, { code: "invalid_response" });
+    assert.equal(s.closed(), 1);
+  });
 
-test("script saves distinguish rejected edits from unconfirmed writes", async () => {
-  const s = session();
-  const client = await s.connect();
-  const write = () => client.request("spook/editor/save_script");
-  const conflict = write();
-  s.failure(2, "conflict");
-  await assert.rejects(conflict, { code: "conflict" });
-  const unknown = write();
-  s.failure(3, "unexpected_failure");
-  await assert.rejects(unknown, { code: "uncertain_save" });
-  const malformed = write();
-  s.success(4, { revision: "b" });
-  await assert.rejects(malformed, { code: "uncertain_save" });
-  assert.equal(s.closed(), 1);
-});
+  test(`${kind} saves distinguish rejected edits from unconfirmed writes`, async () => {
+    const s = session();
+    const client = await s.connect();
+    const write = () => client.request(`spook/editor/save_${kind}`);
+    const conflict = write();
+    s.failure(2, "conflict");
+    await assert.rejects(conflict, { code: "conflict" });
+    const unknown = write();
+    s.failure(3, "unexpected_failure");
+    await assert.rejects(unknown, { code: "uncertain_save" });
+    const malformed = write();
+    s.success(4, { revision: "b" });
+    await assert.rejects(malformed, { code: "uncertain_save" });
+    assert.equal(s.closed(), 1);
+  });
+}
 
 test("incompatible and denied handshakes never open an editor", async () => {
   const a = session();
@@ -214,12 +225,14 @@ test("disconnect rejects all pending requests without repeating the save", async
   const client = await s.connect();
   const saving = client.request(save);
   const script = client.request("spook/editor/save_script");
+  const dashboard = client.request("spook/editor/save_dashboard");
   const reading = client.request(open);
   s.socket.onclose?.(new CloseEvent("close"));
   await assert.rejects(saving, { code: "uncertain_save", message: /Compare/ });
   await assert.rejects(script, { code: "uncertain_save" });
+  await assert.rejects(dashboard, { code: "uncertain_save" });
   await assert.rejects(reading, { code: "disconnected" });
-  assert.equal(s.sent.length, 5);
+  assert.equal(s.sent.length, 6);
   assert.equal(s.notified(), 1);
 });
 

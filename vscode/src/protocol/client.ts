@@ -30,7 +30,7 @@ const guidance = {
   invalid_config:
     "Home Assistant could not validate this configuration. Check your draft.",
   not_editable:
-    "Only automations and scripts managed by the Home Assistant editor can be edited here.",
+    "Only automations, scripts and dashboards managed by Home Assistant can be edited here.",
   storage_error:
     "Home Assistant could not access the configuration file. Check its logs.",
   negotiation_required:
@@ -50,10 +50,12 @@ export function editorError(code: string) {
 const openCommands = new Set([
   "spook/editor/open_automation",
   "spook/editor/open_script",
+  "spook/editor/open_dashboard",
 ]);
 const saveCommands = new Set([
   "spook/editor/save_automation",
   "spook/editor/save_script",
+  "spook/editor/save_dashboard",
 ]);
 
 function validResult(type: string, value: unknown) {

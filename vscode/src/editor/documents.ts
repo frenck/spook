@@ -1,5 +1,6 @@
 import {
   commands,
+  env,
   languages,
   Location,
   Position,
@@ -13,12 +14,13 @@ import {
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import {
+  entityReference,
   render,
   type DocumentKind,
   type Draft,
   type EditorAPI,
 } from "./draft.ts";
-import { documentReference } from "./action-position.ts";
+import { dashboardPosition, documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerFiles } from "./draft-files.ts";
@@ -26,7 +28,7 @@ import { registerFiles } from "./draft-files.ts";
 export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   const { attach, file, persist, comparison, lookup } = registerFiles(context);
   const live = registerLiveEditor(context, lookup);
-  const actions = registerActionCompletion((uri) => lookup(uri)?.home);
+  const actions = registerActionCompletion(lookup);
   let connected: Remote | undefined;
   const definitions = languages.registerDefinitionProvider(
     { scheme: "spook" },
@@ -38,11 +40,13 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
         const entityId = documentReference(
           doc.getText(),
           doc.offsetAt(position),
+          draft.kind === "dashboard" ? dashboardPosition : undefined,
         );
         if (!entityId) return;
         const version = doc.version;
         try {
-          const item = await api.open(draft.home, entityId);
+          const ref = entityReference(entityId);
+          const item = await api.open(draft.home, ref);
           if (
             token.isCancellationRequested ||
             remote !== connected ||
@@ -50,7 +54,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
             doc.version !== version
           )
             return;
-          const uri = await attach(draft.home, entityId, item);
+          const uri = await attach(draft.home, ref, item);
           return new Location(uri, new Position(0, 0));
         } catch {
           // Generic script actions and package entities have no editable definition.
@@ -63,9 +67,9 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   async function open(kind: DocumentKind) {
     const selection = await api.choose(kind);
     if (!selection) return;
-    const { home, entityId } = selection;
-    const item = await api.open(home, entityId);
-    const uri = await attach(home, entityId, item);
+    const { home, ref } = selection;
+    const item = await api.open(home, ref);
+    const uri = await attach(home, ref, item);
     const doc = await workspace.openTextDocument(uri);
     await window.showTextDocument(doc, { preview: false });
   }
@@ -77,7 +81,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
       "vscode.diff",
       uri,
       doc.uri,
-      `${draft.entityId} · ${draft.home} · Saved ↔ Draft`,
+      `${draft.ref.id} · ${draft.home} · Saved ↔ Draft`,
     );
   }
 
@@ -85,7 +89,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     const version = doc.version;
     const item = await draft.remote(api);
     const choice = await window.showWarningMessage(
-      `Replace the draft of ${draft.entityId} with the saved ${draft.kind} from ${draft.home}?`,
+      `Replace the draft of ${draft.ref.id} with the saved ${draft.kind} from ${draft.home}?`,
       { modal: true, detail: "Local changes will be discarded." },
       "Reload",
     );
@@ -135,7 +139,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
       );
     else
       window.setStatusBarMessage(
-        `$(check) Saved ${draft.entityId} on ${new URL(draft.home).host}${draft.text !== submitted || doc.getText() !== submitted ? " · Newer edits remain local" : ""}`,
+        `$(check) Saved ${draft.ref.id} on ${new URL(draft.home).host}${draft.text !== submitted || doc.getText() !== submitted ? " · Newer edits remain local" : ""}`,
         4000,
       );
   }
@@ -197,6 +201,14 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     actions.provider,
     command("openAutomation", "automation"),
     command("openScript", "script"),
+    command("openDashboard", "dashboard"),
+    command("viewDashboard", async (_, draft) => {
+      if (draft.kind !== "dashboard")
+        throw new Error("Select a dashboard first.");
+      const address = new URL(draft.ref.id, draft.home);
+      if (!(await env.openExternal(Uri.parse(address.href))))
+        throw new Error("Could not open the saved dashboard.");
+    }),
     command("compareDocument", compare),
     command("saveDocument", save),
     command("reloadDocument", reload),

@@ -112,7 +112,8 @@ export function registerLiveEditor(
     for (const doc of views.keys()) if (!visible.has(doc)) remove(doc);
     if (!remote) return;
     for (const doc of visible) {
-      if (doc.uri.scheme !== "spook" || lookup(doc.uri)?.home !== remote.home)
+      const draft = lookup(doc.uri);
+      if (!draft || draft.kind === "dashboard" || draft.home !== remote.home)
         continue;
       if (views.has(doc)) {
         paint(doc);

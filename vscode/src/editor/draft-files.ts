@@ -13,7 +13,7 @@ import {
 } from "vscode";
 import {
   Draft,
-  documentKind,
+  type DocumentRef,
   identity,
   render,
   type ManagedDocument,
@@ -23,9 +23,7 @@ const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
 
 function readonlyOperation(): never {
-  throw FileSystemError.NoPermissions(
-    "Open an automation or script through Spook.",
-  );
+  throw FileSystemError.NoPermissions("Open a document through Spook.");
 }
 
 // VS Code owns saving the local buffer. Only the explicit command holds a
@@ -82,11 +80,13 @@ export function registerFiles(context: ExtensionContext) {
   };
 
   const paths = new Map<string, Uri>();
-  async function attach(home: string, entityId: string, item: ManagedDocument) {
-    const kind = documentKind(entityId);
+  async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
+    const { kind } = ref;
     const id = await identity(home, kind, item.key);
     const filename =
-      kind === "script" ? entityId : entityId.slice(kind.length + 1);
+      kind === "dashboard"
+        ? `dashboard.${ref.id}`
+        : ref.id.replace(/^automation\./, "");
     const uri =
       paths.get(id) ??
       Uri.from({ scheme: "spook", path: `/${id}/${filename}.yaml` });
@@ -95,18 +95,18 @@ export function registerFiles(context: ExtensionContext) {
     await pending;
     const saved = await context.secrets.get(storageKey(uri));
     const existing = files.get(key);
-    if (existing) existing.draft.entityId = entityId;
+    if (existing) existing.draft.ref = ref;
     else {
       const draft = new Draft(
         home,
-        entityId,
+        ref,
         item,
         saved ? JSON.parse(saved) : undefined,
       );
       files.set(key, { draft, mtime: Date.now() });
       if (saved)
         void window.showInformationMessage(
-          `Recovered a local draft of ${entityId}. Compare with Home Assistant before saving.`,
+          `Recovered a local draft of ${ref.id}. Compare with Home Assistant before saving.`,
         );
     }
     return uri;

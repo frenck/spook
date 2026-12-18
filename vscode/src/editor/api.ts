@@ -1,11 +1,29 @@
 import type { Remote } from "../connection/session.ts";
-import { documentKind, type DocumentKind, type EditorAPI } from "./draft.ts";
+import type { DocumentKind, EditorAPI } from "./draft.ts";
 import { displayName } from "../connection/home.ts";
 
-export function documentItems(states: unknown, kind: DocumentKind) {
-  if (!Array.isArray(states))
+export function documentItems(result: unknown, kind: DocumentKind) {
+  if (kind === "dashboard") {
+    if (!Array.isArray(result))
+      throw new Error("Home Assistant did not return its dashboards.");
+    return result
+      .flatMap((dashboard) => {
+        const path: unknown = dashboard?.url_path;
+        if (
+          dashboard?.mode !== "storage" ||
+          typeof path !== "string" ||
+          !/^[a-z0-9_-]+$/.test(path)
+        )
+          return [];
+        return [
+          { label: displayName(dashboard.title, path), description: path },
+        ];
+      })
+      .sort(byName);
+  }
+  if (!Array.isArray(result))
     throw new Error("Home Assistant did not return its states.");
-  return states
+  return result
     .flatMap((state) => {
       const id: unknown = state?.entity_id;
       if (
@@ -21,11 +39,14 @@ export function documentItems(states: unknown, kind: DocumentKind) {
         },
       ];
     })
-    .sort(
-      (a, b) =>
-        a.label.localeCompare(b.label) ||
-        a.description.localeCompare(b.description),
-    );
+    .sort(byName);
+}
+
+type Item = { label: string; description: string };
+function byName(a: Item, b: Item) {
+  return (
+    a.label.localeCompare(b.label) || a.description.localeCompare(b.description)
+  );
 }
 
 // Never infer the write destination from the selected home alone. Tabs can
@@ -48,11 +69,10 @@ export function editorAPI(
   }
   return {
     choose,
-    open(home, entityId) {
-      const kind = documentKind(entityId);
+    open(home, { kind, id }) {
       return requireHome(home, `${kind}.open`).request(
         `spook/editor/open_${kind}`,
-        { entity_id: entityId },
+        kind === "dashboard" ? { url_path: id } : { entity_id: id },
       );
     },
     save(home, kind, key, revision, config) {

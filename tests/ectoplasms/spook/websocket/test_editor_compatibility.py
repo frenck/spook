@@ -77,7 +77,14 @@ async def test_compatibility(
         "reason": case["reason"],
         "capabilities": []
         if case["reason"]
-        else ["automation.open", "automation.save", "script.open", "script.save"],
+        else [
+            "automation.open",
+            "automation.save",
+            "script.open",
+            "script.save",
+            "dashboard.open",
+            "dashboard.save",
+        ],
     }
 
 

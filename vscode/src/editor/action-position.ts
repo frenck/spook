@@ -116,11 +116,50 @@ function tokenAt(text: string, cursor: number) {
   return { start, end, offset: start - value[1].length, key: false };
 }
 
+function entityRow(node: unknown, offset: number): boolean {
+  const value = isMap(node) ? node.get("entity", true) : node;
+  return isScalar(value) && value.range?.[0] === offset;
+}
+
+function entityList(node: unknown, offset: number) {
+  return isSeq(node) && node.items.some((item) => entityRow(item, offset));
+}
+
+// Only follow dashboard layout slots. A custom card's other settings
+// can contain arbitrary mappings, including keys named "entity".
+function cardEntity(node: unknown, offset: number): boolean {
+  for (const card of rows(node)) {
+    if (
+      entityRow(card, offset) ||
+      entityList(card.get("entities", true), offset) ||
+      cardEntity(card.get("cards", true), offset) ||
+      cardEntity(card.get("card", true), offset)
+    )
+      return true;
+  }
+  return false;
+}
+
+function dashboardContext(root: YAMLMap, offset: number): Context | undefined {
+  for (const view of rows(root.get("views", true))) {
+    if (
+      entityList(view.get("badges", true), offset) ||
+      cardEntity(view.get("cards", true), offset)
+    )
+      return { kind: "entity" };
+    for (const section of rows(view.get("sections", true))) {
+      if (cardEntity(section.get("cards", true), offset))
+        return { kind: "entity" };
+    }
+  }
+}
+
 // Give even a half-written field a valid YAML node. Match its source
 // position in the parsed tree so text inside block scalars cannot qualify.
-export function completionPosition(
+function positionAt(
   text: string,
   cursor: number,
+  resolve: (root: YAMLMap, offset: number) => Context | undefined,
 ): Position | undefined {
   const token = tokenAt(text, cursor);
   if (!token) return;
@@ -129,13 +168,25 @@ export function completionPosition(
     text.slice(0, start) + (key ? "field: " : "value") + text.slice(end);
   const root = parseDocument(source, { stringKeys: true }).contents;
   if (!isMap(root)) return;
-  const result = context(root, offset);
+  const result = resolve(root, offset);
   if (result && key === (result.kind === "field"))
     return { start, end, ...result };
 }
 
-export function documentReference(text: string, cursor: number) {
-  const span = completionPosition(text, cursor);
+export function completionPosition(text: string, cursor: number) {
+  return positionAt(text, cursor, context);
+}
+
+export function dashboardPosition(text: string, cursor: number) {
+  return positionAt(text, cursor, dashboardContext);
+}
+
+export function documentReference(
+  text: string,
+  cursor: number,
+  locate = completionPosition,
+) {
+  const span = locate(text, cursor);
   if (!span) return;
   const id = text.slice(span.start, span.end);
   if (span.kind === "entity" && /^(automation|script)\.[a-z0-9_]+$/.test(id))

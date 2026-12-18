@@ -103,7 +103,9 @@ export function register(
         `Update Spook in Home Assistant and reconnect to open ${kind}s.`,
       );
     const items = documentItems(
-      await remote.client.request("get_states"),
+      await remote.client.request(
+        kind === "dashboard" ? "lovelace/dashboards/list" : "get_states",
+      ),
       kind,
     );
     if (!items.length) {
@@ -113,12 +115,15 @@ export function register(
       return;
     }
     const selected = await window.showQuickPick(items, {
-      title: `Open ${kind === "script" ? "Script" : "Automation"} · ${remote.name} (${new URL(remote.home).host})`,
-      placeHolder: "Search by name or entity ID",
+      title: `Open ${kind[0].toUpperCase() + kind.slice(1)} · ${remote.name} (${new URL(remote.home).host})`,
+      placeHolder:
+        kind === "dashboard"
+          ? "Search by title or URL path"
+          : "Search by name or entity ID",
       matchOnDescription: true,
     });
     if (selected && session.current === remote)
-      return { home: remote.home, entityId: selected.description };
+      return { home: remote.home, ref: { kind, id: selected.description } };
     return;
   }
 
@@ -135,6 +140,10 @@ export function register(
           command: "spook.openAutomation",
         },
         { label: "$(file-code) Open Script…", command: "spook.openScript" },
+        {
+          label: "$(dashboard) Open Dashboard…",
+          command: "spook.openDashboard",
+        },
         { label: "$(arrow-swap) Switch Home…", command: "spook.connect" },
         { label: "$(info) Connection Details", command: "spook.details" },
         {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   completionPosition,
+  dashboardPosition,
   documentReference,
 } from "../src/editor/action-position.ts";
 
@@ -45,9 +46,9 @@ test("skip lookalike keys outside action steps", () => {
     assert.equal(complete(section), undefined);
 });
 
-function inspect(draft: string) {
+function inspect(draft: string, resolve = completionPosition) {
   const text = draft.replace("|", "");
-  const position = completionPosition(text, draft.indexOf("|"));
+  const position = resolve(text, draft.indexOf("|"));
   if (!position) return;
   const { start, end, ...context } = position;
   return { ...context, replaced: text.slice(start, end) };
@@ -168,4 +169,54 @@ test("definitions follow managed entity references and script calls only", () =>
     undefined,
   );
   assert.equal(reference("alias: script.hal|lway"), undefined);
+});
+
+test("dashboard entity suggestions stay within layout slots", () => {
+  for (const location of [
+    "badges:\n      - ",
+    "cards:\n      - type: tile\n        entity: ",
+    "cards:\n      - type: entities\n        entities:\n          - ",
+    "cards:\n      - type: entities\n        entities:\n          - entity: ",
+    "sections:\n      - cards:\n          - type: vertical-stack\n            cards:\n              - type: conditional\n                card:\n                  entity: ",
+  ]) {
+    const view = `views:\n  - title: Home\n    ${location}`;
+    assert.deepEqual(
+      inspect(view + "'light.ha|ll' # name", dashboardPosition),
+      {
+        kind: "entity",
+        replaced: "light.hall",
+      },
+    );
+    assert.deepEqual(inspect(view + "|", dashboardPosition), {
+      kind: "entity",
+      replaced: "",
+    });
+  }
+});
+
+test("dashboard suggestions ignore templates, comments and arbitrary custom settings", () => {
+  const card = "views:\n  - cards:\n      - type: custom:unfamiliar\n        ";
+  for (const draft of [
+    card + "entity: '{{ light.| }}'",
+    card + "entity: light.hall # |",
+    card + "settings:\n          entity: |",
+    card + "settings:\n          entities:\n            - |",
+    card + "content: >\n          entity: |",
+    card + "tap_action:\n          data:\n            entity: |",
+    "actions:\n  - action: |",
+  ])
+    assert.equal(inspect(draft, dashboardPosition), undefined);
+});
+
+test("dashboard definitions resolve a script in a card and ignore unrelated settings", () => {
+  const text =
+    "views:\n  - cards:\n      - type: button\n        entity: script.hall\n        name: script.other";
+  assert.equal(
+    documentReference(text, text.indexOf("hall"), dashboardPosition),
+    "script.hall",
+  );
+  assert.equal(
+    documentReference(text, text.indexOf("other"), dashboardPosition),
+    undefined,
+  );
 });

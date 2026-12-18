@@ -27,10 +27,14 @@ if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
+    from ...dashboards.editor import DashboardEditor
+
 OPEN: Final = "spook/editor/open_automation"
 SAVE: Final = "spook/editor/save_automation"
 OPEN_SCRIPT: Final = "spook/editor/open_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
+OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
+SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
 _SESSION: Final = object()
 
 
@@ -61,6 +65,8 @@ def negotiate(
             (SAVE, "automation.save"),
             (OPEN_SCRIPT, "script.open"),
             (SAVE_SCRIPT, "script.save"),
+            (OPEN_DASHBOARD, "dashboard.open"),
+            (SAVE_DASHBOARD, "dashboard.save"),
         )
         if command in commands
     ]
@@ -109,9 +115,10 @@ def editor_request(
 class OpenCommand(AbstractSpookWebSocketCommand):
     """Open one existing UI-managed document."""
 
-    editor: ManagedEditor
+    editor: ManagedEditor | DashboardEditor
+    identifier = "entity_id"
     schema = {
-        vol.Required("entity_id"): vol.All(str, vol.Length(min=1)),
+        vol.Required(identifier): vol.All(str, vol.Length(min=1)),
     }
 
     @override
@@ -124,7 +131,7 @@ class OpenCommand(AbstractSpookWebSocketCommand):
         """Require a compatible editor on the authenticated connection."""
         with editor_request(hass, connection, msg["id"]) as check:
             check()
-            document = await self.editor.async_open(hass, msg["entity_id"])
+            document = await self.editor.async_open(hass, msg[self.identifier])
             check()
             connection.send_result(
                 msg["id"], {**asdict(document), "ownership": "managed"}
@@ -135,7 +142,7 @@ class OpenCommand(AbstractSpookWebSocketCommand):
 class SaveCommand(AbstractSpookWebSocketCommand):
     """Save one existing UI-managed document."""
 
-    editor: ManagedEditor
+    editor: ManagedEditor | DashboardEditor
     schema = {
         vol.Required("key"): vol.All(str, vol.Length(min=1)),
         vol.Required("revision"): vol.All(str, vol.Length(min=1)),

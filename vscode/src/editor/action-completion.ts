@@ -10,7 +10,8 @@ import {
   type Uri,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
-import { completionPosition } from "./action-position.ts";
+import type { Draft } from "./draft.ts";
+import { completionPosition, dashboardPosition } from "./action-position.ts";
 import { homeData, type HomeData } from "./home-data.ts";
 import { suggestions, describe } from "./suggestions.ts";
 
@@ -22,12 +23,20 @@ const kinds = {
 };
 
 export function registerActionCompletion(
-  homeOf: (uri: Uri) => string | undefined,
+  lookup: (uri: Uri) => Draft | undefined,
 ) {
   let connection: { home: string; data: HomeData } | undefined;
   function dataFor(doc: TextDocument) {
-    if (connection && homeOf(doc.uri) === connection.home)
+    if (connection && lookup(doc.uri)?.home === connection.home)
       return connection.data;
+  }
+
+  function positionFor(doc: TextDocument, offset: number) {
+    const locate =
+      lookup(doc.uri)?.kind === "dashboard"
+        ? dashboardPosition
+        : completionPosition;
+    return locate(doc.getText(), offset);
   }
 
   const selector = { scheme: "spook" };
@@ -38,7 +47,7 @@ export function registerActionCompletion(
         const data = dataFor(doc);
         if (!data) return;
         const text = doc.getText();
-        const span = completionPosition(text, doc.offsetAt(position));
+        const span = positionFor(doc, doc.offsetAt(position));
         if (!span) return;
         const version = doc.version;
         const items = await suggestions(data, span, text[span.start - 1]).catch(
@@ -101,7 +110,7 @@ export function registerActionCompletion(
         /[a-z0-9_]+(?:\.[a-z0-9_]+)?/,
       );
       if (!range) return;
-      const span = completionPosition(doc.getText(), doc.offsetAt(position));
+      const span = positionFor(doc, doc.offsetAt(position));
       if (!span) return;
       const version = doc.version;
       const id = doc.getText(range);

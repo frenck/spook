@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import pytest
 
+from homeassistant.components.lovelace.dashboard import LovelaceStorage, LovelaceYAML
 from homeassistant.config import async_hass_config_yaml
 from homeassistant.setup import async_setup_component
 
@@ -38,6 +40,8 @@ SAVE = {
 }
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
+OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+SAVE_DASHBOARD = {**SAVE, "type": "spook/editor/save_dashboard", "key": "dash-home"}
 
 
 @pytest.fixture
@@ -96,7 +100,9 @@ async def _ask(
     return await client.receive_json()
 
 
-@pytest.mark.parametrize("command", [OPEN, SAVE, OPEN_SCRIPT, SAVE_SCRIPT])
+@pytest.mark.parametrize(
+    "command", [OPEN, SAVE, OPEN_SCRIPT, SAVE_SCRIPT, OPEN_DASHBOARD, SAVE_DASHBOARD]
+)
 async def test_access(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
@@ -231,3 +237,66 @@ async def test_script_ownership(
     await _ask(client, CHECK)
     result = await _ask(client, {**OPEN_SCRIPT, "entity_id": entity_id})
     assert result["error"]["code"] == "not_editable"
+
+
+async def test_dashboard_round_trip(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Preserve unfamiliar content and detect native edits and reused paths."""
+    dashboard = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"dash-home": dashboard})
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    assert (await _ask(client, OPEN_DASHBOARD))["error"]["code"] == "not_editable"
+    card = {"type": "custom:unknown", "payload": [False, None, {"color": "#fff"}]}
+    await dashboard.async_save(
+        {"views": [{"title": "Room", "cards": [card]}, {"path": "two"}]}
+    )
+    opened = (await _ask(client, OPEN_DASHBOARD))["result"]
+    assert opened["key"] == "dash-home"
+    assert opened["ownership"] == "managed"
+    opened["config"]["views"][0]["title"] = "Kitchen"
+    save = {
+        **SAVE_DASHBOARD,
+        "config": opened["config"],
+        "revision": opened["revision"],
+    }
+    for invalid in [{}, {"views": [False]}, {"views": [], "value": 2**53}]:
+        assert (await _ask(client, {**save, "config": invalid}))["error"][
+            "code"
+        ] == "invalid_config"
+    result = (await _ask(client, save))["result"]
+    assert result["loaded"]
+    assert await dashboard.async_load(force=False) == {
+        "views": [{"title": "Kitchen", "cards": [card]}, {"path": "two"}]
+    }
+    assert (await _ask(client, OPEN_DASHBOARD))["result"] == {
+        **opened,
+        "revision": result["revision"],
+    }
+    assert (await _ask(client, save))["error"]["code"] == "conflict"
+    save["revision"] = result["revision"]
+    await dashboard.async_save({"views": []})
+    assert (await _ask(client, save))["error"]["code"] == "conflict"
+    assert await dashboard.async_load(force=False) == {"views": []}
+    replacement = LovelaceStorage(hass, {"id": "replacement", "url_path": "dash-home"})
+    await replacement.async_save(opened["config"])
+    hass.data["lovelace"].dashboards["dash-home"] = replacement
+    assert (await _ask(client, save))["error"]["code"] == "conflict"
+
+
+async def test_dashboard_ownership(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Never expand YAML secrets or silently round unsafe numbers."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    yaml = LovelaceYAML(hass, "dash-home", {"filename": "private.yaml"})
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"dash-home": yaml})
+    with patch.object(yaml, "async_load") as load:
+        assert (await _ask(client, OPEN_DASHBOARD))["error"]["code"] == "not_editable"
+        load.assert_not_called()
+    dashboard = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
+    hass.data["lovelace"].dashboards["dash-home"] = dashboard
+    await dashboard.async_save({"views": [{"unknown": 2**53}]})
+    assert (await _ask(client, OPEN_DASHBOARD))["error"]["code"] == "invalid_config"

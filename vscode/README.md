@@ -1,7 +1,7 @@
 # Spook for Home Assistant
 
-Run **Spook: Open Automation** or **Spook: Open Script** from the Command Palette.
-After connecting, search by name or entity ID to open a UI-managed automation or script as YAML.
+Run **Spook: Open Automation**, **Spook: Open Script** or **Spook: Open Dashboard** from the Command Palette.
+After connecting, search by name or entity ID to open a UI-managed automation, script or named storage dashboard as YAML.
 The home name in the status bar opens a menu to switch homes, inspect the connection
 or disconnect. Each tab stays bound to its original home.
 
@@ -17,6 +17,18 @@ or disconnect. Each tab stays bound to its original home.
 
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
+
+## Dashboards
+
+Open an existing storage dashboard by title or URL path. The YAML represents
+the saved configuration, including custom cards and their settings. Editing
+does not require the card to be installed in VS Code. Home Assistant still
+needs the card installed to render it.
+
+Use **View Saved Dashboard in Home Assistant** in the editor toolbar to open
+the published dashboard in your browser. Local changes stay private until you
+save to Home Assistant. Entity suggestions, hover and Go to Definition work
+in common card layouts, including sections, stacks, badges and entity lists.
 
 ## Suggestions and hover
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { documentItems, editorAPI } from "../src/editor/api.ts";
+import { entityReference } from "../src/editor/draft.ts";
 import { Session, type Remote } from "../src/connection/session.ts";
 
 function fixture(
@@ -39,7 +40,7 @@ test("a draft cannot follow the connection to another home", async () => {
     async () => undefined,
   );
   await session.switchTo(async () => first.remote);
-  await api.open(first.remote.home, "automation.hall");
+  await api.open(first.remote.home, entityReference("automation.hall"));
   assert.deepEqual(first.calls, [
     {
       type: "spook/editor/open_automation",
@@ -52,7 +53,7 @@ test("a draft cannot follow the connection to another home", async () => {
     api.save(home, "automation", "same-id", "base", { alias: "Hall" });
   assert.throws(() => save(first.remote.home), /Connect to/);
   assert.throws(
-    () => api.open(first.remote.home, "automation.hall"),
+    () => api.open(first.remote.home, entityReference("automation.hall")),
     /Connect to/,
   );
   assert.deepEqual(second.calls, []);
@@ -100,7 +101,10 @@ test("compatible older integrations cannot receive unsupported commands", () => 
     () => remote,
     async () => undefined,
   );
-  assert.throws(() => api.open(remote.home, "automation.hall"), /Update Spook/);
+  assert.throws(
+    () => api.open(remote.home, entityReference("automation.hall")),
+    /Update Spook/,
+  );
   assert.throws(
     () => api.save(remote.home, "automation", "id", "revision", {}),
     /Update Spook/,
@@ -127,14 +131,17 @@ test("script operations use their own capabilities and never fall back to automa
     () => remote,
     async () => undefined,
   );
-  assert.throws(() => api.open(remote.home, "script.hall"), /Update Spook/);
+  assert.throws(
+    () => api.open(remote.home, entityReference("script.hall")),
+    /Update Spook/,
+  );
   assert.throws(
     () => api.save(remote.home, "script", "hall", "rev", {}),
     /Update Spook/,
   );
   assert.deepEqual(calls, []);
   remote.client.result.capabilities.push("script.open", "script.save");
-  await api.open(remote.home, "script.hall");
+  await api.open(remote.home, entityReference("script.hall"));
   await api.save(remote.home, "script", "hall", "rev", { sequence: [] });
   assert.deepEqual(calls, [
     { type: "spook/editor/open_script", fields: { entity_id: "script.hall" } },
@@ -150,4 +157,34 @@ test("script operations use their own capabilities and never fall back to automa
     ),
     [{ label: "script.hall", description: "script.hall" }],
   );
+});
+
+test("dashboard picker excludes YAML and invalid paths and opens by URL path", async () => {
+  const dashboard = { mode: "storage", url_path: "test-home", title: "Home" };
+  assert.deepEqual(
+    documentItems(
+      [
+        dashboard,
+        null,
+        { ...dashboard, mode: "yaml" },
+        { ...dashboard, url_path: "//elsewhere" },
+        { ...dashboard, url_path: null },
+      ],
+      "dashboard",
+    ),
+    [{ label: "Home", description: "test-home" }],
+  );
+  const { remote, calls } = fixture("https://one.example/", ["dashboard.open"]);
+  const api = editorAPI(
+    () => remote,
+    async () => undefined,
+  );
+  await api.open(remote.home, { kind: "dashboard", id: "test-home" });
+  assert.throws(
+    () => api.save(remote.home, "dashboard", "key", "rev", {}),
+    /Update Spook/,
+  );
+  assert.deepEqual(calls, [
+    { type: "spook/editor/open_dashboard", fields: { url_path: "test-home" } },
+  ]);
 });

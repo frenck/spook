@@ -1,11 +1,15 @@
 import { parseDocument, stringify } from "yaml";
 
-export type DocumentKind = "automation" | "script";
+export type DocumentKind = "automation" | "script" | "dashboard";
 
-export function documentKind(entityId: string): DocumentKind {
-  const match = /^(automation|script)\.[a-z0-9_]+$/.exec(entityId);
+// An entity ID or dashboard URL path locates a document. The server returns
+// a separate storage key for revision checks and draft recovery.
+export type DocumentRef = { kind: DocumentKind; id: string };
+
+export function entityReference(id: string): DocumentRef {
+  const match = /^(automation|script)\.[a-z0-9_]+$/.exec(id);
   if (!match) throw new Error("Select an automation or script.");
-  return match[1] === "script" ? "script" : "automation";
+  return { kind: match[1] === "script" ? "script" : "automation", id };
 }
 
 export type ManagedDocument = {
@@ -17,8 +21,8 @@ export type ManagedDocument = {
 export interface EditorAPI {
   choose(
     kind: DocumentKind,
-  ): Promise<{ home: string; entityId: string } | undefined>;
-  open(home: string, entityId: string): Promise<ManagedDocument>;
+  ): Promise<{ home: string; ref: DocumentRef } | undefined>;
+  open(home: string, ref: DocumentRef): Promise<ManagedDocument>;
   save(
     home: string,
     kind: DocumentKind,
@@ -32,14 +36,17 @@ export function render(config: ManagedDocument["config"]) {
   return stringify(config, { lineWidth: 0 });
 }
 
-export function parseDraft(text: string): ManagedDocument["config"] {
+export function parseDraft(
+  text: string,
+  kind: DocumentKind = "automation",
+): ManagedDocument["config"] {
   const document = parseDocument(text, { stringKeys: true, logLevel: "error" });
   const problem = document.errors[0] ?? document.warnings[0];
   if (problem) throw new Error(problem.message);
   const config = document.toJS({ maxAliasCount: 0 });
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new Error("The draft must be a YAML mapping.");
-  if (Object.hasOwn(config, "id"))
+  if (kind !== "dashboard" && Object.hasOwn(config, "id"))
     throw new Error(
       "Spook keeps the stored ID separately. Remove the top-level id.",
     );
@@ -74,22 +81,23 @@ export type Snapshot = { text: string; revision: string };
 // (including VS Code Auto Save) can happen while that request is in flight.
 export class Draft {
   readonly home: string;
-  readonly kind: DocumentKind;
+  get kind() {
+    return this.ref.kind;
+  }
   readonly key: string;
-  entityId: string;
+  ref: DocumentRef;
   revision: string;
   text: string;
   private baseline: string | undefined;
   busy = false;
   constructor(
     home: string,
-    entityId: string,
+    ref: DocumentRef,
     item: ManagedDocument,
     recovered?: Snapshot,
   ) {
     this.home = home;
-    this.kind = documentKind(entityId);
-    this.entityId = entityId;
+    this.ref = ref;
     this.key = item.key;
     this.revision = recovered?.revision ?? item.revision;
     const saved = render(item.config);
@@ -104,10 +112,10 @@ export class Draft {
   }
 
   async remote(api: EditorAPI) {
-    const item = await api.open(this.home, this.entityId);
+    const item = await api.open(this.home, this.ref);
     if (item.key !== this.key)
       throw new Error(
-        `This entity now refers to a different ${this.kind}. Open it separately.`,
+        `This reference now points to a different ${this.kind}. Open it separately.`,
       );
     return item;
   }
@@ -118,7 +126,7 @@ export class Draft {
   }
 
   async publish(api: EditorAPI, submitted: string) {
-    const config = parseDraft(submitted);
+    const config = parseDraft(submitted, this.kind);
     // Also covers a lost reply. Never resend a write whose effect is unknown.
     const current = await this.remote(api);
     if (current.revision !== this.revision)

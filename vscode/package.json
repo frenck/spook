@@ -1,7 +1,7 @@
 {
   "name": "spook",
   "displayName": "Spook for Home Assistant",
-  "description": "Connect to Home Assistant and edit automations and scripts with Spook.",
+  "description": "Connect to Home Assistant and edit automations, scripts and dashboards with Spook.",
   "publisher": "frenck",
   "version": "0.0.0",
   "private": true,
@@ -57,6 +57,11 @@
         "category": "Spook"
       },
       {
+        "command": "spook.openDashboard",
+        "title": "Open Dashboard…",
+        "category": "Spook"
+      },
+      {
         "command": "spook.compareDocument",
         "title": "Compare with Saved",
         "category": "Spook",
@@ -73,6 +78,12 @@
         "title": "Reload from Home Assistant",
         "category": "Spook",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.viewDashboard",
+        "title": "View Saved Dashboard in Home Assistant",
+        "category": "Spook",
+        "icon": "$(link-external)"
       }
     ],
     "menus": {
@@ -96,6 +107,10 @@
         {
           "command": "spook.reloadDocument",
           "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.viewDashboard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
         }
       ],
       "editor/title": [
@@ -113,6 +128,11 @@
           "command": "spook.reloadDocument",
           "when": "resourceScheme == spook",
           "group": "1_spook"
+        },
+        {
+          "command": "spook.viewDashboard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "group": "navigation@12"
         }
       ]
     },

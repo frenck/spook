@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   Draft,
+  entityReference,
   identity,
   parseDraft,
   render,
@@ -10,7 +11,7 @@ import {
 } from "../src/editor/draft.ts";
 
 const home = "https://one.example/";
-const entity = "automation.hallway";
+const entity = entityReference("automation.hallway");
 const stored: ManagedDocument = {
   key: "123",
   ownership: "managed",
@@ -25,7 +26,7 @@ const proposed = render(stored.config).replace("100", "10");
 function api(overrides: Partial<EditorAPI> = {}): EditorAPI {
   return {
     async choose() {
-      return { home, entityId: entity };
+      return { home, ref: entity };
     },
     async open() {
       return stored;
@@ -185,12 +186,12 @@ test("script drafts have separate recovery keys and save their sequence under th
     ...stored,
     config: { sequence: [{ action: "light.turn_off" }] },
   };
-  const draft = new Draft(home, "script.hallway", script);
+  const draft = new Draft(home, entityReference("script.hallway"), script);
   draft.text = draft.text.replace("turn_off", "turn_on");
   await draft.publish(
     api({
       async open(_, id) {
-        assert.equal(id, "script.hallway");
+        assert.deepEqual(id, entityReference("script.hallway"));
         return script;
       },
       async save(...args) {
@@ -207,4 +208,50 @@ test("script drafts have separate recovery keys and save their sequence under th
     draft.text,
   );
   assert.equal(draft.snapshot, undefined);
+});
+
+test("dashboard edits preserve opaque card data, view order and root IDs", async () => {
+  const ref = { kind: "dashboard", id: "test-home" } as const;
+  const custom = {
+    type: "custom:unfamiliar",
+    options: {
+      numeric: "001",
+      flag: false,
+      items: [null, 1, "off"],
+      body: "one\ntwo\n",
+    },
+  };
+  const config = {
+    id: "owned-by-dashboard",
+    views: [
+      { title: "Before", cards: [custom] },
+      { title: "Second", cards: [] },
+    ],
+  };
+  const item = { ...stored, config };
+  const draft = new Draft(home, ref, item);
+  const text = draft.text.replace("Before", "After");
+  await draft.publish(
+    api({
+      async open(_, target) {
+        assert.deepEqual(target, ref);
+        return item;
+      },
+      async save(_, kind, key, revision, value) {
+        assert.equal(kind, "dashboard");
+        assert.equal(key, item.key);
+        assert.equal(revision, item.revision);
+        assert.deepEqual(value, {
+          ...config,
+          views: [{ title: "After", cards: [custom] }, config.views[1]],
+        });
+        return { revision: "next", loaded: true, load_error: null };
+      },
+    }),
+    text,
+  );
+  assert.notEqual(
+    await identity(home, "dashboard", item.key),
+    await identity(home, "script", item.key),
+  );
 });
