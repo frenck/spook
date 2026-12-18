@@ -30,7 +30,7 @@ test("entity cards use the home's icon, value and limits without repeating the d
   );
   assert.equal(card.title, "Hallway");
   assert.equal(card.value, "0 lx");
-  assert.equal(card.mdi, "brightness-5");
+  assert.equal(card.icon, "mdi:brightness-5");
   assert.equal(card.limits, "0–100 lx · Step 0.5");
   assert.equal(card.location, "Upstairs");
   assert.equal(card.changed, "2026-01-02T03:04:05Z");
@@ -57,7 +57,7 @@ test("omit invalid icons, dates, ranges and units on unavailable states", () => 
   );
   assert.equal(card.value, "unavailable");
   assert.equal(card.id, undefined);
-  assert.equal(card.mdi, undefined);
+  assert.equal(card.icon, undefined);
   assert.equal(card.changed, undefined);
   assert.equal(card.location, undefined);
   assert.equal(card.limits, undefined);

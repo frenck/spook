@@ -40,6 +40,7 @@ STRUCTURE: Final = "spook/editor/structure"
 PLATFORM_SCHEMA: Final = "spook/editor/platform_schema"
 ACTION_SCHEMA: Final = "spook/editor/action_schema"
 TEMPLATE_FUNCTIONS: Final = "spook/editor/template_functions"
+ICONS: Final = "spook/editor/icons"
 MDI_PATHS: Final = "spook/editor/mdi_paths"
 _SESSION: Final = object()
 
@@ -81,6 +82,7 @@ def negotiate(
             (PLATFORM_SCHEMA, "platform.schema"),
             (STRUCTURE, "yaml.structure"),
             (TARGET_REGISTRY, "target.registry"),
+            (ICONS, "icons.catalog"),
         )
         if command in commands
     ]

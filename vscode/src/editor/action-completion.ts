@@ -159,7 +159,7 @@ export function registerActionCompletion(
         id,
         entry,
       );
-      const image = await cardImage(data, card.mdi);
+      const image = await cardImage(data, card.icon);
       if (
         token.isCancellationRequested ||
         dataFor(doc) !== data ||

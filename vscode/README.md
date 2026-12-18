@@ -41,7 +41,7 @@ supply values. This edits only the draft. Ambiguous requirements and
 unsupported forms such as populated inline mappings are left alone.
 
 Hover over an entity for its name, current value and last change. Spook
-uses the home's MDI icon when available and includes location and numeric
+uses the home's icon when available and includes location and numeric
 limits when known. Action, trigger and condition hovers use the connected
 home's descriptions and required fields.
 
@@ -58,9 +58,23 @@ to Spook documents and leave other YAML files in the workspace alone.
 
 - Hover over a swatch to edit a quoted hex color or an `rgb_color` list
   with the VS Code color picker. Colors are opaque RGB.
-- Literal `mdi:` icons appear beside their values. Spook asks the connected
-  home for the first 64 icon references per document. Unavailable icons
-  and templates stay unmarked.
+- Type in an `icon`, `state_icon`, `icon_on` or `icon_off` value to search
+  by name, set or keyword. For a visual list, run **Spook: Pick Icon…**
+  with the cursor in the value. The picker preserves quotes and comments.
+  Hover over a name for a larger preview. Spook draws up to 64 literal
+  icon references inline per document.
+
+The connected home supplies Material Design Icons, including the legacy
+`hass:`, `hassio:` and `hademo:` prefixes. With Spook's dashboard bundle,
+it also supplies `spook:` and your local `my:` icons.
+
+For browser-only sets, keep Home Assistant open in a tab signed in as
+the same administrator. Reload that tab after upgrading Spook. The editor
+asks the tab for names and keywords, then for drawings as needed.
+Only requested icon names go to the tab. A set without a list can still
+preview known names. Spook also suggests custom icons seen on live
+entities. Lists refresh on demand after 30 seconds. Missing drawings
+leave the YAML untouched.
 
 ## Templates
 

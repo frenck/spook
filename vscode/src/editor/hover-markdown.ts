@@ -1,15 +1,16 @@
 import { ColorThemeKind, MarkdownString, window } from "vscode";
 import { cardIcon, compact, type HoverCard } from "./hover-card.ts";
 import type { HomeData } from "./home-data.ts";
-import { iconImage } from "./mdi.ts";
+import { iconImage } from "./icon-drawings.ts";
 
-export async function cardImage(data: HomeData, name?: string) {
+export async function cardImage(data: HomeData, name?: string, size = 16) {
   if (!name || !data.icons) return;
   const paths = await data.icons([name]).catch(() => undefined);
   const theme = window.activeColorTheme.kind;
   return iconImage(
     paths?.get(name),
     theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast,
+    size,
   );
 }
 

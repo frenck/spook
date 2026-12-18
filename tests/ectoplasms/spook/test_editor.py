@@ -124,6 +124,7 @@ async def _ask(
         OPEN_DASHBOARD,
         SAVE_DASHBOARD,
         ICONS,
+        {"type": "spook/editor/icons"},
         FUNCTIONS,
         ACTION_SCHEMA,
         PLATFORM_SCHEMA,
@@ -345,6 +346,28 @@ async def test_icon_preview(
         for names in ([], ["../lamp"], ["lamp"] * 65):
             assert not (await _ask(client, {**ICONS, "names": names}))["success"]
         read.assert_called_once_with(["lamp", "missing"])
+
+
+async def test_editor_icons(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Separate names from drawings and bound each drawing request."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    command = {"type": "spook/editor/icons"}
+    hass.states.async_set("sensor.lamp", "on", {"icon": "custom:lamp"})
+    result = await _ask(client, command)
+    assert result["result"]["custom:lamp"] == []
+    assert "mdi:home-assistant" in result["result"]
+    with patch(
+        "custom_components.spook.icons.editor_icons.read_mdi_paths",
+        return_value={"lamp": "M0 0Z"},
+    ) as read:
+        result = await _ask(client, {**command, "names": ["mdi:lamp", "custom:lamp"]})
+        assert result["result"] == {"mdi:lamp": {"path": "M0 0Z"}}
+        for names in ([], ["lamp"], ["bad:../lamp"], ["mdi:lamp"] * 65):
+            assert not (await _ask(client, {**command, "names": names}))["success"]
+        read.assert_called_once_with(["lamp"])
 
 
 async def test_functions(

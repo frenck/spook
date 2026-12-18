@@ -22,7 +22,7 @@ export type HoverCard = {
   title: string;
   value?: string;
   id?: string;
-  mdi?: string;
+  icon?: string;
   location?: string;
   limits?: string;
   changed?: string;
@@ -96,6 +96,6 @@ export function targetCard(
     id: title === target.id ? undefined : target.id,
     location: location || undefined,
     changed: entity?.changed,
-    mdi: entity?.mdi ?? (bounds ? "tune-variant" : undefined),
+    icon: entity?.icon ?? (bounds ? "mdi:tune-variant" : undefined),
   };
 }

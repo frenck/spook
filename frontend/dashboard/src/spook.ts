@@ -17,6 +17,7 @@ import {
 } from "@spook/shared/websocket/settings-subscribe";
 import { openBrowserDashboard } from "./browser-dashboard";
 import { watchCodeEditors } from "./code-editor";
+import { startIconProvider } from "./editor-icon-provider";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
 
@@ -60,13 +61,14 @@ watchCodeEditors();
 // tab, and the tab waits for the page's connection anyway. With the calls
 // to Spook the bundle has already: see `SettingsCalls`.
 import("./browser-tab")
-  .then(({ startBrowserTab }) =>
+  .then(({ startBrowserTab, pageConnection }) => {
     startBrowserTab({
       subscribeSpookSettings,
       isSettingsNotLoaded,
       isNotLoaded,
-    }),
-  )
+    });
+    return pageConnection().then(({ conn }) => startIconProvider(conn));
+  })
   .catch(() => {
     // Not loaded, nothing followed: the tab stays Home Assistant's own.
   });

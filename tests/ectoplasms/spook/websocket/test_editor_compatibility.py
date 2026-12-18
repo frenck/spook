@@ -92,6 +92,7 @@ async def test_compatibility(
             "platform.schema",
             "yaml.structure",
             "target.registry",
+            "icons.catalog",
         ],
     }
 

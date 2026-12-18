@@ -100,6 +100,11 @@
         "command": "spook.goToYamlPath",
         "title": "Go to YAML Path…",
         "category": "Spook"
+      },
+      {
+        "command": "spook.pickIcon",
+        "title": "Pick Icon…",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -138,6 +143,10 @@
         },
         {
           "command": "spook.goToYamlPath",
+          "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.pickIcon",
           "when": "resourceScheme == spook"
         }
       ],

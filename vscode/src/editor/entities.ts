@@ -1,3 +1,4 @@
+import { iconId } from "./icon-catalog.ts";
 import { fieldsOf } from "./action-fields.ts";
 import { actionMetadata, mapping } from "./action-catalog.ts";
 
@@ -6,7 +7,7 @@ export type Entity = {
   state: string;
   name?: string;
   unit?: string;
-  mdi?: string;
+  icon?: string;
   changed?: string;
   bounds?: { min: number; max: number; step?: number };
   attributeNames?: string[];
@@ -54,8 +55,7 @@ export function entityCatalog(states: unknown): Entity[] {
         );
     }
     const icon = property(attributes, "icon");
-    if (typeof icon === "string" && /^mdi:[a-z0-9-]{1,100}$/.test(icon))
-      entity.mdi = icon.slice(4);
+    if (iconId(icon)) entity.icon = icon;
     const changed = property(entry, "last_changed");
     if (typeof changed === "string" && Number.isFinite(Date.parse(changed)))
       entity.changed = changed;

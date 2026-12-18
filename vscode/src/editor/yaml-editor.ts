@@ -23,7 +23,9 @@ import { diagnostics } from "./diagnostics.ts";
 import type { Draft } from "./draft.ts";
 import { registerFormatting } from "./format-provider.ts";
 import { registerTemplateChecks } from "./template-problems.ts";
-import { iconImage, iconReferences } from "./mdi.ts";
+import { iconImage } from "./icon-drawings.ts";
+import { iconReferences } from "./icon-position.ts";
+import { registerIconCompletion } from "./icon-completion.ts";
 
 export function registerYamlEditor(
   context: ExtensionContext,
@@ -141,6 +143,7 @@ export function registerYamlEditor(
     problems,
     icons,
     registerColors(),
+    registerIconCompletion(dataFor),
     registerOutline(lookup),
     registerSelection(),
     registerPathCommands(),

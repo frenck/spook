@@ -1,5 +1,6 @@
 import type { EditorClient } from "../protocol/client.ts";
-import { iconPaths } from "./mdi.ts";
+import { iconPaths } from "./icon-drawings.ts";
+import { loadCatalog } from "./icon-catalog.ts";
 import { cached, schemaCache } from "./cache.ts";
 import { platformData } from "./platform-data.ts";
 import { structureCatalog } from "./structure.ts";
@@ -36,13 +37,18 @@ export function homeData(
       5_000,
     );
   }
+  const catalog = capabilities.includes("icons.catalog");
   const supportsTargets = capabilities.includes("target.registry");
   let targets = loadTargets();
   let entities = loadEntities();
   let actions = loadActions();
   const supportsSchemas = capabilities.includes("action.schema");
   return {
-    icons: capabilities.includes("mdi.paths") ? iconPaths(client) : undefined,
+    icons:
+      catalog || capabilities.includes("mdi.paths")
+        ? iconPaths(client, catalog)
+        : undefined,
+    iconCatalog: catalog ? loadCatalog(client) : undefined,
     platforms: platformData(client, capabilities),
     supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,

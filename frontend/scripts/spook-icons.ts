@@ -12,6 +12,7 @@
  * and how to load it and the list. Only that loads with the bundle.
  */
 import { readdirSync, readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 
@@ -109,6 +110,14 @@ export function iconChunks(
 export function spookIcons(): Plugin {
   return {
     name: "spook-icons",
+    async writeBundle({ dir }) {
+      // The integration reads drawings without running the browser's chunks.
+      // No page imports this index, so it needs no HTTP compression copies.
+      if (dir) {
+        const paths = Object.assign({}, ...iconChunks());
+        await writeFile(join(dir, "spook-icons.json"), JSON.stringify(paths));
+      }
+    },
     resolveId(id) {
       return id === ID || id.startsWith(`${ID}/`) ? `\0${id}` : undefined;
     },
