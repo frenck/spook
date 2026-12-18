@@ -475,8 +475,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "a53ef0abcf2b691a",
-      "source": "8b89f5087cc00b46",
+      "hash": "64ff77d142523aff",
+      "source": "d5764a6301f721b2",
       "glossary": {
         "attribute": "Attribut",
         "automation": "Automation",
@@ -492,8 +492,8 @@
         "state": "Zustand",
         "template": "Template"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-16"
+      "model": "manual",
+      "date": "2026-12-18"
     }
   ]
 }

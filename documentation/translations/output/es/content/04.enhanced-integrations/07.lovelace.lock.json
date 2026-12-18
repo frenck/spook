@@ -640,8 +640,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "9027ea79236f6c91",
-      "source": "8b89f5087cc00b46",
+      "hash": "a211be54d66f945c",
+      "source": "d5764a6301f721b2",
       "glossary": {
         "attribute": "atributo",
         "automation": "automatización",
@@ -661,8 +661,8 @@
         "known limitations": "limitaciones conocidas",
         "frontend": "frontend"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-16"
+      "model": "manual",
+      "date": "2026-12-18"
     }
   ]
 }

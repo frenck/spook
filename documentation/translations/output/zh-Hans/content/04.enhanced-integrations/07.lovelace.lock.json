@@ -635,8 +635,8 @@
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "bc9486dd7697895f",
-      "source": "8b89f5087cc00b46",
+      "hash": "7bfe499785dd1920",
+      "source": "d5764a6301f721b2",
       "glossary": {
         "attribute": "属性",
         "automation": "自动化",
@@ -655,8 +655,8 @@
         "how Spook checks this": "Spook 怎么检查",
         "known limitations": "已知限制"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-16"
+      "model": "manual",
+      "date": "2026-12-18"
     }
   ]
 }
