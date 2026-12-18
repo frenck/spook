@@ -5,11 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from homeassistant.components.homeassistant import (
-    DOMAIN,
-    SERVICE_HOMEASSISTANT_RESTART,
-    SERVICE_RELOAD_ALL,
-)
+from homeassistant.components.homeassistant import DOMAIN, HomeAssistantService
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.service import async_register_admin_service
@@ -23,8 +19,8 @@ if TYPE_CHECKING:
     from pytest_homeassistant_custom_component.common import MockUser
 
 ACTION_OF_BUTTON = {
-    "restart": SERVICE_HOMEASSISTANT_RESTART,
-    "reload": SERVICE_RELOAD_ALL,
+    "restart": HomeAssistantService.RESTART,
+    "reload": HomeAssistantService.RELOAD_ALL,
 }
 
 

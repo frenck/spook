@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from homeassistant.components.remote import (
-    ATTR_ACTIVITY,
     DOMAIN,
     RemoteEntity,
     RemoteEntityFeature,
+    RemoteServiceArgument,
 )
 
 from ...controls.cycling import AbstractCycleService, Setting
@@ -24,7 +24,7 @@ ACTIVITY = Setting(
     current="current_activity",
     values="activity_list",
     method="async_turn_on",
-    argument=ATTR_ACTIVITY,
+    argument=RemoteServiceArgument.ACTIVITY,
     features=(RemoteEntityFeature.ACTIVITY,),
 )
 

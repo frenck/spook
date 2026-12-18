@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.script.const import (
-    ATTR_LAST_TRIGGERED,
     DOMAIN as SCRIPT_DOMAIN,
+    ScriptEntityStateAttribute,
 )
 from homeassistant.const import CONF_OPTIONS, CONF_TARGET, EVENT_STATE_CHANGED
 from homeassistant.core import callback, split_entity_id
@@ -72,9 +72,9 @@ def _is_a_script_starting(event_data: EventStateChangedData) -> bool:
     if old_state is None or new_state is None:
         return False
 
-    started = new_state.attributes.get(ATTR_LAST_TRIGGERED)
+    started = new_state.attributes.get(ScriptEntityStateAttribute.LAST_TRIGGERED)
     return started is not None and started != old_state.attributes.get(
-        ATTR_LAST_TRIGGERED
+        ScriptEntityStateAttribute.LAST_TRIGGERED
     )
 
 

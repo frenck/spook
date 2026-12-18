@@ -9,9 +9,8 @@ import probatio
 import voluptuous as vol
 
 from homeassistant.components.media_player import (
-    ATTR_MEDIA_CONTENT_ID,
-    ATTR_MEDIA_CONTENT_TYPE,
     DOMAIN,
+    MediaPlayerServiceArgument,
     MediaType,
 )
 from homeassistant.const import ATTR_ENTITY_ID
@@ -74,7 +73,7 @@ class SpookTool(AbstractSpookTool):
                 ),
             ): [str],
             probatio.Required(
-                ATTR_MEDIA_CONTENT_ID,
+                MediaPlayerServiceArgument.MEDIA_CONTENT_ID,
                 description=(
                     "What to play: a URL, a media source ID like "
                     "'media-source://media_source/local/doorbell.mp3', or a "
@@ -82,7 +81,7 @@ class SpookTool(AbstractSpookTool):
                 ),
             ): str,
             probatio.Optional(
-                ATTR_MEDIA_CONTENT_TYPE,
+                MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE,
                 description=(
                     "The type of what to play, like 'music', 'audio/mpeg' or "
                     "'provider' for text-to-speech. Music unless given."
@@ -128,8 +127,12 @@ class SpookTool(AbstractSpookTool):
 
         data: dict[str, Any] = {
             ATTR_ENTITY_ID: entity_ids,
-            ATTR_MEDIA_CONTENT_ID: args[ATTR_MEDIA_CONTENT_ID],
-            ATTR_MEDIA_CONTENT_TYPE: args[ATTR_MEDIA_CONTENT_TYPE],
+            MediaPlayerServiceArgument.MEDIA_CONTENT_ID: args[
+                MediaPlayerServiceArgument.MEDIA_CONTENT_ID
+            ],
+            MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE: args[
+                MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE
+            ],
             CONF_TIMEOUT: args[CONF_TIMEOUT],
         }
         if CONF_VOLUME in args:

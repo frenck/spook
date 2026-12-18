@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.homeassistant import (
     DOMAIN as HOMEASSISTANT_DOMAIN,
-    SERVICE_RELOAD_CORE_CONFIG,
+    HomeAssistantService,
 )
 from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.core import callback
@@ -108,7 +108,7 @@ def async_follow_customize_reloads(
         """Return whether a service call reads `customize:` again."""
         return (
             event_data.get("domain") == HOMEASSISTANT_DOMAIN
-            and event_data.get("service") == SERVICE_RELOAD_CORE_CONFIG
+            and event_data.get("service") == HomeAssistantService.RELOAD_CORE_CONFIG
         )
 
     stop_listening = hass.bus.async_listen(

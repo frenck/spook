@@ -18,8 +18,8 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.components.device_tracker import (
-    ATTR_SOURCE_TYPE,
     DOMAIN as TRACKER_DOMAIN,
+    DeviceTrackerEntityStateAttribute,
     SourceType,
 )
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -158,7 +158,8 @@ def _followed_by_gps(
         tracker = hass.states.get(other.entity_id)
         if (
             tracker is not None
-            and tracker.attributes.get(ATTR_SOURCE_TYPE) == SourceType.GPS
+            and tracker.attributes.get(DeviceTrackerEntityStateAttribute.SOURCE_TYPE)
+            == SourceType.GPS
         ):
             return True
     return False

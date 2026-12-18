@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from homeassistant.components.climate import ATTR_HVAC_MODES, DOMAIN, HVACMode
+from homeassistant.components.climate import (
+    DOMAIN,
+    ClimateEntityCapabilityAttribute,
+    HVACMode,
+)
 from homeassistant.const import (
     ATTR_SUPPORTED_FEATURES,
     STATE_ON,
@@ -74,7 +78,9 @@ class AbstractClimateHoldService(AbstractHoldService):
 
             return None
 
-        modes = current.attributes.get(ATTR_HVAC_MODES) or []
+        modes = (
+            current.attributes.get(ClimateEntityCapabilityAttribute.HVAC_MODES) or []
+        )
         for mode in (state, current.state):
             if mode not in modes:
                 return ServiceValidationError(

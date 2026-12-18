@@ -11,8 +11,8 @@ from pytest_homeassistant.common import (
 import pytest
 
 from homeassistant.components.valve import (
-    ATTR_CURRENT_POSITION,
     ValveEntityFeature,
+    ValveEntityStateAttribute,
     ValveState,
 )
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES, CONF_ENTITY_ID
@@ -79,13 +79,16 @@ async def test_the_position_decides_whether_it_is_closed(
     hass.states.async_set(
         _SOURCE,
         source_state,
-        {ATTR_SUPPORTED_FEATURES: _EVERYTHING, ATTR_CURRENT_POSITION: source_position},
+        {
+            ATTR_SUPPORTED_FEATURES: _EVERYTHING,
+            ValveEntityStateAttribute.CURRENT_POSITION: source_position,
+        },
     )
     inverse = await _inverse(hass)
 
     inverted = hass.states.get(inverse)
     assert inverted.state == state
-    assert inverted.attributes[ATTR_CURRENT_POSITION] == position
+    assert inverted.attributes[ValveEntityStateAttribute.CURRENT_POSITION] == position
 
 
 @pytest.mark.parametrize(
@@ -156,7 +159,10 @@ async def test_what_it_is_told_reaches_the_source_turned_around(
     hass.states.async_set(
         _SOURCE,
         ValveState.OPEN,
-        {ATTR_SUPPORTED_FEATURES: _EVERYTHING, ATTR_CURRENT_POSITION: 50},
+        {
+            ATTR_SUPPORTED_FEATURES: _EVERYTHING,
+            ValveEntityStateAttribute.CURRENT_POSITION: 50,
+        },
     )
     inverse = await _inverse(hass)
     entity = hass.data[DATA_INSTANCES]["valve"].get_entity(inverse)
@@ -180,7 +186,10 @@ async def test_toggling_goes_the_way_the_inverse_is_facing(
     hass.states.async_set(
         _SOURCE,
         ValveState.OPEN,
-        {ATTR_SUPPORTED_FEATURES: _EVERYTHING, ATTR_CURRENT_POSITION: 100},
+        {
+            ATTR_SUPPORTED_FEATURES: _EVERYTHING,
+            ValveEntityStateAttribute.CURRENT_POSITION: 100,
+        },
     )
     inverse = await _inverse(hass)
     entity = hass.data[DATA_INSTANCES]["valve"].get_entity(inverse)

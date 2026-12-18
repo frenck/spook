@@ -19,15 +19,11 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.media_player import (
-    ATTR_MEDIA_ANNOUNCE,
-    ATTR_MEDIA_CONTENT_ID,
-    ATTR_MEDIA_CONTENT_TYPE,
-    ATTR_MEDIA_EXTRA,
-    ATTR_MEDIA_VOLUME_LEVEL,
-    ATTR_MEDIA_VOLUME_MUTED,
     DOMAIN as MEDIA_PLAYER_DOMAIN,
-    SERVICE_PLAY_MEDIA,
     MediaPlayerEntityFeature,
+    MediaPlayerEntityStateAttribute,
+    MediaPlayerService,
+    MediaPlayerServiceArgument,
     MediaPlayerState,
 )
 from homeassistant.const import (
@@ -141,7 +137,9 @@ class _Playback:
 
     def __init__(self, hass: HomeAssistant, entity_id: str, before: State) -> None:
         """Start watching, before the announcement is sent."""
-        self._before = before.attributes.get(ATTR_MEDIA_CONTENT_ID)
+        self._before = before.attributes.get(
+            MediaPlayerEntityStateAttribute.MEDIA_CONTENT_ID
+        )
         # A player that was not playing anything starts with anything.
         self._stopped = before.state not in PLAYING
         self._started = False
@@ -168,7 +166,7 @@ class _Playback:
             return
 
         playing = state.state in PLAYING
-        content = state.attributes.get(ATTR_MEDIA_CONTENT_ID)
+        content = state.attributes.get(MediaPlayerEntityStateAttribute.MEDIA_CONTENT_ID)
 
         if not self._started:
             if playing and (self._stopped or content != self._before):
@@ -211,8 +209,8 @@ async def async_announce(  # noqa: PLR0913  # pylint: disable=too-many-arguments
 
     announcer = _Announcer(hass, entity_id, context, wait_at_most)
     play: dict[str, Any] = {
-        ATTR_MEDIA_CONTENT_ID: media_content_id,
-        ATTR_MEDIA_CONTENT_TYPE: media_content_type,
+        MediaPlayerServiceArgument.MEDIA_CONTENT_ID: media_content_id,
+        MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE: media_content_type,
     }
 
     features = state.attributes.get(ATTR_SUPPORTED_FEATURES, 0)
@@ -271,11 +269,11 @@ class _Announcer:
         ):
             extra = announcement_volume(volume)
 
-        play = {**play, ATTR_MEDIA_ANNOUNCE: True}
+        play = {**play, MediaPlayerServiceArgument.ANNOUNCE: True}
         if extra is not None:
-            play[ATTR_MEDIA_EXTRA] = extra
+            play[MediaPlayerServiceArgument.EXTRA] = extra
 
-        await self._async_call(SERVICE_PLAY_MEDIA, play)
+        await self._async_call(MediaPlayerService.PLAY_MEDIA, play)
 
         return {
             ANSWER_ANNOUNCE: True,
@@ -349,7 +347,10 @@ class _Announcer:
                 )
                 player.muted = (
                     bool(features & MediaPlayerEntityFeature.VOLUME_MUTE)
-                    and state.attributes.get(ATTR_MEDIA_VOLUME_MUTED) is True
+                    and state.attributes.get(
+                        MediaPlayerEntityStateAttribute.MEDIA_VOLUME_MUTED
+                    )
+                    is True
                 )
                 player.announcement_volume = None
                 player.unmuted = False
@@ -365,7 +366,7 @@ class _Announcer:
             # after the player took it still has to be put back.
             player.announcement_volume = volume
             await self._async_call(
-                SERVICE_VOLUME_SET, {ATTR_MEDIA_VOLUME_LEVEL: volume}
+                SERVICE_VOLUME_SET, {MediaPlayerServiceArgument.VOLUME_LEVEL: volume}
             )
 
             # Decided by what it was before the first one, not by what it says
@@ -373,7 +374,8 @@ class _Announcer:
             if player.muted and not player.unmuted:
                 player.unmuted = True
                 await self._async_call(
-                    SERVICE_VOLUME_MUTE, {ATTR_MEDIA_VOLUME_MUTED: False}
+                    SERVICE_VOLUME_MUTE,
+                    {MediaPlayerServiceArgument.IS_VOLUME_MUTED: False},
                 )
 
             return True
@@ -395,7 +397,7 @@ class _Announcer:
         playback = _Playback(self._hass, self._entity_id, before)
         try:
             async with asyncio.timeout(_left(deadline)) as waiting:
-                await self._async_call(SERVICE_PLAY_MEDIA, play)
+                await self._async_call(MediaPlayerService.PLAY_MEDIA, play)
                 await playback.done.wait()
         except TimeoutError:
             # One the player raised itself is an error of its own, not the
@@ -454,11 +456,13 @@ class _Announcer:
         try:
             if player.unmuted:
                 await self._async_call(
-                    SERVICE_VOLUME_MUTE, {ATTR_MEDIA_VOLUME_MUTED: True}
+                    SERVICE_VOLUME_MUTE,
+                    {MediaPlayerServiceArgument.IS_VOLUME_MUTED: True},
                 )
         finally:
             await self._async_call(
-                SERVICE_VOLUME_SET, {ATTR_MEDIA_VOLUME_LEVEL: player.volume}
+                SERVICE_VOLUME_SET,
+                {MediaPlayerServiceArgument.VOLUME_LEVEL: player.volume},
             )
 
         return True

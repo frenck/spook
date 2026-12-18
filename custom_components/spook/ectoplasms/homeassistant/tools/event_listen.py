@@ -11,10 +11,10 @@ import probatio
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.components.text import (
-    ATTR_VALUE,
     DOMAIN as TEXT_DOMAIN,
-    SERVICE_SET_VALUE,
     TextMode,
+    TextService,
+    TextServiceArgument,
 )
 from homeassistant.const import (
     ATTR_AREA_ID,
@@ -171,9 +171,9 @@ def _action_call(hass: HomeAssistant, data: Mapping[str, Any]) -> Mapping[str, A
     service_data = data.get(ATTR_SERVICE_DATA)
     if (
         data.get(ATTR_DOMAIN) not in _TEXT_DOMAINS
-        or data.get(ATTR_SERVICE) != SERVICE_SET_VALUE
+        or data.get(ATTR_SERVICE) != TextService.SET_VALUE
         or not isinstance(service_data, dict)
-        or ATTR_VALUE not in service_data
+        or TextServiceArgument.VALUE not in service_data
     ):
         return data
 
@@ -187,7 +187,10 @@ def _action_call(hass: HomeAssistant, data: Mapping[str, Any]) -> Mapping[str, A
     ):
         return data
 
-    return {**data, ATTR_SERVICE_DATA: {**service_data, ATTR_VALUE: REDACTED}}
+    return {
+        **data,
+        ATTR_SERVICE_DATA: {**service_data, TextServiceArgument.VALUE: REDACTED},
+    }
 
 
 def _heard(hass: HomeAssistant, event: Event[Mapping[str, Any]]) -> dict[str, Any]:

@@ -6,11 +6,10 @@ from dataclasses import dataclass, fields
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_COLOR_TEMP_KELVIN,
-    ATTR_TRANSITION,
     DOMAIN as LIGHT_DOMAIN,
     LightEntityFeature,
+    LightEntityStateAttribute,
+    LightServiceArgument,
 )
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -71,8 +70,10 @@ class Levels:
 def _reported(state: State) -> Levels:
     """Return where a light says it is."""
     return Levels(
-        brightness=state.attributes.get(ATTR_BRIGHTNESS),
-        color_temp_kelvin=state.attributes.get(ATTR_COLOR_TEMP_KELVIN),
+        brightness=state.attributes.get(LightEntityStateAttribute.BRIGHTNESS),
+        color_temp_kelvin=state.attributes.get(
+            LightEntityStateAttribute.COLOR_TEMP_KELVIN
+        ),
     )
 
 
@@ -210,7 +211,7 @@ class _LightFade(Fade[Levels]):
         data: dict[str, Any] = {ATTR_ENTITY_ID: self.entity_id}
 
         if self._lead:
-            data[ATTR_TRANSITION] = self._lead
+            data[LightServiceArgument.TRANSITION] = self._lead
 
         if levels.brightness == 0:
             # Off takes no color temperature, and the light comes back on at
@@ -222,16 +223,16 @@ class _LightFade(Fade[Levels]):
                         SERVICE_TURN_ON,
                         {
                             ATTR_ENTITY_ID: self.entity_id,
-                            ATTR_COLOR_TEMP_KELVIN: levels.color_temp_kelvin,
+                            LightServiceArgument.COLOR_TEMP_KELVIN: levels.color_temp_kelvin,
                         },
                     )
                 )
             calls.append((SERVICE_TURN_OFF, data))
         else:
             if levels.brightness is not None:
-                data[ATTR_BRIGHTNESS] = levels.brightness
+                data[LightServiceArgument.BRIGHTNESS] = levels.brightness
             if levels.color_temp_kelvin is not None:
-                data[ATTR_COLOR_TEMP_KELVIN] = levels.color_temp_kelvin
+                data[LightServiceArgument.COLOR_TEMP_KELVIN] = levels.color_temp_kelvin
             calls.append((SERVICE_TURN_ON, data))
 
         for service, service_data in calls:

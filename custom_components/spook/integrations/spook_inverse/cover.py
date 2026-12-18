@@ -5,21 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.cover import (
-    ATTR_CURRENT_POSITION,
-    ATTR_CURRENT_TILT_POSITION,
-    ATTR_POSITION,
-    ATTR_TILT_POSITION,
     DOMAIN,
-    SERVICE_CLOSE_COVER,
-    SERVICE_CLOSE_COVER_TILT,
-    SERVICE_OPEN_COVER,
-    SERVICE_OPEN_COVER_TILT,
-    SERVICE_SET_COVER_POSITION,
-    SERVICE_SET_COVER_TILT_POSITION,
-    SERVICE_STOP_COVER,
-    SERVICE_STOP_COVER_TILT,
     CoverEntity,
     CoverEntityFeature,
+    CoverEntityStateAttribute,
+    CoverService,
+    CoverServiceArgument,
     CoverState,
 )
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES
@@ -82,8 +73,8 @@ class InverseCover(InverseEntity, CoverEntity):  # pylint: disable=too-many-inst
             CoverEntityFeature(state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0)
             & _HANDLED_FEATURES
         )
-        position = state.attributes.get(ATTR_CURRENT_POSITION)
-        tilt = state.attributes.get(ATTR_CURRENT_TILT_POSITION)
+        position = state.attributes.get(CoverEntityStateAttribute.CURRENT_POSITION)
+        tilt = state.attributes.get(CoverEntityStateAttribute.CURRENT_TILT_POSITION)
         opening = state.state == CoverState.OPENING
         closing = state.state == CoverState.CLOSING
         closed: bool | None = None
@@ -120,50 +111,58 @@ class InverseCover(InverseEntity, CoverEntity):  # pylint: disable=too-many-inst
     async def async_open_cover(self, **_: Any) -> None:
         """Open the cover."""
         await self._async_call(
-            SERVICE_CLOSE_COVER if self._inverse_position else SERVICE_OPEN_COVER
+            CoverService.CLOSE if self._inverse_position else CoverService.OPEN
         )
 
     async def async_close_cover(self, **_: Any) -> None:
         """Close the cover."""
         await self._async_call(
-            SERVICE_OPEN_COVER if self._inverse_position else SERVICE_CLOSE_COVER
+            CoverService.OPEN if self._inverse_position else CoverService.CLOSE
         )
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        position = kwargs[ATTR_POSITION]
+        position = kwargs[CoverServiceArgument.POSITION]
         await self._async_call(
-            SERVICE_SET_COVER_POSITION,
-            {ATTR_POSITION: 100 - position if self._inverse_position else position},
+            CoverService.SET_POSITION,
+            {
+                CoverServiceArgument.POSITION: 100 - position
+                if self._inverse_position
+                else position
+            },
         )
 
     async def async_stop_cover(self, **_: Any) -> None:
         """Stop the cover."""
-        await self._async_call(SERVICE_STOP_COVER)
+        await self._async_call(CoverService.STOP)
 
     async def async_open_cover_tilt(self, **_: Any) -> None:
         """Open the cover tilt."""
         await self._async_call(
-            SERVICE_CLOSE_COVER_TILT if self._inverse_tilt else SERVICE_OPEN_COVER_TILT
+            CoverService.CLOSE_TILT if self._inverse_tilt else CoverService.OPEN_TILT
         )
 
     async def async_close_cover_tilt(self, **_: Any) -> None:
         """Close the cover tilt."""
         await self._async_call(
-            SERVICE_OPEN_COVER_TILT if self._inverse_tilt else SERVICE_CLOSE_COVER_TILT
+            CoverService.OPEN_TILT if self._inverse_tilt else CoverService.CLOSE_TILT
         )
 
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Move the cover tilt to a specific position."""
-        tilt = kwargs[ATTR_TILT_POSITION]
+        tilt = kwargs[CoverServiceArgument.TILT_POSITION]
         await self._async_call(
-            SERVICE_SET_COVER_TILT_POSITION,
-            {ATTR_TILT_POSITION: 100 - tilt if self._inverse_tilt else tilt},
+            CoverService.SET_TILT_POSITION,
+            {
+                CoverServiceArgument.TILT_POSITION: 100 - tilt
+                if self._inverse_tilt
+                else tilt
+            },
         )
 
     async def async_stop_cover_tilt(self, **_: Any) -> None:
         """Stop the cover tilt."""
-        await self._async_call(SERVICE_STOP_COVER_TILT)
+        await self._async_call(CoverService.STOP_TILT)
 
     async def _async_call(
         self,

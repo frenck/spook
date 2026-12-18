@@ -6,11 +6,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_COLOR_TEMP_KELVIN,
     ColorMode,
     LightEntity,
     LightEntityFeature,
+    LightServiceArgument,
 )
 from homeassistant.config_entries import ConfigEntry, ConfigFlow
 from homeassistant.const import Platform
@@ -120,9 +119,11 @@ class WhiteLight(SwitchedLight):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on, at what was asked for."""
         self.asked.append(kwargs)
-        self._attr_brightness = kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness)
+        self._attr_brightness = kwargs.get(
+            LightServiceArgument.BRIGHTNESS, self._attr_brightness
+        )
         self._attr_color_temp_kelvin = kwargs.get(
-            ATTR_COLOR_TEMP_KELVIN, self._attr_color_temp_kelvin
+            LightServiceArgument.COLOR_TEMP_KELVIN, self._attr_color_temp_kelvin
         )
         await super().async_turn_on()
 

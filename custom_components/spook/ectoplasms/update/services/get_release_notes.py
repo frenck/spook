@@ -6,12 +6,9 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.components.update import (
-    ATTR_INSTALLED_VERSION,
-    ATTR_LATEST_VERSION,
-    ATTR_RELEASE_SUMMARY,
-    ATTR_RELEASE_URL,
     DOMAIN as UPDATE_DOMAIN,
     UpdateEntityFeature,
+    UpdateEntityStateAttribute,
 )
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import SupportsResponse
@@ -66,10 +63,14 @@ class SpookService(AbstractSpookAdminService):
         attributes = {} if state is None else state.attributes
         row: JsonObjectType = {
             "available": False,
-            "installed_version": attributes.get(ATTR_INSTALLED_VERSION),
-            "latest_version": attributes.get(ATTR_LATEST_VERSION),
-            "release_summary": attributes.get(ATTR_RELEASE_SUMMARY),
-            "release_url": attributes.get(ATTR_RELEASE_URL),
+            "installed_version": attributes.get(
+                UpdateEntityStateAttribute.INSTALLED_VERSION
+            ),
+            "latest_version": attributes.get(UpdateEntityStateAttribute.LATEST_VERSION),
+            "release_summary": attributes.get(
+                UpdateEntityStateAttribute.RELEASE_SUMMARY
+            ),
+            "release_url": attributes.get(UpdateEntityStateAttribute.RELEASE_URL),
             "release_notes": None,
             "error": None,
         }

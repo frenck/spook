@@ -26,15 +26,9 @@ import re
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_BRIGHTNESS_PCT,
-    ATTR_COLOR_TEMP_KELVIN,
-    ATTR_EFFECT,
-    ATTR_FLASH,
-    ATTR_MAX_COLOR_TEMP_KELVIN,
-    ATTR_MIN_COLOR_TEMP_KELVIN,
-    ATTR_SUPPORTED_COLOR_MODES,
-    ATTR_TRANSITION,
+    LightEntityCapabilityAttribute,
+    LightEntityStateAttribute,
+    LightServiceArgument,
 )
 from homeassistant.components.light.const import (
     DATA_PROFILES,
@@ -46,7 +40,7 @@ from homeassistant.components.light.helper import (
     color_supported,
     color_temp_supported,
 )
-from homeassistant.components.select import ATTR_OPTIONS
+from homeassistant.components.select import SelectEntityCapabilityAttribute
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_SUPPORTED_FEATURES,
@@ -149,13 +143,18 @@ _JUDGED_ATTRIBUTES: Final = {
 # What changes nothing about where an entity ends up.
 _NOT_ABOUT_THE_END_STATE: Final = {
     "automation": frozenset({"stop_actions", "skip_condition"}),
-    "light": frozenset({ATTR_TRANSITION}),
+    "light": frozenset({LightServiceArgument.TRANSITION}),
 }
 
 # What a light can be asked for that Spook judges. The colors are not: a
 # light converts between color modes, and what it reports after is its own.
 _LIGHT_ATTRIBUTES: Final = frozenset(
-    {ATTR_BRIGHTNESS, ATTR_BRIGHTNESS_PCT, ATTR_COLOR_TEMP_KELVIN, ATTR_EFFECT}
+    {
+        LightServiceArgument.BRIGHTNESS,
+        LightServiceArgument.BRIGHTNESS_PCT,
+        LightServiceArgument.COLOR_TEMP_KELVIN,
+        LightServiceArgument.EFFECT,
+    }
 )
 # A brightness step stops at full, and at off.
 _LIGHT_STEPS: Final = frozenset({"brightness_step", "brightness_step_pct"})
@@ -179,7 +178,11 @@ _PICK_FROM_OPTIONS: Final = {"select_first": 0, "select_last": -1}
 # "40.0". Anything else, like an option or a text, is only the same as
 # written: "01" is another option than "1".
 _NUMERIC_ATTRIBUTES: Final = frozenset(
-    {ATTR_BRIGHTNESS, ATTR_COLOR_TEMP_KELVIN, "percentage"}
+    {
+        LightEntityStateAttribute.BRIGHTNESS,
+        LightEntityStateAttribute.COLOR_TEMP_KELVIN,
+        "percentage",
+    }
 )
 
 
@@ -448,7 +451,7 @@ def judge(  # noqa: PLR0911
         return _judge_step(state, domain, service, data)
 
     if service in _PICK_FROM_OPTIONS and domain in ("input_select", "select"):
-        options = state.attributes.get(ATTR_OPTIONS)
+        options = state.attributes.get(SelectEntityCapabilityAttribute.OPTIONS)
         if not options:
             return unknown(f"{state.entity_id} lists no options")
         return _changes(state, {"state": options[_PICK_FROM_OPTIONS[service]]})
@@ -559,7 +562,7 @@ def refusal(
             return message, domain == "input_number"
 
     if domain in _OPTION_SETTERS:
-        options = attributes.get(ATTR_OPTIONS)
+        options = attributes.get(SelectEntityCapabilityAttribute.OPTIONS)
         if isinstance(options, list) and data.get("option") not in options:
             message = f"{data.get('option')} is not an option of {state.entity_id}."
             return message, False
@@ -601,7 +604,9 @@ def _judge_setter(state: State, domain: str, data: dict[str, Any], field: str) -
     attributes = state.attributes
     if domain in _NUMBER_SETTERS and not {"min", "max"} <= set(attributes):
         return unknown(f"{state.entity_id} does not say its range")
-    if domain in _OPTION_SETTERS and not isinstance(attributes.get(ATTR_OPTIONS), list):
+    if domain in _OPTION_SETTERS and not isinstance(
+        attributes.get(SelectEntityCapabilityAttribute.OPTIONS), list
+    ):
         return unknown(f"{state.entity_id} does not list its options")
     if domain in ("input_text", "text") and not _text_is_taken(state, data[field]):
         return unknown(
@@ -648,7 +653,7 @@ def _judge_step(
         and data.get("cycle") is True
     ):
         # Two options with the same label would let it move on to the same.
-        options = state.attributes.get(ATTR_OPTIONS)
+        options = state.attributes.get(SelectEntityCapabilityAttribute.OPTIONS)
         if (
             isinstance(options, list)
             and len(set(options)) == len(options) > 1
@@ -713,8 +718,12 @@ def _judge_light(  # noqa: PLR0911
     # Home Assistant leaves out a flash for a light that cannot flash.
     features = int(state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0)
     if not features & LightEntityFeature.FLASH:
-        data = {key: value for key, value in data.items() if key != ATTR_FLASH}
-    elif ATTR_FLASH in data:
+        data = {
+            key: value
+            for key, value in data.items()
+            if key != LightServiceArgument.FLASH
+        }
+    elif LightServiceArgument.FLASH in data:
         return EVERY_RUN
     if _LIGHT_STEPS.intersection(data):
         return unknown(
@@ -752,9 +761,9 @@ def _brightness_asked(data: dict[str, Any]) -> int | None:
     A percentage wins over a brightness, rounded like Home Assistant rounds
     it, and a brightness is clamped to what a light takes.
     """
-    if (percentage := data.get(ATTR_BRIGHTNESS_PCT)) is not None:
+    if (percentage := data.get(LightServiceArgument.BRIGHTNESS_PCT)) is not None:
         return round(255 * float(percentage) / 100)
-    if (brightness := data.get(ATTR_BRIGHTNESS)) is not None:
+    if (brightness := data.get(LightServiceArgument.BRIGHTNESS)) is not None:
         return max(0, min(255, int(float(brightness))))
     return None
 
@@ -763,14 +772,16 @@ def _judge_light_on(
     state: State, data: dict[str, Any], brightness: int | None
 ) -> str | dict[str, Any]:
     """Return what turning a light on does, for what the light supports."""
-    modes = state.attributes.get(ATTR_SUPPORTED_COLOR_MODES) or ()
+    modes = (
+        state.attributes.get(LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES) or ()
+    )
     features = state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0
 
     wanted: dict[str, Any] = {"state": STATE_ON}
     if brightness is not None and brightness_supported(modes):
-        wanted[ATTR_BRIGHTNESS] = brightness
+        wanted[LightEntityStateAttribute.BRIGHTNESS] = brightness
 
-    if (kelvin := data.get(ATTR_COLOR_TEMP_KELVIN)) is not None:
+    if (kelvin := data.get(LightServiceArgument.COLOR_TEMP_KELVIN)) is not None:
         if not color_temp_supported(modes):
             # Home Assistant turns it into a color for a light that has
             # colors, and leaves it out for one that has none.
@@ -782,11 +793,14 @@ def _judge_light_on(
         elif not _within_kelvin_range(state, kelvin):
             return unknown("the color temperature is outside what the light reports")
         else:
-            wanted[ATTR_COLOR_TEMP_KELVIN] = kelvin
+            wanted[LightEntityStateAttribute.COLOR_TEMP_KELVIN] = kelvin
 
     # Home Assistant leaves out an effect for a light without effects.
-    if ATTR_EFFECT in data and int(features) & LightEntityFeature.EFFECT:
-        wanted[ATTR_EFFECT] = data[ATTR_EFFECT]
+    if (
+        LightServiceArgument.EFFECT in data
+        and int(features) & LightEntityFeature.EFFECT
+    ):
+        wanted[LightEntityStateAttribute.EFFECT] = data[LightServiceArgument.EFFECT]
 
     return _changes(state, wanted)
 
@@ -795,9 +809,13 @@ def _within_kelvin_range(state: State, kelvin: Any) -> bool:
     """Return whether a light says it takes this color temperature as it is."""
     try:
         return (
-            float(state.attributes[ATTR_MIN_COLOR_TEMP_KELVIN])
+            float(
+                state.attributes[LightEntityCapabilityAttribute.MIN_COLOR_TEMP_KELVIN]
+            )
             <= float(kelvin)
-            <= float(state.attributes[ATTR_MAX_COLOR_TEMP_KELVIN])
+            <= float(
+                state.attributes[LightEntityCapabilityAttribute.MAX_COLOR_TEMP_KELVIN]
+            )
         )
     except KeyError, TypeError, ValueError:
         return False

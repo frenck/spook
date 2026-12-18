@@ -25,7 +25,7 @@ from uuid import UUID
 import pytest
 
 import homeassistant
-from homeassistant.components.update import ATTR_LATEST_VERSION
+from homeassistant.components.update import UpdateEntityStateAttribute
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE, STATE_UNAVAILABLE
 from homeassistant.helpers import (
     entity_registry as er,
@@ -184,7 +184,11 @@ def _with_core_update(
         hass.states.async_set(entry.entity_id, STATE_UNAVAILABLE)
         return
 
-    hass.states.async_set(entry.entity_id, "on", {ATTR_LATEST_VERSION: latest_version})
+    hass.states.async_set(
+        entry.entity_id,
+        "on",
+        {UpdateEntityStateAttribute.LATEST_VERSION: latest_version},
+    )
 
 
 def _installed(
@@ -311,7 +315,9 @@ async def test_the_supervisor_knows_better_than_the_date(
     with_supervisor(hass)
     _with_core_update(hass, "2026.11.3")
     hass.states.async_set(
-        "update.home_assistant_core_update", "on", {ATTR_LATEST_VERSION: "2027.6.0"}
+        "update.home_assistant_core_update",
+        "on",
+        {UpdateEntityStateAttribute.LATEST_VERSION: "2027.6.0"},
     )
 
     assert _read(hass, Lasts(hass))[HOME_ASSISTANT_AGE] == age_reading(2)

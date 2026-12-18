@@ -12,9 +12,9 @@ import voluptuous as vol
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.climate import (
-    ATTR_HVAC_MODE,
     DOMAIN as CLIMATE_DOMAIN,
-    SERVICE_SET_HVAC_MODE,
+    ClimateService,
+    ClimateServiceArgument,
     HVACMode,
 )
 from homeassistant.const import (
@@ -744,8 +744,8 @@ class TimedStates:  # pylint: disable=too-many-instance-attributes
         data: dict[str, Any] = {ATTR_ENTITY_ID: entity_id}
 
         if held.remembered is not None:
-            service = SERVICE_SET_HVAC_MODE
-            data[ATTR_HVAC_MODE] = state
+            service = ClimateService.SET_HVAC_MODE
+            data[ClimateServiceArgument.HVAC_MODE] = state
         elif state == STATE_ON:
             service = SERVICE_TURN_ON
         else:

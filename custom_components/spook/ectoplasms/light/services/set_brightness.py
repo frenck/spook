@@ -7,10 +7,9 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_BRIGHTNESS_PCT,
-    ATTR_TRANSITION,
     DOMAIN,
+    LightEntityStateAttribute,
+    LightServiceArgument,
 )
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.helpers import config_validation as cv
@@ -39,7 +38,7 @@ class SpookService(AbstractAdjustLightService):
             vol.Required(CONF_BRIGHTNESS_PCT): vol.All(
                 vol.Coerce(int), vol.Range(min=1, max=100)
             ),
-            vol.Optional(ATTR_TRANSITION): cv.positive_float,
+            vol.Optional(LightServiceArgument.TRANSITION): cv.positive_float,
         }
     )
 
@@ -50,7 +49,7 @@ class SpookService(AbstractAdjustLightService):
         lights = [
             light
             for light in async_lights_that_are_on(self.hass, entity_id)
-            if light.attributes.get(ATTR_BRIGHTNESS) is not None
+            if light.attributes.get(LightEntityStateAttribute.BRIGHTNESS) is not None
         ]
         if not lights:
             return
@@ -60,11 +59,11 @@ class SpookService(AbstractAdjustLightService):
         # with the concurrency and per-platform limits it already has.
         data = {
             ATTR_ENTITY_ID: [light.entity_id for light in lights],
-            ATTR_BRIGHTNESS_PCT: call.data[CONF_BRIGHTNESS_PCT],
+            LightServiceArgument.BRIGHTNESS_PCT: call.data[CONF_BRIGHTNESS_PCT],
         }
 
-        if (transition := call.data.get(ATTR_TRANSITION)) is not None:
-            data[ATTR_TRANSITION] = transition
+        if (transition := call.data.get(LightServiceArgument.TRANSITION)) is not None:
+            data[LightServiceArgument.TRANSITION] = transition
 
         await self.hass.services.async_call(
             DOMAIN, SERVICE_TURN_ON, data, blocking=True, context=call.context

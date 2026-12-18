@@ -7,10 +7,9 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.update import (
-    ATTR_RELEASE_SUMMARY,
-    ATTR_RELEASE_URL,
     DOMAIN,
     UpdateEntityFeature,
+    UpdateEntityStateAttribute,
 )
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
@@ -92,8 +91,10 @@ class SpookTool(AbstractSpookTool):
 
         data: dict[str, Any] = {
             "entity_id": state.entity_id,
-            "release_summary": state.attributes.get(ATTR_RELEASE_SUMMARY),
-            "release_url": state.attributes.get(ATTR_RELEASE_URL),
+            "release_summary": state.attributes.get(
+                UpdateEntityStateAttribute.RELEASE_SUMMARY
+            ),
+            "release_url": state.attributes.get(UpdateEntityStateAttribute.RELEASE_URL),
         }
 
         notes: str | None = None

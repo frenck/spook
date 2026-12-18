@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components.media_player import (
-    ATTR_MEDIA_VOLUME_LEVEL,
     DOMAIN as MEDIA_PLAYER_DOMAIN,
-    SERVICE_VOLUME_SET,
+    MediaPlayerEntityStateAttribute,
+    MediaPlayerService,
+    MediaPlayerServiceArgument,
 )
 from homeassistant.const import ATTR_ENTITY_ID, ENTITY_MATCH_ALL
 from homeassistant.core import callback
@@ -55,7 +56,7 @@ def volume_of(state: State) -> float | None:
 
     Off or unavailable, a player says no volume: Home Assistant leaves it out.
     """
-    return state.attributes.get(ATTR_MEDIA_VOLUME_LEVEL)
+    return state.attributes.get(MediaPlayerEntityStateAttribute.MEDIA_VOLUME_LEVEL)
 
 
 class _VolumeFade(Fade[float]):
@@ -109,8 +110,11 @@ class _VolumeFade(Fade[float]):
     async def _async_send(self, levels: float) -> None:
         """Set the volume, with the caller's context, as the caller would."""
         await self._async_call(
-            SERVICE_VOLUME_SET,
-            {ATTR_ENTITY_ID: self.entity_id, ATTR_MEDIA_VOLUME_LEVEL: levels},
+            MediaPlayerService.VOLUME_SET,
+            {
+                ATTR_ENTITY_ID: self.entity_id,
+                MediaPlayerServiceArgument.VOLUME_LEVEL: levels,
+            },
         )
 
     @callback
@@ -125,7 +129,7 @@ class _VolumeFade(Fade[float]):
     @callback
     def _reported_by(self, state: State) -> float:
         """Return the volume of a player that says one."""
-        return state.attributes[ATTR_MEDIA_VOLUME_LEVEL]
+        return state.attributes[MediaPlayerEntityStateAttribute.MEDIA_VOLUME_LEVEL]
 
     @callback
     def _async_on_course(self, state: State) -> bool:

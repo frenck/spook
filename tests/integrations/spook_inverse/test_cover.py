@@ -11,9 +11,8 @@ from pytest_homeassistant.common import (
 import pytest
 
 from homeassistant.components.cover import (
-    ATTR_CURRENT_POSITION,
-    ATTR_CURRENT_TILT_POSITION,
     CoverEntityFeature,
+    CoverEntityStateAttribute,
     CoverState,
 )
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_SUPPORTED_FEATURES, CONF_ENTITY_ID
@@ -100,12 +99,16 @@ async def test_the_position_decides_whether_it_is_closed(
     position: int,
 ) -> None:
     """Test the inverse is closed only when the source is all the way open."""
-    _blinds(hass, source_state, **{ATTR_CURRENT_POSITION: source_position})
+    _blinds(
+        hass,
+        source_state,
+        **{CoverEntityStateAttribute.CURRENT_POSITION: source_position},
+    )
     inverse = await _inverse(hass)
 
     inverted = hass.states.get(inverse)
     assert inverted.state == state
-    assert inverted.attributes[ATTR_CURRENT_POSITION] == position
+    assert inverted.attributes[CoverEntityStateAttribute.CURRENT_POSITION] == position
 
 
 @pytest.mark.parametrize(
@@ -155,11 +158,19 @@ async def test_the_tilt_is_left_alone_unless_asked(hass: HomeAssistant) -> None:
     _blinds(
         hass,
         CoverState.OPEN,
-        **{ATTR_CURRENT_POSITION: 30, ATTR_CURRENT_TILT_POSITION: 20},
+        **{
+            CoverEntityStateAttribute.CURRENT_POSITION: 30,
+            CoverEntityStateAttribute.CURRENT_TILT_POSITION: 20,
+        },
     )
     inverse = await _inverse(hass)
 
-    assert hass.states.get(inverse).attributes[ATTR_CURRENT_TILT_POSITION] == 20  # noqa: PLR2004
+    assert (
+        hass.states.get(inverse).attributes[
+            CoverEntityStateAttribute.CURRENT_TILT_POSITION
+        ]
+        == 20  # noqa: PLR2004
+    )
 
 
 async def test_only_the_tilt_can_be_inverted(hass: HomeAssistant) -> None:
@@ -167,14 +178,17 @@ async def test_only_the_tilt_can_be_inverted(hass: HomeAssistant) -> None:
     _blinds(
         hass,
         CoverState.OPEN,
-        **{ATTR_CURRENT_POSITION: 30, ATTR_CURRENT_TILT_POSITION: 20},
+        **{
+            CoverEntityStateAttribute.CURRENT_POSITION: 30,
+            CoverEntityStateAttribute.CURRENT_TILT_POSITION: 20,
+        },
     )
     inverse = await _inverse(hass, inverse_position=False, inverse_tilt=True)
 
     inverted = hass.states.get(inverse)
     assert inverted.state == CoverState.OPEN
-    assert inverted.attributes[ATTR_CURRENT_POSITION] == 30  # noqa: PLR2004
-    assert inverted.attributes[ATTR_CURRENT_TILT_POSITION] == 80  # noqa: PLR2004
+    assert inverted.attributes[CoverEntityStateAttribute.CURRENT_POSITION] == 30  # noqa: PLR2004
+    assert inverted.attributes[CoverEntityStateAttribute.CURRENT_TILT_POSITION] == 80  # noqa: PLR2004
 
 
 @pytest.mark.parametrize(
@@ -215,7 +229,10 @@ async def test_what_it_is_told_reaches_the_source_turned_around(
     _blinds(
         hass,
         CoverState.OPEN,
-        **{ATTR_CURRENT_POSITION: 50, ATTR_CURRENT_TILT_POSITION: 50},
+        **{
+            CoverEntityStateAttribute.CURRENT_POSITION: 50,
+            CoverEntityStateAttribute.CURRENT_TILT_POSITION: 50,
+        },
     )
     inverse = await _inverse(hass, inverse_tilt=True)
     entity = hass.data[DATA_INSTANCES]["cover"].get_entity(inverse)
@@ -251,7 +268,10 @@ async def test_toggling_goes_the_way_the_inverse_is_facing(
     _blinds(
         hass,
         CoverState.OPEN,
-        **{ATTR_CURRENT_POSITION: 100, ATTR_CURRENT_TILT_POSITION: 100},
+        **{
+            CoverEntityStateAttribute.CURRENT_POSITION: 100,
+            CoverEntityStateAttribute.CURRENT_TILT_POSITION: 100,
+        },
     )
     inverse = await _inverse(hass, inverse_tilt=True)
     entity = hass.data[DATA_INSTANCES]["cover"].get_entity(inverse)

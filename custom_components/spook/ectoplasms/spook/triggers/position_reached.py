@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.cover import (
-    ATTR_CURRENT_POSITION,
-    ATTR_POSITION,
     DOMAIN as COVER_DOMAIN,
+    CoverEntityStateAttribute,
+    CoverServiceArgument,
 )
 from homeassistant.components.valve import DOMAIN as VALVE_DOMAIN
 from homeassistant.const import (
@@ -44,7 +44,7 @@ _TRIGGER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_TARGET): watchable_target,
         vol.Required(CONF_OPTIONS): {
-            vol.Required(ATTR_POSITION): whole_position,
+            vol.Required(CoverServiceArgument.POSITION): whole_position,
         },
     }
 )
@@ -61,7 +61,7 @@ def _position(state: State | None) -> float | None:
     if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
         return None
     try:
-        position = float(state.attributes[ATTR_CURRENT_POSITION])
+        position = float(state.attributes[CoverEntityStateAttribute.CURRENT_POSITION])
     except KeyError, TypeError, ValueError:
         return None
     return position if math.isfinite(position) else None
@@ -147,7 +147,7 @@ class SpookTrigger(Trigger):
         """Initialize the trigger."""
         super().__init__(hass, config)
         options: dict[str, Any] = config.options or {}
-        self._position = options[ATTR_POSITION]
+        self._position = options[CoverServiceArgument.POSITION]
         self._target = config.target or {}
 
     async def async_attach_runner(

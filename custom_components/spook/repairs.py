@@ -26,7 +26,7 @@ from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.energy.data import (
     async_get_manager as async_get_energy_manager,
 )
-from homeassistant.components.homeassistant import SERVICE_HOMEASSISTANT_RESTART
+from homeassistant.components.homeassistant import HomeAssistantService
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.config_entries import (
@@ -2649,7 +2649,7 @@ class RestartRequiredFixFlow(RepairsFlow):
         if user_input is not None:
             await self.hass.services.async_call(
                 "homeassistant",
-                SERVICE_HOMEASSISTANT_RESTART,
+                HomeAssistantService.RESTART,
             )
             return self.async_create_entry(data={})
 

@@ -8,11 +8,9 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.media_player import (
-    ATTR_MEDIA,
-    ATTR_MEDIA_CONTENT_ID,
-    ATTR_MEDIA_CONTENT_TYPE,
     DOMAIN,
     MediaPlayerEntityFeature,
+    MediaPlayerServiceArgument,
 )
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -51,19 +49,29 @@ def _media_taken_apart(data: Any) -> Any:
     at once.
     """
     if not isinstance(data, dict) or not isinstance(
-        media := data.get(ATTR_MEDIA), dict
+        media := data.get(MediaPlayerServiceArgument.MEDIA), dict
     ):
         return data
 
-    if ATTR_MEDIA_CONTENT_ID in data or ATTR_MEDIA_CONTENT_TYPE in data:
+    if (
+        MediaPlayerServiceArgument.MEDIA_CONTENT_ID in data
+        or MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE in data
+    ):
         msg = (
-            f"Give either {ATTR_MEDIA}, or {ATTR_MEDIA_CONTENT_ID} and "
-            f"{ATTR_MEDIA_CONTENT_TYPE}, not both"
+            f"Give either {MediaPlayerServiceArgument.MEDIA}, or {MediaPlayerServiceArgument.MEDIA_CONTENT_ID} and "
+            f"{MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE}, not both"
         )
         raise vol.Invalid(msg)
 
-    data = {key: value for key, value in data.items() if key != ATTR_MEDIA}
-    for key in (ATTR_MEDIA_CONTENT_ID, ATTR_MEDIA_CONTENT_TYPE):
+    data = {
+        key: value
+        for key, value in data.items()
+        if key != MediaPlayerServiceArgument.MEDIA
+    }
+    for key in (
+        MediaPlayerServiceArgument.MEDIA_CONTENT_ID,
+        MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE,
+    ):
         if key in media:
             data[key] = media[key]
     return data
@@ -91,8 +99,8 @@ class SpookService(AbstractSpookService):
         _media_taken_apart,
         cv.make_entity_service_schema(
             {
-                vol.Required(ATTR_MEDIA_CONTENT_ID): cv.string,
-                vol.Required(ATTR_MEDIA_CONTENT_TYPE): cv.string,
+                vol.Required(MediaPlayerServiceArgument.MEDIA_CONTENT_ID): cv.string,
+                vol.Required(MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE): cv.string,
                 vol.Optional(CONF_VOLUME): vol.All(
                     vol.Coerce(float), vol.Range(min=0, max=1)
                 ),
@@ -142,8 +150,12 @@ class SpookService(AbstractSpookService):
                 async_announce(
                     self.hass,
                     entity_id,
-                    media_content_id=call.data[ATTR_MEDIA_CONTENT_ID],
-                    media_content_type=call.data[ATTR_MEDIA_CONTENT_TYPE],
+                    media_content_id=call.data[
+                        MediaPlayerServiceArgument.MEDIA_CONTENT_ID
+                    ],
+                    media_content_type=call.data[
+                        MediaPlayerServiceArgument.MEDIA_CONTENT_TYPE
+                    ],
                     volume=call.data.get(CONF_VOLUME),
                     wait_at_most=call.data[CONF_TIMEOUT],
                     context=call.context,

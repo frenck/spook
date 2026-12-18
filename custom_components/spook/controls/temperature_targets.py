@@ -14,10 +14,8 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.climate import (
-    ATTR_CURRENT_TEMPERATURE,
-    ATTR_TARGET_TEMP_HIGH,
-    ATTR_TARGET_TEMP_LOW,
     DOMAIN as CLIMATE_DOMAIN,
+    ClimateEntityStateAttribute,
     HVACMode,
 )
 from homeassistant.components.water_heater import DOMAIN as WATER_HEATER_DOMAIN
@@ -90,12 +88,16 @@ def reading(state: State | None) -> Reading | None:
         return None
 
     attributes = state.attributes
-    if (current := _number(attributes.get(ATTR_CURRENT_TEMPERATURE))) is None:
+    if (
+        current := _number(
+            attributes.get(ClimateEntityStateAttribute.CURRENT_TEMPERATURE)
+        )
+    ) is None:
         return None
 
     setpoint = _number(attributes.get(ATTR_TEMPERATURE))
-    low = _number(attributes.get(ATTR_TARGET_TEMP_LOW))
-    high = _number(attributes.get(ATTR_TARGET_TEMP_HIGH))
+    low = _number(attributes.get(ClimateEntityStateAttribute.TARGET_TEMP_LOW))
+    high = _number(attributes.get(ClimateEntityStateAttribute.TARGET_TEMP_HIGH))
 
     if (
         low is not None

@@ -10,11 +10,7 @@ from homeassistant.components.button import (
     ButtonEntity,
     ButtonEntityDescription,
 )
-from homeassistant.components.homeassistant import (
-    DOMAIN,
-    SERVICE_HOMEASSISTANT_RESTART,
-    SERVICE_RELOAD_ALL,
-)
+from homeassistant.components.homeassistant import DOMAIN, HomeAssistantService
 from homeassistant.const import EntityCategory
 
 from ...entity import SpookEntityDescription
@@ -47,7 +43,7 @@ BUTTONS: tuple[HomeAssistantSpookButtonEntityDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         press_fn=lambda hass, context: hass.services.async_call(
             DOMAIN,
-            SERVICE_HOMEASSISTANT_RESTART,
+            HomeAssistantService.RESTART,
             blocking=True,
             context=context,
         ),
@@ -60,7 +56,7 @@ BUTTONS: tuple[HomeAssistantSpookButtonEntityDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         press_fn=lambda hass, context: hass.services.async_call(
             DOMAIN,
-            SERVICE_RELOAD_ALL,
+            HomeAssistantService.RELOAD_ALL,
             blocking=True,
             context=context,
         ),

@@ -12,7 +12,10 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.components.sensor import ATTR_OPTIONS, ATTR_STATE_CLASS
+from homeassistant.components.sensor import (
+    ATTR_OPTIONS,
+    SensorEntityCapabilityAttribute,
+)
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
     ATTR_FRIENDLY_NAME,
@@ -236,7 +239,9 @@ async def test_the_scores_are_percentages(
     for entity_id in ("sensor.spook_happiness", *LENS_SENSORS.values()):
         attributes = _state(hass, entity_id).attributes
         assert attributes[ATTR_UNIT_OF_MEASUREMENT] == "%", entity_id
-        assert attributes[ATTR_STATE_CLASS] == "measurement", entity_id
+        assert (
+            attributes[SensorEntityCapabilityAttribute.STATE_CLASS] == "measurement"
+        ), entity_id
         assert ATTR_DEVICE_CLASS not in attributes, entity_id
 
 
@@ -259,7 +264,7 @@ async def test_the_mood_is_one_of_five(
         "spooked",
     ]
     assert ATTR_UNIT_OF_MEASUREMENT not in attributes
-    assert ATTR_STATE_CLASS not in attributes
+    assert SensorEntityCapabilityAttribute.STATE_CLASS not in attributes
 
 
 async def test_unknown_until_there_is_a_word(

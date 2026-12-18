@@ -11,9 +11,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.components.zone import (
-    ATTR_PASSIVE,
     DOMAIN as ZONE_DOMAIN,
     ENTITY_ID_HOME,
+    ZoneEntityStateAttribute,
 )
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -73,7 +73,8 @@ def zone_of(hass: HomeAssistant, state: State) -> State | None:
     candidates = [
         zone
         for zone in hass.states.async_all(ZONE_DOMAIN)
-        if zone.name == state.state and not zone.attributes.get(ATTR_PASSIVE)
+        if zone.name == state.state
+        and not zone.attributes.get(ZoneEntityStateAttribute.PASSIVE)
     ]
     return next(
         (zone for zone in candidates if zone.entity_id in in_zones),

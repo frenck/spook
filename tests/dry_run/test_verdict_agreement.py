@@ -19,13 +19,10 @@ from pytest_homeassistant.common import (
 )
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_COLOR_TEMP_KELVIN,
-    ATTR_EFFECT,
-    ATTR_RGB_COLOR,
     ColorMode,
     LightEntity,
     LightEntityFeature,
+    LightServiceArgument,
 )
 from homeassistant.const import EVENT_CALL_SERVICE
 from homeassistant.core import Event, State, callback
@@ -71,14 +68,16 @@ class _Lamp(LightEntity):  # pylint: disable=too-many-instance-attributes
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on, with what it was given."""
         self._attr_is_on = True
-        if ATTR_BRIGHTNESS in kwargs:
-            self._attr_brightness = kwargs[ATTR_BRIGHTNESS]
-        if ATTR_COLOR_TEMP_KELVIN in kwargs:
-            self._attr_color_temp_kelvin = kwargs[ATTR_COLOR_TEMP_KELVIN]
-        if ATTR_RGB_COLOR in kwargs:
-            self._attr_rgb_color = kwargs[ATTR_RGB_COLOR]
-        if ATTR_EFFECT in kwargs:
-            self._attr_effect = kwargs[ATTR_EFFECT]
+        if LightServiceArgument.BRIGHTNESS in kwargs:
+            self._attr_brightness = kwargs[LightServiceArgument.BRIGHTNESS]
+        if LightServiceArgument.COLOR_TEMP_KELVIN in kwargs:
+            self._attr_color_temp_kelvin = kwargs[
+                LightServiceArgument.COLOR_TEMP_KELVIN
+            ]
+        if LightServiceArgument.RGB_COLOR in kwargs:
+            self._attr_rgb_color = kwargs[LightServiceArgument.RGB_COLOR]
+        if LightServiceArgument.EFFECT in kwargs:
+            self._attr_effect = kwargs[LightServiceArgument.EFFECT]
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:  # noqa: ARG002

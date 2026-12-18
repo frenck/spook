@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.components.media_player import (
-    ATTR_MEDIA_VOLUME_LEVEL,
     DOMAIN,
     MediaPlayerEntityFeature,
+    MediaPlayerServiceArgument,
 )
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
 from homeassistant.core import callback
@@ -51,7 +51,7 @@ class SpookService(AbstractSpookService):
     service = "fade_volume"
     schema = cv.make_entity_service_schema(
         {
-            vol.Required(ATTR_MEDIA_VOLUME_LEVEL): vol.All(
+            vol.Required(MediaPlayerServiceArgument.VOLUME_LEVEL): vol.All(
                 vol.Coerce(float), vol.Range(min=0, max=1)
             ),
             vol.Required(CONF_DURATION): a_stretch_of_time,
@@ -89,7 +89,7 @@ class SpookService(AbstractSpookService):
             if isinstance(state, ServiceValidationError):
                 return None
 
-            return state, call.data[ATTR_MEDIA_VOLUME_LEVEL]
+            return state, call.data[MediaPlayerServiceArgument.VOLUME_LEVEL]
 
         await async_get_volume_fades(self.hass).async_take_over(
             fadeable,
