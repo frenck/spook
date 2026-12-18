@@ -7,10 +7,10 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_RGB_COLOR,
     ColorMode,
     LightEntityFeature,
+    LightEntityStateAttribute,
+    LightServiceArgument,
 )
 from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
@@ -76,7 +76,9 @@ class DimmedLight(SwitchedLight):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on, at the brightness asked for."""
         self.asked.append(kwargs)
-        self._attr_brightness = kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness)
+        self._attr_brightness = kwargs.get(
+            LightServiceArgument.BRIGHTNESS, self._attr_brightness
+        )
         await super().async_turn_on()
 
 
@@ -94,7 +96,9 @@ class ColoredLight(SwitchedLight):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the light on, in the color asked for."""
-        self._attr_rgb_color = kwargs.get(ATTR_RGB_COLOR, self._attr_rgb_color)
+        self._attr_rgb_color = kwargs.get(
+            LightServiceArgument.RGB_COLOR, self._attr_rgb_color
+        )
         await super().async_turn_on()
 
 
@@ -211,7 +215,9 @@ def _assert_as_recorded(hass: HomeAssistant) -> None:
     assert hass.states.get(PORCH).state == "off"
     assert hass.states.get(HALLWAY).state == "on"
     assert hass.states.get(LAMP).state == "on"
-    assert hass.states.get(LAMP).attributes[ATTR_BRIGHTNESS] == DIMMED
+    assert (
+        hass.states.get(LAMP).attributes[LightEntityStateAttribute.BRIGHTNESS] == DIMMED
+    )
     assert hass.states.get(HEATER).state == "on"
     assert float(hass.states.get(VOLUME).state) == QUIET
 
@@ -250,7 +256,7 @@ async def test_a_snapshot_survives_a_restart(
 
     stored = hass_storage[STORAGE_KEY]["data"]["evening"]["entities"]
     assert stored[PORCH] == {"state": "off", "attributes": stored[PORCH]["attributes"]}
-    assert stored[LAMP]["attributes"][ATTR_BRIGHTNESS] == DIMMED
+    assert stored[LAMP]["attributes"][LightEntityStateAttribute.BRIGHTNESS] == DIMMED
 
     await spook.async_restart(hass)
     await _change_everything(hass)
@@ -271,7 +277,7 @@ async def test_restoring_passes_the_transition_and_the_caller_along(
     context = Context()
     await _restore(hass, "evening", context=context, transition=2)
 
-    assert lamp.asked == [{ATTR_BRIGHTNESS: DIMMED, "transition": 2.0}]
+    assert lamp.asked == [{LightServiceArgument.BRIGHTNESS: DIMMED, "transition": 2.0}]
     assert hass.states.get(LAMP).context.id == context.id
     assert hass.states.get(PORCH).context.id == context.id
 
@@ -279,7 +285,7 @@ async def test_restoring_passes_the_transition_and_the_caller_along(
     lamp.asked.clear()
     await _restore(hass, "evening")
 
-    assert lamp.asked == [{ATTR_BRIGHTNESS: DIMMED}]
+    assert lamp.asked == [{LightServiceArgument.BRIGHTNESS: DIMMED}]
 
 
 async def test_an_area_and_a_label_are_recorded_entity_by_entity(

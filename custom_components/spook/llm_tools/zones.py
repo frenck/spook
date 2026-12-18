@@ -17,10 +17,9 @@ from typing import TYPE_CHECKING, Any, Final
 import probatio
 
 from homeassistant.components.zone import (
-    ATTR_PASSIVE,
-    ATTR_RADIUS,
     DOMAIN as ZONE_DOMAIN,
     ENTITY_ID_HOME,
+    ZoneEntityStateAttribute,
 )
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -157,8 +156,12 @@ def row(hass: HomeAssistant, state: State) -> JsonObjectType:
         "name": state.name,
         ATTR_LATITUDE: state.attributes.get(ATTR_LATITUDE),
         ATTR_LONGITUDE: state.attributes.get(ATTR_LONGITUDE),
-        ATTR_RADIUS: state.attributes.get(ATTR_RADIUS),
-        ATTR_PASSIVE: state.attributes.get(ATTR_PASSIVE),
+        ZoneEntityStateAttribute.RADIUS: state.attributes.get(
+            ZoneEntityStateAttribute.RADIUS
+        ),
+        ZoneEntityStateAttribute.PASSIVE: state.attributes.get(
+            ZoneEntityStateAttribute.PASSIVE
+        ),
         ATTR_ICON: state.attributes.get(ATTR_ICON),
         "source": zone_source,
         "editable": zone_source == UI,

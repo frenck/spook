@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from homeassistant.components.update import ATTR_LATEST_VERSION, DOMAIN as UPDATE
+from homeassistant.components.update import DOMAIN as UPDATE, UpdateEntityStateAttribute
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION, __version__
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
@@ -74,7 +74,10 @@ def _async_latest_release(hass: HomeAssistant) -> tuple[int, int]:
     if (
         entity_id is not None
         and (state := hass.states.get(entity_id)) is not None
-        and isinstance(latest := state.attributes.get(ATTR_LATEST_VERSION), str)
+        and isinstance(
+            latest := state.attributes.get(UpdateEntityStateAttribute.LATEST_VERSION),
+            str,
+        )
         and (release := _release(latest)) is not None
     ):
         return release

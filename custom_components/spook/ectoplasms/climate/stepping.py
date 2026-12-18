@@ -7,11 +7,10 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.climate import (
-    ATTR_TARGET_TEMP_HIGH,
-    ATTR_TARGET_TEMP_LOW,
     DOMAIN,
     ClimateEntity,
     ClimateEntityFeature,
+    ClimateServiceArgument,
     HVACMode,
 )
 from homeassistant.const import ATTR_TEMPERATURE
@@ -99,8 +98,8 @@ class AbstractStepTemperatureService(
         ):
             if band := moved_band(low, high, step, lowest, highest):
                 changes = {
-                    ATTR_TARGET_TEMP_LOW: band[0],
-                    ATTR_TARGET_TEMP_HIGH: band[1],
+                    ClimateServiceArgument.TARGET_TEMP_LOW: band[0],
+                    ClimateServiceArgument.TARGET_TEMP_HIGH: band[1],
                 }
         elif target is not None:
             if (moved := moved_setpoint(target, step, lowest, highest)) is not None:

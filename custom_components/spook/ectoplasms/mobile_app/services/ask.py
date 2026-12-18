@@ -11,11 +11,8 @@ from uuid import uuid4
 import voluptuous as vol
 
 from homeassistant.components.notify import (
-    ATTR_DATA,
-    ATTR_MESSAGE,
-    ATTR_TARGET,
-    ATTR_TITLE,
     DOMAIN as NOTIFY_DOMAIN,
+    NotifyServiceArgument,
 )
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import SupportsResponse, callback
@@ -88,8 +85,8 @@ class SpookService(AbstractSpookService):
         vol.Required(ATTR_DEVICE_ID): vol.All(
             cv.ensure_list, [cv.string], vol.Length(min=1)
         ),
-        vol.Required(ATTR_MESSAGE): cv.string,
-        vol.Optional(ATTR_TITLE): cv.string,
+        vol.Required(NotifyServiceArgument.MESSAGE): cv.string,
+        vol.Optional(NotifyServiceArgument.TITLE): cv.string,
         vol.Required(CONF_ANSWERS): vol.All(
             cv.ensure_list, [ANSWER], vol.Length(min=1, max=MAX_ANSWERS)
         ),
@@ -97,7 +94,7 @@ class SpookService(AbstractSpookService):
             cv.time_period,
             vol.Range(min=timedelta(seconds=1), max=timedelta(days=1)),
         ),
-        vol.Optional(ATTR_DATA, default=dict): dict,
+        vol.Optional(NotifyServiceArgument.DATA, default=dict): dict,
     }
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
@@ -111,7 +108,9 @@ class SpookService(AbstractSpookService):
                 translation_key="mobile_app_ask_duplicate_answers",
             )
 
-        if reserved := [key for key in RESERVED_DATA if key in call.data[ATTR_DATA]]:
+        if reserved := [
+            key for key in RESERVED_DATA if key in call.data[NotifyServiceArgument.DATA]
+        ]:
             raise ServiceValidationError(
                 translation_domain=SPOOK_DOMAIN,
                 translation_key="mobile_app_ask_reserved_data",
@@ -244,7 +243,7 @@ class SpookService(AbstractSpookService):
                     call,
                     phone,
                     {
-                        **call.data[ATTR_DATA],
+                        **call.data[NotifyServiceArgument.DATA],
                         "tag": tag,
                         "actions": [
                             {"action": action, "title": button.answer}
@@ -278,12 +277,14 @@ class SpookService(AbstractSpookService):
     ) -> None:
         """Send the question to one phone."""
         service_data = {
-            ATTR_MESSAGE: call.data[ATTR_MESSAGE],
-            ATTR_TARGET: phone.webhook_id,
-            ATTR_DATA: data,
+            NotifyServiceArgument.MESSAGE: call.data[NotifyServiceArgument.MESSAGE],
+            NotifyServiceArgument.TARGET: phone.webhook_id,
+            NotifyServiceArgument.DATA: data,
         }
-        if ATTR_TITLE in call.data:
-            service_data[ATTR_TITLE] = call.data[ATTR_TITLE]
+        if NotifyServiceArgument.TITLE in call.data:
+            service_data[NotifyServiceArgument.TITLE] = call.data[
+                NotifyServiceArgument.TITLE
+            ]
 
         await self.hass.services.async_call(
             NOTIFY_DOMAIN,
@@ -318,9 +319,9 @@ class SpookService(AbstractSpookService):
                 NOTIFY_DOMAIN,
                 phone.notify_service,
                 {
-                    ATTR_MESSAGE: CLEAR_NOTIFICATION,
-                    ATTR_TARGET: phone.webhook_id,
-                    ATTR_DATA: {"tag": tag},
+                    NotifyServiceArgument.MESSAGE: CLEAR_NOTIFICATION,
+                    NotifyServiceArgument.TARGET: phone.webhook_id,
+                    NotifyServiceArgument.DATA: {"tag": tag},
                 },
                 blocking=True,
                 context=context,

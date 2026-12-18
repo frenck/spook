@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.person import (
-    ATTR_USER_ID,
     DOMAIN as PERSON_DOMAIN,
+    PersonEntityStateAttribute,
 )
 from homeassistant.const import CONF_OPTIONS
 from homeassistant.helpers import config_validation as cv
@@ -88,7 +88,7 @@ class SpookCondition(Condition):
         for entity_id in self._person_entity_ids or ():
             if (state := self._hass.states.get(entity_id)) is None:
                 continue
-            if user_id := state.attributes.get(ATTR_USER_ID):
+            if user_id := state.attributes.get(PersonEntityStateAttribute.USER_ID):
                 user_ids.add(user_id)
         return user_ids
 

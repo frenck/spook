@@ -8,12 +8,9 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.light import (
-    ATTR_COLOR_TEMP_KELVIN,
-    ATTR_MAX_COLOR_TEMP_KELVIN,
-    ATTR_MIN_COLOR_TEMP_KELVIN,
-    ATTR_SUPPORTED_COLOR_MODES,
-    ATTR_TRANSITION,
     DOMAIN,
+    LightEntityCapabilityAttribute,
+    LightServiceArgument,
     color_temp_supported,
 )
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
@@ -41,27 +38,33 @@ class SpookService(AbstractAdjustLightService):
     schema = cv.make_entity_service_schema(
         {
             vol.Required(CONF_KELVIN): vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional(ATTR_TRANSITION): cv.positive_float,
+            vol.Optional(LightServiceArgument.TRANSITION): cv.positive_float,
         }
     )
 
     async def async_adjust(self, entity_id: str, call: ServiceCall) -> None:
         """Adjust the lights behind one target."""
         kelvin = call.data[CONF_KELVIN]
-        transition = call.data.get(ATTR_TRANSITION)
+        transition = call.data.get(LightServiceArgument.TRANSITION)
 
         def _call(light: State) -> Coroutine[Any, Any, Any]:
             """Return the call that sets one light, within what it can do."""
-            coolest = light.attributes.get(ATTR_MAX_COLOR_TEMP_KELVIN, kelvin)
-            warmest = light.attributes.get(ATTR_MIN_COLOR_TEMP_KELVIN, kelvin)
+            coolest = light.attributes.get(
+                LightEntityCapabilityAttribute.MAX_COLOR_TEMP_KELVIN, kelvin
+            )
+            warmest = light.attributes.get(
+                LightEntityCapabilityAttribute.MIN_COLOR_TEMP_KELVIN, kelvin
+            )
 
             data: dict[str, Any] = {
                 ATTR_ENTITY_ID: light.entity_id,
-                ATTR_COLOR_TEMP_KELVIN: min(max(kelvin, warmest), coolest),
+                LightServiceArgument.COLOR_TEMP_KELVIN: min(
+                    max(kelvin, warmest), coolest
+                ),
             }
 
             if transition is not None:
-                data[ATTR_TRANSITION] = transition
+                data[LightServiceArgument.TRANSITION] = transition
 
             return self.hass.services.async_call(
                 DOMAIN, SERVICE_TURN_ON, data, blocking=True, context=call.context
@@ -74,7 +77,9 @@ class SpookService(AbstractAdjustLightService):
                 _call(light)
                 for light in async_lights_that_are_on(self.hass, entity_id)
                 if color_temp_supported(
-                    light.attributes.get(ATTR_SUPPORTED_COLOR_MODES)
+                    light.attributes.get(
+                        LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES
+                    )
                 )
             )
         )

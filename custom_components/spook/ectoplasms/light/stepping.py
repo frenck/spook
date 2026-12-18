@@ -8,12 +8,10 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_COLOR_TEMP_KELVIN,
-    ATTR_MAX_COLOR_TEMP_KELVIN,
-    ATTR_MIN_COLOR_TEMP_KELVIN,
-    ATTR_TRANSITION,
     DOMAIN,
+    LightEntityCapabilityAttribute,
+    LightEntityStateAttribute,
+    LightServiceArgument,
 )
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.helpers import config_validation as cv
@@ -51,7 +49,7 @@ class AbstractStepBrightnessService(AbstractAdjustLightService):
             vol.Required(CONF_STEP_PCT): vol.All(
                 vol.Coerce(int), vol.Range(min=1, max=100)
             ),
-            vol.Optional(ATTR_TRANSITION): cv.positive_float,
+            vol.Optional(LightServiceArgument.TRANSITION): cv.positive_float,
         }
     )
 
@@ -61,18 +59,18 @@ class AbstractStepBrightnessService(AbstractAdjustLightService):
     async def async_adjust(self, entity_id: str, call: ServiceCall) -> None:
         """Step the lights behind one target."""
         step = round(_FULL * call.data[CONF_STEP_PCT] / 100) * self.direction
-        transition = call.data.get(ATTR_TRANSITION)
+        transition = call.data.get(LightServiceArgument.TRANSITION)
 
         def _call(light: State) -> Coroutine[Any, Any, Any]:
             """Return the call that steps one light from where it is."""
-            brightness = light.attributes[ATTR_BRIGHTNESS] + step
+            brightness = light.attributes[LightEntityStateAttribute.BRIGHTNESS] + step
             data: dict[str, Any] = {
                 ATTR_ENTITY_ID: light.entity_id,
-                ATTR_BRIGHTNESS: min(max(brightness, _DIMMEST), _FULL),
+                LightServiceArgument.BRIGHTNESS: min(max(brightness, _DIMMEST), _FULL),
             }
 
             if transition is not None:
-                data[ATTR_TRANSITION] = transition
+                data[LightServiceArgument.TRANSITION] = transition
 
             return self.hass.services.async_call(
                 DOMAIN, SERVICE_TURN_ON, data, blocking=True, context=call.context
@@ -88,7 +86,8 @@ class AbstractStepBrightnessService(AbstractAdjustLightService):
             *(
                 _call(light)
                 for light in async_lights_that_are_on(self.hass, entity_id)
-                if light.attributes.get(ATTR_BRIGHTNESS) is not None
+                if light.attributes.get(LightEntityStateAttribute.BRIGHTNESS)
+                is not None
             )
         )
 
@@ -104,7 +103,7 @@ class AbstractStepColorTemperatureService(AbstractAdjustLightService):
     schema = cv.make_entity_service_schema(
         {
             vol.Required(CONF_STEP_KELVIN): vol.All(vol.Coerce(int), vol.Range(min=1)),
-            vol.Optional(ATTR_TRANSITION): cv.positive_float,
+            vol.Optional(LightServiceArgument.TRANSITION): cv.positive_float,
         }
     )
 
@@ -114,17 +113,17 @@ class AbstractStepColorTemperatureService(AbstractAdjustLightService):
     async def async_adjust(self, entity_id: str, call: ServiceCall) -> None:
         """Step the lights behind one target."""
         step = call.data[CONF_STEP_KELVIN] * self.direction
-        transition = call.data.get(ATTR_TRANSITION)
+        transition = call.data.get(LightServiceArgument.TRANSITION)
 
         def _call(light: State, kelvin: int) -> Coroutine[Any, Any, Any]:
             """Return the call that sets one light to its next temperature."""
             data: dict[str, Any] = {
                 ATTR_ENTITY_ID: light.entity_id,
-                ATTR_COLOR_TEMP_KELVIN: kelvin,
+                LightServiceArgument.COLOR_TEMP_KELVIN: kelvin,
             }
 
             if transition is not None:
-                data[ATTR_TRANSITION] = transition
+                data[LightServiceArgument.TRANSITION] = transition
 
             return self.hass.services.async_call(
                 DOMAIN, SERVICE_TURN_ON, data, blocking=True, context=call.context
@@ -136,7 +135,11 @@ class AbstractStepColorTemperatureService(AbstractAdjustLightService):
             # showing a colour reports none, even when it can do white, and
             # stepping it would swap the colour for white: a different change
             # than the one asked for.
-            if (kelvin := light.attributes.get(ATTR_COLOR_TEMP_KELVIN)) is None:
+            if (
+                kelvin := light.attributes.get(
+                    LightEntityStateAttribute.COLOR_TEMP_KELVIN
+                )
+            ) is None:
                 continue
 
             # Nothing to send for a light already at the end of its range, or
@@ -145,8 +148,12 @@ class AbstractStepColorTemperatureService(AbstractAdjustLightService):
             moved = moved_setpoint(
                 kelvin,
                 step,
-                light.attributes.get(ATTR_MIN_COLOR_TEMP_KELVIN),
-                light.attributes.get(ATTR_MAX_COLOR_TEMP_KELVIN),
+                light.attributes.get(
+                    LightEntityCapabilityAttribute.MIN_COLOR_TEMP_KELVIN
+                ),
+                light.attributes.get(
+                    LightEntityCapabilityAttribute.MAX_COLOR_TEMP_KELVIN
+                ),
                 decimals=0,
             )
             if moved is not None:

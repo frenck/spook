@@ -10,17 +10,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components.update import (
-    ATTR_AUTO_UPDATE,
-    ATTR_IN_PROGRESS,
-    ATTR_INSTALLED_VERSION,
-    ATTR_LATEST_VERSION,
-    ATTR_RELEASE_SUMMARY,
-    ATTR_RELEASE_URL,
-    ATTR_SKIPPED_VERSION,
-    ATTR_TITLE,
-    ATTR_UPDATE_PERCENTAGE,
     DOMAIN as UPDATE_DOMAIN,
     UpdateEntityFeature,
+    UpdateEntityStateAttribute,
 )
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import split_entity_id, valid_entity_id
@@ -99,16 +91,21 @@ def row(state: State) -> JsonObjectType:
     return {
         "entity_id": state.entity_id,
         "name": state.name,
-        "title": attributes.get(ATTR_TITLE),
+        "title": attributes.get(UpdateEntityStateAttribute.TITLE),
         # On is an update waiting. Off is up to date, or skipped.
         "state": state.state,
-        "installed_version": attributes.get(ATTR_INSTALLED_VERSION),
-        "latest_version": attributes.get(ATTR_LATEST_VERSION),
-        "skipped": attributes.get(ATTR_SKIPPED_VERSION) is not None,
-        "in_progress": bool(attributes.get(ATTR_IN_PROGRESS)),
-        "update_percentage": attributes.get(ATTR_UPDATE_PERCENTAGE),
-        "auto_update": bool(attributes.get(ATTR_AUTO_UPDATE)),
-        "release_summary": attributes.get(ATTR_RELEASE_SUMMARY),
-        "release_url": attributes.get(ATTR_RELEASE_URL),
+        "installed_version": attributes.get(
+            UpdateEntityStateAttribute.INSTALLED_VERSION
+        ),
+        "latest_version": attributes.get(UpdateEntityStateAttribute.LATEST_VERSION),
+        "skipped": attributes.get(UpdateEntityStateAttribute.SKIPPED_VERSION)
+        is not None,
+        "in_progress": bool(attributes.get(UpdateEntityStateAttribute.IN_PROGRESS)),
+        "update_percentage": attributes.get(
+            UpdateEntityStateAttribute.UPDATE_PERCENTAGE
+        ),
+        "auto_update": bool(attributes.get(UpdateEntityStateAttribute.AUTO_UPDATE)),
+        "release_summary": attributes.get(UpdateEntityStateAttribute.RELEASE_SUMMARY),
+        "release_url": attributes.get(UpdateEntityStateAttribute.RELEASE_URL),
         "supports": {name: flag in supported for name, flag in _FEATURES.items()},
     }

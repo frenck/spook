@@ -9,11 +9,9 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.update import (
-    ATTR_IN_PROGRESS,
-    ATTR_INSTALLED_VERSION,
-    ATTR_LATEST_VERSION,
     DOMAIN,
     UpdateEntityFeature,
+    UpdateEntityStateAttribute,
     UpdateService,
     UpdateServiceArgument,
 )
@@ -65,7 +63,7 @@ def _refusal(state: State, *, version: str | None, backup: bool) -> ToolResult |
     if version is None and not has_update(state):
         return error(
             f"{entity_id} has no update to install: version "
-            f"{state.attributes.get(ATTR_INSTALLED_VERSION)} is installed, "
+            f"{state.attributes.get(UpdateEntityStateAttribute.INSTALLED_VERSION)} is installed, "
             "and no newer one is known. spook__list_updates shows what has "
             "an update waiting."
         )
@@ -73,7 +71,7 @@ def _refusal(state: State, *, version: str | None, backup: bool) -> ToolResult |
     if version is not None and UpdateEntityFeature.SPECIFIC_VERSION not in supported:
         return error(
             f"{entity_id} cannot install a specific version, only the latest "
-            f"one ({state.attributes.get(ATTR_LATEST_VERSION)}). Leave the "
+            f"one ({state.attributes.get(UpdateEntityStateAttribute.LATEST_VERSION)}). Leave the "
             "version out to install that."
         )
 
@@ -84,7 +82,7 @@ def _refusal(state: State, *, version: str | None, backup: bool) -> ToolResult |
             "install without a backup."
         )
 
-    if state.attributes.get(ATTR_IN_PROGRESS):
+    if state.attributes.get(UpdateEntityStateAttribute.IN_PROGRESS):
         return error(
             f"{entity_id} is being installed right now. Wait for it to finish: "
             "spook__list_updates shows in_progress until it is done."
@@ -111,7 +109,9 @@ def _started(state: State, *, target: str | None, backup: bool) -> ToolResult:
         data={
             "entity_id": state.entity_id,
             "action": "install_started",
-            "version_before": state.attributes.get(ATTR_INSTALLED_VERSION),
+            "version_before": state.attributes.get(
+                UpdateEntityStateAttribute.INSTALLED_VERSION
+            ),
             "version": target,
             "backup_first": backup,
             "note": (
@@ -137,12 +137,12 @@ def _installed(
     asked for, and another one than before. The same version installed
     again cannot be seen to be done, so that is not said either.
     """
-    version_before = state.attributes.get(ATTR_INSTALLED_VERSION)
+    version_before = state.attributes.get(UpdateEntityStateAttribute.INSTALLED_VERSION)
     state_after = hass.states.get(state.entity_id)
     version_after = (
         None
         if state_after is None
-        else state_after.attributes.get(ATTR_INSTALLED_VERSION)
+        else state_after.attributes.get(UpdateEntityStateAttribute.INSTALLED_VERSION)
     )
     if version_after != target or version_after == version_before:
         return None
@@ -272,7 +272,9 @@ class SpookTool(AbstractSpookTool):
         )
         done, _ = await asyncio.wait({install}, timeout=ANSWER_WITHIN)
 
-        target = version or state.attributes.get(ATTR_LATEST_VERSION)
+        target = version or state.attributes.get(
+            UpdateEntityStateAttribute.LATEST_VERSION
+        )
         started = _started(state, target=target, backup=backup)
 
         if not done:

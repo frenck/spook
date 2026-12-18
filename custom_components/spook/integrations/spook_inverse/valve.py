@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.valve import (
-    ATTR_CURRENT_POSITION,
-    ATTR_POSITION,
     DOMAIN,
     ValveEntity,
     ValveEntityFeature,
+    ValveEntityStateAttribute,
+    ValveServiceArgument,
     ValveState,
 )
 from homeassistant.const import (
@@ -74,7 +74,9 @@ class InverseValve(InverseEntity, ValveEntity):  # pylint: disable=too-many-inst
         self._attr_is_opening = state.state == ValveState.CLOSING
         self._attr_is_closing = state.state == ValveState.OPENING
 
-        if (position := state.attributes.get(ATTR_CURRENT_POSITION)) is not None:
+        if (
+            position := state.attributes.get(ValveEntityStateAttribute.CURRENT_POSITION)
+        ) is not None:
             self._attr_reports_position = True
             self._attr_current_valve_position = 100 - position
             self._attr_is_closed = position == 100  # noqa: PLR2004
@@ -99,7 +101,7 @@ class InverseValve(InverseEntity, ValveEntity):  # pylint: disable=too-many-inst
     async def async_set_valve_position(self, position: int) -> None:
         """Move the valve to a specific position."""
         await self._async_call(
-            SERVICE_SET_VALVE_POSITION, {ATTR_POSITION: 100 - position}
+            SERVICE_SET_VALVE_POSITION, {ValveServiceArgument.POSITION: 100 - position}
         )
 
     async def async_stop_valve(self, **_: Any) -> None:

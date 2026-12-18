@@ -7,10 +7,9 @@ import asyncio
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.cover import (
-    ATTR_POSITION,
-    ATTR_TILT_POSITION,
     CoverEntity,
     CoverEntityFeature,
+    CoverServiceArgument,
 )
 from homeassistant.config_entries import ConfigEntry, ConfigFlow
 from homeassistant.const import Platform
@@ -61,9 +60,9 @@ class FakeBlind(CoverEntity):
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Go to the new position."""
-        self.told.append(kwargs[ATTR_POSITION])
-        self._attr_current_cover_position = kwargs[ATTR_POSITION]
-        self._attr_is_closed = kwargs[ATTR_POSITION] == 0
+        self.told.append(kwargs[CoverServiceArgument.POSITION])
+        self._attr_current_cover_position = kwargs[CoverServiceArgument.POSITION]
+        self._attr_is_closed = kwargs[CoverServiceArgument.POSITION] == 0
         self.async_write_ha_state()
 
 
@@ -85,8 +84,10 @@ class FakeVenetianBlind(FakeBlind):
 
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Turn the slats to the new tilt."""
-        self.tilted.append(kwargs[ATTR_TILT_POSITION])
-        self._attr_current_cover_tilt_position = kwargs[ATTR_TILT_POSITION]
+        self.tilted.append(kwargs[CoverServiceArgument.TILT_POSITION])
+        self._attr_current_cover_tilt_position = kwargs[
+            CoverServiceArgument.TILT_POSITION
+        ]
         self.async_write_ha_state()
 
 

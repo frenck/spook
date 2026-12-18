@@ -7,11 +7,8 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.update import (
-    ATTR_AUTO_UPDATE,
-    ATTR_INSTALLED_VERSION,
-    ATTR_LATEST_VERSION,
-    ATTR_SKIPPED_VERSION,
     DOMAIN,
+    UpdateEntityStateAttribute,
     UpdateService,
 )
 from homeassistant.const import ATTR_ENTITY_ID
@@ -34,7 +31,7 @@ def _refusal(state: State, *, clear: bool) -> ToolResult | None:
     """
     entity_id = state.entity_id
 
-    if state.attributes.get(ATTR_AUTO_UPDATE):
+    if state.attributes.get(UpdateEntityStateAttribute.AUTO_UPDATE):
         return error(
             f"{entity_id} installs its updates by itself, so there is no "
             "skipping them in Home Assistant. Turning that off is done where "
@@ -44,14 +41,16 @@ def _refusal(state: State, *, clear: bool) -> ToolResult | None:
     if clear:
         return None
 
-    latest_version = state.attributes.get(ATTR_LATEST_VERSION)
+    latest_version = state.attributes.get(UpdateEntityStateAttribute.LATEST_VERSION)
     if latest_version is None:
         return error(
             f"{entity_id} does not know of a latest version, so there is "
             "nothing to skip."
         )
 
-    if latest_version == state.attributes.get(ATTR_INSTALLED_VERSION):
+    if latest_version == state.attributes.get(
+        UpdateEntityStateAttribute.INSTALLED_VERSION
+    ):
         return error(
             f"{entity_id} is up to date: version {latest_version} is "
             "installed, there is nothing to skip."
@@ -115,8 +114,10 @@ class SpookTool(AbstractSpookTool):
         if (refusal := _refusal(state, clear=clear)) is not None:
             return refusal
 
-        skipped_before = state.attributes.get(ATTR_SKIPPED_VERSION)
-        latest_version = state.attributes.get(ATTR_LATEST_VERSION)
+        skipped_before = state.attributes.get(
+            UpdateEntityStateAttribute.SKIPPED_VERSION
+        )
+        latest_version = state.attributes.get(UpdateEntityStateAttribute.LATEST_VERSION)
 
         # Asked for what is already so. Said, rather than done again.
         if clear and skipped_before is None:
@@ -144,7 +145,9 @@ class SpookTool(AbstractSpookTool):
     @staticmethod
     def _result(state: State, action: str, *, changed: bool) -> ToolResult:
         """Return where the update stands after the skip, or the clearing of it."""
-        skipped_version = state.attributes.get(ATTR_SKIPPED_VERSION)
+        skipped_version = state.attributes.get(
+            UpdateEntityStateAttribute.SKIPPED_VERSION
+        )
         if skipped_version is not None:
             note = (
                 f"Version {skipped_version} is skipped: it no longer shows as "
@@ -164,8 +167,12 @@ class SpookTool(AbstractSpookTool):
                 "action": action,
                 "changed": changed,
                 "state": state.state,
-                "installed_version": state.attributes.get(ATTR_INSTALLED_VERSION),
-                "latest_version": state.attributes.get(ATTR_LATEST_VERSION),
+                "installed_version": state.attributes.get(
+                    UpdateEntityStateAttribute.INSTALLED_VERSION
+                ),
+                "latest_version": state.attributes.get(
+                    UpdateEntityStateAttribute.LATEST_VERSION
+                ),
                 "skipped_version": skipped_version,
                 "note": note,
             }

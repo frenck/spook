@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import voluptuous as vol
 
-from homeassistant.components.climate import ATTR_HVAC_MODE, HVACMode
+from homeassistant.components.climate import ClimateServiceArgument, HVACMode
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
@@ -27,7 +27,7 @@ class SpookService(AbstractClimateHoldService):
     service = "set_hvac_mode_for"
     schema = cv.make_entity_service_schema(
         {
-            vol.Required(ATTR_HVAC_MODE): vol.Coerce(HVACMode),
+            vol.Required(ClimateServiceArgument.HVAC_MODE): vol.Coerce(HVACMode),
             vol.Required(CONF_DURATION): a_stretch_of_time,
         }
     )
@@ -35,4 +35,4 @@ class SpookService(AbstractClimateHoldService):
     @callback
     def _async_state_asked(self, call: ServiceCall) -> str:
         """Return the mode the call asks for."""
-        return HVACMode(call.data[ATTR_HVAC_MODE]).value
+        return HVACMode(call.data[ClimateServiceArgument.HVAC_MODE]).value

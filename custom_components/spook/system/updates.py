@@ -14,9 +14,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components.update import (
-    ATTR_INSTALLED_VERSION,
-    ATTR_LATEST_VERSION,
     UpdateEntityFeature,
+    UpdateEntityStateAttribute,
 )
 from homeassistant.components.update.const import DATA_COMPONENT
 from homeassistant.const import ATTR_SUPPORTED_FEATURES
@@ -42,9 +41,9 @@ def has_update(state: State) -> bool:
     one that is not the installed version. A skipped version counts, as it
     can still be installed.
     """
-    latest_version = state.attributes.get(ATTR_LATEST_VERSION)
+    latest_version = state.attributes.get(UpdateEntityStateAttribute.LATEST_VERSION)
     return latest_version is not None and latest_version != state.attributes.get(
-        ATTR_INSTALLED_VERSION
+        UpdateEntityStateAttribute.INSTALLED_VERSION
     )
 
 

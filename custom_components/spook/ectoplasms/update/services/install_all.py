@@ -7,12 +7,9 @@ from typing import TYPE_CHECKING, Any, Final
 import voluptuous as vol
 
 from homeassistant.components.update import (
-    ATTR_IN_PROGRESS,
-    ATTR_INSTALLED_VERSION,
-    ATTR_LATEST_VERSION,
-    ATTR_SKIPPED_VERSION,
     DOMAIN as UPDATE_DOMAIN,
     UpdateEntityFeature,
+    UpdateEntityStateAttribute,
     UpdateService,
     UpdateServiceArgument,
 )
@@ -80,13 +77,13 @@ def _reason_to_skip(  # noqa: PLR0911 # pylint: disable=too-many-return-statemen
     if state.state == STATE_UNKNOWN:
         return REASON_UNKNOWN
 
-    if state.attributes.get(ATTR_IN_PROGRESS):
+    if state.attributes.get(UpdateEntityStateAttribute.IN_PROGRESS):
         return REASON_IN_PROGRESS
 
     # Off is up to date, or the latest version skipped. Installing it
     # would install the skipped version, which somebody chose not to.
     if state.state == STATE_OFF:
-        if state.attributes.get(ATTR_SKIPPED_VERSION) is not None:
+        if state.attributes.get(UpdateEntityStateAttribute.SKIPPED_VERSION) is not None:
             return REASON_SKIPPED_VERSION
         return REASON_UP_TO_DATE
 
@@ -187,8 +184,12 @@ class SpookService(AbstractSpookAdminService):
             installed.append(
                 {
                     "entity_id": entity_id,
-                    "from_version": state.attributes.get(ATTR_INSTALLED_VERSION),
-                    "to_version": state.attributes.get(ATTR_LATEST_VERSION),
+                    "from_version": state.attributes.get(
+                        UpdateEntityStateAttribute.INSTALLED_VERSION
+                    ),
+                    "to_version": state.attributes.get(
+                        UpdateEntityStateAttribute.LATEST_VERSION
+                    ),
                     "backup": with_backup,
                 }
             )

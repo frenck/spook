@@ -7,10 +7,9 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.components.light import (
-    ATTR_RGB_COLOR,
-    ATTR_SUPPORTED_COLOR_MODES,
-    ATTR_TRANSITION,
     DOMAIN,
+    LightEntityCapabilityAttribute,
+    LightServiceArgument,
     color_supported,
 )
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
@@ -33,10 +32,10 @@ class SpookService(AbstractAdjustLightService):
     service = "set_color"
     schema = cv.make_entity_service_schema(
         {
-            vol.Required(ATTR_RGB_COLOR): vol.All(
+            vol.Required(LightServiceArgument.RGB_COLOR): vol.All(
                 vol.Length(min=3, max=3), [vol.All(vol.Coerce(int), vol.Range(0, 255))]
             ),
-            vol.Optional(ATTR_TRANSITION): cv.positive_float,
+            vol.Optional(LightServiceArgument.TRANSITION): cv.positive_float,
         }
     )
 
@@ -45,7 +44,11 @@ class SpookService(AbstractAdjustLightService):
         lights = [
             light
             for light in async_lights_that_are_on(self.hass, entity_id)
-            if color_supported(light.attributes.get(ATTR_SUPPORTED_COLOR_MODES))
+            if color_supported(
+                light.attributes.get(
+                    LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES
+                )
+            )
         ]
         if not lights:
             return
@@ -54,7 +57,7 @@ class SpookService(AbstractAdjustLightService):
             ATTR_ENTITY_ID: [light.entity_id for light in lights]
         }
 
-        for key in (ATTR_RGB_COLOR, ATTR_TRANSITION):
+        for key in (LightServiceArgument.RGB_COLOR, LightServiceArgument.TRANSITION):
             if key in call.data:
                 data[key] = call.data[key]
 

@@ -9,12 +9,10 @@ from typing import TYPE_CHECKING, Any, Final
 import voluptuous as vol
 
 from homeassistant.components.calendar.const import (
-    EVENT_DURATION,
-    EVENT_END_DATETIME,
     EVENT_RECURRENCE_ID,
-    EVENT_START_DATETIME,
     EVENT_SUMMARY,
     EVENT_UID,
+    CalendarServiceArgument,
 )
 from homeassistant.components.calendar.helper import list_events_dict_factory
 from homeassistant.exceptions import ServiceValidationError
@@ -42,9 +40,9 @@ LONGEST_SEARCH_WINDOW: Final = timedelta(days=366)
 # Where to look. Read the way `calendar.get_events` reads it: from a start,
 # which is now unless given, until an end or for a duration.
 WINDOW_SCHEMA = {
-    vol.Optional(EVENT_START_DATETIME): cv.datetime,
-    vol.Exclusive(EVENT_END_DATETIME, "end"): cv.datetime,
-    vol.Exclusive(EVENT_DURATION, "end"): vol.All(
+    vol.Optional(CalendarServiceArgument.START_DATE_TIME): cv.datetime,
+    vol.Exclusive(CalendarServiceArgument.END_DATE_TIME, "end"): cv.datetime,
+    vol.Exclusive(CalendarServiceArgument.DURATION, "end"): vol.All(
         cv.time_period, cv.positive_timedelta
     ),
 }
@@ -75,11 +73,13 @@ def _window_of(
     two local times by what the clock says. A time written without a zone
     is Home Assistant's own.
     """
-    start = dt_util.as_utc(call.data.get(EVENT_START_DATETIME) or dt_util.utcnow())
+    start = dt_util.as_utc(
+        call.data.get(CalendarServiceArgument.START_DATE_TIME) or dt_util.utcnow()
+    )
 
-    if (duration := call.data.get(EVENT_DURATION)) is not None:
+    if (duration := call.data.get(CalendarServiceArgument.DURATION)) is not None:
         end = start + duration
-    elif (end_at := call.data.get(EVENT_END_DATETIME)) is not None:
+    elif (end_at := call.data.get(CalendarServiceArgument.END_DATE_TIME)) is not None:
         end = dt_util.as_utc(end_at)
     elif default is not None:
         end = start + default

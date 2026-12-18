@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
-from homeassistant.components.scene import ATTR_TRANSITION, DOMAIN
+from homeassistant.components.scene import DOMAIN, SceneServiceArgument
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import State, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
@@ -39,7 +39,7 @@ class SpookService(AbstractSpookService):
     schema = {
         vol.Required(ATTR_SNAPSHOT_ID): SNAPSHOT_ID,
         # The same as `scene.turn_on` takes.
-        vol.Optional(ATTR_TRANSITION): vol.All(
+        vol.Optional(SceneServiceArgument.TRANSITION): vol.All(
             vol.Coerce(float), vol.Clamp(min=0, max=6553)
         ),
     }
@@ -76,8 +76,12 @@ class SpookService(AbstractSpookService):
         )
 
         reproduce_options: dict[str, Any] | None = None
-        if ATTR_TRANSITION in call.data:
-            reproduce_options = {ATTR_TRANSITION: call.data[ATTR_TRANSITION]}
+        if SceneServiceArgument.TRANSITION in call.data:
+            reproduce_options = {
+                SceneServiceArgument.TRANSITION: call.data[
+                    SceneServiceArgument.TRANSITION
+                ]
+            }
 
         await async_reproduce_state(
             self.hass,

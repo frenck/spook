@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
-from homeassistant.components.update import ATTR_INSTALLED_VERSION
+from homeassistant.components.update import UpdateEntityStateAttribute
 from homeassistant.const import CONF_OPTIONS, CONF_TARGET, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, callback, split_entity_id
 from homeassistant.helpers.event import async_track_state_change_event
@@ -39,7 +39,7 @@ def _installed_version(state: State | None) -> str | None:
     """Return the version an update entity says is installed, if it says."""
     if state is None:
         return None
-    version = state.attributes.get(ATTR_INSTALLED_VERSION)
+    version = state.attributes.get(UpdateEntityStateAttribute.INSTALLED_VERSION)
     return None if version is None else str(version)
 
 

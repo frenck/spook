@@ -7,11 +7,10 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.components.cover import (
-    ATTR_POSITION,
-    ATTR_TILT_POSITION,
     DOMAIN,
     CoverEntity,
     CoverEntityFeature,
+    CoverServiceArgument,
 )
 
 from ...controls.setpoints import CONF_STEP, moved_setpoint, whole_percent
@@ -87,7 +86,7 @@ class AbstractStepPositionService(_AbstractStepService):
 
     async def _async_set(self, entity: CoverEntity, value: int) -> None:
         """Send the cover to its new position."""
-        await entity.async_set_cover_position(**{ATTR_POSITION: value})
+        await entity.async_set_cover_position(**{CoverServiceArgument.POSITION: value})
 
 
 class AbstractStepTiltPositionService(_AbstractStepService):
@@ -107,4 +106,6 @@ class AbstractStepTiltPositionService(_AbstractStepService):
 
     async def _async_set(self, entity: CoverEntity, value: int) -> None:
         """Send the slats to their new tilt."""
-        await entity.async_set_cover_tilt_position(**{ATTR_TILT_POSITION: value})
+        await entity.async_set_cover_tilt_position(
+            **{CoverServiceArgument.TILT_POSITION: value}
+        )

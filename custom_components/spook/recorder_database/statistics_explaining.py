@@ -18,7 +18,10 @@ from homeassistant.components.recorder.statistics import (
     get_metadata,
     statistics_during_period,
 )
-from homeassistant.components.sensor import ATTR_STATE_CLASS, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorEntityCapabilityAttribute,
+    SensorStateClass,
+)
 from homeassistant.helpers import entity_registry as er
 
 from ..energy_dashboard.tools import DEVICE_PLACES, on_dashboard, shown_name
@@ -455,7 +458,8 @@ def explain_jumps(
     state = hass.states.get(meter)
     only_rises = (
         state is not None
-        and state.attributes.get(ATTR_STATE_CLASS) == SensorStateClass.TOTAL_INCREASING
+        and state.attributes.get(SensorEntityCapabilityAttribute.STATE_CLASS)
+        == SensorStateClass.TOTAL_INCREASING
     )
     for jump, counted in zip(jumps, read["counted"], strict=True):
         _explain(jump, jumps, others, counted, only_rises=only_rises)

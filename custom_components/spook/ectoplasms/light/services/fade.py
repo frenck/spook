@@ -7,12 +7,9 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS_PCT,
-    ATTR_COLOR_TEMP_KELVIN,
-    ATTR_MAX_COLOR_TEMP_KELVIN,
-    ATTR_MIN_COLOR_TEMP_KELVIN,
-    ATTR_SUPPORTED_COLOR_MODES,
     DOMAIN,
+    LightEntityCapabilityAttribute,
+    LightServiceArgument,
     brightness_supported,
     color_temp_supported,
 )
@@ -56,10 +53,10 @@ class SpookService(AbstractSpookService):
     schema = cv.make_entity_service_schema(
         {
             vol.Required(CONF_DURATION): a_stretch_of_time,
-            vol.Optional(ATTR_BRIGHTNESS_PCT): vol.All(
+            vol.Optional(LightServiceArgument.BRIGHTNESS_PCT): vol.All(
                 vol.Coerce(float), vol.Range(min=0, max=100)
             ),
-            vol.Optional(ATTR_COLOR_TEMP_KELVIN): vol.All(
+            vol.Optional(LightServiceArgument.COLOR_TEMP_KELVIN): vol.All(
                 vol.Coerce(int), vol.Range(min=1)
             ),
             vol.Optional(CONF_INTERVAL, default=5): vol.All(
@@ -70,8 +67,8 @@ class SpookService(AbstractSpookService):
 
     async def async_handle_service(self, call: ServiceCall) -> None:
         """Start a fade on every light the call is aimed at, and return."""
-        brightness_pct = call.data.get(ATTR_BRIGHTNESS_PCT)
-        kelvin = call.data.get(ATTR_COLOR_TEMP_KELVIN)
+        brightness_pct = call.data.get(LightServiceArgument.BRIGHTNESS_PCT)
+        kelvin = call.data.get(LightServiceArgument.COLOR_TEMP_KELVIN)
 
         if brightness_pct is None and kelvin is None:
             raise ServiceValidationError(
@@ -142,7 +139,9 @@ class SpookService(AbstractSpookService):
                 translation_placeholders={"entity_id": entity_id},
             )
 
-        modes = state.attributes.get(ATTR_SUPPORTED_COLOR_MODES)
+        modes = state.attributes.get(
+            LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES
+        )
         if not brightness_supported(modes):
             return ServiceValidationError(
                 translation_domain=SPOOK_DOMAIN,
@@ -179,6 +178,10 @@ class SpookService(AbstractSpookService):
         if kelvin is None:
             return None
 
-        warmest = state.attributes.get(ATTR_MIN_COLOR_TEMP_KELVIN, kelvin)
-        coolest = state.attributes.get(ATTR_MAX_COLOR_TEMP_KELVIN, kelvin)
+        warmest = state.attributes.get(
+            LightEntityCapabilityAttribute.MIN_COLOR_TEMP_KELVIN, kelvin
+        )
+        coolest = state.attributes.get(
+            LightEntityCapabilityAttribute.MAX_COLOR_TEMP_KELVIN, kelvin
+        )
         return min(max(kelvin, warmest), coolest)

@@ -6,10 +6,11 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.components.light import (
-    ATTR_EFFECT,
-    ATTR_EFFECT_LIST,
     DOMAIN,
     EFFECT_OFF,
+    LightEntityCapabilityAttribute,
+    LightEntityStateAttribute,
+    LightServiceArgument,
 )
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.helpers import config_validation as cv
@@ -37,7 +38,7 @@ def effects_to_step_through(light: State, options: list[str] | None) -> list[str
     an option one light lacks is passed over for that light, not refused.
     A light with none of them gets nothing to step through.
     """
-    own = light.attributes.get(ATTR_EFFECT_LIST) or []
+    own = light.attributes.get(LightEntityCapabilityAttribute.EFFECT_LIST) or []
     if options is None:
         return [effect for effect in own if effect not in NO_EFFECT]
 
@@ -87,7 +88,7 @@ class AbstractCycleEffectService(AbstractAdjustLightService):
         """Step one light from the effect it is at."""
         effect = stepped_value(
             effects_to_step_through(light, call.data.get(CONF_OPTIONS)),
-            light.attributes.get(ATTR_EFFECT),
+            light.attributes.get(LightEntityStateAttribute.EFFECT),
             self.direction,
             cycle=call.data[CONF_CYCLE],
         )
@@ -97,7 +98,7 @@ class AbstractCycleEffectService(AbstractAdjustLightService):
         await self.hass.services.async_call(
             DOMAIN,
             SERVICE_TURN_ON,
-            {ATTR_ENTITY_ID: light.entity_id, ATTR_EFFECT: effect},
+            {ATTR_ENTITY_ID: light.entity_id, LightServiceArgument.EFFECT: effect},
             blocking=True,
             context=call.context,
         )

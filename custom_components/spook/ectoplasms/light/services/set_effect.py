@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.components.light import (
-    ATTR_EFFECT,
-    ATTR_EFFECT_LIST,
     DOMAIN,
+    LightEntityCapabilityAttribute,
+    LightServiceArgument,
 )
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_ON
 from homeassistant.helpers import config_validation as cv
@@ -30,16 +30,19 @@ class SpookService(AbstractAdjustLightService):
     """
 
     service = "set_effect"
-    schema = cv.make_entity_service_schema({vol.Required(ATTR_EFFECT): cv.string})
+    schema = cv.make_entity_service_schema(
+        {vol.Required(LightServiceArgument.EFFECT): cv.string}
+    )
 
     async def async_adjust(self, entity_id: str, call: ServiceCall) -> None:
         """Adjust the lights behind one target."""
-        effect = call.data[ATTR_EFFECT]
+        effect = call.data[LightServiceArgument.EFFECT]
 
         lights = [
             light
             for light in async_lights_that_are_on(self.hass, entity_id)
-            if effect in (light.attributes.get(ATTR_EFFECT_LIST) or ())
+            if effect
+            in (light.attributes.get(LightEntityCapabilityAttribute.EFFECT_LIST) or ())
         ]
         if not lights:
             return
@@ -49,7 +52,7 @@ class SpookService(AbstractAdjustLightService):
             SERVICE_TURN_ON,
             {
                 ATTR_ENTITY_ID: [light.entity_id for light in lights],
-                ATTR_EFFECT: effect,
+                LightServiceArgument.EFFECT: effect,
             },
             blocking=True,
             context=call.context,
