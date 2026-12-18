@@ -119,6 +119,7 @@ automation_get_traces:
         number:
           min: 1
           mode: box
+          step: 1
     only_failed:
       name: Only failed runs
       description: >-
@@ -1920,6 +1921,7 @@ homeassistant_update_floor:
       selector:
         number:
           mode: box
+          step: 1
 
 homeassistant_add_alias_to_floor:
   name: Add an alias to a floor 👻
@@ -2944,6 +2946,7 @@ backup_purge:
         number:
           min: 1
           mode: box
+          step: 1
     older_than:
       name: Older than
       description: >-
@@ -3528,6 +3531,7 @@ logbook_get_events:
           min: 1
           max: 1000
           mode: box
+          step: 1
 
 logger_set_integration_level:
   name: Set integration log level 👻
@@ -3609,6 +3613,7 @@ system_log_list:
         number:
           min: 1
           mode: box
+          step: 1
 
 recorder_import_statistics:
   name: Import statistics 👻
@@ -3821,6 +3826,7 @@ script_get_traces:
         number:
           min: 1
           mode: box
+          step: 1
     only_failed:
       name: Only failed runs
       description: >-
@@ -4271,6 +4277,7 @@ counter_create:
       selector:
         number:
           mode: box
+          step: 1
     minimum:
       name: Minimum
       description: The lowest value the counter can go down to. Leave out for no limit.
@@ -4278,6 +4285,7 @@ counter_create:
       selector:
         number:
           mode: box
+          step: 1
     maximum:
       name: Maximum
       description: The highest value the counter can go up to. Leave out for no limit.
@@ -4285,6 +4293,7 @@ counter_create:
       selector:
         number:
           mode: box
+          step: 1
     step:
       name: Step
       description: How much the counter goes up or down by each time.
@@ -4294,6 +4303,7 @@ counter_create:
         number:
           min: 1
           mode: box
+          step: 1
     restore:
       name: Restore
       description: >-
@@ -4350,6 +4360,7 @@ counter_update:
       selector:
         number:
           mode: box
+          step: 1
     minimum:
       name: Minimum
       description: The lowest value the counter can go down to.
@@ -4357,6 +4368,7 @@ counter_update:
       selector:
         number:
           mode: box
+          step: 1
     maximum:
       name: Maximum
       description: The highest value the counter can go up to.
@@ -4364,6 +4376,7 @@ counter_update:
       selector:
         number:
           mode: box
+          step: 1
     step:
       name: Step
       description: How much the counter goes up or down by each time.
@@ -4372,6 +4385,7 @@ counter_update:
         number:
           min: 1
           mode: box
+          step: 1
     restore:
       name: Restore
       description: >-
@@ -4546,6 +4560,7 @@ input_text_create:
           min: 0
           max: 255
           mode: box
+          step: 1
     max:
       name: Maximum length
       description: The longest the text can be.
@@ -4556,6 +4571,7 @@ input_text_create:
           min: 1
           max: 255
           mode: box
+          step: 1
     pattern:
       name: Pattern
       description: A regular expression the text has to match.
@@ -4635,6 +4651,7 @@ input_text_update:
           min: 0
           max: 255
           mode: box
+          step: 1
     max:
       name: Maximum length
       description: The longest the text can be.
@@ -4644,6 +4661,7 @@ input_text_update:
           min: 1
           max: 255
           mode: box
+          step: 1
     pattern:
       name: Pattern
       description: A regular expression the text has to match.
@@ -5529,6 +5547,7 @@ sensor_set_display_precision:
           min: 0
           max: 100
           mode: box
+          step: 1
 
 sensor_set_unit_of_measurement:
   name: Set unit of measurement 👻
