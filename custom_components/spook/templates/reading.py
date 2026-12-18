@@ -7788,6 +7788,23 @@ def template_tree(template: str) -> nodes.Template | None:
         return None
 
 
+def names_defined_where_true(template: str) -> frozenset[str]:
+    """Return the names a template only renders true with, given a value.
+
+    `{{ x is defined }}`, `{{ x is not undefined }}`, `{{ x }}` or
+    `{{ x is number }}`, alone or joined with `and`, and nothing around it.
+    Read as a template condition reads it: where it holds, each of those
+    names was given a value.
+    """
+    if (tree := template_tree(template)) is None or len(tree.body) != 1:
+        return frozenset()
+
+    output = tree.body[0]
+    if not isinstance(output, nodes.Output) or len(output.nodes) != 1:
+        return frozenset()
+    return _holding_a_value(output.nodes[0], undefined_too=True)
+
+
 @dataclass(frozen=True, slots=True)
 class Token:
     """One token of a template, and where it sits in the template."""
