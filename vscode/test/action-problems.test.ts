@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { inputFields } from "../src/editor/input-schema.ts";
+import { actionProblems } from "../src/editor/action-problems.ts";
+
+const fields = new Map([
+  ["brightness_pct", { required: false, minimum: 0, maximum: 100 }],
+]);
+const active = () => false;
+
+test("check nested calls once per action and highlight only the literal", async () => {
+  const text = `alias: 👻
+actions:
+  - choose:
+      - sequence:
+          - action: light.turn_on
+            data:
+              brightness_pct: 101 # out of range
+    default:
+      - repeat:
+          sequence:
+            - service: light.turn_on
+              data: {brightness_pct: -0.5}
+  - action: light.turn_on
+    data: {brightness_pct: 100, unknown: 101}`;
+  const requests: string[] = [];
+  const problems = await actionProblems(
+    text,
+    async (id) => {
+      requests.push(id);
+      return fields;
+    },
+    active,
+  );
+  assert.deepEqual(requests, ["light.turn_on"]);
+  assert.deepEqual(
+    problems.map(({ start, end }) => text.slice(start, end)),
+    ["101", "-0.5"],
+  );
+  assert.match(problems[0].message, /brightness_pct.*0.*100/);
+});
+
+test("ignore invalid drafts, dynamic values, non-action mappings and blueprints", async () => {
+  const step = "{action: light.turn_on, data: {brightness_pct: 101}}";
+  let requests = 0;
+  for (const text of [
+    `sequence: [${step}`,
+    `variables: ${step}`,
+    `sequence: {action: custom.call, data: {sequence: ${step}}}`,
+    `use_blueprint: {}\nactions: ${step}`,
+    `sequence: ${step.replace("light.turn_on", "'{{ action }}'")}`,
+    ...["'101'", "'{{ 101 }}'", ".nan"].map(
+      (value) => `action: ${step.replace("101", value)}`,
+    ),
+  ]) {
+    assert.deepEqual(
+      await actionProblems(
+        text,
+        async () => {
+          requests++;
+          return fields;
+        },
+        active,
+      ),
+      [],
+    );
+  }
+  assert.equal(requests, 0);
+});
+
+function script(count: number) {
+  return (
+    "sequence:\n" +
+    Array.from(
+      { length: count },
+      (_, i) =>
+        `  - action: custom.action_${i}\n    data: {brightness_pct: 200}`,
+    ).join("\n")
+  );
+}
+
+test("bound background requests and isolate unavailable schemas", async () => {
+  let requests = 0;
+  const problems = await actionProblems(
+    script(50),
+    async () => {
+      if (++requests === 1) throw Error("offline");
+      return fields;
+    },
+    active,
+  );
+  assert.equal(requests, 16);
+  assert.equal(problems.length, 15);
+});
+
+test("discard stale results and stop scheduling lookups after cancellation", async () => {
+  let requests = 0;
+  const problems = await actionProblems(
+    script(50),
+    async () => {
+      requests++;
+      return fields;
+    },
+    () => requests > 0,
+  );
+  assert.deepEqual(problems, []);
+  assert.ok(requests > 0 && requests < 16);
+});
+
+test("apply position-specific bounds to color channels and skip templates", async () => {
+  const schema = inputFields({
+    properties: {
+      hs_color: {
+        type: "array",
+        prefixItems: [
+          { minimum: 0, maximum: 360 },
+          { minimum: 0, maximum: 100 },
+        ],
+      },
+    },
+  });
+  const text = `sequence:
+  - action: light.turn_on
+    data: {hs_color: [240, 150]}
+  - action: light.turn_on
+    data: {hs_color: [350, "{{ saturation }}"]}`;
+  const issues = await actionProblems(text, async () => schema, active);
+  assert.deepEqual(
+    issues.map(({ start, end }) => text.slice(start, end)),
+    ["150"],
+  );
+});

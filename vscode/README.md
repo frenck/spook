@@ -87,12 +87,21 @@ key. Suggestions come from the connected Home Assistant instance.
 - Under `data:`, start typing a field name. Required fields come first and
   fields already present are omitted. Selecting a field opens suggestions
   for booleans, fixed choices and entity selectors when available.
-- Hover over an action for required fields, a field for its selector details,
+- Hover over an action for required fields, a field for its type and range,
   or an entity ID for the name, state and unit.
 
+Spook asks Home Assistant for the registered action's Probatio schema and
+combines it with field descriptions and selectors. For example, try
+`brightness_pct: 115` under `light.turn_on`. If the home reports a range of
+0–100, the editor underlines `115`. Color lists can have a different range
+for each channel. These warnings apply to literal numbers in the first
+16 distinct actions with numeric inputs. Templates and quoted strings
+are left to Home Assistant. Missing schemas leave selector suggestions intact.
+
 Use block YAML for lists and mappings. Domain filtering does not check every
-device capability. Action metadata is cached for up to 15 seconds and entity
-states for up to 5 seconds. Switching homes clears both caches.
+device capability. Action descriptions are cached for up to 15 seconds,
+schemas for 30 seconds and entity states for 5 seconds. Action registration
+and removal events invalidate the action caches. Switching homes clears all three.
 
 ## Jump to a script or automation
 

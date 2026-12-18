@@ -22,6 +22,7 @@ import {
 } from "./draft.ts";
 import { dashboardPosition, documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
+import { homeData, watchActions, type HomeData } from "./home-data.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerYamlEditor } from "./yaml-editor.ts";
 import { registerFiles } from "./draft-files.ts";
@@ -29,9 +30,13 @@ import { registerFiles } from "./draft-files.ts";
 export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   const { attach, file, persist, comparison, lookup } = registerFiles(context);
   const live = registerLiveEditor(context, lookup);
-  const changeYamlHome = registerYamlEditor(context, lookup);
-  const actions = registerActionCompletion(lookup);
   let connected: Remote | undefined;
+  let data: HomeData | undefined;
+  let stopWatching: (() => void) | undefined;
+  function dataFor(doc: TextDocument) {
+    if (connected && lookup(doc.uri)?.home === connected.home) return data;
+  }
+  const changeYamlHome = registerYamlEditor(context, lookup, dataFor);
   const definitions = languages.registerDefinitionProvider(
     { scheme: "spook" },
     {
@@ -200,7 +205,8 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
 
   context.subscriptions.push(
     definitions,
-    actions.provider,
+    registerActionCompletion(lookup, dataFor),
+    { dispose: () => stopWatching?.() },
     command("openAutomation", "automation"),
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
@@ -216,9 +222,11 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("reloadDocument", reload),
   );
   return (remote?: Remote) => {
+    stopWatching?.();
     connected = remote;
+    data = remote && homeData(remote.client, remote.client.result.capabilities);
+    stopWatching = remote && data && watchActions(remote.client, data);
     live.changeHome(remote);
     changeYamlHome(remote);
-    actions.changeHome(remote);
   };
 }

@@ -35,6 +35,7 @@ OPEN_SCRIPT: Final = "spook/editor/open_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
+ACTION_SCHEMA: Final = "spook/editor/action_schema"
 TEMPLATE_FUNCTIONS: Final = "spook/editor/template_functions"
 MDI_PATHS: Final = "spook/editor/mdi_paths"
 _SESSION: Final = object()
@@ -73,6 +74,7 @@ def negotiate(
             ("spook/template/check", "template.check"),
             ("spook/template/format", "template.format"),
             (TEMPLATE_FUNCTIONS, "template.functions"),
+            (ACTION_SCHEMA, "action.schema"),
         )
         if command in commands
     ]

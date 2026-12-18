@@ -29,7 +29,7 @@ export async function describe(data: HomeData, context: Context, id: string) {
     const { actions, services } = await data.actions();
     const action = actions.find((action) => action.id === id);
     if (!action) return;
-    const required = fieldSuggestions(services, id, [])
+    const required = fieldSuggestions(services, id, [], await data.schema(id))
       .filter((field) => field.required)
       .map((field) => field.id);
     return {
@@ -89,34 +89,46 @@ export async function suggestions(
     }));
   }
   const { action } = context;
-  const services = action ? (await data.actions()).services : undefined;
+  const [catalog, schema] = await Promise.all([
+    action ? data.actions() : undefined,
+    context.kind === "field" || context.kind === "option"
+      ? data.schema(context.action)
+      : undefined,
+  ]);
+  const services = catalog?.services;
   if (context.kind === "field") {
-    return fieldSuggestions(services, context.action, context.existing).map(
-      ({ id, required, detail, description, suggestValues }) => ({
-        kind: "field",
-        label: id,
-        insertText: id + ": ",
-        required,
-        suggestValues,
-        detail: [required && "Required", detail].filter(Boolean).join(" · "),
-        description,
-      }),
-    );
+    return fieldSuggestions(
+      services,
+      context.action,
+      context.existing,
+      schema,
+    ).map(({ id, required, detail, description, suggestValues }) => ({
+      kind: "field",
+      label: id,
+      insertText: id + ": ",
+      required,
+      suggestValues,
+      detail: [required && "Required", detail].filter(Boolean).join(" · "),
+      description,
+    }));
   }
   const field = context.kind === "option" ? context.field : undefined;
   if (
     context.kind === "option" &&
     !isEntityField(services, context.action, context.field)
   ) {
-    return optionSuggestions(services, context.action, context.field).map(
-      (option) => ({
-        kind: "option",
-        label: option.value,
-        detail: option.label,
-        insertText: optionText(option, quote),
-        replaceQuotes: !!option.type && (quote === "'" || quote === '"'),
-      }),
-    );
+    return optionSuggestions(
+      services,
+      context.action,
+      context.field,
+      schema?.get(context.field),
+    ).map((option) => ({
+      kind: "option",
+      label: option.value,
+      detail: option.label,
+      insertText: optionText(option, quote),
+      replaceQuotes: !!option.type && (quote === "'" || quote === '"'),
+    }));
   }
   const domains = action ? targetDomains(services, action, field) : undefined;
   const entities = await data.entities();

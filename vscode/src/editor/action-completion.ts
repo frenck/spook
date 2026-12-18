@@ -9,12 +9,11 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import type { Remote } from "../connection/session.ts";
 import type { Draft } from "./draft.ts";
 import { completionPosition, dashboardPosition } from "./action-position.ts";
 import { registerTemplateHelp } from "./template-help.ts";
 import { templatePosition } from "./template-position.ts";
-import { homeData, type HomeData } from "./home-data.ts";
+import type { HomeData } from "./home-data.ts";
 import { suggestions, describe } from "./suggestions.ts";
 
 const kinds = {
@@ -26,13 +25,8 @@ const kinds = {
 
 export function registerActionCompletion(
   lookup: (uri: Uri) => Draft | undefined,
+  dataFor: (doc: TextDocument) => HomeData | undefined,
 ) {
-  let connection: { home: string; data: HomeData } | undefined;
-  function dataFor(doc: TextDocument) {
-    if (connection && lookup(doc.uri)?.home === connection.home)
-      return connection.data;
-  }
-
   function positionFor(doc: TextDocument, offset: number, data: HomeData) {
     const locate =
       lookup(doc.uri)?.kind === "dashboard"
@@ -144,13 +138,5 @@ export function registerActionCompletion(
       return new Hover(content, range);
     },
   });
-  return {
-    provider: Disposable.from(completion, hover, registerTemplateHelp(dataFor)),
-    changeHome(next?: Remote) {
-      connection = next && {
-        home: next.home,
-        data: homeData(next.client, next.client.result.capabilities),
-      };
-    },
-  };
+  return Disposable.from(completion, hover, registerTemplateHelp(dataFor));
 }

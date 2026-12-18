@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
+import probatio
 import pytest
 
 from homeassistant.components.lovelace.dashboard import LovelaceStorage, LovelaceYAML
@@ -41,6 +42,7 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+ACTION_SCHEMA = {"type": "spook/editor/action_schema", "action": "test.hall"}
 FUNCTIONS = {"type": "spook/editor/template_functions"}
 ICONS = {"type": "spook/editor/mdi_paths", "names": ["lamp"]}
 SAVE_DASHBOARD = {**SAVE, "type": "spook/editor/save_dashboard", "key": "dash-home"}
@@ -113,6 +115,7 @@ async def _ask(
         SAVE_DASHBOARD,
         ICONS,
         FUNCTIONS,
+        ACTION_SCHEMA,
     ],
 )
 async def test_access(
@@ -344,3 +347,31 @@ async def test_functions(
         if item["kind"] == "function" and item["name"] == "now"
     )
     assert now["parameters"] == []
+
+
+async def test_action_schema(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Follow action registration and removal without calling the action."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    assert (await _ask(client, ACTION_SCHEMA))["result"] == {"schema": None}
+    hass.services.async_register(
+        "test",
+        "hall",
+        lambda _call: pytest.fail("Action called"),
+        schema=probatio.Schema(
+            {probatio.Required("mode"): probatio.In(["day", "night"])}
+        ),
+    )
+    assert (await _ask(client, ACTION_SCHEMA))["result"] == {
+        "schema": {
+            "type": "object",
+            "required": ["mode"],
+            "properties": {"mode": {"enum": ["day", "night"]}},
+        }
+    }
+    hass.services.async_remove("test", "hall")
+    assert (await _ask(client, ACTION_SCHEMA))["result"] == {"schema": None}
+    invalid = await _ask(client, {**ACTION_SCHEMA, "action": "test.hall.other"})
+    assert not invalid["success"]

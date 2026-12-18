@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import { completionPosition } from "../src/editor/action-position.ts";
-import { homeData } from "../src/editor/home-data.ts";
+import { homeData, watchActions } from "../src/editor/home-data.ts";
 import { describe, suggestions } from "../src/editor/suggestions.ts";
 
 const services = {
@@ -121,4 +121,109 @@ test("offer a follow-up only for supported selectors and keep typed values unquo
     '"',
   );
   assert.ok(choices.every((choice) => choice.replaceQuotes));
+});
+
+test("action schemas supplement selectors and preserve YAML types", async () => {
+  const requests: string[] = [];
+  const data = homeData(
+    {
+      async request<T>(type: string, args?: Record<string, unknown>) {
+        requests.push(type);
+        if (type === "get_services") return services as T;
+        assert.deepEqual(args, { action: "custom.set_mode" });
+        return {
+          schema: {
+            required: ["level"],
+            properties: {
+              level: { type: "number", minimum: 0, maximum: 100 },
+              mode: { enum: ["raw"] },
+              area_id: { type: "string" },
+              metadata: { type: "object" },
+              exclude: { type: "object" },
+              preset: { enum: ["off", 2, true] },
+            },
+          },
+        } as T;
+      },
+    },
+    ["action.schema"],
+  );
+  const field = context("data:\n      |");
+  const [fields, hover, action] = await Promise.all([
+    suggestions(data, field, ""),
+    describe(data, field, "level"),
+    describe(data, { kind: "action" }, "custom.set_mode"),
+  ]);
+  assert.equal(hover?.detail, "Required · number 0–100");
+  assert.match(action?.description ?? "", /Required fields — mode, level/);
+  assert.deepEqual(
+    fields.map((item) => item.label),
+    ["mode", "level", "notify", "preset"],
+  );
+  assert.ok(fields.find((item) => item.label === "preset")?.suggestValues);
+  const preset = await suggestions(data, context("data:\n      preset: |"), "");
+  assert.deepEqual(
+    preset.map((item) => parse(item.insertText!)),
+    ["off", 2, true],
+  );
+  const modes = await suggestions(data, context("data:\n      mode: |"), "");
+  assert.equal(modes[0].label, "off");
+  assert.deepEqual(requests, ["get_services", "spook/editor/action_schema"]);
+  data.invalidateActions();
+  await suggestions(data, field, "");
+  assert.equal(requests.length, 4);
+});
+
+test("schema failures leave selector completion available and retryable", async () => {
+  let calls = 0;
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_services") return services as T;
+        if (!calls++) throw new Error("unavailable");
+        return { schema: { properties: { extra: { type: "boolean" } } } } as T;
+      },
+    },
+    ["action.schema"],
+  );
+  const field = context("data:\n      |");
+  const labels = async () =>
+    (await suggestions(data, field, "")).map((item) => item.label);
+  assert.deepEqual(await labels(), ["mode", "notify"]);
+  assert.deepEqual(await labels(), ["mode", "notify", "extra"]);
+});
+
+test("registration events invalidate cached schemas and release both subscriptions", async () => {
+  const listeners = new Map<unknown, (event: unknown) => void>();
+  let requests = 0;
+  const data = homeData(
+    {
+      async request<T>() {
+        requests++;
+        return { schema: null } as T;
+      },
+    },
+    ["action.schema"],
+  );
+  const stop = watchActions(
+    {
+      async subscribe(type, fields, listener) {
+        assert.equal(type, "subscribe_events");
+        listeners.set(fields.event_type, listener);
+        return () => {
+          listeners.delete(fields.event_type);
+        };
+      },
+    },
+    data,
+  );
+  await data.schema("light.turn_on");
+  for (const event of ["service_registered", "service_removed"]) {
+    listeners.get(event)!({});
+    await data.schema("light.turn_on");
+  }
+  assert.equal(requests, 3);
+  stop();
+  await Promise.resolve();
+  assert.equal(listeners.size, 0);
 });

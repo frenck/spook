@@ -29,6 +29,21 @@ function* steps(section: unknown): Generator<YAMLMap> {
   }
 }
 
+export function* actionSteps(root: YAMLMap) {
+  if (root.has("sequence")) {
+    if (!root.has("actions") && !root.has("action"))
+      yield* steps(root.get("sequence", true));
+    return;
+  }
+  yield* steps(root.get("actions", true) ?? root.get("action", true));
+}
+
+export function actionName(step: YAMLMap) {
+  const name = step.get("action") ?? step.get("service");
+  if (typeof name === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(name))
+    return name;
+}
+
 function at(node: unknown, offset: number): boolean {
   if (isSeq(node)) return node.items.some((item) => at(item, offset));
   return isScalar(node) && node.range?.[0] === offset;
@@ -44,27 +59,21 @@ function stateEntity(row: YAMLMap, offset: number) {
 }
 
 function context(root: YAMLMap, offset: number): Context | undefined {
-  const script = root.has("sequence");
-  if (script && (root.has("actions") || root.has("action"))) return;
-  if (!script) {
+  if (!root.has("sequence")) {
     for (const key of ["trigger", "triggers", "condition", "conditions"]) {
       for (const row of rows(root.get(key, true)))
         if (stateEntity(row, offset)) return { kind: "entity" };
     }
   }
-  const sequence = script
-    ? root.get("sequence", true)
-    : (root.get("actions", true) ?? root.get("action", true));
-  for (const step of steps(sequence)) {
+  for (const step of actionSteps(root)) {
     if (
       at(step.get("action", true), offset) ||
       at(step.get("service", true), offset)
     )
       return { kind: "action" };
     if (stateEntity(step, offset)) return { kind: "entity" };
-    const action = step.get("action") ?? step.get("service");
-    if (typeof action !== "string" || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(action))
-      continue;
+    const action = actionName(step);
+    if (!action) continue;
 
     const target = step.get("target", true);
     if (isMap(target) && at(target.get("entity_id", true), offset))

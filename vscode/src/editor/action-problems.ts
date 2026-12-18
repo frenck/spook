@@ -1,0 +1,90 @@
+import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { actionName, actionSteps } from "./action-position.ts";
+import { inputProblem, type InputField } from "./input-schema.ts";
+
+type Problem = { start: number; end: number; message: string };
+type Literal = {
+  field: string;
+  index?: number;
+  value: number;
+  start: number;
+  end: number;
+};
+
+// Bound background requests even when a large draft contains many actions.
+const maxActions = 16;
+const batchSize = 4;
+
+function numericInputs(text: string) {
+  const groups = new Map<string, Literal[]>();
+  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  if (doc.errors.length || doc.warnings.length || !isMap(doc.contents))
+    return groups;
+  if (doc.contents.has("use_blueprint")) return groups;
+
+  for (const step of actionSteps(doc.contents)) {
+    const action = actionName(step);
+    const data = step.get("data", true);
+    if (!action || !isMap(data)) continue;
+    if (groups.size >= maxActions && !groups.has(action)) continue;
+    for (const { key, value } of data.items) {
+      if (!isScalar(key) || typeof key.value !== "string") continue;
+      const items = isSeq(value) ? value.items : [value];
+      for (const [index, item] of items.entries()) {
+        if (
+          !isScalar(item) ||
+          typeof item.value !== "number" ||
+          !Number.isFinite(item.value) ||
+          !item.range
+        )
+          continue;
+        const [start, end] = item.range;
+        const inputs = groups.get(action) ?? [];
+        inputs.push({
+          field: key.value,
+          index: isSeq(value) ? index : undefined,
+          value: item.value,
+          start,
+          end,
+        });
+        groups.set(action, inputs);
+      }
+    }
+  }
+  return groups;
+}
+
+export async function actionProblems(
+  text: string,
+  schema: (action: string) => Promise<Map<string, InputField>>,
+  cancelled: () => boolean,
+): Promise<Problem[]> {
+  if (cancelled()) return [];
+  const groups = [...numericInputs(text)];
+  const problems: Problem[] = [];
+  for (let i = 0; i < groups.length; i += batchSize) {
+    const batch = groups.slice(i, i + batchSize);
+    const schemas = await Promise.all(
+      batch.map(([action]) => schema(action).catch(() => undefined)),
+    );
+    if (cancelled()) return [];
+    for (const [index, [action, inputs]] of batch.entries()) {
+      for (const { field, index: position, value, start, end } of inputs) {
+        const definition = schemas[index]?.get(field);
+        const input =
+          position === undefined
+            ? definition
+            : definition?.prefixItems?.[position];
+        if (!input) continue;
+        const message = inputProblem(input, value);
+        if (message)
+          problems.push({
+            start,
+            end,
+            message: `${action} · ${field} — ${message}`,
+          });
+      }
+    }
+  }
+  return problems.sort((a, b) => a.start - b.start);
+}

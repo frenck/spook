@@ -1,0 +1,138 @@
+import { mapping } from "./action-catalog.ts";
+
+type Scalar = string | boolean | number;
+
+export type InputField = {
+  required: boolean;
+  type?: string;
+  minimum?: number;
+  maximum?: number;
+  enum?: Scalar[];
+  prefixItems?: InputField[];
+};
+
+const types = new Set([
+  "string",
+  "boolean",
+  "integer",
+  "number",
+  "array",
+  "object",
+]);
+
+function numeric(value: unknown): value is number {
+  return (
+    typeof value === "number" && Math.abs(value) <= Number.MAX_SAFE_INTEGER
+  );
+}
+
+function scalar(value: unknown): value is Scalar {
+  return (
+    numeric(value) ||
+    typeof value === "boolean" ||
+    (typeof value === "string" && !/\p{Cc}/u.test(value))
+  );
+}
+
+// A constraint from one branch must never rule out a valid alternative.
+function alternatives(branches: InputField[]): InputField {
+  const field: InputField = { required: branches.every((b) => b.required) };
+  if (branches.every((b) => b.type && b.type === branches[0].type))
+    field.type = branches[0].type;
+  if (branches.every((b) => b.minimum !== undefined))
+    field.minimum = Math.min(...branches.map((b) => b.minimum!));
+  if (branches.every((b) => b.maximum !== undefined))
+    field.maximum = Math.max(...branches.map((b) => b.maximum!));
+  if (branches.every((b) => b.enum))
+    field.enum = [...new Set(branches.flatMap((b) => b.enum!))];
+  return field;
+}
+
+function property(schema: unknown, depth = 0): InputField {
+  if (!mapping(schema) || depth > 8) return { required: false };
+  const choices = schema.anyOf ?? schema.oneOf;
+  const field =
+    Array.isArray(choices) && choices.length && choices.length <= 256
+      ? alternatives(choices.map((choice) => property(choice, depth + 1)))
+      : { required: false };
+  const { type, minimum, maximum } = schema;
+  if (typeof type === "string" && types.has(type)) field.type = type;
+  if (numeric(minimum)) field.minimum = minimum;
+  if (numeric(maximum)) field.maximum = maximum;
+  if (
+    field.minimum !== undefined &&
+    field.maximum !== undefined &&
+    field.minimum > field.maximum
+  ) {
+    delete field.minimum;
+    delete field.maximum;
+  }
+  if (Array.isArray(schema.prefixItems) && schema.prefixItems.length <= 64)
+    field.prefixItems = schema.prefixItems.map((item) =>
+      property(item, depth + 1),
+    );
+  if (scalar(schema.const)) field.enum = [schema.const];
+  else if (
+    Array.isArray(schema.enum) &&
+    schema.enum.length &&
+    schema.enum.every(scalar)
+  )
+    field.enum = [...new Set(schema.enum)];
+  return field;
+}
+
+export function inputFields(schema: unknown): Map<string, InputField> {
+  const fields = new Map<string, InputField>();
+  if (!mapping(schema)) return fields;
+  const choices = schema.anyOf ?? schema.oneOf;
+  if (Array.isArray(choices) && choices.length && choices.length <= 256) {
+    const branches = choices.map(objectFields);
+    const names = new Set(branches.flatMap((branch) => [...branch.keys()]));
+    for (const name of names)
+      fields.set(
+        name,
+        alternatives(
+          branches.map((branch) => branch.get(name) ?? { required: false }),
+        ),
+      );
+  }
+  for (const [name, field] of objectFields(schema)) fields.set(name, field);
+  return fields;
+}
+
+function objectFields(schema: unknown) {
+  const fields = new Map<string, InputField>();
+  if (!mapping(schema) || !mapping(schema.properties)) return fields;
+  const required = new Set(
+    Array.isArray(schema.required) ? schema.required : [],
+  );
+  for (const [name, value] of Object.entries(schema.properties)) {
+    if (!/^[a-z0-9_]+$/.test(name) || !mapping(value)) continue;
+    fields.set(name, { ...property(value), required: required.has(name) });
+  }
+  return fields;
+}
+
+export function inputHint({ type, minimum, maximum }: InputField): string {
+  let range = "";
+  if (minimum !== undefined && maximum !== undefined)
+    range = `${minimum}–${maximum}`;
+  else if (minimum !== undefined) range = `≥ ${minimum}`;
+  else if (maximum !== undefined) range = `≤ ${maximum}`;
+  return [type, range].filter(Boolean).join(" ");
+}
+
+export function inputProblem(
+  { minimum, maximum }: InputField,
+  value: unknown,
+): string | undefined {
+  if (!numeric(value)) return;
+  if (minimum !== undefined && maximum !== undefined) {
+    if (value < minimum || value > maximum)
+      return `Expected a value between ${minimum} and ${maximum}.`;
+  } else if (minimum !== undefined && value < minimum)
+    return `Expected a value of at least ${minimum}.`;
+  else if (maximum !== undefined && value > maximum)
+    return `Expected a value of at most ${maximum}.`;
+  return;
+}

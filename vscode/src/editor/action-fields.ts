@@ -1,4 +1,5 @@
 import { actionMetadata, mapping } from "./action-catalog.ts";
+import { inputHint, type InputField } from "./input-schema.ts";
 
 type Field = {
   id: string;
@@ -50,17 +51,47 @@ function selectorDetail(selector: unknown) {
   return [kind, range, text(unit_of_measurement)].filter(Boolean).join(" ");
 }
 
+// Entity services validate target selectors alongside data on the server.
+const reserved = new Set([
+  "metadata",
+  "exclude",
+  "entity_id",
+  "device_id",
+  "area_id",
+  "floor_id",
+  "label_id",
+]);
+
+function fieldDetail(selector: unknown, input?: InputField) {
+  const hint = input && inputHint(input);
+  const detail = selectorDetail(selector);
+  if (!hint || detail === hint || detail?.startsWith(hint + " ")) return detail;
+  if (!detail || detail === input.type) return hint;
+  if (detail === "number" && input.type === "integer") return hint;
+  return detail + " · " + hint;
+}
+
 export function fieldSuggestions(
   services: unknown,
   action: string,
   existing: string[],
+  schema: Map<string, InputField> = new Map(),
 ): Field[] {
   const used = new Set(existing);
   const fields: Field[] = [];
-  for (const [id, field] of fieldsOf(services, action)) {
+  const metadata = fieldsOf(services, action);
+  for (const id of schema.keys()) {
+    if (!metadata.has(id) && !reserved.has(id) && /^[a-z_][a-z0-9_]*$/.test(id))
+      metadata.set(id, {});
+  }
+  for (const [id, field] of metadata) {
+    const input = schema.get(id);
     if (used.has(id)) continue;
-    const item: Field = { id, required: field.required === true };
-    const detail = [text(field.name), selectorDetail(field.selector)]
+    const item: Field = {
+      id,
+      required: field.required === true || input?.required === true,
+    };
+    const detail = [text(field.name), fieldDetail(field.selector, input)]
       .filter(Boolean)
       .join(" · ");
     if (detail) item.detail = detail;
@@ -68,7 +99,7 @@ export function fieldSuggestions(
     if (
       id === "entity_id" ||
       (mapping(field.selector) && "entity" in field.selector) ||
-      selectorOptions(field.selector).length
+      selectorOptions(field.selector, input).length
     )
       item.suggestValues = true;
     fields.push(item);
@@ -80,18 +111,25 @@ export function optionSuggestions(
   services: unknown,
   action: string,
   field: string,
+  input?: InputField,
 ): Option[] {
-  return selectorOptions(fieldsOf(services, action).get(field)?.selector);
+  return selectorOptions(
+    fieldsOf(services, action).get(field)?.selector,
+    input,
+  );
 }
 
-function selectorOptions(selector: unknown): Option[] {
-  if (!mapping(selector)) return [];
+function selectorOptions(value: unknown, input?: InputField): Option[] {
+  const selector = mapping(value) ? value : {};
   const { select, constant } = selector;
   let choices: unknown[];
   if ("boolean" in selector) choices = [true, false];
   else if (mapping(constant)) choices = [constant];
   else if (mapping(select) && !select.multiple && Array.isArray(select.options))
     choices = select.options;
+  else if (mapping(select) && select.multiple) return [];
+  else if (input?.enum?.length) choices = input.enum;
+  else if (input?.type === "boolean") choices = [true, false];
   else return [];
 
   const options: Option[] = [];

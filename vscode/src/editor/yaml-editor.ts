@@ -1,6 +1,7 @@
 import {
   ColorThemeKind,
   Diagnostic,
+  DiagnosticSeverity,
   languages,
   Range,
   Uri,
@@ -11,6 +12,8 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
+import { actionProblems } from "./action-problems.ts";
+import type { HomeData } from "./home-data.ts";
 import { registerColors } from "./colors.ts";
 import { diagnostics } from "./diagnostics.ts";
 import type { Draft } from "./draft.ts";
@@ -21,6 +24,7 @@ import { iconImage, iconPaths, iconReferences } from "./mdi.ts";
 export function registerYamlEditor(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
+  dataFor: (doc: TextDocument) => HomeData | undefined,
 ) {
   const problems = languages.createDiagnosticCollection("spook");
   const icons = window.createTextEditorDecorationType({});
@@ -78,18 +82,39 @@ export function registerYamlEditor(
   function check(doc: TextDocument) {
     const draft = lookup(doc.uri);
     if (!draft) return;
-    const issues = diagnostics(doc.getText(), draft.kind);
+    const text = doc.getText();
+    const issues = diagnostics(text, draft.kind);
+    function diagnostic(
+      { start, end, message }: (typeof issues)[number],
+      severity: DiagnosticSeverity,
+    ) {
+      const issue = new Diagnostic(
+        new Range(doc.positionAt(start), doc.positionAt(end)),
+        message,
+        severity,
+      );
+      issue.source = "Spook";
+      return issue;
+    }
     problems.set(
       doc.uri,
-      issues.map(({ start, end, message }) => {
-        const issue = new Diagnostic(
-          new Range(doc.positionAt(start), doc.positionAt(end)),
-          message,
-        );
-        issue.source = "Spook";
-        return issue;
-      }),
+      issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error)),
     );
+    if (issues.length || draft.kind === "dashboard") return;
+    const data = dataFor(doc);
+    if (!data?.supportsSchemas) return;
+    const version = doc.version;
+    const cancelled = () =>
+      doc.isClosed || doc.version !== version || dataFor(doc) !== data;
+    void actionProblems(text, data.schema, cancelled).then((warnings) => {
+      if (!cancelled())
+        problems.set(
+          doc.uri,
+          warnings.map((issue) =>
+            diagnostic(issue, DiagnosticSeverity.Warning),
+          ),
+        );
+    });
   }
 
   function cancel(doc: TextDocument) {
@@ -136,5 +161,7 @@ export function registerYamlEditor(
       ? { home: remote.home, load: iconPaths(remote.client) }
       : undefined;
     refreshIcons();
+    for (const doc of workspace.textDocuments)
+      if (doc.uri.scheme === "spook") check(doc);
   };
 }
