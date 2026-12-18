@@ -40,6 +40,9 @@ REBOOT_WAITING: Final = "reboot_waiting"
 # The restart flag is one finding, under an ID of its own in the lasts.
 RESTART_FLAG: Final = "home_assistant_restart_required"
 
+# The reboot flag the hassio integration mirrors from the Supervisor, the same.
+REBOOT_FLAG: Final = "host_reboot_required"
+
 # Set once the restart flag was first read in this run of Home Assistant.
 # Gone with a restart, kept over a reload of Spook, just like the flag.
 DATA_RESTART_READ: HassKey[bool] = HassKey(f"{DOMAIN}_happiness_restart_read")
@@ -77,8 +80,6 @@ def _async_count_issues(
     issues: Issues,
     is_finding: Callable[[ir.IssueEntry], bool],
     counts_after: timedelta,
-    *,
-    put_off: bool = False,
 ) -> None:
     """Count the issues of a kind that were raised long enough ago.
 
@@ -92,10 +93,7 @@ def _async_count_issues(
             continue
 
         if issue.created > waiting_since:
-            if not put_off:
-                waiting.counts_at.append(issue.created + counts_after)
-        elif put_off:
-            waiting.ignored += 1
+            waiting.counts_at.append(issue.created + counts_after)
         else:
             waiting.open += 1
 
@@ -149,17 +147,20 @@ def _async_read_restart(hass: HomeAssistant, issues: Issues, lasts: Lasts) -> Re
 
 
 @callback
-def _async_read_reboot(hass: HomeAssistant, issues: Issues) -> Reading:
+def _async_read_reboot(hass: HomeAssistant, issues: Issues, lasts: Lasts) -> Reading:
     """Return whether a reboot of the host has waited a day.
 
-    Read from the Supervisor's own issue, the one Home Assistant mirrors its
-    reboot flag from (`components/hassio/__init__.py:518-534`). Every ask for
-    a reboot is an issue of its own, under a new UUID
-    (`components/hassio/coordinator.py:428-436`): one asked for again after
-    the last was done waits its own day, even when no read saw the first go.
+    Read from the flag the hassio integration mirrors from the Supervisor's
+    own issue (`components/hassio/__init__.py:521-538`), set before its entry
+    is loaded (`:620-625`). From Home Assistant 2027.1 that issue is no repair
+    anymore, so the flag is all there is to read.
 
-    Putting it off in Home Assistant is on the flag (`helpers/system_state.py:113-134`),
-    ignoring it is on the issue. Either reads as ignored.
+    The Supervisor owns the flag, so a restart of Home Assistant does not
+    clear it (`helpers/system_state.py:114-134`). The timer stays on disk
+    over a restart for that, and is forgotten once the flag is down.
+
+    Putting it off in Home Assistant is on the flag. Ignoring the repair,
+    where Home Assistant still raises one, is the same.
     """
     supervisor = async_supervisor(hass)
     if supervisor is Supervisor.NOT_THERE:
@@ -168,14 +169,25 @@ def _async_read_reboot(hass: HomeAssistant, issues: Issues) -> Reading:
     if supervisor is Supervisor.NOT_LOADED:
         return Reading(CheckState.COULD_NOT_LOOK)
 
-    waiting = _Waiting()
-    _async_count_issues(
-        waiting,
-        issues,
-        CLAIMS[REBOOT_WAITING],
-        async_get_settings(hass).happiness_counts_after,
-        put_off=system_state.async_get(hass).host_reboot_dismissed,
+    state = system_state.async_get(hass)
+    is_reboot_issue = CLAIMS[REBOOT_WAITING]
+    put_off = state.host_reboot_dismissed or any(
+        is_reboot_issue(issue) for issue in issues.ignored
     )
+    counts_after = async_get_settings(hass).happiness_counts_after
+    waiting = _Waiting()
+    if not state.host_reboot_required:
+        lasts.async_forget(REBOOT_WAITING, REBOOT_FLAG)
+    elif lasts.async_has_lasted(REBOOT_WAITING, REBOOT_FLAG, counts_after):
+        if put_off:
+            waiting.ignored += 1
+        else:
+            waiting.open += 1
+    elif not put_off and (
+        counts_at := lasts.async_counts_at(REBOOT_WAITING, REBOOT_FLAG, counts_after)
+    ):
+        waiting.counts_at.append(counts_at)
+
     return waiting.reading()
 
 
@@ -190,5 +202,5 @@ def async_read_waiting(
     """
     return {
         RESTART_WAITING: _async_read_restart(hass, issues, lasts),
-        REBOOT_WAITING: _async_read_reboot(hass, issues),
+        REBOOT_WAITING: _async_read_reboot(hass, issues, lasts),
     }
