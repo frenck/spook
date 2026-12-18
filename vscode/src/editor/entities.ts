@@ -6,6 +6,9 @@ export type Entity = {
   state: string;
   name?: string;
   unit?: string;
+  mdi?: string;
+  changed?: string;
+  bounds?: { min: number; max: number; step?: number };
   attributeNames?: string[];
   options?: string[];
 };
@@ -29,6 +32,19 @@ export function entityCatalog(states: unknown): Entity[] {
     const entity: Entity = { id, state };
     const attributes = property(entry, "attributes");
     if (mapping(attributes)) {
+      const { min, max, step } = attributes;
+      if (
+        /^(input_number|number)\./.test(id) &&
+        typeof min === "number" &&
+        Number.isFinite(min) &&
+        typeof max === "number" &&
+        Number.isFinite(max) &&
+        min <= max
+      ) {
+        entity.bounds = { min, max };
+        if (typeof step === "number" && Number.isFinite(step) && step > 0)
+          entity.bounds.step = step;
+      }
       entity.attributeNames = Object.keys(attributes).filter((name) =>
         /^[a-zA-Z0-9_.-]+$/.test(name),
       );
@@ -37,6 +53,12 @@ export function entityCatalog(states: unknown): Entity[] {
           (v): v is string => typeof v === "string",
         );
     }
+    const icon = property(attributes, "icon");
+    if (typeof icon === "string" && /^mdi:[a-z0-9-]{1,100}$/.test(icon))
+      entity.mdi = icon.slice(4);
+    const changed = property(entry, "last_changed");
+    if (typeof changed === "string" && Number.isFinite(Date.parse(changed)))
+      entity.changed = changed;
     const name = property(attributes, "friendly_name");
     const unit = property(attributes, "unit_of_measurement");
     if (typeof name === "string" && name.trim()) entity.name = name.trim();

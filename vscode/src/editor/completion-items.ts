@@ -1,3 +1,4 @@
+import type { HoverCard } from "./hover-card.ts";
 import type { Entity } from "./entities.ts";
 import type { Field, Option } from "./action-fields.ts";
 
@@ -9,6 +10,7 @@ export type Suggestion = {
   insertText?: string;
   filterText?: string;
   displayName?: string;
+  card?: HoverCard;
   opensMapping?: boolean;
   required?: boolean;
   suggestValues?: boolean;

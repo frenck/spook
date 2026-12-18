@@ -4,11 +4,12 @@ import {
   Disposable,
   Hover,
   languages,
-  MarkdownString,
   Range,
   type TextDocument,
   type Uri,
 } from "vscode";
+import { referenceCard } from "./hover-card.ts";
+import { cardImage, cardMarkdown } from "./hover-markdown.ts";
 import type { Draft } from "./draft.ts";
 import { dashboardPosition } from "./action-position.ts";
 import { automationPosition } from "./platform-position.ts";
@@ -153,9 +154,19 @@ export function registerActionCompletion(
         doc.version !== version
       )
         return;
-      const content = new MarkdownString().appendText(entry.detail || id);
-      if (entry.description) content.appendText("\n\n" + entry.description);
-      return new Hover(content, range);
+      const card = referenceCard(
+        span.kind === "platform" ? span.scope : span.kind,
+        id,
+        entry,
+      );
+      const image = await cardImage(data, card.mdi);
+      if (
+        token.isCancellationRequested ||
+        dataFor(doc) !== data ||
+        doc.version !== version
+      )
+        return;
+      return new Hover(cardMarkdown(card, image), range);
     },
   });
   return Disposable.from(

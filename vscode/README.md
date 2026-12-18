@@ -40,6 +40,11 @@ fields** uses the connected home's schema. Tab between the blanks to
 supply values. This edits only the draft. Ambiguous requirements and
 unsupported forms such as populated inline mappings are left alone.
 
+Hover over an entity for its name, current value and last change. Spook
+uses the home's MDI icon when available and includes location and numeric
+limits when known. Action, trigger and condition hovers use the connected
+home's descriptions and required fields.
+
 ## YAML tools
 
 Use **Format Document** to normalize indentation and spacing in a Spook

@@ -1,4 +1,5 @@
 import type { EditorClient } from "../protocol/client.ts";
+import { iconPaths } from "./mdi.ts";
 import { cached, schemaCache } from "./cache.ts";
 import { platformData } from "./platform-data.ts";
 import { structureCatalog } from "./structure.ts";
@@ -41,6 +42,7 @@ export function homeData(
   let actions = loadActions();
   const supportsSchemas = capabilities.includes("action.schema");
   return {
+    icons: capabilities.includes("mdi.paths") ? iconPaths(client) : undefined,
     platforms: platformData(client, capabilities),
     supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,

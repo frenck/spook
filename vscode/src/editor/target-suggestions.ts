@@ -6,6 +6,7 @@ import {
   optionItem,
   type Suggestion,
 } from "./completion-items.ts";
+import { targetCard } from "./hover-card.ts";
 import { entityDomains } from "./entities.ts";
 import type { HomeData } from "./home-data.ts";
 import { targetFields, type TargetContext } from "./target-position.ts";
@@ -37,7 +38,9 @@ export async function targetItems(
   if (kind !== "entity") {
     if (hover) {
       const target = registry?.lookup(kind, hover);
-      return target ? [registryItem(target, quote)] : [];
+      return target
+        ? [{ ...registryItem(target, quote), card: targetCard(kind, target) }]
+        : [];
     }
     return (registry?.list(kind, domains) ?? [])
       .filter((target) => !target.disabled)
@@ -58,6 +61,9 @@ export async function targetItems(
     items.push({
       kind: "entity",
       label: state.id,
+      card: hover
+        ? targetCard(kind, target ?? { id: state.id }, state)
+        : undefined,
       filterText: [target?.search ?? state.id, name].filter(Boolean).join(" "),
       detail: [
         entityDetail({ ...state, name }),
@@ -73,6 +79,7 @@ export async function targetItems(
     const target = registry?.lookup("entity", hover);
     if (target) {
       const item = registryItem(target, quote);
+      item.card = targetCard(kind, target);
       if (!target.disabled)
         item.detail = [item.detail, "No current state"]
           .filter(Boolean)

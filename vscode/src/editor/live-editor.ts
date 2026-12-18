@@ -1,5 +1,4 @@
 import {
-  MarkdownString,
   Range,
   ThemeColor,
   window,
@@ -11,6 +10,7 @@ import {
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import type { Draft } from "./draft.ts";
+import { cardMarkdown } from "./hover-markdown.ts";
 import { LiveDraft } from "./live-draft.ts";
 
 const colors = {
@@ -58,9 +58,11 @@ export function registerLiveEditor(
         if (endLine >= doc.lineCount) continue;
         if (templateRange) {
           const [start, end] = templateRange;
-          const hoverMessage = new MarkdownString(
-            local ? "**Draft template**\n\n" : "**Template result**\n\n",
-          ).appendText(text);
+          const hoverMessage = cardMarkdown({
+            kind: "template",
+            title: local ? "Draft template" : "Template result",
+            value: text,
+          });
           labels.push({
             range: new Range(doc.positionAt(start), doc.positionAt(end)),
             hoverMessage,
@@ -70,7 +72,14 @@ export function registerLiveEditor(
         const range = doc.lineAt(line).range;
         const contentText = local ? `Draft · ${text}` : text;
         if (tone === "pass" || tone === "fail") {
-          conditions[tone].push({ range, hoverMessage: contentText });
+          conditions[tone].push({
+            range,
+            hoverMessage: cardMarkdown({
+              kind: tone,
+              title: text,
+              value: local ? "Draft" : undefined,
+            }),
+          });
           continue;
         }
         labels.push({

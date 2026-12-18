@@ -23,7 +23,7 @@ import { diagnostics } from "./diagnostics.ts";
 import type { Draft } from "./draft.ts";
 import { registerFormatting } from "./format-provider.ts";
 import { registerTemplateChecks } from "./template-problems.ts";
-import { iconImage, iconPaths, iconReferences } from "./mdi.ts";
+import { iconImage, iconReferences } from "./mdi.ts";
 
 export function registerYamlEditor(
   context: ExtensionContext,
@@ -35,7 +35,6 @@ export function registerYamlEditor(
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
   let connected: Remote | undefined;
   const checks = registerTemplateChecks(context, lookup);
-  let source: { home: string; load: ReturnType<typeof iconPaths> } | undefined;
 
   function paint(doc: TextDocument, decorations: DecorationOptions[]) {
     for (const editor of window.visibleTextEditors)
@@ -43,17 +42,22 @@ export function registerYamlEditor(
   }
 
   async function preview(doc: TextDocument) {
-    const current = source;
-    if (!current || lookup(doc.uri)?.home !== current.home) {
+    const current = dataFor(doc)?.icons;
+    if (!current) {
       paint(doc, []);
       return;
     }
     const version = doc.version;
     const refs = iconReferences(doc.getText());
-    const paths = await current
-      .load(refs.map((ref) => ref.name))
-      .catch(() => undefined);
-    if (doc.isClosed || doc.version !== version || current !== source) return;
+    const paths = await current(refs.map((ref) => ref.name)).catch(
+      () => undefined,
+    );
+    if (
+      doc.isClosed ||
+      doc.version !== version ||
+      current !== dataFor(doc)?.icons
+    )
+      return;
     const theme = window.activeColorTheme.kind;
     const dark =
       theme === ColorThemeKind.Dark || theme === ColorThemeKind.HighContrast;
@@ -164,7 +168,6 @@ export function registerYamlEditor(
     window.onDidChangeActiveColorTheme(refreshIcons),
     {
       dispose() {
-        source = undefined;
         for (const doc of timers.keys()) cancel(doc);
       },
     },
@@ -172,9 +175,6 @@ export function registerYamlEditor(
   return (remote?: Remote) => {
     connected = remote;
     checks(remote);
-    source = remote?.client.result.capabilities.includes("mdi.paths")
-      ? { home: remote.home, load: iconPaths(remote.client) }
-      : undefined;
     refreshIcons();
     for (const doc of workspace.textDocuments)
       if (doc.uri.scheme === "spook") check(doc);
