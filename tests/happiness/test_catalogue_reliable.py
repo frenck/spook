@@ -955,6 +955,29 @@ async def test_an_entry_whose_integration_did_not_load_failed_to_set_up(
     assert readings[MISSING] == PASSED
 
 
+async def test_a_skipped_entry_that_did_not_load_keeps_its_timer(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a skipped entry whose integration did not load counts at once when taken off.
+
+    It changes no state after the start, so only the read ever sees it.
+    """
+    await async_setup_exclusions(hass, SpookRepairManager(hass))
+    entry = await _entry_that_did_not_load(hass)
+    settings = async_get_settings(hass)
+    settings.async_add_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts)[SETUP_FAILED] == NOTHING_TO_LOOK_AT
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    assert _read(hass, lasts)[SETUP_FAILED] == NOTHING_TO_LOOK_AT
+
+    settings.async_remove_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    assert _read(hass, lasts)[SETUP_FAILED] == FAILED
+
+
 async def test_an_entry_not_loaded_while_home_assistant_starts_is_passing_through(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

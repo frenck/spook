@@ -244,21 +244,19 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
     Spook's skip list is not looked at, and with only those there is
     nothing to look at either.
     """
-    judged_entries = [
+    entries = [
         entry for entry in hass.config_entries.async_entries() if _is_judged(entry)
     ]
-
-    # A skipped entry stays judged for its timers, so they are not forgotten.
-    judged = {entry.entry_id for entry in judged_entries}
-
-    exclusions = async_get_exclusions(hass)
-    entries = [
-        entry
-        for entry in judged_entries
-        if not exclusions.is_excluded("config_entry", entry.entry_id)
-    ]
+    judged = {entry.entry_id for entry in entries}
     states = {entry.entry_id: async_trouble_state(hass, entry) for entry in entries}
     settings = async_get_settings(hass)
+
+    exclusions = async_get_exclusions(hass)
+    looked_at = [
+        entry
+        for entry in entries
+        if not exclusions.is_excluded("config_entry", entry.entry_id)
+    ]
 
     readings: dict[str, Reading] = {}
     for check in ENTRY_CHECKS:
@@ -267,16 +265,21 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
         if check.lasts is not None:
             lasts.async_forget_all_but(check.key, judged)
 
-        if not entries:
+        # Every entry is asked, a skipped one too. That notes its timer: one
+        # whose integration did not load at all changes no state after the
+        # start, so nothing but this read ever sees it.
+        counting = {
+            entry.entry_id
+            for entry in entries
+            if _async_counts(settings, lasts, check, entry, states[entry.entry_id])
+        }
+
+        if not looked_at:
             readings[check.key] = Reading(CheckState.NOTHING_TO_LOOK_AT)
             continue
 
-        failing = [
-            entry
-            for entry in entries
-            if _async_counts(settings, lasts, check, entry, states[entry.entry_id])
-        ]
-        waiting = _async_waiting(settings, lasts, check, entries, states)
+        failing = [entry for entry in looked_at if entry.entry_id in counting]
+        waiting = _async_waiting(settings, lasts, check, looked_at, states)
         readings[check.key] = Reading(
             CheckState.FAILED if failing else CheckState.PASSED,
             waiting=tuple(sorted(waiting.values())),
