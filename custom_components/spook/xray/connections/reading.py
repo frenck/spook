@@ -531,6 +531,28 @@ def read(  # noqa: C901, PLR0912, PLR0915
         drawn_id = (row["twin_of"] if row else None) or device_id
         return drawn_id if drawn_id in drawn_ids else None
 
+    def thing_of(device_id: str) -> str:
+        row = rows.get(device_id)
+        return (row["twin_of"] if row else None) or device_id
+
+    def hub_of_whole(device_id: str) -> str | None:
+        """Return the hub of the device a part is in, all the way up."""
+        seen: set[str] = set()
+        whole = rows[device_id].get("part_of")
+        while whole and whole not in seen:
+            seen.add(whole)
+            if (hub := hub_of.get(thing_of(whole))) is not None:
+                return hub
+            whole = rows[whole].get("part_of") if whole in rows else None
+        return None
+
+    # A part without a hub of its own hangs on the hub of the device it is
+    # in, like a socket of a double socket on the hub that device talks to.
+    for device in overview["devices"]:
+        thing = thing_of(device["id"])
+        if thing not in hub_of and (hub := hub_of_whole(device["id"])) is not None:
+            hub_of[thing] = hub
+
     def name_of(device_id: str) -> str:
         row = rows.get(device_id)
         return row["name"] if row else device_id

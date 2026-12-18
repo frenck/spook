@@ -57,6 +57,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
 from .device_availability import SETTLE_AFTER_START
+from .parts import async_parts_of, async_whole_of
 
 if TYPE_CHECKING:
     from homeassistant.core import (
@@ -131,8 +132,25 @@ def _async_reach(hass: HomeAssistant, device_id: str) -> _Reach:
     """Return what the entities of a device say, by X-ray's rule.
 
     The same rule as `xray.async_device_state`, read from the registries
-    instead of the model: this runs without anybody looking at X-ray.
+    instead of the model: this runs without anybody looking at X-ray. That
+    includes a part of the device that reports, which says the device is
+    reachable too.
     """
+    reach = _async_own_reach(hass, device_id)
+    if reach is not _Reach.UNREACHABLE:
+        return reach
+
+    if any(
+        _async_own_reach(hass, part_id) is _Reach.REPORTS
+        for part_id in async_parts_of(hass, device_id)
+    ):
+        return _Reach.REPORTS
+    return _Reach.UNREACHABLE
+
+
+@callback
+def _async_own_reach(hass: HomeAssistant, device_id: str) -> _Reach:
+    """Return what the entities of a device itself say, without its parts."""
     device = dr.async_get(hass).async_get(device_id)
     if device is None or device.disabled_by is not None:
         return _Reach.NOTHING
@@ -496,6 +514,19 @@ class UnreachableTracker:
 
     @callback
     def _async_check(self, device_id: str, at: datetime) -> None:
+        """Look at a device again, and the device it is a part of, and so on.
+
+        A part that goes or comes back can take the device it is in along.
+        """
+        seen: set[str] = set()
+        current: str | None = device_id
+        while current is not None and current not in seen:
+            seen.add(current)
+            self._async_check_one(current, at)
+            current = async_whole_of(self._hass, current)
+
+    @callback
+    def _async_check_one(self, device_id: str, at: datetime) -> None:
         """Look at one device again, after something changed for it."""
         memory = self._memory
         reach = _async_reach(self._hass, device_id)

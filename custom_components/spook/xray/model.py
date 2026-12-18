@@ -70,6 +70,7 @@ from ..search.word_search import KeptIndex
 from .links import SIGNAL_XRAY_LINKS_CHANGED
 from .links.link import same_connection
 from .links.zigbee2mqtt_routes import SIGNAL_XRAY_ZIGBEE2MQTT_ROUTES_CHANGED
+from .parts import is_part_of
 from .unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
@@ -252,7 +253,8 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
     model: str | None
     #: The device it connects through, like a Zigbee coordinator.
     hub_id: str | None
-    #: The device it is a part of, for a child device.
+    #: The device it is a part of: for a child device, or a device registered
+    #: behind one that is the same product, see `xray/parts.py`.
     part_of: str | None
     service: bool
     disabled: bool
@@ -486,11 +488,20 @@ def _async_read_devices(  # pylint: disable=too-many-locals
     }
     same_things = _same_things(main_devices)
 
+    main_by_id = {device.id: device for device in main_devices}
     behind: dict[str, list[str]] = defaultdict(list)
-    for device in main_devices:
-        if device.via_device_id in known:
-            behind[device.via_device_id].append(device.id)
     parts: dict[str, list[str]] = defaultdict(list)
+    part_of: dict[str, str] = {}
+    for device in main_devices:
+        if device.via_device_id not in known:
+            continue
+
+        via = main_by_id.get(device.via_device_id)
+        if via is not None and is_part_of(device, via):
+            parts[via.id].append(device.id)
+            part_of[device.id] = via.id
+        else:
+            behind[device.via_device_id].append(device.id)
     for child in child_devices:
         if child.parent_device_id in known:
             parts[child.parent_device_id].append(child.id)
@@ -512,8 +523,13 @@ def _async_read_devices(  # pylint: disable=too-many-locals
             integration_name=integration_names.get(integration or ""),
             manufacturer=device.manufacturer,
             model=device.model,
-            hub_id=device.via_device_id if device.via_device_id in known else None,
-            part_of=None,
+            # A part goes the way of the device it is in, like a child device.
+            hub_id=(
+                device.via_device_id
+                if device.via_device_id in known and device.id not in part_of
+                else None
+            ),
+            part_of=part_of.get(device.id),
             service=device.entry_type is dr.DeviceEntryType.SERVICE,
             disabled=device.disabled_by is not None,
             area_inherited=area_id is not None and device.area_id not in areas,
@@ -729,23 +745,76 @@ def async_device_state(hass: HomeAssistant, model: Model, device: ModelDevice) -
     otherwise, which includes having no state at all, like when its
     integration did not load. A device with no enabled entities is fine:
     there is nothing to say it is not.
+
+    Nor is one that a part of it still hears from, like a socket of a
+    double socket. The device itself may only have a firmware update or a
+    connectivity sensor, which can go unavailable while all is well: a part
+    that reports says the thing it is in is reachable.
     """
     if device.disabled:
         return STATE_DISABLED
 
-    enabled = [
+    enabled = _enabled_entities(model, device)
+    if not enabled:
+        return STATE_OK
+
+    if _async_any_reports(hass, enabled) or any(
+        _async_any_reports(hass, _enabled_entities(model, model.devices[part_id]))
+        for part_id in _parts_of(model, device.id)
+        if not model.devices[part_id].disabled
+    ):
+        return STATE_OK
+    return STATE_DEVICE_UNAVAILABLE
+
+
+def _enabled_entities(model: Model, device: ModelDevice) -> list[str]:
+    """Return the enabled entities of a device itself."""
+    return [
         entity_id
         for entity_id in device.entity_ids
         if not model.entities[entity_id].disabled
     ]
-    if not enabled:
-        return STATE_OK
 
-    for entity_id in enabled:
+
+@callback
+def _async_any_reports(hass: HomeAssistant, entity_ids: Iterable[str]) -> bool:
+    """Return whether any of these entities has a state other than unavailable."""
+    for entity_id in entity_ids:
         state = hass.states.get(entity_id)
         if state is not None and state.state != STATE_UNAVAILABLE:
-            return STATE_OK
-    return STATE_DEVICE_UNAVAILABLE
+            return True
+    return False
+
+
+def _parts_of(model: Model, device_id: str) -> list[str]:
+    """Return the parts of a device, and their parts, all the way down."""
+    found: list[str] = []
+    seen = {device_id}
+    waiting = [*model.devices[device_id].parts]
+    while waiting:
+        part_id = waiting.pop()
+        if part_id in seen or part_id not in model.devices:
+            continue
+
+        seen.add(part_id)
+        found.append(part_id)
+        waiting.extend(model.devices[part_id].parts)
+    return found
+
+
+def _wholes_of(model: Model, device_id: str) -> list[str]:
+    """Return the device a device is a part of, and the one that is in, up."""
+    found: list[str] = []
+    seen = {device_id}
+    current = model.devices.get(device_id)
+    while current is not None and (whole_id := current.part_of) is not None:
+        if whole_id in seen:
+            break
+
+        seen.add(whole_id)
+        found.append(whole_id)
+        current = model.devices.get(whole_id)
+    return found
 
 
 @callback
@@ -1761,7 +1830,11 @@ class Xray(KeptIndex[Model]):
         if reachable_before == reachable_now and not battery_changed:
             return
 
-        self._async_tick_about(CHANGED_STATES, _areas_drawn(model, entity.device_id))
+        # A part that goes or comes back can take the device it is in along.
+        areas: set[str | None] = set()
+        for device_id in (entity.device_id, *_wholes_of(model, entity.device_id)):
+            areas.update(_areas_drawn(model, device_id))
+        self._async_tick_about(CHANGED_STATES, areas)
 
     @callback
     def _async_settings_changed(self) -> None:
