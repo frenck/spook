@@ -7811,7 +7811,10 @@ def names_defined_where_true_in_template(template: str) -> frozenset[str]:
     ]
     if len(parts) != 1:
         return frozenset()
-    return _holding_a_value(parts[0], undefined_too=True)
+    try:
+        return _holding_a_value(parts[0], undefined_too=True)
+    except RecursionError:
+        return frozenset()
 
 
 @dataclass(frozen=True, slots=True)

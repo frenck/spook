@@ -438,6 +438,18 @@ async def test_a_name_a_condition_of_the_automation_asks_for_is_left_alone(
     assert await _found(hass, issue_registry) is None
 
 
+def test_a_guard_nested_too_deep_is_no_guard(hass: HomeAssistant) -> None:
+    """Test a guard too deep to read is not one, and reading it does not fail."""
+    deep = " and ".join(["desk_action is defined"] * 3000)
+    config = {
+        "triggers": [EVENT],
+        "conditions": [f" {{{{ {deep} }}}}"],
+        "actions": DESK_ACTIONS,
+    }
+
+    assert unknown_template_variables(hass, config) == {"desk_action"}
+
+
 @pytest.mark.parametrize(
     ("config", "reported"),
     [
