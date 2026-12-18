@@ -18,7 +18,9 @@ from __future__ import annotations
 from datetime import timedelta
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final
+from uuid import UUID
 
 import pytest
 
@@ -72,7 +74,7 @@ from custom_components.spook.happiness.sources.versions import (
 )
 from custom_components.spook.happiness.sources.waiting import (
     DATA_RESTART_READ,
-    REBOOT_FLAG,
+    REBOOT_REQUIRED,
     REBOOT_WAITING,
     RESTART_FLAG,
     RESTART_WAITING,
@@ -873,29 +875,37 @@ def test_home_assistant_sets_the_restart_flag_after_an_install() -> None:
 
 # Under a UUID of the Supervisor's, one for each time it asks.
 _REBOOT_ISSUE: Final = "1b2c3d4e5f60718293a4b5c6d7e8f901"
+_NEXT_REBOOT_ISSUE: Final = "2c3d4e5f60718293a4b5c6d7e8f90112"
 
 
-def _ask_for_a_reboot(hass: HomeAssistant, *, with_repair: bool = True) -> None:
-    """Raise the reboot flag, the way the hassio integration does.
+def _ask_for_a_reboot(
+    hass: HomeAssistant, ask: str = _REBOOT_ISSUE, *, with_repair: bool = True
+) -> None:
+    """Have the Supervisor ask for a reboot, the way the hassio integration holds it.
 
-    Before Home Assistant 2027.1, the Supervisor's issue is a repair too.
+    Its issue, and the flag mirrored from it. Before Home Assistant 2027.1,
+    the issue is a repair too.
     """
+    supervisor_issues = hass.data[DATA_SUPERVISOR_ISSUES].data.issues
+    supervisor_issues[UUID(ask)] = SimpleNamespace(uuid=UUID(ask), key=REBOOT_REQUIRED)
     if with_repair:
         raise_issue(
             hass,
             "hassio",
-            _REBOOT_ISSUE,
+            ask,
             is_fixable=True,
             severity=ir.IssueSeverity.WARNING,
-            translation_key="issue_system_reboot_required",
+            translation_key=REBOOT_REQUIRED,
         )
     system_state.async_set_host_reboot_required(hass, required=True)
 
 
-def _reboot_done(hass: HomeAssistant) -> None:
-    """Take the reboot flag and any repair away, the way the hassio integration does."""
-    ir.async_delete_issue(hass, "hassio", _REBOOT_ISSUE)
-    system_state.async_set_host_reboot_required(hass, required=False)
+def _reboot_done(hass: HomeAssistant, ask: str = _REBOOT_ISSUE) -> None:
+    """Take the ask away, with its repair and the flag if it was the last."""
+    supervisor_issues = hass.data[DATA_SUPERVISOR_ISSUES].data.issues
+    del supervisor_issues[UUID(ask)]
+    ir.async_delete_issue(hass, "hassio", ask)
+    system_state.async_set_host_reboot_required(hass, required=bool(supervisor_issues))
 
 
 async def test_no_reboot_without_a_supervisor(hass: HomeAssistant) -> None:
@@ -1005,7 +1015,36 @@ async def test_a_reboot_done_forgets_the_timer(
     _reboot_done(hass)
     assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
 
-    _ask_for_a_reboot(hass)
+    _ask_for_a_reboot(hass, _NEXT_REBOOT_ISSUE)
+    assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
+
+    freezer.tick(timedelta(hours=23, minutes=59))
+    assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
+
+    freezer.tick(timedelta(minutes=1))
+    assert _read(hass, lasts)[REBOOT_WAITING] == FAILED
+
+
+@pytest.mark.parametrize("with_repair", [True, False])
+async def test_a_reboot_asked_again_between_reads_waits_a_day(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    with_repair: bool,  # noqa: FBT001
+) -> None:
+    """Test a reboot asked for again, with no read in between, is a new ask.
+
+    Like one asked for while Spook was not loaded: no read saw the flag go
+    down, but the ask is another one.
+    """
+    lasts = Lasts(hass)
+    with_supervisor(hass)
+    _ask_for_a_reboot(hass, with_repair=with_repair)
+    _read(hass, lasts)
+    freezer.tick(timedelta(hours=30))
+    assert _read(hass, lasts)[REBOOT_WAITING] == FAILED
+
+    _reboot_done(hass)
+    _ask_for_a_reboot(hass, _NEXT_REBOOT_ISSUE, with_repair=with_repair)
     assert _read(hass, lasts)[REBOOT_WAITING] == PASSED
 
     freezer.tick(timedelta(hours=23, minutes=59))
@@ -1033,6 +1072,7 @@ async def test_a_reboot_before_the_supervisor_was_read_could_not_look(
 ) -> None:
     """Test no snapshot of the Supervisor's issues is no word on a reboot."""
     with_supervisor(hass, issues_read=False)
+    system_state.async_set_host_reboot_required(hass, required=True)
 
     assert _read(hass, Lasts(hass))[REBOOT_WAITING] == COULD_NOT_LOOK
 
@@ -1050,10 +1090,11 @@ async def test_a_restart_keeps_how_long_a_reboot_waited(
     freezer.tick(timedelta(hours=12))
 
     restarted = await _restart_lasts(hass, lasts)
-    assert set(hass_storage[STORAGE_KEY]["data"][REBOOT_WAITING]) == {REBOOT_FLAG}
+    assert set(hass_storage[STORAGE_KEY]["data"][REBOOT_WAITING]) == {_REBOOT_ISSUE}
 
-    # A new instance, and the Supervisor's flag mirrored into it again.
+    # A new instance, and the Supervisor reports the same ask into it again.
     _restart_home_assistant_state(hass)
+    with_supervisor(hass)
     _ask_for_a_reboot(hass, with_repair=False)
 
     freezer.tick(timedelta(hours=11, minutes=59))
@@ -1063,12 +1104,18 @@ async def test_a_restart_keeps_how_long_a_reboot_waited(
     assert _read(hass, restarted)[REBOOT_WAITING] == FAILED
 
 
-def test_the_supervisor_flags_a_reboot_before_its_entry_is_loaded() -> None:
-    """Test the hassio integration reads the Supervisor's issues during its setup."""
-    source = _core("components/hassio/__init__.py")
+def test_the_supervisor_keeps_each_ask_by_its_uuid() -> None:
+    """Test the hassio integration holds each issue by UUID, with its key."""
+    assert "    issues: dict[UUID, Issue]\n" in _core(
+        "components/hassio/coordinator.py"
+    )
 
-    assert "    await asyncio.gather(\n" in source
-    assert "        issues_coordinator.async_refresh(),\n" in source
+    issues = _core("components/hassio/issues.py")
+    assert "    uuid: UUID\n" in issues
+    assert '        return f"issue_{self.context}_{self.type}"\n' in issues
+    assert f'ISSUE_KEY_SYSTEM_REBOOT_REQUIRED = "{REBOOT_REQUIRED}"' in (
+        _core("components/hassio/const.py")
+    )
 
 
 def test_the_supervisor_mirrors_its_reboot_flag() -> None:

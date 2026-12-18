@@ -65,6 +65,23 @@ def async_supervisor(hass: HomeAssistant) -> Supervisor:
 
 
 @callback
+def async_supervisor_asks(hass: HomeAssistant, key: str) -> set[str]:
+    """Return the ID of each issue of a kind the Supervisor reports now.
+
+    Read from what the hassio integration holds of it, its issues by UUID
+    (`components/hassio/coordinator.py:196-201`), each with a key of its
+    context and type (`components/hassio/issues.py:58-72`). Every ask is an
+    issue of its own, also one that is no repair. The ID is the UUID the way
+    a repair of it is named (`components/hassio/coordinator.py:428-436`).
+    """
+    issues = hass.data.get(DATA_SUPERVISOR_ISSUES)
+    if issues is None or issues.data is None:
+        return set()
+
+    return {issue.uuid.hex for issue in issues.data.issues.values() if issue.key == key}
+
+
+@callback
 def async_read_supervisor_issues(
     hass: HomeAssistant,
     issues: Issues,
