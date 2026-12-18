@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  Draft,
+  identity,
+  parseDraft,
+  render,
+  type Automation,
+  type EditorAPI,
+} from "../src/automations/automation.ts";
+
+const home = "https://one.example/";
+const entity = "automation.hallway";
+const stored: Automation = {
+  key: "123",
+  ownership: "managed",
+  config: {
+    alias: "Hallway",
+    actions: [{ action: "light.turn_on", data: { brightness_pct: 100 } }],
+  },
+  revision: "A",
+};
+const proposed = render(stored.config).replace("100", "10");
+
+function api(overrides: Partial<EditorAPI> = {}): EditorAPI {
+  return {
+    async choose() {
+      return { home, entityId: entity };
+    },
+    async open() {
+      return stored;
+    },
+    async save() {
+      assert.fail("Unexpected save");
+    },
+    ...overrides,
+  };
+}
+
+test("document identity belongs to a home and stored ID", async () => {
+  const id = await identity(home, "123");
+  assert.equal(id, await identity(home, "123"));
+  assert.notEqual(id, await identity(home, "12"));
+  assert.notEqual(id, await identity("https://two.example/", "123"));
+});
+
+test("render automation strings without altering scalar types or multiline templates", () => {
+  const config = {
+    ...stored.config,
+    mode: "on",
+    description: "{{ 'yes' }}\nnext\n",
+    variables: { state: "true", number: "001" },
+  };
+  assert.deepEqual(parseDraft(render(config)), config);
+});
+
+test("invalid or lossy drafts do not reach the server", async () => {
+  const draft = new Draft(home, entity, stored);
+  const localOnly = api({
+    async open() {
+      assert.fail("Unexpected read");
+    },
+  });
+  for (const text of [
+    "- item",
+    "null",
+    "alias: [",
+    "foo: 1\nfoo: 2",
+    "value: !secret x",
+    "id: 456",
+    "foo: .inf",
+    "foo: 9007199254740993",
+    "a: &a 1\nb: *a",
+  ]) {
+    draft.text = text;
+    await assert.rejects(draft.publish(localOnly, text));
+    assert.deepEqual(draft.snapshot, { text, revision: "A" });
+  }
+});
+
+test("a locally staged edit retains its original revision after reopening or comparing", async () => {
+  const draft = new Draft(home, entity, stored);
+  assert.equal(draft.snapshot, undefined);
+  draft.text = proposed;
+  const newer = { ...stored, revision: "B" };
+  const restored = new Draft(home, entity, newer, draft.snapshot);
+  const other = api({
+    async open() {
+      return newer;
+    },
+  });
+  assert.equal(await restored.remote(other), newer);
+  await assert.rejects(restored.publish(other, proposed), /changed/);
+  assert.deepEqual(restored.snapshot, { text: proposed, revision: "A" });
+  restored.reset(newer);
+  assert.equal(restored.snapshot, undefined);
+  assert.equal(restored.revision, "B");
+});
+
+test("an entity pointing at another automation cannot redirect a write", async () => {
+  const draft = new Draft(home, entity, stored);
+  await assert.rejects(
+    draft.publish(
+      api({
+        async open() {
+          return { ...stored, key: "other" };
+        },
+      }),
+      proposed,
+    ),
+    /different automation/,
+  );
+});
+
+test("an edit during a save stays local against the newly saved revision", async () => {
+  const draft = new Draft(home, entity, stored);
+  draft.text = proposed;
+  const later = "alias: Edited during save\n";
+  const result = await draft.publish(
+    api({
+      async save(...args) {
+        assert.deepEqual(args, [home, "123", "A", parseDraft(proposed)]);
+        draft.text = later;
+        return { revision: "B", loaded: true, load_error: null };
+      },
+    }),
+    proposed,
+  );
+  assert.equal(result.loaded, true);
+  assert.deepEqual(draft.snapshot, { text: later, revision: "B" });
+});
+
+test("a lost response cannot silently rebase or retry a write", async () => {
+  const draft = new Draft(home, entity, stored);
+  draft.text = proposed;
+  let latest = stored;
+  let writes = 0;
+  const remote = api({
+    async open() {
+      return latest;
+    },
+    async save() {
+      writes++;
+      latest = { ...stored, revision: "B" };
+      throw new Error("Disconnected");
+    },
+  });
+  await assert.rejects(draft.publish(remote, proposed), /Disconnected/);
+  await assert.rejects(draft.publish(remote, proposed), /changed/);
+  assert.equal(writes, 1);
+  assert.deepEqual(draft.snapshot, { text: proposed, revision: "A" });
+});
+
+test("a saved automation that failed to load advances the storage revision", async () => {
+  const draft = new Draft(home, entity, stored);
+  draft.text = proposed;
+  const result = await draft.publish(
+    api({
+      async save() {
+        return { revision: "B", loaded: false, load_error: "Reload failed" };
+      },
+    }),
+    proposed,
+  );
+  assert.equal(result.load_error, "Reload failed");
+  assert.equal(draft.revision, "B");
+  assert.equal(draft.snapshot, undefined);
+});

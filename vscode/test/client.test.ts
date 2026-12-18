@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { connectEditor } from "../src/protocol/client.ts";
+
+const contract = {
+  protocol_min: 1,
+  protocol_max: 1,
+  homeassistant_min: "2026.12.1",
+};
+const save = "spook/editor/save_automation";
+const open = "spook/editor/open_automation";
+
+function session() {
+  const sent: Record<string, unknown>[] = [];
+  let closed = 0;
+  let notified = 0;
+  const socket = {
+    send(data: string) {
+      sent.push(JSON.parse(data));
+    },
+    close() {
+      closed++;
+    },
+  } as unknown as WebSocket;
+  const ready = connectEditor(socket, "secret", "1.2.3", contract, () => {
+    notified++;
+  });
+  function receive(message: object) {
+    socket.onmessage?.(
+      new MessageEvent("message", { data: JSON.stringify(message) }),
+    );
+  }
+  function success(id: number, result: unknown) {
+    receive({ type: "result", id, success: true, result });
+  }
+  function failure(id: number, code: string) {
+    receive({
+      type: "result",
+      id,
+      success: false,
+      error: { code, message: "private data" },
+    });
+  }
+  function authenticate() {
+    receive({ type: "auth_required" });
+    receive({ type: "auth_ok", ha_version: "2026.12.1" });
+  }
+  function connect() {
+    authenticate();
+    success(1, {
+      ...contract,
+      version: "1.2.2",
+      reason: null,
+      protocol: 1,
+      capabilities: ["automation.open", "automation.save"],
+    });
+    return ready;
+  }
+  return {
+    socket,
+    ready,
+    connect,
+    authenticate,
+    sent,
+    receive,
+    success,
+    failure,
+    closed: () => closed,
+    notified: () => notified,
+  };
+}
+
+test("reject out-of-order frames before sending credentials", async () => {
+  const s = session();
+  s.receive({ type: "auth_ok", ha_version: "2026.12.1" });
+  await assert.rejects(s.ready);
+  assert.deepEqual(s.sent, []);
+  assert.equal(s.closed(), 1);
+});
+
+test("send credentials once and negotiate before editor requests", async () => {
+  const s = session();
+  const client = await s.connect();
+  assert.deepEqual(s.sent, [
+    { type: "auth", access_token: "secret" },
+    {
+      id: 1,
+      type: "spook/editor/compatibility",
+      version: "1.2.3",
+      protocol_min: 1,
+      protocol_max: 1,
+    },
+  ]);
+  client.close();
+});
+
+test("keep the negotiated socket and correlate replies by request ID", async () => {
+  const s = session();
+  const client = await s.connect();
+  assert.equal(client.homeassistant, "2026.12.1");
+  assert.equal(client.result.protocol, 1);
+  assert.equal(s.closed(), 0);
+  const a = client.request("get_states");
+  const b = client.request(open, {
+    entity_id: "automation.hallway",
+    id: 12,
+    type: "wrong",
+  });
+  assert.deepEqual(s.sent.slice(2), [
+    { type: "get_states", id: 2 },
+    { type: open, id: 3, entity_id: "automation.hallway" },
+  ]);
+  const automation = {
+    key: "123",
+    revision: "rev",
+    ownership: "managed",
+    config: {},
+  };
+  s.success(3, automation);
+  s.success(2, []);
+  assert.deepEqual(await a, []);
+  assert.deepEqual(await b, automation);
+  const saving = client.request(save);
+  const answer = {
+    revision: "new",
+    loaded: false,
+    load_error: "Reload failed",
+  };
+  s.success(4, answer);
+  assert.deepEqual(await saving, answer);
+  client.close();
+  client.close();
+  assert.equal(s.closed(), 1);
+  assert.equal(s.notified(), 1);
+  await assert.rejects(client.request(open), { code: "disconnected" });
+});
+
+test("incompatible and denied handshakes never open an editor", async () => {
+  const a = session();
+  a.authenticate();
+  a.failure(1, "unauthorized");
+  await assert.rejects(a.ready, { code: "unauthorized" });
+  assert.equal(a.closed(), 1);
+  assert.equal(a.notified(), 0);
+  const b = session();
+  b.receive({ type: "auth_required" });
+  b.receive({ type: "auth_invalid" });
+  await assert.rejects(b.ready, { code: "auth_invalid" });
+  assert.equal(b.closed(), 1);
+});
+
+test("operation errors keep drafts comparable without exposing server text", async () => {
+  const s = session();
+  const client = await s.connect();
+  for (const code of [
+    "conflict",
+    "not_editable",
+    "invalid_config",
+    "storage_error",
+    "negotiation_required",
+  ]) {
+    const op = client.request(save);
+    s.failure(s.sent.length - 1, code);
+    await assert.rejects(op, { code, message: /^(?!.*private data).+$/ });
+  }
+  assert.equal(s.closed(), 1);
+});
+
+test("disconnect rejects all pending requests without repeating the save", async () => {
+  const s = session();
+  const client = await s.connect();
+  const saving = client.request(save);
+  const reading = client.request(open);
+  s.socket.onclose?.(new CloseEvent("close"));
+  await assert.rejects(saving, { code: "uncertain_save", message: /Compare/ });
+  await assert.rejects(reading, { code: "disconnected" });
+  assert.equal(s.sent.length, 4);
+  assert.equal(s.notified(), 1);
+});
+
+test("timeout closes the connection and ignores late replies", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const read = client.request(open);
+  t.mock.timers.tick(30000);
+  s.success(2, {});
+  await assert.rejects(read, { code: "timeout" });
+  assert.equal(s.closed(), 1);
+});
+
+test("malformed results cannot confirm a write", async () => {
+  for (const reply of [
+    { revision: "bad" },
+    { loaded: true, load_error: null },
+    null,
+  ]) {
+    const s = session();
+    const client = await s.connect();
+    const op = client.request(save);
+    s.success(2, reply);
+    await assert.rejects(op, { code: "uncertain_save" });
+    assert.equal(s.closed(), 1);
+  }
+});

@@ -1,0 +1,23 @@
+import { window } from "vscode";
+import { homeURL, plainLAN } from "./home.ts";
+
+function validateAddress(value: string, desktop: boolean) {
+  try {
+    homeURL(value);
+    if (!desktop && plainLAN(new URL(value)))
+      return "Use HTTPS or a loopback address in the web editor.";
+    return undefined;
+  } catch {
+    return "Enter an HTTPS address or a local HTTP address without credentials, query or fragment.";
+  }
+}
+
+export function manualAddress(value = "", desktop = false) {
+  return window.showInputBox({
+    title: "Connect to Home Assistant",
+    prompt: "Home Assistant address",
+    value,
+    placeHolder: "https://home.example.com",
+    validateInput: (input) => validateAddress(input, desktop),
+  });
+}

@@ -1,8 +1,7 @@
 import mdns from "multicast-dns";
-import { homeURL } from "./connection.ts";
+import { displayName, homeURL, type Home } from "../connection/home.ts";
 
 const service = "_home-assistant._tcp.local";
-export type Home = { home: string; name?: string };
 
 export function advertisedHome(
   name: string,
@@ -14,10 +13,10 @@ export function advertisedHome(
     const split = text.indexOf("=");
     if (split > 0) values.set(text.slice(0, split), text.slice(split + 1));
   }
-  const label = (values.get("location_name") || name)
-    .replace(/[\p{Cc}\p{Cf}]|\$\(/gu, "")
-    .trim()
-    .slice(0, 100);
+  const label = displayName(
+    values.get("location_name") || name,
+    "Home Assistant",
+  );
   const candidates: string[] = [];
   for (const key of ["internal_url", "external_url", "base_url"]) {
     const value = values.get(key);

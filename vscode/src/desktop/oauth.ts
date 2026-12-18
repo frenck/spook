@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { homeURL } from "./connection.ts";
+import { homeURL } from "../connection/home.ts";
 
 export type Session = { clientId: string; refreshToken: string };
 

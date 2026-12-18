@@ -1,10 +1,10 @@
-import { homeURL } from "../src/connection.ts";
+import { homeURL } from "../src/connection/home.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
-import { authorize, refresh, revoke } from "../src/oauth.ts";
+import { authorize, refresh, revoke } from "../src/desktop/oauth.ts";
 
 test("keep the login and token endpoints on the selected home", () => {
   assert.equal(

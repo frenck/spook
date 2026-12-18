@@ -23,6 +23,7 @@ await copyFile(
 await copyFile("../LICENSE.md", "dist/LICENSE.md");
 
 for (const dependency of [
+  "yaml",
   "multicast-dns",
   "dns-packet",
   "thunky",

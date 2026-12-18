@@ -1,6 +1,6 @@
-import { Homes } from "./homes.ts";
-import { pickHome, homeItem } from "./picker.ts";
-import { homeURL, plainLAN } from "./connection.ts";
+import { Homes } from "./desktop/homes.ts";
+import { pickHome, homeItem } from "./desktop/picker.ts";
+import { homeURL, plainLAN } from "./connection/home.ts";
 import {
   commands,
   env,
@@ -10,7 +10,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { register } from "./extension.ts";
-import { authorize, refresh, revoke } from "./oauth.ts";
+import { authorize, refresh, revoke } from "./desktop/oauth.ts";
 
 export function activate(context: ExtensionContext) {
   const homes = new Homes(context.secrets);
@@ -50,6 +50,7 @@ export function activate(context: ExtensionContext) {
         "Signed out locally. Revoke the session in your Home Assistant profile.",
       );
     }
+    disconnect(saved.home);
     await homes.update(saved.home);
     void window.showInformationMessage(`Signed out of ${saved.home}`);
   }
@@ -97,7 +98,9 @@ export function activate(context: ExtensionContext) {
     );
   }
 
-  register(context, signIn, async () => pickHome(await homes.list()));
+  const disconnect = register(context, signIn, async () =>
+    pickHome(await homes.list()),
+  );
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", signOut),
   );

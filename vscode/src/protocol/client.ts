@@ -1,0 +1,186 @@
+import type { CompatibilitySuccess, Contract } from "./compatibility.ts";
+import { AuthenticationError, negotiate } from "./handshake.ts";
+
+export interface EditorClient {
+  readonly homeassistant: string;
+  readonly result: CompatibilitySuccess;
+  request<T>(type: string, fields?: Record<string, unknown>): Promise<T>;
+  close(): void;
+}
+
+const guidance = {
+  unauthorized: "Sign in with a Home Assistant administrator account.",
+  home_assistant_too_old: "Update Home Assistant before using the editor.",
+  client_too_old: "Update the Spook extension in VS Code.",
+  server_too_old: "Update the Spook integration in Home Assistant.",
+  unknown_command: "Check that Spook is installed, loaded and up to date.",
+  invalid_response:
+    "Unexpected Home Assistant response. Check your Spook installation.",
+  disconnected: "Disconnected from Home Assistant. Reconnect and try again.",
+  timeout: "Home Assistant did not respond in time. Reconnect and try again.",
+  conflict:
+    "This automation changed in Home Assistant. Compare with saved before editing further.",
+  invalid_config:
+    "Home Assistant could not validate the automation. Check the configuration.",
+  not_editable:
+    "Only automations managed by the Home Assistant editor can be edited here.",
+  storage_error:
+    "Home Assistant could not access automations.yaml. Check its logs.",
+  negotiation_required:
+    "The Spook connection changed. Reconnect to Home Assistant.",
+  uncertain_save:
+    "The save could not be confirmed. Compare with saved before trying again.",
+  error: "Home Assistant could not complete the request. Check its logs.",
+};
+
+export function editorError(code: string) {
+  const key = Object.hasOwn(guidance, code)
+    ? (code as keyof typeof guidance)
+    : "error";
+  return Object.assign(new Error(guidance[key]), { code: key });
+}
+
+const save = "spook/editor/save_automation";
+
+function validResult(type: string, value: unknown) {
+  if (type === "get_states") return Array.isArray(value);
+  if (type !== save && type !== "spook/editor/open_automation")
+    return value !== undefined;
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !("revision" in value) ||
+    typeof value.revision !== "string" ||
+    !value.revision
+  )
+    return false;
+  if (type === save) {
+    return (
+      "loaded" in value &&
+      typeof value.loaded === "boolean" &&
+      "load_error" in value &&
+      (value.load_error === null || typeof value.load_error === "string")
+    );
+  }
+  return (
+    "key" in value &&
+    typeof value.key === "string" &&
+    !!value.key &&
+    "ownership" in value &&
+    value.ownership === "managed" &&
+    "config" in value &&
+    !!value.config &&
+    typeof value.config === "object" &&
+    !Array.isArray(value.config)
+  );
+}
+
+interface Pending {
+  type: string;
+  resolve(value: unknown): void;
+  reject(error: Error): void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+export async function connectEditor(
+  socket: WebSocket,
+  token: string,
+  version: string,
+  contract: Contract,
+  onClose: () => void,
+): Promise<EditorClient> {
+  const { homeassistant, result } = await negotiate(
+    socket,
+    token,
+    version,
+    contract,
+  ).catch((error) => {
+    socket.close();
+    if (error instanceof AuthenticationError) throw error;
+    throw editorError(
+      error?.name === "TimeoutError" ? "timeout" : "disconnected",
+    );
+  });
+  if (result.reason !== null) {
+    socket.close();
+    throw editorError(result.reason);
+  }
+  let closed = false;
+  let nextId = 2; // The compatibility request used the first ID.
+  const pending = new Map<number, Pending>();
+
+  function close(reason = "disconnected") {
+    if (closed) return;
+    closed = true;
+    socket.onclose = socket.onerror = socket.onmessage = null;
+    socket.close();
+    for (const entry of pending.values()) {
+      clearTimeout(entry.timer);
+      entry.reject(
+        editorError(entry.type === save ? "uncertain_save" : reason),
+      );
+    }
+    pending.clear();
+    onClose();
+  }
+
+  socket.onerror = socket.onclose = () => close();
+  socket.onmessage = ({ data }) => {
+    let message;
+    try {
+      message = JSON.parse(data);
+    } catch {
+      close("invalid_response");
+      return;
+    }
+    const entry = pending.get(message?.id);
+    if (
+      !entry ||
+      message.type !== "result" ||
+      typeof message.success !== "boolean" ||
+      (message.success
+        ? !validResult(entry.type, message.result)
+        : typeof message.error?.code !== "string")
+    ) {
+      close("invalid_response");
+      return;
+    }
+    pending.delete(message.id);
+    clearTimeout(entry.timer);
+    if (message.success) {
+      entry.resolve(message.result);
+      return;
+    }
+    const error = editorError(message.error.code);
+    entry.reject(
+      entry.type === save && error.code === "error"
+        ? editorError("uncertain_save")
+        : error,
+    );
+    if (error.code === "negotiation_required" || error.code === "unauthorized")
+      close();
+  };
+
+  function request<T>(
+    type: string,
+    fields?: Record<string, unknown>,
+  ): Promise<T> {
+    if (closed) return Promise.reject(editorError("disconnected"));
+    const id = nextId++;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => close("timeout"), 30000);
+      pending.set(id, {
+        type,
+        timer,
+        resolve: (value) => resolve(value as T),
+        reject,
+      });
+      try {
+        socket.send(JSON.stringify({ ...fields, type, id }));
+      } catch {
+        close();
+      }
+    });
+  }
+  return { homeassistant, result, request, close: () => close() };
+}

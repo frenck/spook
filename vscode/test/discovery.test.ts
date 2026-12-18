@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advertisedHome } from "../src/discovery.ts";
-import { Homes } from "../src/homes.ts";
-import { plainLAN, homeURL } from "../src/connection.ts";
+import { advertisedHome } from "../src/desktop/discovery.ts";
+import { Homes } from "../src/desktop/homes.ts";
+import { plainLAN, homeURL } from "../src/connection/home.ts";
 
 test("prefer secure Home Assistant URLs and accept legacy announcements", () => {
   assert.deepEqual(

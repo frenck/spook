@@ -1,0 +1,144 @@
+import {
+  Disposable,
+  EventEmitter,
+  FileChangeType,
+  FileSystemError,
+  FileType,
+  Uri,
+  window,
+  workspace,
+  type ExtensionContext,
+  type FileChangeEvent,
+  type FileSystemProvider,
+} from "vscode";
+import { Draft, identity, render, type Automation } from "./automation.ts";
+
+const encode = new TextEncoder();
+const decode = new TextDecoder("utf-8", { fatal: true });
+
+function readonlyOperation(): never {
+  throw FileSystemError.NoPermissions(
+    "Use Spook: Open Automation to edit a managed automation.",
+  );
+}
+
+// VS Code owns saving the local buffer. Only the explicit command holds a
+// reference to the editor API and can publish changes to Home Assistant.
+export function registerFiles(context: ExtensionContext) {
+  const events = new EventEmitter<FileChangeEvent[]>();
+  const decorations = new EventEmitter<Uri>();
+  const files = new Map<string, { draft: Draft; mtime: number }>();
+  const comparisons = new Map<string, string>();
+  function file(uri: Uri) {
+    const item = files.get(uri.toString());
+    if (!item) throw FileSystemError.FileNotFound(uri);
+    return item;
+  }
+  const storageKey = (uri: Uri) => "spook.draft." + uri.path.split("/")[1];
+  // Serialize SecretStorage updates so a slow local save cannot replace a newer draft.
+  let pending = Promise.resolve();
+  function persist(uri: Uri, draft: Draft) {
+    const key = storageKey(uri);
+    const snapshot = draft.snapshot;
+    decorations.fire(uri);
+    const write = pending.then(() =>
+      snapshot
+        ? context.secrets.store(key, JSON.stringify(snapshot))
+        : context.secrets.delete(key),
+    );
+    pending = write.catch(() => {});
+    return write;
+  }
+  const provider: FileSystemProvider = {
+    onDidChangeFile: events.event,
+    watch: () => new Disposable(() => {}),
+    stat(uri) {
+      const { draft, mtime } = file(uri);
+      return {
+        type: FileType.File,
+        ctime: 0,
+        mtime,
+        size: encode.encode(draft.text).length,
+      };
+    },
+    readFile: (uri) => encode.encode(file(uri).draft.text),
+    async writeFile(uri, content) {
+      const item = file(uri);
+      item.draft.text = decode.decode(content);
+      await persist(uri, item.draft);
+      item.mtime = Math.max(Date.now(), item.mtime + 1);
+      events.fire([{ type: FileChangeType.Changed, uri }]);
+    },
+    readDirectory: () => [],
+    createDirectory: readonlyOperation,
+    delete: readonlyOperation,
+    rename: readonlyOperation,
+  };
+
+  const paths = new Map<string, Uri>();
+  async function attach(home: string, entityId: string, item: Automation) {
+    const id = await identity(home, item.key);
+    const filename =
+      /^automation\.([a-z0-9_]+)$/.exec(entityId)?.[1] ?? "automation";
+    const uri =
+      paths.get(id) ??
+      Uri.from({ scheme: "spook", path: `/${id}/${filename}.yaml` });
+    paths.set(id, uri);
+    const key = uri.toString();
+    await pending;
+    const saved = await context.secrets.get(storageKey(uri));
+    const existing = files.get(key);
+    if (existing) existing.draft.entityId = entityId;
+    else {
+      const draft = new Draft(
+        home,
+        entityId,
+        item,
+        saved ? JSON.parse(saved) : undefined,
+      );
+      files.set(key, { draft, mtime: Date.now() });
+      if (saved)
+        void window.showInformationMessage(
+          `Recovered a local draft of ${entityId}. Compare with Home Assistant before saving.`,
+        );
+    }
+    return uri;
+  }
+
+  function comparison(uri: Uri, item: Automation) {
+    const saved = uri.with({ scheme: "spook-saved", query: item.revision });
+    comparisons.set(saved.toString(), render(item.config));
+    return saved;
+  }
+
+  context.subscriptions.push(
+    events,
+    decorations,
+    window.registerFileDecorationProvider({
+      onDidChangeFileDecorations: decorations.event,
+      provideFileDecoration(uri) {
+        if (uri.scheme !== "spook") return;
+        const draft = files.get(uri.toString())?.draft;
+        if (draft?.snapshot) {
+          return {
+            badge: "M",
+            tooltip: `Local changes pending on ${draft.home}`,
+          };
+        }
+        return;
+      },
+    }),
+    workspace.registerFileSystemProvider("spook", provider, {
+      isCaseSensitive: true,
+    }),
+    workspace.registerTextDocumentContentProvider("spook-saved", {
+      provideTextDocumentContent: (uri) => comparisons.get(uri.toString()),
+    }),
+    workspace.onDidCloseTextDocument((doc) => {
+      const key = doc.uri.toString();
+      if (doc.uri.scheme === "spook-saved") comparisons.delete(key);
+      if (doc.uri.scheme === "spook") files.delete(key);
+    }),
+  );
+  return { attach, file, persist, comparison };
+}

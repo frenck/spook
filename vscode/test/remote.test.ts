@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { automations, editorAPI } from "../src/automations/api.ts";
+import { Session, type Remote } from "../src/connection/session.ts";
+
+function fixture(
+  home: string,
+  capabilities = ["automation.open", "automation.save"],
+) {
+  const calls: unknown[] = [];
+  let closed = false;
+  const remote: Remote = {
+    home,
+    name: "Home",
+    client: {
+      homeassistant: "2026.12.2",
+      result: { reason: null, version: "6.1.3", protocol: 1, capabilities },
+      async request<T>(type: string, fields?: Record<string, unknown>) {
+        calls.push({ type, fields });
+        return {} as T;
+      },
+      close() {
+        closed = true;
+      },
+    },
+  };
+  return { remote, calls, closed: () => closed };
+}
+
+test("a draft cannot follow the connection to another home", async () => {
+  const first = fixture("https://one.example/");
+  const second = fixture("https://two.example/");
+  const session = new Session(() => {});
+  const api = editorAPI(
+    () => session.current,
+    async () => undefined,
+  );
+  await session.switchTo(async () => first.remote);
+  await api.open(first.remote.home, "automation.hall");
+  assert.deepEqual(first.calls, [
+    {
+      type: "spook/editor/open_automation",
+      fields: { entity_id: "automation.hall" },
+    },
+  ]);
+  await session.switchTo(async () => second.remote);
+  assert.ok(first.closed());
+  const save = (home: string) =>
+    api.save(home, "same-id", "base", { alias: "Hall" });
+  assert.throws(() => save(first.remote.home), /Connect to/);
+  assert.throws(
+    () => api.open(first.remote.home, "automation.hall"),
+    /Connect to/,
+  );
+  assert.deepEqual(second.calls, []);
+  await save(second.remote.home);
+  assert.deepEqual(second.calls, [
+    {
+      type: "spook/editor/save_automation",
+      fields: { key: "same-id", revision: "base", config: { alias: "Hall" } },
+    },
+  ]);
+  session.disconnect();
+  assert.throws(() => save(second.remote.home), /Connect to/);
+});
+
+test("failed switches and unrelated sign-outs keep the active connection", async () => {
+  const { remote, closed } = fixture("https://one.example/");
+  const session = new Session(() => {});
+  await session.switchTo(async () => remote);
+  await assert.rejects(
+    session.switchTo(async () => {
+      throw new Error("offline");
+    }),
+  );
+  session.disconnect("https://two.example/");
+  assert.equal(session.current, remote);
+  assert.equal(closed(), false);
+});
+
+test("a stale close callback cannot disconnect the replacement socket", async () => {
+  const session = new Session(() => {});
+  let drop = () => {};
+  await session.switchTo(async (closed) => {
+    drop = closed;
+    return fixture("https://old.example/").remote;
+  });
+  const replacement = fixture("https://new.example/");
+  await session.switchTo(async () => replacement.remote);
+  drop();
+  assert.equal(session.current, replacement.remote);
+});
+
+test("compatible older integrations cannot receive unsupported commands", () => {
+  const { remote, calls } = fixture("https://one.example/", []);
+  const api = editorAPI(
+    () => remote,
+    async () => undefined,
+  );
+  assert.throws(() => api.open(remote.home, "automation.hall"), /Update Spook/);
+  assert.throws(
+    () => api.save(remote.home, "id", "revision", {}),
+    /Update Spook/,
+  );
+  assert.deepEqual(calls, []);
+});
+
+test("list only automations and distinguish identical names by entity ID", () => {
+  const states = [
+    null,
+    { entity_id: "light.hall" },
+    { entity_id: "automation.b", attributes: { friendly_name: "Hall" } },
+    { entity_id: "automation.a", attributes: { friendly_name: "Hall" } },
+  ];
+  assert.deepEqual(automations(states), [
+    { label: "Hall", description: "automation.a" },
+    { label: "Hall", description: "automation.b" },
+  ]);
+});

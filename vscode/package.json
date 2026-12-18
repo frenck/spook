@@ -1,7 +1,7 @@
 {
   "name": "spook",
   "displayName": "Spook for Home Assistant",
-  "description": "Check editor compatibility with a Home Assistant instance running Spook.",
+  "description": "Connect to Home Assistant and edit automations with Spook.",
   "publisher": "frenck",
   "version": "0.0.0",
   "private": true,
@@ -30,8 +30,87 @@
         "title": "Sign Out",
         "category": "Spook",
         "enablement": "!isWeb"
+      },
+      {
+        "command": "spook.connect",
+        "title": "Connect to Home Assistant…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.disconnect",
+        "title": "Disconnect from Home Assistant",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.details",
+        "title": "Connection Details",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.openAutomation",
+        "title": "Open Automation…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.compareAutomation",
+        "title": "Compare with Saved",
+        "category": "Spook",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "spook.saveAutomation",
+        "title": "Save to Home Assistant",
+        "category": "Spook",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "spook.reloadAutomation",
+        "title": "Reload from Home Assistant",
+        "category": "Spook",
+        "icon": "$(refresh)"
       }
-    ]
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "spook.disconnect",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.details",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.compareAutomation",
+          "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.saveAutomation",
+          "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.reloadAutomation",
+          "when": "resourceScheme == spook"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "spook.compareAutomation",
+          "when": "resourceScheme == spook",
+          "group": "navigation@10"
+        },
+        {
+          "command": "spook.saveAutomation",
+          "when": "resourceScheme == spook",
+          "group": "navigation@11"
+        },
+        {
+          "command": "spook.reloadAutomation",
+          "when": "resourceScheme == spook",
+          "group": "1_spook"
+        }
+      ]
+    }
   },
   "scripts": {
     "test": "tsc --noEmit && node --test test/*.test.ts",
@@ -63,6 +142,10 @@
     "workspace"
   ],
   "dependencies": {
-    "multicast-dns": "^7.2.5"
-  }
+    "multicast-dns": "^7.2.5",
+    "yaml": "^2.9.1"
+  },
+  "activationEvents": [
+    "onFileSystem:spook"
+  ]
 }

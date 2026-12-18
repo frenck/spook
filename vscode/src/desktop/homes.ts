@@ -1,5 +1,5 @@
 import type { SecretStorage } from "vscode";
-import type { Home } from "./discovery.ts";
+import type { Home } from "../connection/home.ts";
 import type { Session } from "./oauth.ts";
 
 type Saved = Home & Session;

@@ -1,7 +1,7 @@
 import { window, QuickPickItemKind, type QuickPickItem } from "vscode";
-import { homeURL } from "./connection.ts";
-import { discover, type Home } from "./discovery.ts";
-import { manualAddress } from "./extension.ts";
+import { homeURL, type Home } from "../connection/home.ts";
+import { discover } from "./discovery.ts";
+import { manualAddress } from "../connection/address.ts";
 
 export function homeItem(entry: Home) {
   return {

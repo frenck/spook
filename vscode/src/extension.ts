@@ -1,126 +1,182 @@
-import type { Home } from "./discovery.ts";
 import {
   commands,
+  StatusBarAlignment,
   Uri,
   window,
   workspace,
   type ExtensionContext,
 } from "vscode";
-import {
-  AuthenticationError,
-  connect,
-  endpoint,
-  plainLAN,
-} from "./connection.ts";
-
-function validateAddress(value: string, desktop: boolean) {
-  try {
-    endpoint(value);
-    if (!desktop && plainLAN(new URL(value)))
-      return "Use HTTPS or a loopback address in the web editor.";
-    return undefined;
-  } catch {
-    return "Enter an HTTPS address or a local HTTP address without credentials, query or fragment.";
-  }
-}
-
-export function manualAddress(value = "", desktop = false) {
-  return window.showInputBox({
-    title: "Connect to Home Assistant",
-    prompt: "Home Assistant address",
-    value,
-    placeHolder: "https://home.example.com",
-    validateInput: (input) => validateAddress(input, desktop),
-  });
-}
+import { Session, connectHome, type Remote } from "./connection/session.ts";
+import { homeURL, type Home } from "./connection/home.ts";
+import { manualAddress } from "./connection/address.ts";
+import { registerDocuments } from "./automations/documents.ts";
+import { automations, editorAPI } from "./automations/api.ts";
 
 type SignIn = (
   address: string,
   name?: string,
 ) => PromiseLike<string | undefined>;
-type Pick = () => Promise<Home | undefined>;
-async function checkCompatibility(
-  context: ExtensionContext,
-  signIn: SignIn,
-  pick: Pick,
-) {
-  if (typeof WebSocket === "undefined") {
-    void window.showErrorMessage(
-      "This extension host lacks WebSocket support. Update your editor.",
-    );
-    return;
-  }
-  const selected = await pick();
-  const address = selected?.home;
-  if (!address) return;
-  const url = endpoint(address);
-  const version: string = context.extension.packageJSON.version;
-  try {
-    const token = await signIn(address, selected?.name);
-    if (!token) return;
-    const bytes = await workspace.fs.readFile(
-      Uri.joinPath(context.extensionUri, "dist/contract.json"),
-    );
-    const contract = JSON.parse(new TextDecoder().decode(bytes));
-    const { homeassistant, result } = await connect(
-      new WebSocket(url),
-      token,
-      version,
-      contract,
-    );
-    if (result.reason === null) {
-      void window.showInformationMessage(
-        `Compatible · ${new URL(address).host} · Home Assistant ${homeassistant} · Spook ${result.version} · Extension ${version} · Protocol ${result.protocol}`,
-      );
-      return;
-    }
-    const guidance: Record<string, string> = {
-      unauthorized: "Sign in with a Home Assistant administrator account.",
-      home_assistant_too_old: "Update Home Assistant before using the editor.",
-      client_too_old: "Update the Spook extension in VS Code.",
-      server_too_old: "Update the Spook integration in Home Assistant.",
-      unknown_command: "Check that Spook is installed, loaded and up to date.",
-    };
-    void window.showWarningMessage(
-      guidance[result.reason] ??
-        "Could not verify the editor protocol. Check your Spook installation.",
-    );
-  } catch (error) {
-    void window.showErrorMessage(
-      error instanceof AuthenticationError
-        ? error.message
-        : "Could not check compatibility. Check the Home Assistant address and connection.",
-    );
-  }
-}
+type PickHome = () => Promise<Home | undefined>;
 
 export function register(
   context: ExtensionContext,
   signIn: SignIn,
-  pick: Pick = async () => {
+  pick: PickHome = async () => {
     const home = await manualAddress();
     return home ? { home } : undefined;
   },
 ) {
-  let busy = false;
-  context.subscriptions.push(
-    commands.registerCommand("spook.checkCompatibility", async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        await checkCompatibility(context, signIn, pick);
-      } finally {
-        busy = false;
+  const session = new Session(display);
+  let pending: Promise<Remote | undefined> | undefined;
+  const status = window.createStatusBarItem(
+    "spook.connection",
+    StatusBarAlignment.Left,
+    90,
+  );
+  status.name = "Spook connection";
+  status.command = "spook.connection";
+  const version: string = context.extension.packageJSON.version;
+
+  function details(remote: Remote) {
+    const { client, home } = remote;
+    return [
+      home,
+      `Home Assistant ${client.homeassistant} · Spook ${client.result.version} · Extension ${version} · Protocol ${client.result.protocol}`,
+    ].join("\n");
+  }
+
+  function display(remote?: Remote) {
+    status.text = remote
+      ? `$(remote) ${remote.name}`
+      : "$(debug-disconnect) Spook: Disconnected";
+    status.tooltip = remote ? details(remote) : "Connect to Home Assistant";
+    status.show();
+    void commands.executeCommand("setContext", "spook.connected", !!remote);
+  }
+
+  async function connect() {
+    try {
+      const selected = await pick();
+      if (!selected) return;
+      const home = homeURL(selected.home);
+      if (typeof WebSocket === "undefined") {
+        void window.showErrorMessage(
+          "Update VS Code to an extension host with WebSocket support.",
+        );
+        return;
       }
+      const token = await signIn(home, selected.name);
+      if (!token) return;
+      const bytes = await workspace.fs.readFile(
+        Uri.joinPath(context.extensionUri, "dist/contract.json"),
+      );
+      const contract = JSON.parse(new TextDecoder().decode(bytes));
+      return await session.switchTo((closed) =>
+        connectHome(home, token, version, contract, closed),
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error &&
+        "code" in error &&
+        typeof error.code === "string"
+          ? error.message
+          : "Could not connect. Check the Home Assistant address and network.";
+      void window.showErrorMessage(message);
+      return;
+    }
+  }
+
+  function select() {
+    pending ??= connect().finally(() => {
+      pending = undefined;
+    });
+    return pending;
+  }
+
+  async function choose() {
+    const remote = session.current ?? (await select());
+    if (!remote) return;
+    if (!remote.client.result.capabilities.includes("automation.open"))
+      throw new Error(
+        "Update Spook in Home Assistant and reconnect to open automations.",
+      );
+    const items = automations(await remote.client.request("get_states"));
+    if (!items.length) {
+      void window.showInformationMessage(
+        `No automations found in ${remote.name}.`,
+      );
+      return;
+    }
+    const automation = await window.showQuickPick(items, {
+      title: `Open Automation · ${remote.name} (${new URL(remote.home).host})`,
+      placeHolder: "Search by name or entity ID",
+      matchOnDescription: true,
+    });
+    if (automation && session.current === remote)
+      return { home: remote.home, entityId: automation.description };
+    return;
+  }
+
+  async function menu() {
+    if (!session.current) {
+      await select();
+      return;
+    }
+    const remote = session.current;
+    const action = await window.showQuickPick(
+      [
+        {
+          label: "$(file-code) Open Automation…",
+          command: "spook.openAutomation",
+        },
+        { label: "$(arrow-swap) Switch Home…", command: "spook.connect" },
+        { label: "$(info) Connection Details", command: "spook.details" },
+        {
+          label: "$(debug-disconnect) Disconnect",
+          command: "spook.disconnect",
+        },
+      ],
+      { title: `${remote.name} · ${remote.home}` },
+    );
+    if (action && session.current === remote)
+      await commands.executeCommand(action.command);
+  }
+
+  context.subscriptions.push(
+    status,
+    { dispose: () => session.current?.client.close() },
+    commands.registerCommand("spook.connection", menu),
+    commands.registerCommand("spook.connect", async () => {
+      await select();
+    }),
+    commands.registerCommand("spook.disconnect", () => session.disconnect()),
+    commands.registerCommand("spook.details", () => {
+      if (session.current)
+        void window.showInformationMessage(session.current.name, {
+          modal: true,
+          detail: details(session.current),
+        });
+    }),
+    commands.registerCommand("spook.checkCompatibility", async () => {
+      const remote = await select();
+      if (remote)
+        void window.showInformationMessage(
+          `Compatible · ${details(remote).replace("\n", " · ")}`,
+        );
     }),
   );
+  registerDocuments(
+    context,
+    editorAPI(() => session.current, choose),
+  );
+  return (home: string) => session.disconnect(home);
 }
 
 export function activate(context: ExtensionContext) {
   register(context, (address) =>
     window.showInputBox({
       title: "Sign in to " + new URL(address).host,
-      prompt: "Enter a long-lived access token for this check only.",
+      prompt: "Enter a long-lived access token for this connection only.",
       password: true,
     }),
   );

@@ -1,0 +1,82 @@
+import {
+  connectEditor,
+  editorError,
+  type EditorClient,
+} from "../protocol/client.ts";
+import type { Contract } from "../protocol/compatibility.ts";
+import { endpoint, displayName } from "./home.ts";
+export type Remote = { home: string; name: string; client: EditorClient };
+
+export async function connectHome(
+  home: string,
+  token: string,
+  version: string,
+  contract: Contract,
+  closed: () => void,
+): Promise<Remote> {
+  const client = await connectEditor(
+    new WebSocket(endpoint(home)),
+    token,
+    version,
+    contract,
+    closed,
+  );
+  try {
+    const config = await client.request("get_config");
+    return { home, client, name: remoteName(config, home) };
+  } catch (error) {
+    client.close();
+    throw error;
+  }
+}
+
+type Open = (closed: () => void) => Promise<Remote>;
+
+// Replace the current connection only once its successor is ready. A late
+// close event from an earlier home must never disconnect the new one.
+export class Session {
+  current?: Remote;
+  private generation = 0;
+  private readonly changed: (remote?: Remote) => void;
+
+  constructor(changed: (remote?: Remote) => void) {
+    this.changed = changed;
+  }
+
+  async switchTo(open: Open) {
+    const generation = this.generation;
+    let closed = false;
+    let remote: Remote | undefined;
+    remote = await open(() => {
+      closed = true;
+      if (remote && this.current === remote) this.disconnect();
+    });
+    if (closed || generation !== this.generation) {
+      remote.client.close();
+      throw editorError("disconnected");
+    }
+    const previous = this.current;
+    this.current = remote;
+    this.changed(remote);
+    previous?.client.close();
+    return remote;
+  }
+
+  disconnect(home?: string) {
+    if (home && this.current?.home !== home) return;
+    this.generation++;
+    const previous = this.current;
+    this.current = undefined;
+    this.changed();
+    previous?.client.close();
+  }
+}
+
+function remoteName(config: unknown, home: string) {
+  return displayName(
+    config && typeof config === "object" && "location_name" in config
+      ? config.location_name
+      : undefined,
+    new URL(home).host,
+  );
+}

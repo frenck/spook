@@ -1,41 +1,10 @@
 import { check, request, type Contract } from "./compatibility.ts";
 
-export class AuthenticationError extends Error {}
-
-export function plainLAN(url: URL) {
-  return (
-    url.protocol === "http:" &&
-    (url.hostname.endsWith(".local") ||
-      /^(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/.test(
-        url.hostname,
-      ))
-  );
+export class AuthenticationError extends Error {
+  readonly code = "auth_invalid";
 }
 
-export function homeURL(address: string): string {
-  const url = new URL(address);
-  const local =
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || plainLAN(url);
-  if (
-    (url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error("Invalid Home Assistant address");
-  }
-  url.pathname = url.pathname.replace(/\/+$/, "") + "/";
-  return url.href;
-}
-
-export function endpoint(address: string): string {
-  const url = new URL("api/websocket", homeURL(address));
-  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  return url.href;
-}
-
-export async function connect(
+export async function negotiate(
   socket: WebSocket,
   token: string,
   version: string,
@@ -48,7 +17,11 @@ export async function connect(
     const result = await new Promise<ReturnType<typeof check>>(
       (resolve, reject) => {
         const fail = () => reject(new Error("Connection failed"));
-        timeout = setTimeout(fail, 15000);
+        timeout = setTimeout(
+          () =>
+            reject(new DOMException("Connection timed out", "TimeoutError")),
+          15000,
+        );
         socket.onerror = socket.onclose = fail;
         socket.onmessage = ({ data }) => {
           try {
@@ -65,7 +38,7 @@ export async function connect(
             ) {
               reject(
                 new AuthenticationError(
-                  "Home Assistant rejected the access token.",
+                  "Home Assistant rejected this session. Sign in again.",
                 ),
               );
             } else if (
@@ -98,6 +71,5 @@ export async function connect(
   } finally {
     clearTimeout(timeout);
     socket.onmessage = socket.onerror = socket.onclose = null;
-    socket.close();
   }
 }
