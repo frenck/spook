@@ -6,16 +6,16 @@
   "name": "Birdie",
   "device": "Birdie air quality monitor",
   "reviewed": {
-    "ref": "v0.2.0b5",
-    "manifest_sha256": "84d13b608d376c119e89d82ff046325e301ae057b2bc485a4dce1f943001fb33",
-    "config_flow_sha256": "ee675d4750d3390a5ebe56b27b47f05f8aa9dd19d023e1774f3a37e822a423fe",
+    "ref": "v0.2.0b6",
+    "manifest_sha256": "a1d8b14b38c01fbad8382614d73ab60077ee07be2e057a03e2c25fce8b394b0c",
+    "config_flow_sha256": "082e0f47c56ed52dbd5753570694bad47e8abeaba03042b9d77ca07d6b42c79f",
     "other_files_sha256": {
-      "ble.py": "e1134e684d19e543a2a7b718bf6f3af6abf3204b16d294fe5f3ecc2cc2cfc5e9",
-      "const.py": "07c39639cb998af2fca7d25a2868ab4ce79857d6184fc2e04e7f622b1a3268aa"
+      "ble.py": "c15d76b494913da8c2dfc5b8b5df48d0a4dbcae9192235f872c6b6a5338ac238",
+      "const.py": "7d722258d1369320b06f95722055c0c137f862b1b51a2f56770d5cd0f0f1fc07"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-18",
     "by": "frenck",
-    "evidence": "manifest.json:4-29 matches Birdie's environmental service or a Birdie name. config_flow.py:138-149 aborts what ble.py:125-132 does not take (the service, or a name starting Birdie), then shows the confirm form (151-172)"
+    "evidence": "manifest.json:4-38 matches Birdie's environmental service, a Birdie name, or a name starting Pro- with company ID 0x02FF. config_flow.py:142-153 aborts what ble.py:170-177 does not take (the service, a name starting Birdie, or Pro- and twelve hex digits, ble.py:144-146), then shows the confirm form (155-177)"
   },
   "rules": [
     {
@@ -25,11 +25,12 @@
         "connectable": false
       },
       "class": "a",
-      "evidence": "manifest.json:17-20. Birdie's own environmental service (const.py:45); upstream's tests advertise a Birdie Pro with it and its name. The repository is the maker's own, Birdie Scandinavia ApS"
+      "evidence": "manifest.json:17-20. Birdie's own environmental service (const.py:50); upstream's tests advertise a Birdie Pro with it and its name. The repository is the maker's own, Birdie Scandinavia ApS"
     }
   ],
   "left_out": [
     "bluetooth local_name Birdie* and Birdie Pro*: Birdie is a plain word other devices can carry; the service rule finds the same monitors",
-    "bluetooth service_uuid 4c9b9a7b with connectable true: the rule without the need to connect already takes it"
+    "bluetooth service_uuid 4c9b9a7b with connectable true: the rule without the need to connect already takes it",
+    "bluetooth local_name Pro-* with manufacturer_id 767, connectable or not (manifest.json:29-38): how a Birdie Pro on firmware 1.7.0 and newer advertises, Pro- and its MAC address, without the service (upstream's tests/test_pro_full_name.py). 0x02FF is Silicon Labs, a chip maker whose ID many products carry, and Pro- is a plain word; only the flow's twelve hex digits (const.py:42) make it Birdie's, which a matcher cannot say"
   ]
 }
