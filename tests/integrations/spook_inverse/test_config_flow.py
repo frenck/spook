@@ -12,6 +12,7 @@ from homeassistant.const import CONF_ENTITY_ID, CONF_NAME, Platform
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.spook.integrations.spook_inverse import MIGRATION_MINOR_VERSION
 from custom_components.spook.integrations.spook_inverse.const import (
     CONF_HIDE_SOURCE,
     CONF_INVERSE_POSITION,
@@ -126,9 +127,13 @@ async def test_options_flow_updates_hide_source_state(
 ) -> None:
     """Test the options flow offers the right sources and hides the chosen one."""
     source_entity_id = _create_source_entity(hass, Platform.SWITCH)
+    # From Home Assistant 2027.1, an options flow is turned down on an entry
+    # from before its migrations, and this one is never set up to migrate.
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Inverse source",
+        version=1,
+        minor_version=MIGRATION_MINOR_VERSION,
         options={
             "inverse_type": Platform.SWITCH,
             CONF_ENTITY_ID: source_entity_id,
