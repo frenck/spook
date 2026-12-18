@@ -23,7 +23,7 @@
     "vue-router": "5.7.3"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "6.1.1",
+    "@vitejs/plugin-vue": "6.1.2",
     "@vue/test-utils": "2.6.0",
     "vue-tsc": "3.4.3"
   }
