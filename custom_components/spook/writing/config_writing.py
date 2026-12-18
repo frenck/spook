@@ -21,7 +21,6 @@ import asyncio
 from contextlib import suppress
 from copy import deepcopy
 from dataclasses import dataclass
-from hashlib import sha256
 import json
 from pathlib import PurePath
 import time
@@ -65,6 +64,8 @@ from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.components.config.view import BaseEditConfigView
     from homeassistant.core import Context, HomeAssistant
 
@@ -238,43 +239,7 @@ class ConfigStorageError(Exception):
     """The editor file could not be read or written."""
 
 
-class AutomationNotEditableError(Exception):
-    """The automation does not belong to the editor."""
-
-
-class InvalidAutomationError(Exception):
-    """Home Assistant cannot accept the proposed configuration."""
-
-
-@dataclass(frozen=True, slots=True)
-class AutomationDocument:
-    """One editable automation, with its identity kept out of the draft."""
-
-    key: str
-    config: dict[str, Any]
-    revision: str
-
-
-@dataclass(frozen=True, slots=True)
-class AutomationSave:
-    """The write succeeded. Reloading it can still have failed."""
-
-    revision: str
-    loaded: bool
-    load_error: str | None
-
-
-def _revision(item: dict[str, Any]) -> str:
-    """Bind the revision to the stored ID and content, independent of layout."""
-    try:
-        content = json.dumps(item, sort_keys=True, allow_nan=False)
-    except (TypeError, ValueError) as err:
-        message = "The automation cannot be represented as JSON."
-        raise InvalidAutomationError(message) from err
-    return sha256(content.encode()).hexdigest()
-
-
-async def _async_current(hass: HomeAssistant, kind: Kind) -> Any:
+async def async_current(hass: HomeAssistant, kind: Kind) -> Any:
     """Read the editor file without exposing a tool result to editor clients."""
     current = await async_read(hass, kind)
     if isinstance(current, ToolResult):
@@ -282,113 +247,26 @@ async def _async_current(hass: HomeAssistant, kind: Kind) -> Any:
     return current
 
 
-def _check_automation_ids(current: Any) -> None:
-    """Prevent the editor from assigning missing IDs or replacing duplicates."""
-    if not isinstance(current, list) or any(
-        not isinstance(item, dict) or CONF_ID not in item for item in current
-    ):
-        message = "Each item in automations.yaml needs an ID before it can be edited."
-        raise AutomationNotEditableError(message)
-    ids = [str(item[CONF_ID]) for item in current]
-    if len(set(ids)) != len(ids):
-        message = "Automation IDs in automations.yaml must be unique."
-        raise AutomationNotEditableError(message)
-
-
 async def async_commit(
-    hass: HomeAssistant, save: Save, *, revision: str | None = None
+    hass: HomeAssistant,
+    save: Save,
+    *,
+    guard: Callable[[Any], None] | None = None,
 ) -> None:
-    """Recheck one item and update the latest file under the editor's lock.
-
-    A tool call sees the item for the first time while planning the save.
-    An editor has seen it earlier, when the document was opened.
-    """
+    """Apply one change to the latest file while holding the editor's lock."""
     kind = save.kind
     async with mutation_lock(hass, kind):
-        current = await _async_current(hass, kind)
-        if revision is not None:
-            _check_automation_ids(current)
-        latest = stored(hass, kind, current, save.key)
-        if revision is not None:
-            if latest is None or _revision(latest) != revision:
-                raise ConfigConflictError
-        elif latest != save.before:
+        current = await async_current(hass, kind)
+        if guard is not None:
+            guard(current)
+        if stored(hass, kind, current, save.key) != save.before:
             raise ConfigConflictError
-
         put(hass, kind, current, save.key, save.config)
         try:
             await async_write(hass, kind, current)
         except (HomeAssistantError, OSError) as err:
             message = f"Could not write {kind.file}: {err}. Nothing was saved."
             raise ConfigStorageError(message) from err
-
-
-async def async_open_automation(
-    hass: HomeAssistant, entity_id: str
-) -> AutomationDocument:
-    """Open the stored automation, never a package or its running expansion."""
-    kind = kind_of(AUTOMATION_DOMAIN)
-    if domain_of(entity_id) != kind.domain:
-        raise AutomationNotEditableError(entity_id)
-    current = await _async_current(hass, kind)
-    _check_automation_ids(current)
-    key = await async_stored_key(hass, kind, entity_id, current)
-    if isinstance(key, ToolResult):
-        raise AutomationNotEditableError(key.data["error"])
-    item = stored(hass, kind, current, key)
-    return AutomationDocument(key, without_id(item), _revision(item))
-
-
-async def async_save_automation(
-    hass: HomeAssistant,
-    key: str,
-    revision: str,
-    config: dict[str, Any],
-    context: Context,
-) -> AutomationSave:
-    """Update an existing automation only if the opened revision still matches."""
-    kind = kind_of(AUTOMATION_DOMAIN)
-    async with writing(hass):
-        current = await _async_current(hass, kind)
-        _check_automation_ids(current)
-        before = stored(hass, kind, current, key)
-        if before is None or _revision(before) != revision:
-            raise ConfigConflictError
-        if config.get(CONF_ID, key) != key:
-            message = "The automation ID cannot be changed."
-            raise InvalidAutomationError(message)
-        draft = without_id(config)
-        new_revision = _revision({CONF_ID: key, **draft})
-        if (
-            invalid := await async_validate(hass, kind, key, deepcopy(draft))
-        ) is not None:
-            raise InvalidAutomationError(invalid)
-        await async_commit(hass, Save(kind, key, before, draft), revision=revision)
-
-    try:
-        await async_reload(hass, kind, key, context, saved=draft)
-    except HomeAssistantError as err:
-        return AutomationSave(new_revision, loaded=False, load_error=str(err))
-    # Reload runs outside the mutation lock. Another editor can win here.
-    # Never hand out that editor's revision as the basis for our next save.
-    try:
-        current = await _async_current(hass, kind)
-        _check_automation_ids(current)
-        latest = stored(hass, kind, current, key)
-        if latest is None or _revision(latest) != new_revision:
-            return AutomationSave(
-                new_revision,
-                loaded=False,
-                load_error="The automation changed during reload.",
-            )
-    except (
-        ConfigStorageError,
-        AutomationNotEditableError,
-        InvalidAutomationError,
-    ) as err:
-        return AutomationSave(new_revision, loaded=False, load_error=str(err))
-    result = loaded(hass, kind, key)
-    return AutomationSave(new_revision, result["loaded"], result.get("load_error"))
 
 
 def new_key(kind: Kind, config: dict[str, Any]) -> str | None:

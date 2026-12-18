@@ -14,6 +14,7 @@ from homeassistant.loader import async_get_loaded_integration
 
 from ....base.websocket import AbstractSpookWebSocketCommand
 from ....const import DOMAIN, SPOOK_ROOT
+from ..editor import negotiate
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
@@ -40,11 +41,24 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
     command = "spook/editor/compatibility"
     admin_only = True
-    schema = {
-        vol.Required("version"): vol.All(str, vol.Length(min=1)),
-        vol.Required("protocol_min"): _protocol,
-        vol.Required("protocol_max"): _protocol,
-    }
+    # Validate here so even a malformed offer ends the previous session.
+    schema = {vol.Extra: object}
+    _offer = vol.Schema(
+        {
+            "id": int,
+            "type": command,
+            vol.Required("version"): vol.All(str, vol.Length(min=1)),
+            vol.Required("protocol_min"): _protocol,
+            vol.Required("protocol_max"): _protocol,
+        }
+    )
+
+    def _validate_offer(self, msg: dict[str, Any]) -> None:
+        """Check the message shape and the order of its protocol bounds."""
+        self._offer(msg)
+        if msg["protocol_min"] > msg["protocol_max"]:
+            message = "protocol_min cannot exceed protocol_max"
+            raise vol.Invalid(message)
 
     @override
     async def async_handle(
@@ -54,12 +68,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         msg: dict[str, Any],
     ) -> None:
         """Choose the newest common protocol independently of release order."""
-        if msg["protocol_min"] > msg["protocol_max"]:
-            connection.send_error(
-                msg["id"],
-                websocket_api.ERR_INVALID_FORMAT,
-                "protocol_min cannot exceed protocol_max",
-            )
+        try:
+            self._validate_offer(msg)
+        except vol.Invalid as err:
+            negotiate(hass, connection, None)
+            connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
             return
 
         reason = None
@@ -70,15 +83,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         elif msg["protocol_min"] > CONTRACT["protocol_max"]:
             reason = "server_too_old"
 
+        protocol = (
+            None if reason else min(msg["protocol_max"], CONTRACT["protocol_max"])
+        )
         connection.send_result(
             msg["id"],
             {
                 **CONTRACT,
                 "version": str(async_get_loaded_integration(hass, DOMAIN).version),
-                "protocol": None
-                if reason
-                else min(msg["protocol_max"], CONTRACT["protocol_max"]),
+                "protocol": protocol,
                 "reason": reason,
-                "capabilities": [],
+                "capabilities": negotiate(hass, connection, protocol),
             },
         )

@@ -75,7 +75,9 @@ async def test_compatibility(
         "homeassistant_min": MINIMUM,
         "protocol": case["protocol"],
         "reason": case["reason"],
-        "capabilities": [],
+        "capabilities": []
+        if case["reason"]
+        else ["automation.open", "automation.save"],
     }
 
 
