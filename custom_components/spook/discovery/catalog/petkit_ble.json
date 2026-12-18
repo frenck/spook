@@ -6,13 +6,13 @@
   "name": "Petkit BLE Water Fountain",
   "device": "Petkit water fountain",
   "reviewed": {
-    "ref": "v1.2.8",
-    "manifest_sha256": "4c08b9e2ae5f12df5e9277e82270d59b9078efbb96171f179c3d616610ccfdb2",
+    "ref": "v1.2.9",
+    "manifest_sha256": "f942d4d4be2bdb22e6a65214a6b74cf2d3c1f6db0c6e0d7ba017abdfc7fa1b92",
     "config_flow_sha256": "d662f397a9b03db6ae89cfccd23f0ca052d4c07e45fb6537e403f7bb5cd6a579",
     "other_files_sha256": {
       "const.py": "7a381f95073b0e9b55b1e8351e5508a16f370ce06ee236801fc32e5c2afa9f6c"
     },
-    "date": "2026-12-10",
+    "date": "2026-12-18",
     "by": "frenck",
     "evidence": "manifest.json:4-21 matches four connectable name prefixes. config_flow.py:136-155 turns away any other name with const.py:21-32, the same four prefixes from the start of the name, and takes the rest by address"
   },

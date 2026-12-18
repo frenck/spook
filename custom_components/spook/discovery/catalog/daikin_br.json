@@ -6,10 +6,10 @@
   "name": "Daikin Smart AC",
   "device": "Daikin Smart AC (Brazil and India)",
   "reviewed": {
-    "ref": "v1.3.10",
-    "manifest_sha256": "4b0f6954355cf04e5f1c7bc0b758b005dc569f67d87de72a7e6b22366ab198bf",
+    "ref": "v1.3.12",
+    "manifest_sha256": "ee5b5eed39a986a6603ca3bb9c6bdc419b2f7217465005d87898a5122c68e3c5",
     "config_flow_sha256": "f97f91bdaaa7b8176e6c7b1d6fafb25c32873c0b17bde8cffc3030deb553d720",
-    "date": "2026-12-02",
+    "date": "2026-12-18",
     "by": "frenck",
     "evidence": "manifest.json:13 matches _iota._tcp. config_flow.py:50-109 takes every announcement with a host name (67-68), keys it on the TXT apn (65, 91) and asks for the device key. _iota._tcp is not Daikin's alone: IANA registered it to iotaMed, and the module comes from iotalabs, so Spook narrows to the instance name and apn Daikin units announce"
   },

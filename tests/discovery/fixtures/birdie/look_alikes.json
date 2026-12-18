@@ -7,5 +7,16 @@
     "connectable": true,
     "manufacturer_data": {},
     "service_uuids": []
+  },
+  {
+    "about": "A Birdie Pro on firmware 1.7.0, as upstream's tests advertise it: Pro- and its MAC address, Silicon Labs' company ID and no service. Spook leaves it out, Pro- and a chip maker's ID are not Birdie's alone",
+    "protocol": "bluetooth",
+    "name": "Pro-4C5BB33AB715",
+    "address": "AA:BB:CC:80:00:04",
+    "connectable": true,
+    "manufacturer_data": {
+      "767": "0258"
+    },
+    "service_uuids": []
   }
 ]

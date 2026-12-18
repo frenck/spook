@@ -6,12 +6,12 @@
   "name": "Tewke",
   "device": "Tewke Tap panel",
   "reviewed": {
-    "ref": "v0.2.2",
-    "manifest_sha256": "067ce81ff3ccf654c66c52c8b3e9c19eb97085e16ed88f30036d299d97654a98",
-    "config_flow_sha256": "2dfed5d282bdcc21dff1d63047d9e507ff9203876696008d51147796fac20bd3",
-    "date": "2026-12-02",
+    "ref": "v0.3.0",
+    "manifest_sha256": "e5c43eca39bf22a1a712f087b8402ed4c6e29f38cc06bec3aea7c7891e5e8bb7",
+    "config_flow_sha256": "0eab33e77fe51aeba2dfdfe0d1609ee4d0c974c888b669354186810059a9e50f",
+    "date": "2026-12-18",
     "by": "frenck",
-    "evidence": "manifest.json:20-24 announces _tewke-coap._udp. config_flow.py:141-167 aborts without a TXT hardwareId (147-150) and takes the rest. Tewke's own integration; its README says the Tap panel's CoAP server has to be switched on first"
+    "evidence": "manifest.json:20-24 announces _tewke-coap._udp. config_flow.py:200-229 aborts without a TXT hardwareId (206-209) and takes the rest. Tewke's own integration; its README says the Tap panel's CoAP server has to be switched on first"
   },
   "rules": [
     {
@@ -23,7 +23,7 @@
         }
       },
       "class": "a",
-      "evidence": "manifest.json:20-24. config_flow.py:147-150 aborts without a TXT hardwareId that is not empty, so the matcher asks for the same. A type of Tewke's own, in Tewke's own integration"
+      "evidence": "manifest.json:20-24. config_flow.py:206-209 aborts without a TXT hardwareId that is not empty, so the matcher asks for the same. A type of Tewke's own, in Tewke's own integration"
     }
   ]
 }
