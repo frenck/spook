@@ -725,6 +725,61 @@ async def test_a_template_behind_the_file_name_clears_only_that_file(
     assert _issue(issue_registry, "printer")
 
 
+async def test_a_version_joined_onto_a_link_clears_only_that_file(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a version joined onto a whole link leaves it a plain one.
+
+    In quotes, with a tilde in a template, or with a backtick in the
+    JavaScript of a custom card. Taken for a link built from `/local/`
+    alone, it would make Spook raise nothing at all.
+    """
+    await hass.async_add_executor_job(
+        _write,
+        www,
+        "doorbell.png",
+        "porch.png",
+        "gate.png",
+        "loose.png",
+        "cameras/garden.png",
+        "cameras/shed.png",
+    )
+    _set_dashboards(
+        hass,
+        {
+            "views": [
+                {
+                    "cards": [
+                        {
+                            "type": "custom:button-card",
+                            "entity_picture": (
+                                '[[[ return `/local/doorbell.png` + "?v=" + v ]]]'
+                            ),
+                        },
+                        {"image": "{{ '/local/porch.png' ~ '?v=' ~ v }}"},
+                        {"image": '{{ "/local/gate.png" + "#top" }}'},
+                        {"image": "{{ '/local/cameras/garden.png' ~ '?v=' ~ v }}"},
+                    ]
+                }
+            ]
+        },
+    )
+
+    await _async_inspect(hass)
+
+    issue = _issue(issue_registry, ".")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/loose.png`"
+    # In a folder, the folder stays closed: only that file is in use.
+    issue = _issue(issue_registry, "cameras")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/cameras/shed.png`"
+
+
 async def test_a_templated_link_clears_a_folder_named_the_way_a_url_is(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
@@ -1205,7 +1260,8 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
     Built from `/local/` alone it could be any file in `www`. A template
     like that makes Spook raise nothing at all, but code builds links all
     the time, and that would leave nothing to ever report. Built on the
-    next line, it is still built. A query joined on only adds a version.
+    next line, or onto a template literal, it is still built. A query
+    joined on only adds a version.
     """
     await hass.async_add_executor_job(
         _write,
@@ -1215,6 +1271,9 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
         "icons/logo.png",
         "icons/snapshot.jpg",
         "states/state.v1.svg",
+        "badges/home.svg",
+        "symbols/a.png",
+        "symbols/b.png",
         "snapshot.jpg",
     )
     await hass.async_add_executor_job(
@@ -1225,7 +1284,9 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
         '  + condition + ".svg";\n'
         'const any = "/local/" + name;\n'
         'const logo = "/local/icons/logo.png" + "?v=" + version;\n'
-        'const state = "/local/states/state.v" + version + ".svg";\n',
+        'const state = "/local/states/state.v" + version + ".svg";\n'
+        "const badge = `/local/badges/` + kind;\n"
+        "this.icon=`/local/symbols/a.png`,this.label=`state`+name;\n",
     )
     _set_dashboards(hass)
     _set_resources(hass, "/local/weather-card.js")
@@ -1234,6 +1295,12 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
 
     assert _issue(issue_registry, "weather") is None
     assert _issue(issue_registry, "states") is None
+    assert _issue(issue_registry, "badges") is None
+    # A backtick closes the link, the next string is not built onto it.
+    issue = _issue(issue_registry, "symbols")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/symbols/b.png`"
     # Only a version behind a whole file name: that file, not its folder.
     issue = _issue(issue_registry, "icons")
     assert issue
@@ -1344,6 +1411,25 @@ async def test_a_resource_that_is_no_file_is_not_read(
     await hass.async_add_executor_job(os.mkfifo, www / "pipe.js")
     _set_dashboards(hass)
     _set_resources(hass, "/local/pipe.js")
+
+    await _async_inspect(hass)
+
+    assert _issue(issue_registry, ".")
+
+
+async def test_a_resource_no_file_can_be_called_is_passed_by(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a resource with a null in its name does not stop the look.
+
+    No file on disk can have one, and asking for it fails as no other
+    question about a file does.
+    """
+    await hass.async_add_executor_job(_write, www, "snapshot.jpg")
+    _set_dashboards(hass)
+    _set_resources(hass, "/local/card%00.js")
 
     await _async_inspect(hass)
 
