@@ -1,6 +1,6 @@
 import { build } from "esbuild";
 
-import { copyFile } from "node:fs/promises";
+import { copyFile, readFile, appendFile } from "node:fs/promises";
 
 for (const [entry, platform] of [
   ["desktop", "node"],
@@ -21,3 +21,13 @@ await copyFile(
   "dist/contract.json",
 );
 await copyFile("../LICENSE.md", "dist/LICENSE.md");
+
+for (const dependency of [
+  "multicast-dns",
+  "dns-packet",
+  "thunky",
+  "@leichtgewicht/ip-codec",
+]) {
+  const license = await readFile(`node_modules/${dependency}/LICENSE`, "utf8");
+  await appendFile("dist/LICENSE.md", `\n## ${dependency}\n\n${license}\n`);
+}

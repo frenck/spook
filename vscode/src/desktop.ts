@@ -1,4 +1,6 @@
-import { homeURL } from "./connection.ts";
+import { Homes } from "./homes.ts";
+import { pickHome, homeItem } from "./picker.ts";
+import { homeURL, plainLAN } from "./connection.ts";
 import {
   commands,
   env,
@@ -8,20 +10,39 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { register } from "./extension.ts";
-import { authorize, refresh, revoke, type Session } from "./oauth.ts";
+import { authorize, refresh, revoke } from "./oauth.ts";
 
 export function activate(context: ExtensionContext) {
-  const key = "spook.session";
-  const getSession = async (): Promise<
-    (Session & { home: string }) | undefined
-  > => {
-    const value = await context.secrets.get(key);
-    return value ? JSON.parse(value) : undefined;
-  };
-
+  const homes = new Homes(context.secrets);
+  async function confirmNetwork(home: string) {
+    if (!plainLAN(new URL(home))) return true;
+    return (
+      (await window.showWarningMessage(
+        `Connect to ${home} over unencrypted HTTP?`,
+        {
+          modal: true,
+          detail:
+            "Only continue on a trusted network. Others on the network may be able to read your credentials. Use HTTPS when available.",
+        },
+        "Connect",
+      )) === "Connect"
+    );
+  }
   async function signOut() {
-    const saved = await getSession();
-    if (!saved) return;
+    const list = await homes.list();
+    if (!list.length) {
+      void window.showInformationMessage(
+        "No Home Assistant sessions are signed in.",
+      );
+      return;
+    }
+    const choice = await window.showQuickPick(list.map(homeItem), {
+      title: "Sign out of Home Assistant",
+      matchOnDescription: true,
+    });
+    if (!choice) return;
+    const saved = await homes.get(choice.home);
+    if (!saved || !(await confirmNetwork(saved.home))) return;
     try {
       await revoke(saved.home, saved);
     } catch {
@@ -29,16 +50,18 @@ export function activate(context: ExtensionContext) {
         "Signed out locally. Revoke the session in your Home Assistant profile.",
       );
     }
-    await context.secrets.delete(key);
+    await homes.update(saved.home);
+    void window.showInformationMessage(`Signed out of ${saved.home}`);
   }
 
-  async function signIn(address: string) {
+  async function signIn(address: string, name?: string) {
     const home = homeURL(address);
-    const saved = await getSession();
-    if (saved?.home === home) {
+    if (!(await confirmNetwork(home))) return;
+    const saved = await homes.get(home);
+    if (saved) {
       const token = await refresh(home, saved);
       if (token) return token;
-      await context.secrets.delete(key);
+      await homes.update(home);
     }
     return window.withProgress(
       {
@@ -58,11 +81,7 @@ export function activate(context: ExtensionContext) {
             (url) => env.openExternal(Uri.parse(url)),
             controller.signal,
           );
-          if (saved && saved.home !== home) await signOut();
-          await context.secrets.store(
-            key,
-            JSON.stringify({ home, ...login.session }),
-          );
+          await homes.update(home, { name, ...login.session });
           return login.accessToken;
         } catch {
           if (!cancel.isCancellationRequested)
@@ -78,11 +97,8 @@ export function activate(context: ExtensionContext) {
     );
   }
 
-  register(context, signIn, async () => (await getSession())?.home);
+  register(context, signIn, async () => pickHome(await homes.list()));
   context.subscriptions.push(
-    commands.registerCommand("spook.signOut", async () => {
-      await signOut();
-      void window.showInformationMessage("Signed out of Spook.");
-    }),
+    commands.registerCommand("spook.signOut", signOut),
   );
 }

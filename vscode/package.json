@@ -39,6 +39,7 @@
     "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"
   },
   "devDependencies": {
+    "@types/multicast-dns": "^7.2.4",
     "@types/node": "^26.6.12",
     "@types/vscode": "1.100.0",
     "@vscode/vsce": "^4.1.1",
@@ -60,5 +61,8 @@
   "extensionKind": [
     "ui",
     "workspace"
-  ]
+  ],
+  "dependencies": {
+    "multicast-dns": "^7.2.5"
+  }
 }

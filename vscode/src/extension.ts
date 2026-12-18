@@ -1,3 +1,4 @@
+import type { Home } from "./discovery.ts";
 import {
   commands,
   Uri,
@@ -5,22 +6,43 @@ import {
   workspace,
   type ExtensionContext,
 } from "vscode";
-import { AuthenticationError, connect, endpoint } from "./connection.ts";
+import {
+  AuthenticationError,
+  connect,
+  endpoint,
+  plainLAN,
+} from "./connection.ts";
 
-function validateAddress(value: string) {
+function validateAddress(value: string, desktop: boolean) {
   try {
     endpoint(value);
+    if (!desktop && plainLAN(new URL(value)))
+      return "Use HTTPS or a loopback address in the web editor.";
     return undefined;
   } catch {
-    return "Enter an HTTPS address or an HTTP loopback address without credentials, query or fragment.";
+    return "Enter an HTTPS address or a local HTTP address without credentials, query or fragment.";
   }
 }
 
-type SignIn = (address: string) => PromiseLike<string | undefined>;
+export function manualAddress(value = "", desktop = false) {
+  return window.showInputBox({
+    title: "Connect to Home Assistant",
+    prompt: "Home Assistant address",
+    value,
+    placeHolder: "https://home.example.com",
+    validateInput: (input) => validateAddress(input, desktop),
+  });
+}
+
+type SignIn = (
+  address: string,
+  name?: string,
+) => PromiseLike<string | undefined>;
+type Pick = () => Promise<Home | undefined>;
 async function checkCompatibility(
   context: ExtensionContext,
   signIn: SignIn,
-  previous?: string,
+  pick: Pick,
 ) {
   if (typeof WebSocket === "undefined") {
     void window.showErrorMessage(
@@ -28,18 +50,13 @@ async function checkCompatibility(
     );
     return;
   }
-  const address = await window.showInputBox({
-    title: "Check Spook compatibility",
-    prompt: "Home Assistant address",
-    value: previous,
-    placeHolder: "https://home.example.com",
-    validateInput: validateAddress,
-  });
+  const selected = await pick();
+  const address = selected?.home;
   if (!address) return;
   const url = endpoint(address);
   const version: string = context.extension.packageJSON.version;
   try {
-    const token = await signIn(address);
+    const token = await signIn(address, selected?.name);
     if (!token) return;
     const bytes = await workspace.fs.readFile(
       Uri.joinPath(context.extensionUri, "dist/contract.json"),
@@ -53,7 +70,7 @@ async function checkCompatibility(
     );
     if (result.reason === null) {
       void window.showInformationMessage(
-        `Compatible · Home Assistant ${homeassistant} · Spook ${result.version} · Extension ${version} · Protocol ${result.protocol}`,
+        `Compatible · ${new URL(address).host} · Home Assistant ${homeassistant} · Spook ${result.version} · Extension ${version} · Protocol ${result.protocol}`,
       );
       return;
     }
@@ -80,7 +97,10 @@ async function checkCompatibility(
 export function register(
   context: ExtensionContext,
   signIn: SignIn,
-  previous?: () => Promise<string | undefined>,
+  pick: Pick = async () => {
+    const home = await manualAddress();
+    return home ? { home } : undefined;
+  },
 ) {
   let busy = false;
   context.subscriptions.push(
@@ -88,7 +108,7 @@ export function register(
       if (busy) return;
       busy = true;
       try {
-        await checkCompatibility(context, signIn, await previous?.());
+        await checkCompatibility(context, signIn, pick);
       } finally {
         busy = false;
       }

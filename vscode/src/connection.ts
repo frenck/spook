@@ -2,9 +2,20 @@ import { check, request, type Contract } from "./compatibility.ts";
 
 export class AuthenticationError extends Error {}
 
+export function plainLAN(url: URL) {
+  return (
+    url.protocol === "http:" &&
+    (url.hostname.endsWith(".local") ||
+      /^(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/.test(
+        url.hostname,
+      ))
+  );
+}
+
 export function homeURL(address: string): string {
   const url = new URL(address);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const local =
+    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || plainLAN(url);
   if (
     (url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
     url.username ||
