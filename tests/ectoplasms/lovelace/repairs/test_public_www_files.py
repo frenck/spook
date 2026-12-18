@@ -3,6 +3,7 @@
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
+import os
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -1159,6 +1160,7 @@ async def test_a_file_the_code_of_a_resource_links_to_is_in_use(
         "orphan.png",
         "plan (1).png",
         "it's.png",
+        "assets/local/photo.png",
     )
     await hass.async_add_executor_job(
         _write_text,
@@ -1166,7 +1168,8 @@ async def test_a_file_the_code_of_a_resource_links_to_is_in_use(
         "photo-card.js",
         'const photo = "/local/example.png";\n'
         'layer.style.backgroundImage = "url(" + photo + ")";\n'
-        """const plans = ["/local/plan (1).png", "/local/it's.png"];\n""",
+        """const plans = ["/local/plan (1).png", "/local/it's.png"];\n"""
+        'const nested = "/local/assets/local/photo.png";\n',
     )
     await hass.async_add_executor_job(
         _write_text,
@@ -1183,6 +1186,7 @@ async def test_a_file_the_code_of_a_resource_links_to_is_in_use(
 
     await _async_inspect(hass)
 
+    assert _issue(issue_registry, "assets") is None
     issue = _issue(issue_registry, ".")
     assert issue
     assert issue.translation_placeholders
@@ -1200,8 +1204,8 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
 
     Built from `/local/` alone it could be any file in `www`. A template
     like that makes Spook raise nothing at all, but code builds links all
-    the time, and that would leave nothing to ever report. Behind a whole
-    file name, it only adds a version.
+    the time, and that would leave nothing to ever report. Built on the
+    next line, it is still built. A query joined on only adds a version.
     """
     await hass.async_add_executor_job(
         _write,
@@ -1210,15 +1214,18 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
         "weather/rainy.svg",
         "icons/logo.png",
         "icons/snapshot.jpg",
+        "states/state.v1.svg",
         "snapshot.jpg",
     )
     await hass.async_add_executor_job(
         _write_text,
         www,
         "weather-card.js",
-        'const icon = "/local/weather/" + condition + ".svg";\n'
+        'const icon = "/local/weather/"\n'
+        '  + condition + ".svg";\n'
         'const any = "/local/" + name;\n'
-        'const logo = "/local/icons/logo.png" + "?v=" + version;\n',
+        'const logo = "/local/icons/logo.png" + "?v=" + version;\n'
+        'const state = "/local/states/state.v" + version + ".svg";\n',
     )
     _set_dashboards(hass)
     _set_resources(hass, "/local/weather-card.js")
@@ -1226,6 +1233,7 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
     await _async_inspect(hass)
 
     assert _issue(issue_registry, "weather") is None
+    assert _issue(issue_registry, "states") is None
     # Only a version behind a whole file name: that file, not its folder.
     issue = _issue(issue_registry, "icons")
     assert issue
@@ -1318,9 +1326,25 @@ def test_code_full_of_links_is_read_in_one_go(tmp_path: Path) -> None:
     A pattern looking at the rest of the file again for each one took
     seconds on a few thousand, and a resource can be 2 MiB of them.
     """
-    code = '"' + "/local/" * 300_000 + '";\nconst icon = "/local/icons/" + name;'
+    code = 'const icon = "/local/icons/" + name;\n"' + "/local/" * 300_000 + '";'
 
     links, folders = _links_in_code(code, _paths_into(tmp_path / "www"))
 
     assert folders == {"icons"}
-    assert '/local/icons/" + name;' in links
+    assert any(link.startswith('/local/icons/" + name;') for link in links)
+
+
+async def test_a_resource_that_is_no_file_is_not_read(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a resource that is a named pipe is passed by, not waited on."""
+    await hass.async_add_executor_job(_write, www, "snapshot.jpg")
+    await hass.async_add_executor_job(os.mkfifo, www / "pipe.js")
+    _set_dashboards(hass)
+    _set_resources(hass, "/local/pipe.js")
+
+    await _async_inspect(hass)
+
+    assert _issue(issue_registry, ".")

@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 import re
+from stat import S_ISREG
 import time
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
@@ -69,14 +70,18 @@ _RESOURCE_CODE = frozenset({".cjs", ".css", ".js", ".mjs"})
 
 # How much of the code behind a `/local/` is kept as the link. Where a link
 # ends cannot be told from the outside, as a file may be called
-# `plan (1).png`, so it is kept up to the next `/local/` or the end of the
-# line. And no longer than this: a bundle squeezed onto one line would
-# otherwise come along whole.
+# `plan (1).png`, and code may carry on building it on the next line. A
+# bundle squeezed onto one line would otherwise come along whole.
 _CODE_LINK_LENGTH = 512
 
-# A file name, extension and all. A link built on behind one only adds what
-# does not change which file it is, like a version to get around the cache.
-_FILE_NAME = re.compile(r"[^/]\.\w+$")
+# How many links of one file are kept. A card made by hand has a handful,
+# and each costs a look at what follows it.
+_CODE_LINKS_KEPT = 1000
+
+# What code joins onto a link that only adds a query or a fragment, like a
+# version to get around the cache: `"/local/icons/a.png" + "?v=" + version`.
+# That does not change which file it is, so it does not open up the folder.
+_ADDS_QUERY = re.compile(r"""['"]\s*[~+]\s*['"`][?#]""")
 
 # The code of a resource is read up to this size. A card written by hand is
 # a fraction of it, and what is bigger is a bundle: built by a tool, not by
@@ -202,6 +207,7 @@ class _CodeLinks:
     """What the code in one file links to, and the file as it was then."""
 
     modified: int
+    changed: int
     size: int
     links: frozenset[str]
     folders: frozenset[str]
@@ -245,7 +251,8 @@ def _links_in_code(
     for link in _code_links(text):
         links.add(link)
 
-        if not (match := _BUILT_LINK.match(link)) or _FILE_NAME.search(match[1]):
+        match = _BUILT_LINK.match(link)
+        if not match or _ADDS_QUERY.match(link, match.end(1)):
             continue
 
         folder, slash, _ = match[1].partition("/")
@@ -258,21 +265,17 @@ def _links_in_code(
 def _code_links(text: str) -> Iterator[str]:
     """Yield every `/local/` in this code, with what follows it.
 
-    Up to the next one, so every character of the code is looked at once,
-    however many there are. A single pattern over the whole file would
-    look at the rest of it again for each.
+    No more of them than are kept, each no longer than a link is kept. A
+    single pattern over the whole file would look at the rest of it again
+    for each one, and a file of nothing but `/local/` takes minutes then.
     """
     start = text.find(_LOCAL_PREFIX)
-    while start != -1:
-        following = text.find(_LOCAL_PREFIX, start + 1)
-        end = start + _CODE_LINK_LENGTH
-        if following != -1:
-            end = min(end, following)
-        if (line_end := text.find("\n", start, end)) != -1:
-            end = line_end
+    for _ in range(_CODE_LINKS_KEPT):
+        if start == -1:
+            return
 
-        yield text[start:end]
-        start = following
+        yield text[start : start + _CODE_LINK_LENGTH]
+        start = text.find(_LOCAL_PREFIX, start + 1)
 
 
 def _read_code(
@@ -292,24 +295,37 @@ def _read_code(
         except OSError:
             continue
 
+        # Not something that waits for a writer, like a named pipe.
+        if not S_ISREG(stat.st_mode):
+            continue
+
+        # The time it last changed in any way, besides the one it says it
+        # was modified: a copy can keep that one, and the size, both.
+        as_it_is = (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
         known = read_before.get(file)
-        if known and (known.modified, known.size) == (stat.st_mtime_ns, stat.st_size):
+        if known and (known.modified, known.changed, known.size) == as_it_is:
             read[file] = known
             continue
 
-        if stat.st_size > _CODE_READ_LIMIT:
+        # Read up to the limit, and one more: it may have grown since.
+        code = b""
+        if stat.st_size <= _CODE_READ_LIMIT:
+            try:
+                with file.open("rb") as handle:
+                    code = handle.read(_CODE_READ_LIMIT + 1)
+            except OSError:
+                continue
+
+        if stat.st_size > _CODE_READ_LIMIT or len(code) > _CODE_READ_LIMIT:
             LOGGER.debug(
                 "Spook does not read %s for links into www, it is too big", file
             )
             continue
 
-        try:
-            text = file.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            continue
-
-        links, folders = _links_in_code(text, paths_into_www)
-        read[file] = _CodeLinks(stat.st_mtime_ns, stat.st_size, links, folders)
+        links, folders = _links_in_code(
+            code.decode("utf-8", errors="replace"), paths_into_www
+        )
+        read[file] = _CodeLinks(*as_it_is, links, folders)
 
     return read
 
