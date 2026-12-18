@@ -234,7 +234,10 @@ async def test_template_globals_are_left_alone(
     assert {"as_timestamp", "is_state", "now", "states"} <= set(names)
 
     actions = [event(f"{{{{ {name} }}}}") for name in names]
-    assert unknown_template_variables(hass, {"actions": actions}) == set()
+    assert (
+        unknown_template_variables(hass, {"triggers": [EVENT], "actions": actions})
+        == set()
+    )
 
     await _set_up(hass, actions=actions)
     assert await _found(hass, issue_registry) is None
@@ -343,6 +346,181 @@ async def test_a_disabled_step_is_left_alone(
     await _set_up(hass, actions=[{**event(FORGOTTEN_QUOTES), "enabled": False}])
 
     assert await _found(hass, issue_registry) is None
+
+
+# Run by a caller with a value of its own, like `automation.trigger` with
+# `variables`, behind a condition asking for it. Issue #3297.
+GUARDED = "{{ desk_action is defined }}"
+DESK_ACTIONS = [
+    {
+        "choose": [
+            {
+                "conditions": [
+                    {
+                        "condition": "template",
+                        "value_template": '{{ desk_action == "on" }}',
+                    }
+                ],
+                "sequence": [event("On")],
+            },
+            {
+                "conditions": [
+                    {
+                        "condition": "template",
+                        "value_template": '{{ desk_action == "off" }}',
+                    }
+                ],
+                "sequence": [event("Off")],
+            },
+        ]
+    }
+]
+
+
+@pytest.mark.parametrize("triggers", [{"triggers": []}, {"triggers": None}, {}])
+def test_an_automation_without_triggers_is_left_alone(
+    hass: HomeAssistant, triggers: dict[str, Any]
+) -> None:
+    """Test an automation only a caller runs is not read: the caller gives the values."""
+    config = {**triggers, "actions": [event(FORGOTTEN_QUOTES)]}
+
+    assert unknown_template_variables(hass, config) == set()
+    assert unknown_template_variables(hass, {**config, "trigger": [EVENT]}) == {"off"}
+
+
+async def test_an_automation_without_triggers_is_not_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test the automation of issue #3297, as written, is not reported."""
+    await _set_up(
+        hass,
+        triggers=[],
+        conditions=[{"condition": "template", "value_template": GUARDED}],
+        actions=DESK_ACTIONS,
+    )
+
+    assert await _found(hass, issue_registry) is None
+
+
+@pytest.mark.parametrize(
+    "guard",
+    [
+        GUARDED,
+        {"condition": "template", "value_template": GUARDED},
+        {"condition": "template", "value_template": GUARDED, "enabled": True},
+        {"condition": "template", "value_template": GUARDED, "enabled": "on"},
+        {"condition": "template", "value_template": GUARDED, "enabled": 1},
+        f" {GUARDED}\n",
+        "{{ desk_action is not undefined }}",
+        "{{ not desk_action is undefined }}",
+        "{{ is_state('light.hall', 'on') and desk_action is defined }}",
+    ],
+)
+async def test_a_name_a_condition_of_the_automation_asks_for_is_left_alone(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, guard: Any
+) -> None:
+    """Test a name the automation only goes on with is fine in every step after.
+
+    A condition of the automation that only holds with a value for the name
+    stops every run without one, so every condition after it and every
+    action has it.
+    """
+    await _set_up(
+        hass,
+        conditions=[
+            "{{ true }}",
+            guard,
+            "{{ desk_action != 'off' }}",
+        ],
+        actions=DESK_ACTIONS,
+    )
+
+    assert await _found(hass, issue_registry) is None
+
+
+def test_a_guard_nested_too_deep_is_no_guard(hass: HomeAssistant) -> None:
+    """Test a guard too deep to read is not one, and reading it does not fail."""
+    deep = " and ".join(["desk_action is defined"] * 3000)
+    config = {
+        "triggers": [EVENT],
+        "conditions": [f" {{{{ {deep} }}}}"],
+        "actions": DESK_ACTIONS,
+    }
+
+    assert unknown_template_variables(hass, config) == {"desk_action"}
+
+
+@pytest.mark.parametrize(
+    ("config", "reported"),
+    [
+        # Held even without a value.
+        ({"conditions": ["{{ desk_action is undefined }}"]}, {"desk_action"}),
+        ({"conditions": ["{{ desk_action | default('on') }}"]}, {"desk_action"}),
+        ({"conditions": ["{{ desk_action is none }}"]}, {"desk_action"}),
+        # Holds when either does.
+        (
+            {"conditions": [{"condition": "or", "conditions": [GUARDED, "{{ 1 }}"]}]},
+            {"desk_action"},
+        ),
+        ({"conditions": ["{{ desk_action is defined or true }}"]}, {"desk_action"}),
+        # Text around it: whatever renders, it is not one value held true.
+        ({"conditions": [f"x {GUARDED}"]}, {"desk_action"}),
+        # Maybe not checked at all.
+        (
+            {
+                "conditions": [
+                    {
+                        "condition": "template",
+                        "value_template": GUARDED,
+                        "enabled": "{{ is_state('light.hall', 'on') }}",
+                    }
+                ]
+            },
+            {"desk_action"},
+        ),
+        # Only for the branch it is in.
+        (
+            {
+                "actions": [
+                    {"choose": [{"conditions": [GUARDED], "sequence": []}]},
+                    *DESK_ACTIONS,
+                ]
+            },
+            {"desk_action"},
+        ),
+        # Rendered before the condition is checked.
+        (
+            {
+                "variables": {"desk": "{{ desk_action }}"},
+                "conditions": [GUARDED],
+            },
+            {"desk_action"},
+        ),
+        (
+            {"conditions": ["{{ desk_action == 'on' }}", GUARDED]},
+            {"desk_action"},
+        ),
+        # Reported in the condition itself.
+        ({"conditions": ["{{ desk_action }}"]}, {"desk_action"}),
+        (
+            {
+                "conditions": [
+                    "{{ desk_action.startswith('o') and desk_action is string }}"
+                ]
+            },
+            {"desk_action"},
+        ),
+        # Asks for another name.
+        ({"conditions": ["{{ desk is defined }}"]}, {"desk_action"}),
+    ],
+)
+def test_a_name_asked_for_elsewhere_is_reported(
+    hass: HomeAssistant, config: dict[str, Any], reported: set[str]
+) -> None:
+    """Test a guard that does not stop every run without the name changes nothing."""
+    config = {"triggers": [EVENT], "actions": DESK_ACTIONS, **config}
+
+    assert unknown_template_variables(hass, config) == reported
 
 
 async def test_a_reload_with_the_template_fixed_clears_the_issue(
@@ -463,11 +641,17 @@ async def test_use_blueprint_as_written_is_left_alone(hass: HomeAssistant) -> No
     actions = [event(FORGOTTEN_QUOTES)]
 
     found = await repair._async_compute_unknown_references(  # noqa: SLF001
-        _Written({"actions": actions})
+        _Written({"triggers": [EVENT], "actions": actions})
     )
     assert found == {"off"}
 
     found = await repair._async_compute_unknown_references(  # noqa: SLF001
-        _Written({"use_blueprint": {"path": "hall.yaml"}, "actions": actions})
+        _Written(
+            {
+                "use_blueprint": {"path": "hall.yaml"},
+                "triggers": [EVENT],
+                "actions": actions,
+            }
+        )
     )
     assert found == set()
