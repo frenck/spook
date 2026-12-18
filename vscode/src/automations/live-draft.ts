@@ -1,15 +1,14 @@
 import type { EditorClient } from "../protocol/client.ts";
-import { observers, type Observer } from "./observers.ts";
+import { observers, type Observer, type SourceLines } from "./observers.ts";
 
-export type Indicator = {
-  line: number;
+type Reading = {
   text: string;
   tone: "quiet" | "pass" | "fail" | "flash" | "preview";
 };
 
-type Reading = Omit<Indicator, "line">;
+export type Indicator = SourceLines & Reading;
 type Watch = {
-  lines: number[];
+  locations: SourceLines[];
   reading: Reading;
   stop?: () => void;
   flash?: ReturnType<typeof setTimeout>;
@@ -62,32 +61,36 @@ export class LiveDraft {
   }
 
   update(text: string) {
-    const wanted = new Map<string, { observer: Observer; lines: number[] }>();
+    const wanted = new Map<
+      string,
+      { observer: Observer; locations: SourceLines[] }
+    >();
     for (const observer of observers(text)) {
       const key = JSON.stringify([observer.type, observer.fields]);
       const match = wanted.get(key);
-      if (match) match.lines.push(observer.line);
-      else wanted.set(key, { observer, lines: [observer.line] });
+      const location = { line: observer.line, endLine: observer.endLine };
+      if (match) match.locations.push(location);
+      else wanted.set(key, { observer, locations: [location] });
     }
     for (const key of this.watches.keys())
       if (!wanted.has(key)) this.remove(key);
-    for (const [key, { observer, lines }] of wanted) {
+    for (const [key, { observer, locations }] of wanted) {
       const watch = this.watches.get(key);
-      if (watch) watch.lines = lines;
-      else this.start(key, observer, lines);
+      if (watch) watch.locations = locations;
+      else this.start(key, observer, locations);
     }
     this.changed();
   }
 
   get indicators(): Indicator[] {
-    return Array.from(this.watches.values()).flatMap(({ lines, reading }) =>
-      lines.map((line) => ({ line, ...reading })),
+    return Array.from(this.watches.values()).flatMap(({ locations, reading }) =>
+      locations.map((location) => ({ ...location, ...reading })),
     );
   }
 
-  private start(key: string, observer: Observer, lines: number[]) {
+  private start(key: string, observer: Observer, locations: SourceLines[]) {
     const initial: Reading = { tone: "quiet", text: "Connecting…" };
-    const watch: Watch = { lines, reading: initial };
+    const watch: Watch = { locations, reading: initial };
     this.watches.set(key, watch);
     const current = () => this.watches.get(key) === watch;
     const event = (value: unknown) => {

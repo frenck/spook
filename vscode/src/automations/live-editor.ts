@@ -52,8 +52,8 @@ export function registerLiveEditor(
     const labels: DecorationOptions[] = [];
     const highlights: DecorationOptions[] = [];
     if (view && !view.timer) {
-      for (const { line, tone, text } of view.live.indicators) {
-        if (line >= doc.lineCount) continue;
+      for (const { line, endLine, tone, text } of view.live.indicators) {
+        if (endLine >= doc.lineCount) continue;
         const range = doc.lineAt(line).range;
         const contentText = local ? `Draft · ${text}` : text;
         if (tone === "pass" || tone === "fail") {
@@ -70,7 +70,8 @@ export function registerLiveEditor(
             },
           },
         });
-        if (tone === "flash") highlights.push({ range });
+        if (tone === "flash")
+          highlights.push({ range: range.union(doc.lineAt(endLine).range) });
       }
     }
     for (const editor of window.visibleTextEditors) {

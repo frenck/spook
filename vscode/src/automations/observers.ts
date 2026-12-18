@@ -7,9 +7,10 @@ import {
   type YAMLMap,
 } from "yaml";
 
-export type Observer = {
+export type SourceLines = { line: number; endLine: number };
+
+export type Observer = SourceLines & {
   kind: "trigger" | "condition" | "template";
-  line: number;
   type: "subscribe_trigger" | "subscribe_condition" | "render_template";
   fields: Record<string, unknown>;
 };
@@ -97,6 +98,11 @@ export function observers(text: string): Observer[] {
     return [];
   const result: Observer[] = [];
   const line = (offset: number) => lines.linePos(offset).line - 1;
+  // YAML ranges are half-open and may include the final newline.
+  const sourceLines = ([start, end]: number[]): SourceLines => ({
+    line: line(start),
+    endLine: line(end - 1),
+  });
   for (const kind of ["trigger", "condition", "action"] as const) {
     const plural = kind + "s";
     if (root.has(kind) && root.has(plural)) continue;
@@ -116,7 +122,7 @@ export function observers(text: string): Observer[] {
             kind,
             type:
               kind === "trigger" ? "subscribe_trigger" : "subscribe_condition",
-            line: line(row.range[0]),
+            ...sourceLines(row.range),
             fields: { [kind]: observation },
           });
         continue;
@@ -138,7 +144,7 @@ export function observers(text: string): Observer[] {
         result.push({
           kind: "template",
           type: "render_template",
-          line: line(value.range[0]),
+          ...sourceLines(value.range),
           fields: {
             template: value.value,
             strict: true,

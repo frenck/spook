@@ -28,6 +28,7 @@ test("the hallway draft observes states and previews a value without issuing an 
     {
       kind: "trigger",
       line: 2,
+      endLine: 7,
       type: "subscribe_trigger",
       fields: {
         trigger: {
@@ -41,6 +42,7 @@ test("the hallway draft observes states and previews a value without issuing an 
     {
       kind: "condition",
       line: 9,
+      endLine: 11,
       type: "subscribe_condition",
       fields: {
         condition: {
@@ -53,6 +55,7 @@ test("the hallway draft observes states and previews a value without issuing an 
     {
       kind: "template",
       line: 17,
+      endLine: 17,
       type: "render_template",
       fields: { template, strict: true, report_errors: true, timeout: 1 },
     },

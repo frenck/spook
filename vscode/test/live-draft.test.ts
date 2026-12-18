@@ -104,3 +104,34 @@ actions:
   );
   live.dispose();
 });
+
+test("one trigger subscription flashes each matching block at its current location", () => {
+  const { live, calls } = fixture();
+  const draft = `triggers:
+  - trigger: state
+    entity_id:
+      - light.a # first block
+
+  # separate trigger
+  - {trigger: state, entity_id: [light.a]}
+  - trigger: state
+    entity_id: light.b`.replaceAll("\n", "\r\n");
+  live.update(draft);
+  assert.equal(calls.length, 2);
+  calls[0].emit({ variables: {} });
+  const flashes = () =>
+    live.indicators
+      .filter(({ tone }) => tone === "flash")
+      .map(({ line, endLine }) => [line, endLine]);
+  assert.deepEqual(flashes(), [
+    [1, 3],
+    [6, 6],
+  ]);
+  live.update("# shifted\r\n" + draft);
+  assert.deepEqual(flashes(), [
+    [2, 4],
+    [7, 7],
+  ]);
+  assert.equal(calls.length, 2);
+  live.dispose();
+});
