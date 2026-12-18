@@ -316,6 +316,7 @@ flapping:
           min: 2
           max: 1000
           mode: box
+          step: 1
     within:
       required: true
       example: "00:05:00"
