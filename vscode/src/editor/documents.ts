@@ -23,11 +23,13 @@ import {
 import { dashboardPosition, documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
 import { registerLiveEditor } from "./live-editor.ts";
+import { registerYamlEditor } from "./yaml-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
 export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   const { attach, file, persist, comparison, lookup } = registerFiles(context);
   const live = registerLiveEditor(context, lookup);
+  const changeYamlHome = registerYamlEditor(context, lookup);
   const actions = registerActionCompletion(lookup);
   let connected: Remote | undefined;
   const definitions = languages.registerDefinitionProvider(
@@ -216,6 +218,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   return (remote?: Remote) => {
     connected = remote;
     live.changeHome(remote);
+    changeYamlHome(remote);
     actions.changeHome(remote);
   };
 }

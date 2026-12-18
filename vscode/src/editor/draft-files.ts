@@ -38,7 +38,7 @@ export function registerFiles(context: ExtensionContext) {
     if (!item) throw FileSystemError.FileNotFound(uri);
     return item;
   }
-  const storageKey = (uri: Uri) => "spook.draft." + uri.path.split("/")[1];
+  const storageKey = (uri: Uri) => "spook.draft." + uri.authority;
   // Serialize SecretStorage updates so a slow local save cannot replace a newer draft.
   let pending = Promise.resolve();
   function persist(uri: Uri, draft: Draft) {
@@ -89,7 +89,11 @@ export function registerFiles(context: ExtensionContext) {
         : ref.id.replace(/^automation\./, "");
     const uri =
       paths.get(id) ??
-      Uri.from({ scheme: "spook", path: `/${id}/${filename}.yaml` });
+      Uri.from({
+        scheme: "spook",
+        authority: id,
+        path: `/${new URL(home).host}/${kind}s/${filename}.yaml`,
+      });
     paths.set(id, uri);
     const key = uri.toString();
     await pending;

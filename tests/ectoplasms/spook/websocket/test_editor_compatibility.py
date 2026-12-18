@@ -84,6 +84,7 @@ async def test_compatibility(
             "script.save",
             "dashboard.open",
             "dashboard.save",
+            "mdi.paths",
         ],
     }
 

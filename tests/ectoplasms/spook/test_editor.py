@@ -41,6 +41,7 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+ICONS = {"type": "spook/editor/mdi_paths", "names": ["lamp"]}
 SAVE_DASHBOARD = {**SAVE, "type": "spook/editor/save_dashboard", "key": "dash-home"}
 
 
@@ -101,7 +102,8 @@ async def _ask(
 
 
 @pytest.mark.parametrize(
-    "command", [OPEN, SAVE, OPEN_SCRIPT, SAVE_SCRIPT, OPEN_DASHBOARD, SAVE_DASHBOARD]
+    "command",
+    [OPEN, SAVE, OPEN_SCRIPT, SAVE_SCRIPT, OPEN_DASHBOARD, SAVE_DASHBOARD, ICONS],
 )
 async def test_access(
     hass: HomeAssistant,
@@ -300,3 +302,20 @@ async def test_dashboard_ownership(
     hass.data["lovelace"].dashboards["dash-home"] = dashboard
     await dashboard.async_save({"views": [{"unknown": 2**53}]})
     assert (await _ask(client, OPEN_DASHBOARD))["error"]["code"] == "invalid_config"
+
+
+async def test_icon_preview(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Only ask for named icons and tolerate unavailable drawings."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    with patch(
+        "custom_components.spook.ectoplasms.spook.websocket.editor_mdi_paths.read_mdi_paths",
+        return_value={"lamp": "M0 0Z"},
+    ) as read:
+        result = await _ask(client, {**ICONS, "names": ["lamp", "missing"]})
+        assert result["result"] == {"lamp": "M0 0Z"}
+        for names in ([], ["../lamp"], ["lamp"] * 65):
+            assert not (await _ask(client, {**ICONS, "names": names}))["success"]
+        read.assert_called_once_with(["lamp", "missing"])

@@ -18,6 +18,23 @@ or disconnect. Each tab stays bound to its original home.
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
 
+## YAML tools
+
+Use **Format Document** to normalize indentation and spacing in a Spook
+draft. Spook checks the parsed values and comments again before applying
+the edit. Incomplete YAML, aliases and unsafe conversions are left alone.
+Comments are local to the draft because Home Assistant stores structured data.
+
+The Problems panel shows local syntax and structure checks as you type.
+Home Assistant validates the configuration on save. These tools apply only
+to Spook documents and leave other YAML files in the workspace alone.
+
+- Hover over a swatch to edit a quoted hex color or an `rgb_color` list
+  with the VS Code color picker. Colors are opaque RGB.
+- Literal `mdi:` icons appear beside their values. Spook asks the connected
+  home for the first 64 icon references per document. Unavailable icons
+  and templates stay unmarked.
+
 ## Dashboards
 
 Open an existing storage dashboard by title or URL path. The YAML represents

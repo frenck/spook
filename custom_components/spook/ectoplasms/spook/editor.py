@@ -35,6 +35,7 @@ OPEN_SCRIPT: Final = "spook/editor/open_script"
 SAVE_SCRIPT: Final = "spook/editor/save_script"
 OPEN_DASHBOARD: Final = "spook/editor/open_dashboard"
 SAVE_DASHBOARD: Final = "spook/editor/save_dashboard"
+MDI_PATHS: Final = "spook/editor/mdi_paths"
 _SESSION: Final = object()
 
 
@@ -67,6 +68,7 @@ def negotiate(
             (SAVE_SCRIPT, "script.save"),
             (OPEN_DASHBOARD, "dashboard.open"),
             (SAVE_DASHBOARD, "dashboard.save"),
+            (MDI_PATHS, "mdi.paths"),
         )
         if command in commands
     ]
