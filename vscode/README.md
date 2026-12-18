@@ -18,6 +18,14 @@ or disconnect. Each tab stays bound to its original home.
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
 
+## Navigate a draft
+
+Open **Go to Symbol in Editor** (⌘⇧O or Ctrl+Shift+O) to find a step by
+alias or action, or jump to a view or card by title. The Outline and
+breadcrumbs show how steps nest inside branches and loops, and how
+dashboard cards fit into views and sections. Navigation reads the current
+draft, including unsaved edits, and works offline.
+
 ## YAML tools
 
 Use **Format Document** to normalize indentation and spacing in a Spook

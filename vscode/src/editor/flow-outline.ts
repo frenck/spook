@@ -1,0 +1,172 @@
+import { isMap, isNode, isScalar, isSeq, type YAMLMap } from "yaml";
+import { outlineItem, type OutlineItem } from "./outline-item.ts";
+
+type Role = "step" | "trigger" | "condition" | "branch";
+
+function title(key: string) {
+  return key[0].toUpperCase() + key.slice(1).replaceAll("_", " ");
+}
+
+function label(node: unknown) {
+  if (isScalar(node) && typeof node.value === "string")
+    return node.value.trim().replace(/\s+/g, " ") || undefined;
+}
+
+function sections(map: YAMLMap, roles: Record<string, Role>): OutlineItem[] {
+  const groups: OutlineItem[] = [];
+  for (const { key, value } of map.items) {
+    const field = label(key);
+    if (
+      !field ||
+      !Object.hasOwn(roles, field) ||
+      !isNode(key) ||
+      !isNode(value)
+    )
+      continue;
+    const role = roles[field];
+    const name =
+      field === "if"
+        ? "Conditions"
+        : ["action", "condition", "trigger"].includes(field)
+          ? title(field) + "s"
+          : title(field);
+    groups.push(outlineItem(value, key, name, "group", rows(value, role)));
+  }
+  return groups;
+}
+
+function children(map: YAMLMap, field: string): OutlineItem[] {
+  const value = map.get(field, true);
+  switch (field) {
+    case "if":
+      return sections(map, { if: "condition", then: "step", else: "step" });
+    case "choose":
+      return [...rows(value, "branch"), ...sections(map, { default: "step" })];
+    case "repeat":
+      return isMap(value)
+        ? sections(value, {
+            while: "condition",
+            until: "condition",
+            sequence: "step",
+          })
+        : [];
+    case "parallel":
+    case "sequence":
+      return rows(value, "step");
+    case "triggers":
+    case "wait_for_trigger":
+      return rows(value, "trigger");
+    case "condition":
+      return rows(map.get("conditions", true), "condition");
+    case "and":
+    case "or":
+    case "not":
+      return rows(value, "condition");
+    default:
+      return [];
+  }
+}
+
+const fields = {
+  trigger: ["trigger", "platform", "triggers"],
+  condition: ["condition", "and", "or", "not"],
+  step: [
+    "action",
+    "service",
+    "service_template",
+    "if",
+    "choose",
+    "repeat",
+    "parallel",
+    "sequence",
+    "condition",
+    "and",
+    "or",
+    "not",
+    "wait_for_trigger",
+    "wait_template",
+    "delay",
+    "event",
+    "variables",
+    "stop",
+    "device_id",
+  ],
+};
+
+function rows(value: unknown, role: Role): OutlineItem[] {
+  const items: OutlineItem[] = [];
+  const nodes = isSeq(value) ? value.items : [value];
+  for (const [index, node] of nodes.entries()) {
+    if (role === "condition" && isScalar(node) && node.value != null) {
+      items.push(outlineItem(node, node, "Template", "condition"));
+      continue;
+    }
+    if (!isMap(node)) continue;
+    const alias = caption(node.get("alias", true));
+    const name = label(alias);
+    if (role === "branch") {
+      const first = node.items[0]?.key;
+      if (!isNode(first)) continue;
+      const nested = sections(node, {
+        conditions: "condition",
+        sequence: "step",
+      });
+      items.push(
+        outlineItem(
+          node,
+          alias ?? first,
+          name ?? `Option ${index + 1}`,
+          "group",
+          nested,
+        ),
+      );
+      continue;
+    }
+    const field = fields[role].find((key) => node.has(key));
+    if (!field) continue;
+    const key = node.items.find((pair) => label(pair.key) === field)?.key;
+    const identifier = [
+      "action",
+      "service",
+      "trigger",
+      "platform",
+      "condition",
+      "event",
+    ].includes(field)
+      ? node.get(field, true)
+      : undefined;
+    const description =
+      label(identifier) ??
+      (field === "device_id" ? "Device action" : title(field));
+    const kind =
+      role === "step" && fields.condition.includes(field) ? "condition" : role;
+    const detail = name ? description : label(node.get("entity_id", true));
+    items.push(
+      outlineItem(
+        node,
+        alias ?? caption(identifier) ?? (isNode(key) ? key : node),
+        name ?? description,
+        kind,
+        children(node, field),
+        detail,
+      ),
+    );
+  }
+  return items;
+}
+
+function caption(candidate: unknown) {
+  return isScalar(candidate) && label(candidate) ? candidate : undefined;
+}
+
+export function flowOutline(root: YAMLMap): OutlineItem[] {
+  return sections(root, {
+    triggers: "trigger",
+    trigger: "trigger",
+    conditions: "condition",
+    condition: "condition",
+    actions: "step",
+    action: "step",
+    sequence: "step",
+  });
+}

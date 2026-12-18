@@ -1,0 +1,100 @@
+import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { outlineItem, type OutlineItem } from "./outline-item.ts";
+
+type Part = "view" | "section" | "card" | "badge" | "entity";
+
+function label(map: YAMLMap, ...keys: string[]) {
+  for (const key of keys) {
+    const node = map.get(key, true);
+    if (!isScalar(node) || typeof node.value !== "string") continue;
+    const name = node.value.trim().replace(/\s+/gu, " ");
+    if (name) return { node, name };
+  }
+}
+
+function describe(map: YAMLMap, kind: Part, index: number) {
+  const title =
+    kind === "view"
+      ? label(map, "title", "path")
+      : label(map, "title", "name", "heading", "entity");
+  const type = label(map, "type");
+  const role =
+    kind === "view" && map.get("subview") === true
+      ? "Subview"
+      : kind[0].toUpperCase() + kind.slice(1);
+  const primary =
+    title ??
+    (kind === "card" || kind === "badge" || kind === "entity"
+      ? type
+      : undefined);
+  const name = primary?.name ?? `${role} ${index + 1}`;
+  const detail = [primary && role, type?.name !== name && type?.name]
+    .filter(Boolean)
+    .join(" · ");
+  return outlineItem(
+    map,
+    primary?.node ??
+      type?.node ??
+      (isScalar(map.items[0]?.key) ? map.items[0].key : map),
+    name,
+    kind,
+    children(map, kind),
+    detail,
+  );
+}
+
+function entries(value: unknown, kind: Part) {
+  const result: OutlineItem[] = [];
+  if (!isSeq(value)) return result;
+  for (const [index, item] of value.items.entries()) {
+    if (isMap(item)) result.push(describe(item, kind, index));
+    else if (
+      (kind === "badge" || kind === "entity") &&
+      isScalar(item) &&
+      typeof item.value === "string" &&
+      item.value.trim()
+    )
+      result.push(outlineItem(item, item, item.value.trim(), kind));
+  }
+  return result;
+}
+
+function children(map: YAMLMap, kind: Part): OutlineItem[] {
+  const result: OutlineItem[] = [];
+  // Follow dashboard containers only. Custom options can hold arbitrary mappings.
+  for (const { key, value } of map.items) {
+    if (!isScalar(key)) continue;
+    switch (key.value) {
+      case "sections":
+        if (kind === "view") result.push(...entries(value, "section"));
+        break;
+      case "badges":
+        if (kind === "view" || kind === "card")
+          result.push(...entries(value, "badge"));
+        break;
+      case "cards":
+        if (kind === "view" || kind === "section" || kind === "card")
+          result.push(...entries(value, "card"));
+        break;
+      case "card":
+        if (kind === "card" && isMap(value))
+          result.push(describe(value, "card", 0));
+        break;
+      case "header":
+        if (kind === "view" && isMap(value)) {
+          const card = value.get("card", true);
+          if (isMap(card)) result.push(describe(card, "card", 0));
+        }
+        break;
+      case "entities":
+        if (kind === "card" || kind === "entity")
+          result.push(...entries(value, "entity"));
+        break;
+    }
+  }
+  return result;
+}
+
+export function dashboardOutline(root: YAMLMap): OutlineItem[] {
+  return entries(root.get("views", true), "view");
+}
