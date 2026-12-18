@@ -63,6 +63,8 @@ from custom_components.spook.happiness.sources.integration_issues import (
     async_read_integration_issues,
 )
 from custom_components.spook.happiness.sources.issues import async_read_issues
+from custom_components.spook.issues.exclusions import async_setup_exclusions
+from custom_components.spook.repairs import SpookRepairManager
 from custom_components.spook.base.settings import (
     FAILED_INTEGRATIONS_AFTER_MINUTES,
     HAPPINESS_COUNTS_AFTER_HOURS,
@@ -702,6 +704,62 @@ async def test_a_disabled_entry_is_forgotten(
     assert _read(hass, lasts)[RETRYING] == PASSED
 
 
+async def test_a_skipped_entry_is_not_looked_at(
+    hass: HomeAssistant, flaky: _Flaky
+) -> None:
+    """Test an entry on Spook's skip list is left out of every check, until it is off.
+
+    With only that entry, there is nothing to look at.
+    """
+    await async_setup_exclusions(hass, SpookRepairManager(hass))
+    flaky.fails_with = None
+    flaky.unload_fails_with = RuntimeError("Stuck")
+    entry = await _flaky_entry(hass)
+    assert not await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.state is ConfigEntryState.FAILED_UNLOAD
+    settings = async_get_settings(hass)
+    lasts = Lasts(hass)
+
+    settings.async_add_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    readings = _read(hass, lasts)
+    for check in ENTRY_CHECKS:
+        assert readings[check.key] == NOTHING_TO_LOOK_AT
+
+    settings.async_remove_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    assert _read(hass, lasts)[FAILED_UNLOAD] == FAILED
+
+
+async def test_a_skipped_retry_keeps_its_timer(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, flaky: _Flaky
+) -> None:
+    """Test a skipped entry that keeps retrying counts at once when taken off.
+
+    Like a TV box that is off most of the day. Spook still sees it in
+    trouble, it only does not count it.
+    """
+    await async_setup_exclusions(hass, SpookRepairManager(hass))
+    lasts = Lasts(hass)
+    _follow_entries(hass, lasts)
+    settings = async_get_settings(hass)
+    skipped = await _flaky_entry(hass)
+    settings.async_add_exclusion("config_entry", skipped.entry_id)
+    await hass.async_block_till_done()
+
+    assert skipped.state is ConfigEntryState.SETUP_RETRY
+    assert _read(hass, lasts)[RETRYING] == NOTHING_TO_LOOK_AT
+
+    await _pass_hours(hass, freezer, 24)
+    assert skipped.state is ConfigEntryState.SETUP_RETRY
+    assert flaky.attempts > MANY_ATTEMPTS
+    assert _read(hass, lasts)[RETRYING] == NOTHING_TO_LOOK_AT
+
+    settings.async_remove_exclusion("config_entry", skipped.entry_id)
+    await hass.async_block_till_done()
+    assert _read(hass, lasts)[RETRYING] == FAILED
+
+
 async def test_a_failed_unload_counts_at_once(
     hass: HomeAssistant, flaky: _Flaky
 ) -> None:
@@ -895,6 +953,29 @@ async def test_an_entry_whose_integration_did_not_load_failed_to_set_up(
     assert readings[SETUP_FAILED] == FAILED
     assert readings[RETRYING] == PASSED
     assert readings[MISSING] == PASSED
+
+
+async def test_a_skipped_entry_that_did_not_load_keeps_its_timer(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a skipped entry whose integration did not load counts at once when taken off.
+
+    It changes no state after the start, so only the read ever sees it.
+    """
+    await async_setup_exclusions(hass, SpookRepairManager(hass))
+    entry = await _entry_that_did_not_load(hass)
+    settings = async_get_settings(hass)
+    settings.async_add_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    lasts = Lasts(hass)
+
+    assert _read(hass, lasts)[SETUP_FAILED] == NOTHING_TO_LOOK_AT
+    await pass_time(hass, freezer, timedelta(minutes=15))
+    assert _read(hass, lasts)[SETUP_FAILED] == NOTHING_TO_LOOK_AT
+
+    settings.async_remove_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    assert _read(hass, lasts)[SETUP_FAILED] == FAILED
 
 
 async def test_an_entry_not_loaded_while_home_assistant_starts_is_passing_through(

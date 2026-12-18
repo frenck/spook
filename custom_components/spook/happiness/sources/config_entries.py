@@ -1,4 +1,10 @@
-"""Spook - Your homie. Integrations that did not set up, or would not unload."""
+"""Spook - Your homie. Integrations that did not set up, or would not unload.
+
+An integration entry on Spook's skip list is not looked at by any of these
+checks. Like a TV box that is off most of the day, and retries after every
+restart. It keeps its timers all the same: Spook still sees it in trouble,
+and taking it off the list counts it from when that started.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +21,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from ...base.settings import Settings, async_get_settings
+from ...issues.exclusions import async_get_exclusions
 from ..readings import CheckState, Found, FoundKind, Reading
 
 if TYPE_CHECKING:
@@ -233,7 +240,9 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
 
     A check with no entry to judge has nothing to look at. A finding still
     inside its lasts does not count yet, so with only that the check passes.
-    An entry state cannot be ignored, so none of these ever is.
+    An entry state cannot be ignored, so none of these ever is. An entry on
+    Spook's skip list is not looked at, and with only those there is
+    nothing to look at either.
     """
     entries = [
         entry for entry in hass.config_entries.async_entries() if _is_judged(entry)
@@ -242,22 +251,35 @@ def async_read_config_entries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Re
     states = {entry.entry_id: async_trouble_state(hass, entry) for entry in entries}
     settings = async_get_settings(hass)
 
+    exclusions = async_get_exclusions(hass)
+    looked_at = [
+        entry
+        for entry in entries
+        if not exclusions.is_excluded("config_entry", entry.entry_id)
+    ]
+
     readings: dict[str, Reading] = {}
     for check in ENTRY_CHECKS:
-        # Gone, disabled or ignored since: the timer goes with it.
+        # Gone, disabled or ignored since: the timer goes with it. Skipped
+        # is none of those.
         if check.lasts is not None:
             lasts.async_forget_all_but(check.key, judged)
 
-        if not entries:
+        # Every entry is asked, a skipped one too. That notes its timer: one
+        # whose integration did not load at all changes no state after the
+        # start, so nothing but this read ever sees it.
+        counting = {
+            entry.entry_id
+            for entry in entries
+            if _async_counts(settings, lasts, check, entry, states[entry.entry_id])
+        }
+
+        if not looked_at:
             readings[check.key] = Reading(CheckState.NOTHING_TO_LOOK_AT)
             continue
 
-        failing = [
-            entry
-            for entry in entries
-            if _async_counts(settings, lasts, check, entry, states[entry.entry_id])
-        ]
-        waiting = _async_waiting(settings, lasts, check, entries, states)
+        failing = [entry for entry in looked_at if entry.entry_id in counting]
+        waiting = _async_waiting(settings, lasts, check, looked_at, states)
         readings[check.key] = Reading(
             CheckState.FAILED if failing else CheckState.PASSED,
             waiting=tuple(sorted(waiting.values())),

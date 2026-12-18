@@ -29,6 +29,7 @@ from ....const import DOMAIN
 from ....happiness.found import entry_reason
 from ....happiness.lasts import DATA_HAPPINESS_LASTS
 from ....happiness.sources.config_entries import ENTRY_CHECKS, async_trouble_state
+from ....issues.exclusions import SIGNAL_EXCLUDED_CHANGED, async_get_exclusions
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -146,6 +147,10 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
             async_dispatcher_connect(
                 self._hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
             ),
+            # An entry skipped in Spook's panel, or taken off the list again.
+            async_dispatcher_connect(
+                self._hass, SIGNAL_EXCLUDED_CHANGED, self._async_send
+            ),
             self._async_stop_due,
             async_end_with_spook(
                 self._hass,
@@ -237,6 +242,17 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
             self._stop_due = async_call_later(
                 self._hass, max(0, (min(due) - now).total_seconds()), self._async_send
             )
+
+        # What Spook's skip list keeps out is not sent, the same as Spook's
+        # happiness leaves it out: the card never says what the panel does
+        # not. It is still read, and still shown above, so taken off the
+        # list it is back as it would have been, trying again and all.
+        exclusions = async_get_exclusions(self._hass)
+        rows = [
+            row
+            for row in rows
+            if not exclusions.is_excluded("config_entry", row["entry_id"])
+        ]
 
         if rows == self._last_sent:
             return
