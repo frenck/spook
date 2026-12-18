@@ -12,6 +12,9 @@ What is excluded, when it is on the list or carries the label:
 
 - An entity, when it is itself, its device, its device's parent, or its
   area. An entity without an area of its own is in the area of its device.
+- A device, when it is itself, its parent, or its area. No issue is filed
+  under a device, but a happiness check judges devices, like the Zigbee and
+  Z-Wave ones that went offline.
 - An area, when it is itself or its floor.
 - A floor, when it is itself, on the list. Home Assistant gives a floor no
   labels. It reaches its areas, and through them what is in them, the same
@@ -70,10 +73,12 @@ if TYPE_CHECKING:
 
     from ..repairs import SpookRepairManager
 
-#: What a repair reports on, as far as exclusions go: what the list holds,
-#: but a device. No issue is filed under a device: its entities are.
+#: What is reported on, as far as exclusions go: what the list holds. No
+#: issue is filed under a device, its entities are, but the happiness of the
+#: home judges some devices themselves.
 type ExcludedKind = Literal[
     "entity",
+    "device",
     "area",
     "floor",
     "dashboard",
@@ -117,9 +122,11 @@ _BY_THEIR_OWN_ID: tuple[ExcludedKind, ...] = (
 
 #: What on Spook's list keeps a thing of each kind out: the thing itself,
 #: and what it is in. An entity is out with its device, its area or that
-#: area's floor, an area with its floor. The rest only by themselves.
+#: area's floor, a device with its area or floor, an area with its floor.
+#: The rest only by themselves.
 EXCLUDED_BY: Mapping[ExcludedKind, tuple[ExclusionKind, ...]] = {
     "entity": ("entity", "device", "area", "floor"),
+    "device": ("device", "area", "floor"),
     "area": ("area", "floor"),
     **{kind: (kind,) for kind in _BY_THEIR_OWN_ID},
 }
@@ -153,6 +160,7 @@ _DEVICE_CHANGES = frozenset({"labels", "area_id", "parent_device_id"})
 
 _NOTHING_EXCLUDED: Mapping[ExcludedKind, frozenset[str]] = {
     "entity": frozenset(),
+    "device": frozenset(),
     "area": frozenset(),
     **dict.fromkeys(_BY_THEIR_OWN_ID, frozenset()),
 }
@@ -299,6 +307,7 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
         # An entity without an area of its own is where its device is. Home
         # Assistant counts a child device without one where its parent is.
         for device in dr.async_entries_for_area(device_registry, area_id):
+            device_ids.add(device.id)
             entity_ids.update(
                 entry.entity_id
                 for entry in er.async_entries_for_device(
@@ -309,6 +318,7 @@ def _async_resolve(hass: HomeAssistant) -> Mapping[ExcludedKind, frozenset[str]]
 
     return {
         "entity": frozenset(entity_ids),
+        "device": frozenset(device_ids),
         "area": carriers.area_ids,
         **by_their_own_id,
     }

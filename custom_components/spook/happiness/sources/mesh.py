@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from ...base.settings import async_get_settings
 from ...const import LOGGER
+from ...issues.exclusions import async_get_exclusions
 from ..readings import (
     CheckState,
     Found,
@@ -127,8 +128,13 @@ def _async_read_networks(
     one reloading or retrying, keeps the timers of its devices: its network
     is not saying anything, either way. None when a loaded network could
     not be read: a share over half the home is not the home.
+
+    What Spook's skip list or label keeps out is not judged: the device, the
+    device it is part of, its area or its floor. The same as for Spook's
+    repairs, and for the batteries.
     """
     device_registry = dr.async_get(hass)
+    exclusions = async_get_exclusions(hass)
     judged: dict[str, bool] = {}
     kept: set[str] = set()
 
@@ -160,6 +166,9 @@ def _async_read_networks(
                 if device is None or device.disabled:
                     continue
 
+                if exclusions.is_excluded("device", device_id):
+                    continue
+
                 judged[device_id] = offline
 
     return judged, kept
@@ -174,8 +183,16 @@ def async_read_mesh_devices(hass: HomeAssistant, lasts: Lasts) -> dict[str, Read
     networks, is kept over a restart, and is what tells whether the device
     is disabled.
     """
+    # A skipped device's timer goes, like that of a disabled one, whatever its
+    # network says or does not say right now. Somebody who skips a device
+    # said they know: taken off the list again, it gets a day of its own.
+    exclusions = async_get_exclusions(hass)
+    for device_id in lasts.async_findings(MESH_DEVICES_OFFLINE):
+        if exclusions.is_excluded("device", device_id):
+            lasts.async_forget(MESH_DEVICES_OFFLINE, device_id)
+
     if (networks := _async_read_networks(hass)) is None:
-        # Every timer stays: nothing was learned about any device.
+        # Every other timer stays: nothing was learned about any device.
         return {MESH_DEVICES_OFFLINE: Reading(CheckState.COULD_NOT_LOOK)}
 
     judged, kept = networks
