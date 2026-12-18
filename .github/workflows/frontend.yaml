@@ -124,7 +124,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --prefix vscode
           npm test --prefix vscode
-          python3 script/editor_package.py v1.2.3
+          python3 script/editor_package.py v6.1.1
 
       # What Home Assistant is going to be told to load has to be in the zip,
       # at the path Spook serves it from. The panel links its stylesheet,

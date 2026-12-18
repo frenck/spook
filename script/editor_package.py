@@ -108,7 +108,7 @@ if __name__ == "__main__":
         CONTRACT.write_text(json.dumps(contract(), indent=2) + "\n")
     else:
         if not re.fullmatch(r"v\d+\.\d+\.\d+", args.tag):
-            parser.error("Expected a stable tag like v1.2.3")
+            parser.error("Expected a stable tag like v6.1.1")
         release = args.tag[1:]
         package(release)
         verify(release)

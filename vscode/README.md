@@ -14,5 +14,5 @@ From this directory, use the Node.js version in `../frontend/.nvmrc` and run
 `npm ci --ignore-scripts`, `npm test` and `npm run build`. Launch this directory
 as an extension development host. For a test release, build the frontends
 with `npm run build:release` in `../frontend`, then run
-`python3 script/editor_package.py v1.2.3` from the repository root.
+`python3 script/editor_package.py v6.1.1` from the repository root.
 Both packages land in `vscode/dist`. Nothing is published.
