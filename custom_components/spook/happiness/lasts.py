@@ -122,6 +122,11 @@ class Lasts:
         return first_seen + lasts
 
     @callback
+    def async_findings(self, check: str) -> tuple[str, ...]:
+        """Return every finding of a check that has a first sighting."""
+        return tuple(self._first_seen.get(check, {}))
+
+    @callback
     def async_forget(self, check: str, finding: str) -> None:
         """Forget a finding that is gone, so it starts over when it is back."""
         findings = self._first_seen.get(check, {})

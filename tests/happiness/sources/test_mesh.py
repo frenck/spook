@@ -520,13 +520,30 @@ async def test_a_skipped_device_is_not_judged(
     )
 
 
-async def test_a_device_skipped_while_not_loaded_loses_its_timer(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+def _retrying(zwave: _ZWave) -> None:
+    """Have Z-Wave JS retry its setup."""
+    zwave.entry.mock_state(zwave.hass, ConfigEntryState.SETUP_RETRY)
+
+
+def _without_driver(zwave: _ZWave) -> None:
+    """Have Z-Wave JS loaded, with a client that lost its driver."""
+    zwave.entry.runtime_data.client.driver = None
+
+
+@pytest.mark.parametrize(
+    "silence",
+    [
+        pytest.param(_retrying, id="network retrying"),
+        pytest.param(_without_driver, id="network that cannot be read"),
+    ],
+)
+async def test_a_device_skipped_while_its_network_is_silent_loses_its_timer(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, silence: Any
 ) -> None:
-    """Test a device skipped while its network retries does not keep its timer.
+    """Test a device skipped while its network says nothing loses its timer.
 
     Taken off the list again before the network is back, it starts a day of
-    its own, the same as with its network loaded.
+    its own, the same as with its network there.
     """
     await async_follow_exclusions(hass)
     settings = async_get_settings(hass)
@@ -540,7 +557,7 @@ async def test_a_device_skipped_while_not_loaded_loses_its_timer(
     _read(hass, lasts)
     freezer.tick(timedelta(hours=12))
 
-    zwave.entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    silence(zwave)
     settings.async_add_exclusion("device", plug.id)
     await hass.async_block_till_done()
     _read(hass, lasts)
@@ -549,6 +566,7 @@ async def test_a_device_skipped_while_not_loaded_loses_its_timer(
 
     freezer.tick(timedelta(hours=12))
     zwave.entry.mock_state(hass, ConfigEntryState.LOADED)
+    zwave.entry.runtime_data.client.driver = zwave.driver
     assert _read(hass, lasts).found == (
         Found(FoundKind.DEVICE, plug.id, counts=False, first_seen=dt_util.utcnow()),
     )
