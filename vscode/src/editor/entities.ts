@@ -6,6 +6,8 @@ export type Entity = {
   state: string;
   name?: string;
   unit?: string;
+  attributeNames?: string[];
+  options?: string[];
 };
 
 function property(value: unknown, key: string): unknown {
@@ -26,6 +28,15 @@ export function entityCatalog(states: unknown): Entity[] {
       continue;
     const entity: Entity = { id, state };
     const attributes = property(entry, "attributes");
+    if (mapping(attributes)) {
+      entity.attributeNames = Object.keys(attributes).filter((name) =>
+        /^[a-zA-Z0-9_.-]+$/.test(name),
+      );
+      if (Array.isArray(attributes.options))
+        entity.options = attributes.options.filter(
+          (v): v is string => typeof v === "string",
+        );
+    }
     const name = property(attributes, "friendly_name");
     const unit = property(attributes, "unit_of_measurement");
     if (typeof name === "string" && name.trim()) entity.name = name.trim();

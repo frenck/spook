@@ -26,8 +26,18 @@ test("entity suggestions include live states, optional names and units in ID ord
     ]),
     [
       { id: "custom_1.home", state: "" },
-      { id: "light.desk", state: "unavailable" },
-      { id: "sensor.room", state: "0", name: "Room", unit: "°C" },
+      {
+        id: "light.desk",
+        state: "unavailable",
+        attributeNames: ["friendly_name", "unit_of_measurement"],
+      },
+      {
+        id: "sensor.room",
+        state: "0",
+        name: "Room",
+        unit: "°C",
+        attributeNames: ["friendly_name", "unit_of_measurement"],
+      },
     ],
   );
   assert.deepEqual(entityCatalog({}), []);

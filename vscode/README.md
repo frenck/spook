@@ -37,9 +37,16 @@ to Spook documents and leave other YAML files in the workspace alone.
 
 ## Templates
 
-Inside `states()`, `state_attr()`, `is_state()`, `is_state_attr()`,
-`has_value()` and `is_hidden_entity()`, start typing an entity ID in the
-first quoted argument. Suggestions and hover use the connected home.
+In a managed YAML draft, type `{{` for functions, `|` for filters or `is `
+for tests. Spook reads the connected Home Assistant template environment,
+including helpers registered by integrations. Type `(` to see the active
+parameter. Optional parameters have a `?`. Named arguments are suggested
+as you type. If a signature is unavailable, only the name is suggested.
+
+Inside a quoted entity ID argument, completion and hover use the connected
+home. Try `{{ state_attr('light.kitchen', '') }}` with your own entity.
+Between the last two quotes you can pick an attribute. For `is_state`,
+suggestions include the current state and available options.
 
 **Spook: Check Templates** sends the managed YAML draft to its own Home
 Assistant instance for analysis. Results appear in Problems and clear when

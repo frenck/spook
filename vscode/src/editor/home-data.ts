@@ -1,4 +1,5 @@
 import type { EditorClient } from "../protocol/client.ts";
+import { functionCatalog } from "./template-functions.ts";
 import { actionCatalog } from "./action-catalog.ts";
 import { entityCatalog } from "./entities.ts";
 
@@ -24,8 +25,20 @@ function cached<T>(load: () => Promise<T>, lifetime: number) {
   };
 }
 
-export function homeData(client: Pick<EditorClient, "request">) {
+export function homeData(
+  client: Pick<EditorClient, "request">,
+  capabilities: string[] = [],
+) {
   return {
+    functions: cached(
+      async () =>
+        capabilities.includes("template.functions")
+          ? functionCatalog(
+              await client.request("spook/editor/template_functions"),
+            )
+          : [],
+      30_000,
+    ),
     actions: cached(async () => {
       const services = await client.request("get_services");
       return { services, actions: actionCatalog(services) };

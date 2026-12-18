@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { templatePosition } from "../src/editor/template-position.ts";
+import {
+  jinjaPosition,
+  templatePosition,
+} from "../src/editor/template-position.ts";
 
-function complete(draft: string) {
+async function complete(draft: string) {
   const text = draft.replace("⌖", "");
-  const span = templatePosition(text, draft.indexOf("⌖"));
+  const span = await templatePosition(text, draft.indexOf("⌖"), async () => []);
   if (!span) return;
   assert.equal(span.kind, "entity");
   return text.slice(0, span.start) + "light.room" + text.slice(span.end);
 }
 
-test("complete the whole entity ID inside a Jinja argument without changing YAML quoting", () => {
+test("complete the whole entity ID inside a Jinja argument without changing YAML quoting", async () => {
   for (const draft of [
     `value: "{{ states('light.⌖old') }}"`,
     `value: '{{ state_attr("light.⌖old", "color") }}'`,
@@ -20,15 +23,18 @@ test("complete the whole entity ID inside a Jinja argument without changing YAML
     `value: |\n  {{ 'quoted }}' }} {{ states('light.⌖old') }}`,
     `value: "Status {{ states('light.⌖old`,
   ])
-    assert.equal(complete(draft), draft.replace("light.⌖old", "light.room"));
+    assert.equal(
+      await complete(draft),
+      draft.replace("light.⌖old", "light.room"),
+    );
 });
 
-test("offer suggestions immediately after the opening quote", () => {
+test("offer suggestions immediately after the opening quote", async () => {
   const yaml = `value: "{{ states('⌖`;
-  assert.equal(complete(yaml), yaml.replace("⌖", "light.room"));
+  assert.equal(await complete(yaml), yaml.replace("⌖", "light.room"));
 });
 
-test("ignore comments, unrelated helpers, plain text, string contents and other arguments", () => {
+test("ignore comments, unrelated helpers, plain text, string contents and other arguments", async () => {
   for (const draft of [
     `# {{ states('⌖') }}`,
     `value: >- # {{ states('⌖') }}\n  abc`,
@@ -42,5 +48,111 @@ test("ignore comments, unrelated helpers, plain text, string contents and other 
     `value: "{{ true }} states('⌖')"`,
     `"{{ states('⌖') }}": value`,
   ])
-    assert.equal(complete(draft), undefined, draft);
+    assert.equal(await complete(draft), undefined, draft);
+});
+
+function inspect(source: string) {
+  const text = source.replace("⌖", "");
+  const result = jinjaPosition(text, source.indexOf("⌖"));
+  if (!result) return;
+  const { start, end, ...context } = result;
+  return { ...context, replaced: text.slice(start, end) };
+}
+
+test("complete identifiers in expressions and statements, filters and tests", () => {
+  for (const [source, kind] of [
+    ["{{ sta⌖tes() }}", "function"],
+    ["{% if sta⌖tes('sensor.hall') %}", "function"],
+    ["{{ 1 | sta⌖tes }}", "filter"],
+    ["{{ a is sta⌖tes }}", "test"],
+    ["{{ a is not sta⌖tes }}", "test"],
+  ])
+    assert.deepEqual(inspect(`value: |\n  👻 ${source}`), {
+      kind,
+      replaced: "states",
+    });
+});
+
+test("commas in nested calls, quoted strings, and collections leave the outer index intact", () => {
+  const value = inspect(`value: >-
+  {{ outer(inner(1, 'a, b'), [1,2], {'key':(0,1)},
+     flag=true, next=fo⌖o) }}`);
+  assert.equal(value?.call?.name, "outer");
+  assert.equal(value?.call?.index, 4);
+  assert.equal(value?.call?.keyword, "next");
+  assert.deepEqual(value?.call?.used, ["flag"]);
+  assert.equal(value?.call?.argumentStart, false);
+  assert.equal(value?.replaced, "foo");
+});
+
+test("show active parameters in incomplete calls, filters and tests", () => {
+  for (const [source, kind] of [
+    ["{{ outer(fn(a, b⌖", "function"],
+    ["{{ a | fn(42, b⌖", "filter"],
+    ["{{ a is not fn(42, b⌖", "test"],
+  ]) {
+    const call = inspect('value: "' + source)?.call;
+    assert.equal(call?.kind, kind);
+    assert.equal(call?.name, "fn");
+    assert.equal(call?.index, 1);
+    assert.equal(call?.argumentStart, true);
+  }
+});
+
+test("string arguments preserve original quote spans after decoding the YAML prefix", () => {
+  for (const source of [
+    `value: '{{ state_attr(''light.a'', ''br⌖ightness'') }}'`,
+    String.raw`value: "{{ state_attr(\"light.a\", \"br⌖ightness\") }}"`,
+    `value: |\r\n  👻 {{ state_attr("light.a", 'br⌖ightness') }}`,
+  ]) {
+    const value = inspect(source);
+    assert.equal(value?.call?.firstArgument, "light.a");
+    assert.equal(value?.call?.index, 1);
+    assert.equal(value?.replaced, "brightness");
+    assert.ok(value?.quote);
+  }
+});
+
+test("ignore non-code regions, member names and unrelated string literals", () => {
+  for (const source of [
+    'value: "sta⌖"',
+    'value: "{{ obj.sta⌖ }}"',
+    "value: \"{{ 'sta⌖' }}\"",
+    'value: "{# sta⌖ #}"',
+    'value: "{% raw %}{{ sta⌖ }}{% endraw %}"',
+    "value: test # {{ sta⌖ }}",
+    'value: "{{ fn() }} sta⌖"',
+    'value: |\n  {{ obj.method("sta⌖") }}',
+  ])
+    assert.equal(inspect(source), undefined, source);
+});
+
+test("an incomplete argument leaves trailing Jinja syntax and YAML intact", async () => {
+  const yaml = "value: >-\n  {{ states('light.⌖) }}\nother: hello";
+  assert.equal(await complete(yaml), yaml.replace("light.⌖", "light.room"));
+});
+
+test("integration helpers identify entity arguments by signature", async () => {
+  for (const [args, expected] of [
+    ["1, '⌖'", true],
+    ["entity_id='⌖'", true],
+    ["'⌖'", false],
+  ] as const) {
+    const yaml = `value: "{{ custom(${args}) }}"`;
+    const span = await templatePosition(
+      yaml.replace("⌖", ""),
+      yaml.indexOf("⌖"),
+      async () => [
+        {
+          name: "custom",
+          kind: "function",
+          parameters: [
+            { name: "value", kind: "both", required: true },
+            { name: "entity_id", kind: "both", required: false },
+          ],
+        },
+      ],
+    );
+    assert.equal(Boolean(span), expected, args);
+  }
 });

@@ -203,7 +203,11 @@ export async function connectEditor(
   }
 
   function expire(id: number, type: string) {
-    if (type === "spook/template/check" || type === "spook/template/format") {
+    if (
+      type === "spook/editor/template_functions" ||
+      type === "spook/template/check" ||
+      type === "spook/template/format"
+    ) {
       pending.get(id)?.reject(editorError("timeout"));
       pending.delete(id);
       return;

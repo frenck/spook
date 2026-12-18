@@ -41,6 +41,7 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+FUNCTIONS = {"type": "spook/editor/template_functions"}
 ICONS = {"type": "spook/editor/mdi_paths", "names": ["lamp"]}
 SAVE_DASHBOARD = {**SAVE, "type": "spook/editor/save_dashboard", "key": "dash-home"}
 
@@ -103,7 +104,16 @@ async def _ask(
 
 @pytest.mark.parametrize(
     "command",
-    [OPEN, SAVE, OPEN_SCRIPT, SAVE_SCRIPT, OPEN_DASHBOARD, SAVE_DASHBOARD, ICONS],
+    [
+        OPEN,
+        SAVE,
+        OPEN_SCRIPT,
+        SAVE_SCRIPT,
+        OPEN_DASHBOARD,
+        SAVE_DASHBOARD,
+        ICONS,
+        FUNCTIONS,
+    ],
 )
 async def test_access(
     hass: HomeAssistant,
@@ -319,3 +329,18 @@ async def test_icon_preview(
         for names in ([], ["../lamp"], ["lamp"] * 65):
             assert not (await _ask(client, {**ICONS, "names": names}))["success"]
         read.assert_called_once_with(["lamp", "missing"])
+
+
+async def test_functions(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Ask the connected home for the functions it actually exposes."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    functions = (await _ask(client, FUNCTIONS))["result"]
+    now = next(
+        item
+        for item in functions
+        if item["kind"] == "function" and item["name"] == "now"
+    )
+    assert now["parameters"] == []

@@ -12,6 +12,7 @@ import {
 import type { Remote } from "../connection/session.ts";
 import type { Draft } from "./draft.ts";
 import { completionPosition, dashboardPosition } from "./action-position.ts";
+import { registerTemplateHelp } from "./template-help.ts";
 import { templatePosition } from "./template-position.ts";
 import { homeData, type HomeData } from "./home-data.ts";
 import { suggestions, describe } from "./suggestions.ts";
@@ -32,13 +33,15 @@ export function registerActionCompletion(
       return connection.data;
   }
 
-  function positionFor(doc: TextDocument, offset: number) {
+  function positionFor(doc: TextDocument, offset: number, data: HomeData) {
     const locate =
       lookup(doc.uri)?.kind === "dashboard"
         ? dashboardPosition
         : completionPosition;
     const text = doc.getText();
-    return locate(text, offset) ?? templatePosition(text, offset);
+    return (
+      locate(text, offset) ?? templatePosition(text, offset, data.functions)
+    );
   }
 
   const selector = { scheme: "spook" };
@@ -49,9 +52,15 @@ export function registerActionCompletion(
         const data = dataFor(doc);
         if (!data) return;
         const text = doc.getText();
-        const span = positionFor(doc, doc.offsetAt(position));
-        if (!span) return;
         const version = doc.version;
+        const span = await positionFor(doc, doc.offsetAt(position), data);
+        if (
+          !span ||
+          token.isCancellationRequested ||
+          version !== doc.version ||
+          dataFor(doc) !== data
+        )
+          return;
         const items = await suggestions(data, span, text[span.start - 1]).catch(
           () => [],
         );
@@ -112,9 +121,15 @@ export function registerActionCompletion(
         /[a-z0-9_]+(?:\.[a-z0-9_]+)?/,
       );
       if (!range) return;
-      const span = positionFor(doc, doc.offsetAt(position));
-      if (!span) return;
       const version = doc.version;
+      const span = await positionFor(doc, doc.offsetAt(position), data);
+      if (
+        !span ||
+        token.isCancellationRequested ||
+        version !== doc.version ||
+        dataFor(doc) !== data
+      )
+        return;
       const id = doc.getText(range);
       const entry = await describe(data, span, id).catch(() => undefined);
       if (
@@ -130,9 +145,12 @@ export function registerActionCompletion(
     },
   });
   return {
-    provider: Disposable.from(completion, hover),
+    provider: Disposable.from(completion, hover, registerTemplateHelp(dataFor)),
     changeHome(next?: Remote) {
-      connection = next && { home: next.home, data: homeData(next.client) };
+      connection = next && {
+        home: next.home,
+        data: homeData(next.client, next.client.result.capabilities),
+      };
     },
   };
 }

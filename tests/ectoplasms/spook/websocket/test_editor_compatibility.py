@@ -87,6 +87,7 @@ async def test_compatibility(
             "mdi.paths",
             "template.check",
             "template.format",
+            "template.functions",
         ],
     }
 
