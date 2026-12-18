@@ -110,7 +110,15 @@
           "group": "1_spook"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "spook.saveAutomation",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "resourceScheme == spook && editorTextFocus && !editorReadonly"
+      }
+    ]
   },
   "scripts": {
     "test": "tsc --noEmit && node --test test/*.test.ts",
@@ -132,6 +140,7 @@
   },
   "license": "SEE LICENSE IN dist/LICENSE.md",
   "files": [
+    "media/*.svg",
     "dist/extension.cjs",
     "dist/contract.json",
     "dist/LICENSE.md",

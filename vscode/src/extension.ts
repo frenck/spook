@@ -46,6 +46,7 @@ export function register(
   }
 
   function display(remote?: Remote) {
+    updateLiveHome(remote);
     status.text = remote
       ? `$(remote) ${remote.name}`
       : "$(debug-disconnect) Spook: Disconnected";
@@ -165,7 +166,7 @@ export function register(
         );
     }),
   );
-  registerDocuments(
+  const updateLiveHome = registerDocuments(
     context,
     editorAPI(() => session.current, choose),
   );

@@ -9,13 +9,12 @@ import {
   type TextDocument,
 } from "vscode";
 import { render, type Draft, type EditorAPI } from "./automation.ts";
+import { registerLiveEditor } from "./live-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
-export function registerDocuments(
-  context: ExtensionContext,
-  api: EditorAPI,
-): void {
-  const { attach, file, persist, comparison } = registerFiles(context);
+export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
+  const { attach, file, persist, comparison, lookup } = registerFiles(context);
+  const live = registerLiveEditor(context, lookup);
   async function open() {
     const selection = await api.choose();
     if (!selection) return;
@@ -64,21 +63,19 @@ export function registerDocuments(
   async function save(doc: TextDocument, draft: Draft) {
     if (doc.isDirty && !(await doc.save()))
       throw new Error("Could not stage this draft locally.");
+    if (doc.isClosed || doc.isDirty || doc.getText() !== draft.text)
+      throw new Error(
+        "The draft changed. Save again to publish the latest edit.",
+      );
+    if (!draft.snapshot) {
+      window.setStatusBarMessage("Spook: No local changes", 2500);
+      return;
+    }
     const submitted = doc.getText();
-    const choice = await window.showInformationMessage(
-      `Save ${draft.entityId} to ${new URL(draft.home).host}?`,
-      {
-        modal: true,
-        detail: `Home Assistant will validate, store and reload this automation on ${draft.home}`,
-      },
-      "Save to Home Assistant",
-    );
-    if (!choice) return;
-    if (doc.isClosed || submitted !== doc.getText())
-      throw new Error("The draft changed. Save cancelled.");
     const result = await draft.publish(api, submitted);
     // A closed editor may already have been reopened with a newer local draft.
     if (!doc.isClosed) {
+      live.paint(doc);
       try {
         await persist(doc.uri, draft);
       } catch {
@@ -92,8 +89,9 @@ export function registerDocuments(
         `Saved, but reload was not confirmed. ${result.load_error ?? ""}`,
       );
     else
-      void window.showInformationMessage(
-        `Saved and reloaded ${draft.entityId} on ${draft.home}.${draft.text !== submitted || doc.getText() !== submitted ? " Newer local edits remain." : ""}`,
+      window.setStatusBarMessage(
+        `$(check) Saved ${draft.entityId} on ${new URL(draft.home).host}${draft.text !== submitted || doc.getText() !== submitted ? " · Newer edits remain local" : ""}`,
+        4000,
       );
   }
 
@@ -157,4 +155,5 @@ export function registerDocuments(
     command("saveAutomation", save),
     command("reloadAutomation", reload),
   );
+  return live.changeHome;
 }

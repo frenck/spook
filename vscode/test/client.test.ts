@@ -203,3 +203,91 @@ test("malformed results cannot confirm a write", async () => {
     assert.equal(s.closed(), 1);
   }
 });
+
+test("route early events and concurrent requests by their own IDs", async () => {
+  const s = session();
+  const client = await s.connect();
+  const events: unknown[] = [];
+  const subscription = client.subscribe(
+    "subscribe_events",
+    { event_type: "state_changed" },
+    (event) => events.push(event),
+  );
+  const read = client.request("get_states");
+  assert.deepEqual(s.sent[2], {
+    id: 2,
+    type: "subscribe_events",
+    event_type: "state_changed",
+  });
+  s.receive({ id: 2, type: "event", event: "early" });
+  s.success(3, []);
+  s.success(2, null);
+  const stop = await subscription;
+  assert.deepEqual(await read, []);
+  s.receive({ id: 2, type: "event", event: "active" });
+  stop();
+  stop();
+  assert.deepEqual(s.sent.slice(4), [
+    { id: 4, type: "unsubscribe_events", subscription: 2 },
+  ]);
+  s.receive({ id: 2, type: "event", event: "late" });
+  s.success(4, null);
+  assert.deepEqual(events, ["early", "active"]);
+  assert.equal(s.closed(), 0);
+  client.close();
+});
+
+test("subscription denial and cleanup failures leave other subscriptions running", async () => {
+  const s = session();
+  const client = await s.connect();
+  const events: unknown[] = [];
+  const listen = () =>
+    client.subscribe("subscribe_events", {}, (event) => events.push(event));
+  const first = listen();
+  s.success(2, null);
+  const stop = await first;
+  const denied = listen();
+  s.failure(3, "unauthorized");
+  await assert.rejects(denied, { code: "unauthorized" });
+  s.receive({ id: 3, type: "event", event: "denied" });
+  const third = listen();
+  s.success(4, null);
+  (await third)();
+  s.failure(5, "unauthorized");
+  s.receive({ id: 2, type: "event", event: "active" });
+  assert.deepEqual(events, ["active"]);
+  assert.equal(s.closed(), 0);
+  client.close();
+  stop();
+  s.receive({ id: 2, type: "event", event: "closed" });
+  assert.deepEqual(events, ["active"]);
+  assert.equal(s.sent.length, 6);
+  await assert.rejects(listen(), { code: "disconnected" });
+});
+
+test("a slow subscription cannot cancel another subscription", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const events: unknown[] = [];
+  const listen = () =>
+    client.subscribe("subscribe_events", {}, (event) => events.push(event));
+  const first = listen();
+  s.success(2, null);
+  await first;
+  const slow = listen();
+  t.mock.timers.tick(30000);
+  await assert.rejects(slow, { code: "timeout" });
+  assert.deepEqual(s.sent[4], {
+    id: 4,
+    type: "unsubscribe_events",
+    subscription: 3,
+  });
+  s.success(3, null);
+  s.success(4, null);
+  s.receive({ id: 3, type: "event", event: "late" });
+  s.receive({ id: 2, type: "event", event: "active" });
+  assert.deepEqual(events, ["active"]);
+  assert.equal(s.closed(), 0);
+  client.close();
+});

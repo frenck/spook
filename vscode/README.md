@@ -7,16 +7,29 @@ or disconnect. Each tab stays bound to its original home.
 
 ## Editing
 
-- **Save** and **Auto Save** keep a local draft in VS Code SecretStorage.
-  Reopen the automation through Spook to recover a draft.
+- Press **⌘S** or **Ctrl+S** with the Spook YAML editor focused to validate,
+  save and reload in Home Assistant. The toolbar and **Spook: Save to Home Assistant**
+  do the same. A concurrent change blocks the save.
+- Auto Save, Save All and the standard File menu save keep a local draft
+  in VS Code SecretStorage. Reopen through Spook to recover it.
 - **Spook: Compare with Saved** shows the current Home Assistant version beside your draft.
-- **Spook: Save to Home Assistant** asks for confirmation before validation, writing
-  and reloading. A concurrent change blocks the save. Compare the versions before
-  reconciling your changes.
 - **Spook: Reload from Home Assistant** asks before discarding your draft.
 
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
+
+## Live feedback
+
+Visible automations listen for simple state triggers and show the current
+result of state and numeric state conditions in the gutter. A check means
+the condition passes, a cross means it fails. Hover over the condition
+line to see whether the result reflects a draft. A flash marks a matching
+trigger. It does not confirm that the automation ran. Expressions beside
+action values preview simple state lookups and numeric conditionals.
+
+**Draft** labels describe local edits. Observing a draft never calls its
+actions. Unsupported steps are left unmarked. Invalid YAML, hiding the last
+view, disconnecting or switching homes stops the corresponding subscriptions.
 
 ## Connecting
 

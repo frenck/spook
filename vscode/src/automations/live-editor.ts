@@ -1,0 +1,142 @@
+import {
+  ThemeColor,
+  window,
+  workspace,
+  type DecorationOptions,
+  type ExtensionContext,
+  type TextDocument,
+  Uri,
+} from "vscode";
+import type { Remote } from "../connection/session.ts";
+import type { Draft } from "./automation.ts";
+import { LiveDraft } from "./live-draft.ts";
+
+const colors = {
+  quiet: "descriptionForeground",
+  flash: "editorInfo.foreground",
+  preview: "symbolIcon.variableForeground",
+};
+
+export function registerLiveEditor(
+  context: ExtensionContext,
+  lookup: (uri: Uri) => Draft | undefined,
+) {
+  const conditionIcon = (name: "pass" | "fail") =>
+    window.createTextEditorDecorationType({
+      gutterIconPath: Uri.joinPath(
+        context.extensionUri,
+        "media",
+        `${name}.svg`,
+      ),
+      gutterIconSize: "contain",
+    });
+  const pass = conditionIcon("pass");
+  const fail = conditionIcon("fail");
+  const annotations = window.createTextEditorDecorationType({});
+  const flash = window.createTextEditorDecorationType({
+    isWholeLine: true,
+    backgroundColor: new ThemeColor("editor.findMatchHighlightBackground"),
+  });
+  type View = { live: LiveDraft; timer?: ReturnType<typeof setTimeout> };
+  const views = new Map<TextDocument, View>();
+  let remote: Remote | undefined;
+
+  function paint(doc: TextDocument) {
+    const view = views.get(doc);
+    const draft = lookup(doc.uri);
+    const local = doc.isDirty || !!draft?.snapshot;
+    const conditions: Record<"pass" | "fail", DecorationOptions[]> = {
+      pass: [],
+      fail: [],
+    };
+    const labels: DecorationOptions[] = [];
+    const highlights: DecorationOptions[] = [];
+    if (view && !view.timer) {
+      for (const { line, tone, text } of view.live.indicators) {
+        if (line >= doc.lineCount) continue;
+        const range = doc.lineAt(line).range;
+        const contentText = local ? `Draft · ${text}` : text;
+        if (tone === "pass" || tone === "fail") {
+          conditions[tone].push({ range, hoverMessage: contentText });
+          continue;
+        }
+        labels.push({
+          range,
+          renderOptions: {
+            after: {
+              contentText,
+              margin: "0 0 0 2em",
+              color: new ThemeColor(colors[tone]),
+            },
+          },
+        });
+        if (tone === "flash") highlights.push({ range });
+      }
+    }
+    for (const editor of window.visibleTextEditors) {
+      if (editor.document !== doc) continue;
+      editor.setDecorations(pass, conditions.pass);
+      editor.setDecorations(fail, conditions.fail);
+      editor.setDecorations(annotations, labels);
+      editor.setDecorations(flash, highlights);
+    }
+  }
+
+  function remove(doc: TextDocument) {
+    const view = views.get(doc);
+    if (!view) return;
+    clearTimeout(view.timer);
+    view.live.dispose();
+    views.delete(doc);
+    paint(doc);
+  }
+
+  function sync() {
+    const visible = new Set(
+      window.visibleTextEditors.map((editor) => editor.document),
+    );
+    for (const doc of views.keys()) if (!visible.has(doc)) remove(doc);
+    if (!remote) return;
+    for (const doc of visible) {
+      if (doc.uri.scheme !== "spook" || lookup(doc.uri)?.home !== remote.home)
+        continue;
+      if (views.has(doc)) {
+        paint(doc);
+        continue;
+      }
+      const live = new LiveDraft(remote.client, () => paint(doc));
+      views.set(doc, { live });
+      live.update(doc.getText());
+    }
+  }
+
+  function changeHome(next?: Remote) {
+    for (const doc of views.keys()) remove(doc);
+    remote = next;
+    sync();
+  }
+
+  context.subscriptions.push(
+    window.onDidChangeVisibleTextEditors(sync),
+    workspace.onDidCloseTextDocument(remove),
+    workspace.onDidSaveTextDocument((doc) => {
+      if (views.has(doc)) paint(doc);
+    }),
+    workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+      const view = views.get(document);
+      if (!view || !contentChanges.length) return;
+      clearTimeout(view.timer);
+      view.timer = setTimeout(() => {
+        view.timer = undefined;
+        view.live.update(document.getText());
+      }, 250);
+      paint(document);
+    }),
+    { dispose: () => changeHome() },
+    pass,
+    fail,
+    annotations,
+    flash,
+  );
+  return { changeHome, paint };
+}

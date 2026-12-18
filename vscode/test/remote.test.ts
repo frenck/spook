@@ -19,6 +19,9 @@ function fixture(
         calls.push({ type, fields });
         return {} as T;
       },
+      async subscribe() {
+        throw new Error("Unexpected subscription");
+      },
       close() {
         closed = true;
       },

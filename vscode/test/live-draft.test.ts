@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { LiveDraft } from "../src/automations/live-draft.ts";
+
+const condition =
+  "  - condition: numeric_state\n    entity_id: sensor.hall\n    below: 20";
+const text = `triggers:
+  - trigger: state
+    entity_id: binary_sensor.motion
+conditions:
+${condition}`;
+
+function fixture() {
+  const calls: { emit: (event: unknown) => void; stopped: boolean }[] = [];
+  const live = new LiveDraft(
+    {
+      async subscribe(_type, _fields, emit) {
+        const call = { emit, stopped: false };
+        calls.push(call);
+        return () => {
+          call.stopped = true;
+        };
+      },
+    },
+    () => {},
+  );
+  return { live, calls };
+}
+
+test("duplicate conditions share a subscription and moving a line keeps its reading", async () => {
+  const { live, calls } = fixture();
+  live.update(text + "\n" + condition);
+  await Promise.resolve();
+  assert.equal(calls.length, 2);
+  calls[1].emit({ result: true });
+  live.update("# new line\n" + text);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(
+    live.indicators.map((i) => [i.line, i.tone]),
+    [
+      [2, "quiet"],
+      [5, "pass"],
+    ],
+  );
+  live.update(text.replace("20", "30"));
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].stopped, false);
+  assert.ok(calls[1].stopped);
+  calls[2].emit({ result: false });
+  calls[1].emit({ result: true });
+  assert.equal(live.indicators[1].tone, "fail");
+  live.dispose();
+});
+
+test("invalid YAML and disposal retire even subscriptions still opening", async () => {
+  const { live, calls } = fixture();
+  live.update(text);
+  calls[0].emit({ variables: {} });
+  assert.equal(live.indicators[0].tone, "flash");
+  live.update(text + "\nbroken: [");
+  await Promise.resolve();
+  assert.ok(calls.every((call) => call.stopped));
+  assert.deepEqual(live.indicators, []);
+  live.update(text);
+  live.dispose();
+  await Promise.resolve();
+  assert.ok(calls.every((call) => call.stopped));
+});
+
+test("condition errors stay distinct from a negative result", async () => {
+  const { live, calls } = fixture();
+  live.update(text);
+  calls[1].emit({ error: "unavailable" });
+  await Promise.resolve();
+  assert.equal(live.indicators[1].text, "Unavailable");
+  calls[1].emit({ result: false });
+  assert.equal(live.indicators[1].tone, "fail");
+  live.dispose();
+});
+
+test("template previews preserve zero and an unsupported subscription is isolated", async () => {
+  const live = new LiveDraft(
+    {
+      async subscribe(type, _fields, emit) {
+        if (type === "render_template") emit({ result: 0 });
+        else throw new Error("unsupported");
+        return () => {};
+      },
+    },
+    () => {},
+  );
+  live.update(
+    text +
+      `
+actions:
+  - action: input_number.set_value
+    data:
+      value: "{{ states('sensor.room') }}"`,
+  );
+  await Promise.resolve();
+  assert.deepEqual(
+    live.indicators.map((i) => i.text),
+    ["Unavailable", "Unavailable", "→ 0"],
+  );
+  live.dispose();
+});

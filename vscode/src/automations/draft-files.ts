@@ -140,5 +140,6 @@ export function registerFiles(context: ExtensionContext) {
       if (doc.uri.scheme === "spook") files.delete(key);
     }),
   );
-  return { attach, file, persist, comparison };
+  const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
+  return { attach, file, persist, comparison, lookup };
 }

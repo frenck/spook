@@ -1,10 +1,17 @@
 import type { CompatibilitySuccess, Contract } from "./compatibility.ts";
 import { AuthenticationError, negotiate } from "./handshake.ts";
 
+type Listener = (event: unknown) => void;
+
 export interface EditorClient {
   readonly homeassistant: string;
   readonly result: CompatibilitySuccess;
   request<T>(type: string, fields?: Record<string, unknown>): Promise<T>;
+  subscribe(
+    type: string,
+    fields: Record<string, unknown>,
+    listener: Listener,
+  ): Promise<() => void>;
   close(): void;
 }
 
@@ -108,6 +115,7 @@ export async function connectEditor(
   let closed = false;
   let nextId = 2; // The compatibility request used the first ID.
   const pending = new Map<number, Pending>();
+  const listeners = new Map<number, Listener>();
 
   function close(reason = "disconnected") {
     if (closed) return;
@@ -121,6 +129,7 @@ export async function connectEditor(
       );
     }
     pending.clear();
+    listeners.clear();
     onClose();
   }
 
@@ -133,7 +142,22 @@ export async function connectEditor(
       close("invalid_response");
       return;
     }
+    if (message?.type === "event") {
+      // Home Assistant may emit before the acknowledgement or after disposal.
+      listeners.get(message.id)?.(message.event);
+      return;
+    }
     const entry = pending.get(message?.id);
+    if (
+      !entry &&
+      message?.type === "result" &&
+      Number.isSafeInteger(message.id) &&
+      message.id >= 2 &&
+      message.id < nextId
+    ) {
+      // A late reply to a subscription that timed out.
+      return;
+    }
     if (
       !entry ||
       message.type !== "result" ||
@@ -157,18 +181,36 @@ export async function connectEditor(
         ? editorError("uncertain_save")
         : error,
     );
+    if (listeners.delete(message.id) || entry.type === "unsubscribe_events")
+      return;
     if (error.code === "negotiation_required" || error.code === "unauthorized")
       close();
   };
 
-  function request<T>(
+  function unsubscribe(subscription: number) {
+    if (!listeners.delete(subscription)) return;
+    // The local listener is gone even if the server already removed it.
+    void request("unsubscribe_events", { subscription }).catch(() => {});
+  }
+
+  function expire(id: number, type: string) {
+    if (!listeners.has(id) && type !== "unsubscribe_events") {
+      close("timeout");
+      return;
+    }
+    pending.get(id)?.reject(editorError("timeout"));
+    pending.delete(id);
+    unsubscribe(id);
+  }
+
+  function send<T>(
+    id: number,
     type: string,
     fields?: Record<string, unknown>,
   ): Promise<T> {
     if (closed) return Promise.reject(editorError("disconnected"));
-    const id = nextId++;
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => close("timeout"), 30000);
+      const timer = setTimeout(() => expire(id, type), 30000);
       pending.set(id, {
         type,
         timer,
@@ -182,5 +224,22 @@ export async function connectEditor(
       }
     });
   }
-  return { homeassistant, result, request, close: () => close() };
+
+  function request<T>(type: string, fields?: Record<string, unknown>) {
+    return send<T>(nextId++, type, fields);
+  }
+
+  async function subscribe(
+    type: string,
+    fields: Record<string, unknown>,
+    listener: Listener,
+  ) {
+    if (closed) throw editorError("disconnected");
+    const id = nextId++;
+    listeners.set(id, listener);
+    await send(id, type, fields);
+    return () => unsubscribe(id);
+  }
+
+  return { homeassistant, result, request, subscribe, close: () => close() };
 }
