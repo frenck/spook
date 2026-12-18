@@ -653,6 +653,43 @@ async def test_a_reload_that_retries_keeps_the_row(
     assert _entries(event)[entry.entry_id]["state"] == "setup_retry"
 
 
+async def test_a_row_skipped_while_it_retries_is_back_as_it_was(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+    flaky: _Flaky,
+) -> None:
+    """Test a setup error skipped, reloaded into retrying, and taken off shows at once.
+
+    The row it had is kept while it is skipped, so it does not wait a
+    quarter of an hour for the retry it turned into.
+    """
+    await set_up_spook()
+    flaky.fails_with = ConfigEntryError("Broken")
+    entry = await _flaky_entry(hass)
+    await pass_time(hass, freezer, QUARTER)
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert set(_entries(await _next_event(client, msg_id))) == {entry.entry_id}
+    settings = async_get_settings(hass)
+
+    settings.async_add_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    assert await _next_event(client, msg_id) == {"entries": []}
+
+    flaky.fails_with = ConfigEntryNotReady("Not there yet")
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert await _nothing_sent(client)
+
+    settings.async_remove_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    row = _entries(await _next_event(client, msg_id))[entry.entry_id]
+    assert row["state"] == "setup_retry"
+
+
 async def test_a_retry_across_a_restart_keeps_its_age(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,

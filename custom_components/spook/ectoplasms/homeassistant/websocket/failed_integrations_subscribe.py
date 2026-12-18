@@ -243,6 +243,17 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
                 self._hass, max(0, (min(due) - now).total_seconds()), self._async_send
             )
 
+        # What Spook's skip list keeps out is not sent, the same as Spook's
+        # happiness leaves it out: the card never says what the panel does
+        # not. It is still read, and still shown above, so taken off the
+        # list it is back as it would have been, trying again and all.
+        exclusions = async_get_exclusions(self._hass)
+        rows = [
+            row
+            for row in rows
+            if not exclusions.is_excluded("config_entry", row["entry_id"])
+        ]
+
         if rows == self._last_sent:
             return
 
@@ -255,18 +266,8 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
     def _async_read(
         self, entry: ConfigEntry, *, only_entry: bool
     ) -> tuple[dict[str, Any] | None, datetime | None]:
-        """Return the row of an entry, or when it comes due if it has not yet.
-
-        None for one on Spook's skip list, the same as Spook's happiness
-        leaves it out: the card never says what the panel does not.
-        """
-        if (
-            not _is_judged(entry)
-            or _needs_login(self._hass, entry)
-            or async_get_exclusions(self._hass).is_excluded(
-                "config_entry", entry.entry_id
-            )
-        ):
+        """Return the row of an entry, or when it comes due if it has not yet."""
+        if not _is_judged(entry) or _needs_login(self._hass, entry):
             return None, None
 
         shown = self._shown.get(entry.entry_id)
