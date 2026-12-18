@@ -737,7 +737,14 @@ async def test_a_version_joined_onto_a_link_clears_only_that_file(
     alone, it would make Spook raise nothing at all.
     """
     await hass.async_add_executor_job(
-        _write, www, "doorbell.png", "porch.png", "gate.png", "loose.png"
+        _write,
+        www,
+        "doorbell.png",
+        "porch.png",
+        "gate.png",
+        "loose.png",
+        "cameras/garden.png",
+        "cameras/shed.png",
     )
     _set_dashboards(
         hass,
@@ -753,6 +760,7 @@ async def test_a_version_joined_onto_a_link_clears_only_that_file(
                         },
                         {"image": "{{ '/local/porch.png' ~ '?v=' ~ v }}"},
                         {"image": '{{ "/local/gate.png" + "#top" }}'},
+                        {"image": "{{ '/local/cameras/garden.png' ~ '?v=' ~ v }}"},
                     ]
                 }
             ]
@@ -765,6 +773,11 @@ async def test_a_version_joined_onto_a_link_clears_only_that_file(
     assert issue
     assert issue.translation_placeholders
     assert issue.translation_placeholders["files"] == "- `/local/loose.png`"
+    # In a folder, the folder stays closed: only that file is in use.
+    issue = _issue(issue_registry, "cameras")
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["files"] == "- `/local/cameras/shed.png`"
 
 
 async def test_a_templated_link_clears_a_folder_named_the_way_a_url_is(
