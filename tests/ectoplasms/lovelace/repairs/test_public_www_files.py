@@ -1205,7 +1205,8 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
     Built from `/local/` alone it could be any file in `www`. A template
     like that makes Spook raise nothing at all, but code builds links all
     the time, and that would leave nothing to ever report. Built on the
-    next line, it is still built. A query joined on only adds a version.
+    next line, or onto a template literal, it is still built. A query
+    joined on only adds a version.
     """
     await hass.async_add_executor_job(
         _write,
@@ -1215,6 +1216,7 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
         "icons/logo.png",
         "icons/snapshot.jpg",
         "states/state.v1.svg",
+        "badges/home.svg",
         "snapshot.jpg",
     )
     await hass.async_add_executor_job(
@@ -1225,7 +1227,8 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
         '  + condition + ".svg";\n'
         'const any = "/local/" + name;\n'
         'const logo = "/local/icons/logo.png" + "?v=" + version;\n'
-        'const state = "/local/states/state.v" + version + ".svg";\n',
+        'const state = "/local/states/state.v" + version + ".svg";\n'
+        "const badge = `/local/badges/` + kind;\n",
     )
     _set_dashboards(hass)
     _set_resources(hass, "/local/weather-card.js")
@@ -1234,6 +1237,7 @@ async def test_a_link_code_builds_counts_for_its_folder_only(
 
     assert _issue(issue_registry, "weather") is None
     assert _issue(issue_registry, "states") is None
+    assert _issue(issue_registry, "badges") is None
     # Only a version behind a whole file name: that file, not its folder.
     issue = _issue(issue_registry, "icons")
     assert issue
@@ -1344,6 +1348,25 @@ async def test_a_resource_that_is_no_file_is_not_read(
     await hass.async_add_executor_job(os.mkfifo, www / "pipe.js")
     _set_dashboards(hass)
     _set_resources(hass, "/local/pipe.js")
+
+    await _async_inspect(hass)
+
+    assert _issue(issue_registry, ".")
+
+
+async def test_a_resource_no_file_can_be_called_is_passed_by(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    www: Path,
+) -> None:
+    """Test a resource with a null in its name does not stop the look.
+
+    No file on disk can have one, and asking for it fails as no other
+    question about a file does.
+    """
+    await hass.async_add_executor_job(_write, www, "snapshot.jpg")
+    _set_dashboards(hass)
+    _set_resources(hass, "/local/card%00.js")
 
     await _async_inspect(hass)
 
