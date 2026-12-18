@@ -24,8 +24,10 @@ Visible automations listen for simple state triggers and show the current
 result of state and numeric state conditions in the gutter. A check means
 the condition passes, a cross means it fails. Hover over the condition
 line to see whether the result reflects a draft. The entire trigger block
-flashes when it matches. It does not confirm that the automation ran. Expressions beside
-action values preview simple state lookups and numeric conditionals.
+flashes when it matches. This does not confirm that the automation ran.
+
+Hover over a template in an action value to see its current result.
+Spook previews simple state lookups and numeric conditionals.
 
 **Draft** labels describe local edits. Observing a draft never calls its
 actions. Unsupported steps are left unmarked. Invalid YAML, hiding the last

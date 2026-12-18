@@ -55,6 +55,7 @@ test("the hallway draft observes states and previews a value without issuing an 
     {
       kind: "template",
       line: 17,
+      templateRange: [hallway.indexOf('"{{'), hallway.length],
       endLine: 17,
       type: "render_template",
       fields: { template, strict: true, report_errors: true, timeout: 1 },

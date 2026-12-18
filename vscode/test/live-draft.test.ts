@@ -100,7 +100,7 @@ actions:
   await Promise.resolve();
   assert.deepEqual(
     live.indicators.map((i) => i.text),
-    ["Unavailable", "Unavailable", "→ 0"],
+    ["Unavailable", "Unavailable", "0"],
   );
   live.dispose();
 });
@@ -133,5 +133,28 @@ test("one trigger subscription flashes each matching block at its current locati
     [7, 7],
   ]);
   assert.equal(calls.length, 2);
+  live.dispose();
+});
+
+test("template hovers stay on their YAML values while waiting, rendering or unavailable", () => {
+  const { live, calls } = fixture();
+  const value = `"{{ states('sensor.room') }}"`;
+  const yaml = `actions:
+  - action: notify.send_message
+    data: {message: ${value}, title: ${value}} # outside`;
+  live.update(yaml);
+  const ranges = () =>
+    live.indicators.map(({ templateRange }) => templateRange);
+  const start = yaml.indexOf(value);
+  const second = yaml.lastIndexOf(value);
+  const expected = [
+    [start, start + value.length],
+    [second, second + value.length],
+  ];
+  assert.deepEqual(ranges(), expected);
+  calls[0].emit({ result: "on" });
+  assert.deepEqual(ranges(), expected);
+  calls[0].emit({ error: "unavailable" });
+  assert.deepEqual(ranges(), expected);
   live.dispose();
 });

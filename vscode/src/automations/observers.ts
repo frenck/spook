@@ -7,7 +7,11 @@ import {
   type YAMLMap,
 } from "yaml";
 
-export type SourceLines = { line: number; endLine: number };
+export type SourceLines = {
+  line: number;
+  endLine: number;
+  templateRange?: [number, number];
+};
 
 export type Observer = SourceLines & {
   kind: "trigger" | "condition" | "template";
@@ -145,6 +149,7 @@ export function observers(text: string): Observer[] {
           kind: "template",
           type: "render_template",
           ...sourceLines(value.range),
+          templateRange: [value.range[0], value.range[1]],
           fields: {
             template: value.value,
             strict: true,

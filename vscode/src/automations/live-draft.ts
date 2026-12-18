@@ -3,7 +3,7 @@ import { observers, type Observer, type SourceLines } from "./observers.ts";
 
 type Reading = {
   text: string;
-  tone: "quiet" | "pass" | "fail" | "flash" | "preview";
+  tone: "quiet" | "pass" | "fail" | "flash";
 };
 
 export type Indicator = SourceLines & Reading;
@@ -43,7 +43,7 @@ function reading(kind: Observer["kind"], event: unknown): Reading {
     const text = String(value)
       .replace(/[\p{Cc}\p{Cf}]/gu, " ")
       .slice(0, 80);
-    return { tone: "preview", text: `→ ${text || "(empty)"}` };
+    return { tone: "quiet", text: text || "(empty)" };
   }
   return unavailable;
 }
@@ -68,7 +68,8 @@ export class LiveDraft {
     for (const observer of observers(text)) {
       const key = JSON.stringify([observer.type, observer.fields]);
       const match = wanted.get(key);
-      const location = { line: observer.line, endLine: observer.endLine };
+      const { line, endLine, templateRange } = observer;
+      const location = { line, endLine, templateRange };
       if (match) match.locations.push(location);
       else wanted.set(key, { observer, locations: [location] });
     }

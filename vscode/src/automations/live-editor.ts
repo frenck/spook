@@ -1,4 +1,6 @@
 import {
+  MarkdownString,
+  Range,
   ThemeColor,
   window,
   workspace,
@@ -14,7 +16,6 @@ import { LiveDraft } from "./live-draft.ts";
 const colors = {
   quiet: "descriptionForeground",
   flash: "editorInfo.foreground",
-  preview: "symbolIcon.variableForeground",
 };
 
 export function registerLiveEditor(
@@ -52,8 +53,20 @@ export function registerLiveEditor(
     const labels: DecorationOptions[] = [];
     const highlights: DecorationOptions[] = [];
     if (view && !view.timer) {
-      for (const { line, endLine, tone, text } of view.live.indicators) {
+      for (const indicator of view.live.indicators) {
+        const { line, endLine, templateRange, tone, text } = indicator;
         if (endLine >= doc.lineCount) continue;
+        if (templateRange) {
+          const [start, end] = templateRange;
+          const hoverMessage = new MarkdownString(
+            local ? "**Draft template**\n\n" : "**Template result**\n\n",
+          ).appendText(text);
+          labels.push({
+            range: new Range(doc.positionAt(start), doc.positionAt(end)),
+            hoverMessage,
+          });
+          continue;
+        }
         const range = doc.lineAt(line).range;
         const contentText = local ? `Draft · ${text}` : text;
         if (tone === "pass" || tone === "fail") {
