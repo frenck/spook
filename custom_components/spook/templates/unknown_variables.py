@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..base.configuration_cache import read_once
 from ..references.extraction import without_disabled_steps
-from .reading import names_defined_where_true, read_names_in_configuration
+from .reading import names_defined_where_true_in_template, read_names_in_configuration
 from .rendered_in_full import names_given_while_running, rendered_in_full_while_running
 from .unknown_functions import template_globals
 
@@ -91,7 +91,7 @@ def _asked_for(condition: Any) -> frozenset[str]:
     always checked: a templated `enabled` may skip it.
     """
     if isinstance(condition, str):
-        return names_defined_where_true(condition)
+        return names_defined_where_true_in_template(condition)
     if (
         not isinstance(condition, dict)
         or condition.get("condition") != _TEMPLATE_CONDITION
@@ -99,7 +99,7 @@ def _asked_for(condition: Any) -> frozenset[str]:
         or not isinstance(template := condition.get(_VALUE_TEMPLATE), str)
     ):
         return frozenset()
-    return names_defined_where_true(template)
+    return names_defined_where_true_in_template(template)
 
 
 def _asked_for_by_the_conditions(

@@ -7788,7 +7788,7 @@ def template_tree(template: str) -> nodes.Template | None:
         return None
 
 
-def names_defined_where_true(template: str) -> frozenset[str]:
+def names_defined_where_true_in_template(template: str) -> frozenset[str]:
     """Return the names a template only renders true with, given a value.
 
     `{{ x is defined }}`, `{{ x is not undefined }}`, `{{ x }}` or
