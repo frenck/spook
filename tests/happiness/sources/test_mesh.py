@@ -520,6 +520,40 @@ async def test_a_skipped_device_is_not_judged(
     )
 
 
+async def test_a_device_skipped_while_not_loaded_loses_its_timer(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device skipped while its network retries does not keep its timer.
+
+    Taken off the list again before the network is back, it starts a day of
+    its own, the same as with its network loaded.
+    """
+    await async_follow_exclusions(hass)
+    settings = async_get_settings(hass)
+    zwave = _ZWave(hass)
+    zwave.add(2).status = NodeStatus.DEAD
+    plug = dr.async_get(hass).async_get_device_by_identifier(
+        (ZWAVE_JS, f"{HOME_ID}-2"), zwave.entry.entry_id
+    )
+    assert plug is not None
+    lasts = Lasts(hass)
+    _read(hass, lasts)
+    freezer.tick(timedelta(hours=12))
+
+    zwave.entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    settings.async_add_exclusion("device", plug.id)
+    await hass.async_block_till_done()
+    _read(hass, lasts)
+    settings.async_remove_exclusion("device", plug.id)
+    await hass.async_block_till_done()
+
+    freezer.tick(timedelta(hours=12))
+    zwave.entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert _read(hass, lasts).found == (
+        Found(FoundKind.DEVICE, plug.id, counts=False, first_seen=dt_util.utcnow()),
+    )
+
+
 async def test_a_disabled_network_is_nothing_to_look_at(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

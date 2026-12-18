@@ -131,7 +131,8 @@ def _async_read_networks(
 
     What Spook's skip list or label keeps out is not judged: the device, the
     device it is part of, its area or its floor. The same as for Spook's
-    repairs, and for the batteries.
+    repairs, and for the batteries. Its timer goes, with its network loaded
+    or not.
     """
     device_registry = dr.async_get(hass)
     exclusions = async_get_exclusions(hass)
@@ -148,6 +149,7 @@ def _async_read_networks(
                     for device in dr.async_entries_for_config_entry(
                         device_registry, entry.entry_id
                     )
+                    if not exclusions.is_excluded("device", device.id)
                 )
                 continue
 
