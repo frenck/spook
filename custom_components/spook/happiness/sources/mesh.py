@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from ...base.settings import async_get_settings
 from ...const import LOGGER
+from ...issues.exclusions import async_get_exclusions
 from ..readings import (
     CheckState,
     Found,
@@ -127,8 +128,13 @@ def _async_read_networks(
     one reloading or retrying, keeps the timers of its devices: its network
     is not saying anything, either way. None when a loaded network could
     not be read: a share over half the home is not the home.
+
+    What Spook's skip list or label keeps out is not judged: the device, the
+    device it is part of, its area or its floor. The same as for Spook's
+    repairs, and for the batteries.
     """
     device_registry = dr.async_get(hass)
+    exclusions = async_get_exclusions(hass)
     judged: dict[str, bool] = {}
     kept: set[str] = set()
 
@@ -158,6 +164,12 @@ def _async_read_networks(
             for device_id, offline in found.items():
                 device = device_registry.async_get(device_id)
                 if device is None or device.disabled:
+                    continue
+
+                # Not judged, so its timer goes, like that of a disabled one.
+                # Somebody who skips a device said they know: taken off the
+                # list again, it gets a day of its own from then on.
+                if exclusions.is_excluded("device", device_id):
                     continue
 
                 judged[device_id] = offline

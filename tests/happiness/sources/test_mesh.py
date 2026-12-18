@@ -22,7 +22,11 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    floor_registry as fr,
+)
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.happiness.catalogue import (
@@ -52,6 +56,8 @@ from custom_components.spook.base.settings import (
     HAPPINESS_COUNTS_AFTER_HOURS,
     async_get_settings,
 )
+from custom_components.spook.issues.exclusions import async_label_id
+from tests.battery_device_helpers import async_follow_exclusions
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -446,6 +452,72 @@ async def test_a_disabled_device_is_skipped(
 
     # One of one offline for a day is not more than one.
     assert _read(hass, lasts) == PASSED
+
+
+async def test_a_skipped_device_is_not_judged(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test what Spook's skip list or label keeps out is not judged.
+
+    The device, its area, its floor, or Spook's label on the device. Like
+    a lamp somebody switches off at the wall, on purpose. Taken off the list
+    again, it is judged again, with a day of its own from then on.
+    """
+    await async_follow_exclusions(hass)
+    label_id = async_label_id(hass)
+    assert label_id is not None
+    settings = async_get_settings(hass)
+    device_registry = dr.async_get(hass)
+    floor = fr.async_get(hass).async_create("Upstairs")
+    kitchen = ar.async_get(hass).async_create("Kitchen", floor_id=floor.floor_id)
+    zigbee = _Zigbee(hass)
+    zwave = _ZWave(hass)
+    zigbee.add("00:0d:6f:00:00:00:00:01").available = False
+    zwave.add(2).status = NodeStatus.DEAD
+    lamp = zigbee.device_proxies["00:0d:6f:00:00:00:00:01"].device_id
+    plug = device_registry.async_get_device_by_identifier(
+        (ZWAVE_JS, f"{HOME_ID}-2"), zwave.entry.entry_id
+    )
+    assert plug is not None
+    device_registry.async_update_device(lamp, area_id=kitchen.id)
+    lasts = Lasts(hass)
+
+    async def offline() -> set[str]:
+        await hass.async_block_till_done()
+        return {found.thing_id for found in _read(hass, lasts).found}
+
+    assert await offline() == {lamp, plug.id}
+
+    settings.async_add_exclusion("device", lamp)
+    assert await offline() == {plug.id}
+    settings.async_remove_exclusion("device", lamp)
+
+    settings.async_add_exclusion("area", kitchen.id)
+    assert await offline() == {plug.id}
+    settings.async_remove_exclusion("area", kitchen.id)
+
+    settings.async_add_exclusion("floor", floor.floor_id)
+    assert await offline() == {plug.id}
+    settings.async_remove_exclusion("floor", floor.floor_id)
+
+    device_registry.async_update_device(lamp, labels={label_id})
+    assert await offline() == {plug.id}
+
+    # A day later, the lamp was never judged, so its day did not run along.
+    # Back from the label, it starts one of its own. Two offline of a few,
+    # so the plug waits for the lamp's day too.
+    freezer.tick(A_DAY)
+    device_registry.async_update_device(lamp, labels=set())
+    await hass.async_block_till_done()
+    assert _read(hass, lasts).found == (
+        Found(FoundKind.DEVICE, lamp, counts=False, first_seen=dt_util.utcnow()),
+        Found(
+            FoundKind.DEVICE,
+            plug.id,
+            counts=False,
+            first_seen=dt_util.utcnow() - A_DAY,
+        ),
+    )
 
 
 async def test_a_disabled_network_is_nothing_to_look_at(
