@@ -13,6 +13,7 @@ it, and says where it found each, so it keeps its own.
 from __future__ import annotations
 
 import asyncio
+import inspect
 from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
@@ -79,10 +80,27 @@ def async_target_nodes(hass: HomeAssistant, call: ServiceCall) -> list[Node]:
         async_get_nodes_from_targets,
     )
 
+    # From Home Assistant 2027.1, Z-Wave JS takes each kind of target as a
+    # keyword of its own, no longer the data of the call as a whole.
+    takes_keywords = (
+        "entity_ids" in inspect.signature(async_get_nodes_from_targets).parameters
+    )
+
     try:
-        nodes = async_get_nodes_from_targets(
-            hass, call.data, logger=LOGGER, raise_on_driver_not_ready=True
-        )
+        if takes_keywords:
+            # pylint: disable-next=no-value-for-parameter
+            nodes = async_get_nodes_from_targets(
+                hass,
+                entity_ids=call.data.get(ATTR_ENTITY_ID, []),
+                device_ids=call.data.get(ATTR_DEVICE_ID, []),
+                area_ids=call.data.get(ATTR_AREA_ID, []),
+                logger=LOGGER,
+                raise_on_driver_not_ready=True,
+            )
+        else:
+            nodes = async_get_nodes_from_targets(
+                hass, call.data, logger=LOGGER, raise_on_driver_not_ready=True
+            )
     except DriverNotReadyError as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN,
