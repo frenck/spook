@@ -615,9 +615,9 @@
                 "step": {
                     "init": {
                         "title": "A(z) {resource} többször is irányítópult-erőforrás",
-                        "description": "Ez az irányítópult-erőforrás többször szerepel a listán. Előfordulások száma: {count}\n\n{resources}\n\nA böngésző minden példányt betölt. A kártya az elsőnél regisztrálja magát, a következő pedig hibázik, ami elromlott kártyának látszik. Általában az új verzió erőforrását a régi mellé adták hozzá.\n\nA felesleges példányokat ki tudom törölni, és a legutóbb hozzáadottat megtartom.\n\nSpook 👻 A haverod.",
+                        "description": "Ez az irányítópult-erőforrás többször szerepel a listán. Előfordulások száma: {count}\n\n{resources}\n\nA böngésző minden példányt betölt. A kártya az elsőnél regisztrálja magát, a következő pedig hibázik, ami elromlott kártyának látszik. Általában az új verzió erőforrását a régi mellé adták hozzá.\n\nA felesleges példányokat ki tudom törölni. Azt tartom meg, amelyet a Marketplace naprakészen tart, különben a legutóbb hozzáadottat.\n\nSpook 👻 A haverod.",
                         "menu_options": {
-                            "remove": "A felesleges példányok törlése, a legfrissebb marad",
+                            "remove": "A felesleges példányok törlése, egy marad",
                             "ignore": "Meghagyom, ne szólj többet",
                             "manage": "Majd én megoldom"
                         }
@@ -8126,7 +8126,7 @@
                 },
                 "low_batteries": {
                     "name": "Alacsony elemek",
-                    "description": "Egy eszköz, amely azt jelzi, hogy alacsony az eleme. Az az eszköz, amely ezt maga nem jelzi, 20 százalékon vagy alatta számít alacsonynak. Az összes elemes eszköz közül egy arány. A telefonok, porszívók, fűnyírók, az önmagukat töltők és az energia-irányítópult otthoni akkumulátorai kimaradnak."
+                    "description": "Egy eszköz, amely azt jelzi, hogy alacsony az eleme. Az az eszköz, amely ezt maga nem jelzi, 20 százalékon vagy alatta számít alacsonynak. Az összes elemes eszköz közül egy arány. A telefonok, porszívók, fűnyírók, az önmagukat töltők, az otthoni akkumulátorok és amit kihagysz, kimaradnak."
                 },
                 "home_assistant_age": {
                     "name": "A Home Assistant kora",
@@ -8154,10 +8154,10 @@
                 },
                 "automatic_backup_on": {
                     "name": "Az automatikus biztonsági mentés be van kapcsolva",
-                    "description": "Van ütemezés, és hely, ahová a mentés kerül.",
+                    "description": "Ütemezés vagy automatizálás készíti őket, és van hely, ahová kerülnek.",
                     "failing": {
                         "name": "Még nincs automatikus biztonsági mentés",
-                        "description": "Semmi sem készít magától mentést. Adj neki ütemezést és helyet, ahová teheti."
+                        "description": "Semmi sem készít magától mentést. Adj neki ütemezést vagy automatizálást, és helyet, ahová teheti."
                     }
                 },
                 "automatic_backup_works": {
@@ -8240,6 +8240,13 @@
                     "name": "Az idő nincs szinkronban",
                     "description": "A rendszer ideje nincs szinkronizálva."
                 }
+            },
+            "switch": {
+                "off": "Ellenőrzés kikapcsolása",
+                "on": "Ellenőrzés bekapcsolása",
+                "switched_off": "Ezt már nem számolom: {check}",
+                "where": "Az ellenőrzés ki van kapcsolva. A(z) {lens} lencsében, a Kihagyva csoportban találod.",
+                "refused": "Nem tudtam megerősíteni a kapcsolást. Az oldal a mostani állapotot mutatja."
             }
         },
         "camera_wall": {
@@ -8699,7 +8706,7 @@
                 "title": "Elemek",
                 "level": {
                     "name": "Alacsony szint",
-                    "description": "Az ennyi százalékos vagy ennél kisebb töltöttségű elem alacsonynak számít. Ez szerint alakul a boldogságom, valamint az elemek kártyám és jelvényem is, hacsak az nem mond mást. Az energia-irányítópult otthoni akkumulátora sosem alacsony: szándékosan merül."
+                    "description": "Az ennyi százalékos vagy ennél kisebb töltöttségű elem alacsonynak számít. Ez szerint alakul a boldogságom, valamint az elemek kártyám és jelvényem is, hacsak az nem mond mást. Az otthoni akkumulátor sosem alacsony: szándékosan merül."
                 }
             },
             "happiness": {
@@ -9974,7 +9981,7 @@
                     "in_area": "{device}, {area}",
                     "on_floor": "Itt: {floor}",
                     "only_show": "Csak megmutatom.",
-                    "only_show_text": "A javításokat a Home Assistant Javítások oldalán oldhatod meg, vagy hagyhatod figyelmen kívül.",
+                    "only_show_text": "Válassz ki egy javítást, és a Home Assistant megnyitja hozzá a saját ablakát.",
                     "summary": "Ránézést kérő dolgok: {count}. Helyiségek: {rooms} / {total}."
                 },
                 "room": {
