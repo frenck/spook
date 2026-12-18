@@ -1,0 +1,50 @@
+{
+  "name": "spook",
+  "displayName": "Spook for Home Assistant",
+  "description": "Check editor compatibility with a Home Assistant instance running Spook.",
+  "publisher": "frenck",
+  "version": "0.0.0",
+  "private": true,
+  "repository": "https://github.com/frenck/spook.git",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./dist/extension.cjs",
+  "browser": "./dist/extension.cjs",
+  "capabilities": {
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "spook.checkCompatibility",
+        "title": "Check Compatibility",
+        "category": "Spook"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "tsc --noEmit && node --test test/*.test.ts",
+    "build": "esbuild src/extension.ts --bundle --platform=browser --format=cjs --external:vscode --outfile=dist/extension.cjs && node build.mjs",
+    "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "1.100.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "^11.0.1"
+    }
+  },
+  "license": "SEE LICENSE IN dist/LICENSE.md",
+  "files": [
+    "dist/extension.cjs",
+    "dist/contract.json",
+    "dist/LICENSE.md"
+  ]
+}

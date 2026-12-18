@@ -1,0 +1,18 @@
+# Spook for Home Assistant
+
+Run **Spook: Check Compatibility** from the Command Palette in an empty window.
+Enter the address of your Home Assistant instance and a long-lived access token
+for an administrator. The command keeps the token in memory for one check and
+closes the connection afterwards. Use HTTPS or a local loopback address.
+
+This development build checks the editor protocol only. It cannot change your
+home. The extension host must be able to reach Home Assistant directly.
+
+## Development
+
+From this directory, use the Node.js version in `../frontend/.nvmrc` and run
+`npm ci --ignore-scripts`, `npm test` and `npm run build`. Launch this directory
+as an extension development host. For a test release, build the frontends
+with `npm run build:release` in `../frontend`, then run
+`python3 script/editor_package.py v1.2.3` from the repository root.
+Both packages land in `vscode/dist`. Nothing is published.

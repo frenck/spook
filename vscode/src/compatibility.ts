@@ -1,0 +1,145 @@
+export type Contract = {
+  protocol_min: number;
+  protocol_max: number;
+  homeassistant_min: string;
+};
+
+export type CompatibilityRequest = {
+  type: "spook/editor/compatibility";
+  version: string;
+  protocol_min: number;
+  protocol_max: number;
+};
+
+export type CompatibilitySuccess = {
+  reason: null;
+  version: string;
+  protocol: number;
+  capabilities: string[];
+};
+
+export type CompatibilityFailure = {
+  reason:
+    | "unauthorized"
+    | "unknown_command"
+    | "error"
+    | "invalid_response"
+    | "home_assistant_too_old"
+    | "client_too_old"
+    | "server_too_old";
+};
+
+export type CompatibilityResult = CompatibilitySuccess | CompatibilityFailure;
+
+export function request(
+  version: string,
+  contract: Contract,
+): CompatibilityRequest {
+  return {
+    type: "spook/editor/compatibility",
+    version,
+    protocol_min: contract.protocol_min,
+    protocol_max: contract.protocol_max,
+  };
+}
+
+// Parses YYYY.MM.PATCH[.devN | bN] into [year, month, patch, isPreRelease].
+function parseVersion(v: string): [number, number, number, boolean] | null {
+  const m = v.match(/^(\d{4})\.(\d{1,2})\.(\d+)(?:\.dev\d+|b\d+)?$/);
+  if (
+    !m ||
+    Number(m[2]) < 1 ||
+    Number(m[2]) > 12 ||
+    !Number.isSafeInteger(Number(m[3]))
+  )
+    return null;
+  const pre = v.includes(".dev") || /b\d+$/.test(v);
+  return [Number(m[1]), Number(m[2]), Number(m[3]), pre];
+}
+
+// Returns true when version meets minimum. Pre-releases of the same base do not.
+function meetsMin(version: string, minimum: string): boolean {
+  const v = parseVersion(version);
+  const m = parseVersion(minimum);
+  if (!v || !m) return false;
+  for (let i = 0; i < 3; i++) {
+    if (v[i] !== m[i]) return (v[i] as number) > (m[i] as number);
+  }
+  return !v[3]; // pre-release < same-base release
+}
+
+function isObj(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+export function check(
+  homeassistant: string,
+  contract: Contract,
+  response: unknown,
+): CompatibilityResult {
+  if (!isObj(response)) return { reason: "invalid_response" };
+
+  if (response["success"] === false) {
+    if (!isObj(response["error"])) return { reason: "error" };
+    const code = response["error"]["code"];
+    if (code === "unauthorized") return { reason: "unauthorized" };
+    if (code === "unknown_command") return { reason: "unknown_command" };
+    return { reason: "error" };
+  }
+
+  if (response["success"] !== true) return { reason: "invalid_response" };
+
+  const result = response["result"];
+  if (!isObj(result)) return { reason: "invalid_response" };
+
+  const {
+    version,
+    protocol_min: low,
+    protocol_max: high,
+    protocol,
+    homeassistant_min: minimum,
+    capabilities,
+    reason,
+  } = result;
+  if (
+    typeof version !== "string" ||
+    !version.trim() ||
+    typeof low !== "number" ||
+    !Number.isSafeInteger(low) ||
+    low < 1 ||
+    typeof high !== "number" ||
+    !Number.isSafeInteger(high) ||
+    high < low ||
+    typeof minimum !== "string" ||
+    !parseVersion(minimum) ||
+    !Array.isArray(capabilities) ||
+    !capabilities.every((c) => typeof c === "string" && c.length > 0)
+  ) {
+    return { reason: "invalid_response" };
+  }
+
+  // A denial never enables editor operations. Only expose known reasons.
+  if (reason !== null) {
+    if (
+      protocol !== null ||
+      (reason !== "home_assistant_too_old" &&
+        reason !== "client_too_old" &&
+        reason !== "server_too_old")
+    ) {
+      return { reason: "invalid_response" };
+    }
+    return { reason };
+  }
+
+  if (
+    !meetsMin(homeassistant, contract.homeassistant_min) ||
+    !meetsMin(homeassistant, minimum)
+  ) {
+    return { reason: "home_assistant_too_old" };
+  }
+  const highest = Math.min(high, contract.protocol_max);
+  if (highest < Math.max(low, contract.protocol_min) || protocol !== highest) {
+    return { reason: "invalid_response" };
+  }
+  return { reason: null, version, protocol, capabilities };
+}
