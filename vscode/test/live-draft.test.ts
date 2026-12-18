@@ -158,3 +158,20 @@ test("template hovers stay on their YAML values while waiting, rendering or unav
   assert.deepEqual(ranges(), expected);
   live.dispose();
 });
+
+test("turning off template preview keeps the state observers", async () => {
+  const { live, calls } = fixture();
+  const draft =
+    text +
+    "\nactions:\n  - action: notify.send_message\n    data:\n      message: \"{{ states('sensor.room') }}\"";
+  live.update(draft);
+  await Promise.resolve();
+  live.update(draft, false);
+  assert.deepEqual(
+    calls.map((call) => call.stopped),
+    [false, false, true],
+  );
+  live.update(draft, true);
+  assert.equal(calls.length, 4);
+  live.dispose();
+});

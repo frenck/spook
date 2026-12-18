@@ -100,3 +100,25 @@ export function formatYaml(text: string): string | undefined {
     return undefined;
   }
 }
+
+// Keep the surrounding document as the authority on indentation. Only take
+// complete lines from the formatted copy if the whole draft still agrees.
+export function formatRange(text: string, start: number, end: number) {
+  const formatted = formatYaml(text);
+  if (!formatted || formatted === text || start >= end) return text;
+  const before = text.split("\n");
+  const after = formatted.split("\n");
+  if (after.at(-1) === "" && before.at(-1) !== "") after.pop();
+  if (before.length !== after.length) return text;
+  let offset = 0;
+  const output = before
+    .map((line, index) => {
+      const from = offset;
+      offset += line.length + 1;
+      const complete =
+        from >= start && from + line.replace(/\r$/, "").length <= end;
+      return complete ? after[index] : line;
+    })
+    .join("\n");
+  return read(text)?.signature === read(output)?.signature ? output : text;
+}

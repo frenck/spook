@@ -85,6 +85,8 @@ async def test_compatibility(
             "dashboard.open",
             "dashboard.save",
             "mdi.paths",
+            "template.check",
+            "template.format",
         ],
     }
 

@@ -349,3 +349,21 @@ test("a slow subscription cannot cancel another subscription", async (t) => {
   assert.equal(s.closed(), 0);
   client.close();
 });
+
+test("late template replies cannot disconnect the editor", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const check = client.request("spook/template/check");
+  const format = client.request("spook/template/format");
+  t.mock.timers.tick(30000);
+  await assert.rejects(check, { code: "timeout" });
+  await assert.rejects(format, { code: "timeout" });
+  s.success(2, { findings: [] });
+  s.success(3, { formatted: "late" });
+  const states = client.request("get_states");
+  s.success(4, []);
+  assert.deepEqual(await states, []);
+  assert.equal(s.closed(), 0);
+  client.close();
+});

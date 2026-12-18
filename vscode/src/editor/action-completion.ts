@@ -12,6 +12,7 @@ import {
 import type { Remote } from "../connection/session.ts";
 import type { Draft } from "./draft.ts";
 import { completionPosition, dashboardPosition } from "./action-position.ts";
+import { templatePosition } from "./template-position.ts";
 import { homeData, type HomeData } from "./home-data.ts";
 import { suggestions, describe } from "./suggestions.ts";
 
@@ -36,7 +37,8 @@ export function registerActionCompletion(
       lookup(doc.uri)?.kind === "dashboard"
         ? dashboardPosition
         : completionPosition;
-    return locate(doc.getText(), offset);
+    const text = doc.getText();
+    return locate(text, offset) ?? templatePosition(text, offset);
   }
 
   const selector = { scheme: "spook" };

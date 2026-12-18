@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { formatYaml } from "../src/editor/format.ts";
+import { formatRange, formatYaml } from "../src/editor/format.ts";
 
 function check(source: string, expected: string) {
   const result = formatYaml(source);
@@ -82,4 +82,16 @@ test("explicit block indentation survives a parent changing depth", () => {
     "data:\n    body: |2- # text\n      one\n        two\n",
     "data:\n  body: |2- # text\n    one\n      two\n",
   );
+});
+
+test("selection formatting keeps adjacent YAML and partial lines untouched", () => {
+  const text = "alias:    Hello\nmode:    single\nsequence:   []\n";
+  const start = text.indexOf("mode");
+  const end = text.indexOf("sequence");
+  assert.equal(
+    formatRange(text, start, end),
+    text.replace("mode:    ", "mode: "),
+  );
+  assert.equal(formatRange(text, start + 1, end), text);
+  assert.equal(formatRange(text, start, end - 4), text);
 });

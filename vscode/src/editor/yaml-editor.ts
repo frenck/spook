@@ -3,7 +3,6 @@ import {
   Diagnostic,
   languages,
   Range,
-  TextEdit,
   Uri,
   window,
   workspace,
@@ -15,7 +14,8 @@ import type { Remote } from "../connection/session.ts";
 import { registerColors } from "./colors.ts";
 import { diagnostics } from "./diagnostics.ts";
 import type { Draft } from "./draft.ts";
-import { formatYaml } from "./format.ts";
+import { registerFormatting } from "./format-provider.ts";
+import { registerTemplateChecks } from "./template-problems.ts";
 import { iconImage, iconPaths, iconReferences } from "./mdi.ts";
 
 export function registerYamlEditor(
@@ -25,6 +25,8 @@ export function registerYamlEditor(
   const problems = languages.createDiagnosticCollection("spook");
   const icons = window.createTextEditorDecorationType({});
   const timers = new Map<TextDocument, ReturnType<typeof setTimeout>>();
+  let connected: Remote | undefined;
+  const checks = registerTemplateChecks(context, lookup);
   let source: { home: string; load: ReturnType<typeof iconPaths> } | undefined;
 
   function paint(doc: TextDocument, decorations: DecorationOptions[]) {
@@ -99,22 +101,7 @@ export function registerYamlEditor(
     problems,
     icons,
     registerColors(),
-    languages.registerDocumentFormattingEditProvider(
-      { scheme: "spook" },
-      {
-        provideDocumentFormattingEdits(doc) {
-          const text = doc.getText();
-          const formatted = formatYaml(text);
-          if (!formatted || formatted === text) return [];
-          return [
-            TextEdit.replace(
-              new Range(doc.positionAt(0), doc.positionAt(text.length)),
-              formatted,
-            ),
-          ];
-        },
-      },
-    ),
+    registerFormatting(lookup, () => connected),
     workspace.onDidOpenTextDocument(check),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {
       if (!contentChanges.length || !lookup(doc.uri)) return;
@@ -143,6 +130,8 @@ export function registerYamlEditor(
     },
   );
   return (remote?: Remote) => {
+    connected = remote;
+    checks(remote);
     source = remote?.client.result.capabilities.includes("mdi.paths")
       ? { home: remote.home, load: iconPaths(remote.client) }
       : undefined;

@@ -12,6 +12,26 @@ for (const [entry, platform] of [
     platform,
     format: "cjs",
     external: ["vscode"],
+    plugins: [
+      {
+        name: "spook-template-messages",
+        setup(build) {
+          build.onLoad(
+            { filter: /spook[\\/]translations[\\/]en\.json$/ },
+            async ({ path }) => {
+              const { check } = JSON.parse(await readFile(path, "utf8"))
+                .config_panel.code_editor;
+              return {
+                loader: "json",
+                contents: JSON.stringify({
+                  config_panel: { code_editor: { check } },
+                }),
+              };
+            },
+          );
+        },
+      },
+    ],
     outfile: `dist/${entry}.cjs`,
   });
 }

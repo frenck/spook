@@ -69,6 +69,8 @@ def negotiate(
             (OPEN_DASHBOARD, "dashboard.open"),
             (SAVE_DASHBOARD, "dashboard.save"),
             (MDI_PATHS, "mdi.paths"),
+            ("spook/template/check", "template.check"),
+            ("spook/template/format", "template.format"),
         )
         if command in commands
     ]

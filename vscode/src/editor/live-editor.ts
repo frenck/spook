@@ -105,6 +105,9 @@ export function registerLiveEditor(
     paint(doc);
   }
 
+  const previews = () =>
+    workspace.getConfiguration("spook.templates").get("preview", true);
+
   function sync() {
     const visible = new Set(
       window.visibleTextEditors.map((editor) => editor.document),
@@ -121,7 +124,7 @@ export function registerLiveEditor(
       }
       const live = new LiveDraft(remote.client, () => paint(doc));
       views.set(doc, { live });
-      live.update(doc.getText());
+      live.update(doc.getText(), previews());
     }
   }
 
@@ -134,6 +137,11 @@ export function registerLiveEditor(
   context.subscriptions.push(
     window.onDidChangeVisibleTextEditors(sync),
     workspace.onDidCloseTextDocument(remove),
+    workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("spook.templates.preview"))
+        for (const [doc, view] of views)
+          view.live.update(doc.getText(), previews());
+    }),
     workspace.onDidSaveTextDocument((doc) => {
       if (views.has(doc)) paint(doc);
     }),
@@ -143,7 +151,7 @@ export function registerLiveEditor(
       clearTimeout(view.timer);
       view.timer = setTimeout(() => {
         view.timer = undefined;
-        view.live.update(document.getText());
+        view.live.update(document.getText(), previews());
       }, 250);
       paint(document);
     }),

@@ -60,12 +60,13 @@ export class LiveDraft {
     this.changed = changed;
   }
 
-  update(text: string) {
+  update(text: string, previewTemplates = true) {
     const wanted = new Map<
       string,
       { observer: Observer; locations: SourceLines[] }
     >();
     for (const observer of observers(text)) {
+      if (!previewTemplates && observer.kind === "template") continue;
       const key = JSON.stringify([observer.type, observer.fields]);
       const match = wanted.get(key);
       const { line, endLine, templateRange } = observer;

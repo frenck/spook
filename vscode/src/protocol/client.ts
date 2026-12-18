@@ -164,7 +164,7 @@ export async function connectEditor(
       message.id >= 2 &&
       message.id < nextId
     ) {
-      // A late reply to a subscription that timed out.
+      // A late reply to a timed-out subscription or optional read.
       return;
     }
     if (
@@ -203,6 +203,11 @@ export async function connectEditor(
   }
 
   function expire(id: number, type: string) {
+    if (type === "spook/template/check" || type === "spook/template/format") {
+      pending.get(id)?.reject(editorError("timeout"));
+      pending.delete(id);
+      return;
+    }
     if (!listeners.has(id) && type !== "unsubscribe_events") {
       close("timeout");
       return;

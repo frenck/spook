@@ -35,6 +35,28 @@ to Spook documents and leave other YAML files in the workspace alone.
   home for the first 64 icon references per document. Unavailable icons
   and templates stay unmarked.
 
+## Templates
+
+Inside `states()`, `state_attr()`, `is_state()`, `is_state_attr()`,
+`has_value()` and `is_hidden_entity()`, start typing an entity ID in the
+first quoted argument. Suggestions and hover use the connected home.
+
+**Spook: Check Templates** sends the managed YAML draft to its own Home
+Assistant instance for analysis. Results appear in Problems and clear when
+you edit or disconnect. This check does not publish or run the draft.
+
+In trusted workspaces **Format Document** and **Format Selection** ask
+Spook to format recognized Jinja values in automations and scripts. Only
+the decoded template values are sent for formatting. Partial values,
+ambiguous multiline blocks and dashboard card code are left alone.
+The local YAML pass still works offline or in Restricted Mode.
+
+| Setting                       | Default | Effect                                                                                                  |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `spook.templates.checkOnEdit` | Off     | Automatically check managed drafts containing templates after a pause in typing, in trusted workspaces. |
+| `spook.templates.format`      | On      | Include supported Jinja values when formatting YAML.                                                    |
+| `spook.templates.preview`     | On      | Subscribe to supported action template results for hover previews.                                      |
+
 ## Dashboards
 
 Open an existing storage dashboard by title or URL path. The YAML represents
