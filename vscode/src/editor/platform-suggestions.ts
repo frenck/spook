@@ -1,8 +1,13 @@
+import { targetItems } from "./target-suggestions.ts";
 import { mapping } from "./action-catalog.ts";
-import { inputSuggestions, selectorOptions } from "./action-fields.ts";
 import {
-  entityItems,
+  inputSuggestions,
+  selectorKind,
+  selectorOptions,
+} from "./action-fields.ts";
+import {
   fieldItem,
+  mappingItem,
   optionItem,
   type Suggestion,
 } from "./completion-items.ts";
@@ -118,12 +123,18 @@ export async function platformSuggestions(
             }),
           ];
     if (context.kind === "option" && context.field === "entity_id")
-      return entityItems(await data.entities(), entityDomains(meta?.target));
+      return targetItems(
+        data,
+        "entity",
+        quote,
+        entityDomains(meta?.target),
+        hover,
+      );
     return [];
   }
   if (modern && !section) {
     if (context.kind !== "field") return [];
-    const items = [];
+    const items: string[] = [];
     if (mapping(meta?.target)) items.push("target");
     if (
       fields(meta ?? {}).size ||
@@ -134,6 +145,7 @@ export async function platformSuggestions(
     const outer = new Map(items.map((id) => [id, {}]));
     return inputSuggestions(outer, existing, common, discriminators(scope)).map(
       fieldItem,
+      mappingItem,
     );
   }
   if (!modern && section) return [];
@@ -143,12 +155,16 @@ export async function platformSuggestions(
       return context.triggerIds.map((value) => optionItem({ value }, quote));
     const selector = metadata.get(context.field)?.selector;
     if (platform === "zone" && context.field === "zone")
-      return entityItems(await data.entities(), ["zone"]);
-    if (
-      context.field === "entity_id" ||
-      (mapping(selector) && "entity" in selector)
-    )
-      return entityItems(await data.entities(), entityDomains(selector));
+      return targetItems(data, "entity", quote, ["zone"], hover);
+    const kind =
+      selectorKind(selector) ??
+      (context.field === "entity_id"
+        ? "entity"
+        : platform === "device" && context.field === "device_id"
+          ? "device"
+          : undefined);
+    if (kind)
+      return targetItems(data, kind, quote, entityDomains(selector), hover);
     if (platform === "state" || platform === "numeric_state") {
       const items = await stateOptions(data, context, quote);
       if (items.length) return items;

@@ -22,7 +22,7 @@ import {
 } from "./draft.ts";
 import { dashboardPosition, documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
-import { homeData, watchActions, type HomeData } from "./home-data.ts";
+import { homeData, watchHome, type HomeData } from "./home-data.ts";
 import { jinjaPosition } from "./template-position.ts";
 import { variablesAt } from "./variable-scope.ts";
 import { registerLiveEditor } from "./live-editor.ts";
@@ -251,7 +251,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     data?.platforms.dispose();
     connected = remote;
     data = remote && homeData(remote.client, remote.client.result.capabilities);
-    stopWatching = remote && data && watchActions(remote.client, data);
+    stopWatching = remote && data && watchHome(remote.client, data);
     live.changeHome(remote);
     changeYamlHome(remote);
   };

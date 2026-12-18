@@ -204,6 +204,7 @@ export async function connectEditor(
 
   function expire(id: number, type: string) {
     if (
+      type === "spook/editor/target_registry" ||
       type === "spook/editor/structure" ||
       type === "spook/editor/platform_schema" ||
       type === "spook/editor/action_schema" ||

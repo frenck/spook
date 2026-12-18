@@ -11,6 +11,13 @@ import pytest
 
 from homeassistant.components.lovelace.dashboard import LovelaceStorage, LovelaceYAML
 from homeassistant.config import async_hass_config_yaml
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+    label_registry as lr,
+)
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.writing import config_writing
@@ -42,6 +49,7 @@ SAVE = {
 OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
 SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+TARGET_REGISTRY = {"type": "spook/editor/target_registry"}
 STRUCTURE = {"type": "spook/editor/structure"}
 PLATFORM_SCHEMA = {"type": "spook/editor/platform_schema", "kind": "trigger"}
 ACTION_SCHEMA = {"type": "spook/editor/action_schema", "action": "test.hall"}
@@ -120,6 +128,7 @@ async def _ask(
         ACTION_SCHEMA,
         PLATFORM_SCHEMA,
         STRUCTURE,
+        TARGET_REGISTRY,
     ],
 )
 async def test_access(
@@ -428,3 +437,77 @@ async def test_structure(
     assert "sequence" in result["script"]
     assert "then" in result["actions"]["if"]
     assert "queued" in result["modes"]
+
+
+async def test_target_registry(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, entry: ConfigEntry
+) -> None:
+    """Expose names and links, including disabled entities, without private fields."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    floor = fr.async_get(hass).async_create("Ground", aliases={"Downstairs"})
+    label = lr.async_get(hass).async_create("Reading", description="private")
+    area = ar.async_get(hass).async_create(
+        "Library", aliases={"Study"}, floor_id=floor.floor_id, labels={label.label_id}
+    )
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("spook", "private")},
+        name="Lamp",
+        serial_number="private",
+    )
+    devices.async_update_device(
+        device.id, name_by_user="Desk light", area_id=area.id, labels={label.label_id}
+    )
+    entities = er.async_get(hass)
+    entity = entities.async_get_or_create(
+        "light",
+        "spook",
+        "private",
+        device_id=device.id,
+        config_entry=entry,
+        original_name="Bulb",
+        suggested_object_id="desk",
+    )
+    entities.async_update_entity(
+        entity.entity_id,
+        aliases=["Book light"],
+        labels={label.label_id},
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+
+    result = (await _ask(client, TARGET_REGISTRY))["result"]
+    assert "private" not in str(result)
+    assert {
+        "id": floor.floor_id,
+        "name": "Ground",
+        "aliases": ["Downstairs"],
+    } in result["floors"]
+    assert {"id": label.label_id, "name": "Reading"} in result["labels"]
+    assert {
+        "id": area.id,
+        "name": "Library",
+        "aliases": ["Study"],
+        "floor_id": floor.floor_id,
+        "labels": [label.label_id],
+    } in result["areas"]
+    assert {
+        "id": device.id,
+        "name": "Desk light",
+        "area_id": area.id,
+        "labels": [label.label_id],
+    } in result["devices"]
+    assert {
+        "id": entity.entity_id,
+        "name": "Desk light Bulb",
+        "device_id": device.id,
+        "aliases": ["Book light"],
+        "labels": [label.label_id],
+        "disabled": True,
+    } in result["entities"]
+    entities.async_update_entity(entity.entity_id, area_id=area.id, disabled_by=None)
+    refreshed = (await _ask(client, TARGET_REGISTRY))["result"]["entities"]
+    updated = next(item for item in refreshed if item["id"] == entity.entity_id)
+    assert updated["area_id"] == area.id
+    assert "disabled" not in updated

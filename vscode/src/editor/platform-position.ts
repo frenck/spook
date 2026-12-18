@@ -1,9 +1,13 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import { actionContext, at, positionAt } from "./action-position.ts";
 
-import { automationSlots, triggerSlots } from "./automation-rows.ts";
+import {
+  platformRows,
+  triggerSlots,
+  type PlatformRow,
+} from "./automation-rows.ts";
 import type { Scope } from "./platform-data.ts";
-type PlatformRow = { scope: Scope; platform: string; row: YAMLMap };
+import { targetContext } from "./target-position.ts";
 type Section = "options" | "target";
 export type PlatformContext = {
   scope: Scope;
@@ -19,23 +23,6 @@ export type PlatformContext = {
       triggerIds?: string[];
     }
 );
-
-function isPlatform(value: unknown): value is string {
-  return (
-    typeof value === "string" && /^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(value)
-  );
-}
-
-export function* platformRows(root: YAMLMap): Generator<PlatformRow> {
-  if (root.has("use_blueprint")) return;
-  const kind = root.has("sequence") ? "script" : "automation";
-  for (const [scope, row] of automationSlots(root, kind)) {
-    if (scope !== "trigger" && scope !== "condition") continue;
-    const platform =
-      row.get(scope) ?? (scope === "trigger" ? row.get("platform") : undefined);
-    if (isPlatform(platform)) yield { scope, platform, row };
-  }
-}
 
 function entities(row: YAMLMap) {
   const target = row.get("target", true);
@@ -127,6 +114,9 @@ export function automationPosition(text: string, cursor: number) {
   return positionAt(
     text,
     cursor,
-    (root, offset) => context(root, offset) ?? actionContext(root, offset),
+    (root, offset) =>
+      targetContext(root, offset) ??
+      context(root, offset) ??
+      actionContext(root, offset),
   );
 }

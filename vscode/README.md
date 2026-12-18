@@ -82,8 +82,14 @@ Run **Trigger Suggest** in an automation or script, or type a space after the
 key. Suggestions come from the connected Home Assistant instance.
 
 - Choose an `action:` or `service:`, including actions from custom integrations.
-- Under `target:`, complete `entity_id:` with entities in the domains the
-  action declares. State triggers and conditions also suggest entity IDs.
+- Under `target:`, choose `entity_id`, `device_id`, `area_id`, `floor_id` or
+  `label_id`. Search by name and select an entry to insert its ID. Once a
+  target is present, `exclude` offers the same fields. Block lists skip IDs
+  you have already added.
+- Find entities by friendly name, alias, device, room, floor or label.
+  Hover over a registry ID for its name and location where available.
+  Disabled entities and registered entities without a current state are
+  identified on hover and omitted from entity suggestions.
 - Under `data:`, start typing a field name. Required fields come first and
   fields already present are omitted. Selecting a field opens suggestions
   for booleans, fixed choices and entity selectors when available.
@@ -101,7 +107,9 @@ are left to Home Assistant. Missing schemas leave selector suggestions intact.
 Use block YAML for lists and mappings. Domain filtering does not check every
 device capability. Action descriptions are cached for up to 15 seconds,
 schemas for 30 seconds and entity states for 5 seconds. Action registration
-and removal events invalidate the action caches. Switching homes clears all three.
+and removal events invalidate the action caches. Registry changes refresh
+target names on the next lookup, with a one-minute cache as a fallback.
+Switching homes clears the caches.
 
 ### Writing a script or automation
 

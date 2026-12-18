@@ -5,6 +5,7 @@ import { structureCatalog } from "./structure.ts";
 import { functionCatalog } from "./template-functions.ts";
 import type { InputField } from "./input-schema.ts";
 import { actionCatalog } from "./action-catalog.ts";
+import { targetRegistry } from "./target-registry.ts";
 import { entityCatalog } from "./entities.ts";
 
 export function homeData(
@@ -21,6 +22,22 @@ export function homeData(
       return { services, actions: actionCatalog(services) };
     }, 15_000);
   }
+  function loadTargets() {
+    return cached(
+      async () =>
+        targetRegistry(await client.request("spook/editor/target_registry")),
+      60_000,
+    );
+  }
+  function loadEntities() {
+    return cached(
+      async () => entityCatalog(await client.request("get_states")),
+      5_000,
+    );
+  }
+  const supportsTargets = capabilities.includes("target.registry");
+  let targets = loadTargets();
+  let entities = loadEntities();
   let actions = loadActions();
   const supportsSchemas = capabilities.includes("action.schema");
   return {
@@ -52,26 +69,40 @@ export function homeData(
       30_000,
     ),
     actions: () => actions(),
-    entities: cached(
-      async () => entityCatalog(await client.request("get_states")),
-      5_000,
-    ),
+    entities: () => entities(),
+    supportsTargets,
+    async targets() {
+      if (!supportsTargets) return;
+      return targets().catch(() => undefined);
+    },
+    invalidateTargets() {
+      targets = loadTargets();
+      entities = loadEntities();
+    },
   };
 }
 
 export type HomeData = ReturnType<typeof homeData>;
 
 // Short cache lifetimes also cover homes where event subscriptions fail.
-export function watchActions(
+export function watchHome(
   client: Pick<EditorClient, "subscribe">,
   data: HomeData,
 ) {
-  const subscriptions = ["service_registered", "service_removed"].map(
-    (event_type) =>
-      client
-        .subscribe("subscribe_events", { event_type }, data.invalidateActions)
-        .catch(() => undefined),
+  function watch(event_type: string, invalidate: () => void) {
+    return client
+      .subscribe("subscribe_events", { event_type }, invalidate)
+      .catch(() => undefined);
+  }
+  const subscriptions = ["service_registered", "service_removed"].map((event) =>
+    watch(event, data.invalidateActions),
   );
+  if (data.supportsTargets) {
+    for (const kind of ["entity", "device", "area", "floor", "label"])
+      subscriptions.push(
+        watch(kind + "_registry_updated", data.invalidateTargets),
+      );
+  }
   return () => {
     for (const subscription of subscriptions)
       void subscription.then((stop) => stop?.());

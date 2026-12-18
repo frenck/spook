@@ -1,3 +1,4 @@
+import type { Scope } from "./platform-data.ts";
 import { isMap, isScalar, type YAMLMap } from "yaml";
 import { actionSteps, rows } from "./action-position.ts";
 import type { DocumentKind } from "./draft.ts";
@@ -78,5 +79,23 @@ export function* automationSlots(
       yield* conditions(repeat.get("while", true));
       yield* conditions(repeat.get("until", true));
     }
+  }
+}
+
+export type PlatformRow = { scope: Scope; platform: string; row: YAMLMap };
+function isPlatform(value: unknown): value is string {
+  return (
+    typeof value === "string" && /^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(value)
+  );
+}
+
+export function* platformRows(root: YAMLMap): Generator<PlatformRow> {
+  if (root.has("use_blueprint")) return;
+  const kind = root.has("sequence") ? "script" : "automation";
+  for (const [scope, row] of automationSlots(root, kind)) {
+    if (scope !== "trigger" && scope !== "condition") continue;
+    const platform =
+      row.get(scope) ?? (scope === "trigger" ? row.get("platform") : undefined);
+    if (isPlatform(platform)) yield { scope, platform, row };
   }
 }

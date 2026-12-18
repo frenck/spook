@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
 import { completionPosition } from "../src/editor/action-position.ts";
-import { homeData, watchActions } from "../src/editor/home-data.ts";
+import { homeData, watchHome } from "../src/editor/home-data.ts";
 import { describe, suggestions } from "../src/editor/suggestions.ts";
 
 const services = {
@@ -205,7 +205,7 @@ test("registration events invalidate cached schemas and release both subscriptio
     },
     ["action.schema"],
   );
-  const stop = watchActions(
+  const stop = watchHome(
     {
       async subscribe(type, fields, listener) {
         assert.equal(type, "subscribe_events");

@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
-import { platformRows } from "./platform-position.ts";
+import { platformRows } from "./automation-rows.ts";
 import type { Scope } from "./platform-data.ts";
 import { actionName, actionSteps } from "./action-position.ts";
 import { inputProblem, type InputField } from "./input-schema.ts";

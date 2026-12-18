@@ -75,11 +75,20 @@ export function registerActionCompletion(
             detail,
             description,
             insertText,
+            filterText,
+            displayName,
+            opensMapping,
             required,
             suggestValues,
             replaceQuotes,
           }) => {
-            const item = new CompletionItem(label, kinds[kind]);
+            const title = displayName
+              ? { label: displayName, description: label }
+              : kind === "entity" && detail
+                ? { label, description: detail }
+                : label;
+            const item = new CompletionItem(title, kinds[kind]);
+            item.filterText = filterText;
             item.detail = detail;
             item.documentation = description;
             item.insertText = insertText ?? label;
@@ -89,7 +98,18 @@ export function registerActionCompletion(
                   doc.positionAt(span.end + 1),
                 )
               : range;
-            if (required) item.sortText = "!" + label;
+            if (required || ("exclude" in span && label === "entity_id"))
+              item.sortText = "!" + label;
+            if (
+              opensMapping &&
+              !text.slice(span.start, span.end).includes(":") &&
+              !doc.lineAt(position).text.slice(range.end.character).trim()
+            ) {
+              item.keepWhitespace = true;
+              item.insertText =
+                label + ":\n" + " ".repeat(range.start.character + 2);
+              suggestValues = true;
+            }
             if (suggestValues)
               item.command = {
                 command: "editor.action.triggerSuggest",
@@ -112,7 +132,7 @@ export function registerActionCompletion(
       if (!data) return;
       const range = doc.getWordRangeAtPosition(
         position,
-        /[a-z0-9_]+(?:\.[a-z0-9_]+)?/,
+        /[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)?/u,
       );
       if (!range) return;
       const version = doc.version;

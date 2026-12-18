@@ -1,4 +1,5 @@
 import { actionMetadata, mapping } from "./action-catalog.ts";
+import type { TargetKind } from "./target-registry.ts";
 import { inputHint, type InputField } from "./input-schema.ts";
 
 export type Field = {
@@ -85,6 +86,12 @@ export function fieldSuggestions(
   );
 }
 
+export function selectorKind(selector: unknown): TargetKind | undefined {
+  if (!mapping(selector)) return;
+  for (const kind of ["entity", "device", "area", "floor", "label"] as const)
+    if (Object.hasOwn(selector, kind)) return kind;
+}
+
 export function inputSuggestions(
   metadata: Map<string, Record<string, unknown>>,
   existing: string[],
@@ -111,7 +118,7 @@ export function inputSuggestions(
     if (text(field.description)) item.description = text(field.description);
     if (
       id === "entity_id" ||
-      (mapping(field.selector) && "entity" in field.selector) ||
+      selectorKind(field.selector) ||
       selectorOptions(field.selector, input).length
     )
       item.suggestValues = true;

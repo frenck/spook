@@ -7,6 +7,9 @@ export type Suggestion = {
   detail?: string;
   description?: string;
   insertText?: string;
+  filterText?: string;
+  displayName?: string;
+  opensMapping?: boolean;
   required?: boolean;
   suggestValues?: boolean;
   replaceQuotes?: boolean;
@@ -49,6 +52,10 @@ export function fieldItem({
   };
 }
 
+export function mappingItem(id: string): Suggestion {
+  return { ...fieldItem({ id, required: false }), opensMapping: true };
+}
+
 export function optionItem(option: Option, quote: string): Suggestion {
   return {
     kind: "option",
@@ -57,17 +64,4 @@ export function optionItem(option: Option, quote: string): Suggestion {
     insertText: optionText(option, quote),
     replaceQuotes: !!option.type && (quote === "'" || quote === '"'),
   };
-}
-
-export function entityItems(
-  entities: Entity[],
-  domains?: string[],
-): Suggestion[] {
-  return entities
-    .filter(({ id }) => !domains || domains.includes(id.split(".")[0]))
-    .map((entity) => ({
-      kind: "entity",
-      label: entity.id,
-      detail: entityDetail(entity),
-    }));
 }

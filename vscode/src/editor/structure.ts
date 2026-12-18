@@ -175,7 +175,6 @@ function insert(
     case "for_each":
       return block("- $0", key !== "for_each");
     case "target":
-      return block("entity_id: $0");
     case "data":
       return block("$0");
     case "variables":

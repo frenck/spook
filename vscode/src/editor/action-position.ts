@@ -120,8 +120,12 @@ function tokenAt(text: string, cursor: number) {
   // Keep the surrounding quotes out of the replacement, but include them
   // when matching the scalar's source offset in the YAML tree.
   const value =
-    /^[ \t]*(?:-[ \t]+)*(?:\w+:[ \t]+|-[ \t]+)(["']?)([\w.-]*)$/.exec(before);
-  const suffix = /^([\w.-]*)(["']?)(?:[ \t]+#.*)?\s*$/.exec(after);
+    /^[ \t]*(?:-[ \t]+)*(?:\w+:[ \t]+|-[ \t]+)(["']?)([\p{L}\p{M}\p{N}_.-]*)$/u.exec(
+      before,
+    );
+  const suffix = /^([\p{L}\p{M}\p{N}_.-]*)(["']?)(?:[ \t]+#.*)?\s*$/u.exec(
+    after,
+  );
   if (!value || !suffix || value[1] !== suffix[2]) return;
   const start = cursor - value[2].length;
   const end = cursor + suffix[1].length;
