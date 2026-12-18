@@ -16,9 +16,14 @@ function validateAddress(value: string) {
   }
 }
 
-async function checkCompatibility(context: ExtensionContext) {
+type SignIn = (address: string) => PromiseLike<string | undefined>;
+async function checkCompatibility(
+  context: ExtensionContext,
+  signIn: SignIn,
+  previous?: string,
+) {
   if (typeof WebSocket === "undefined") {
-    await window.showErrorMessage(
+    void window.showErrorMessage(
       "This extension host lacks WebSocket support. Update your editor.",
     );
     return;
@@ -26,19 +31,16 @@ async function checkCompatibility(context: ExtensionContext) {
   const address = await window.showInputBox({
     title: "Check Spook compatibility",
     prompt: "Home Assistant address",
+    value: previous,
     placeHolder: "https://home.example.com",
     validateInput: validateAddress,
   });
   if (!address) return;
   const url = endpoint(address);
-  const token = await window.showInputBox({
-    title: "Sign in to " + new URL(url).host,
-    prompt: "Enter a long-lived access token for this check only.",
-    password: true,
-  });
-  if (!token) return;
   const version: string = context.extension.packageJSON.version;
   try {
+    const token = await signIn(address);
+    if (!token) return;
     const bytes = await workspace.fs.readFile(
       Uri.joinPath(context.extensionUri, "dist/contract.json"),
     );
@@ -50,7 +52,7 @@ async function checkCompatibility(context: ExtensionContext) {
       contract,
     );
     if (result.reason === null) {
-      await window.showInformationMessage(
+      void window.showInformationMessage(
         `Compatible · Home Assistant ${homeassistant} · Spook ${result.version} · Extension ${version} · Protocol ${result.protocol}`,
       );
       return;
@@ -62,12 +64,12 @@ async function checkCompatibility(context: ExtensionContext) {
       server_too_old: "Update the Spook integration in Home Assistant.",
       unknown_command: "Check that Spook is installed, loaded and up to date.",
     };
-    await window.showWarningMessage(
+    void window.showWarningMessage(
       guidance[result.reason] ??
         "Could not verify the editor protocol. Check your Spook installation.",
     );
   } catch (error) {
-    await window.showErrorMessage(
+    void window.showErrorMessage(
       error instanceof AuthenticationError
         ? error.message
         : "Could not check compatibility. Check the Home Assistant address and connection.",
@@ -75,10 +77,31 @@ async function checkCompatibility(context: ExtensionContext) {
   }
 }
 
-export function activate(context: ExtensionContext) {
+export function register(
+  context: ExtensionContext,
+  signIn: SignIn,
+  previous?: () => Promise<string | undefined>,
+) {
+  let busy = false;
   context.subscriptions.push(
-    commands.registerCommand("spook.checkCompatibility", () =>
-      checkCompatibility(context),
-    ),
+    commands.registerCommand("spook.checkCompatibility", async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        await checkCompatibility(context, signIn, await previous?.());
+      } finally {
+        busy = false;
+      }
+    }),
+  );
+}
+
+export function activate(context: ExtensionContext) {
+  register(context, (address) =>
+    window.showInputBox({
+      title: "Sign in to " + new URL(address).host,
+      prompt: "Enter a long-lived access token for this check only.",
+      password: true,
+    }),
   );
 }

@@ -2,7 +2,7 @@ import { check, request, type Contract } from "./compatibility.ts";
 
 export class AuthenticationError extends Error {}
 
-export function endpoint(address: string): string {
+export function homeURL(address: string): string {
   const url = new URL(address);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (
@@ -14,8 +14,13 @@ export function endpoint(address: string): string {
   ) {
     throw new Error("Invalid Home Assistant address");
   }
+  url.pathname = url.pathname.replace(/\/+$/, "") + "/";
+  return url.href;
+}
+
+export function endpoint(address: string): string {
+  const url = new URL("api/websocket", homeURL(address));
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  url.pathname = url.pathname.replace(/\/+$/, "") + "/api/websocket";
   return url.href;
 }
 

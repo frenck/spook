@@ -10,7 +10,7 @@
   "engines": {
     "vscode": "^1.100.0"
   },
-  "main": "./dist/extension.cjs",
+  "main": "./dist/desktop.cjs",
   "browser": "./dist/extension.cjs",
   "capabilities": {
     "virtualWorkspaces": true,
@@ -24,12 +24,18 @@
         "command": "spook.checkCompatibility",
         "title": "Check Compatibility",
         "category": "Spook"
+      },
+      {
+        "command": "spook.signOut",
+        "title": "Sign Out",
+        "category": "Spook",
+        "enablement": "!isWeb"
       }
     ]
   },
   "scripts": {
     "test": "tsc --noEmit && node --test test/*.test.ts",
-    "build": "esbuild src/extension.ts --bundle --platform=browser --format=cjs --external:vscode --outfile=dist/extension.cjs && node build.mjs",
+    "build": "node build.mjs",
     "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"
   },
   "devDependencies": {
@@ -48,6 +54,11 @@
   "files": [
     "dist/extension.cjs",
     "dist/contract.json",
-    "dist/LICENSE.md"
+    "dist/LICENSE.md",
+    "dist/desktop.cjs"
+  ],
+  "extensionKind": [
+    "ui",
+    "workspace"
   ]
 }
