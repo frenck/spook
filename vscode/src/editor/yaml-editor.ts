@@ -15,6 +15,9 @@ import type { Remote } from "../connection/session.ts";
 import { inputProblems } from "./input-problems.ts";
 import type { HomeData } from "./home-data.ts";
 import { registerColors } from "./colors.ts";
+import { registerInputFixes } from "./input-fixes.ts";
+import { registerPathCommands } from "./path-commands.ts";
+import { registerSelection } from "./selection-provider.ts";
 import { registerOutline } from "./outline-provider.ts";
 import { diagnostics } from "./diagnostics.ts";
 import type { Draft } from "./draft.ts";
@@ -135,6 +138,9 @@ export function registerYamlEditor(
     icons,
     registerColors(),
     registerOutline(lookup),
+    registerSelection(),
+    registerPathCommands(),
+    registerInputFixes(lookup, dataFor),
     registerFormatting(lookup, () => connected),
     workspace.onDidOpenTextDocument(check),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {

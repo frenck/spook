@@ -1,0 +1,168 @@
+import {
+  isAlias,
+  isMap,
+  isScalar,
+  parseDocument,
+  visit,
+  type YAMLMap,
+} from "yaml";
+import { fieldSuggestions, inputSuggestions } from "./action-fields.ts";
+import { actionName, actionSteps } from "./action-position.ts";
+import { platformRows, type PlatformRow } from "./automation-rows.ts";
+import type { HomeData } from "./home-data.ts";
+
+type Owner = PlatformRow | { scope: "action"; platform: string; row: YAMLMap };
+
+function* owners(root: YAMLMap): Generator<Owner> {
+  for (const row of actionSteps(root)) {
+    const platform = actionName(row);
+    if (platform) yield { scope: "action", platform, row };
+  }
+  yield* platformRows(root);
+}
+
+function ownerAt(text: string, offset: number) {
+  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  const root = doc.contents;
+  if (
+    doc.errors.length ||
+    doc.warnings.length ||
+    !isMap(root) ||
+    root.has("use_blueprint")
+  )
+    return;
+  let unsafe = false;
+  visit(doc, {
+    Node(_, node) {
+      if (isAlias(node) || node.anchor || node.tag) {
+        unsafe = true;
+        return visit.BREAK;
+      }
+    },
+  });
+  if (unsafe) return;
+
+  let current: Owner | undefined;
+  for (const owner of owners(root)) {
+    const [start, end] = owner.row.range!;
+    if (
+      offset < start ||
+      offset > end ||
+      (offset === end && text[end - 1] === "\n")
+    )
+      continue;
+    if (!current || start > current.row.range![0]) current = owner;
+  }
+  return current;
+}
+
+function column(text: string, offset: number) {
+  return offset - text.lastIndexOf("\n", offset - 1) - 1;
+}
+
+// Append to the mapping, preserving the last line's comment and the next
+// sibling's indentation. An empty flow mapping can be replaced in place.
+function insertion(text: string, row: YAMLMap, section?: string) {
+  const inputs = section ? row.get(section, true) : row;
+  let indent = column(text, row.range![0]);
+  let start = row.range![1];
+  let header = "";
+  const existing: string[] = [];
+  if (isMap(inputs)) {
+    const [first, last] = inputs.range!;
+    if (inputs.flow) {
+      if (!section || !/^\{ *\}$/.test(text.slice(first, last))) return;
+      start = first;
+      while (text[start - 1] === " ") start--;
+      if (text[start - 1] !== ":" || !/^ *(?:\r?\n|$)/.test(text.slice(last)))
+        return;
+      return { existing, header, indent: indent + 2, start, end: last };
+    }
+    for (const { key } of inputs.items) {
+      if (!isScalar(key) || typeof key.value !== "string" || key.value === "<<")
+        return;
+      existing.push(key.value);
+    }
+    indent = column(text, first);
+    start = last;
+  } else if (section) {
+    if (inputs === undefined) header = " ".repeat(indent) + section + ":";
+    else if (
+      isScalar(inputs) &&
+      inputs.range &&
+      inputs.range[0] === inputs.range[1]
+    )
+      start = inputs.range[0];
+    else return;
+    indent += 2;
+  }
+  while (start && text[start - 1] === " ") start--;
+  if (text[start - 1] === "\n") {
+    start--;
+    if (text[start - 1] === "\r") start--;
+  } else {
+    while (start < text.length && !/[\r\n]/.test(text[start])) start++;
+  }
+  return { existing, header, indent, start, end: start };
+}
+
+export async function requiredInputs(
+  text: string,
+  offset: number,
+  data: HomeData,
+) {
+  const owner = ownerAt(text, offset);
+  if (!owner || owner.row.flow) return;
+  const { row, platform, scope } = owner;
+  const action = scope === "action";
+  if (
+    row.has("<<") ||
+    (scope === "trigger" && row.has("platform") && row.has("trigger"))
+  )
+    return;
+  if (
+    action &&
+    (row.has("data_template") || (row.has("service") && row.has("action")))
+  )
+    return;
+  const section = action
+    ? "data"
+    : platform.includes(".")
+      ? "options"
+      : undefined;
+  const site = insertion(text, row, section);
+  if (!site) return;
+  if (!section && row.has("options")) return;
+  const suggestions = action
+    ? fieldSuggestions(
+        undefined,
+        platform,
+        site.existing,
+        await data.schema(platform),
+      )
+    : inputSuggestions(
+        new Map(),
+        site.existing,
+        await data.platforms.schema(scope, platform),
+        !section
+          ? new Set(
+              scope === "trigger" ? ["trigger", "platform"] : ["condition"],
+            )
+          : undefined,
+      );
+  const fields = suggestions
+    .filter((field) => field.required)
+    .map((field) => field.id);
+  if (!fields.length) return;
+  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const lines = fields.map(
+    (name, index) => " ".repeat(site.indent) + name + ": $" + (index + 1),
+  );
+  if (site.header) lines.unshift(site.header);
+  return {
+    start: site.start,
+    end: site.end,
+    snippet: newline + lines.join(newline),
+    fields,
+  };
+}

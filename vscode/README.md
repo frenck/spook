@@ -26,6 +26,20 @@ breadcrumbs show how steps nest inside branches and loops, and how
 dashboard cards fit into views and sections. Navigation reads the current
 draft, including unsaved edits, and works offline.
 
+Use **Expand Selection** and **Shrink Selection** to select a field, its
+list item or an entire branch. **Spook: Copy YAML Path** copies the address
+of the current field. Paste it or a Home Assistant validation error such
+as `Invalid value @ data['actions'][0]['data']['brightness_pct']` into
+**Spook: Go to YAML Path** to select the value in the current draft.
+List indexes refer to the current order, so check the draft version when
+using an older error.
+
+In an automation or script, put the cursor on an action, trigger or
+condition and open **Quick Fix** (⌘. or Ctrl+.). **Add missing required
+fields** uses the connected home's schema. Tab between the blanks to
+supply values. This edits only the draft. Ambiguous requirements and
+unsupported forms such as populated inline mappings are left alone.
+
 ## YAML tools
 
 Use **Format Document** to normalize indentation and spacing in a Spook

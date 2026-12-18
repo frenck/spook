@@ -90,6 +90,16 @@
         "title": "Check Templates",
         "category": "Spook",
         "icon": "$(checklist)"
+      },
+      {
+        "command": "spook.copyYamlPath",
+        "title": "Copy YAML Path",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.goToYamlPath",
+        "title": "Go to YAML Path…",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -121,6 +131,14 @@
         {
           "command": "spook.checkTemplates",
           "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.copyYamlPath",
+          "when": "resourceScheme == spook"
+        },
+        {
+          "command": "spook.goToYamlPath",
+          "when": "resourceScheme == spook"
         }
       ],
       "editor/title": [
@@ -148,6 +166,13 @@
           "command": "spook.checkTemplates",
           "when": "resourceScheme == spook",
           "group": "1_spook"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "spook.copyYamlPath",
+          "when": "resourceScheme == spook",
+          "group": "9_cutcopypaste@10"
         }
       ]
     },
