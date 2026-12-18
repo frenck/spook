@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LiveDraft } from "../src/automations/live-draft.ts";
+import { LiveDraft } from "../src/editor/live-draft.ts";
 
 const condition =
   "  - condition: numeric_state\n    entity_id: sensor.hall\n    below: 20";

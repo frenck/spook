@@ -5,13 +5,13 @@ import {
   identity,
   parseDraft,
   render,
-  type Automation,
+  type ManagedDocument,
   type EditorAPI,
-} from "../src/automations/automation.ts";
+} from "../src/editor/draft.ts";
 
 const home = "https://one.example/";
 const entity = "automation.hallway";
-const stored: Automation = {
+const stored: ManagedDocument = {
   key: "123",
   ownership: "managed",
   config: {
@@ -38,10 +38,13 @@ function api(overrides: Partial<EditorAPI> = {}): EditorAPI {
 }
 
 test("document identity belongs to a home and stored ID", async () => {
-  const id = await identity(home, "123");
-  assert.equal(id, await identity(home, "123"));
-  assert.notEqual(id, await identity(home, "12"));
-  assert.notEqual(id, await identity("https://two.example/", "123"));
+  const id = await identity(home, "automation", "123");
+  assert.equal(id, await identity(home, "automation", "123"));
+  assert.notEqual(id, await identity(home, "automation", "12"));
+  assert.notEqual(
+    id,
+    await identity("https://two.example/", "automation", "123"),
+  );
 });
 
 test("render automation strings without altering scalar types or multiline templates", () => {
@@ -119,7 +122,13 @@ test("an edit during a save stays local against the newly saved revision", async
   const result = await draft.publish(
     api({
       async save(...args) {
-        assert.deepEqual(args, [home, "123", "A", parseDraft(proposed)]);
+        assert.deepEqual(args, [
+          home,
+          "automation",
+          "123",
+          "A",
+          parseDraft(proposed),
+        ]);
         draft.text = later;
         return { revision: "B", loaded: true, load_error: null };
       },
@@ -164,5 +173,38 @@ test("a saved automation that failed to load advances the storage revision", asy
   );
   assert.equal(result.load_error, "Reload failed");
   assert.equal(draft.revision, "B");
+  assert.equal(draft.snapshot, undefined);
+});
+
+test("script drafts have separate recovery keys and save their sequence under the original key", async () => {
+  assert.notEqual(
+    await identity(home, "script", stored.key),
+    await identity(home, "automation", stored.key),
+  );
+  const script = {
+    ...stored,
+    config: { sequence: [{ action: "light.turn_off" }] },
+  };
+  const draft = new Draft(home, "script.hallway", script);
+  draft.text = draft.text.replace("turn_off", "turn_on");
+  await draft.publish(
+    api({
+      async open(_, id) {
+        assert.equal(id, "script.hallway");
+        return script;
+      },
+      async save(...args) {
+        assert.deepEqual(args, [
+          home,
+          "script",
+          stored.key,
+          stored.revision,
+          { sequence: [{ action: "light.turn_on" }] },
+        ]);
+        return { revision: "B", loaded: true, load_error: null };
+      },
+    }),
+    draft.text,
+  );
   assert.equal(draft.snapshot, undefined);
 });

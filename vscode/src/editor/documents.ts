@@ -1,5 +1,8 @@
 import {
   commands,
+  languages,
+  Location,
+  Position,
   Range,
   Uri,
   window,
@@ -9,7 +12,13 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
-import { render, type Draft, type EditorAPI } from "./automation.ts";
+import {
+  render,
+  type DocumentKind,
+  type Draft,
+  type EditorAPI,
+} from "./draft.ts";
+import { documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerFiles } from "./draft-files.ts";
@@ -18,8 +27,41 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
   const { attach, file, persist, comparison, lookup } = registerFiles(context);
   const live = registerLiveEditor(context, lookup);
   const actions = registerActionCompletion((uri) => lookup(uri)?.home);
-  async function open() {
-    const selection = await api.choose();
+  let connected: Remote | undefined;
+  const definitions = languages.registerDefinitionProvider(
+    { scheme: "spook" },
+    {
+      async provideDefinition(doc, position, token) {
+        const draft = lookup(doc.uri);
+        const remote = connected;
+        if (!draft || !remote || draft.home !== remote.home) return;
+        const entityId = documentReference(
+          doc.getText(),
+          doc.offsetAt(position),
+        );
+        if (!entityId) return;
+        const version = doc.version;
+        try {
+          const item = await api.open(draft.home, entityId);
+          if (
+            token.isCancellationRequested ||
+            remote !== connected ||
+            doc.isClosed ||
+            doc.version !== version
+          )
+            return;
+          const uri = await attach(draft.home, entityId, item);
+          return new Location(uri, new Position(0, 0));
+        } catch {
+          // Generic script actions and package entities have no editable definition.
+          return;
+        }
+      },
+    },
+  );
+
+  async function open(kind: DocumentKind) {
+    const selection = await api.choose(kind);
     if (!selection) return;
     const { home, entityId } = selection;
     const item = await api.open(home, entityId);
@@ -43,7 +85,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     const version = doc.version;
     const item = await draft.remote(api);
     const choice = await window.showWarningMessage(
-      `Replace the draft of ${draft.entityId} with the saved automation from ${draft.home}?`,
+      `Replace the draft of ${draft.entityId} with the saved ${draft.kind} from ${draft.home}?`,
       { modal: true, detail: "Local changes will be discarded." },
       "Reload",
     );
@@ -100,13 +142,13 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
 
   function command(
     name: string,
-    action?: (doc: TextDocument, draft: Draft) => Promise<void>,
+    action: DocumentKind | ((doc: TextDocument, draft: Draft) => Promise<void>),
   ) {
     return commands.registerCommand("spook." + name, async (target?: Uri) => {
       const doc = window.activeTextEditor?.document;
       try {
-        if (!action) {
-          await open();
+        if (typeof action === "string") {
+          await open(action);
           return;
         }
         if (
@@ -114,11 +156,11 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
           doc.uri.scheme !== "spook" ||
           (target instanceof Uri && target.toString() !== doc.uri.toString())
         )
-          throw new Error("Select the Spook automation draft first.");
+          throw new Error("Select a Spook draft first.");
         const { draft } = file(doc.uri);
         if (draft.busy)
           throw new Error(
-            "An operation is already in progress for this automation.",
+            "An operation is already in progress for this draft.",
           );
         draft.busy = true;
         try {
@@ -139,27 +181,28 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
           );
           if (choice && !doc.isClosed) {
             await window.showTextDocument(doc);
-            await commands.executeCommand("spook.compareAutomation", doc.uri);
+            await commands.executeCommand("spook.compareDocument", doc.uri);
           }
           return;
         }
         void window.showErrorMessage(
-          error instanceof Error
-            ? error.message
-            : "Could not edit this automation.",
+          error instanceof Error ? error.message : "Could not edit this draft.",
         );
       }
     });
   }
 
   context.subscriptions.push(
+    definitions,
     actions.provider,
-    command("openAutomation"),
-    command("compareAutomation", compare),
-    command("saveAutomation", save),
-    command("reloadAutomation", reload),
+    command("openAutomation", "automation"),
+    command("openScript", "script"),
+    command("compareDocument", compare),
+    command("saveDocument", save),
+    command("reloadDocument", reload),
   );
   return (remote?: Remote) => {
+    connected = remote;
     live.changeHome(remote);
     actions.changeHome(remote);
   };

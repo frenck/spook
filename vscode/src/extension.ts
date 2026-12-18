@@ -9,8 +9,9 @@ import {
 import { Session, connectHome, type Remote } from "./connection/session.ts";
 import { homeURL, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
-import { registerDocuments } from "./automations/documents.ts";
-import { automations, editorAPI } from "./automations/api.ts";
+import { registerDocuments } from "./editor/documents.ts";
+import type { DocumentKind } from "./editor/draft.ts";
+import { documentItems, editorAPI } from "./editor/api.ts";
 
 type SignIn = (
   address: string,
@@ -94,27 +95,30 @@ export function register(
     return pending;
   }
 
-  async function choose() {
+  async function choose(kind: DocumentKind) {
     const remote = session.current ?? (await select());
     if (!remote) return;
-    if (!remote.client.result.capabilities.includes("automation.open"))
+    if (!remote.client.result.capabilities.includes(`${kind}.open`))
       throw new Error(
-        "Update Spook in Home Assistant and reconnect to open automations.",
+        `Update Spook in Home Assistant and reconnect to open ${kind}s.`,
       );
-    const items = automations(await remote.client.request("get_states"));
+    const items = documentItems(
+      await remote.client.request("get_states"),
+      kind,
+    );
     if (!items.length) {
       void window.showInformationMessage(
-        `No automations found in ${remote.name}.`,
+        `No ${kind}s found in ${remote.name}.`,
       );
       return;
     }
-    const automation = await window.showQuickPick(items, {
-      title: `Open Automation · ${remote.name} (${new URL(remote.home).host})`,
+    const selected = await window.showQuickPick(items, {
+      title: `Open ${kind === "script" ? "Script" : "Automation"} · ${remote.name} (${new URL(remote.home).host})`,
       placeHolder: "Search by name or entity ID",
       matchOnDescription: true,
     });
-    if (automation && session.current === remote)
-      return { home: remote.home, entityId: automation.description };
+    if (selected && session.current === remote)
+      return { home: remote.home, entityId: selected.description };
     return;
   }
 
@@ -130,6 +134,7 @@ export function register(
           label: "$(file-code) Open Automation…",
           command: "spook.openAutomation",
         },
+        { label: "$(file-code) Open Script…", command: "spook.openScript" },
         { label: "$(arrow-swap) Switch Home…", command: "spook.connect" },
         { label: "$(info) Connection Details", command: "spook.details" },
         {

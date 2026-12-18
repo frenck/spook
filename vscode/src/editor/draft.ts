@@ -1,36 +1,47 @@
 import { parseDocument, stringify } from "yaml";
 
-export type Automation = {
+export type DocumentKind = "automation" | "script";
+
+export function documentKind(entityId: string): DocumentKind {
+  const match = /^(automation|script)\.[a-z0-9_]+$/.exec(entityId);
+  if (!match) throw new Error("Select an automation or script.");
+  return match[1] === "script" ? "script" : "automation";
+}
+
+export type ManagedDocument = {
   key: string;
   revision: string;
   config: Record<string, unknown>;
   ownership: "managed";
 };
 export interface EditorAPI {
-  choose(): Promise<{ home: string; entityId: string } | undefined>;
-  open(home: string, entityId: string): Promise<Automation>;
+  choose(
+    kind: DocumentKind,
+  ): Promise<{ home: string; entityId: string } | undefined>;
+  open(home: string, entityId: string): Promise<ManagedDocument>;
   save(
     home: string,
+    kind: DocumentKind,
     key: string,
     revision: string,
     config: Record<string, unknown>,
   ): Promise<{ revision: string; loaded: boolean; load_error: string | null }>;
 }
 
-export function render(config: Automation["config"]) {
+export function render(config: ManagedDocument["config"]) {
   return stringify(config, { lineWidth: 0 });
 }
 
-export function parseDraft(text: string): Automation["config"] {
+export function parseDraft(text: string): ManagedDocument["config"] {
   const document = parseDocument(text, { stringKeys: true, logLevel: "error" });
   const problem = document.errors[0] ?? document.warnings[0];
   if (problem) throw new Error(problem.message);
   const config = document.toJS({ maxAliasCount: 0 });
   if (!config || typeof config !== "object" || Array.isArray(config))
-    throw new Error("The automation must be a YAML mapping.");
+    throw new Error("The draft must be a YAML mapping.");
   if (Object.hasOwn(config, "id"))
     throw new Error(
-      "Spook keeps the automation ID separately. Remove the top-level id.",
+      "Spook keeps the stored ID separately. Remove the top-level id.",
     );
   // The WebSocket transport would silently turn non-finite numbers into null.
   JSON.stringify(config, (_, value) => {
@@ -47,8 +58,10 @@ export function parseDraft(text: string): Automation["config"] {
   return config;
 }
 
-export async function identity(home: string, key: string) {
-  const bytes = new TextEncoder().encode(JSON.stringify([home, key]));
+export async function identity(home: string, kind: DocumentKind, key: string) {
+  // Keep the original automation keys so pending drafts survive upgrades.
+  const parts = kind === "automation" ? [home, key] : [home, kind, key];
+  const bytes = new TextEncoder().encode(JSON.stringify(parts));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0"),
@@ -61,6 +74,7 @@ export type Snapshot = { text: string; revision: string };
 // (including VS Code Auto Save) can happen while that request is in flight.
 export class Draft {
   readonly home: string;
+  readonly kind: DocumentKind;
   readonly key: string;
   entityId: string;
   revision: string;
@@ -70,10 +84,11 @@ export class Draft {
   constructor(
     home: string,
     entityId: string,
-    item: Automation,
+    item: ManagedDocument,
     recovered?: Snapshot,
   ) {
     this.home = home;
+    this.kind = documentKind(entityId);
     this.entityId = entityId;
     this.key = item.key;
     this.revision = recovered?.revision ?? item.revision;
@@ -92,12 +107,12 @@ export class Draft {
     const item = await api.open(this.home, this.entityId);
     if (item.key !== this.key)
       throw new Error(
-        "This entity now refers to a different automation. Open it separately.",
+        `This entity now refers to a different ${this.kind}. Open it separately.`,
       );
     return item;
   }
 
-  reset(item: Automation) {
+  reset(item: ManagedDocument) {
     this.baseline = this.text = render(item.config);
     this.revision = item.revision;
   }
@@ -108,10 +123,16 @@ export class Draft {
     const current = await this.remote(api);
     if (current.revision !== this.revision)
       throw Object.assign(
-        new Error("The saved automation changed. Your draft is still here."),
+        new Error(`The saved ${this.kind} changed. Your draft is still here.`),
         { code: "conflict" },
       );
-    const result = await api.save(this.home, this.key, this.revision, config);
+    const result = await api.save(
+      this.home,
+      this.kind,
+      this.key,
+      this.revision,
+      config,
+    );
     this.revision = result.revision;
     this.baseline = submitted;
     return result;

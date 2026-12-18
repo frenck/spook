@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { automations, editorAPI } from "../src/automations/api.ts";
+import { documentItems, editorAPI } from "../src/editor/api.ts";
 import { Session, type Remote } from "../src/connection/session.ts";
 
 function fixture(
@@ -49,7 +49,7 @@ test("a draft cannot follow the connection to another home", async () => {
   await session.switchTo(async () => second.remote);
   assert.ok(first.closed());
   const save = (home: string) =>
-    api.save(home, "same-id", "base", { alias: "Hall" });
+    api.save(home, "automation", "same-id", "base", { alias: "Hall" });
   assert.throws(() => save(first.remote.home), /Connect to/);
   assert.throws(
     () => api.open(first.remote.home, "automation.hall"),
@@ -102,7 +102,7 @@ test("compatible older integrations cannot receive unsupported commands", () => 
   );
   assert.throws(() => api.open(remote.home, "automation.hall"), /Update Spook/);
   assert.throws(
-    () => api.save(remote.home, "id", "revision", {}),
+    () => api.save(remote.home, "automation", "id", "revision", {}),
     /Update Spook/,
   );
   assert.deepEqual(calls, []);
@@ -115,8 +115,39 @@ test("list only automations and distinguish identical names by entity ID", () =>
     { entity_id: "automation.b", attributes: { friendly_name: "Hall" } },
     { entity_id: "automation.a", attributes: { friendly_name: "Hall" } },
   ];
-  assert.deepEqual(automations(states), [
+  assert.deepEqual(documentItems(states, "automation"), [
     { label: "Hall", description: "automation.a" },
     { label: "Hall", description: "automation.b" },
   ]);
+});
+
+test("script operations use their own capabilities and never fall back to automations", async () => {
+  const { remote, calls } = fixture("https://one.example/");
+  const api = editorAPI(
+    () => remote,
+    async () => undefined,
+  );
+  assert.throws(() => api.open(remote.home, "script.hall"), /Update Spook/);
+  assert.throws(
+    () => api.save(remote.home, "script", "hall", "rev", {}),
+    /Update Spook/,
+  );
+  assert.deepEqual(calls, []);
+  remote.client.result.capabilities.push("script.open", "script.save");
+  await api.open(remote.home, "script.hall");
+  await api.save(remote.home, "script", "hall", "rev", { sequence: [] });
+  assert.deepEqual(calls, [
+    { type: "spook/editor/open_script", fields: { entity_id: "script.hall" } },
+    {
+      type: "spook/editor/save_script",
+      fields: { key: "hall", revision: "rev", config: { sequence: [] } },
+    },
+  ]);
+  assert.deepEqual(
+    documentItems(
+      [{ entity_id: "script.hall" }, { entity_id: "automation.hall" }],
+      "script",
+    ),
+    [{ label: "script.hall", description: "script.hall" }],
+  );
 });

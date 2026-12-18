@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { observers } from "../src/automations/observers.ts";
+import { observers } from "../src/editor/observers.ts";
 
 const template =
   "{{ 100 if is_state('input_boolean.sleep_mode', 'on') else 80 }}";
@@ -127,4 +127,26 @@ test("cap all subscriptions together", () => {
     "conditions:\n" +
     "  - {condition: state, entity_id: light.a, state: on}\n".repeat(30);
   assert.equal(observers(text).length, 24);
+});
+
+test("a script previews safe action templates at their original offsets", () => {
+  const script = `alias: Hallway
+sequence:
+  - action: light.turn_on
+    data:
+      brightness_pct: "${template}"
+      unsupported: "{{ arbitrary() }}"`;
+  const start = script.indexOf('"{{');
+  assert.deepEqual(observers(script), [
+    {
+      kind: "template",
+      line: 4,
+      endLine: 4,
+      templateRange: [start, start + template.length + 2],
+      type: "render_template",
+      fields: { template, strict: true, report_errors: true, timeout: 1 },
+    },
+  ]);
+  for (const key of ["action", "actions"])
+    assert.deepEqual(observers(`${key}: []\n${script}`), []);
 });

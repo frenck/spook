@@ -107,10 +107,15 @@ export function observers(text: string): Observer[] {
     line: line(start),
     endLine: line(end - 1),
   });
+  const script = root.has("sequence");
+  if (script && (root.has("actions") || root.has("action"))) return [];
   for (const kind of ["trigger", "condition", "action"] as const) {
+    if (script && kind !== "action") continue;
     const plural = kind + "s";
     if (root.has(kind) && root.has(plural)) continue;
-    const section = root.get(root.has(kind) ? kind : plural, true);
+    const section = script
+      ? root.get("sequence", true)
+      : root.get(root.has(kind) ? kind : plural, true);
     for (const row of isSeq(section) ? section.items : [section]) {
       if (result.length >= limit) return result;
       if (

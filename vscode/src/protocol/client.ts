@@ -26,13 +26,13 @@ const guidance = {
   disconnected: "Disconnected from Home Assistant. Reconnect and try again.",
   timeout: "Home Assistant did not respond in time. Reconnect and try again.",
   conflict:
-    "This automation changed in Home Assistant. Compare with saved before editing further.",
+    "The saved configuration changed in Home Assistant. Compare with saved before editing further.",
   invalid_config:
-    "Home Assistant could not validate the automation. Check the configuration.",
+    "Home Assistant could not validate this configuration. Check your draft.",
   not_editable:
-    "Only automations managed by the Home Assistant editor can be edited here.",
+    "Only automations and scripts managed by the Home Assistant editor can be edited here.",
   storage_error:
-    "Home Assistant could not access automations.yaml. Check its logs.",
+    "Home Assistant could not access the configuration file. Check its logs.",
   negotiation_required:
     "The Spook connection changed. Reconnect to Home Assistant.",
   uncertain_save:
@@ -47,11 +47,18 @@ export function editorError(code: string) {
   return Object.assign(new Error(guidance[key]), { code: key });
 }
 
-const save = "spook/editor/save_automation";
+const openCommands = new Set([
+  "spook/editor/open_automation",
+  "spook/editor/open_script",
+]);
+const saveCommands = new Set([
+  "spook/editor/save_automation",
+  "spook/editor/save_script",
+]);
 
 function validResult(type: string, value: unknown) {
   if (type === "get_states") return Array.isArray(value);
-  if (type !== save && type !== "spook/editor/open_automation")
+  if (!saveCommands.has(type) && !openCommands.has(type))
     return value !== undefined;
   if (
     !value ||
@@ -61,7 +68,7 @@ function validResult(type: string, value: unknown) {
     !value.revision
   )
     return false;
-  if (type === save) {
+  if (saveCommands.has(type)) {
     return (
       "loaded" in value &&
       typeof value.loaded === "boolean" &&
@@ -125,7 +132,7 @@ export async function connectEditor(
     for (const entry of pending.values()) {
       clearTimeout(entry.timer);
       entry.reject(
-        editorError(entry.type === save ? "uncertain_save" : reason),
+        editorError(saveCommands.has(entry.type) ? "uncertain_save" : reason),
       );
     }
     pending.clear();
@@ -177,7 +184,7 @@ export async function connectEditor(
     }
     const error = editorError(message.error.code);
     entry.reject(
-      entry.type === save && error.code === "error"
+      saveCommands.has(entry.type) && error.code === "error"
         ? editorError("uncertain_save")
         : error,
     );

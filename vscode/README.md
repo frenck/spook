@@ -1,7 +1,7 @@
 # Spook for Home Assistant
 
-Run **Spook: Open Automation** from the Command Palette in an empty window.
-After connecting, search by name or entity ID to open a UI-managed automation as YAML.
+Run **Spook: Open Automation** or **Spook: Open Script** from the Command Palette.
+After connecting, search by name or entity ID to open a UI-managed automation or script as YAML.
 The home name in the status bar opens a menu to switch homes, inspect the connection
 or disconnect. Each tab stays bound to its original home.
 
@@ -20,7 +20,7 @@ may change after reopening. Automations in hand-written packages are read-only.
 
 ## Suggestions and hover
 
-Run **Trigger Suggest** in a Spook automation or type a space after the
+Run **Trigger Suggest** in an automation or script, or type a space after the
 key. Suggestions come from the connected Home Assistant instance.
 
 - Choose an `action:` or `service:`, including actions from custom integrations.
@@ -35,6 +35,13 @@ key. Suggestions come from the connected Home Assistant instance.
 Use block YAML for lists and mappings. Domain filtering does not check every
 device capability. Action metadata is cached for up to 15 seconds and entity
 states for up to 5 seconds. Switching homes clears both caches.
+
+## Jump to a script or automation
+
+Use **Go to Definition** (F12 or ⌘/Ctrl-click) on a direct script call or
+a script or automation entity ID in a supported target or state reference.
+Spook opens the managed YAML from the same home and reuses an existing
+draft. Following a reference never runs the script or automation.
 
 ## Live feedback
 
@@ -88,4 +95,4 @@ Both packages land in `vscode/dist`. Nothing is published.
 - `src/desktop.ts` adds OAuth, discovery and saved sessions from `src/desktop/`.
 - `src/connection/` manages the selected home and connection lifetime.
 - `src/protocol/` authenticates the socket, negotiates compatibility and matches replies.
-- `src/automations/` handles the editor API, YAML drafts, virtual files and commands.
+- `src/editor/` handles the editor API, YAML drafts, virtual files and commands.

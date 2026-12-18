@@ -36,14 +36,20 @@ SAVE = {
     "revision": "old",
     "config": {},
 }
+OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
+SAVE_SCRIPT = {**SAVE, "type": "spook/editor/save_script"}
 
 
 @pytest.fixture
 def hass_config_dir(tmp_path: Path) -> str:
-    """Provide a real automation file and a UI-managed automation."""
-    (tmp_path / "configuration.yaml").write_text(
-        "automation: !include automations.yaml\n"
-    )
+    """Provide editor files alongside a hand-written script."""
+    (tmp_path / "configuration.yaml").write_text("""
+automation: !include automations.yaml
+script: !include scripts.yaml
+script manual:
+  handmade:
+    sequence: []
+""")
     (tmp_path / "automations.yaml").write_text("""
 - id: hall
   alias: Hallway
@@ -57,6 +63,17 @@ def hass_config_dir(tmp_path: Path) -> str:
       data:
         brightness_pct: 100
 """)
+    (tmp_path / "scripts.yaml").write_text("""
+hall: &hallway
+  alias: Hallway
+  sequence:
+    - action: light.turn_on
+      target:
+        entity_id: light.hall
+      data:
+        brightness_pct: 100
+other: *hallway
+""")
     return str(tmp_path)
 
 
@@ -67,7 +84,7 @@ async def fixture_entry(
     """Load Spook, with no background inspections."""
     _ = skip_dependency_setup
     config = await async_hass_config_yaml(hass)
-    for domain in ("homeassistant", "automation"):
+    for domain in ("homeassistant", "automation", "script"):
         assert await async_setup_component(hass, domain, config)
     return await bare_spook(hass, monkeypatch)()
 
@@ -79,7 +96,7 @@ async def _ask(
     return await client.receive_json()
 
 
-@pytest.mark.parametrize("command", [OPEN, SAVE])
+@pytest.mark.parametrize("command", [OPEN, SAVE, OPEN_SCRIPT, SAVE_SCRIPT])
 async def test_access(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
@@ -169,3 +186,48 @@ async def test_demoted_during_validation(
         response = await _ask(client, {**SAVE, "revision": opened["revision"]})
         assert response["error"]["code"] == "unauthorized"
         write.assert_not_called()
+
+
+async def test_script_round_trip(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Scripts use the mapping key even when two scripts have identical contents."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    opened = (await _ask(client, OPEN_SCRIPT))["result"]
+    other = {**OPEN_SCRIPT, "entity_id": "script.other"}
+    sibling = (await _ask(client, other))["result"]
+    assert opened["key"] == "hall"
+    assert opened["ownership"] == "managed"
+    assert opened["config"] == sibling["config"]
+    assert opened["revision"] != sibling["revision"]
+    opened["config"]["sequence"][0]["data"]["brightness_pct"] = 10
+    save = {**SAVE_SCRIPT, "config": opened["config"], "revision": opened["revision"]}
+    for key in ("other", "absent"):
+        assert (await _ask(client, {**save, "key": key}))["error"]["code"] == "conflict"
+    for draft in ({"sequence": "bad"}, {"id": "hall", "sequence": []}):
+        assert (await _ask(client, {**save, "config": draft}))["error"][
+            "code"
+        ] == "invalid_config"
+    saved = (await _ask(client, save))["result"]
+    assert saved["loaded"]
+    assert saved["load_error"] is None
+    assert (await _ask(client, OPEN_SCRIPT))["result"] == {
+        **opened,
+        "revision": saved["revision"],
+    }
+    assert (await _ask(client, other))["result"] == sibling
+    assert (await _ask(client, save))["error"]["code"] == "conflict"
+
+
+@pytest.mark.parametrize(
+    "entity_id", ["script.handmade", "automation.hallway", "script.absent"]
+)
+async def test_script_ownership(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, entity_id: str
+) -> None:
+    """Only UI-managed scripts can be opened through the script command."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    result = await _ask(client, {**OPEN_SCRIPT, "entity_id": entity_id})
+    assert result["error"]["code"] == "not_editable"

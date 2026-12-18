@@ -4,7 +4,7 @@ import {
   entityCatalog,
   isEntityField,
   targetDomains,
-} from "../src/automations/entities.ts";
+} from "../src/editor/entities.ts";
 
 test("entity suggestions include live states, optional names and units in ID order", () => {
   assert.deepEqual(

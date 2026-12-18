@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actionCatalog } from "../src/automations/action-catalog.ts";
+import { actionCatalog } from "../src/editor/action-catalog.ts";
 
 test("actions come from the connected home, sorted by ID with optional metadata", () => {
   assert.deepEqual(

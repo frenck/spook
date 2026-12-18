@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   fieldSuggestions,
   optionSuggestions,
-} from "../src/automations/action-fields.ts";
+} from "../src/editor/action-fields.ts";
 
 const services = {
   custom: {

@@ -11,14 +11,20 @@ import {
   type FileChangeEvent,
   type FileSystemProvider,
 } from "vscode";
-import { Draft, identity, render, type Automation } from "./automation.ts";
+import {
+  Draft,
+  documentKind,
+  identity,
+  render,
+  type ManagedDocument,
+} from "./draft.ts";
 
 const encode = new TextEncoder();
 const decode = new TextDecoder("utf-8", { fatal: true });
 
 function readonlyOperation(): never {
   throw FileSystemError.NoPermissions(
-    "Use Spook: Open Automation to edit a managed automation.",
+    "Open an automation or script through Spook.",
   );
 }
 
@@ -76,10 +82,11 @@ export function registerFiles(context: ExtensionContext) {
   };
 
   const paths = new Map<string, Uri>();
-  async function attach(home: string, entityId: string, item: Automation) {
-    const id = await identity(home, item.key);
+  async function attach(home: string, entityId: string, item: ManagedDocument) {
+    const kind = documentKind(entityId);
+    const id = await identity(home, kind, item.key);
     const filename =
-      /^automation\.([a-z0-9_]+)$/.exec(entityId)?.[1] ?? "automation";
+      kind === "script" ? entityId : entityId.slice(kind.length + 1);
     const uri =
       paths.get(id) ??
       Uri.from({ scheme: "spook", path: `/${id}/${filename}.yaml` });
@@ -105,7 +112,7 @@ export function registerFiles(context: ExtensionContext) {
     return uri;
   }
 
-  function comparison(uri: Uri, item: Automation) {
+  function comparison(uri: Uri, item: ManagedDocument) {
     const saved = uri.with({ scheme: "spook-saved", query: item.revision });
     comparisons.set(saved.toString(), render(item.config));
     return saved;

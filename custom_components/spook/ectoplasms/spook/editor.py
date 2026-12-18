@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from dataclasses import asdict, dataclass
+from typing import TYPE_CHECKING, Any, Final, override
+
+import voluptuous as vol
 
 from homeassistant.exceptions import Unauthorized
 
-from ...base.websocket import DATA_WEBSOCKET_COMMANDS
-from ...writing.automation_editor import (
-    AutomationNotEditableError,
-    InvalidAutomationError,
-)
+from ...base.websocket import DATA_WEBSOCKET_COMMANDS, AbstractSpookWebSocketCommand
 from ...writing.config_writing import (
     ConfigConflictError,
     ConfigStorageError,
+)
+from ...writing.managed_editor import (
+    InvalidDraftError,
+    ManagedEditor,
+    NotEditableError,
 )
 
 if TYPE_CHECKING:
@@ -26,6 +29,8 @@ if TYPE_CHECKING:
 
 OPEN: Final = "spook/editor/open_automation"
 SAVE: Final = "spook/editor/save_automation"
+OPEN_SCRIPT: Final = "spook/editor/open_script"
+SAVE_SCRIPT: Final = "spook/editor/save_script"
 _SESSION: Final = object()
 
 
@@ -54,6 +59,8 @@ def negotiate(
         for command, capability in (
             (OPEN, "automation.open"),
             (SAVE, "automation.save"),
+            (OPEN_SCRIPT, "script.open"),
+            (SAVE_SCRIPT, "script.save"),
         )
         if command in commands
     ]
@@ -88,11 +95,69 @@ def editor_request(
         )
     except ConfigConflictError:
         connection.send_error(
-            msg_id, "conflict", "This automation has changed since it was opened."
+            msg_id, "conflict", "This document has changed since it was opened."
         )
-    except InvalidAutomationError as err:
+    except InvalidDraftError as err:
         connection.send_error(msg_id, "invalid_config", str(err))
-    except AutomationNotEditableError as err:
+    except NotEditableError as err:
         connection.send_error(msg_id, "not_editable", str(err))
     except ConfigStorageError as err:
         connection.send_error(msg_id, "storage_error", str(err))
+
+
+# pylint: disable-next=too-few-public-methods
+class OpenCommand(AbstractSpookWebSocketCommand):
+    """Open one existing UI-managed document."""
+
+    editor: ManagedEditor
+    schema = {
+        vol.Required("entity_id"): vol.All(str, vol.Length(min=1)),
+    }
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Require a compatible editor on the authenticated connection."""
+        with editor_request(hass, connection, msg["id"]) as check:
+            check()
+            document = await self.editor.async_open(hass, msg["entity_id"])
+            check()
+            connection.send_result(
+                msg["id"], {**asdict(document), "ownership": "managed"}
+            )
+
+
+# pylint: disable-next=too-few-public-methods
+class SaveCommand(AbstractSpookWebSocketCommand):
+    """Save one existing UI-managed document."""
+
+    editor: ManagedEditor
+    schema = {
+        vol.Required("key"): vol.All(str, vol.Length(min=1)),
+        vol.Required("revision"): vol.All(str, vol.Length(min=1)),
+        vol.Required("config"): dict,
+    }
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Require a compatible editor on the authenticated connection."""
+        with editor_request(hass, connection, msg["id"]) as check:
+            check()
+            result = await self.editor.async_save(
+                hass,
+                msg["key"],
+                msg["revision"],
+                msg["config"],
+                connection.context(msg),
+                check_access=check,
+            )
+            connection.send_result(msg["id"], asdict(result))

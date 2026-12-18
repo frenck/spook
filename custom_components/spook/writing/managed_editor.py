@@ -1,0 +1,205 @@
+"""Open and save existing UI-managed automations and scripts by revision."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
+from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
+from homeassistant.const import CONF_ID
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.llm import ToolResult
+
+from . import config_writing
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from homeassistant.core import Context, HomeAssistant
+
+
+class NotEditableError(Exception):
+    """The document does not belong to the editor."""
+
+
+class InvalidDraftError(Exception):
+    """Home Assistant cannot accept the proposed configuration."""
+
+
+@dataclass(frozen=True, slots=True)
+class Document:
+    """One editable document, with its identity kept out of the draft."""
+
+    key: str
+    config: dict[str, Any]
+    revision: str
+
+
+@dataclass(frozen=True, slots=True)
+class SaveResult:
+    """The write succeeded. Reloading it can still have failed."""
+
+    revision: str
+    loaded: bool
+    load_error: str | None
+
+
+def _check_automation_ids(current: Any) -> None:
+    """Prevent the editor from assigning missing IDs or replacing duplicates."""
+    if not isinstance(current, list) or any(
+        not isinstance(item, dict) or CONF_ID not in item for item in current
+    ):
+        message = "Each item in automations.yaml needs an ID before it can be edited."
+        raise NotEditableError(message)
+    ids = [str(item[CONF_ID]) for item in current]
+    if len(set(ids)) != len(ids):
+        message = "Automation IDs in automations.yaml must be unique."
+        raise NotEditableError(message)
+
+
+@dataclass(frozen=True, slots=True)
+class ManagedEditor:
+    """Edit one kind of configuration in its Home Assistant editor file."""
+
+    kind: config_writing.Kind
+
+    def _check_storage(self, current: Any) -> None:
+        """Scripts use mapping keys. Automations carry their IDs in each item."""
+        if self.kind.domain == AUTOMATION_DOMAIN:
+            _check_automation_ids(current)
+        elif not isinstance(current, dict):
+            message = "scripts.yaml must contain a mapping."
+            raise NotEditableError(message)
+
+    def _revision(self, key: str, item: dict[str, Any]) -> str:
+        """Bind the revision to the stored ID and content, independent of layout."""
+        try:
+            content = json.dumps(
+                [key, item] if self.kind.domain == SCRIPT_DOMAIN else item,
+                sort_keys=True,
+                allow_nan=False,
+            )
+        except (TypeError, ValueError) as err:
+            message = "The configuration cannot be represented as JSON."
+            raise InvalidDraftError(message) from err
+        return sha256(content.encode()).hexdigest()
+
+    def _check_revision(
+        self, hass: HomeAssistant, current: Any, key: str, revision: str
+    ) -> dict[str, Any]:
+        """Return the document only if it still matches what the editor opened."""
+        item = config_writing.stored(hass, self.kind, current, key)
+        if not isinstance(item, dict) or self._revision(key, item) != revision:
+            raise config_writing.ConfigConflictError
+        return item
+
+    async def async_open(self, hass: HomeAssistant, entity_id: str) -> Document:
+        """Open the stored document, never a package or its running expansion."""
+        if config_writing.domain_of(entity_id) != self.kind.domain:
+            raise NotEditableError(entity_id)
+        current = await config_writing.async_current(hass, self.kind)
+        self._check_storage(current)
+        key = await config_writing.async_stored_key(hass, self.kind, entity_id, current)
+        if isinstance(key, ToolResult):
+            raise NotEditableError(key.data["error"])
+        item = config_writing.stored(hass, self.kind, current, key)
+        if not isinstance(item, dict) or (
+            self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item
+        ):
+            raise NotEditableError(entity_id)
+        return Document(key, config_writing.without_id(item), self._revision(key, item))
+
+    async def async_save(  # noqa: PLR0913  # pylint: disable=too-many-arguments
+        self,
+        hass: HomeAssistant,
+        key: str,
+        revision: str,
+        config: dict[str, Any],
+        context: Context,
+        *,
+        check_access: Callable[[], None] | None = None,
+    ) -> SaveResult:
+        """Update an existing document only if the opened revision still matches."""
+        async with config_writing.writing(hass):
+            current = await config_writing.async_current(hass, self.kind)
+            self._check_storage(current)
+            before = self._check_revision(hass, current, key, revision)
+            if config.get(CONF_ID, key) != key or (
+                self.kind.domain == SCRIPT_DOMAIN and CONF_ID in config
+            ):
+                message = "The document ID cannot be changed."
+                raise InvalidDraftError(message)
+            draft = config_writing.without_id(config)
+            new_revision = self._revision(
+                key,
+                draft if self.kind.domain == SCRIPT_DOMAIN else {CONF_ID: key, **draft},
+            )
+            if (
+                invalid := await config_writing.async_validate(
+                    hass, self.kind, key, deepcopy(draft)
+                )
+            ) is not None:
+                raise InvalidDraftError(invalid)
+
+            def guard(latest: Any) -> None:
+                if check_access is not None:
+                    check_access()
+                self._check_storage(latest)
+                # Python equality treats False and 0 as equal. Compare the exact
+                # stored revision again, including changes made during validation.
+                self._check_revision(hass, latest, key, revision)
+
+            await config_writing.async_commit(
+                hass,
+                config_writing.Save(self.kind, key, before, draft),
+                guard=guard,
+            )
+
+        return await self._async_reload(hass, key, draft, context, new_revision)
+
+    async def _async_reload(
+        self,
+        hass: HomeAssistant,
+        key: str,
+        draft: dict[str, Any],
+        context: Context,
+        new_revision: str,
+    ) -> SaveResult:
+        """Distinguish a saved edit from one verified to be running."""
+        try:
+            await config_writing.async_reload(
+                hass, self.kind, key, context, saved=draft
+            )
+        except HomeAssistantError as err:
+            return SaveResult(new_revision, loaded=False, load_error=str(err))
+        # Reload runs outside the mutation lock. Another editor can win here.
+        # Never hand out that editor's revision as the basis for our next save.
+        try:
+            current = await config_writing.async_current(hass, self.kind)
+            self._check_storage(current)
+            latest = config_writing.stored(hass, self.kind, current, key)
+            if (
+                not isinstance(latest, dict)
+                or self._revision(key, latest) != new_revision
+            ):
+                return SaveResult(
+                    new_revision,
+                    loaded=False,
+                    load_error=f"The {self.kind.domain} changed during reload.",
+                )
+        except (
+            config_writing.ConfigStorageError,
+            NotEditableError,
+            InvalidDraftError,
+        ) as err:
+            return SaveResult(new_revision, loaded=False, load_error=str(err))
+        result = config_writing.loaded(hass, self.kind, key)
+        return SaveResult(new_revision, result["loaded"], result.get("load_error"))
+
+
+AUTOMATIONS: Final = ManagedEditor(config_writing.kind_of(AUTOMATION_DOMAIN))
+SCRIPTS: Final = ManagedEditor(config_writing.kind_of(SCRIPT_DOMAIN))

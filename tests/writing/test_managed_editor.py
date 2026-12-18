@@ -15,7 +15,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml
 
-from custom_components.spook.writing import automation_editor, config_writing
+from custom_components.spook.writing import managed_editor, config_writing
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -70,7 +70,7 @@ def _file(hass: HomeAssistant, name: str) -> Any:
 
 
 @pytest.fixture(name="hallway")
-async def hallway_document(hass: HomeAssistant) -> automation_editor.AutomationDocument:
+async def hallway_document(hass: HomeAssistant) -> managed_editor.Document:
     """Open the hallway automation the Home Assistant editor owns."""
     _write(
         hass,
@@ -95,13 +95,13 @@ async def hallway_document(hass: HomeAssistant) -> automation_editor.AutomationD
 """,
     )
     await _setup(hass)
-    return await automation_editor.async_open_automation(
+    return await managed_editor.AUTOMATIONS.async_open(
         hass, "automation.hallway_motion"
     )
 
 
 async def test_edit_hallway(
-    hass: HomeAssistant, hallway: automation_editor.AutomationDocument
+    hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:
     """Only the requested brightness changes. A reload does not run the actions."""
     calls = async_mock_service(hass, "light", "turn_on")
@@ -110,7 +110,7 @@ async def test_edit_hallway(
     assert "id" not in hallway.config
     assert hallway.config["actions"][0]["data"] == {"brightness_pct": 100}
     hallway.config["actions"][0]["data"] = {"brightness_pct": 10}
-    result = await automation_editor.async_save_automation(
+    result = await managed_editor.AUTOMATIONS.async_save(
         hass, hallway.key, hallway.revision, hallway.config, Context()
     )
     await hass.async_block_till_done()
@@ -119,7 +119,7 @@ async def test_edit_hallway(
     assert not calls
     before[-1]["actions"][0]["data"] = {"brightness_pct": 10}
     assert _file(hass, "automations.yaml") == before
-    reopened = await automation_editor.async_open_automation(
+    reopened = await managed_editor.AUTOMATIONS.async_open(
         hass, "automation.hallway_motion"
     )
     assert reopened.key == hallway.key
@@ -130,7 +130,7 @@ async def test_edit_hallway(
 @pytest.mark.parametrize("during_validation", [False, True])
 async def test_edit_conflict(
     hass: HomeAssistant,
-    hallway: automation_editor.AutomationDocument,
+    hallway: managed_editor.Document,
     *,
     during_validation: bool,
 ) -> None:
@@ -154,7 +154,7 @@ async def test_edit_conflict(
         patch.object(config_writing, "async_reload") as reload_config,
         pytest.raises(config_writing.ConfigConflictError),
     ):
-        await automation_editor.async_save_automation(
+        await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, hallway.revision, hallway.config, Context()
         )
     write.assert_not_called()
@@ -164,7 +164,7 @@ async def test_edit_conflict(
 
 
 async def test_edit_preserves_sibling(
-    hass: HomeAssistant, hallway: automation_editor.AutomationDocument
+    hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:
     """A sibling or layout change does not invalidate this document."""
     _write(
@@ -175,7 +175,7 @@ async def test_edit_preserves_sibling(
         .replace("Hallway motion", "'Hallway motion'"),
     )
     hallway.config["alias"] = "New name"
-    result = await automation_editor.async_save_automation(
+    result = await managed_editor.AUTOMATIONS.async_save(
         hass, hallway.key, hallway.revision, hallway.config, Context()
     )
     assert result.loaded
@@ -186,41 +186,39 @@ async def test_edit_preserves_sibling(
 async def test_edit_refuses_package(hass: HomeAssistant) -> None:
     """The package has an automation ID but does not belong to the editor."""
     await _setup(hass)
-    with pytest.raises(
-        automation_editor.AutomationNotEditableError, match=r"hallway.yaml"
-    ):
-        await automation_editor.async_open_automation(hass, "automation.hallway_light")
+    with pytest.raises(managed_editor.NotEditableError, match=r"hallway.yaml"):
+        await managed_editor.AUTOMATIONS.async_open(hass, "automation.hallway_light")
 
 
 @pytest.mark.parametrize("draft", [{"actions": [42]}, {"id": "different"}])
 async def test_edit_invalid(
     hass: HomeAssistant,
-    hallway: automation_editor.AutomationDocument,
+    hallway: managed_editor.Document,
     draft: dict[str, Any],
 ) -> None:
     """Reject invalid configuration and identity changes before writing."""
     before = _text(hass, "automations.yaml")
-    with pytest.raises(automation_editor.InvalidAutomationError):
-        await automation_editor.async_save_automation(
+    with pytest.raises(managed_editor.InvalidDraftError):
+        await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, hallway.revision, {**hallway.config, **draft}, Context()
         )
     assert _text(hass, "automations.yaml") == before
 
 
 async def test_edit_reload_failed(
-    hass: HomeAssistant, hallway: automation_editor.AutomationDocument
+    hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:
     """After writing, a failed reload still returns the new revision."""
     hallway.config["alias"] = "New name"
     with patch.object(
         config_writing, "async_reload", side_effect=HomeAssistantError("Cannot load")
     ):
-        result = await automation_editor.async_save_automation(
+        result = await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, hallway.revision, hallway.config, Context()
         )
     assert not result.loaded
     assert result.load_error == "Cannot load"
-    reopened = await automation_editor.async_open_automation(
+    reopened = await managed_editor.AUTOMATIONS.async_open(
         hass, "automation.hallway_motion"
     )
     assert reopened.revision == result.revision != hallway.revision
@@ -228,13 +226,13 @@ async def test_edit_reload_failed(
 
 
 async def test_edit_twice(
-    hass: HomeAssistant, hallway: automation_editor.AutomationDocument
+    hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:
     """The revision returned by a save works for the next save."""
     revision = hallway.revision
     for brightness in (10, 25):
         hallway.config["actions"][0]["data"] = {"brightness_pct": brightness}
-        result = await automation_editor.async_save_automation(
+        result = await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, revision, hallway.config, Context()
         )
         assert result.loaded
@@ -243,7 +241,7 @@ async def test_edit_twice(
 
 
 async def test_edit_changed_during_reload(
-    hass: HomeAssistant, hallway: automation_editor.AutomationDocument
+    hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:
     """Do not claim a later editor's version as the draft's successful reload."""
 
@@ -256,13 +254,13 @@ async def test_edit_changed_during_reload(
 
     hallway.config["alias"] = "New name"
     with patch.object(config_writing, "async_reload", concurrent_edit):
-        result = await automation_editor.async_save_automation(
+        result = await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, hallway.revision, hallway.config, Context()
         )
     assert not result.loaded
     assert result.load_error == "The automation changed during reload."
     with pytest.raises(config_writing.ConfigConflictError):
-        await automation_editor.async_save_automation(
+        await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, result.revision, hallway.config, Context()
         )
     assert _stored(hass, hallway.key)["alias"] == "Their name"
@@ -270,20 +268,20 @@ async def test_edit_changed_during_reload(
 
 @pytest.mark.parametrize("sibling", ["- alias: No ID", '- id: "1700000000004"'])
 async def test_edit_ambiguous_file(
-    hass: HomeAssistant, hallway: automation_editor.AutomationDocument, sibling: str
+    hass: HomeAssistant, hallway: managed_editor.Document, sibling: str
 ) -> None:
     """A save must never silently repair another item or overwrite two items."""
     before = _text(hass, "automations.yaml") + sibling + "\n"
     _write(hass, "automations.yaml", before)
-    with pytest.raises(automation_editor.AutomationNotEditableError):
-        await automation_editor.async_save_automation(
+    with pytest.raises(managed_editor.NotEditableError):
+        await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, hallway.revision, hallway.config, Context()
         )
     assert _text(hass, "automations.yaml") == before
 
 
 async def test_edit_write_failure(
-    hass: HomeAssistant, hallway: automation_editor.AutomationDocument
+    hass: HomeAssistant, hallway: managed_editor.Document
 ) -> None:
     """A failed write leaves the file alone and never reloads."""
     before = _text(hass, "automations.yaml")
@@ -292,7 +290,7 @@ async def test_edit_write_failure(
         patch.object(config_writing, "async_reload") as reload_config,
         pytest.raises(config_writing.ConfigStorageError, match="disk full"),
     ):
-        await automation_editor.async_save_automation(
+        await managed_editor.AUTOMATIONS.async_save(
             hass, hallway.key, hallway.revision, hallway.config, Context()
         )
     reload_config.assert_not_called()

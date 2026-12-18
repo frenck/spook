@@ -10,7 +10,7 @@ import {
   Uri,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
-import type { Draft } from "./automation.ts";
+import type { Draft } from "./draft.ts";
 import { LiveDraft } from "./live-draft.ts";
 
 const colors = {

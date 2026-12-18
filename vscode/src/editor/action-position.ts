@@ -44,14 +44,18 @@ function stateEntity(row: YAMLMap, offset: number) {
 }
 
 function context(root: YAMLMap, offset: number): Context | undefined {
-  for (const key of ["trigger", "triggers", "condition", "conditions"]) {
-    for (const row of rows(root.get(key, true)))
-      if (stateEntity(row, offset)) return { kind: "entity" };
+  const script = root.has("sequence");
+  if (script && (root.has("actions") || root.has("action"))) return;
+  if (!script) {
+    for (const key of ["trigger", "triggers", "condition", "conditions"]) {
+      for (const row of rows(root.get(key, true)))
+        if (stateEntity(row, offset)) return { kind: "entity" };
+    }
   }
-
-  for (const step of steps(
-    root.get("actions", true) ?? root.get("action", true),
-  )) {
+  const sequence = script
+    ? root.get("sequence", true)
+    : (root.get("actions", true) ?? root.get("action", true));
+  for (const step of steps(sequence)) {
     if (
       at(step.get("action", true), offset) ||
       at(step.get("service", true), offset)
@@ -128,4 +132,14 @@ export function completionPosition(
   const result = context(root, offset);
   if (result && key === (result.kind === "field"))
     return { start, end, ...result };
+}
+
+export function documentReference(text: string, cursor: number) {
+  const span = completionPosition(text, cursor);
+  if (!span) return;
+  const id = text.slice(span.start, span.end);
+  if (span.kind === "entity" && /^(automation|script)\.[a-z0-9_]+$/.test(id))
+    return id;
+  if (span.kind === "action" && /^script\.[a-z0-9_]+$/.test(id)) return id;
+  return;
 }

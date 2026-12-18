@@ -1,7 +1,7 @@
 {
   "name": "spook",
   "displayName": "Spook for Home Assistant",
-  "description": "Connect to Home Assistant and edit automations with Spook.",
+  "description": "Connect to Home Assistant and edit automations and scripts with Spook.",
   "publisher": "frenck",
   "version": "0.0.0",
   "private": true,
@@ -52,19 +52,24 @@
         "category": "Spook"
       },
       {
-        "command": "spook.compareAutomation",
+        "command": "spook.openScript",
+        "title": "Open Script…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.compareDocument",
         "title": "Compare with Saved",
         "category": "Spook",
         "icon": "$(diff)"
       },
       {
-        "command": "spook.saveAutomation",
+        "command": "spook.saveDocument",
         "title": "Save to Home Assistant",
         "category": "Spook",
         "icon": "$(cloud-upload)"
       },
       {
-        "command": "spook.reloadAutomation",
+        "command": "spook.reloadDocument",
         "title": "Reload from Home Assistant",
         "category": "Spook",
         "icon": "$(refresh)"
@@ -81,31 +86,31 @@
           "when": "spook.connected"
         },
         {
-          "command": "spook.compareAutomation",
+          "command": "spook.compareDocument",
           "when": "resourceScheme == spook"
         },
         {
-          "command": "spook.saveAutomation",
+          "command": "spook.saveDocument",
           "when": "resourceScheme == spook"
         },
         {
-          "command": "spook.reloadAutomation",
+          "command": "spook.reloadDocument",
           "when": "resourceScheme == spook"
         }
       ],
       "editor/title": [
         {
-          "command": "spook.compareAutomation",
+          "command": "spook.compareDocument",
           "when": "resourceScheme == spook",
           "group": "navigation@10"
         },
         {
-          "command": "spook.saveAutomation",
+          "command": "spook.saveDocument",
           "when": "resourceScheme == spook",
           "group": "navigation@11"
         },
         {
-          "command": "spook.reloadAutomation",
+          "command": "spook.reloadDocument",
           "when": "resourceScheme == spook",
           "group": "1_spook"
         }
@@ -113,7 +118,7 @@
     },
     "keybindings": [
       {
-        "command": "spook.saveAutomation",
+        "command": "spook.saveDocument",
         "key": "ctrl+s",
         "mac": "cmd+s",
         "when": "resourceScheme == spook && editorTextFocus && !editorReadonly"

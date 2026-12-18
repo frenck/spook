@@ -1,14 +1,18 @@
 import type { Remote } from "../connection/session.ts";
-import type { EditorAPI } from "./automation.ts";
+import { documentKind, type DocumentKind, type EditorAPI } from "./draft.ts";
 import { displayName } from "../connection/home.ts";
 
-export function automations(states: unknown) {
+export function documentItems(states: unknown, kind: DocumentKind) {
   if (!Array.isArray(states))
     throw new Error("Home Assistant did not return its states.");
   return states
     .flatMap((state) => {
       const id: unknown = state?.entity_id;
-      if (typeof id !== "string" || !/^automation\.[a-z0-9_]+$/.test(id))
+      if (
+        typeof id !== "string" ||
+        !id.startsWith(kind + ".") ||
+        !/^[a-z_]+\.[a-z0-9_]+$/.test(id)
+      )
         return [];
       return [
         {
@@ -34,25 +38,26 @@ export function editorAPI(
     const active = current();
     if (!active || active.home !== home)
       throw new Error(
-        `Connect to ${home} to work on this automation. Your draft is still here.`,
+        `Connect to ${home} to work on this draft. Your draft is still here.`,
       );
     if (!active.client.result.capabilities.includes(capability))
       throw new Error(
-        "Update Spook in Home Assistant and reconnect to edit automations.",
+        "Update Spook in Home Assistant and reconnect to edit this document.",
       );
     return active.client;
   }
   return {
     choose,
     open(home, entityId) {
-      return requireHome(home, "automation.open").request(
-        "spook/editor/open_automation",
+      const kind = documentKind(entityId);
+      return requireHome(home, `${kind}.open`).request(
+        `spook/editor/open_${kind}`,
         { entity_id: entityId },
       );
     },
-    save(home, key, revision, config) {
-      return requireHome(home, "automation.save").request(
-        "spook/editor/save_automation",
+    save(home, kind, key, revision, config) {
+      return requireHome(home, `${kind}.save`).request(
+        `spook/editor/save_${kind}`,
         { key, revision, config },
       );
     },

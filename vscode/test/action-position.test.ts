@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completionPosition } from "../src/automations/action-position.ts";
+import {
+  completionPosition,
+  documentReference,
+} from "../src/editor/action-position.ts";
 
 function complete(draft: string) {
   const text = draft.replace("|", "");
@@ -112,4 +115,57 @@ test("avoid unrelated mappings, comments and embedded templates", () => {
     "triggers:\n  - trigger: event\n    entity_id: |",
   ])
     assert.equal(inspect(draft), undefined);
+});
+
+test("script sequences use the action context, including nested branches", () => {
+  const script = `sequence:
+  - choose:
+      - sequence:
+          - action: light.turn_on
+            target:
+              entity_id: light.|`;
+  assert.deepEqual(inspect(script), {
+    kind: "entity",
+    action,
+    replaced: "light.",
+  });
+  assert.deepEqual(inspect("sequence:\n  - action: |"), {
+    kind: "action",
+    replaced: "",
+  });
+  assert.deepEqual(inspect(step.replace("actions:", "sequence:") + "co|"), {
+    kind: "field",
+    action,
+    existing: ["brightness"],
+    replaced: "co",
+  });
+  for (const key of ["action", "actions"])
+    assert.equal(inspect(`${key}: []\n${script}`), undefined);
+});
+
+test("definitions follow managed entity references and script calls only", () => {
+  function reference(yaml: string) {
+    return documentReference(yaml.replace("|", ""), yaml.indexOf("|"));
+  }
+  assert.equal(
+    reference("actions:\n  - action: script.hall|way"),
+    "script.hallway",
+  );
+  assert.equal(
+    reference(
+      "sequence:\n  - action: automation.trigger\n    target:\n      entity_id: 'automation.ni|ght'",
+    ),
+    "automation.night",
+  );
+  assert.equal(
+    reference("actions:\n  - action: automation.trig|ger"),
+    undefined,
+  );
+  assert.equal(
+    reference(
+      "actions:\n  - action: notify.send_message\n    data:\n      message: script.hall|way",
+    ),
+    undefined,
+  );
+  assert.equal(reference("alias: script.hal|lway"), undefined);
 });

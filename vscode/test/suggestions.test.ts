@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
-import { completionPosition } from "../src/automations/action-position.ts";
-import { homeData } from "../src/automations/home-data.ts";
-import { describe, suggestions } from "../src/automations/suggestions.ts";
+import { completionPosition } from "../src/editor/action-position.ts";
+import { homeData } from "../src/editor/home-data.ts";
+import { describe, suggestions } from "../src/editor/suggestions.ts";
 
 const services = {
   custom: {
