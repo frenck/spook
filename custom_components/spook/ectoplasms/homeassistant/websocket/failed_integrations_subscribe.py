@@ -29,6 +29,7 @@ from ....const import DOMAIN
 from ....happiness.found import entry_reason
 from ....happiness.lasts import DATA_HAPPINESS_LASTS
 from ....happiness.sources.config_entries import ENTRY_CHECKS, async_trouble_state
+from ....issues.exclusions import SIGNAL_EXCLUDED_CHANGED, async_get_exclusions
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -146,6 +147,10 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
             async_dispatcher_connect(
                 self._hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
             ),
+            # An entry skipped in Spook's panel, or taken off the list again.
+            async_dispatcher_connect(
+                self._hass, SIGNAL_EXCLUDED_CHANGED, self._async_send
+            ),
             self._async_stop_due,
             async_end_with_spook(
                 self._hass,
@@ -250,8 +255,18 @@ class _FailedIntegrationsSubscription:  # pylint: disable=too-many-instance-attr
     def _async_read(
         self, entry: ConfigEntry, *, only_entry: bool
     ) -> tuple[dict[str, Any] | None, datetime | None]:
-        """Return the row of an entry, or when it comes due if it has not yet."""
-        if not _is_judged(entry) or _needs_login(self._hass, entry):
+        """Return the row of an entry, or when it comes due if it has not yet.
+
+        None for one on Spook's skip list, the same as Spook's happiness
+        leaves it out: the card never says what the panel does not.
+        """
+        if (
+            not _is_judged(entry)
+            or _needs_login(self._hass, entry)
+            or async_get_exclusions(self._hass).is_excluded(
+                "config_entry", entry.entry_id
+            )
+        ):
             return None, None
 
         shown = self._shown.get(entry.entry_id)

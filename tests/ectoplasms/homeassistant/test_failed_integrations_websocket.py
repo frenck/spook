@@ -564,6 +564,37 @@ async def test_disabling_a_shown_entry_takes_it_off(
     assert flaky.attempts > 0
 
 
+@pytest.mark.usefixtures("flaky")
+async def test_a_skipped_entry_is_not_shown(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an entry on Spook's skip list goes, and comes back when taken off.
+
+    The same as Spook's happiness leaves it out. Its timer is kept, so it
+    comes back with its age.
+    """
+    await set_up_spook()
+    entry = await _flaky_entry(hass)
+    await pass_time(hass, freezer, QUARTER)
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    since = _entries(await _next_event(client, msg_id))[entry.entry_id]["since"]
+    assert since is not None
+    settings = async_get_settings(hass)
+
+    settings.async_add_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    assert await _next_event(client, msg_id) == {"entries": []}
+
+    settings.async_remove_exclusion("config_entry", entry.entry_id)
+    await hass.async_block_till_done()
+    rows = _entries(await _next_event(client, msg_id))
+    assert rows[entry.entry_id]["since"] == since
+
+
 async def test_a_loaded_entry_is_not_trouble(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
