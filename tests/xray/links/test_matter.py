@@ -765,19 +765,30 @@ def test_home_assistant_keeps_them_where_spook_reads(
     assert premise in _COMPONENTS.joinpath(*path).read_text()
 
 
+# The Matter clients the reader was checked against. 1.6.2 only adds and
+# renames vendor clusters, which the reader does not read.
+_MATTER_CLIENTS_CHECKED = ("1.6.1", "1.6.2")
+
+
 def test_the_matter_client_is_the_one_home_assistant_runs() -> None:
     """Test the Matter client the tests build with is the one Home Assistant pins.
 
     When Home Assistant moves to another, check the reader against it, then
-    pin that one here and in `pyproject.toml`. On Home Assistant's
-    development branch, the daily check fails here first.
+    add it to the ones checked. Move the pin in `pyproject.toml` with the
+    Home Assistant Spook pins. On Home Assistant's development branch, the
+    daily check fails here first.
     """
     manifest = json.loads(_COMPONENTS.joinpath("matter", "manifest.json").read_text())
-    assert "matter-python-client==1.6.1" in manifest["requirements"], (
-        "Home Assistant moved to another Matter client: check X-ray's Matter "
-        "reader against it, and pin that one."
+    pinned = next(
+        requirement.removeprefix("matter-python-client==")
+        for requirement in manifest["requirements"]
+        if requirement.startswith("matter-python-client==")
     )
-    assert version("matter-python-client") == "1.6.1"
+    assert pinned in _MATTER_CLIENTS_CHECKED, (
+        "Home Assistant moved to another Matter client: check X-ray's Matter "
+        "reader against it, and add it to the ones checked."
+    )
+    assert version("matter-python-client") == pinned
     # Asked from memory by default.
     refresh = inspect.signature(MatterClient.get_network_topology).parameters["refresh"]
     assert refresh.default is False
