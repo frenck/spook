@@ -13,7 +13,10 @@
   "main": "./dist/extension.cjs",
   "browser": "./dist/extension.cjs",
   "capabilities": {
-    "virtualWorkspaces": true
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": {
+      "supported": true
+    }
   },
   "contributes": {
     "commands": [
