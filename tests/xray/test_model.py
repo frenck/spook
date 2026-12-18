@@ -235,6 +235,114 @@ async def test_a_hub_is_what_others_connect_through(hass: HomeAssistant) -> None
     assert model.devices[sun.id].kind == KIND_SERVICE
 
 
+async def test_a_device_registered_behind_its_own_product_is_a_part(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test the gangs of a device registered behind it are its parts, not a hub.
+
+    The way Lightwave Smart registers a double socket: the device behind
+    its link, each socket behind the device, the same maker and model. The
+    device itself has only a connectivity sensor and a firmware update,
+    both unavailable while its sockets work. The link stays a hub.
+    """
+    registry = dr.async_get(hass)
+    entities = er.async_get(hass)
+    entry = _entry(hass, "lightwave_smart")
+
+    def device(key: str, model: str, **kwargs: Any) -> dr.DeviceEntry:
+        return registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={("lightwave_smart", key)},
+            name=key,
+            manufacturer="LightwaveRF",
+            model=model,
+            **kwargs,
+        )
+
+    def entity(device: dr.DeviceEntry, domain: str, key: str, state: str) -> str:
+        entity_id = entities.async_get_or_create(
+            domain, "lightwave_smart", key, config_entry=entry, device_id=device.id
+        ).entity_id
+        hass.states.async_set(entity_id, state)
+        return entity_id
+
+    link = device("link", "L2")
+    entity(link, "binary_sensor", "cloud_link", "on")
+    sockets = device("Kitchen Sockets Device", "L42", via_device_id=link.id)
+    entity(sockets, "binary_sensor", "connectivity", STATE_UNAVAILABLE)
+    entity(sockets, "update", "firmware", STATE_UNAVAILABLE)
+    left = device("Kitchen Fridge", "L42", via_device_id=sockets.id)
+    right = device("Kitchen Kettle", "L42", via_device_id=sockets.id)
+    fridge = entity(left, "switch", "fridge", "on")
+    kettle = entity(right, "switch", "kettle", "off")
+    # A first generation one talks to the link directly.
+    old = device("Hall Dimmer", "JSJSLW400", via_device_id=link.id)
+
+    model = async_read_model(hass)
+
+    assert model.devices[link.id].kind == KIND_HUB
+    assert set(model.devices[link.id].behind) == {sockets.id, old.id}
+    assert model.devices[sockets.id].kind == KIND_DEVICE
+    assert model.devices[sockets.id].hub_id == link.id
+    assert set(model.devices[sockets.id].parts) == {left.id, right.id}
+    assert model.devices[sockets.id].behind == ()
+    assert model.devices[left.id].part_of == sockets.id
+    assert model.devices[left.id].hub_id is None
+
+    overview = async_overview(hass, model)
+    rows = {row["id"]: row for row in overview["devices"]}
+    assert rows[sockets.id]["kind"] == KIND_DEVICE
+    assert rows[sockets.id]["state"] == STATE_OK
+    assert overview["counts"]["hubs"] == 1
+    assert overview["counts"]["unavailable"] == 0
+
+    # One socket left says the device is still there.
+    hass.states.async_set(fridge, STATE_UNAVAILABLE)
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[sockets.id]["state"] == STATE_OK
+
+    # With none left, it is gone.
+    hass.states.async_set(kettle, STATE_UNAVAILABLE)
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[sockets.id]["state"] == STATE_DEVICE_UNAVAILABLE
+
+
+@pytest.mark.parametrize(
+    ("via_model", "model", "same_entry"),
+    [
+        pytest.param("ConBee III", "TRADFRI bulb", True, id="another model"),
+        pytest.param("L42", "L42", False, id="another config entry"),
+        pytest.param(None, None, True, id="no model at all"),
+    ],
+)
+async def test_a_device_behind_another_product_stays_behind(
+    hass: HomeAssistant, via_model: str | None, model: str | None, *, same_entry: bool
+) -> None:
+    """Test only the same product, of the same config entry, makes a part."""
+    registry = dr.async_get(hass)
+    entry = _entry(hass, "zha")
+    hub = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("zha", "hub")},
+        manufacturer="Maker",
+        model=via_model,
+    )
+    behind = registry.async_get_or_create(
+        config_entry_id=(entry if same_entry else _entry(hass, "zha")).entry_id,
+        identifiers={("zha", "behind")},
+        manufacturer="Maker",
+        model=model,
+        via_device_id=hub.id,
+    )
+
+    found = async_read_model(hass)
+
+    assert found.devices[hub.id].kind == KIND_HUB
+    assert found.devices[hub.id].parts == ()
+    assert found.devices[behind.id].hub_id == hub.id
+    assert found.devices[behind.id].part_of is None
+
+
 async def test_a_child_device_is_where_its_parent_is(hass: HomeAssistant) -> None:
     """Test a child device without an area of its own is in its parent's.
 
@@ -2022,6 +2130,47 @@ async def test_a_device_going_unreachable_ticks_where_it_is(
     await _pass(hass, freezer)
     assert ticks[1:] == [(["states"], {kitchen.id})]
     assert await xray.async_index() is model
+
+
+async def test_a_part_going_unreachable_ticks_where_its_device_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test the last part of a device that goes ticks the device's area too.
+
+    The device is reachable through its part: it goes along.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    hall = ar.async_get(hass).async_create("Hall")
+    registry = dr.async_get(hass)
+    entry = _entry(hass, "lightwave_smart")
+    product = {"manufacturer": "LightwaveRF", "model": "L42"}
+    sockets = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("lightwave_smart", "d")},
+        **product,
+    )
+    socket = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("lightwave_smart", "s")},
+        via_device_id=sockets.id,
+        **product,
+    )
+    registry.async_update_device(sockets.id, area_id=kitchen.id)
+    registry.async_update_device(socket.id, area_id=hall.id)
+    switch = er.async_get(hass).async_get_or_create(
+        "switch", "lightwave_smart", "s", device_id=socket.id
+    )
+    hass.states.async_set(switch.entity_id, "on")
+    xray = async_get_xray(hass)
+    await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    hass.states.async_set(switch.entity_id, STATE_UNAVAILABLE)
+    await _pass(hass, freezer)
+    assert ticks == [(["states"], {kitchen.id, hall.id})]
 
 
 async def test_a_battery_changing_ticks_where_its_device_is(

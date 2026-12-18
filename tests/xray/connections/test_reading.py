@@ -694,6 +694,32 @@ def test_a_hub_that_hears_bluetooth_hands_on_nothing() -> None:
     assert reading.devices["thing"]["hub"] == "combo"
 
 
+def test_a_part_hangs_on_the_hub_of_its_device() -> None:
+    """Test a socket of a double socket talks through the hub the device does.
+
+    The way Lightwave Smart registers it: the device behind its link, each
+    socket a part of the device.
+    """
+    overview = _home(
+        _device("link", kind="hub", integration="lightwave_smart"),
+        _device("sockets", integration="lightwave_smart", hub="link"),
+        _device("socket", integration="lightwave_smart", part_of="sockets"),
+    )
+
+    reading = read(overview, _links([]))
+
+    assert reading.devices["sockets"]["way"] == HUB
+    assert reading.devices["sockets"]["hub"] == "link"
+    assert reading.devices["socket"]["way"] == HUB
+    assert reading.devices["socket"]["hub"] == "link"
+    assert {
+        source: line["to"]
+        for line in reading.hub_lines()
+        for source in line["behind"]
+        if line["to"] == "link"
+    } == {"sockets": "link", "socket": "link"}
+
+
 # The floor walk. An attic upstairs, its devices coming down
 # through the kitchen.
 
