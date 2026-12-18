@@ -6,7 +6,7 @@ type Action = {
 
 const identifier = /^[a-z0-9_]+$/;
 
-function mapping(value: unknown): value is Record<string, unknown> {
+export function mapping(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
@@ -27,4 +27,13 @@ export function actionCatalog(services: unknown): Action[] {
     }
   }
   return actions.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+export function actionMetadata(services: unknown, action: string) {
+  const [domain, service, extra] = action.split(".");
+  if (!domain || !service || extra !== undefined || !mapping(services)) return;
+  const entries = services[domain];
+  if (!mapping(entries)) return;
+  const metadata = entries[service];
+  if (mapping(metadata)) return metadata;
 }

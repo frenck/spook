@@ -18,12 +18,23 @@ or disconnect. Each tab stays bound to its original home.
 The editor shows a YAML representation of the stored object. Comments and layout
 may change after reopening. Automations in hand-written packages are read-only.
 
-## Action suggestions
+## Suggestions and hover
 
-Type a space after `action:` or `service:` in an automation step, or run
-**Trigger Suggest** inside the value. The list comes from the connected
-Home Assistant instance and includes custom integrations. Spook caches it
-for up to 15 seconds and clears it when you switch homes.
+Run **Trigger Suggest** in a Spook automation or type a space after the
+key. Suggestions come from the connected Home Assistant instance.
+
+- Choose an `action:` or `service:`, including actions from custom integrations.
+- Under `target:`, complete `entity_id:` with entities in the domains the
+  action declares. State triggers and conditions also suggest entity IDs.
+- Under `data:`, start typing a field name. Required fields come first and
+  fields already present are omitted. Selecting a field opens suggestions
+  for booleans, fixed choices and entity selectors when available.
+- Hover over an action for required fields, a field for its selector details,
+  or an entity ID for the name, state and unit.
+
+Use block YAML for lists and mappings. Domain filtering does not check every
+device capability. Action metadata is cached for up to 15 seconds and entity
+states for up to 5 seconds. Switching homes clears both caches.
 
 ## Live feedback
 

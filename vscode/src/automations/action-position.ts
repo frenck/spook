@@ -1,54 +1,131 @@
-import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
 
-// Follow action sequences only. Service data and variables can also contain
-// keys called "action" or "service".
-function containsAction(section: unknown, offset: number): boolean {
-  if (isSeq(section))
-    return section.items.some((step) => containsAction(step, offset));
-  if (!isMap(section)) return false;
-  for (const key of ["action", "service"]) {
-    const value = section.get(key, true);
-    if (isScalar(value) && value.range?.[0] === offset) return true;
+export type Context =
+  | { kind: "action" }
+  | { kind: "entity"; action?: string }
+  | { kind: "field"; action: string; existing: string[] }
+  | { kind: "option"; action: string; field: string };
+
+type Position = { start: number; end: number } & Context;
+
+function* rows(section: unknown): Generator<YAMLMap> {
+  if (isMap(section)) yield section;
+  if (isSeq(section)) {
+    for (const row of section.items) if (isMap(row)) yield row;
   }
-  for (const key of ["then", "else", "default", "parallel", "sequence"]) {
-    if (containsAction(section.get(key, true), offset)) return true;
+}
+
+// Only descend into actual sequences. Variables and service data may also
+// contain mappings with keys like "action", "target" or "sequence".
+function* steps(section: unknown): Generator<YAMLMap> {
+  for (const row of rows(section)) {
+    yield row;
+    for (const key of ["then", "else", "default", "parallel", "sequence"])
+      yield* steps(row.get(key, true));
+    for (const key of ["repeat", "choose"]) {
+      for (const branch of rows(row.get(key, true)))
+        yield* steps(branch.get("sequence", true));
+    }
   }
-  const repeat = section.get("repeat", true);
-  if (isMap(repeat) && containsAction(repeat.get("sequence", true), offset))
-    return true;
-  const choose = section.get("choose", true);
+}
+
+function at(node: unknown, offset: number): boolean {
+  if (isSeq(node)) return node.items.some((item) => at(item, offset));
+  return isScalar(node) && node.range?.[0] === offset;
+}
+
+function stateEntity(row: YAMLMap, offset: number) {
+  const type =
+    row.get("condition") ?? row.get("trigger") ?? row.get("platform");
   return (
-    isSeq(choose) &&
-    choose.items.some(
-      (branch) =>
-        isMap(branch) && containsAction(branch.get("sequence", true), offset),
-    )
+    (type === "state" || type === "numeric_state") &&
+    at(row.get("entity_id", true), offset)
   );
 }
 
-export function actionPosition(text: string, cursor: number) {
+function context(root: YAMLMap, offset: number): Context | undefined {
+  for (const key of ["trigger", "triggers", "condition", "conditions"]) {
+    for (const row of rows(root.get(key, true)))
+      if (stateEntity(row, offset)) return { kind: "entity" };
+  }
+
+  for (const step of steps(
+    root.get("actions", true) ?? root.get("action", true),
+  )) {
+    if (
+      at(step.get("action", true), offset) ||
+      at(step.get("service", true), offset)
+    )
+      return { kind: "action" };
+    if (stateEntity(step, offset)) return { kind: "entity" };
+    const action = step.get("action") ?? step.get("service");
+    if (typeof action !== "string" || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(action))
+      continue;
+
+    const target = step.get("target", true);
+    if (isMap(target) && at(target.get("entity_id", true), offset))
+      return { kind: "entity", action };
+
+    const data = step.get("data", true);
+    if (!isMap(data)) continue;
+    for (const { key, value } of data.items) {
+      if (!isScalar(key) || typeof key.value !== "string") continue;
+      if (at(key, offset)) {
+        const existing = data.items.flatMap((item) =>
+          item.key !== key && isScalar(item.key)
+            ? [String(item.key.value)]
+            : [],
+        );
+        return { kind: "field", action, existing };
+      }
+      if (at(value, offset))
+        return key.value === "entity_id"
+          ? { kind: "entity", action }
+          : { kind: "option", action, field: key.value };
+    }
+  }
+}
+
+function tokenAt(text: string, cursor: number) {
   const lineStart = text.lastIndexOf("\n", cursor - 1) + 1;
   const newline = text.indexOf("\n", cursor);
   const line = text.slice(lineStart, newline < 0 ? undefined : newline);
-  const match =
-    /^([ \t]*(?:-[ \t]+)*(?:action|service):[ \t]+)(["']?)([a-z0-9_.]*)\2(?:[ \t]+#.*)?\s*$/.exec(
-      line,
-    );
-  if (!match) return;
-  const [, prefix, quote, value] = match;
-  const offset = lineStart + prefix.length;
-  const start = offset + quote.length;
-  const end = start + value.length;
-  if (cursor < start || cursor > end) return;
+  const column = cursor - lineStart;
+  const before = line.slice(0, column);
+  const after = line.slice(column);
+  const key = /^[ \t]*(\w*)$/.exec(before);
+  if (key) {
+    const suffix = /^\w*(?::[ \t]*|(?=\s|$))/.exec(after);
+    if (!suffix) return;
+    const start = cursor - key[1].length;
+    return { start, end: cursor + suffix[0].length, offset: start, key: true };
+  }
 
-  // Give an empty value a source location before checking its YAML context.
+  // Keep the surrounding quotes out of the replacement, but include them
+  // when matching the scalar's source offset in the YAML tree.
+  const value =
+    /^[ \t]*(?:-[ \t]+)*(?:\w+:[ \t]+|-[ \t]+)(["']?)([\w.-]*)$/.exec(before);
+  const suffix = /^([\w.-]*)(["']?)(?:[ \t]+#.*)?\s*$/.exec(after);
+  if (!value || !suffix || value[1] !== suffix[2]) return;
+  const start = cursor - value[2].length;
+  const end = cursor + suffix[1].length;
+  return { start, end, offset: start - value[1].length, key: false };
+}
+
+// Give even a half-written field a valid YAML node. Match its source
+// position in the parsed tree so text inside block scalars cannot qualify.
+export function completionPosition(
+  text: string,
+  cursor: number,
+): Position | undefined {
+  const token = tokenAt(text, cursor);
+  if (!token) return;
+  const { start, end, offset, key } = token;
   const source =
-    value || quote ? text : text.slice(0, start) + "x" + text.slice(end);
+    text.slice(0, start) + (key ? "field: " : "value") + text.slice(end);
   const root = parseDocument(source, { stringKeys: true }).contents;
   if (!isMap(root)) return;
-  if (
-    containsAction(root.get("actions", true), offset) ||
-    containsAction(root.get("action", true), offset)
-  )
-    return { start, end };
+  const result = context(root, offset);
+  if (result && key === (result.kind === "field"))
+    return { start, end, ...result };
 }

@@ -1,42 +1,52 @@
 import {
   CompletionItem,
   CompletionItemKind,
+  Disposable,
+  Hover,
   languages,
+  MarkdownString,
   Range,
+  type TextDocument,
   type Uri,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
-import { actionCatalog } from "./action-catalog.ts";
-import { actionPosition } from "./action-position.ts";
+import { completionPosition } from "./action-position.ts";
+import { homeData, type HomeData } from "./home-data.ts";
+import { suggestions, describe } from "./suggestions.ts";
+
+const kinds = {
+  action: CompletionItemKind.Function,
+  field: CompletionItemKind.Property,
+  entity: CompletionItemKind.Reference,
+  option: CompletionItemKind.EnumMember,
+};
 
 export function registerActionCompletion(
   homeOf: (uri: Uri) => string | undefined,
 ) {
-  let remote: Remote | undefined;
-  let catalog: Promise<ReturnType<typeof actionCatalog>> | undefined;
-  let expires = 0;
+  let connection: { home: string; data: HomeData } | undefined;
+  function dataFor(doc: TextDocument) {
+    if (connection && homeOf(doc.uri) === connection.home)
+      return connection.data;
+  }
 
-  const provider = languages.registerCompletionItemProvider(
-    { scheme: "spook" },
+  const selector = { scheme: "spook" };
+  const completion = languages.registerCompletionItemProvider(
+    selector,
     {
       async provideCompletionItems(doc, position, token) {
-        const current = remote;
-        if (!current || homeOf(doc.uri) !== current.home) return;
-        const span = actionPosition(doc.getText(), doc.offsetAt(position));
+        const data = dataFor(doc);
+        if (!data) return;
+        const text = doc.getText();
+        const span = completionPosition(text, doc.offsetAt(position));
         if (!span) return;
         const version = doc.version;
-        if (!catalog || Date.now() >= expires) {
-          expires = Date.now() + 15_000;
-          catalog = current.client.request("get_services").then(actionCatalog);
-        }
-        const pending = catalog;
-        const actions = await pending.catch(() => {
-          if (catalog === pending) catalog = undefined;
-          return [];
-        });
+        const items = await suggestions(data, span, text[span.start - 1]).catch(
+          () => [],
+        );
         if (
           token.isCancellationRequested ||
-          remote !== current ||
+          dataFor(doc) !== data ||
           doc.version !== version
         )
           return;
@@ -44,13 +54,36 @@ export function registerActionCompletion(
           doc.positionAt(span.start),
           doc.positionAt(span.end),
         );
-        return actions.map(({ id, name, description }) => {
-          const item = new CompletionItem(id, CompletionItemKind.Function);
-          item.detail = name;
-          item.documentation = description;
-          item.range = range;
-          return item;
-        });
+        return items.map(
+          ({
+            kind,
+            label,
+            detail,
+            description,
+            insertText,
+            required,
+            suggestValues,
+            replaceQuotes,
+          }) => {
+            const item = new CompletionItem(label, kinds[kind]);
+            item.detail = detail;
+            item.documentation = description;
+            item.insertText = insertText ?? label;
+            item.range = replaceQuotes
+              ? new Range(
+                  doc.positionAt(span.start - 1),
+                  doc.positionAt(span.end + 1),
+                )
+              : range;
+            if (required) item.sortText = "!" + label;
+            if (suggestValues)
+              item.command = {
+                command: "editor.action.triggerSuggest",
+                title: "Suggest values",
+              };
+            return item;
+          },
+        );
       },
     },
     " ",
@@ -58,11 +91,37 @@ export function registerActionCompletion(
     '"',
     "'",
   );
+
+  const hover = languages.registerHoverProvider(selector, {
+    async provideHover(doc, position, token) {
+      const data = dataFor(doc);
+      if (!data) return;
+      const range = doc.getWordRangeAtPosition(
+        position,
+        /[a-z0-9_]+(?:\.[a-z0-9_]+)?/,
+      );
+      if (!range) return;
+      const span = completionPosition(doc.getText(), doc.offsetAt(position));
+      if (!span) return;
+      const version = doc.version;
+      const id = doc.getText(range);
+      const entry = await describe(data, span, id).catch(() => undefined);
+      if (
+        !entry ||
+        token.isCancellationRequested ||
+        dataFor(doc) !== data ||
+        doc.version !== version
+      )
+        return;
+      const content = new MarkdownString().appendText(entry.detail || id);
+      if (entry.description) content.appendText("\n\n" + entry.description);
+      return new Hover(content, range);
+    },
+  });
   return {
-    provider,
+    provider: Disposable.from(completion, hover),
     changeHome(next?: Remote) {
-      remote = next;
-      catalog = undefined;
+      connection = next && { home: next.home, data: homeData(next.client) };
     },
   };
 }
