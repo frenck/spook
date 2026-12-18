@@ -189,8 +189,9 @@ def with_supervisor(
     The Supervisor cannot load in a test: its client library is not
     installed. So it is stood in for at exactly the boundary Spook reads:
     `hassio` among the loaded components, a loaded config entry of it, and
-    whether its issues coordinator holds data. Its issues themselves are in
-    the issue registry, as in a real home.
+    whether its issues coordinator holds data, and what it holds of the
+    issues. The repairs it raises of them are in the issue registry, as in a
+    real home.
     """
     hass.config.components.add("hassio")
     stand_in_entry(
@@ -199,5 +200,5 @@ def with_supervisor(
         ConfigEntryState.LOADED if loaded else ConfigEntryState.SETUP_RETRY,
     )
     hass.data[DATA_SUPERVISOR_ISSUES] = SimpleNamespace(
-        data=object() if issues_read else None
+        data=SimpleNamespace(issues={}) if issues_read else None
     )

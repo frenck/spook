@@ -343,9 +343,10 @@ const SOLVED_ON: Record<string, HomeAssistantPage> = {
   home_assistant_age: "updates",
   unsupported_versions: "repairs",
   firmware_rejected: "repairs",
-  // Home Assistant's own flag, not a repair: restarting is in Settings.
+  // Home Assistant's own flags, not repairs: restarting and rebooting are
+  // in Settings. From Home Assistant 2027.1, a reboot has no repair at all.
   restart_waiting: "settings",
-  reboot_waiting: "repairs",
+  reboot_waiting: "settings",
   automatic_backup_on: "backups",
   automatic_backup_works: "backups",
   backup_reached_every_location: "backups",

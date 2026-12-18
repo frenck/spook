@@ -232,6 +232,14 @@ describe("wayTo", () => {
     expect(wayTo("something_newer", check())).toBeUndefined();
   });
 
+  it("sends a reboot to Settings, where Home Assistant asks for it", () => {
+    expect(wayTo("reboot_waiting", check())).toEqual({
+      kind: "home_assistant",
+      page: "settings",
+      path: "/config/dashboard",
+    });
+  });
+
   it("sends the backups to the backups", () => {
     expect(wayTo("automatic_backup_works", check())).toEqual({
       kind: "home_assistant",
