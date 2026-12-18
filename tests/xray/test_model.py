@@ -549,9 +549,12 @@ async def test_an_unavailable_service_is_not_counted(hass: HomeAssistant) -> Non
 
 async def test_a_disabled_service_is_not_counted(hass: HomeAssistant) -> None:
     """Test the disabled count holds only what X-ray draws, like unavailable."""
+    kitchen = ar.async_get(hass).async_create("Kitchen")
     registry = dr.async_get(hass)
     sun = _device(hass, "sun", "sun", entry_type=dr.DeviceEntryType.SERVICE)
     lamp = _device(hass, "hue", "lamp")
+    # In a room: one switched off without a room is drawn nowhere either.
+    registry.async_update_device(lamp.id, area_id=kitchen.id)
     for device in (sun, lamp):
         registry.async_update_device(device.id, disabled_by=dr.DeviceEntryDisabler.USER)
 
@@ -561,6 +564,63 @@ async def test_a_disabled_service_is_not_counted(hass: HomeAssistant) -> None:
     assert rows[sun.id]["state"] == STATE_DISABLED
     assert rows[lamp.id]["state"] == STATE_DISABLED
     assert overview["counts"]["disabled"] == 1
+
+
+async def test_a_disabled_device_asks_for_no_room(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test a device disabled on purpose is not on the No room yet list.
+
+    Like a cloud account that brings in every mower on it, with the ones
+    not used here disabled. It asks nothing, so it is not counted there or
+    as switched off. One whose twin still works is a thing that works, and
+    stays. One with a room stays in it, switched off. A device that still
+    connects through it says where that one is.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    registry = dr.async_get(hass)
+    entry = _entry(hass, "sunseeker")
+    mower = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("sunseeker", "mower")},
+        name="Mower",
+    )
+    station = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("sunseeker", "station")},
+        name="Station",
+    )
+    used = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("sunseeker", "used")},
+        name="Used mower",
+        via_device_id=station.id,
+    )
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", name="Plug", connections=mac)
+    client = _device(hass, "unifi", "client", name="Client", connections=mac)
+    kettle = _device(hass, "shelly", "kettle", name="Kettle")
+    registry.async_update_device(kettle.id, area_id=kitchen.id)
+    for device in (mower, station, plug, kettle):
+        registry.async_update_device(device.id, disabled_by=dr.DeviceEntryDisabler.USER)
+
+    model = async_read_model(hass)
+    overview = async_overview(hass, model)
+
+    assert set(overview["no_room"]) == {used.id, plug.id, client.id}
+    assert overview["areas"][0]["devices"] == [kettle.id]
+    assert overview["counts"]["no_room"] == len(overview["no_room"])
+    # The mower and the station are drawn nowhere, so not counted as off.
+    assert overview["counts"]["disabled"] == len((kettle, plug))
+
+    no_room = async_area(hass, model, None)
+    assert no_room is not None
+    assert {device["id"] for device in no_room["devices"]} == {
+        used.id,
+        plug.id,
+        client.id,
+    }
+    assert no_room["others"] == {station.id: {"name": "Station", "area": None}}
 
 
 async def test_an_area_has_devices_entities_and_links_out(  # pylint: disable=too-many-locals

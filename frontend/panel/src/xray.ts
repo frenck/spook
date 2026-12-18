@@ -336,7 +336,15 @@ export const readHome = (overview: XrayOverview): Home => {
       .map((device) => ({ device, area: null })),
   ];
 
-  const drawnDevices = [...things.values()];
+  // Only what has a place: a room, or No room yet. A device switched off
+  // without a room has neither, and the backend leaves it off the list.
+  const placed = new Set([
+    ...overview.areas.flatMap((area) => area.devices),
+    ...overview.no_room,
+  ]);
+  const drawnDevices = [...things.values()].filter((device) =>
+    placed.has(device.id),
+  );
 
   return {
     floors,

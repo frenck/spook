@@ -165,4 +165,27 @@ describe("homeOfFloor", () => {
       services: 1,
     });
   });
+
+  it("leaves out what is switched off without a room: it is drawn nowhere", () => {
+    // A mower of a cloud account, disabled as it is not used here: the
+    // backend leaves it off No room yet, so it has no square to count.
+    const overview = xrayOverview({
+      floors: [floor("down", ["kitchen"])],
+      areas: [area("kitchen", "down", ["lamp", "plug"])],
+      devices: [
+        device("lamp"),
+        device("plug", { state: "disabled" }),
+        device("mower", { state: "disabled" }),
+        device("button"),
+      ],
+      no_room: ["button"],
+    });
+
+    const whole = readHome(overview);
+
+    expect(whole.counts.devices).toBe(3);
+    // The plug in the kitchen, never the mower.
+    expect(whole.off).toBe(1);
+    expect(whole.noRoom.map((each) => each.id)).toEqual(["button"]);
+  });
 });
