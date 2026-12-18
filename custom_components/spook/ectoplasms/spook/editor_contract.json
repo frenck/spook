@@ -1,0 +1,5 @@
+{
+  "protocol_min": 1,
+  "protocol_max": 1,
+  "homeassistant_min": "2026.12.1"
+}
