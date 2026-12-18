@@ -58,7 +58,7 @@ _CONFIGURED_DOMAINS = ("automation", "script")
 # notification, is not taken for a part of the link. And no further than a
 # `?` or `#`: what is filled in behind those, like a version to get around
 # the cache, does not change which file it is.
-_BUILT_LINK = re.compile(r"""/local/([^\s'"?#]*?)(?:\{\{|\{%|\$\{|['"`]\s*[~+])""")
+_BUILT_LINK = re.compile(r"""/local/([^\s'"`?#]*?)(?:\{\{|\{%|\$\{|['"`]\s*[~+])""")
 
 # A link into `www` written without its leading slash, as in `local/x.png`.
 # Not part of a longer path or name: `/media/local/` and `mylocal/` are not it.
@@ -78,7 +78,7 @@ _CODE_LINK_LENGTH = 512
 # and each costs a look at what follows it.
 _CODE_LINKS_KEPT = 1000
 
-# What code joins onto a link that only adds a query or a fragment, like a
+# What is joined onto a link that only adds a query or a fragment, like a
 # version to get around the cache: `"/local/icons/a.png" + "?v=" + version`.
 # That does not change which file it is, so it does not open up the folder.
 _ADDS_QUERY = re.compile(r"""['"`]\s*[~+]\s*['"`][?#]""")
@@ -191,6 +191,9 @@ def _folders_built_into(links: Iterable[str]) -> set[str] | None:
     folders: set[str] = set()
     for link in links:
         for match in _BUILT_LINK.finditer(link):
+            if _ADDS_QUERY.match(link, match.end(1)):
+                continue
+
             folder, slash, _ = match[1].partition("/")
             if not slash:
                 return None
