@@ -1,4 +1,4 @@
-import { checkFindEntity } from "./find-entity.mjs";
+import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkPair } from "./pair.mjs";
 import { checkMixed, installMixed } from "../adoption/mixed.mjs";
 import { checkDraftPair, installDraftPair } from "../adoption/two-drafts.mjs";

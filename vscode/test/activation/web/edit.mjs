@@ -1,3 +1,4 @@
+import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { renameView } from "../rename-view.mjs";
@@ -117,6 +118,23 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     command("Reconnect to Home Assistant"),
   ]);
   await status("Test Home");
+  await checkFindEntity(page, home);
+  await command("Find Entity…");
+  await picker.getByText("Find entity · Test Home", { exact: true }).waitFor();
+  await picker.locator("input").first().fill("script.browser_smoke");
+  const scriptRow = picker
+    .locator(".monaco-list-row:visible")
+    .filter({ hasText: "script.browser_smoke" })
+    .first();
+  await scriptRow.hover();
+  await scriptRow.locator(".codicon-go-to-file").click();
+  await page
+    .locator(".monaco-editor .view-line:visible")
+    .filter({ hasText: /^sequence:/ })
+    .first()
+    .waitFor();
+  await command("View: Close Editor", "");
+  console.log("Opened a script definition directly from Find Entity");
   await checkHallway(page, home);
   await command("View: Close Editor", "");
   for (const kind of ["Automation", "Script", "Dashboard"]) {
