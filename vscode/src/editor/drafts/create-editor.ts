@@ -1,3 +1,4 @@
+import { homeHost } from "../../connection/home.ts";
 import {
   commands,
   Uri,
@@ -46,7 +47,7 @@ export function registerCreation(
     }
     if (!canCreate(remote, kind))
       throw new Error(`Update Spook and reconnect to create a ${kind}.`);
-    const host = new URL(remote.home).host;
+    const host = homeHost(remote.home);
     const version = source?.doc.version;
     const config = source && parseDraft(source.doc.getText(), kind);
     const original =

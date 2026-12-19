@@ -1,0 +1,319 @@
+import {
+  commands,
+  EventEmitter,
+  ThemeIcon,
+  TreeItem,
+  TreeItemCollapsibleState,
+  window,
+  type ExtensionContext,
+} from "vscode";
+import { mapping } from "../../protocol/values.ts";
+import type { Remote } from "../../connection/session.ts";
+import type { DocumentRef } from "../drafts/draft.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { categoryCommand } from "../workspace/document-categories.ts";
+import type { ExplorerFile } from "../workspace/explorer-model.ts";
+import { documentIcons } from "../workspace/icons/document-icons.ts";
+import type { RunMatch } from "./run-matches.ts";
+import { automationRoots, recentRuns, type RunNode } from "./run-tree.ts";
+import { runTimestamp } from "./trace-data.ts";
+
+async function treeItem(
+  node: RunNode,
+  resolveIcon: ReturnType<typeof documentIcons>,
+) {
+  if ("message" in node) return new TreeItem(node.message);
+  if ("match" in node) {
+    const { run } = node.match;
+    const item = new TreeItem(run.outcome);
+    item.contextValue = "spook.recordedRun";
+    item.description = runTimestamp(run);
+    item.tooltip = [node.file.label, run.outcome, item.description, run.trigger]
+      .filter(Boolean)
+      .join(" · ");
+    item.iconPath = new ThemeIcon(
+      run.failed
+        ? "error"
+        : run.outcome === "Finished"
+          ? "pass"
+          : run.outcome === "Running"
+            ? "play-circle"
+            : "history",
+    );
+    item.command = {
+      command: "spook.openRecordedRun",
+      title: "Open Recorded Run",
+      arguments: [node],
+    };
+    return item;
+  }
+  const item = new TreeItem(node.label, TreeItemCollapsibleState.Collapsed);
+  if ("children" in node) {
+    item.id = "category/" + node.id;
+    item.iconPath = ThemeIcon.Folder;
+    item.description = String(node.children.length);
+  } else {
+    item.id = node.ref.id;
+    item.contextValue = "spook.runAutomation";
+    item.description = node.status;
+    item.tooltip = node.ref.id;
+    item.iconPath = await resolveIcon(node.icon, node.fallback);
+  }
+  return item;
+}
+
+type Branch = {
+  file: ExplorerFile;
+  expanded: boolean;
+  hidden: boolean;
+  dirty: boolean;
+  rows: RunNode[];
+  loading?: Promise<RunNode[]>;
+};
+
+function categoryChanged(type: string, data: Record<string, unknown>) {
+  if (type === "category_registry_updated") return data.scope === "automation";
+  return (
+    typeof data.entity_id === "string" &&
+    data.entity_id.startsWith("automation.") &&
+    mapping(data.changes) &&
+    Object.hasOwn(data.changes, "categories")
+  );
+}
+
+export function registerAutomationRuns(
+  context: ExtensionContext,
+  current: () => Remote | undefined,
+  edit: (remote: Remote, ref: DocumentRef) => Promise<unknown>,
+  open: (remote: Remote, match: RunMatch) => Promise<void>,
+) {
+  const change = new EventEmitter<RunNode[] | undefined>();
+  let remote: Remote | undefined;
+  let resolveIcon = documentIcons(undefined);
+  let roots: RunNode[] = [];
+  let active = new WeakSet<RunNode>();
+  let stopWatching: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const branches = new Map<string, Branch>();
+  const pending = new Set<Branch>();
+
+  function available(node: RunNode) {
+    return view.visible && remote === current() && active.has(node);
+  }
+
+  const view = window.createTreeView<RunNode>("spook.automationRuns", {
+    treeDataProvider: {
+      onDidChangeTreeData: change.event,
+      getTreeItem: (node) => treeItem(node, resolveIcon),
+      async getChildren(node): Promise<RunNode[]> {
+        if (!node) return roots;
+        if (!available(node)) return [];
+        if ("children" in node) return node.children;
+        if (!("ref" in node)) return [];
+        const branch = branches.get(node.ref.id);
+        if (!branch || branch.hidden) return [];
+        branch.expanded = true;
+        branch.loading ??= history(branch);
+        return branch.loading;
+      },
+    },
+  });
+
+  async function history(branch: Branch) {
+    branch.dirty = false;
+    const rows = await recentRuns(branch.file);
+    if (!available(branch.file)) return [];
+    branch.loading = undefined;
+    for (const child of branch.rows) active.delete(child);
+    for (const child of rows) active.add(child);
+    branch.rows = rows;
+    schedule(branch);
+    return rows;
+  }
+
+  // VS Code can reuse cached children when a branch is reopened. Remember
+  // missed runs without asking for traces until the branch is visible.
+  function schedule(branch: Branch) {
+    if (!branch.dirty || !branch.expanded || branch.hidden || branch.loading)
+      return;
+    pending.add(branch);
+    timer ??= setTimeout(() => {
+      timer = undefined;
+      const changed = [];
+      for (const entry of pending) {
+        if (
+          !entry.expanded ||
+          entry.hidden ||
+          !entry.dirty ||
+          !available(entry.file)
+        )
+          continue;
+        entry.dirty = false;
+        changed.push(entry.file);
+      }
+      pending.clear();
+      if (changed.length) change.fire(changed);
+    }, 300);
+  }
+
+  function expand(node: RunNode, open: boolean) {
+    if (!available(node)) return;
+    if ("ref" in node) {
+      const branch = branches.get(node.ref.id);
+      if (!branch) return;
+      branch.expanded = open;
+      schedule(branch);
+    } else if ("children" in node) {
+      for (const file of node.children) {
+        const branch = branches.get(file.ref.id);
+        if (!branch) continue;
+        branch.hidden = !open;
+        schedule(branch);
+      }
+    }
+  }
+
+  function watch(home: Remote) {
+    let stopped = false;
+    const types = ["automation_triggered"];
+    if (categoryCommand(home, "automation"))
+      types.push("category_registry_updated", "entity_registry_updated");
+    const subscriptions = types.map((event_type) =>
+      home.client
+        .subscribe("subscribe_events", { event_type }, (event) => {
+          if (
+            stopped ||
+            !view.visible ||
+            home !== current() ||
+            !mapping(event) ||
+            !mapping(event.data)
+          )
+            return;
+          const { entity_id } = event.data;
+          if (event_type === "automation_triggered") {
+            const branch =
+              typeof entity_id === "string"
+                ? branches.get(entity_id)
+                : undefined;
+            if (!branch?.file.traceKey) return;
+            branch.dirty = true;
+            schedule(branch);
+            return;
+          }
+          if (!categoryChanged(event_type, event.data)) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => void refresh(), 350);
+        })
+        .catch(() => undefined),
+    );
+    return () => {
+      stopped = true;
+      for (const task of subscriptions) void task.then((stop) => stop?.());
+    };
+  }
+
+  function reset() {
+    clearTimeout(timer);
+    timer = undefined;
+    branches.clear();
+    pending.clear();
+    roots = [];
+    active = new WeakSet();
+  }
+
+  async function refresh() {
+    // A refresh, a hidden view or a reconnect invalidates outstanding requests
+    // and command arguments, even if the new home has the same entity IDs.
+    reset();
+    const snapshot = active;
+    const home = remote;
+    view.message = undefined;
+    view.description = home?.name;
+    if (home && home === current() && view.visible) {
+      const rows = await automationRoots(home).catch(() => undefined);
+      if (snapshot !== active || home !== current() || !view.visible) return;
+      if (!rows) view.message = "Could not load automations. Refresh to retry.";
+      else if (!rows.length) view.message = "No automations in this home.";
+      else {
+        roots = rows;
+        for (const row of rows) {
+          active.add(row);
+          const entries = "children" in row ? row.children : [row];
+          for (const file of entries) {
+            active.add(file);
+            branches.set(file.ref.id, {
+              file,
+              expanded: false,
+              hidden: false,
+              dirty: false,
+              rows: [],
+            });
+          }
+        }
+      }
+    }
+    change.fire(undefined);
+  }
+
+  function update() {
+    if (remote && remote === current() && view.visible)
+      stopWatching ??= watch(remote);
+    else {
+      stopWatching?.();
+      stopWatching = undefined;
+    }
+    void refresh();
+  }
+
+  async function select(node: RunNode, action: "edit" | "trace") {
+    if (!remote || !available(node)) return;
+    try {
+      if (action === "trace" && "match" in node) await open(remote, node.match);
+      if (action === "edit") {
+        const file = "file" in node ? node.file : node;
+        if ("ref" in file) await edit(remote, file.ref);
+      }
+    } catch (error) {
+      if (available(node))
+        void window.showErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Could not open this automation.",
+        );
+    }
+  }
+
+  context.subscriptions.push(
+    view,
+    change,
+    view.onDidChangeVisibility(update),
+    view.onDidCollapseElement(({ element }) => expand(element, false)),
+    view.onDidExpandElement(({ element }) => expand(element, true)),
+    commands.registerCommand("spook.refreshAutomationRuns", refresh),
+    commands.registerCommand("spook.openRecordedRun", (node) =>
+      select(node, "trace"),
+    ),
+    commands.registerCommand("spook.editRunAutomation", (node) =>
+      select(node, "edit"),
+    ),
+    {
+      dispose() {
+        remote = undefined;
+        stopWatching?.();
+        reset();
+      },
+    },
+  );
+  return (paths: HomeData["icons"]) => {
+    const next = current();
+    if (next !== remote) {
+      stopWatching?.();
+      stopWatching = undefined;
+      resolveIcon = documentIcons(paths);
+      reset();
+      change.fire(undefined);
+    }
+    remote = next;
+    update();
+  };
+}

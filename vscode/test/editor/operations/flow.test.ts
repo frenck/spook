@@ -1,0 +1,248 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Remote } from "../../../src/connection/session.ts";
+import {
+  createOperations,
+  type Clock,
+  type Interaction,
+} from "../../../src/editor/operations/flow.ts";
+import type {
+  Confirmation,
+  Notice,
+} from "../../../src/editor/operations/messages.ts";
+import type { ReloadTarget } from "../../../src/editor/operations/reloads.ts";
+import { codedError, fakeRemote, services } from "./fixtures.ts";
+
+const instantClock: Clock = {
+  now: (() => {
+    let time = 0;
+    return () => (time += 1000);
+  })(),
+  sleep: async () => {},
+};
+
+// A person who answers what the test tells them to, and notes what they saw.
+function person(
+  answers: {
+    pick?: (targets: ReloadTarget[]) => ReloadTarget | undefined;
+    confirm?: boolean | (() => boolean);
+    unsaved?: number;
+  } = {},
+) {
+  const seen = {
+    notices: [] as Notice[],
+    confirmations: [] as Confirmation[],
+    offered: [] as ReloadTarget[][],
+  };
+  const ui: Interaction = {
+    unsavedEditors: () => answers.unsaved ?? 0,
+    async pickReload(_remote, targets) {
+      seen.offered.push(targets);
+      return answers.pick?.(targets);
+    },
+    async confirm(confirmation) {
+      seen.confirmations.push(confirmation);
+      const answer = answers.confirm ?? false;
+      return typeof answer === "function" ? answer() : answer;
+    },
+    progress: (_title, task) =>
+      task({ signal: new AbortController().signal, update() {} }),
+    notify: (notice) => seen.notices.push(notice),
+  };
+  return { ui, seen };
+}
+
+const pickTarget = (service: string) => (targets: ReloadTarget[]) =>
+  targets.find((target) => target.service === service);
+
+function serviceCalls(
+  calls: { type: string; fields?: Record<string, unknown> }[],
+) {
+  return calls
+    .filter((call) => call.type === "call_service")
+    .map((call) => `${call.fields?.domain}.${call.fields?.service}`);
+}
+
+test("without a home nothing is called", async () => {
+  const { ui, seen } = person({ confirm: true });
+  const { checkServerConfig, reloadHome, restartHome } = createOperations(
+    () => undefined,
+    ui,
+    instantClock,
+  );
+  await checkServerConfig();
+  await reloadHome();
+  await restartHome();
+  assert.equal(seen.notices.length, 3);
+  assert.ok(seen.notices.every((notice) => notice.level === "warning"));
+});
+
+test("a check names the home and what it did not include", async () => {
+  const { remote, calls } = fakeRemote();
+  const { ui, seen } = person({ unsaved: 2 });
+  await createOperations(() => remote, ui, instantClock).checkServerConfig();
+  assert.deepEqual(serviceCalls(calls), ["homeassistant.check_config"]);
+  assert.equal(seen.confirmations.length, 0);
+  assert.match(seen.notices[0]?.message ?? "", /Home · home\.example/);
+  assert.match(
+    seen.notices[0]?.message ?? "",
+    /2 editors have unsaved changes/,
+  );
+});
+
+test("an invalid configuration is a failure, not a pass", async () => {
+  const { remote } = fakeRemote(() => {
+    throw codedError("error");
+  });
+  const { ui, seen } = person();
+  await createOperations(() => remote, ui, instantClock).checkServerConfig();
+  assert.equal(seen.notices[0]?.level, "error");
+  assert.match(seen.notices[0]?.message ?? "", /not valid/);
+});
+
+test("a reload waits for a choice and a confirmation", async () => {
+  const { remote, calls } = fakeRemote(({ type }) =>
+    type === "get_services" ? services : {},
+  );
+  const declined = person({ pick: pickTarget("reload"), confirm: false });
+  await createOperations(() => remote, declined.ui, instantClock).reloadHome();
+  assert.deepEqual(serviceCalls(calls), []);
+  assert.match(
+    declined.seen.confirmations[0]?.detail ?? "",
+    /Home · home\.example/,
+  );
+
+  const nothing = person({ pick: () => undefined, confirm: true });
+  await createOperations(() => remote, nothing.ui, instantClock).reloadHome();
+  assert.deepEqual(serviceCalls(calls), []);
+  assert.equal(nothing.seen.confirmations.length, 0);
+
+  const accepted = person({ pick: pickTarget("reload"), confirm: true });
+  await createOperations(() => remote, accepted.ui, instantClock).reloadHome();
+  assert.deepEqual(serviceCalls(calls), ["automation.reload"]);
+  assert.equal(accepted.seen.notices[0]?.level, "info");
+});
+
+test("a reload the home does not offer is not in the list", async () => {
+  const { remote } = fakeRemote(({ type }) =>
+    type === "get_services" ? { automation: { reload: {} } } : {},
+  );
+  const { ui, seen } = person();
+  await createOperations(() => remote, ui, instantClock).reloadHome();
+  assert.deepEqual(
+    seen.offered[0]?.map((target) => target.domain),
+    ["automation"],
+  );
+});
+
+test("a home with no reloads says so and asks nothing", async () => {
+  const { remote } = fakeRemote(({ type }) =>
+    type === "get_services" ? {} : {},
+  );
+  const { ui, seen } = person();
+  await createOperations(() => remote, ui, instantClock).reloadHome();
+  assert.equal(seen.offered.length, 0);
+  assert.match(seen.notices[0]?.message ?? "", /does not offer any reload/);
+});
+
+test("reload all is confirmed as a broad change", async () => {
+  const { remote, calls } = fakeRemote(({ type }) =>
+    type === "get_services" ? services : {},
+  );
+  const { ui, seen } = person({
+    pick: pickTarget("reload_all"),
+    confirm: true,
+  });
+  await createOperations(() => remote, ui, instantClock).reloadHome();
+  assert.match(seen.confirmations[0]?.detail ?? "", /wider than saving/);
+  assert.deepEqual(serviceCalls(calls), ["homeassistant.reload_all"]);
+});
+
+test("switching home while the dialog is open changes nothing", async () => {
+  const first = fakeRemote(({ type }) =>
+    type === "get_services" ? services : {},
+  );
+  const second = fakeRemote(() => ({}), "https://other.example/");
+  let selected: Remote = first.remote;
+  const { ui, seen } = person({
+    pick: pickTarget("reload"),
+    confirm: () => {
+      selected = second.remote;
+      return true;
+    },
+  });
+  await createOperations(() => selected, ui, instantClock).reloadHome();
+  assert.deepEqual(serviceCalls(first.calls), []);
+  assert.deepEqual(second.calls, []);
+  assert.match(seen.notices[0]?.message ?? "", /different home/);
+});
+
+test("a reload that vanished is reported as no longer offered", async () => {
+  const { remote } = fakeRemote(({ type }) => {
+    if (type === "get_services") return services;
+    throw codedError("not_found");
+  });
+  const { ui, seen } = person({ pick: pickTarget("reload"), confirm: true });
+  await createOperations(() => remote, ui, instantClock).reloadHome();
+  assert.match(seen.notices[0]?.message ?? "", /no longer offers/);
+});
+
+test("a declined restart never calls Home Assistant", async () => {
+  const { remote, calls } = fakeRemote();
+  const { ui, seen } = person({ confirm: false, unsaved: 1 });
+  await createOperations(() => remote, ui, instantClock).restartHome();
+  assert.deepEqual(calls, []);
+  assert.match(seen.confirmations[0]?.detail ?? "", /does not reboot the host/);
+  assert.match(seen.confirmations[0]?.detail ?? "", /1 editor has unsaved/);
+  assert.equal(seen.notices.length, 0);
+});
+
+test("a restart is done when the home comes back on a new connection", async () => {
+  const next = fakeRemote();
+  let selected: Remote | undefined;
+  const first = fakeRemote(() => {
+    // Home Assistant accepts, then the connection goes away.
+    selected = undefined;
+    return {};
+  });
+  selected = first.remote;
+  // The session reconnects while the editor waits.
+  const clock: Clock = {
+    ...instantClock,
+    sleep: async () => {
+      selected = next.remote;
+    },
+  };
+  const { ui, seen } = person({ confirm: true });
+  await createOperations(() => selected, ui, clock).restartHome();
+  assert.deepEqual(serviceCalls(first.calls), ["homeassistant.restart"]);
+  assert.equal(seen.notices[0]?.level, "info");
+  assert.match(
+    seen.notices[0]?.message ?? "",
+    /restarted and VS Code is connected/,
+  );
+});
+
+test("a refused restart says Home Assistant kept running", async () => {
+  const { remote } = fakeRemote(() => {
+    throw codedError("error");
+  });
+  const { ui, seen } = person({ confirm: true });
+  await createOperations(() => remote, ui, instantClock).restartHome();
+  assert.equal(seen.notices[0]?.level, "error");
+  assert.match(seen.notices[0]?.message ?? "", /still running/);
+});
+
+test("a lost answer does not count a reconnect as a confirmed restart", async () => {
+  const next = fakeRemote();
+  let selected: Remote | undefined;
+  const first = fakeRemote(() => {
+    selected = next.remote;
+    throw codedError("disconnected");
+  });
+  selected = first.remote;
+  const { ui, seen } = person({ confirm: true });
+  await createOperations(() => selected, ui, instantClock).restartHome();
+  assert.equal(seen.notices[0]?.level, "warning");
+  assert.match(seen.notices[0]?.message ?? "", /never confirmed/);
+});

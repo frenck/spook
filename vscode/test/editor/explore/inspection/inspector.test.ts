@@ -84,3 +84,13 @@ test("a home switch during the picker prevents a stale copy", async () => {
   await inspectEntity(remote, leaf, () => active, false);
   assert.deepEqual(copied, []);
 });
+
+test("open entity search and expose device navigation only for a valid device", async () => {
+  const { remote, calls } = host("openEntity", "openDevice", "openDevice");
+  const inspect = (device?: string) =>
+    inspectEntity(remote, { ...leaf, device }, () => true, false);
+  assert.equal(await inspect(), "openEntity");
+  assert.ok(!calls[0].includes("openDevice"));
+  assert.equal(await inspect("../invalid"), undefined);
+  assert.equal(await inspect("1234567890abcdef1234567890abcdef"), "openDevice");
+});

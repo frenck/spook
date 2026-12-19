@@ -1,0 +1,145 @@
+import type { OutlineItem } from "../navigation/outline-item.ts";
+import type { Content, Place, Use } from "./content.ts";
+
+// What a row shows depends on the home, so the node only says what it is.
+// The view adds the state of an entity when it draws the row.
+export type Node = {
+  id: string;
+  label: string;
+  description?: string;
+  icon: string;
+  // Where a click goes, in document offsets.
+  target?: Place;
+  entity?: { id: string; uses: number };
+  children: Node[];
+};
+
+// These run other things, so a document relies on them being there.
+const dependencyDomains = new Set(["script", "automation"]);
+
+const icons = {
+  group: "symbol-namespace",
+  view: "symbol-module",
+  section: "symbol-namespace",
+  card: "symbol-object",
+  badge: "symbol-constant",
+  entity: "symbol-property",
+  step: "symbol-function",
+  trigger: "symbol-event",
+  condition: "symbol-boolean",
+} satisfies Record<OutlineItem["kind"], string>;
+
+function structureNode(item: OutlineItem, path: string): Node {
+  return {
+    id: "structure/" + path,
+    label: item.name,
+    description: item.detail,
+    icon: icons[item.kind],
+    target: { start: item.selectionStart, end: item.selectionEnd },
+    children: item.children.map((child, index) =>
+      structureNode(child, path + "/" + index),
+    ),
+  };
+}
+
+// One row per entity, in the order the document first mentions it.
+function entityNodes(uses: Use[], prefix: string): Node[] {
+  const rows = new Map<string, { start: number; uses: number }>();
+  for (const { id, start } of [...uses].sort((a, b) => a.start - b.start)) {
+    const row = rows.get(id);
+    if (row) row.uses++;
+    else rows.set(id, { start, uses: 1 });
+  }
+  return Array.from(rows, ([id, row]) => ({
+    id: prefix + "/" + id,
+    label: id,
+    icon: icons.entity,
+    target: { start: row.start, end: row.start + id.length },
+    entity: { id, uses: row.uses },
+    children: [],
+  }));
+}
+
+function group(id: string, label: string, children: Node[]): Node {
+  return {
+    id,
+    label,
+    description: String(children.length),
+    icon: icons.group,
+    children,
+  };
+}
+
+function blueprintNode({
+  path,
+  start,
+  end,
+}: NonNullable<Content["blueprint"]>) {
+  return {
+    id: "blueprint",
+    label: path,
+    description: "Blueprint",
+    icon: "file-code",
+    target: { start, end },
+    children: [],
+  } satisfies Node;
+}
+
+function unreadable(): Node {
+  return {
+    id: "entities",
+    label: "Entities",
+    icon: icons.group,
+    children: [
+      {
+        id: "entities/unreadable",
+        label: "Fix the YAML errors to list entities",
+        icon: "warning",
+        children: [],
+      },
+    ],
+  };
+}
+
+function isDependency({ id }: Use) {
+  return dependencyDomains.has(id.split(".")[0]);
+}
+
+export function outlineNodes({ structure, uses, blueprint }: Content): Node[] {
+  const nodes = structure.map((item, index) =>
+    structureNode(item, String(index)),
+  );
+  const entities = entityNodes(
+    (uses ?? []).filter((use) => !isDependency(use)),
+    "entity",
+  );
+  const dependencies = entityNodes(
+    (uses ?? []).filter(isDependency),
+    "dependency",
+  );
+  if (blueprint) dependencies.unshift(blueprintNode(blueprint));
+
+  if (!uses) nodes.push(unreadable());
+  else if (entities.length) nodes.push(group("entities", "Entities", entities));
+  if (dependencies.length)
+    nodes.push(group("dependencies", "Dependencies", dependencies));
+  return nodes;
+}
+
+function* walk(nodes: readonly Node[]): Generator<Node> {
+  for (const node of nodes) {
+    yield node;
+    yield* walk(node.children);
+  }
+}
+
+// What the view needs to answer a click and to look up states.
+export function indexNodes(nodes: readonly Node[]) {
+  const places = new Map<string, Place>();
+  const entities = new Set<string>();
+  for (const node of walk(nodes)) {
+    if (node.target) places.set(node.id, node.target);
+    if (node.entity) entities.add(node.entity.id);
+  }
+  return { places, entities: [...entities] };
+}

@@ -1,3 +1,12 @@
+import { registerCategoryChange } from "./workspace/change-category.ts";
+import { registerDashboardNavigation } from "./dashboards/navigation.ts";
+import type { recentDocuments } from "./workspace/recent.ts";
+import { registerActionBrowser } from "./actions/action-browser.ts";
+import { registerAutomationRuns } from "./runs/automation-runs.ts";
+import { registerIconExplorer } from "./icons/icon-explorer.ts";
+import { registerOperations } from "./operations/operations.ts";
+import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
+import { registerOutline } from "./outline/outline.ts";
 import { registerEntities } from "./explore/entity-editor.ts";
 import { registerDocumentation } from "./hover/hover-markdown.ts";
 import {
@@ -53,6 +62,7 @@ export function registerDocuments(
   select: () => Promise<Remote | undefined>,
   startup: (() => Promise<unknown>) | undefined,
   connectLinked: (home: string) => Promise<Remote | undefined>,
+  recent: ReturnType<typeof recentDocuments>,
 ) {
   let connected: Remote | undefined;
   let data: HomeData | undefined;
@@ -71,6 +81,7 @@ export function registerDocuments(
   } = files;
   const projects = configurationProjects();
   function refreshConfiguration() {
+    refreshOutline();
     targets.refreshConfiguration();
     yaml.refreshConfiguration();
   }
@@ -98,7 +109,8 @@ export function registerDocuments(
   const updateTree = registerExplorer(context, lookup, openReference);
 
   function refreshExplorer() {
-    updateTree(connected);
+    updateTree(connected, data?.icons);
+    updateRuns(data?.icons);
     mounted.update(connected);
   }
 
@@ -144,6 +156,7 @@ export function registerDocuments(
     resolveSource,
     linked.resolve,
   );
+  const refreshOutline = registerOutline(context, resolveSource, current);
   registerConfiguration(context, projects, {
     onChange: refreshConfiguration,
     onRefresh: linked.refreshStatus,
@@ -236,6 +249,18 @@ export function registerDocuments(
     },
   );
   const recordings = registerHistory(context, current, reopenDraft, sourceUri);
+  const updateRuns = registerAutomationRuns(
+    context,
+    current,
+    openReference,
+    recordings.open,
+  );
+  const actions = registerActionBrowser(context, resolveSource);
+  const icons = registerIconExplorer(context, resolveSource);
+  const updateDiagnostics = registerDiagnostics(context);
+  registerOperations(context, current);
+  registerDashboardNavigation(context, lookup);
+  registerCategoryChange(context, current, lookup);
   const investigate = registerEntityInvestigation(
     context,
     current,
@@ -248,9 +273,15 @@ export function registerDocuments(
     references: search.references,
     open: openReference,
     hasFolders: linked.hasFolders,
+    data: () => data,
     localReferences: linked.references,
   });
   context.subscriptions.push(
+    window.onDidChangeActiveTextEditor((editor) => {
+      const draft = editor && lookup(editor.document.uri);
+      if (draft && draft.home === connected?.home)
+        void recent.record(draft.home, draft.ref);
+    }),
     registerDefinitions(context, api, files, current, dataFor),
     registerAudit(current, () => data, search),
     registerActionCompletion(lookup, resolveSource),
@@ -300,12 +331,16 @@ export function registerDocuments(
     data?.platforms.dispose();
     inspection.stop();
     connected = remote;
-    refreshExplorer();
     data =
       remote &&
       homeData(remote.client, remote.client.result.capabilities, env.language);
+    refreshExplorer();
+    actions.connect(remote, data);
+    icons.connect(remote, data);
+    updateDiagnostics(remote);
     entities.connect(remote, data);
     linked.changeHome(data);
+    refreshOutline();
     sync.changeHome(remote);
     validation.refresh();
     targets.update();
@@ -314,8 +349,10 @@ export function registerDocuments(
       data &&
       watchHome(remote.client, data, (type, event) => {
         if (connected !== remote) return;
-        if (type === "service_registered" || type === "service_removed")
+        if (type === "service_registered" || type === "service_removed") {
           yaml.refreshActions();
+          actions.refresh();
+        }
         if (type.endsWith("_registry_updated")) entities.registryChanged();
         targets.update(type, event);
         sync.refresh(type, event);

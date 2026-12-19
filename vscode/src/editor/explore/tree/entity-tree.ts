@@ -12,7 +12,13 @@ import { targetCard } from "../../hover/hover-card.ts";
 import { cardMarkdown } from "../../hover/hover-markdown.ts";
 import { display } from "../inspection/attributes.ts";
 import { reading } from "../entity-picker.ts";
-import { inventory, type Branch, type Leaf } from "./inventory.ts";
+import { documentIcons } from "../../workspace/icons/document-icons.ts";
+import {
+  inventory,
+  type Branch,
+  type Leaf,
+  type Grouping,
+} from "./inventory.ts";
 import { entityDrag } from "./entity-drop.ts";
 import { watchList } from "./watch.ts";
 
@@ -28,19 +34,43 @@ const icons = {
   area: "location",
   device: "device-desktop",
   group: "folder",
+  domain: "symbol-namespace",
+  label: "tag",
 };
 
-// Tree item IDs include the parent. A device can appear in several areas
-// when individual entities override their device's area.
+const groupingKey = "spook.entityGrouping";
+const groupings = [
+  {
+    mode: "location",
+    label: "Location",
+    description: "Floor, area and device",
+  },
+  {
+    mode: "domain",
+    label: "Domain",
+    description: "light, sensor, switch and more",
+  },
+  {
+    mode: "label",
+    label: "Label",
+    description: "Includes labels inherited from devices and areas",
+  },
+] as const;
+
+// A device may span several areas, and an entity can appear under many labels.
+// Each appearance needs a stable path and must receive watch updates.
 function hierarchy(roots: Branch[]) {
   const nodes = new WeakSet<Node>();
-  const leaves = new Map<string, Node>();
+  const leaves = new Map<string, Node[]>();
   function visit(value: Branch | Leaf, parent?: Node): Node {
     const path = (parent?.path ?? "home") + "/" + value.kind + "/" + value.id;
     const node: Node = { path, value, parent };
     nodes.add(node);
-    if (value.kind === "entity") leaves.set(value.id, node);
-    else node.children = value.children.map((child) => visit(child, node));
+    if (value.kind === "entity") {
+      const rows = leaves.get(value.id);
+      if (rows) rows.push(node);
+      else leaves.set(value.id, [node]);
+    } else node.children = value.children.map((child) => visit(child, node));
     return node;
   }
   return { roots: roots.map((root) => visit(root)), leaves, nodes };
@@ -48,6 +78,10 @@ function hierarchy(roots: Branch[]) {
 
 export function entityTree(context: ExtensionContext) {
   const changes = new EventEmitter<Node | Node[] | undefined>();
+  const saved = context.globalState.get(groupingKey);
+  let grouping: Grouping =
+    groupings.find((g) => g.mode === saved)?.mode ?? "location";
+  let resolveIcon = documentIcons(undefined);
   let catalog: Catalog | undefined;
   let tree = hierarchy([]);
   let active: Remote | undefined;
@@ -71,7 +105,7 @@ export function entityTree(context: ExtensionContext) {
     const node = value as Node;
     if (node?.value?.kind !== "entity") return;
     const id = node.value.id;
-    if (pins.get(id) === node || tree.leaves.get(id) === node) return id;
+    if (valid(node)) return id;
   }
 
   function leaf(id: string): Leaf | undefined {
@@ -124,15 +158,13 @@ export function entityTree(context: ExtensionContext) {
     row.id = path;
     row.contextValue = pinned ? "spook.watched" : "spook.entity";
     row.description = reading(entry);
-    row.iconPath = new ThemeIcon(
-      entry.disabled
-        ? "circle-slash"
-        : !entry.entity || entry.entity.state === "unavailable"
-          ? "warning"
-          : pinned
-            ? "pinned"
-            : "symbol-property",
-    );
+    const fallback = entry.disabled
+      ? "circle-slash"
+      : !entry.entity || entry.entity.state === "unavailable"
+        ? "warning"
+        : pinned
+          ? "pinned"
+          : "symbol-property";
     row.tooltip = cardMarkdown(targetCard("entity", entry, entry.entity));
     if (selected(node))
       row.command = {
@@ -140,6 +172,13 @@ export function entityTree(context: ExtensionContext) {
         title: "Inspect Entity",
         arguments: [generation, entry.id],
       };
+    if (entry.entity?.icon && data?.icons)
+      return resolveIcon(entry.entity.icon, fallback).then((icon) => {
+        if (!valid(node)) return new TreeItem("Disconnected");
+        row.iconPath = icon;
+        return row;
+      });
+    row.iconPath = new ThemeIcon(fallback);
     return row;
   }
 
@@ -184,11 +223,33 @@ export function entityTree(context: ExtensionContext) {
       previousStatus = watched.status();
       for (const [id, pin] of pins) {
         updated.push(pin);
-        const row = tree.leaves.get(id);
-        if (row) updated.push(row);
+        for (const row of tree.leaves.get(id) ?? []) updated.push(row);
       }
       changes.fire(updated);
     }, 150);
+  }
+
+  function regroup() {
+    tree = hierarchy(catalog?.groupedBy(grouping) ?? []);
+    changes.fire(undefined);
+  }
+
+  async function group() {
+    const expected = generation;
+    const result = await window.showQuickPick(
+      groupings.map((option) => ({
+        ...option,
+        description:
+          option.mode === grouping
+            ? "Current · " + option.description
+            : option.description,
+      })),
+      { title: "Group Entities By" },
+    );
+    if (!result || expected !== generation || result.mode === grouping) return;
+    grouping = result.mode;
+    regroup();
+    await context.globalState.update(groupingKey, grouping);
   }
 
   let pending: Promise<Catalog | undefined> | undefined;
@@ -205,11 +266,10 @@ export function entityTree(context: ExtensionContext) {
           previousRegistry = registry;
           previous = states;
           catalog = inventory(registry, states);
-          tree = hierarchy(catalog.roots);
-          changes.fire(undefined);
+          regroup();
         }
         view.message = !registry?.complete
-          ? "Location information is incomplete."
+          ? "Entity registry information is incomplete."
           : undefined;
         return catalog;
       })
@@ -245,11 +305,15 @@ export function entityTree(context: ExtensionContext) {
         data = undefined;
         active = undefined;
         pending = undefined;
+        generation++;
+        tree = hierarchy([]);
+        pins.clear();
       },
     },
   );
   return {
     load,
+    group,
     leaf,
     watched,
     selected,
@@ -264,7 +328,7 @@ export function entityTree(context: ExtensionContext) {
       return refresh();
     },
     async reveal(id: string) {
-      const node = tree.leaves.get(id) ?? pins.get(id);
+      const node = tree.leaves.get(id)?.[0] ?? pins.get(id);
       if (node) await view.reveal(node, { select: true, focus: true });
     },
     clicked(expected: number, id: string) {
@@ -274,6 +338,7 @@ export function entityTree(context: ExtensionContext) {
       if (remote === active) return;
       active = remote;
       data = source;
+      resolveIcon = documentIcons(source?.icons);
       generation++;
       catalog = undefined;
       previousRegistry = undefined;

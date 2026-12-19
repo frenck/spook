@@ -1,3 +1,8 @@
+import { registerWebSignIn } from "./web/sign-in.ts";
+import { homeMenu } from "./connection/menu.ts";
+import { recentDocuments } from "./editor/workspace/recent.ts";
+import { registerMcp } from "./connection/mcp/provider.ts";
+import { openHome } from "./connection/browser.ts";
 import { SetupRequired } from "./protocol/setup.ts";
 import { offerSetup } from "./connection/setup.ts";
 import {
@@ -13,8 +18,13 @@ import {
   resumable,
   connectLinkedHome,
 } from "./connection/reconnect.ts";
-import { Session, connectHome, type Remote } from "./connection/session.ts";
-import { homeURL, type Home } from "./connection/home.ts";
+import {
+  Session,
+  connectHome,
+  type Remote,
+  type StudioConnection,
+} from "./connection/session.ts";
+import { homeHost, homeURL, studioHome, type Home } from "./connection/home.ts";
 import { manualAddress } from "./connection/address.ts";
 import { documentChoices } from "./editor/workspace/document-picker.ts";
 import { newCommand } from "./editor/drafts/create-editor.ts";
@@ -40,22 +50,29 @@ export function register(
     return home ? { home } : undefined;
   },
   refresh?: (home: string, signal: AbortSignal) => Promise<string | undefined>,
+  studio?: StudioConnection,
 ) {
   const reconnect = new Reconnect();
   const session = new Session(display, (home) => {
     if (!pending) void resume(home, false);
   });
+  const updateMcp = registerMcp(context, () => session.current);
   const folder = workspaceHome(context);
   const workspaceKey = "spook.connectedHome";
   // Trust can be granted after activation, before the first connection.
   const canRemember = () =>
     !!refresh && workspace.isTrusted && !!workspace.workspaceFolders?.length;
-  let target = canRemember()
-    ? resumable(
-        context.workspaceState.get<string>(workspaceKey, folder?.home ?? ""),
-      )
-    : undefined;
-  if (folder && folder.home !== target) target = undefined;
+  function startupHome() {
+    if (!canRemember()) return;
+    const fallback = folder?.home ?? (studio ? studioHome : "");
+    const saved = resumable(
+      context.workspaceState.get<string>(workspaceKey, fallback),
+    );
+    if (folder && folder.home !== saved) return;
+    return saved;
+  }
+  let target = startupHome();
+  const recent = recentDocuments(context);
   let disposed = false;
   let restoring: Promise<Remote | undefined> | undefined;
   let interactive: AbortController | undefined;
@@ -73,7 +90,7 @@ export function register(
   function details(remote: Remote) {
     const { client, home } = remote;
     return [
-      home,
+      home === studioHome ? "Studio Code Server" : home,
       `Home Assistant ${client.homeassistant} · Spook ${client.result.version} · Extension ${version} · Protocol ${client.result.protocol}`,
     ].join("\n");
   }
@@ -86,6 +103,14 @@ export function register(
       "spook.workspace",
       !!folder && remote?.home === folder.home,
     );
+    if (remote)
+      void commands.executeCommand("setContext", "spook.panelAvailable", true);
+    void commands.executeCommand(
+      "setContext",
+      "spook.canCategorize",
+      !!remote?.client.result.capabilities.includes("editor.change_category"),
+    );
+    updateMcp(remote);
     updateLiveHome(remote);
     status.text = remote
       ? `$(remote) ${remote.name}`
@@ -112,10 +137,19 @@ export function register(
     if (!refresh || home !== target || typeof WebSocket === "undefined") return;
     void commands.executeCommand("setContext", "spook.reconnecting", true);
     status.text = "$(sync~spin) Spook: Reconnecting";
-    status.tooltip = home;
+    status.tooltip = home === studioHome ? "Studio Code Server" : home;
     status.show();
     const restore = reconnect
       .run(startup, async (signal) => {
+        if (home === studioHome) {
+          if (!studio || !workspace.isTrusted) return;
+          const agreement = await contract();
+          if (signal.aborted) return;
+          return session.switchTo(
+            (closed) => studio(version, agreement, closed),
+            signal,
+          );
+        }
         const token = await refresh(home, signal);
         if (!token || signal.aborted) return;
         const agreement = await contract();
@@ -159,13 +193,23 @@ export function register(
         );
         return;
       }
-      const token = await signIn(home, selected.name);
-      if (!token || signal.aborted) return;
+      const app = home === studioHome;
+      if (app && (!studio || !workspace.isTrusted)) {
+        void window.showErrorMessage(
+          "Open this home in a trusted Studio Code Server workspace.",
+        );
+        return;
+      }
+      const token = app ? undefined : await signIn(home, selected.name);
+      if ((!app && !token) || signal.aborted) return;
       const agreement = await contract();
       while (!signal.aborted) {
         try {
           const remote = await session.switchTo(
-            (closed) => connectHome(home, token, version, agreement, closed),
+            (closed) =>
+              app
+                ? studio!(version, agreement, closed)
+                : connectHome(home, token!, version, agreement, closed),
             signal,
           );
           if (!signal.aborted) rememberHome(home);
@@ -203,7 +247,11 @@ export function register(
   async function choose(kind?: DocumentKind) {
     const remote = session.current ?? (await select());
     if (!remote) return;
-    const { items, missing } = await documentChoices(remote, kind);
+    const { items, missing } = await documentChoices(
+      remote,
+      kind,
+      recent.list(remote.home),
+    );
     if (session.current !== remote) return;
     if (missing.length) {
       void window.showWarningMessage(
@@ -219,14 +267,12 @@ export function register(
     }
     const title = kind ? kind[0].toUpperCase() + kind.slice(1) : "Document";
     const selected = await window.showQuickPick(items, {
-      title: `Open ${title} · ${remote.name} (${new URL(remote.home).host})`,
+      title: `Open ${title} · ${remote.name} (${homeHost(remote.home)})`,
       placeHolder: !kind
         ? "Search by name, category, type, entity ID or dashboard path"
         : kind === "dashboard"
           ? "Search by title or URL path"
-          : kind === "automation"
-            ? "Search by name, category or entity ID"
-            : "Search by name or entity ID",
+          : "Search by name, category or entity ID",
       matchOnDescription: true,
     });
     if (!selected || session.current !== remote) return;
@@ -244,51 +290,13 @@ export function register(
       return;
     }
     const remote = session.current;
-    const action = await window.showQuickPick(
-      [
-        ...(folder?.home === remote.home
-          ? []
-          : [
-              {
-                label: "$(list-tree) Show Home in Explorer",
-                command: "spook.showExplorer",
-              },
-              ...(refresh &&
-              remote.client.result.capabilities.includes("editor.files")
-                ? [
-                    {
-                      label: "$(root-folder-opened) Open Home as Workspace…",
-                      command: "spook.openWorkspace",
-                    },
-                  ]
-                : []),
-            ]),
-        { label: "$(search) Find Entity…", command: "spook.findEntity" },
-        {
-          label: "$(list-tree) Browse Entities",
-          command: "spook.showEntities",
-        },
-        { label: "$(go-to-file) Open…", command: "spook.openDocument" },
-        {
-          label: "$(file-code) Open Automation…",
-          command: "spook.openAutomation",
-        },
-        { label: "$(file-code) Open Script…", command: "spook.openScript" },
-        {
-          label: "$(dashboard) Open Dashboard…",
-          command: "spook.openDashboard",
-        },
-        { label: "$(arrow-swap) Switch Home…", command: "spook.connect" },
-        { label: "$(info) Connection Details", command: "spook.details" },
-        {
-          label: "$(debug-disconnect) Disconnect",
-          command: "spook.disconnect",
-        },
-      ],
-      { title: `${remote.name} · ${remote.home}` },
+    const command = await homeMenu(
+      remote,
+      folder?.home === remote.home,
+      !!refresh,
     );
-    if (action && session.current === remote)
-      await commands.executeCommand(action.command);
+    if (command && session.current === remote)
+      await commands.executeCommand(command);
   }
 
   context.subscriptions.push(
@@ -302,6 +310,30 @@ export function register(
       },
     },
     commands.registerCommand("spook.connection", menu),
+    commands.registerCommand("spook.showPanel", async () => {
+      await commands.executeCommand("setContext", "spook.panelAvailable", true);
+      await commands.executeCommand("spook.entities.focus");
+    }),
+    ...Object.entries({
+      showAutomationRuns: "automationRuns",
+      showDiagnostics: "diagnostics",
+      showOutline: "documentOutline",
+      showActions: "actions",
+    }).map(([command, view]) =>
+      commands.registerCommand("spook." + command, () =>
+        commands.executeCommand("spook." + view + ".focus"),
+      ),
+    ),
+    commands.registerCommand("spook.openHome", async () => {
+      if (!session.current) return;
+      try {
+        await openHome(session.current.home);
+      } catch {
+        void window.showErrorMessage(
+          "Check the Home Assistant browser address.",
+        );
+      }
+    }),
     commands.registerCommand("spook.openWorkspace", async () => {
       const remote = session.current ?? (await select());
       if (!remote || !refresh) return;
@@ -313,7 +345,7 @@ export function register(
         `Open ${remote.name} as a workspace?`,
         {
           modal: true,
-          detail: `This window will switch to the managed YAML files on ${remote.home}. Your project stays on disk.`,
+          detail: `This window will switch to the managed YAML files on ${remote.home === studioHome ? "Studio Code Server" : remote.home}. Your project stays on disk.`,
         },
         "Open Workspace",
       );
@@ -355,7 +387,22 @@ export function register(
         select,
       });
     },
+    recent,
   );
+  if (studio)
+    context.subscriptions.push(
+      workspace.onDidGrantWorkspaceTrust(() => {
+        if (
+          !session.current &&
+          !pending &&
+          !restoring &&
+          startupHome() === studioHome
+        ) {
+          target = studioHome;
+          void resume(target, true);
+        }
+      }),
+    );
   if (target) resume(target, true);
   else if (
     folder &&
@@ -370,11 +417,5 @@ export function register(
 }
 
 export function activate(context: ExtensionContext) {
-  register(context, (address) =>
-    window.showInputBox({
-      title: "Sign in to " + new URL(address).host,
-      prompt: "Enter a long-lived access token for this connection only.",
-      password: true,
-    }),
-  );
+  register(context, registerWebSignIn(context));
 }

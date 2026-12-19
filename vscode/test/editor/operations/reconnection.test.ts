@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Remote } from "../../../src/connection/session.ts";
+import { waitForRestart } from "../../../src/editor/operations/reconnection.ts";
+import { fakeRemote } from "./fixtures.ts";
+
+// A clock the tests move by sleeping, and a script of what the session holds.
+function scene(script: (time: number) => Remote | undefined) {
+  let time = 0;
+  const controller = new AbortController();
+  const wait = (original: Remote) =>
+    waitForRestart({
+      original,
+      current: () => script(time),
+      signal: controller.signal,
+      now: () => time,
+      sleep: async (ms) => {
+        time += ms;
+      },
+      pollMs: 1000,
+      stopTimeoutMs: 10_000,
+      returnTimeoutMs: 20_000,
+    });
+  return { wait, controller };
+}
+
+test("a restart is done when the same home answers on a new connection", async () => {
+  const { remote: before } = fakeRemote();
+  const { remote: after } = fakeRemote();
+  const { wait } = scene((time) =>
+    time < 3000 ? before : time < 8000 ? undefined : after,
+  );
+  assert.equal(await wait(before), "reconnected");
+});
+
+test("a connection that never drops is reported, not assumed restarted", async () => {
+  const { remote } = fakeRemote();
+  assert.equal(await scene(() => remote).wait(remote), "never-stopped");
+});
+
+test("a home that never returns is reported", async () => {
+  const { remote } = fakeRemote();
+  const { wait } = scene((time) => (time < 2000 ? remote : undefined));
+  assert.equal(await wait(remote), "not-back");
+});
+
+test("another home taking over stops the wait", async () => {
+  const { remote } = fakeRemote();
+  const { remote: other } = fakeRemote(() => ({}), "https://other.example/");
+  const { wait } = scene((time) => (time < 2000 ? remote : other));
+  assert.equal(await wait(remote), "other-home");
+});
+
+test("another home while the connection is still up stops the wait", async () => {
+  const { remote } = fakeRemote();
+  const { remote: other } = fakeRemote(() => ({}), "https://other.example/");
+  assert.equal(await scene(() => other).wait(remote), "other-home");
+});
+
+test("cancelling stops the wait", async () => {
+  const { remote } = fakeRemote();
+  const { wait, controller } = scene(() => remote);
+  controller.abort();
+  assert.equal(await wait(remote), "cancelled");
+});

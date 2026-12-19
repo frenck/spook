@@ -127,3 +127,43 @@ test("state-only homes sort by friendly names and refresh without mutating earli
   assert.equal(inventory(undefined, []).roots.length, 0);
   assert.equal(result.roots[0].count, 2);
 });
+
+test("domain and label groups retain disabled and state-only entities, deduplicate inherited labels and preserve the location tree", () => {
+  const registry = targetRegistry({
+    labels: [
+      { id: "security", name: "Alarm" },
+      { id: "energy", name: "Energy" },
+    ],
+    areas: [{ id: "office", labels: ["security"] }],
+    devices: [{ id: "hub", area_id: "office", labels: ["energy"] }],
+    entities: [
+      {
+        id: "light.room",
+        device_id: "hub",
+        labels: ["security"],
+        disabled: true,
+      },
+      { id: "sensor.power", device_id: "hub" },
+    ],
+  });
+  const result = inventory(registry, [
+    { id: "sensor.extra", state: "unknown" },
+  ]);
+  assert.deepEqual(paths(result.groupedBy("label")), [
+    "security/light.room",
+    "security/sensor.power",
+    "energy/light.room",
+    "energy/sensor.power",
+    "no-label/sensor.extra",
+  ]);
+  assert.deepEqual(
+    result.groupedBy("domain").map((group) => [group.name, group.count]),
+    [
+      ["light", 1],
+      ["sensor", 2],
+    ],
+  );
+  assert.equal(result.groupedBy("location"), result.roots);
+  assert.equal(result.entities.size, 3);
+  assert.equal(result.entities.get("light.room")?.disabled, true);
+});

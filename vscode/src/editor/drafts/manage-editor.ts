@@ -1,3 +1,4 @@
+import { homeHost } from "../../connection/home.ts";
 import {
   Range,
   TabInputText,
@@ -54,7 +55,7 @@ export function documentManagement(
     const { remote, name, check } = await prepare(doc, draft, "rename");
     const title = (
       await window.showInputBox({
-        title: `Rename ${draft.kind} · ${new URL(remote.home).host}`,
+        title: `Rename ${draft.kind} · ${homeHost(remote.home)}`,
         prompt: `Change the name in Home Assistant. ${draft.ref.id} stays the same.`,
         value: name,
         validateInput: (value) =>

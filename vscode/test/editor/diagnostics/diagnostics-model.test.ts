@@ -1,0 +1,236 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  clock,
+  filterSummary,
+  logDescription,
+  logDetails,
+  logTitle,
+  logTooltip,
+  logsSummary,
+  noFilters,
+  parseLogs,
+  parseRepairs,
+  repairDescription,
+  repairDetails,
+  repairsSummary,
+  visibleLogs,
+  visibleRepairs,
+} from "../../../src/editor/diagnostics/diagnostics-model.ts";
+import { issues, logs, translations } from "./fixtures.ts";
+
+const repairs = parseRepairs(issues, translations.resources)!;
+
+test("repairs get translated titles with placeholders, or a title made from the key", () => {
+  assert.deepEqual(
+    repairs.map((repair) => repair.title),
+    [
+      "The ZHA YAML configuration is being removed",
+      "Hue bridge unreachable",
+      "Legacy option",
+    ],
+  );
+  assert.equal(
+    repairs[0].description,
+    "Remove the ZHA block from configuration.yaml (password=[redacted]).",
+  );
+});
+
+test("a title with syntax that is not a plain placeholder falls back", () => {
+  const [repair] = parseRepairs(
+    { issues: [{ domain: "a", issue_id: "some_issue", translation_key: "k" }] },
+    {
+      "component.a.issues.k.title":
+        "{count, plural, one {# issue} other {# issues}}",
+    },
+  )!;
+  assert.equal(repair.title, "K");
+});
+
+test("repair fields are normalized: severity, ignored state and links", () => {
+  assert.deepEqual(
+    repairs.map((repair) => [repair.severity, repair.ignored, repair.fixable]),
+    [
+      ["warning", false, false],
+      ["error", false, true],
+      ["warning", true, false],
+    ],
+  );
+  assert.equal(
+    repairs[0].link,
+    "https://www.home-assistant.io/integrations/zha",
+  );
+  assert.equal(repairs[2].link, undefined);
+  assert.equal(repairs[0].created, Date.parse("2026-12-18T10:00:00+00:00"));
+});
+
+test("malformed repair answers are rejected, malformed items skipped", () => {
+  assert.equal(parseRepairs(null), undefined);
+  assert.equal(parseRepairs({ issues: "no" }), undefined);
+  assert.equal(parseRepairs([]), undefined);
+  assert.deepEqual(
+    parseRepairs({ issues: [1, null, { domain: "a" }, { issue_id: "b" }] }),
+    [],
+  );
+});
+
+test("repairs sort by severity, then newest, and honor filters", () => {
+  const all = parseRepairs({
+    issues: [
+      {
+        domain: "a",
+        issue_id: "old_warning",
+        severity: "warning",
+        created: "2026-01-01T00:00:00Z",
+      },
+      {
+        domain: "a",
+        issue_id: "new_warning",
+        severity: "warning",
+        created: "2026-02-01T00:00:00Z",
+      },
+      {
+        domain: "b",
+        issue_id: "critical",
+        severity: "critical",
+        created: "2025-01-01T00:00:00Z",
+      },
+      {
+        domain: "c",
+        issue_id: "ignored",
+        severity: "error",
+        dismissed_version: "2026.1.0",
+      },
+    ],
+  })!;
+  const ids = (filters = noFilters) =>
+    visibleRepairs(all, filters).map((repair) => repair.issueId);
+  assert.deepEqual(ids(), ["critical", "new_warning", "old_warning"]);
+  assert.deepEqual(ids({ ...noFilters, ignored: true }), [
+    "critical",
+    "ignored",
+    "new_warning",
+    "old_warning",
+  ]);
+  assert.deepEqual(ids({ ...noFilters, errorsOnly: true }), ["critical"]);
+  assert.deepEqual(ids({ ...noFilters, text: " NEW " }), ["new_warning"]);
+  assert.equal(repairsSummary(all, 3, noFilters), "3 · 1 ignored hidden");
+  assert.equal(
+    repairsSummary(all, 4, { ...noFilters, ignored: true }),
+    "4 · 1 ignored",
+  );
+});
+
+test("log entries are parsed, redacted and given stable unique keys", () => {
+  const entries = parseLogs([
+    ...logs,
+    { ...logs[0], exception: "", message: ["again"] },
+    { message: ["nameless"] },
+    { name: "x", message: [] },
+    "junk",
+  ])!;
+  assert.equal(entries.length, 3);
+  const [hue, , again] = entries;
+  assert.equal(hue.integration, "hue");
+  assert.equal(entries[1].integration, "foo");
+  assert.equal(hue.source, "components/hue/light.py:42");
+  assert.equal(
+    hue.messages[0],
+    "Unable to reach https://[redacted]@bridge.local/api?token=[redacted]",
+  );
+  assert.match(hue.exception, /\/home\/~\/x\.py/);
+  assert.match(hue.exception, /password=\[redacted\]/);
+  assert.equal(hue.count, 3);
+  assert.equal(hue.last, 1766138400500);
+  assert.notEqual(again.key, hue.key);
+  assert.equal(parseLogs({}), undefined);
+});
+
+test("logs filter on severity and text without reordering", () => {
+  const entries = parseLogs(logs)!;
+  assert.equal(
+    visibleLogs(entries, { ...noFilters, errorsOnly: true }).length,
+    1,
+  );
+  assert.deepEqual(
+    visibleLogs(entries, { ...noFilters, text: "sensor.energy" }).map(
+      (entry) => entry.integration,
+    ),
+    ["foo"],
+  );
+  assert.deepEqual(
+    visibleLogs(entries, noFilters).map((entry) => entry.integration),
+    ["hue", "foo"],
+  );
+  assert.equal(logsSummary(entries, 2), "2");
+  assert.equal(logsSummary(entries, 1), "1 of 2");
+  assert.equal(
+    filterSummary({ errorsOnly: true, ignored: true, text: "zha" }),
+    "warnings hidden · showing ignored repairs · matching “zha”",
+  );
+});
+
+test("rows read well in a tree", () => {
+  const [hue] = parseLogs(logs)!;
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  assert.equal(
+    logTitle(hue),
+    "Unable to reach https://[redacted]@bridge.local/api?token=[redacted]",
+  );
+  assert.match(logDescription(hue, now), /^hue · .+ · ×3$/);
+  assert.equal(repairDescription(repairs[0]), "zha");
+  assert.equal(repairDescription(repairs[1]), "hue · Fixable");
+  assert.equal(repairDescription(repairs[2]), "mqtt · Ignored");
+  assert.match(logTooltip(hue), /Seen 3 times\nIncludes a traceback$/);
+});
+
+test("clock shows the time today and the date otherwise", () => {
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const utc = (time: string) => clock(Date.parse(time), now, "en-GB", "UTC");
+  assert.equal(utc("2026-12-19T09:05:00Z"), "09:05");
+  assert.equal(utc("2026-12-18T09:05:00Z"), "18 Dec, 09:05");
+  assert.equal(clock(undefined, now), "");
+});
+
+test("details documents are complete and redacted", () => {
+  const [hue] = parseLogs(logs)!;
+  const text = logDetails(hue);
+  assert.match(
+    text,
+    /^Level: ERROR\nLogger: homeassistant\.components\.hue\.light\nSource: components\/hue\/light\.py:42\nOccurrences: 3\n/,
+  );
+  assert.match(text, /First: 2025-12-19 \d\d:\d\d:\d\d UTC/);
+  assert.match(text, /Messages:\n1\. Unable to reach/);
+  assert.match(text, /\n2\. Second try failed/);
+  assert.match(text, /Traceback:\nTraceback \(most recent call last\)/);
+  assert.doesNotMatch(text, /hunter2|abc123/);
+
+  const repair = repairDetails(repairs[0]);
+  assert.match(repair, /^# The ZHA YAML configuration is being removed\n/);
+  assert.match(repair, /Severity: Warning/);
+  assert.match(repair, /Breaks in: 2027\.1\.0/);
+  assert.match(
+    repair,
+    /Learn more: https:\/\/www\.home-assistant\.io\/integrations\/zha/,
+  );
+  assert.match(repair, /Remove the ZHA block/);
+});
+
+test("distinct repairs with redacted issue IDs still have unique tree keys", () => {
+  const keys = parseRepairs({
+    issues: ["a", "b"].map((char) => ({
+      issue_id: char.repeat(32),
+      domain: "spook",
+    })),
+  })!.map((item) => item.key);
+  assert.notEqual(keys[0], keys[1]);
+  assert.ok(keys.every((key) => key.includes("[redacted]")));
+});
+
+test("out of range timestamps never break diagnostics display", () => {
+  const [entry] = parseLogs([
+    { ...logs[0], timestamp: 1e90, first_occurred: 1e90 },
+  ])!;
+  assert.equal(entry.last, undefined);
+  assert.doesNotThrow(() => logDetails(entry));
+});

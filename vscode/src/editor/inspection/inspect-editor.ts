@@ -7,7 +7,7 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
-import { homeURL } from "../../connection/home.ts";
+import { browserHome } from "../../connection/browser.ts";
 import { savedViewPath } from "../dashboards/dashboard-routes.ts";
 import { render, type Draft, type EditorAPI } from "../drafts/draft.ts";
 import { previewSession } from "./preview-session.ts";
@@ -77,7 +77,15 @@ export function registerInspection(
             saved,
             draft.ref.id,
           )?.slice(1) ?? draft.ref.id);
-    const url = new URL(route, homeURL(draft.home));
+    const base = await browserHome(draft.home);
+    if (
+      !base ||
+      id !== generation ||
+      current() !== remote ||
+      window.activeTextEditor !== editor
+    )
+      return;
+    const url = new URL(route, base);
     const session = crypto.randomUUID().replaceAll("-", "");
     url.searchParams.set("spook_inspect", session);
     if (preview) url.searchParams.set("spook_preview", "card");

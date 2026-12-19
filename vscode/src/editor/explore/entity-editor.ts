@@ -1,4 +1,8 @@
-import { commands, env, window, type ExtensionContext } from "vscode";
+import { browseXray } from "./xray/browser.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { commands, env, Uri, window, type ExtensionContext } from "vscode";
+import { browserHome } from "../../connection/browser.ts";
+import { entityLink, validLinkId } from "../../connection/entity-link.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { entityReference, type DocumentRef } from "../drafts/draft.ts";
@@ -11,6 +15,7 @@ import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
 import { registerEntityDrop } from "./tree/entity-drop.ts";
 
 type Actions = {
+  data: () => HomeData | undefined;
   hasFolders: () => boolean;
   localReferences: (remote: Remote, id: string) => Promise<void>;
   runs: (remote: Remote, id: string) => Promise<void>;
@@ -62,6 +67,30 @@ export function registerEntities(
       await commands.executeCommand("spook.entities.focus");
   }
 
+  async function openInHome(
+    remote: Remote,
+    kind: "entity" | "device",
+    id?: string,
+  ) {
+    if (remote !== current() || !validLinkId(kind, id)) return;
+    const base = await browserHome(remote.home);
+    if (!base || remote !== current()) return;
+    if (!(await env.openExternal(Uri.parse(entityLink(base, kind, id)))))
+      throw new Error("Could not open Home Assistant in your browser.");
+  }
+
+  async function xray(remote: Remote, id: string): Promise<void> {
+    if (current() !== remote) return;
+    const entity = await browseXray(
+      remote,
+      id,
+      () => current() === remote,
+      actions.data(),
+      (dashboard) => actions.open(remote, { kind: "dashboard", id: dashboard }),
+    );
+    if (entity && current() === remote) await inspect(remote, entity);
+  }
+
   async function inspect(remote: Remote, id?: string) {
     if (!id || current() !== remote) return;
     const leaf = tree.leaf(id);
@@ -80,6 +109,12 @@ export function registerEntities(
     );
     if (current() !== remote) return;
     switch (result) {
+      case "xray":
+        return xray(remote, id);
+      case "openEntity":
+        return openInHome(remote, "entity", id);
+      case "openDevice":
+        return openInHome(remote, "device", leaf.device);
       case "localReferences":
         return actions.localReferences(remote, id);
       case "reveal":
@@ -116,7 +151,10 @@ export function registerEntities(
     };
   }
 
-  async function choose(remote: Remote, mode: "find" | "inspect" | "watch") {
+  async function choose(
+    remote: Remote,
+    mode: "find" | "inspect" | "watch" | "xray",
+  ) {
     const selected = mode !== "find" && (await selection());
     if (remote !== current()) return;
     const catalog = await tree.load();
@@ -137,6 +175,7 @@ export function registerEntities(
             mode === "watch" ? "Toggle watch" : "Find entity",
           );
     if (!id || remote !== current()) return;
+    if (mode === "xray") return xray(remote, id);
     return mode === "watch" ? toggle(remote, id) : inspect(remote, id);
   }
 
@@ -178,6 +217,7 @@ export function registerEntities(
     command("showEntities", async () =>
       commands.executeCommand("spook.entities.focus"),
     ),
+    command("groupEntities", async () => tree.group()),
     command("refreshEntities", async () => tree.reload()),
     command("findEntity", (remote) => choose(remote, "find")),
     command("inspectEntity", (remote) => choose(remote, "inspect")),
@@ -196,6 +236,14 @@ export function registerEntities(
       const id = tree.selected(node);
       if (id) return toggle(remote, id);
     }),
+    command("xray", async (remote, node) => {
+      if (!node) return choose(remote, "xray");
+      const id = tree.selected(node);
+      if (id) return xray(remote, id);
+    }),
+    command("openTreeEntity", (remote, node) =>
+      openInHome(remote, "entity", tree.selected(node)),
+    ),
     command("copyEntityId", async (_remote, node) => {
       const id = tree.selected(node);
       if (id) await copy(id);

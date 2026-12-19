@@ -1,18 +1,21 @@
+import { studioConnection } from "./desktop/studio.ts";
 import { Homes } from "./desktop/homes.ts";
 import { pickHome, homeItem } from "./desktop/picker.ts";
-import { homeURL, plainLAN } from "./connection/home.ts";
+import { homeURL, plainLAN, studioHome } from "./connection/home.ts";
 import {
   commands,
   env,
   ProgressLocation,
   Uri,
   window,
+  workspace,
   type ExtensionContext,
 } from "vscode";
 import { register } from "./extension.ts";
 import { authorize, refresh, revoke } from "./desktop/oauth.ts";
 
 export function activate(context: ExtensionContext) {
+  const studio = studioConnection(process.env, () => workspace.isTrusted);
   const homes = new Homes(context.secrets);
   async function confirmNetwork(home: string) {
     if (!plainLAN(new URL(home))) return true;
@@ -101,11 +104,17 @@ export function activate(context: ExtensionContext) {
   const disconnect = register(
     context,
     signIn,
-    async () => pickHome(await homes.list()),
+    async () => {
+      const entries = await homes.list();
+      if (studio && workspace.isTrusted)
+        entries.unshift({ home: studioHome, name: "Studio Code Server" });
+      return pickHome(entries);
+    },
     async (home, signal) => {
       const saved = await homes.get(home);
       if (saved && !signal.aborted) return refresh(home, saved, signal);
     },
+    studio,
   );
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", signOut),

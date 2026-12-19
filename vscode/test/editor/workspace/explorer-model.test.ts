@@ -30,7 +30,11 @@ function fixture(offline = false) {
             {
               entity_id: "automation.hall",
               state: "off",
-              attributes: { friendly_name: "Evening" },
+              attributes: {
+                friendly_name: "Evening",
+                icon: "custom:hall",
+                id: "123",
+              },
             },
             {
               entity_id: "automation.a",
@@ -39,7 +43,14 @@ function fixture(offline = false) {
             },
           ];
         if (offline) throw new Error("offline");
-        return [{ mode: "storage", url_path: "my-dash", title: "Control" }];
+        return [
+          {
+            mode: "storage",
+            url_path: "my-dash",
+            title: "Control",
+            icon: "mdi:lamp",
+          },
+        ];
       },
     },
   } as unknown as Remote;
@@ -62,6 +73,10 @@ test("Explorer groups searchable documents by kind and keeps stable filenames an
       ["Control", "dashboard.my-dash.yaml", undefined],
     ],
   );
+  assert.deepEqual(
+    files.map((f) => f.icon),
+    ["mdi:robot-confused", "custom:hall", "mdi:script-text-play", "mdi:lamp"],
+  );
   assert.deepEqual(files[2].ref, { kind: "script", id: "script.hall" });
   assert.ok(files.every((f) => f.remote === remote));
 });
@@ -82,6 +97,12 @@ test("refresh only for relevant additions, removals, renames and state transitio
     !changed("automation.hall", before, { ...before, last_updated: "today" }),
   );
   assert.ok(changed("automation.hall", null, before));
+  assert.ok(
+    changed("automation.hall", before, {
+      ...before,
+      attributes: { ...before.attributes, icon: "mdi:lamp" },
+    }),
+  );
   assert.ok(changed("script.hall", before, null));
   assert.ok(changed("script.hall", before, { ...before, state: "off" }));
   assert.ok(
@@ -92,7 +113,7 @@ test("refresh only for relevant additions, removals, renames and state transitio
   );
 });
 
-test("group only listed automations and preserve filenames, status and total counts", async () => {
+test("group only listed automations and scripts and preserve filenames, status and total counts", async () => {
   const lighting = { id: "lighting", name: "Lighting" };
   const [automations, scripts] = await explorerFolders(
     fixture(),
@@ -115,8 +136,11 @@ test("group only listed automations and preserve filenames, status and total cou
   assert.equal(hall.filename, "hall.yaml");
   assert.equal(hall.status, "Disabled");
   assert.deepEqual(hall.ref, { kind: "automation", id: "automation.hall" });
-  assert.equal(scripts.categories.length, 0);
-  assert.equal(scripts.children.length, 1);
+  assert.equal(scripts.count, 1);
+  assert.equal(scripts.children.length, 0);
+  assert.equal(automations.categories[0].scope, "automation");
+  assert.equal(scripts.categories[0].scope, "script");
+  assert.equal(scripts.categories[0].children[0].filename, "script.hall.yaml");
 });
 
 test("sort categories by label with stable IDs, grouping by ID even with duplicate labels", async () => {
@@ -144,14 +168,30 @@ test("sort categories by label with stable IDs, grouping by ID even with duplica
   );
 });
 
-test("invalidate categories for automation registry changes only", () => {
+test("invalidate categories for automation and script registry changes only", () => {
   const category = (scope: string) =>
     affectsCategories("category_registry_updated", { data: { scope } });
   const entity = (entity_id: string) =>
     affectsCategories("entity_registry_updated", { data: { entity_id } });
   assert.ok(category("automation"));
-  assert.ok(!category("script"));
+  assert.ok(category("script"));
+  assert.ok(!category("scene"));
+  assert.ok(entity("script.hall"));
+  assert.ok(
+    affectsCategories("entity_registry_updated", {
+      data: { old_entity_id: "script.previous" },
+    }),
+  );
   assert.ok(entity("automation.hall"));
   assert.ok(!entity("light.hall"));
   assert.ok(!affectsCategories("entity_registry_updated", null));
+});
+
+test("an automation-only Explorer uses the configured trace key, never the entity ID", async () => {
+  const folders = await explorerFolders(fixture(), undefined, "automation");
+  assert.equal(folders.length, 1);
+  assert.deepEqual(
+    folders[0].children.map((file) => file.traceKey),
+    [undefined, "123"],
+  );
 });

@@ -23,19 +23,43 @@ used by the commands. Use **+** on a folder to create an item, or right-click
 an item to duplicate, rename or delete it. The view can be moved or hidden
 like any other Explorer view. **Spook: Show Home in Explorer** brings it back.
 
-Automations with a Home Assistant category appear in folders under
-**Automations**. Unassigned automations stay directly under **Automations**.
-Search by category name in **Spook: Open…** or **Spook: Open Automation**.
-Changing a category in Home Assistant leaves the YAML filename and open
-tabs intact. Older integrations without category support show a flat list.
+Explorer uses the document’s configured icon when the home supplies it.
+Automations and scripts appear in folders named after their Home Assistant
+categories. Unassigned files stay directly under **Automations** or **Scripts**.
+Right-click a file and choose **Change Category…** to move it to an existing
+category or remove its assignment. The filename and open tabs stay the same.
+Older versions of Spook can show a flat list.
 
-These are managed Home Assistant documents. The view does not mount a
-configuration directory or change your workspace folders.
+Search by category name in **Spook: Open…**, **Spook: Open Automation** or
+**Spook: Open Script**. Each picker lists recent files first. Spook remembers
+up to ten IDs per home and looks up their current names when you open the picker.
 
-## Explore entities and follow them into YAML
+## Explore the Spook sidebar
 
-Expand **Home Assistant · Entities** in Explorer to browse floors, areas and
-devices. Use **Spook: Find Entity…** to search across the home by name, ID,
+Select the ghost in the Activity Bar or run **Spook: Show Spook Sidebar**.
+The ghost appears when you connect. Enable `spook.sidebar.alwaysShow` to
+keep it available in new windows before signing in. You can move any view
+to another sidebar, hide it, or use its command from the keyboard.
+
+| View             | What you can do                                                                                                                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home             | Browse the house, inspect an entity or watch it change.                                                                                                                                             |
+| In This Document | Select a trigger, action, card, entity or dependency to jump to its YAML. Pin the document while working in another editor.                                                                         |
+| Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                            |
+| Actions          | Filter the actions available on your home, inspect inputs and open documentation. Copy an ID or insert a snippet at a blank action row or empty action list. Inserting a snippet never executes it. |
+| Icons            | Browse MDI, Spook and custom sets reported by the home. Filter by name, hover for a larger preview and copy the ID or insert it into an icon field.                                                 |
+| Repairs and Logs | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                            |
+
+**In This Document** follows the automation or script under the cursor in
+a linked file. It stops following entity states when the view is hidden.
+**Repairs and Logs** masks common credentials before showing or copying
+details. Review the text before sharing it. Refresh logs manually if Home
+Assistant is not configured to emit system log events.
+
+### Explore entities and follow them into YAML
+
+In **Home**, use **Group Entities By…** to browse by domain, label or
+location. The location tree includes floors, areas and devices. Use **Spook: Find Entity…** to search across the home by name, ID,
 alias, label, location or state. Combine words such as `kitchen unavailable`
 to narrow the results. The picker shows up to 250 matches at a time.
 
@@ -58,6 +82,11 @@ to narrow the results. The picker shows up to 250 matches at a time.
   to Home Assistant to show which entities it includes or excludes before
   action-specific filtering. This does not execute the action. Templates
   and ambiguous targets cannot be resolved this way.
+
+Use **Explore Dependencies with X-ray…** from an entity to see what
+uses it and which devices it depends on. Follow an automation or script
+to inspect its targets, open a linked dashboard, or go back one step.
+X-ray describes relationships in the home’s saved configuration.
 
 ## Open a dedicated home workspace
 
@@ -572,6 +601,11 @@ reconnecting. Only one draft is paired per VS Code window.
 
 ## Dashboards
 
+Run **Spook: Go to Dashboard Part…** to search the current draft by
+view, section, card or badge. **Spook: Focus Dashboard Part…** folds
+unrelated sections around the cursor. Choose **Show entire dashboard**
+in the picker to expand the document again. Folding leaves the YAML intact.
+
 Open an existing storage dashboard by title or URL path. The YAML represents
 the saved configuration, including custom cards and their settings. Editing
 does not require the card to be installed in VS Code. Home Assistant still
@@ -763,12 +797,53 @@ and select the home whose session you want to revoke.
 
 Desktop prefers HTTPS and asks before using unencrypted HTTP on a private
 IPv4 address or `.local` hostname. Check the address before signing in.
-The browser and the desktop extension host must share the same loopback interface. The browser-only extension
-still asks for a long-lived token for the current connection and does not save it.
+The browser and the desktop extension host must share the same loopback interface. In VS Code for the web, Spook opens Home Assistant sign-in using the
+editor’s callback URL. Use HTTPS or localhost. Refresh tokens stay in memory
+for that tab. Closing the tab can leave a session in your Home Assistant
+profile, where you can revoke it. If the editor cannot receive the callback
+or the browser blocks the exchange, you can choose to paste an access token
+for the current connection. A reverse proxy must preserve the CORS headers on `/auth/token`.
 
 The extension host must be able to reach Home Assistant directly.
 **Spook: Disconnect from Home Assistant** closes the current connection
 and leaves saved sign-ins available.
+
+## Studio Code Server
+
+In a trusted workspace the desktop extension recognizes the Home Assistant
+app’s built-in connection. It keeps your existing configuration folder.
+The app credential stays in the extension host and is used only for the
+Supervisor WebSocket. A previously selected home or an explicit disconnect
+takes precedence over automatic connection.
+
+The first time you open a browser link from the app, enter the Home Assistant
+address you use in your browser. You can change it in `spook.studio.browserUrl`.
+This setting never changes where Spook sends the app credential.
+
+## Copilot and MCP
+
+When your home has the MCP server integration loaded, Spook offers its
+endpoint automatically in a trusted workspace on hosts with MCP support.
+Turn off `spook.mcp.enabled` to opt out. VS Code handles authorization and
+tool approval separately. Changing homes or disconnecting withdraws the
+previous definition.
+
+Use HTTPS or loopback. Studio Code Server uses the configured browser
+address. Spook skips internal proxy addresses and checks for duplicates in
+workspace MCP configuration. VS Code may also have a user-level definition
+that the extension cannot see.
+
+## Check, reload and restart
+
+**Spook: Check Home Assistant Configuration…** checks the configuration
+saved on the connected server. Local drafts and unsaved files are excluded.
+**Spook: Reload Home Assistant Configuration…** lists the reloads this
+home offers. Check the home and scope in the confirmation before continuing.
+Review **Repairs and Logs** for problems after a reload.
+
+**Spook: Restart Home Assistant…** asks for confirmation, then waits for
+the same home to return. It restarts Home Assistant only. If the connection
+drops before acknowledgement, check the result before trying again.
 
 ## Development
 
@@ -787,6 +862,10 @@ Both packages land in `vscode/dist`. Nothing is published.
 - `src/protocol/` authenticates the socket, negotiates compatibility and matches replies.
 - `src/editor/documents.ts` wires editor features to the connected home.
 
+The shared sidebar uses native views. Each feature owns its tree and its
+subscriptions. `documents.ts` provides the connected home and clears it on
+disconnect. Keep browser-only sign-in separate from desktop credentials.
+
 ### Where to change editor behavior
 
 Start in the feature directory under `src/editor/`. Tests follow the same path
@@ -803,6 +882,8 @@ a separate responsibility.
 | Read entities, actions, and platform data from the connected home | `home/`                                                                |
 | Parse and format YAML, suggest fields, or report problems         | `yaml/`, `completion/`, `validation/`                                  |
 | Resolve targets, variables, templates, or icons                   | `targets/`, `variables/`, `templates/`, `icons/`                       |
+| Browse live actions, icons and the active document                | `actions/`, `icons/`, `outline/`                                       |
+| Read repairs and logs, check configuration or reload              | `diagnostics/`, `operations/`                                          |
 | Jump to definitions or search across files                        | `navigation/`, `search/`                                               |
 | Edit automations and dashboards or inspect the corresponding UI   | `automations/`, `dashboards/`, `inspection/`                           |
 | Show live feedback or investigate a recorded run                  | `live/`, `runs/`                                                       |

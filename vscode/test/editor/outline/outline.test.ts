@@ -1,0 +1,922 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test, { type TestContext } from "node:test";
+import { setImmediate as flush } from "node:timers/promises";
+import type { ExtensionContext, TreeItem } from "vscode";
+import type { Remote } from "../../../src/connection/session.ts";
+import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import type { Entity } from "../../../src/editor/home/entities.ts";
+import type { Node } from "../../../src/editor/outline/nodes.ts";
+
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
+  export const window = {}, workspace = {}, commands = {}, languages = {};
+  export const TreeItemCollapsibleState = { None: 0, Collapsed: 1, Expanded: 2 };
+  export class ThemeIcon { constructor(id) { this.id = id } }
+  export class Range { constructor(start, end) { this.start = start; this.end = end } }
+  export class TreeItem {
+    constructor(label, collapsibleState) {
+      this.label = label;
+      this.collapsibleState = collapsibleState;
+    }
+  }
+  export class EventEmitter {
+    listeners = [];
+    event = (listener) => { this.listeners.push(listener); return { dispose() {} } };
+    fire(value) { for (const listener of this.listeners) listener(value) }
+    dispose() {}
+  }
+`);
+const { window, workspace, commands, languages } = await import(api);
+const hooks = registerHooks({
+  resolve(specifier, ctx, next) {
+    return specifier === "vscode"
+      ? { shortCircuit: true, url: api }
+      : next(specifier, ctx);
+  },
+});
+const { registerOutline } =
+  await import("../../../src/editor/outline/outline.ts");
+hooks.deregister();
+
+type Doc = ReturnType<typeof document>;
+type Provider = {
+  getChildren(node?: Node): Node[];
+  getTreeItem(node: Node): TreeItem & {
+    description?: string;
+    command?: { command: string; arguments: unknown[] };
+  };
+};
+
+const automation = `alias: Arrival
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.door
+actions:
+  - action: script.turn_on
+    target:
+      entity_id: script.welcome
+  - action: light.turn_on
+    target:
+      entity_id: light.hall
+`;
+
+function document(path: string, text = automation) {
+  const doc = {
+    uri: { path, toString: () => "file://" + path },
+    version: 1,
+    isClosed: false,
+    yaml: true,
+    text,
+    getText: () => doc.text,
+    offsetAt: (position: { offset: number }) => position.offset,
+    positionAt: (offset: number) => ({ offset }),
+  };
+  return doc;
+}
+
+function homeData(entities: () => Promise<Entity[]>) {
+  return { entities } as unknown as CompletionSource["data"];
+}
+
+function entity(id: string, state: string, name?: string): Entity {
+  return { id, state, name };
+}
+
+function host(t: TestContext) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const listeners = new Map<string, (event: never) => void>();
+  const registered = new Map<string, (...args: unknown[]) => unknown>();
+  const contexts: unknown[] = [];
+  const shown: { doc: Doc; options: Record<string, unknown> }[] = [];
+  const messages: string[] = [];
+  const visibility: ((event: { visible: boolean }) => void)[] = [];
+  let provider!: Provider;
+  const tree = {
+    visible: true,
+    message: undefined as string | undefined,
+    description: undefined as string | undefined,
+    onDidChangeVisibility: (run: (event: { visible: boolean }) => void) =>
+      visibility.push(run),
+    dispose() {},
+  };
+  const changes: unknown[] = [];
+
+  const listen =
+    (name: string) =>
+    (run: (event: never) => void): { dispose(): void } => {
+      listeners.set(name, run);
+      return { dispose() {} };
+    };
+  Object.assign(window, {
+    activeTextEditor: undefined,
+    visibleTextEditors: [],
+    state: { focused: true },
+    createTreeView(
+      _: string,
+      options: {
+        treeDataProvider: Provider & {
+          onDidChangeTreeData: (run: (value: unknown) => void) => void;
+        };
+      },
+    ) {
+      provider = options.treeDataProvider;
+      options.treeDataProvider.onDidChangeTreeData((value) =>
+        changes.push(value),
+      );
+      return tree;
+    },
+    onDidChangeActiveTextEditor: listen("editor"),
+    onDidChangeWindowState: listen("focus"),
+    onDidChangeTextEditorSelection: listen("selection"),
+    async showTextDocument(doc: Doc, options: Record<string, unknown>) {
+      shown.push({ doc, options });
+    },
+    showInformationMessage: (message: string) => messages.push(message),
+    showErrorMessage: (message: string) => messages.push(message),
+  });
+  Object.assign(workspace, {
+    onDidChangeTextDocument: listen("edit"),
+    onDidCloseTextDocument: listen("close"),
+  });
+  Object.assign(languages, {
+    match: (_: unknown, doc: Doc) => (doc.yaml ? 1 : 0),
+  });
+  Object.assign(commands, {
+    registerCommand(name: string, run: (...args: unknown[]) => unknown) {
+      registered.set(name, run);
+      return { dispose() {} };
+    },
+    executeCommand(name: string, ...args: unknown[]) {
+      if (name === "setContext") contexts.push(args);
+    },
+  });
+
+  let home: Entity[] = [entity("light.hall", "on", "Hall")];
+  let reads = 0;
+  const requested: Doc[] = [];
+  const gates = new Map<Doc, { open: () => void; closed: Promise<void> }>();
+  const sources = new Map<Doc, (doc: Doc) => CompletionSource | undefined>();
+  const remote = { home: "https://home.test/" } as Remote;
+  let connected: Remote | undefined = remote;
+  const subscriptions: unknown[] = [];
+
+  function managed(doc: Doc, kind: "automation" | "dashboard" = "automation") {
+    sources.set(doc, () => {
+      const version = doc.version;
+      return {
+        text: doc.getText(),
+        start: 0,
+        kind,
+        data: homeData(async () => {
+          reads++;
+          return home;
+        }),
+        current: () => !doc.isClosed && doc.version === version,
+      };
+    });
+  }
+
+  const refresh = registerOutline(
+    { subscriptions } as unknown as ExtensionContext,
+    async (doc, offset) => {
+      const known = doc as unknown as Doc;
+      requested.push(known);
+      void offset;
+      await gates.get(known)?.closed;
+      return sources.get(known)?.(known);
+    },
+    () => connected,
+  );
+
+  function activate(doc: Doc, offset = 0) {
+    (window as { activeTextEditor: unknown }).activeTextEditor = {
+      document: doc,
+      selection: { active: { offset } },
+      viewColumn: 1,
+    };
+    listeners.get("editor")!(undefined as never);
+  }
+
+  return {
+    tree,
+    remote,
+    dispose: () => {
+      for (const entry of subscriptions)
+        (entry as { dispose?: () => void })?.dispose?.();
+    },
+    changes,
+    shown,
+    messages,
+    contexts,
+    requested,
+    sources,
+    managed,
+    activate,
+    refresh,
+    visibility,
+    registered,
+    emit: (name: string, event: unknown) =>
+      listeners.get(name)!(event as never),
+    setHome(next: Entity[]) {
+      home = next;
+    },
+    disconnect() {
+      connected = undefined;
+    },
+    reads: () => reads,
+    // The next answer for this document waits until it is released.
+    hold(doc: Doc) {
+      let open!: () => void;
+      const closed = new Promise<void>((resolve) => (open = resolve));
+      gates.set(doc, { open, closed });
+    },
+    release(doc: Doc) {
+      gates.get(doc)?.open();
+    },
+    roots: () => provider.getChildren(),
+    children: (node: Node) => provider.getChildren(node),
+    item: (node: Node) => provider.getTreeItem(node),
+    find(label: string) {
+      const search = (nodes: Node[]): Node | undefined => {
+        for (const node of nodes) {
+          if (node.label === label) return node;
+          const inner = search(node.children);
+          if (inner) return inner;
+        }
+      };
+      return search(provider.getChildren());
+    },
+    click(node: Node) {
+      const { command, arguments: args } = provider.getTreeItem(node).command!;
+      return registered.get(command)!(...args);
+    },
+    async settle(ms = 300) {
+      t.mock.timers.tick(ms);
+      await flush();
+      await flush();
+    },
+    async ready() {
+      await flush();
+      await flush();
+    },
+  };
+}
+
+test("follows the active document and shows states beside its entities", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  assert.deepEqual(
+    h.roots().map(({ label }) => label),
+    ["Triggers", "Actions", "Entities", "Dependencies"],
+  );
+  assert.equal(h.tree.description, "arrival.yaml");
+  assert.equal(h.tree.message, undefined);
+
+  const hall = h.find("light.hall")!;
+  assert.equal(h.item(hall).description, "on · Hall");
+  const door = h.find("binary_sensor.door")!;
+  assert.equal(h.item(door).description, "No state");
+  assert.equal(h.item(h.find("script.welcome")!).description, "No state");
+});
+
+test("groups start open and plain rows have nothing to open", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  const [triggers] = h.roots();
+  assert.equal(h.item(triggers).collapsibleState, 2);
+  assert.equal(h.item(h.children(triggers)[0]).collapsibleState, 0);
+});
+
+test("a hidden view reads nothing until it is shown", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.tree.visible = false;
+  h.activate(doc);
+  await h.ready();
+
+  assert.equal(h.requested.length, 0);
+  assert.deepEqual(h.roots(), []);
+
+  h.tree.visible = true;
+  h.visibility[0]({ visible: true });
+  await h.ready();
+
+  assert.equal(h.requested.length, 1);
+  assert.ok(h.roots().length);
+});
+
+test("clicking a row selects its exact source", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  await h.click(h.find("light.hall")!);
+
+  const [{ doc: opened, options }] = h.shown;
+  assert.equal(opened, doc);
+  const { start, end } = options.selection as {
+    start: { offset: number };
+    end: { offset: number };
+  };
+  assert.equal(doc.text.slice(start.offset, end.offset), "light.hall");
+  assert.equal(options.viewColumn, undefined);
+  assert.equal(options.preview, false);
+});
+
+test("a click after an edit rereads instead of guessing a position", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const before = h.requested.length;
+  const row = h.find("light.hall")!;
+
+  doc.version++;
+  doc.text = "# note\n" + doc.text;
+  await h.click(row);
+  await h.ready();
+
+  assert.equal(h.shown.length, 0);
+  assert.equal(h.requested.length, before + 1);
+  await h.click(h.find("light.hall")!);
+  assert.equal(h.shown.length, 1);
+});
+
+test("a row from an earlier outline does nothing", async (t) => {
+  const h = host(t);
+  const first = document("/config/first.yaml");
+  const second = document("/config/second.yaml");
+  h.managed(first);
+  h.managed(second);
+  h.activate(first);
+  await h.ready();
+  const { arguments: args } = h.item(h.find("light.hall")!).command!;
+
+  h.activate(second);
+  await h.ready();
+  await h.registered.get("spook.revealOutline")!(...args);
+  await h.registered.get("spook.revealOutline")!(args[0], "nonsense");
+  await h.registered.get("spook.revealOutline")!("x", 5);
+
+  assert.equal(h.shown.length, 0);
+});
+
+test("edits settle before the document is read again", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const before = h.requested.length;
+
+  for (let index = 0; index < 3; index++) {
+    doc.version++;
+    h.emit("edit", { document: doc, contentChanges: [{}] });
+    await h.settle(100);
+  }
+  assert.equal(h.requested.length, before);
+
+  await h.settle(300);
+  assert.equal(h.requested.length, before + 1);
+});
+
+test("edits of other documents and saves without changes are ignored", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  const other = document("/config/other.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const before = h.requested.length;
+
+  h.emit("edit", { document: other, contentChanges: [{}] });
+  h.emit("edit", { document: doc, contentChanges: [] });
+  await h.settle(1000);
+
+  assert.equal(h.requested.length, before);
+});
+
+test("pinning holds one document while the editor moves on", async (t) => {
+  const h = host(t);
+  const first = document("/config/first.yaml");
+  const second = document("/config/second.yaml", "triggers: []\nactions: []\n");
+  h.managed(first);
+  h.managed(second);
+  h.activate(first);
+  await h.ready();
+
+  h.registered.get("spook.pinOutline")!();
+  assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", true]);
+  assert.equal(h.tree.description, "first.yaml · Pinned");
+
+  h.activate(second);
+  await h.ready();
+  assert.equal(h.tree.description, "first.yaml · Pinned");
+  assert.ok(h.find("light.hall"));
+
+  // The pinned document still follows its own edits.
+  first.version++;
+  first.text = automation.replace("light.hall", "light.porch");
+  h.emit("edit", { document: first, contentChanges: [{}] });
+  await h.settle();
+  assert.ok(h.find("light.porch"));
+
+  h.registered.get("spook.unpinOutline")!();
+  assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
+  await h.ready();
+  assert.equal(h.tree.description, "second.yaml");
+  assert.equal(h.find("light.porch"), undefined);
+});
+
+test("pinned navigation opens the pinned document, not the active one", async (t) => {
+  const h = host(t);
+  const first = document("/config/first.yaml");
+  const second = document("/config/second.yaml");
+  h.managed(first);
+  h.managed(second);
+  h.activate(first);
+  await h.ready();
+  h.registered.get("spook.pinOutline")!();
+  h.activate(second);
+  await h.ready();
+
+  await h.click(h.find("light.hall")!);
+
+  assert.equal(h.shown[0].doc, first);
+});
+
+test("closing the pinned document releases the pin", async (t) => {
+  const h = host(t);
+  const first = document("/config/first.yaml");
+  const second = document("/config/second.yaml");
+  h.managed(first);
+  h.managed(second);
+  h.activate(first);
+  await h.ready();
+  h.registered.get("spook.pinOutline")!();
+  h.activate(second);
+  await h.ready();
+
+  first.isClosed = true;
+  h.emit("close", first);
+  await h.ready();
+
+  assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
+  assert.equal(h.tree.description, "second.yaml");
+});
+
+test("pinning with nothing to pin explains itself", async (t) => {
+  const h = host(t);
+
+  h.registered.get("spook.pinOutline")!();
+
+  assert.equal(h.messages.length, 1);
+  assert.deepEqual(h.contexts.at(-1), ["spook.outlinePinned", false]);
+});
+
+test("editors without an outline leave the last document in place", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  const log = document("/tmp/notes.py");
+  log.yaml = false;
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  h.activate(log);
+  await h.ready();
+  assert.ok(h.find("light.hall"));
+
+  (window as { activeTextEditor: unknown }).activeTextEditor = undefined;
+  h.emit("editor", undefined);
+  await h.ready();
+  assert.ok(h.find("light.hall"));
+
+  // A YAML file the extension does not own also has nothing to offer.
+  const unrelated = document("/work/compose.yaml");
+  h.activate(unrelated);
+  await h.ready();
+  assert.ok(h.find("light.hall"));
+});
+
+test("closing the followed document empties the view", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  doc.isClosed = true;
+  (window as { activeTextEditor: unknown }).activeTextEditor = undefined;
+  h.emit("close", doc);
+  await h.ready();
+
+  assert.deepEqual(h.roots(), []);
+  assert.equal(
+    h.tree.message,
+    "Open a managed document or a linked configuration file.",
+  );
+  assert.equal(h.tree.description, undefined);
+});
+
+test("a slow answer for an earlier document never replaces the current one", async (t) => {
+  const h = host(t);
+  const slow = document("/config/slow.yaml", "triggers: []\nactions: []\n");
+  const quick = document("/config/quick.yaml");
+  h.managed(slow);
+  h.managed(quick);
+  h.hold(slow);
+
+  h.activate(slow);
+  await h.ready();
+  h.activate(quick);
+  await h.ready();
+  h.release(slow);
+  await h.ready();
+
+  assert.equal(h.tree.description, "quick.yaml");
+  assert.ok(h.find("light.hall"));
+});
+
+test("an answer that went stale while states loaded is dropped", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.sources.set(doc, () => {
+    const version = doc.version;
+    return {
+      text: doc.getText(),
+      start: 0,
+      kind: "automation",
+      // The edit lands while the home answers.
+      data: homeData(async () => {
+        doc.version++;
+        return [];
+      }),
+      current: () => doc.version === version,
+    } as CompletionSource;
+  });
+  h.activate(doc);
+  await h.ready();
+  assert.deepEqual(h.roots(), []);
+
+  h.managed(doc);
+  h.emit("edit", { document: doc, contentChanges: [{}] });
+  await h.settle();
+  assert.ok(h.roots().length);
+});
+
+test("an answer that is already stale keeps the outline on screen", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  h.sources.set(
+    doc,
+    () =>
+      ({
+        text: doc.getText(),
+        start: 0,
+        kind: "automation",
+        current: () => false,
+      }) as CompletionSource,
+  );
+  h.emit("edit", { document: doc, contentChanges: [{}] });
+  await h.settle();
+
+  assert.ok(h.find("light.hall"));
+  assert.equal(h.tree.message, undefined);
+});
+
+test("a resolver that fails is treated as nothing to follow", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.sources.set(doc, () => {
+    throw new Error("The project could not be read.");
+  });
+  h.activate(doc);
+  await h.ready();
+
+  assert.deepEqual(h.roots(), []);
+  assert.equal(
+    h.tree.message,
+    "Open a managed document or a linked configuration file.",
+  );
+});
+
+test("states refresh while the view is open and stay quiet when nothing changed", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const painted = h.changes.length;
+  const reads = h.reads();
+
+  await h.settle(10_000);
+  assert.equal(h.reads(), reads + 1);
+  assert.equal(h.changes.length, painted);
+
+  h.setHome([entity("light.hall", "off", "Hall")]);
+  await h.settle(10_000);
+  assert.equal(h.changes.length, painted + 1);
+  assert.equal(h.item(h.find("light.hall")!).description, "off · Hall");
+});
+
+test("polling pauses in the background and with a hidden view", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const reads = h.reads();
+
+  (window as { state: { focused: boolean } }).state.focused = false;
+  await h.settle(10_000);
+  assert.equal(h.reads(), reads);
+
+  (window as { state: { focused: boolean } }).state.focused = true;
+  h.tree.visible = false;
+  h.visibility[0]({ visible: false });
+  await h.settle(30_000);
+  assert.equal(h.reads(), reads);
+});
+
+test("without a connected home the outline shows no states", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.disconnect();
+  h.activate(doc);
+  await h.ready();
+
+  assert.equal(h.reads(), 0);
+  assert.equal(h.item(h.find("light.hall")!).description, "");
+  assert.equal(h.tree.message, "Entity states are not available.");
+});
+
+test("a home change rereads states for the open document", async (t) => {
+  const h = host(t);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+
+  h.setHome([entity("light.hall", "unavailable")]);
+  h.refresh();
+  await h.ready();
+
+  assert.equal(h.item(h.find("light.hall")!).description, "unavailable");
+});
+
+test("a dashboard shows views and cards", async (t) => {
+  const h = host(t);
+  const doc = document(
+    "/config/home.yaml",
+    "views:\n  - title: Home\n    cards:\n      - type: entities\n        entities:\n          - light.hall\n",
+  );
+  h.managed(doc, "dashboard");
+  h.activate(doc);
+  await h.ready();
+
+  assert.deepEqual(
+    h.roots().map(({ label }) => label),
+    ["Home", "Entities"],
+  );
+});
+
+test("a linked file reads again only when the cursor leaves its section", async (t) => {
+  const h = host(t);
+  const file = "- alias: One\n  triggers: []\n- alias: Two\n  triggers: []\n";
+  const doc = document("/config/automations.yaml", file);
+  const second = file.indexOf("- alias: Two");
+  const sections = [
+    { start: 0, text: file.slice(0, second).replace("- ", "  ") },
+    { start: second, text: file.slice(second).replace("- ", "  ") },
+  ];
+  h.sources.set(doc, () => {
+    const version = doc.version;
+    return {
+      ...sections[0],
+      kind: "automation",
+      documentEntities: () => [],
+      current: () => doc.version === version,
+    } as CompletionSource;
+  });
+  h.activate(doc, 3);
+  await h.ready();
+  assert.equal(h.tree.description, "One · automations.yaml");
+  const before = h.requested.length;
+
+  const selection = (offset: number) => ({
+    textEditor: (window as { activeTextEditor: unknown }).activeTextEditor,
+    selections: [{ active: { offset } }],
+  });
+  h.emit("selection", selection(10));
+  await h.settle();
+  assert.equal(h.requested.length, before);
+
+  h.sources.set(doc, () => {
+    const version = doc.version;
+    return {
+      ...sections[1],
+      kind: "automation",
+      documentEntities: () => [],
+      current: () => doc.version === version,
+    } as CompletionSource;
+  });
+  h.emit("selection", selection(second + 5));
+  await h.settle();
+  assert.equal(h.requested.length, before + 1);
+  assert.equal(h.tree.description, "Two · automations.yaml");
+});
+
+function live(h: ReturnType<typeof host>) {
+  const subscriptions: {
+    ids: string[];
+    send: (event: unknown) => void;
+    stopped: boolean;
+    ack: () => void;
+    fail: () => void;
+  }[] = [];
+  Object.assign(h.remote, {
+    client: {
+      subscribe(
+        type: string,
+        fields: { entity_ids: string[] },
+        send: (event: unknown) => void,
+      ) {
+        assert.equal(type, "subscribe_entities");
+        assert.ok(fields.entity_ids.length);
+        return new Promise<() => void>((resolve, reject) => {
+          const sub = {
+            ids: fields.entity_ids,
+            send,
+            stopped: false,
+            ack: () =>
+              resolve(() => {
+                sub.stopped = true;
+              }),
+            fail: () => reject(Error("unknown_command")),
+          };
+          subscriptions.push(sub);
+        });
+      },
+    },
+  });
+  return subscriptions;
+}
+
+test("subscribe only to outline entities and retain the feed through edits until the IDs change", async (t) => {
+  const h = host(t);
+  const subscriptions = live(h);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  const [first] = subscriptions;
+  assert.deepEqual([...first.ids].sort(), [
+    "binary_sensor.door",
+    "light.hall",
+    "script.welcome",
+  ]);
+  first.send({
+    a: { "light.hall": { s: "on", a: { friendly_name: "Hall" } } },
+  });
+  first.ack();
+  assert.equal(h.item(h.find("light.hall")!).description, "on · Hall");
+  const count = h.changes.length;
+  first.send({ c: { "light.hall": { "+": { a: { brightness: 40 } } } } });
+  await h.settle(100);
+  assert.equal(h.changes.length, count);
+  doc.text = "# changed\n" + doc.text;
+  doc.version++;
+  h.emit("edit", { document: doc, contentChanges: [{}] });
+  first.send({ c: { "light.hall": { "+": { s: "off" } } } });
+  await h.settle(300);
+  assert.equal(subscriptions.length, 1);
+  assert.equal(h.item(h.find("light.hall")!).description, "off · Hall");
+  await h.settle(30_000);
+  assert.equal(h.reads(), 0);
+  doc.text = doc.text.replace("light.hall", "light.study");
+  doc.version++;
+  h.emit("edit", { document: doc, contentChanges: [{}] });
+  await h.settle();
+  assert.equal(first.stopped, true);
+  assert.ok(subscriptions[1].ids.includes("light.study"));
+  subscriptions[1].send({ a: { "light.study": { s: "on" } } });
+  first.send({ r: ["light.hall"] });
+  await h.settle(100);
+  assert.equal(h.item(h.find("light.study")!).description, "on");
+  h.dispose();
+  subscriptions[1].ack();
+  await h.ready();
+  assert.equal(subscriptions[1].stopped, true);
+});
+
+test("release the feed on blur, hide and disconnect, including late acknowledgements", async (t) => {
+  const h = host(t);
+  const subs = live(h);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  subs[0].send({ a: { "light.hall": { s: "on" } } });
+  subs[0].send({ r: ["light.hall"] });
+  window.state.focused = false;
+  h.emit("focus", window.state);
+  subs[0].ack();
+  await h.ready();
+  assert.equal(subs[0].stopped, true);
+  window.state.focused = true;
+  h.emit("focus", window.state);
+  await h.ready();
+  subs[1].ack();
+  await h.ready();
+  subs[1].send({ a: { "light.hall": { s: "on" } } });
+  subs[1].send({ c: { "light.hall": { "+": { s: "off" } } } });
+  await h.settle(100);
+  assert.equal(h.item(h.find("light.hall")!).description, "off");
+  h.tree.visible = false;
+  h.visibility[0]({ visible: false });
+  assert.equal(subs[1].stopped, true);
+  h.tree.visible = true;
+  h.visibility[0]({ visible: true });
+  await h.ready();
+  subs[2].ack();
+  await h.ready();
+  h.disconnect();
+  h.refresh();
+  await h.ready();
+  assert.equal(subs[2].stopped, true);
+  subs[2].send({ a: { "light.hall": { s: "on" } } });
+  assert.equal(h.item(h.find("light.hall")!).description, "");
+  assert.equal(h.reads(), 0);
+});
+
+test("linked YAML only sends IDs advertised by this home and never an empty filter", async (t) => {
+  const h = host(t);
+  const subs = live(h);
+  const doc = document("/config/local.yaml");
+  h.sources.set(doc, () => ({
+    text: doc.text,
+    start: 0,
+    current: () => true,
+    documentEntities: () => [
+      { id: "sensor.unpublished", start: 0 },
+      { id: "light.hall", start: 20 },
+    ],
+    data: homeData(async () => [entity("light.hall", "on")]),
+  }));
+  h.activate(doc);
+  await h.ready();
+  assert.deepEqual(subs[0].ids, ["light.hall"]);
+  subs[0].ack();
+  const unknown = document("/config/other.yaml");
+  h.sources.set(unknown, () => ({
+    text: unknown.text,
+    start: 0,
+    current: () => true,
+    documentEntities: () => [{ id: "sensor.unpublished", start: 0 }],
+    data: homeData(async () => []),
+  }));
+  h.activate(unknown);
+  await h.ready();
+  assert.equal(subs.length, 1);
+  assert.equal(subs[0].stopped, true);
+  assert.equal(h.item(h.find("sensor.unpublished")!).description, "No state");
+});
+
+test("a rejected filtered subscription falls back to cached reads only while visible", async (t) => {
+  const h = host(t);
+  const subs = live(h);
+  const doc = document("/config/arrival.yaml");
+  h.managed(doc);
+  h.activate(doc);
+  await h.ready();
+  subs[0].fail();
+  await h.ready();
+  assert.equal(h.item(h.find("light.hall")!).description, "on · Hall");
+  assert.equal(h.reads(), 1);
+  await h.settle(10_000);
+  assert.equal(h.reads(), 2);
+  h.tree.visible = false;
+  h.visibility[0]({ visible: false });
+  await h.settle(10_000);
+  assert.equal(h.reads(), 2);
+});

@@ -1,3 +1,10 @@
+// A stable profile key for the bundled home. Never a network destination.
+export const studioHome = "https://studio-code-server.invalid/";
+
+export function homeHost(home: string) {
+  return home === studioHome ? "Studio Code Server" : new URL(home).host;
+}
+
 export type Home = { home: string; name?: string };
 
 export function plainLAN(url: URL) {
@@ -28,7 +35,10 @@ export function homeURL(address: string): string {
 }
 
 export function endpoint(address: string): string {
-  const url = new URL("api/websocket", homeURL(address));
+  const home = homeURL(address);
+  if (home === studioHome)
+    throw new Error("This home requires Studio Code Server.");
+  const url = new URL("api/websocket", home);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
   return url.href;
 }

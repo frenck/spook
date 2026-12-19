@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import type { ExtensionContext } from "vscode";
+import type { Remote } from "../../../src/connection/session.ts";
+import type { Draft } from "../../../src/editor/drafts/draft.ts";
+
+const stub =
+  "data:text/javascript," +
+  encodeURIComponent("export const window={};export const commands={};");
+const { window, commands } = await import(stub);
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    return specifier === "vscode"
+      ? { url: stub, shortCircuit: true }
+      : next(specifier, context);
+  },
+});
+const { registerCategoryChange } =
+  await import("../../../src/editor/workspace/change-category.ts");
+hooks.deregister();
+
+const current = { id: "night", name: "Night" };
+const selected = { id: "day", name: "Day" };
+const expected = {
+  entity_id: "automation.hall",
+  key: "42",
+  revision: "abc",
+  registry_id: "entry",
+  current,
+};
+const ref = { kind: "automation", id: expected.entity_id };
+function fixture() {
+  const calls: unknown[] = [];
+  const errors: string[] = [];
+  const statuses: string[] = [];
+  const confirmations: string[] = [];
+  let run!: (source?: unknown) => Promise<void>;
+  commands.registerCommand = (name: string, handler: typeof run) => {
+    assert.equal(name, "spook.changeCategory");
+    run = handler;
+  };
+  window.activeTextEditor = { document: { uri: {} } };
+  window.showQuickPick = (items: unknown[]) => items[0];
+  window.showWarningMessage = (
+    message: string,
+    options: { modal: boolean; detail: string },
+    answer: string,
+  ) => {
+    assert.equal(options.modal, true);
+    confirmations.push(message + " " + options.detail);
+    return answer;
+  };
+  window.showErrorMessage = (message: string) => errors.push(message);
+  window.showInformationMessage = () => {};
+  window.setStatusBarMessage = (message: string) => statuses.push(message);
+  const responses = {
+    options: { ...expected, categories: [current, selected] } as unknown,
+    change: { entity_id: expected.entity_id, category: selected } as unknown,
+  };
+  const remote = {
+    name: "My home",
+    home: "https://example.test/ha/",
+    client: {
+      result: { capabilities: ["editor.change_category"] },
+      async request(type: string, fields: unknown) {
+        calls.push([type, fields]);
+        if (type === "spook/editor/category_options") return responses.options;
+        assert.equal(type, "spook/editor/change_category");
+        if (responses.change instanceof Error) throw responses.change;
+        return responses.change;
+      },
+    },
+  } as unknown as Remote;
+  const draft = { home: remote.home, key: "42", revision: "abc", ref } as Draft;
+  let active: Remote | undefined = remote;
+  registerCategoryChange(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    () => active,
+    () => draft,
+  );
+  return {
+    run,
+    remote,
+    draft,
+    calls,
+    errors,
+    statuses,
+    confirmations,
+    responses,
+    disconnect() {
+      active = undefined;
+    },
+  };
+}
+
+test("Explorer reassignment confirms the exact home, document and both categories", async () => {
+  const { run, remote, calls, statuses, confirmations } = fixture();
+  await run({ ref, remote, traceKey: "42" });
+  assert.deepEqual(calls, [
+    ["spook/editor/category_options", { entity_id: "automation.hall" }],
+    ["spook/editor/change_category", { ...expected, category: selected }],
+  ]);
+  assert.match(
+    confirmations[0],
+    /automation.hall on My home.*https:\/\/example.test\/ha\/\nNight → Day/,
+  );
+  assert.equal(statuses.length, 1);
+});
+
+test("remove a category from the active draft without sending YAML", async () => {
+  const { run, calls, responses, confirmations } = fixture();
+  window.showQuickPick = (items: unknown[]) => items.at(-1);
+  responses.change = { entity_id: expected.entity_id, category: null };
+  await run();
+  assert.deepEqual(calls.at(-1), [
+    "spook/editor/change_category",
+    { ...expected, category: null },
+  ]);
+  assert.match(confirmations[0], /Night → No category/);
+});
+
+test("no write after cancellation, a home switch, or a stale reference", async () => {
+  for (const reason of [
+    "cancel",
+    "switch",
+    "stale",
+    "wrong home",
+    "different document",
+    "no categories",
+  ]) {
+    const { run, remote, draft, calls, disconnect, responses } = fixture();
+    if (reason === "cancel") window.showWarningMessage = () => undefined;
+    if (reason === "switch")
+      window.showWarningMessage = () => {
+        disconnect();
+        return "Change Category";
+      };
+    if (reason === "stale") draft.revision = "old";
+    if (reason === "different document")
+      responses.options = {
+        ...expected,
+        entity_id: "automation.other",
+        categories: [current, selected],
+      };
+    if (reason === "no categories")
+      responses.options = { ...expected, current: null, categories: [] };
+    await run(
+      reason === "wrong home" ? { ref, remote: { ...remote } } : undefined,
+    );
+    assert.equal(calls.length, reason === "wrong home" ? 0 : 1, reason);
+  }
+});
+
+test("refresh guidance for rejected, interrupted or malformed changes, without retries", async () => {
+  for (const failure of [
+    Object.assign(new Error(), { code: "conflict" }),
+    new Error("timeout"),
+    null,
+    { entity_id: "automation.other", category: selected },
+  ]) {
+    const { run, responses, calls, errors, statuses } = fixture();
+    responses.change = failure;
+    await run();
+    assert.equal(calls.length, 2);
+    assert.equal(statuses.length, 0);
+    assert.match(errors[0], /Refresh/);
+  }
+});

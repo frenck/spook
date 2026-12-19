@@ -1,0 +1,353 @@
+import {
+  commands,
+  env,
+  EventEmitter,
+  TreeItem,
+  Uri,
+  window,
+  workspace,
+  type ExtensionContext,
+  type QuickPickItem,
+} from "vscode";
+import { browserHome } from "../../connection/browser.ts";
+import type { Remote } from "../../connection/session.ts";
+import { loadDiagnostics } from "./diagnostics-data.ts";
+import {
+  filtered,
+  filterSummary,
+  logDetails,
+  noFilters,
+  repairDetails,
+  type Filters,
+  type Snapshot,
+} from "./diagnostics-model.ts";
+import {
+  diagnosticNodes,
+  groupItem,
+  rowItem,
+  type Node,
+  type Kind,
+} from "./diagnostics-tree.ts";
+
+const scheme = "spook-diagnostic";
+const watchedEvents = ["repairs_issue_registry_updated", "system_log_event"];
+// A burst of log events becomes one refresh.
+const refreshDelay = 2000;
+const documentLimit = 20;
+
+const homePages: Record<Kind, string> = {
+  repairs: "config/repairs",
+  logs: "config/logs",
+};
+export function registerDiagnostics(context: ExtensionContext) {
+  const change = new EventEmitter<Node | undefined>();
+  const documents = new Map<string, string>();
+  let nodes = new WeakSet<Node>();
+  let current: Remote | undefined;
+  let generation = 0;
+  let revision = 0;
+  let snapshot: Snapshot | undefined;
+  let roots: Node[] = [];
+  let filters: Filters = noFilters;
+  let loading = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopWatching: (() => void) | undefined;
+  let sequence = 0;
+
+  function rebuild() {
+    roots = snapshot ? diagnosticNodes(snapshot, filters, generation) : [];
+    nodes = new WeakSet(roots.flatMap((root) => [root, ...(root.rows ?? [])]));
+  }
+
+  function valid(value: Node | undefined): value is Node {
+    return !!value && nodes.has(value) && value.generation === generation;
+  }
+
+  const view = window.createTreeView<Node>("spook.diagnostics", {
+    treeDataProvider: {
+      onDidChangeTreeData: change.event,
+      getChildren(element) {
+        if (!element) return roots;
+        return valid(element) ? (element.rows ?? []) : [];
+      },
+      getTreeItem(element) {
+        if (!valid(element)) return new TreeItem("Disconnected");
+        return element.row ? rowItem(element) : groupItem(element, filters);
+      },
+    },
+  });
+
+  function render() {
+    const parts: string[] = [];
+    if (loading) parts.push("Loading repairs and logs…");
+    else if (
+      snapshot?.repairs.status === "unavailable" &&
+      snapshot.logs.status === "unavailable"
+    )
+      parts.push("Repairs and logs are unavailable. Refresh to try again.");
+    else if (filtered(filters))
+      parts.push("Filtered: " + filterSummary(filters));
+    view.message = parts[0];
+    void commands.executeCommand(
+      "setContext",
+      "spook.diagnosticsFiltered",
+      filtered(filters),
+    );
+  }
+
+  async function refresh() {
+    clearTimeout(timer);
+    timer = undefined;
+    const remote = current;
+    if (!remote || !view.visible) return;
+    const pending = ++revision;
+    if (!snapshot) {
+      loading = true;
+      render();
+    }
+    const result = await loadDiagnostics(remote.client, env.language);
+    // A newer refresh, a hidden view or another home owns the tree now.
+    if (pending !== revision || remote !== current) return;
+    loading = false;
+    snapshot = result;
+    rebuild();
+    render();
+    change.fire(undefined);
+  }
+
+  function watch(remote: Remote) {
+    let active = true;
+    const subscriptions = watchedEvents.map((event_type) =>
+      remote.client
+        .subscribe("subscribe_events", { event_type }, () => {
+          if (!active || remote !== current || !view.visible || timer) return;
+          timer = setTimeout(() => void refresh(), refreshDelay);
+        })
+        .catch(() => undefined),
+    );
+    return () => {
+      active = false;
+      for (const subscription of subscriptions)
+        void subscription.then((stop) => stop?.());
+    };
+  }
+
+  function stop() {
+    stopWatching?.();
+    stopWatching = undefined;
+    clearTimeout(timer);
+    timer = undefined;
+  }
+
+  function sync() {
+    if (current && view.visible) {
+      stopWatching ??= watch(current);
+      void refresh();
+      return;
+    }
+    // Nothing on screen: stop listening and drop whatever is in flight.
+    stop();
+    revision++;
+    loading = false;
+  }
+
+  function update(remote?: Remote) {
+    if (remote !== current) {
+      stop();
+      revision++;
+      generation++;
+      current = remote;
+      documents.clear();
+      filters = noFilters;
+      snapshot = undefined;
+      loading = false;
+      roots = [];
+      view.description = remote?.name;
+      render();
+      change.fire(undefined);
+    }
+    sync();
+  }
+
+  function find(expected: number, id: string) {
+    if (expected !== generation) return;
+    for (const group of roots)
+      for (const leaf of group.rows ?? []) if (leaf.id === id) return leaf;
+  }
+
+  function details(leaf: Node) {
+    return leaf.row?.type === "repair"
+      ? repairDetails(leaf.row.item)
+      : leaf.row
+        ? logDetails(leaf.row.item)
+        : undefined;
+  }
+
+  async function show(expected: number, _: Kind, id: string) {
+    const leaf = find(expected, id);
+    const text = leaf && details(leaf);
+    if (!leaf?.row || text === undefined) {
+      void window.showInformationMessage(
+        "This item is no longer in the list. Refresh Diagnostics to see what is current.",
+      );
+      return;
+    }
+    // VS Code retains document URIs in history. Do not put messages or
+    // repair titles in them, even after redaction.
+    const uri = Uri.from({
+      scheme,
+      authority: String(++sequence),
+      path:
+        leaf.row.type === "repair" ? "/repairs/repair.txt" : "/logs/entry.log",
+    });
+    documents.set(uri.toString(), text);
+    // Documents are snapshots; only the latest few are worth keeping.
+    while (documents.size > documentLimit)
+      documents.delete(documents.keys().next().value!);
+    const doc = await workspace.openTextDocument(uri);
+    if (expected === generation)
+      await window.showTextDocument(doc, { preview: true });
+  }
+
+  async function copy(element?: Node) {
+    if (!valid(element)) return;
+    const text = details(element);
+    if (text === undefined) return;
+    await env.clipboard.writeText(text);
+    window.setStatusBarMessage("$(check) Copied to clipboard", 2500);
+  }
+
+  async function openExternal(href: string, failure: string) {
+    if (!(await env.openExternal(Uri.parse(href))))
+      void window.showWarningMessage(failure);
+  }
+
+  async function openInHome(element?: Node) {
+    const remote = current;
+    if (!remote || (element && !valid(element))) return;
+    const expected = generation;
+    const kind = element?.kind ?? "repairs";
+    try {
+      const base = await browserHome(remote.home);
+      if (
+        !base ||
+        expected !== generation ||
+        new URL(base).hostname.endsWith(".invalid")
+      )
+        return;
+      await openExternal(
+        new URL(homePages[kind], base).href,
+        "Could not open Home Assistant in your browser.",
+      );
+    } catch {
+      if (remote === current)
+        void window.showWarningMessage(
+          "Check the Home Assistant browser address.",
+        );
+    }
+  }
+
+  async function openLink(element?: Node) {
+    const link =
+      valid(element) && element.row?.type === "repair"
+        ? element.row.item.link
+        : undefined;
+    if (link) await openExternal(link, "Could not open this link.");
+  }
+
+  async function refreshCommand() {
+    if (!current) {
+      void window.showInformationMessage(
+        "Connect to Home Assistant to see its repairs and logs.",
+      );
+      return;
+    }
+    if (view.visible) return refresh();
+    // Showing the view refreshes it through the visibility handler.
+    await commands.executeCommand("spook.diagnostics.focus");
+  }
+
+  type Choice = QuickPickItem & {
+    action: "warnings" | "ignored" | "text" | "clear";
+  };
+  async function filter() {
+    const expected = generation;
+    const choices: Choice[] = [
+      {
+        label: filters.errorsOnly ? "Show warnings" : "Hide warnings",
+        description: "Repairs and logs",
+        action: "warnings",
+      },
+      {
+        label: filters.ignored
+          ? "Hide ignored repairs"
+          : "Show ignored repairs",
+        action: "ignored",
+      },
+      {
+        label: filters.text ? "Change text filter…" : "Filter by text…",
+        description: filters.text ? `“${filters.text}”` : undefined,
+        action: "text",
+      },
+    ];
+    if (filtered(filters))
+      choices.push({ label: "Clear filters", action: "clear" });
+    const choice = await window.showQuickPick(choices, {
+      title: "Filter Repairs and Logs",
+      placeHolder: filterSummary(filters) || "Showing everything",
+    });
+    if (!choice || expected !== generation) return;
+    if (choice.action === "warnings")
+      filters = { ...filters, errorsOnly: !filters.errorsOnly };
+    else if (choice.action === "ignored")
+      filters = { ...filters, ignored: !filters.ignored };
+    else if (choice.action === "clear") filters = noFilters;
+    else {
+      const value = await window.showInputBox({
+        title: "Filter Repairs and Logs",
+        prompt: "Show only repairs and log entries containing this text.",
+        placeHolder: "An integration, logger or part of a message",
+        value: filters.text,
+      });
+      if (value === undefined || expected !== generation) return;
+      filters = { ...filters, text: value.trim().slice(0, 100) };
+    }
+    rebuild();
+    render();
+    change.fire(undefined);
+  }
+
+  context.subscriptions.push(
+    view,
+    change,
+    view.onDidChangeVisibility(sync),
+    workspace.registerTextDocumentContentProvider(scheme, {
+      provideTextDocumentContent(uri) {
+        return (
+          documents.get(uri.toString()) ??
+          "This diagnostic is no longer available. Refresh Diagnostics and open it again.\n"
+        );
+      },
+    }),
+    workspace.onDidCloseTextDocument((doc) => {
+      if (doc.uri.scheme === scheme) documents.delete(doc.uri.toString());
+    }),
+    commands.registerCommand("spook.refreshDiagnostics", refreshCommand),
+    commands.registerCommand("spook.filterDiagnostics", filter),
+    commands.registerCommand("spook.showDiagnostic", show),
+    commands.registerCommand("spook.copyDiagnostic", copy),
+    commands.registerCommand("spook.openDiagnosticsInHome", openInHome),
+    commands.registerCommand("spook.openRepairLink", openLink),
+    {
+      dispose() {
+        stop();
+        revision++;
+        generation++;
+        current = undefined;
+        snapshot = undefined;
+        documents.clear();
+      },
+    },
+  );
+  return update;
+}

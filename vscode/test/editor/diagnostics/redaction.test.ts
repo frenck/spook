@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  headline,
+  redact,
+  redacted,
+  safeLink,
+} from "../../../src/editor/diagnostics/redaction.ts";
+
+test("URLs keep scheme, host and path but lose credentials and secrets", () => {
+  assert.equal(
+    redact("GET https://admin:hunter2@bridge.local:8443/api/lights failed."),
+    `GET https://${redacted}@bridge.local:8443/api/lights failed.`,
+  );
+  assert.equal(
+    redact("see https://x.test/cb?code=abc&page=2#access_token=q"),
+    `see https://x.test/cb?code=${redacted}&page=2#access_token=${redacted}`,
+  );
+  assert.equal(
+    redact("POST http://ha.local:8123/api/webhook/AbCdEf123456 -> 200"),
+    `POST http://ha.local:8123/api/webhook/${redacted} -> 200`,
+  );
+  assert.equal(
+    redact("https://api.telegram.org/bot123456:ABC-def_ghi/sendMessage"),
+    `https://api.telegram.org/bot${redacted}/sendMessage`,
+  );
+  assert.equal(
+    redact("mqtt://user:secret@broker.local:1883"),
+    `mqtt://${redacted}@broker.local:1883`,
+  );
+});
+
+test("headers, bearer tokens and web tokens are masked", () => {
+  assert.equal(
+    redact("Authorization: Bearer abcdef0123456789"),
+    `Authorization: ${redacted}`,
+  );
+  assert.equal(
+    redact('{"Authorization": "Basic dXNlcjpwYXNz"}'),
+    `{"Authorization": "${redacted}"}`,
+  );
+  assert.equal(
+    redact("sent bearer abcdefghijklmnop to host"),
+    `sent Bearer ${redacted} to host`,
+  );
+  const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJhYmMifQ.c2lnbmF0dXJlLXBhcnQ";
+  assert.equal(
+    redact("token " + jwt + " expired"),
+    `token ${redacted} expired`,
+  );
+});
+
+test("secrets in key value pairs are masked in prose, JSON and Python dumps", () => {
+  assert.equal(
+    redact("password=hunter2 user=bob"),
+    `password=${redacted} user=bob`,
+  );
+  assert.equal(
+    redact("{'api_key': 'abc 123', 'host': 'x'}"),
+    `{'api_key': '${redacted}', 'host': 'x'}`,
+  );
+  assert.equal(
+    redact('{"client_secret": "s3cr3t", "name": "n"}'),
+    `{"client_secret": "${redacted}", "name": "n"}`,
+  );
+  assert.equal(redact("X-Api-Key: 12345"), `X-Api-Key: ${redacted}`);
+  assert.equal(
+    redact("refresh_token=abc&x=1"),
+    `refresh_token=${redacted}&x=1`,
+  );
+});
+
+test("emails, long tokens and home directories are masked", () => {
+  assert.equal(
+    redact("login for a.b+c@example.org failed"),
+    "login for [email] failed",
+  );
+  assert.equal(
+    redact("webhook 0123456789abcdef0123456789abcdef called"),
+    `webhook ${redacted} called`,
+  );
+  assert.equal(
+    redact("key Zm9vQmFyQmF6MTIzNDU2Nzg5MEFiQ2RFZkdoSWo ok"),
+    `key ${redacted} ok`,
+  );
+  assert.equal(
+    redact(
+      "File /home/frenck/.homeassistant/x.py and /Users/me/Code and C:\\Users\\me\\a",
+    ),
+    "File /home/~/.homeassistant/x.py and /Users/~/Code and C:\\Users\\~\\a",
+  );
+});
+
+test("useful identifiers survive", () => {
+  const text =
+    "sensor.very_long_energy_consumption_total_2024_month unavailable; entry 0b3c4d5e-1111-2222-3333-444455556666 at components/zha/core/gateway.py:123";
+  assert.equal(redact(text), text);
+  assert.equal(
+    redact("Authentication failed for user"),
+    "Authentication failed for user",
+  );
+});
+
+test("redaction is idempotent and strips control characters", () => {
+  const once = redact(
+    "Authorization: Bearer abcdef0123456789 https://u:p@h.test/?token=1 password=x",
+  );
+  assert.equal(redact(once), once);
+  assert.equal(redact("a\u001b[31mred\u001b[0m\u0000b"), "aredb");
+});
+
+test("headline is the first non empty line, redacted and clipped", () => {
+  assert.equal(headline("\n  \n token=abc\nmore"), `token=${redacted}`);
+  assert.equal(headline("x".repeat(300), 10), "x".repeat(10) + "…");
+  assert.equal(headline(""), "");
+});
+
+test("only web links without credentials are followed, and secrets are dropped", () => {
+  assert.equal(
+    safeLink(" https://www.home-assistant.io/integrations/zha#top "),
+    "https://www.home-assistant.io/integrations/zha",
+  );
+  assert.equal(
+    safeLink("https://x.test/help?topic=a&token=abc"),
+    "https://x.test/help?topic=a",
+  );
+  assert.equal(safeLink("https://user:pw@x.test/"), undefined);
+  assert.equal(safeLink("javascript:alert(1)"), undefined);
+  assert.equal(safeLink("file:///etc/passwd"), undefined);
+  assert.equal(safeLink("command:workbench.action.reload"), undefined);
+  assert.equal(safeLink("not a url"), undefined);
+  assert.equal(safeLink(42), undefined);
+});
+
+test("mask relative webhooks, encoded URL parameters and complete cookie headers", () => {
+  assert.equal(
+    redact("POST /api/webhook/short-value HTTP/1.1"),
+    "POST /api/webhook/[redacted] HTTP/1.1",
+  );
+  assert.doesNotMatch(redact("https://x.test/?%74oken=secret123"), /secret123/);
+  assert.equal(
+    redact("Cookie: session=abc; auth=other; third=oops\nnext"),
+    "Cookie: [redacted]\nnext",
+  );
+  assert.equal(safeLink("https://x.test/api/webhook/short-value"), undefined);
+  assert.equal(safeLink("https://x.test/%77ebhook/short-value"), undefined);
+  assert.equal(
+    safeLink(
+      "https://x.test/help?next=https%3A%2F%2Fuser%3Apass%40example.org",
+    ),
+    "https://x.test/help",
+  );
+});

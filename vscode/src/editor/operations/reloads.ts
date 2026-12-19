@@ -1,0 +1,190 @@
+// What a home can reload, read from the services it advertises right now.
+// Nothing here is a fixed menu: a reload that the home does not offer (an
+// integration that is not installed, an older Home Assistant) is not listed.
+
+export const reloadGroups = [
+  "Automations and scripts",
+  "Scenes",
+  "Templates",
+  "Helpers",
+  "Themes",
+  "Core",
+  "Integrations",
+  "Everything",
+] as const;
+
+export type ReloadGroup = (typeof reloadGroups)[number];
+
+export interface ReloadTarget {
+  domain: string;
+  service: string;
+  label: string;
+  group: ReloadGroup;
+  // What a reload replaces. Shown before the person confirms.
+  scope: string;
+  // Reloads many integrations at once instead of one thing.
+  broad: boolean;
+}
+
+type Known = Pick<ReloadTarget, "label" | "group" | "scope">;
+
+const known = new Map<string, Known>([
+  [
+    "automation.reload",
+    {
+      label: "Automations",
+      group: "Automations and scripts",
+      scope: "Every automation, from YAML files and the automation editor.",
+    },
+  ],
+  [
+    "script.reload",
+    {
+      label: "Scripts",
+      group: "Automations and scripts",
+      scope: "Every script, from YAML files and the script editor.",
+    },
+  ],
+  [
+    "scene.reload",
+    {
+      label: "Scenes",
+      group: "Scenes",
+      scope: "Every scene defined in YAML.",
+    },
+  ],
+  [
+    "template.reload",
+    {
+      label: "Template entities",
+      group: "Templates",
+      scope: "Template sensors and other template entities defined in YAML.",
+    },
+  ],
+  [
+    "homeassistant.reload_custom_templates",
+    {
+      label: "Custom templates",
+      group: "Templates",
+      scope: "Jinja macros from the custom_templates folder.",
+    },
+  ],
+  [
+    "frontend.reload_themes",
+    {
+      label: "Themes",
+      group: "Themes",
+      scope: "Dashboard themes defined in YAML.",
+    },
+  ],
+  [
+    "homeassistant.reload_core_config",
+    {
+      label: "Core settings",
+      group: "Core",
+      scope:
+        "Core settings from configuration.yaml: customizations, packages, units and allowlists.",
+    },
+  ],
+  [
+    "person.reload",
+    { label: "People", group: "Core", scope: "People defined in YAML." },
+  ],
+  [
+    "zone.reload",
+    { label: "Zones", group: "Core", scope: "Zones defined in YAML." },
+  ],
+]);
+
+// Helpers are all alike: one reload per helper type, defined in YAML.
+const helpers: Record<string, string> = {
+  counter: "Counters",
+  group: "Groups",
+  input_boolean: "Toggle helpers",
+  input_button: "Button helpers",
+  input_datetime: "Date and time helpers",
+  input_number: "Number helpers",
+  input_select: "Dropdown helpers",
+  input_text: "Text helpers",
+  schedule: "Schedules",
+  timer: "Timers",
+};
+
+for (const [domain, label] of Object.entries(helpers))
+  known.set(`${domain}.reload`, {
+    label,
+    group: "Helpers",
+    scope: `${label} defined in YAML.`,
+  });
+
+export const reloadAll: ReloadTarget = {
+  domain: "homeassistant",
+  service: "reload_all",
+  label: "All YAML configuration",
+  group: "Everything",
+  broad: true,
+  scope:
+    "Everything Home Assistant can reload from YAML, in one go: core settings, themes, custom templates and every integration that offers a reload.",
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function titleCase(domain: string) {
+  const words = domain.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// A reload that asks for input cannot be started from a list.
+function needsInput(description: unknown) {
+  if (!isRecord(description) || !isRecord(description.fields)) return false;
+  return Object.values(description.fields).some(
+    (field) => isRecord(field) && field.required === true,
+  );
+}
+
+function target(domain: string, service: string): ReloadTarget | undefined {
+  const name = `${domain}.${service}`;
+  if (name === `${reloadAll.domain}.${reloadAll.service}`) return reloadAll;
+
+  const entry = known.get(name);
+  if (entry) return { domain, service, broad: false, ...entry };
+
+  // Any other integration that offers the standard reload action.
+  if (service !== "reload") return undefined;
+  return {
+    domain,
+    service,
+    broad: false,
+    label: `${titleCase(domain)} integration`,
+    group: "Integrations",
+    scope: `The YAML configuration of the ${domain} integration.`,
+  };
+}
+
+const safeName = /^[a-z0-9_]+$/;
+
+// `services` is the result of the `get_services` command: a mapping of
+// domain to a mapping of service name to its description.
+export function reloadTargets(services: unknown): ReloadTarget[] {
+  if (!isRecord(services)) return [];
+  const targets: ReloadTarget[] = [];
+
+  for (const [domain, domainServices] of Object.entries(services)) {
+    if (!safeName.test(domain) || !isRecord(domainServices)) continue;
+
+    for (const [service, description] of Object.entries(domainServices)) {
+      if (!safeName.test(service) || needsInput(description)) continue;
+
+      const found = target(domain, service);
+      if (found) targets.push(found);
+    }
+  }
+
+  return targets.sort(
+    (a, b) =>
+      reloadGroups.indexOf(a.group) - reloadGroups.indexOf(b.group) ||
+      a.label.localeCompare(b.label),
+  );
+}

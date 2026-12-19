@@ -1,6 +1,6 @@
 import type { Remote } from "../../connection/session.ts";
-import type { AutomationCategories } from "./automation-categories.ts";
-import type { DocumentRef } from "../drafts/draft.ts";
+import type { DocumentCategories } from "./document-categories.ts";
+import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
 import { documentCatalog, type CatalogDocument } from "./document-picker.ts";
 
 const folders = {
@@ -15,6 +15,8 @@ export type ExplorerFile = {
   label: string;
   filename: string;
   icon: string;
+  fallback: string;
+  traceKey?: string;
   status?: string;
 };
 
@@ -26,9 +28,9 @@ export function documentFilename({ kind, id }: DocumentRef) {
 
 function file(
   remote: Remote,
-  { kind, id, label, state }: CatalogDocument,
+  { kind, id, label, state, icon, traceKey }: CatalogDocument,
 ): ExplorerFile {
-  const icon =
+  const fallback =
     state === "Unavailable"
       ? "warning"
       : kind === "dashboard"
@@ -46,6 +48,8 @@ function file(
     label,
     filename: documentFilename({ kind, id }),
     icon,
+    fallback,
+    traceKey,
     status: state,
   };
 }
@@ -53,6 +57,7 @@ function file(
 export type ExplorerCategory = {
   remote: Remote;
   kind: "category";
+  scope: DocumentKind;
   id: string;
   label: string;
   children: ExplorerFile[];
@@ -60,10 +65,11 @@ export type ExplorerCategory = {
 
 export async function explorerFolders(
   remote: Remote,
-  assignments?: AutomationCategories | Promise<AutomationCategories>,
+  assignments?: DocumentCategories | Promise<DocumentCategories>,
+  only?: DocumentKind,
 ) {
   const [{ kinds, documents, missing }, categories] = await Promise.all([
-    documentCatalog(remote),
+    documentCatalog(remote, only),
     assignments,
   ]);
   return kinds.map((kind) => {
@@ -72,7 +78,7 @@ export async function explorerFolders(
     const files = documents.filter((doc) => doc.kind === kind);
     for (const doc of files) {
       const entry = file(remote, doc);
-      const category = kind === "automation" && categories?.get(doc.id);
+      const category = kind !== "dashboard" && categories?.get(doc.id);
       if (!category) {
         children.push(entry);
         continue;
@@ -82,6 +88,7 @@ export async function explorerFolders(
         group = {
           remote,
           kind: "category",
+          scope: kind,
           id: category.id,
           label: category.name,
           children: [],
@@ -110,11 +117,12 @@ export function affectsCategories(type: string, event: unknown) {
       data?: { scope?: unknown; entity_id?: unknown; old_entity_id?: unknown };
     }
   )?.data;
-  if (type === "category_registry_updated") return data?.scope === "automation";
+  if (type === "category_registry_updated")
+    return data?.scope === "automation" || data?.scope === "script";
   return (
     type === "entity_registry_updated" &&
     [data?.entity_id, data?.old_entity_id].some(
-      (id) => typeof id === "string" && id.startsWith("automation."),
+      (id) => typeof id === "string" && /^(automation|script)\./.test(id),
     )
   );
 }
@@ -123,7 +131,10 @@ export type ExplorerFolder = Awaited<
   ReturnType<typeof explorerFolders>
 >[number];
 
-type State = { state?: unknown; attributes?: { friendly_name?: unknown } };
+type State = {
+  state?: unknown;
+  attributes?: { friendly_name?: unknown; icon?: unknown };
+};
 export function affectsExplorer(event: unknown) {
   const data = (
     event as {
@@ -140,6 +151,7 @@ export function affectsExplorer(event: unknown) {
     !before ||
     !after ||
     before.state !== after.state ||
+    before.attributes?.icon !== after.attributes?.icon ||
     before.attributes?.friendly_name !== after.attributes?.friendly_name
   );
 }

@@ -1,5 +1,6 @@
 import {
   ColorThemeKind,
+  MarkdownString,
   Range,
   Uri,
   window,
@@ -11,6 +12,18 @@ import type { ResolveSource } from "../completion/source.ts";
 import { folderOf } from "../configuration/workspace.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { iconReferences } from "./icon-position.ts";
+
+export function iconTooltip(
+  id: string,
+  image: string | undefined,
+  keywords: string[] = [],
+) {
+  const content = new MarkdownString(image ? `![](${image}) ` : "");
+  content.appendMarkdown("**").appendText(id).appendMarkdown("**");
+  if (keywords.length)
+    content.appendMarkdown("\n\n").appendText(keywords.slice(0, 5).join(" · "));
+  return content;
+}
 
 export function registerIconPreview(
   context: ExtensionContext,

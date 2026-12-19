@@ -355,8 +355,14 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
   const s = session();
   const client = await s.connect();
   const reads = [
+    "call_service",
+    "spook/editor/category_options",
+    "spook/editor/change_category",
+    "system_log/list",
+    "repairs/list_issues",
     "explain_target",
     "spook/editor/automation_categories",
+    "spook/editor/document_categories",
     "frontend/get_icons",
     "frontend/get_translations",
     "get_services",
@@ -365,6 +371,8 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "manifest/get",
     "spook/editor/search",
     "trace/get",
+    "spook/xray/impact",
+    "spook/xray/reach",
     "trace/list",
   ];
   const expired = reads.map((type) =>

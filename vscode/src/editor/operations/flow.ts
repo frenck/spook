@@ -1,0 +1,183 @@
+import type { Remote } from "../../connection/session.ts";
+import {
+  checkPassed,
+  checkStarted,
+  errorCode,
+  failure,
+  homeChanged,
+  noHome,
+  noReloads,
+  reloadConfirmation,
+  reloadDone,
+  reloadStarted,
+  restartConfirmation,
+  restartOutcome,
+  restartStarted,
+  restartWaiting,
+  type Confirmation,
+  type Notice,
+  type Operation,
+} from "./messages.ts";
+import { waitForRestart } from "./reconnection.ts";
+import type { ReloadTarget } from "./reloads.ts";
+import {
+  checkConfiguration,
+  reload,
+  reloadsOffered,
+  restart,
+} from "./services.ts";
+
+export interface Progress {
+  signal: AbortSignal;
+  update(message: string): void;
+}
+
+// Everything the operations need from a person and the editor. The commands
+// supply VS Code's version, the tests a scripted one.
+export interface Interaction {
+  unsavedEditors(): number;
+  pickReload(
+    remote: Remote,
+    targets: ReloadTarget[],
+  ): Promise<ReloadTarget | undefined>;
+  confirm(confirmation: Confirmation): Promise<boolean>;
+  progress<T>(
+    title: string,
+    task: (progress: Progress) => Promise<T>,
+  ): Promise<T>;
+  notify(notice: Notice): void;
+}
+
+export interface Clock {
+  now(): number;
+  sleep(ms: number, signal: AbortSignal): Promise<void>;
+}
+
+export const realClock: Clock = {
+  now: () => Date.now(),
+  sleep: (ms, signal) =>
+    new Promise((resolve) => {
+      const timer = setTimeout(resolve, ms);
+      signal.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true },
+      );
+    }),
+};
+
+// A reason to stop that is not a failure of Home Assistant.
+class Stopped extends Error {}
+
+// The answer to a call can get lost while the call itself still happens.
+function answerLost(error: unknown) {
+  const code = errorCode(error);
+  return code === "disconnected" || code === "timeout";
+}
+
+export function createOperations(
+  current: () => Remote | undefined,
+  ui: Interaction,
+  clock: Clock = realClock,
+) {
+  // Run an operation against the home that is selected right now, and turn
+  // whatever goes wrong into one message.
+  async function operate(
+    operation: Operation,
+    body: (remote: Remote) => Promise<void>,
+  ) {
+    const remote = current();
+    if (!remote) {
+      ui.notify({ level: "warning", message: noHome() });
+      return;
+    }
+
+    try {
+      await body(remote);
+    } catch (error) {
+      ui.notify(
+        error instanceof Stopped
+          ? { level: "warning", message: error.message }
+          : failure(operation, error, remote),
+      );
+    }
+  }
+
+  // Every mutation checks this after each wait on the person. The selected
+  // home can change while a picker or a dialog is open.
+  function sameHome(remote: Remote) {
+    if (current() !== remote) throw new Stopped(homeChanged());
+  }
+
+  async function confirmed(remote: Remote, confirmation: Confirmation) {
+    sameHome(remote);
+    if (!(await ui.confirm(confirmation))) return false;
+
+    sameHome(remote);
+    return true;
+  }
+
+  function checkServerConfig() {
+    return operate("check", async (remote) => {
+      const unsaved = ui.unsavedEditors();
+      await ui.progress(checkStarted(remote), () => checkConfiguration(remote));
+      ui.notify(checkPassed(remote, unsaved));
+    });
+  }
+
+  function reloadHome() {
+    return operate("reload", async (remote) => {
+      const targets = await reloadsOffered(remote);
+      if (!targets.length) {
+        ui.notify({ level: "info", message: noReloads(remote) });
+        return;
+      }
+
+      const target = await ui.pickReload(remote, targets);
+      if (!target) return;
+      if (!(await confirmed(remote, reloadConfirmation(remote, target))))
+        return;
+
+      await ui.progress(reloadStarted(remote, target), () =>
+        reload(remote, target),
+      );
+      ui.notify(reloadDone(remote, target));
+    });
+  }
+
+  function restartHome() {
+    return operate("restart", async (remote) => {
+      const confirmation = restartConfirmation(remote, ui.unsavedEditors());
+      if (!(await confirmed(remote, confirmation))) return;
+
+      const { outcome, acknowledged } = await ui.progress(
+        restartStarted(remote),
+        async ({ signal, update }) => {
+          let acknowledged = true;
+          try {
+            await restart(remote);
+          } catch (error) {
+            // Anything else means Home Assistant refused and kept running.
+            if (!answerLost(error)) throw error;
+            acknowledged = false;
+          }
+
+          update(restartWaiting(remote));
+          const outcome = await waitForRestart({
+            original: remote,
+            current,
+            signal,
+            ...clock,
+          });
+          return { outcome, acknowledged };
+        },
+      );
+      ui.notify(restartOutcome(outcome, remote, acknowledged));
+    });
+  }
+
+  return { checkServerConfig, reloadHome, restartHome };
+}

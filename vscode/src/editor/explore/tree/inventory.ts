@@ -1,8 +1,10 @@
 import type { Entity } from "../../home/entities.ts";
 import type { Target, targetRegistry } from "../../targets/target-registry.ts";
 
+export type Grouping = "location" | "domain" | "label";
+
 export type Branch = {
-  kind: "floor" | "area" | "device" | "group";
+  kind: "floor" | "area" | "device" | "group" | "domain" | "label";
   id: string;
   name: string;
   children: (Branch | Leaf)[];
@@ -120,5 +122,29 @@ export function inventory(
   for (const group of [noFloor, unassigned])
     if (group.children.length) roots.push(group);
   for (const root of roots) countAndSort(root);
-  return { roots, entities };
+  function groupedBy(mode: Grouping) {
+    if (mode === "location") return roots;
+    const groups = new Map<string, Branch>();
+    const unlabelled = branch("group", { id: "no-label", name: "Unlabeled" });
+    for (const leaf of entities.values()) {
+      const ids = mode === "domain" ? [leaf.id.split(".")[0]] : leaf.labels;
+      if (!ids.length) unlabelled.children.push(leaf);
+      for (const id of ids) {
+        let group = groups.get(id);
+        if (!group) {
+          const name =
+            mode === "label" ? registry?.lookup("label", id)?.name : undefined;
+          group = branch(mode, { id, name });
+          groups.set(id, group);
+        }
+        group.children.push(leaf);
+      }
+    }
+    const result = [...groups.values()].sort(order);
+    if (unlabelled.children.length) result.push(unlabelled);
+    for (const group of result) countAndSort(group);
+    return result;
+  }
+
+  return { roots, entities, groupedBy };
 }

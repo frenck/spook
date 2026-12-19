@@ -63,7 +63,6 @@ export function editorError(code: string) {
 // A slow inspector or completion request must not interrupt a concurrent save.
 const optionalReads = new Set([
   "explain_target",
-  "spook/editor/automation_categories",
   "frontend/get_icons",
   "frontend/get_themes",
   "frontend/get_translations",
@@ -72,7 +71,11 @@ const optionalReads = new Set([
   "history/history_during_period",
   "lovelace/dashboards/list",
   "manifest/get",
+  "repairs/list_issues",
   "spook/editor/action_schema",
+  "spook/editor/automation_categories",
+  "spook/editor/category_options",
+  "spook/editor/document_categories",
   "spook/editor/entity_runs",
   "spook/editor/icons",
   "spook/editor/linked_runs",
@@ -84,6 +87,9 @@ const optionalReads = new Set([
   "spook/editor/template_functions",
   "spook/template/check",
   "spook/template/format",
+  "spook/xray/impact",
+  "spook/xray/reach",
+  "system_log/list",
   "trace/get",
   "trace/list",
 ]);
@@ -295,6 +301,8 @@ export async function connectEditor(
 
   function expire(id: number, type: string) {
     if (
+      type !== "call_service" &&
+      type !== "spook/editor/change_category" &&
       !optionalReads.has(type) &&
       !listeners.has(id) &&
       type !== "unsubscribe_events"

@@ -9,7 +9,7 @@ import { targetRegistry } from "../../../../src/editor/targets/target-registry.t
 const api =
   "data:text/javascript," +
   encodeURIComponent(`
-  export const window={}, languages={}, commands={}, env={}, workspace={}, Uri={}, ColorThemeKind={};
+  export const window={}, languages={}, commands={}, env={}, workspace={}, Uri={parse:value=>value}, ColorThemeKind={};
   export const TreeItemCollapsibleState={Collapsed:1, Expanded:2};
   export class ThemeIcon {}
   export class DocumentDropEdit {}
@@ -46,20 +46,23 @@ type Provider = {
 
 const registry = targetRegistry({
   floors: [{ id: "north" }],
-  areas: [{ id: "deck", floor_id: "north" }],
+  areas: [{ id: "deck", floor_id: "north", labels: ["outside"] }],
   devices: [{ id: "panel", area_id: "deck" }],
   entities: [
-    { id: "switch.one", device_id: "panel" },
+    { id: "switch.one", device_id: "panel", labels: ["lights"] },
     { id: "switch.two", device_id: "panel" },
   ],
-  labels: [],
+  labels: [
+    { id: "outside", name: "Outdoors" },
+    { id: "lights", name: "Lighting" },
+  ],
 });
 const states = [
   { id: "switch.one", state: "off" },
   { id: "switch.two", state: "on" },
 ];
 
-function host() {
+function host(saved = new Map<string, unknown>()) {
   let provider!: Provider;
   let visibility!: () => void;
   let revealed: unknown;
@@ -81,7 +84,7 @@ function host() {
     provider.onDidChangeTreeData((value) => changes.push(value));
     return view;
   };
-  const saved = new Map<string, unknown>();
+
   const tree = entityTree({
     subscriptions: [],
     globalState: {
@@ -253,4 +256,77 @@ test("returning to live after a pin change updates the watch heading", async (t)
   t.mock.timers.tick(250);
   const update = h.changes[0];
   assert.ok(Array.isArray(update) && update.includes(watch));
+});
+
+test("grouping by label keeps all copies selectable, revealable and live; the preference survives reopening", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const saved = new Map<string, unknown>();
+  const h = host(saved);
+  const { tree, provider } = h;
+  tree.connect(h.remote("house"), h.data);
+  h.visible(true);
+  await tree.load();
+  await tree.reveal("switch.one");
+  const old = h.revealed();
+  window.showQuickPick = (items: { mode: string }[]) =>
+    items.find((x) => x.mode === "label");
+  await tree.group();
+  assert.equal(tree.selected(old), undefined);
+  const labels = provider.getChildren();
+  assert.deepEqual(
+    labels.map((node) => provider.getTreeItem(node).label),
+    ["Lighting", "Outdoors"],
+  );
+  const copies = labels.map((node) => provider.getChildren(node)[0]);
+  assert.deepEqual(copies.map(tree.selected), ["switch.one", "switch.one"]);
+  assert.notEqual(
+    provider.getTreeItem(copies[0]).id,
+    provider.getTreeItem(copies[1]).id,
+  );
+  await tree.reveal("switch.one");
+  assert.equal(h.revealed(), copies[0]);
+  await tree.watched.toggle("switch.one");
+  h.changes.length = 0;
+  h.subscriptions.at(-1)!.send({ a: { "switch.one": { s: "on" } } });
+  t.mock.timers.tick(250);
+  const updated = h.changes[0];
+  assert.ok(Array.isArray(updated));
+  for (const row of copies) {
+    assert.ok(updated.includes(row));
+    assert.equal(provider.getTreeItem(row).description, "on");
+  }
+  window.showQuickPick = (items: { mode: string }[]) =>
+    items.find((x) => x.mode === "domain");
+  await tree.group();
+  assert.equal(tree.selected(copies[0]), undefined);
+  const reopened = host(saved);
+  reopened.tree.connect(reopened.remote("other"), reopened.data);
+  await reopened.tree.load();
+  const [domain] = reopened.provider.getChildren();
+  assert.equal(reopened.provider.getTreeItem(domain).label, "switch");
+});
+
+test("late grouping and icon resolution cannot cross a home switch", async () => {
+  const h = host();
+  const { tree, provider } = h;
+  tree.connect(h.remote("house"), {
+    ...h.data,
+    entities: async () => [{ ...states[0], icon: "custom:power" }],
+    icons: async () => new Map([["custom:power", "M1 1L4 2"]]),
+  });
+  await tree.load();
+  await tree.reveal("switch.one");
+  const row = h.revealed();
+  const icon = (await provider.getTreeItem(row)).iconPath;
+  assert.ok(icon && typeof icon === "object" && "dark" in icon);
+  assert.match(String(icon.dark), /^data:image\/svg/);
+  const pending = provider.getTreeItem(row);
+  window.showQuickPick = async (items: { mode: string }[]) =>
+    items.find((x) => x.mode === "domain");
+  const grouping = tree.group();
+  tree.connect(h.remote("next"), h.data);
+  await grouping;
+  await tree.load();
+  assert.equal((await pending).command, undefined);
+  assert.equal(provider.getTreeItem(provider.getChildren()[0]).label, "north");
 });

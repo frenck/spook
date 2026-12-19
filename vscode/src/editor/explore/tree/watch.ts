@@ -69,7 +69,10 @@ function patch(value: unknown, previous?: Snapshot, removed?: unknown) {
   };
 }
 
-function feed(ids: readonly string[], states: Map<string, Entity | undefined>) {
+export function entityFeed(
+  ids: readonly string[],
+  states: Map<string, Entity | undefined>,
+) {
   const values = new Map<string, Snapshot>();
   return (event: unknown) => {
     if (!mapping(event)) return false;
@@ -122,7 +125,7 @@ export function watchList(
     // An empty filter in Core means every entity in the home.
     if (remote && visible && ids.length) {
       status = "connecting";
-      const update = feed(ids, states);
+      const update = entityFeed(ids, states);
       void remote.client
         .subscribe("subscribe_entities", { entity_ids: ids }, (event) => {
           if (version === generation && update(event)) {

@@ -5,7 +5,18 @@ import {
 } from "../protocol/client.ts";
 import type { Contract } from "../protocol/compatibility.ts";
 import { endpoint, displayName } from "./home.ts";
-export type Remote = { home: string; name: string; client: EditorClient };
+export type Remote = {
+  home: string;
+  name: string;
+  client: EditorClient;
+  mcpServer?: boolean;
+};
+
+export type StudioConnection = (
+  version: string,
+  contract: Contract,
+  closed: (reason?: string) => void,
+) => Promise<Remote>;
 
 export async function connectHome(
   home: string,
@@ -14,16 +25,31 @@ export async function connectHome(
   contract: Contract,
   closed: (reason?: string) => void,
 ): Promise<Remote> {
-  const client = await connectEditor(
+  return connectSocket(
+    home,
     new WebSocket(endpoint(home)),
     token,
     version,
     contract,
     closed,
   );
+}
+
+export async function connectSocket(
+  home: string,
+  socket: WebSocket,
+  token: string,
+  version: string,
+  contract: Contract,
+  closed: (reason?: string) => void,
+): Promise<Remote> {
+  const client = await connectEditor(socket, token, version, contract, closed);
   try {
-    const config = await client.request("get_config");
-    return { home, client, name: remoteName(config, home) };
+    const config = await client.request<{ components?: unknown }>("get_config");
+    const mcpServer =
+      Array.isArray(config?.components) &&
+      config.components.includes("mcp_server");
+    return { home, client, name: remoteName(config, home), mcpServer };
   } catch (error) {
     client.close();
     throw error;

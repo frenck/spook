@@ -1,3 +1,5 @@
+import { homeHost } from "./home.ts";
+import { browserHome } from "./browser.ts";
 import { env, Uri, window } from "vscode";
 import type { SetupIssue } from "../protocol/setup.ts";
 
@@ -30,7 +32,7 @@ const steps = {
 
 export async function offerSetup(home: string, issue: SetupIssue) {
   const { message, action, path } = steps[issue];
-  const host = new URL(home).host;
+  const host = homeHost(home);
   const retry = "Retry Connection";
   const choice = await window.showInformationMessage(
     `${host} · ${message}`,
@@ -38,7 +40,9 @@ export async function offerSetup(home: string, issue: SetupIssue) {
     retry,
   );
   if (choice !== action) return choice === retry;
-  const opened = await env.openExternal(Uri.parse(new URL(path, home).href));
+  const base = await browserHome(home);
+  if (!base) return false;
+  const opened = await env.openExternal(Uri.parse(new URL(path, base).href));
   if (!opened) {
     void window.showErrorMessage(`Could not open Home Assistant at ${host}.`);
     return false;

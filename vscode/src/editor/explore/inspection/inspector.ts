@@ -1,4 +1,5 @@
 import { env, window, type QuickPickItem } from "vscode";
+import { validLinkId } from "../../../connection/entity-link.ts";
 import type { Remote } from "../../../connection/session.ts";
 import { targetCard, type HoverCard } from "../../hover/hover-card.ts";
 import { attributes, attributeTemplate, display } from "./attributes.ts";
@@ -6,6 +7,9 @@ import { recentStates, historyHours } from "./history.ts";
 import type { Leaf } from "../tree/inventory.ts";
 
 type Action =
+  | "xray"
+  | "openEntity"
+  | "openDevice"
   | "copy"
   | "watch"
   | "references"
@@ -67,12 +71,28 @@ function choices(
     },
     { action: "reveal", label: "$(list-tree) Reveal in entity tree" },
   );
+  if (validLinkId("entity", leaf.id))
+    items.push({
+      action: "openEntity",
+      label: "$(link-external) Find entity in Home Assistant",
+      description: leaf.id,
+    });
+  if (validLinkId("device", leaf.device))
+    items.push({
+      action: "openDevice",
+      label: "$(link-external) Open device in Home Assistant",
+    });
   if (local)
     items.push({
       action: "localReferences",
       label: "$(references) Find references in folder…",
     });
   const { capabilities } = remote.client.result;
+  if (capabilities.includes("xray.browse"))
+    items.push({
+      action: "xray",
+      label: "$(type-hierarchy) Explore dependencies with X-ray…",
+    });
   if (capabilities.includes("editor.search"))
     items.push({
       action: "references",

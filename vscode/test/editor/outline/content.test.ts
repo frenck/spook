@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { CompletionSource } from "../../../src/editor/completion/source.ts";
+import { covers, readContent } from "../../../src/editor/outline/content.ts";
+import type { OutlineItem } from "../../../src/editor/navigation/outline-item.ts";
+
+function source(overrides: Partial<CompletionSource>): CompletionSource {
+  return { text: "", start: 0, current: () => true, ...overrides };
+}
+
+function names(items: OutlineItem[]): string[] {
+  return items.flatMap((item) => [item.name, ...names(item.children)]);
+}
+
+const automation = `alias: Arrival
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.door
+actions:
+  - action: script.turn_on
+    target:
+      entity_id: script.welcome
+  - action: light.turn_on
+    target:
+      entity_id: light.hall
+`;
+
+test("a managed automation reads structure and entities", () => {
+  const content = readContent(source({ text: automation, kind: "automation" }));
+
+  assert.deepEqual(names(content.structure).slice(0, 2), ["Triggers", "state"]);
+  assert.deepEqual(content.uses?.map(({ id }) => id).sort(), [
+    "binary_sensor.door",
+    "light.hall",
+    "script.welcome",
+  ]);
+
+  const [door] = content.uses!.filter(({ id }) => id === "binary_sensor.door");
+  assert.equal(
+    automation.slice(door.start, door.start + door.id.length),
+    door.id,
+  );
+  assert.equal(content.blueprint, undefined);
+});
+
+test("a blueprint instance points at its blueprint file", () => {
+  const text = `alias: Arrival
+use_blueprint:
+  path: frenck/arrival.yaml
+  input:
+    door: binary_sensor.door
+`;
+  const content = readContent(source({ text, kind: "automation" }));
+
+  assert.equal(content.blueprint?.path, "frenck/arrival.yaml");
+  assert.equal(
+    text.slice(content.blueprint!.start, content.blueprint!.end),
+    "frenck/arrival.yaml",
+  );
+});
+
+test("a dashboard lists views and cards without a blueprint", () => {
+  const text = `views:
+  - title: Home
+    cards:
+      - type: entities
+        entities:
+          - light.hall
+`;
+  const content = readContent(source({ text, kind: "dashboard" }));
+
+  assert.deepEqual(names(content.structure), [
+    "Home",
+    "entities",
+    "light.hall",
+  ]);
+  assert.equal(content.blueprint, undefined);
+});
+
+test("YAML errors leave the entities unread but keep the outline", () => {
+  const text = `triggers:
+  - trigger: state
+    entity_id: [light.hall
+actions: []
+`;
+  const content = readContent(source({ text, kind: "automation" }));
+
+  assert.equal(content.uses, undefined);
+  assert.ok(content.structure.length);
+});
+
+test("a linked section reports offsets inside the whole file", () => {
+  const file = `- alias: First
+  triggers: []
+- alias: Second
+  triggers:
+    - trigger: state
+      entity_id: light.hall
+`;
+  // A section keeps its columns, with the list dash blanked out.
+  const start = file.indexOf("- alias: Second");
+  const content = readContent(
+    source({
+      text: file.slice(start).replace("- ", "  "),
+      start,
+      kind: "automation",
+      documentEntities: () => {
+        throw new Error("The section already knows its entities.");
+      },
+    }),
+  );
+  assert.equal(content.title, "Second");
+
+  const [trigger] = content.structure;
+  assert.equal(trigger.name, "Triggers");
+  assert.equal(
+    file.slice(trigger.selectionStart, trigger.selectionEnd),
+    "triggers",
+  );
+  const [light] = content.uses!;
+  assert.equal(
+    file.slice(light.start, light.start + light.id.length),
+    "light.hall",
+  );
+});
+
+test("a linked file outside any section falls back to its entity index", () => {
+  const uses = [{ id: "light.hall", start: 12 }];
+  const content = readContent(
+    source({ text: "homeassistant: {}", documentEntities: () => uses }),
+  );
+
+  assert.deepEqual(content.structure, []);
+  assert.deepEqual(content.uses, uses);
+});
+
+test("a section covers its own range and a fallback covers nothing", () => {
+  const section = source({
+    text: "x".repeat(10),
+    start: 20,
+    kind: "automation",
+    documentEntities: () => [],
+  });
+  assert.ok(covers(section, 20));
+  assert.ok(covers(section, 30));
+  assert.ok(!covers(section, 19));
+  assert.ok(!covers(section, 31));
+  assert.ok(!covers({ ...section, kind: undefined }, 25));
+});

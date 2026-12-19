@@ -1,0 +1,402 @@
+import { mapping } from "../../protocol/values.ts";
+import { clip, headline, redact, safeLink } from "./redaction.ts";
+
+// Home Assistant keeps at most 50 log entries by default and can be told to
+// keep more. A tree is not the place to read a thousand of them.
+const maximumRepairs = 200;
+const maximumLogs = 100;
+const maximumMessages = 5;
+const messageLimit = 2000;
+const exceptionLimit = 12_000;
+
+export type Severity = "critical" | "error" | "warning";
+
+export interface Repair {
+  key: string;
+  domain: string;
+  issueId: string;
+  severity: Severity;
+  title: string;
+  description?: string;
+  fixable: boolean;
+  ignored: boolean;
+  created?: number;
+  breaksIn?: string;
+  link?: string;
+}
+
+export interface LogEntry {
+  key: string;
+  level: string;
+  logger: string;
+  integration?: string;
+  source?: string;
+  messages: string[];
+  exception: string;
+  count: number;
+  first?: number;
+  last?: number;
+}
+
+export type Section<T> =
+  { status: "ready"; items: T[] } | { status: "unavailable"; reason: string };
+
+export interface Snapshot {
+  repairs: Section<Repair>;
+  logs: Section<LogEntry>;
+}
+
+export interface Filters {
+  // Hides warnings in both repairs and logs.
+  errorsOnly: boolean;
+  ignored: boolean;
+  text: string;
+}
+
+export const noFilters: Filters = {
+  errorsOnly: false,
+  ignored: false,
+  text: "",
+};
+
+export function filtered(filters: Filters) {
+  return filters.errorsOnly || filters.ignored || !!filters.text;
+}
+
+const severityRank: Record<Severity, number> = {
+  critical: 3,
+  error: 2,
+  warning: 1,
+};
+
+function text(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function milliseconds(value: unknown) {
+  if (typeof value === "number" && value > 0 && value <= 8.64e12)
+    return Math.round(value * 1000);
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+}
+
+function placeholders(value: unknown) {
+  const result: Record<string, string> = {};
+  if (!mapping(value)) return result;
+  for (const [key, item] of Object.entries(value))
+    if (typeof item === "string" || typeof item === "number")
+      result[key] = String(item);
+  return result;
+}
+
+// Translations carry `{name}` placeholders, and sometimes ICU plural syntax
+// that is not worth interpreting here. Those fall back to a plain title.
+function fill(template: string, values: Record<string, string>) {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
+    Object.hasOwn(values, key) ? values[key] : whole,
+  );
+}
+
+function humanize(key: string) {
+  const words = key.replace(/[_-]+/g, " ").trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : key;
+}
+
+function severity(value: unknown): Severity {
+  return value === "critical" || value === "error" ? value : "warning";
+}
+
+export function parseRepairs(
+  value: unknown,
+  translations: Record<string, unknown> = {},
+) {
+  if (!mapping(value) || !Array.isArray(value.issues)) return;
+  const repairs: Repair[] = [];
+  const keys = new Map<string, number>();
+  for (const item of value.issues) {
+    if (repairs.length >= maximumRepairs) break;
+    if (!mapping(item)) continue;
+    const domain = text(item.domain);
+    const issueId = text(item.issue_id);
+    if (!domain || !issueId) continue;
+    const translationKey = text(item.translation_key) || issueId;
+    const prefix = `component.${domain}.issues.${translationKey}.`;
+    const values = placeholders(item.translation_placeholders);
+    const title = text(translations[prefix + "title"]);
+    const description = text(translations[prefix + "description"]);
+    const filledTitle = fill(title, values);
+    const created = milliseconds(item.created);
+    const breaksIn = text(item.breaks_in_ha_version);
+    const issueDomain = text(item.issue_domain);
+    // Different issue IDs can redact to the same value.
+    const base = redact(domain + "/" + issueId);
+    const index = keys.get(base) ?? 0;
+    keys.set(base, index + 1);
+    repairs.push({
+      key: index + "/" + base,
+      domain: redact(issueDomain || domain),
+      issueId: redact(issueId),
+      severity: severity(item.severity),
+      title: clip(
+        redact(
+          filledTitle && !filledTitle.includes("{")
+            ? filledTitle
+            : humanize(translationKey),
+        ),
+        200,
+      ),
+      description: description
+        ? clip(redact(fill(description, values)), messageLimit)
+        : undefined,
+      fixable: item.is_fixable === true,
+      ignored:
+        item.ignored === true || typeof item.dismissed_version === "string",
+      created,
+      breaksIn: breaksIn ? clip(redact(breaksIn), 40) : undefined,
+      link: safeLink(item.learn_more_url),
+    });
+  }
+  return repairs;
+}
+
+function integration(logger: string) {
+  return /^(?:homeassistant\.components|custom_components)\.([a-z0-9_]+)/.exec(
+    logger,
+  )?.[1];
+}
+
+function sourceLabel(value: unknown) {
+  if (!Array.isArray(value) || typeof value[0] !== "string" || !value[0])
+    return;
+  const line = typeof value[1] === "number" ? ":" + value[1] : "";
+  return clip(redact(value[0]), 200) + line;
+}
+
+export function parseLogs(value: unknown) {
+  if (!Array.isArray(value)) return;
+  const logs: LogEntry[] = [];
+  const seen = new Map<string, number>();
+  for (const item of value) {
+    if (logs.length >= maximumLogs) break;
+    if (!mapping(item)) continue;
+    const logger = redact(text(item.name));
+    const messages = (
+      Array.isArray(item.message) ? item.message : [item.message]
+    )
+      .filter((message): message is string => typeof message === "string")
+      .slice(0, maximumMessages)
+      .map((message) => clip(redact(message), messageLimit));
+    if (!logger || !messages.length) continue;
+    const level = redact(text(item.level)).toUpperCase() || "ERROR";
+    const source = sourceLabel(item.source);
+    // Home Assistant has no identifier for an entry. The same logger can
+    // report from the same line twice with a different root cause.
+    const base = [logger, source ?? "", level].join("|");
+    const duplicate = seen.get(base) ?? 0;
+    seen.set(base, duplicate + 1);
+    logs.push({
+      key: duplicate ? base + "#" + duplicate : base,
+      level,
+      logger,
+      integration: integration(logger),
+      source,
+      messages,
+      exception: clip(redact(text(item.exception)), exceptionLimit),
+      count:
+        typeof item.count === "number" && item.count > 0
+          ? Math.floor(item.count)
+          : 1,
+      first: milliseconds(item.first_occurred),
+      last: milliseconds(item.timestamp),
+    });
+  }
+  return logs;
+}
+
+export function logSeverity(level: string): Severity {
+  if (level === "CRITICAL" || level === "FATAL") return "critical";
+  return level === "ERROR" ? "error" : "warning";
+}
+
+function searchable(parts: (string | undefined)[]) {
+  return parts.filter(Boolean).join("\n").toLowerCase();
+}
+
+function matches(haystack: string, query: string) {
+  const needle = query.trim().toLowerCase();
+  return !needle || haystack.includes(needle);
+}
+
+export function visibleRepairs(repairs: Repair[], filters: Filters) {
+  const visible = repairs.filter(
+    (repair) =>
+      (filters.ignored || !repair.ignored) &&
+      (!filters.errorsOnly || repair.severity !== "warning") &&
+      matches(
+        searchable([repair.title, repair.domain, repair.issueId]),
+        filters.text,
+      ),
+  );
+  return visible.sort(
+    (a, b) =>
+      severityRank[b.severity] - severityRank[a.severity] ||
+      (b.created ?? 0) - (a.created ?? 0) ||
+      a.title.localeCompare(b.title),
+  );
+}
+
+// Home Assistant already answers newest first. Keep that order.
+export function visibleLogs(logs: LogEntry[], filters: Filters) {
+  return logs.filter(
+    (entry) =>
+      (!filters.errorsOnly || logSeverity(entry.level) !== "warning") &&
+      matches(
+        searchable([entry.logger, entry.source, ...entry.messages]),
+        filters.text,
+      ),
+  );
+}
+
+export function repairsSummary(
+  repairs: Repair[],
+  shown: number,
+  filters: Filters,
+) {
+  const ignored = repairs.filter((repair) => repair.ignored).length;
+  const parts = [String(shown)];
+  if (ignored && filters.ignored) parts.push(`${ignored} ignored`);
+  else if (ignored) parts.push(`${ignored} ignored hidden`);
+  return parts.join(" · ");
+}
+
+export function logsSummary(logs: LogEntry[], shown: number) {
+  return shown === logs.length ? String(shown) : `${shown} of ${logs.length}`;
+}
+
+export function filterSummary(filters: Filters) {
+  const parts: string[] = [];
+  if (filters.errorsOnly) parts.push("warnings hidden");
+  if (filters.ignored) parts.push("showing ignored repairs");
+  if (filters.text) parts.push(`matching “${clip(filters.text, 30)}”`);
+  return parts.join(" · ");
+}
+
+function sameDay(a: Date, b: Date) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+// A clock time does not go stale while the view stays open, unlike "5 min ago".
+export function clock(
+  time: number | undefined,
+  now: number,
+  locale?: string,
+  timeZone?: string,
+) {
+  if (time === undefined) return "";
+  const when = new Date(time);
+  const today = timeZone
+    ? new Intl.DateTimeFormat("en-CA", { timeZone }).format(when) ===
+      new Intl.DateTimeFormat("en-CA", { timeZone }).format(now)
+    : sameDay(when, new Date(now));
+  return new Intl.DateTimeFormat(
+    locale,
+    today
+      ? { hour: "2-digit", minute: "2-digit", timeZone }
+      : {
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone,
+        },
+  ).format(when);
+}
+
+function stamp(time: number | undefined) {
+  return time === undefined
+    ? ""
+    : new Date(time)
+        .toISOString()
+        .replace("T", " ")
+        .replace(/\.\d+Z$/, " UTC");
+}
+
+export function repairDescription(repair: Repair) {
+  const parts = [repair.domain];
+  if (repair.ignored) parts.push("Ignored");
+  else if (repair.fixable) parts.push("Fixable");
+  return parts.join(" · ");
+}
+
+export function logTitle(entry: LogEntry) {
+  return headline(entry.messages[0], 120) || entry.logger;
+}
+
+export function logDescription(entry: LogEntry, now: number) {
+  const parts = [entry.integration ?? entry.logger];
+  const when = clock(entry.last, now);
+  if (when) parts.push(when);
+  if (entry.count > 1) parts.push(`×${entry.count}`);
+  return parts.join(" · ");
+}
+
+function capitalize(value: string) {
+  return value[0].toUpperCase() + value.slice(1);
+}
+
+export function repairTooltip(repair: Repair) {
+  const lines = [repair.title, ""];
+  lines.push(`${capitalize(repair.severity)} · ${repair.domain}`);
+  if (repair.ignored) lines.push("Ignored in Home Assistant");
+  if (repair.fixable) lines.push("Can be fixed in Home Assistant");
+  if (repair.breaksIn) lines.push(`Breaks in ${repair.breaksIn}`);
+  return lines.join("\n");
+}
+
+export function logTooltip(entry: LogEntry) {
+  const lines = [clip(entry.messages[0], 400), ""];
+  lines.push(`${entry.level} · ${entry.logger}`);
+  if (entry.source) lines.push(entry.source);
+  if (entry.count > 1) lines.push(`Seen ${entry.count} times`);
+  if (entry.exception) lines.push("Includes a traceback");
+  return lines.join("\n");
+}
+
+export function repairDetails(repair: Repair) {
+  const lines = [
+    `# ${repair.title}`,
+    "",
+    `Severity: ${capitalize(repair.severity)}`,
+    `Integration: ${repair.domain}`,
+    `Issue: ${repair.issueId}`,
+    `Fixable in Home Assistant: ${repair.fixable ? "yes" : "no"}`,
+    `Ignored: ${repair.ignored ? "yes" : "no"}`,
+  ];
+  if (repair.created !== undefined)
+    lines.push(`Created: ${stamp(repair.created)}`);
+  if (repair.breaksIn) lines.push(`Breaks in: ${repair.breaksIn}`);
+  if (repair.link) lines.push(`Learn more: ${repair.link}`);
+  if (repair.description) lines.push("", repair.description);
+  return lines.join("\n") + "\n";
+}
+
+export function logDetails(entry: LogEntry) {
+  const lines = [`Level: ${entry.level}`, `Logger: ${entry.logger}`];
+  if (entry.source) lines.push(`Source: ${entry.source}`);
+  lines.push(`Occurrences: ${entry.count}`);
+  if (entry.first !== undefined) lines.push(`First: ${stamp(entry.first)}`);
+  if (entry.last !== undefined) lines.push(`Last: ${stamp(entry.last)}`);
+  lines.push("", entry.messages.length > 1 ? "Messages:" : "Message:");
+  for (const [index, message] of entry.messages.entries())
+    lines.push(
+      entry.messages.length > 1 ? `${index + 1}. ${message}` : message,
+    );
+  if (entry.exception) lines.push("", "Traceback:", entry.exception);
+  return lines.join("\n") + "\n";
+}

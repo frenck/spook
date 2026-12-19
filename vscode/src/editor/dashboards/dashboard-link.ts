@@ -9,6 +9,7 @@ export async function dashboardLink(
   text: string,
   offset: number,
   api?: EditorAPI,
+  base = draft.home,
 ) {
   const id = draft.ref.id;
   if (draft.kind !== "dashboard" || !/^[a-z0-9_-]+$/.test(id))
@@ -16,7 +17,7 @@ export async function dashboardLink(
   const saved = api && render((await draft.remote(api)).config);
   const path = saved && savedViewPath(text, offset, saved, id);
   return {
-    url: new URL(path ? path.slice(1) : id, homeURL(draft.home)).href,
+    url: new URL(path ? path.slice(1) : id, homeURL(base)).href,
     view: Boolean(path),
   };
 }

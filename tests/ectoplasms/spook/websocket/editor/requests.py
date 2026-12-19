@@ -29,6 +29,20 @@ VALIDATE = {
 }
 AUDIT = {"type": "spook/editor/audit"}
 SEARCH = {"type": "spook/editor/search", "query": "light.hall"}
+CATEGORY_OPTIONS = {
+    "type": "spook/editor/category_options",
+    "entity_id": "automation.hallway",
+}
+CHANGE_CATEGORY = {
+    "type": "spook/editor/change_category",
+    "entity_id": "automation.hallway",
+    "key": "hall",
+    "revision": "old",
+    "registry_id": "old",
+    "current": None,
+    "category": None,
+}
+DOCUMENT_CATEGORIES = {"type": "spook/editor/document_categories"}
 FILES = {"type": "spook/editor/files"}
 AUTOMATION_CATEGORIES = {"type": "spook/editor/automation_categories"}
 OPEN_AUTOMATION = {

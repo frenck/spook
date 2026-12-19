@@ -35,10 +35,13 @@ export function iconCatalog(raw: unknown) {
 }
 
 export function loadCatalog(client: Pick<EditorClient, "request">) {
-  return cached(
-    async () => iconCatalog(await client.request("spook/editor/icons")),
-    30_000,
-  );
+  const load = async () =>
+    iconCatalog(await client.request("spook/editor/icons"));
+  let read = cached(load, 30_000);
+  return (refresh = false) => {
+    if (refresh) read = cached(load, 30_000);
+    return read();
+  };
 }
 
 export function iconChoices(icons: IconChoice[], query: string, limit = 100) {

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
-import { automationCategories } from "../../../src/editor/workspace/automation-categories.ts";
+import { documentCategories } from "../../../src/editor/workspace/document-categories.ts";
 
 function home(
   request: () => Promise<unknown>,
-  capabilities = ["automation.categories"],
+  capabilities = ["automation.open", "automation.categories"],
 ) {
   return { client: { request, result: { capabilities } } } as unknown as Remote;
 }
@@ -16,11 +16,11 @@ test("unavailable category support degrades to a flat list", async () => {
     requested = true;
     throw new Error("offline");
   };
-  assert.equal((await automationCategories(home(failing, []))).size, 0);
+  assert.equal((await documentCategories(home(failing, []))).size, 0);
   assert.equal(requested, false);
-  assert.equal((await automationCategories(home(failing))).size, 0);
+  assert.equal((await documentCategories(home(failing))).size, 0);
   assert.equal(requested, true);
-  assert.equal((await automationCategories(home(async () => ({})))).size, 0);
+  assert.equal((await documentCategories(home(async () => ({})))).size, 0);
 });
 
 test("accept only assigned automations with usable names and stable IDs", async () => {
@@ -29,7 +29,7 @@ test("accept only assigned automations with usable names and stable IDs", async 
     category_id: "01X",
     name: "  Hallway\nlights  ",
   };
-  const map = await automationCategories(
+  const map = await documentCategories(
     home(async () => [
       null,
       {},

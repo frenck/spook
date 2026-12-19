@@ -116,3 +116,77 @@ test("category names are searchable without changing IDs or loading metadata for
   await documentChoices(remote, "script");
   assert.equal(requests, 1);
 });
+
+test("script and automation categories use a shared snapshot when supported", async () => {
+  const { remote } = fixture([
+    ...all,
+    "editor.categories",
+    "automation.categories",
+  ]);
+  const request = remote.client.request;
+  let requests = 0;
+  remote.client.request = async <T>(type: string) => {
+    assert.notEqual(type, "spook/editor/automation_categories");
+    if (type !== "spook/editor/document_categories") return request<T>(type);
+    requests++;
+    return [
+      { entity_id: "automation.hall", category_id: "abc", name: "Lighting" },
+      { entity_id: "script.hall", category_id: "def", name: "Scenes" },
+    ] as T;
+  };
+  const { items } = await documentChoices(remote);
+  assert.equal(requests, 1);
+  assert.equal(
+    items.find((i) => i.id === "automation.hall")?.description,
+    "Automation · Lighting · automation.hall · Disabled",
+  );
+  assert.equal(
+    items.find((i) => i.id === "script.hall")?.description,
+    "Script · Scenes · script.hall · Running",
+  );
+  const scripts = await documentChoices(remote, "script");
+  assert.equal(
+    scripts.items[0].description,
+    "Script · Scenes · script.hall · Running",
+  );
+  await documentChoices(remote, "dashboard");
+  assert.equal(requests, 2);
+});
+
+test("recent documents come first, using current metadata and sorted remaining choices", async () => {
+  const { remote } = fixture();
+  const { items } = await documentChoices(remote, undefined, [
+    { kind: "dashboard", id: "removed" },
+    { kind: "script", id: "script.hall" },
+    { kind: "script", id: "script.hall" },
+    { kind: "automation", id: "automation.renamed" },
+  ]);
+  assert.deepEqual(
+    items.map((item) => item.id),
+    ["script.hall", "alpha-view", "automation.hall", undefined],
+  );
+  assert.equal(
+    items[0].description,
+    "Script · script.hall · Running · $(history) Recent",
+  );
+  assert.equal(items[1].description, "Dashboard · alpha-view");
+});
+
+test("targeted opens only promote recent items of the chosen kind", async () => {
+  const { remote } = fixture();
+  remote.client.request = async <T>() =>
+    ["a", "b", "c", "d"].map((id) => ({ entity_id: "automation." + id })) as T;
+  const { items } = await documentChoices(remote, "automation", [
+    { kind: "script", id: "script.hall" },
+    { kind: "automation", id: "automation.d" },
+    { kind: "automation", id: "automation.b" },
+  ]);
+  assert.deepEqual(
+    items.map((item) => item.id),
+    ["automation.d", "automation.b", "automation.a", "automation.c", undefined],
+  );
+  assert.equal(
+    items.filter((item) => item.description.includes("Recent")).length,
+    2,
+  );
+});

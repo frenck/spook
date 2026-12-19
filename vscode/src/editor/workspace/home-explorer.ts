@@ -10,7 +10,9 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { DocumentRef, Draft } from "../drafts/draft.ts";
-import { automationCategories } from "./automation-categories.ts";
+import type { HomeData } from "../home/home-data.ts";
+import { documentIcons } from "./icons/document-icons.ts";
+import { categoryCommand, documentCategories } from "./document-categories.ts";
 import {
   affectsCategories,
   affectsExplorer,
@@ -22,12 +24,16 @@ import {
 
 type Node = ExplorerFile | ExplorerFolder | ExplorerCategory;
 
-function treeItem(node: Node, generation: number) {
+async function treeItem(
+  node: Node,
+  generation: number,
+  resolveIcon: ReturnType<typeof documentIcons>,
+) {
   if ("children" in node) {
     const item = new TreeItem(node.label, TreeItemCollapsibleState.Collapsed);
     item.iconPath = ThemeIcon.Folder;
     if (node.kind === "category") {
-      item.id = "automation-category/" + node.id;
+      item.id = node.scope + "-category/" + node.id;
       item.description = String(node.children.length);
       return item;
     }
@@ -40,12 +46,15 @@ function treeItem(node: Node, generation: number) {
   }
   const item = new TreeItem(node.label);
   item.id = node.ref.kind + "/" + node.ref.id;
-  item.contextValue = "spook.document";
+  item.contextValue =
+    node.ref.kind === "dashboard"
+      ? "spook.dashboardDocument"
+      : "spook.document";
   item.description = node.filename;
   item.tooltip = [node.label, node.ref.id, node.status]
     .filter(Boolean)
     .join(" · ");
-  item.iconPath = new ThemeIcon(node.icon);
+  item.iconPath = await resolveIcon(node.icon, node.fallback);
   item.command = {
     command: "spook.openExplorerFile",
     title: "Open",
@@ -61,12 +70,14 @@ export function registerExplorer(
 ) {
   const change = new EventEmitter<void>();
   let current: Remote | undefined;
+  let paths: HomeData["icons"];
+  let resolveIcon = documentIcons(undefined);
   let generation = 0;
   let roots: ExplorerFolder[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
   let revision = 0;
-  let categories: ReturnType<typeof automationCategories> | undefined;
+  let categories: ReturnType<typeof documentCategories> | undefined;
 
   const view = window.createTreeView<Node>("spook.home", {
     treeDataProvider: {
@@ -91,8 +102,11 @@ export function registerExplorer(
           return roots.find((folder) => folder.categories.includes(node));
         return;
       },
-      getTreeItem(node) {
-        return treeItem(node, node.remote === current ? generation : -1);
+      async getTreeItem(node) {
+        if (node.remote !== current) return new TreeItem(node.label);
+        const expected = generation;
+        const item = await treeItem(node, expected, resolveIcon);
+        return expected === generation ? item : new TreeItem(node.label);
       },
     },
   });
@@ -123,7 +137,7 @@ export function registerExplorer(
     const pending = ++revision;
     if (!remote || !view.visible) return;
     try {
-      categories ??= automationCategories(remote);
+      categories ??= documentCategories(remote);
       const folders = await explorerFolders(remote, categories);
       if (revision !== pending) return;
       roots = folders;
@@ -138,7 +152,7 @@ export function registerExplorer(
 
   function watch(remote: Remote) {
     const events = ["state_changed", "lovelace_updated"];
-    if (remote.client.result.capabilities.includes("automation.categories"))
+    if (categoryCommand(remote))
       events.push("category_registry_updated", "entity_registry_updated");
     const subscriptions = events.map((event_type) =>
       remote.client
@@ -162,7 +176,11 @@ export function registerExplorer(
     };
   }
 
-  function update(remote?: Remote) {
+  function update(remote?: Remote, icons?: HomeData["icons"]) {
+    if (paths !== icons) {
+      paths = icons;
+      resolveIcon = documentIcons(paths);
+    }
     if (remote !== current || !view.visible) {
       stopWatching?.();
       stopWatching = undefined;
@@ -186,7 +204,7 @@ export function registerExplorer(
     view,
     change,
     window.onDidChangeActiveTextEditor(revealActive),
-    view.onDidChangeVisibility(() => update(current)),
+    view.onDidChangeVisibility(() => update(current, paths)),
     commands.registerCommand(
       "spook.openExplorerFile",
       async (expected: number, ref: DocumentRef) => {

@@ -25,6 +25,9 @@ if TYPE_CHECKING:
 VALIDATE: Final = "spook/editor/validate"
 AUDIT: Final = "spook/editor/audit"
 SEARCH: Final = "spook/editor/search"
+CATEGORY_OPTIONS: Final = "spook/editor/category_options"
+CHANGE_CATEGORY: Final = "spook/editor/change_category"
+DOCUMENT_CATEGORIES: Final = "spook/editor/document_categories"
 FILES: Final = "spook/editor/files"
 AUTOMATION_CATEGORIES: Final = "spook/editor/automation_categories"
 OPEN_AUTOMATION: Final = "spook/editor/open_automation"
@@ -75,6 +78,7 @@ def negotiate(
     capabilities = [
         capability
         for command, capability in (
+            (DOCUMENT_CATEGORIES, "editor.categories"),
             (FILES, "editor.files"),
             (SEARCH, "editor.search"),
             (AUDIT, "editor.audit"),
@@ -107,6 +111,10 @@ def negotiate(
         )
         if command in commands
     ]
+    if CATEGORY_OPTIONS in commands and CHANGE_CATEGORY in commands:
+        capabilities.append("editor.change_category")
+    if "spook/xray/impact" in commands and "spook/xray/reach" in commands:
+        capabilities.append("xray.browse")
     if "spook/editor/inspect" in commands and "spook/editor/point" in commands:
         capabilities.extend(("editor.inspect", "editor.reveal"))
         if OPEN_SCRIPT in commands:

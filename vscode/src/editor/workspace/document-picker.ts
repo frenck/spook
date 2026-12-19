@@ -1,8 +1,9 @@
-import { automationCategories } from "./automation-categories.ts";
+import { documentIcon } from "./icons/document-icon.ts";
+import { documentCategories } from "./document-categories.ts";
 import type { Remote } from "../../connection/session.ts";
 import { documentItems } from "../drafts/api.ts";
 import { canCreate } from "../drafts/create.ts";
-import type { DocumentKind } from "../drafts/draft.ts";
+import type { DocumentKind, DocumentRef } from "../drafts/draft.ts";
 
 const names = {
   automation: "Automation",
@@ -34,6 +35,8 @@ export type CatalogDocument = {
   id: string;
   label: string;
   state: ReturnType<typeof status>;
+  icon: string;
+  traceKey?: string;
 };
 
 export async function documentCatalog(remote: Remote, only?: DocumentKind) {
@@ -55,14 +58,30 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
   ]);
   const documents: CatalogDocument[] = [];
   const missing: string[] = [];
-  const values = new Map<string, unknown>();
+  const values = new Map<
+    string,
+    { state?: unknown; icon?: unknown; traceKey?: unknown }
+  >();
   if (states.status === "fulfilled" && Array.isArray(states.value))
     for (const entry of states.value) {
       if (
         typeof entry?.entity_id === "string" &&
         /^(automation|script)\./.test(entry.entity_id)
       )
-        values.set(entry.entity_id, entry.state);
+        values.set(entry.entity_id, {
+          state: entry.state,
+          icon: entry.attributes?.icon,
+          traceKey: entry.attributes?.id,
+        });
+    }
+  const dashboardIcons = new Map<string, unknown>();
+  if (dashboards.status === "fulfilled" && Array.isArray(dashboards.value))
+    for (const dashboard of dashboards.value) {
+      if (
+        typeof dashboard?.url_path === "string" &&
+        dashboard.mode === "storage"
+      )
+        dashboardIcons.set(dashboard.url_path, dashboard.icon);
     }
   for (const kind of kinds) {
     const source = kind === "dashboard" ? dashboards : states;
@@ -74,9 +93,22 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
       source.value,
       kind,
     )) {
-      const state =
-        kind === "dashboard" ? undefined : status(kind, values.get(id));
-      documents.push({ kind, id, label, state });
+      const entry =
+        kind === "dashboard"
+          ? { icon: dashboardIcons.get(id) }
+          : values.get(id);
+      const key = entry?.traceKey;
+      documents.push({
+        kind,
+        id,
+        label,
+        state: status(kind, entry?.state),
+        icon: documentIcon(kind, entry?.state, entry?.icon),
+        traceKey:
+          kind === "automation" && typeof key === "string" && key.trim()
+            ? key
+            : undefined,
+      });
     }
   }
   documents.sort(
@@ -88,24 +120,45 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
   return { kinds, documents, missing };
 }
 
-export async function documentChoices(remote: Remote, only?: DocumentKind) {
+export async function documentChoices(
+  remote: Remote,
+  only?: DocumentKind,
+  recent: readonly DocumentRef[] = [],
+) {
   const [{ kinds, documents, missing }, categories] = await Promise.all([
     documentCatalog(remote, only),
-    (!only || only === "automation") &&
-    remote.client.result.capabilities.includes("automation.open")
-      ? automationCategories(remote)
-      : undefined,
+    documentCategories(remote, only),
   ]);
-  const items: DocumentChoice[] = documents.map(
-    ({ kind, id, label, state }) => ({
+  // Recent references only affect order. Labels, availability and status
+  // always come from the connected home's current catalog.
+  const remaining = new Map(
+    documents.map((doc) => [doc.kind + ":" + doc.id, doc]),
+  );
+  const items: DocumentChoice[] = [];
+  function add({ kind, id, label, state }: CatalogDocument, isRecent: boolean) {
+    items.push({
       label: `$(${icons[kind]}) ${label}`,
-      description: [names[kind], categories?.get(id)?.name, id, state]
+      description: [
+        names[kind],
+        categories.get(id)?.name,
+        id,
+        state,
+        isRecent && "$(history) Recent",
+      ]
         .filter(Boolean)
         .join(" · "),
       documentKind: kind,
       id,
-    }),
-  );
+    });
+  }
+  for (const ref of recent) {
+    const key = ref.kind + ":" + ref.id;
+    const doc = remaining.get(key);
+    if (!doc) continue;
+    add(doc, true);
+    remaining.delete(key);
+  }
+  for (const doc of remaining.values()) add(doc, false);
   for (const kind of kinds) {
     if (canCreate(remote, kind))
       items.push({

@@ -5,7 +5,6 @@ import {
   Disposable,
   Hover,
   languages,
-  MarkdownString,
   Range,
 } from "vscode";
 import {
@@ -17,18 +16,7 @@ import { cardImage } from "../hover/hover-markdown.ts";
 import { iconChoices, iconId } from "./icon-catalog.ts";
 import { registerIconPicker } from "./icon-picker.ts";
 import { iconPosition } from "./icon-position.ts";
-
-function preview(
-  id: string,
-  image: string | undefined,
-  keywords: string[] = [],
-) {
-  const content = new MarkdownString(image ? `![](${image}) ` : "");
-  content.appendMarkdown("**").appendText(id).appendMarkdown("**");
-  if (keywords.length)
-    content.appendMarkdown("\n\n").appendText(keywords.slice(0, 5).join(" · "));
-  return content;
-}
+import { iconTooltip } from "./icon-preview.ts";
 
 export function registerIconCompletion(resolve: ResolveSource) {
   const details = new WeakMap<
@@ -89,7 +77,7 @@ export function registerIconCompletion(resolve: ResolveSource) {
         const { id, keywords, source } = detail;
         const image = await cardImage(detail.source.data, id, 36);
         if (!token.isCancellationRequested && source.current())
-          item.documentation = preview(id, image, keywords);
+          item.documentation = iconTooltip(id, image, keywords);
         return item;
       },
     },
@@ -113,7 +101,7 @@ export function registerIconCompletion(resolve: ResolveSource) {
       const image = await cardImage(source.data, span.value, 36);
       if (!image || token.isCancellationRequested || !source.current()) return;
       return new Hover(
-        preview(span.value, image),
+        iconTooltip(span.value, image),
         new Range(doc.positionAt(span.start), doc.positionAt(span.end)),
       );
     },

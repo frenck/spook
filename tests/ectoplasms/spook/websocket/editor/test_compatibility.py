@@ -80,6 +80,7 @@ async def test_compatibility(
         "capabilities": []
         if case["reason"]
         else [
+            "editor.categories",
             "editor.files",
             "editor.search",
             "editor.audit",
@@ -109,6 +110,8 @@ async def test_compatibility(
             "linked.runs",
             "target.registry",
             "icons.catalog",
+            "editor.change_category",
+            "xray.browse",
             "editor.inspect",
             "editor.reveal",
             "script.inspect",

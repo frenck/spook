@@ -8,6 +8,9 @@ import pytest
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     AUTOMATION_CATEGORIES,
+    DOCUMENT_CATEGORIES,
+    CATEGORY_OPTIONS,
+    CHANGE_CATEGORY,
     CHECK,
     CREATE_AUTOMATION,
     CREATE_SCRIPT,
@@ -42,6 +45,9 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize(
     "command",
     [
+        DOCUMENT_CATEGORIES,
+        CATEGORY_OPTIONS,
+        CHANGE_CATEGORY,
         FILES,
         SEARCH,
         AUDIT,

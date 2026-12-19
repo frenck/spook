@@ -363,7 +363,7 @@
       },
       {
         "command": "spook.showEntities",
-        "title": "Show Entities in Explorer",
+        "title": "Browse Entities",
         "category": "Spook",
         "icon": "$(list-tree)"
       },
@@ -408,6 +408,216 @@
         "title": "Copy Entity ID",
         "category": "Spook",
         "icon": "$(copy)"
+      },
+      {
+        "command": "spook.showPanel",
+        "title": "Show Spook Sidebar",
+        "category": "Spook",
+        "icon": "$(layout-sidebar-left)"
+      },
+      {
+        "command": "spook.groupEntities",
+        "title": "Group Entities By…",
+        "category": "Spook",
+        "icon": "$(group-by)"
+      },
+      {
+        "command": "spook.showAutomationRuns",
+        "title": "Show Automation Runs",
+        "category": "Spook",
+        "icon": "$(history)"
+      },
+      {
+        "command": "spook.showIcons",
+        "title": "Browse Icons",
+        "category": "Spook",
+        "icon": "$(symbol-color)"
+      },
+      {
+        "command": "spook.showDiagnostics",
+        "title": "Show Repairs and Logs",
+        "category": "Spook",
+        "icon": "$(warning)"
+      },
+      {
+        "command": "spook.showOutline",
+        "title": "Show Document Outline",
+        "category": "Spook",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "spook.checkServerConfig",
+        "title": "Check Home Assistant Configuration…",
+        "category": "Spook",
+        "icon": "$(check)"
+      },
+      {
+        "command": "spook.reloadHome",
+        "title": "Reload Home Assistant Configuration…",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.restartHome",
+        "title": "Restart Home Assistant…",
+        "category": "Spook",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "spook.openHome",
+        "title": "Open Home Assistant in Browser",
+        "category": "Spook",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "spook.filterIcons",
+        "title": "Filter Icons…",
+        "category": "Spook",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "spook.clearIconFilter",
+        "title": "Clear Icon Filter",
+        "category": "Spook",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "spook.refreshIcons",
+        "title": "Refresh Icons",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.refreshDiagnostics",
+        "title": "Refresh Repairs and Logs",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.refreshAutomationRuns",
+        "title": "Refresh Automation Runs",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.editRunAutomation",
+        "title": "Edit Automation",
+        "category": "Spook",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "spook.copyIconId",
+        "title": "Copy Icon ID",
+        "category": "Spook",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "spook.insertIcon",
+        "title": "Insert Icon in YAML",
+        "category": "Spook",
+        "icon": "$(add)"
+      },
+      {
+        "command": "spook.pinOutline",
+        "title": "Pin Document",
+        "category": "Spook",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "spook.unpinOutline",
+        "title": "Unpin Document",
+        "category": "Spook",
+        "icon": "$(pinned)"
+      },
+      {
+        "command": "spook.showActions",
+        "title": "Browse Actions",
+        "icon": "$(list-tree)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.filterActions",
+        "title": "Filter Actions…",
+        "icon": "$(filter)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.clearActionFilter",
+        "title": "Clear Action Filter",
+        "icon": "$(clear-all)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.copyActionId",
+        "title": "Copy Action ID",
+        "icon": "$(copy)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.insertAction",
+        "title": "Insert Action in YAML",
+        "icon": "$(add)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.refreshActions",
+        "title": "Refresh Actions",
+        "icon": "$(refresh)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.openTreeEntity",
+        "title": "Open Entity in Home Assistant",
+        "icon": "$(link-external)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.filterDiagnostics",
+        "title": "Filter Repairs and Logs…",
+        "icon": "$(filter)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.copyDiagnostic",
+        "title": "Copy Redacted Details",
+        "icon": "$(copy)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.openRepairLink",
+        "title": "Open Repair Documentation",
+        "icon": "$(link-external)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.openDiagnosticsInHome",
+        "title": "Open in Home Assistant",
+        "icon": "$(link-external)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.navigateDashboard",
+        "title": "Go to Dashboard Part…",
+        "icon": "$(list-tree)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.focusDashboardCard",
+        "title": "Focus Dashboard Part…",
+        "icon": "$(fold)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.xray",
+        "title": "Explore Dependencies with X-ray…",
+        "icon": "$(type-hierarchy)",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.changeCategory",
+        "title": "Change Category…",
+        "icon": "$(folder)",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -639,6 +849,142 @@
         {
           "command": "spook.copyEntityId",
           "when": "false"
+        },
+        {
+          "command": "spook.groupEntities",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.showAutomationRuns",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.showIcons",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.showDiagnostics",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.showOutline",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.checkServerConfig",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.reloadHome",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.restartHome",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.openHome",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.filterIcons",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.clearIconFilter",
+          "when": "false"
+        },
+        {
+          "command": "spook.refreshIcons",
+          "when": "false"
+        },
+        {
+          "command": "spook.refreshDiagnostics",
+          "when": "false"
+        },
+        {
+          "command": "spook.refreshAutomationRuns",
+          "when": "false"
+        },
+        {
+          "command": "spook.editRunAutomation",
+          "when": "false"
+        },
+        {
+          "command": "spook.copyIconId",
+          "when": "false"
+        },
+        {
+          "command": "spook.insertIcon",
+          "when": "false"
+        },
+        {
+          "command": "spook.pinOutline",
+          "when": "false"
+        },
+        {
+          "command": "spook.unpinOutline",
+          "when": "false"
+        },
+        {
+          "command": "spook.showActions",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.filterActions",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.clearActionFilter",
+          "when": "false"
+        },
+        {
+          "command": "spook.copyActionId",
+          "when": "false"
+        },
+        {
+          "command": "spook.insertAction",
+          "when": "false"
+        },
+        {
+          "command": "spook.refreshActions",
+          "when": "false"
+        },
+        {
+          "command": "spook.openTreeEntity",
+          "when": "false"
+        },
+        {
+          "command": "spook.filterDiagnostics",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.copyDiagnostic",
+          "when": "false"
+        },
+        {
+          "command": "spook.openRepairLink",
+          "when": "false"
+        },
+        {
+          "command": "spook.openDiagnosticsInHome",
+          "when": "false"
+        },
+        {
+          "command": "spook.navigateDashboard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+        },
+        {
+          "command": "spook.focusDashboardCard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
+        },
+        {
+          "command": "spook.xray",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.changeCategory",
+          "when": "spook.canCategorize && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
         }
       ],
       "editor/title": [
@@ -848,6 +1194,21 @@
           "command": "spook.explainTarget",
           "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
           "group": "spook@4"
+        },
+        {
+          "command": "spook.navigateDashboard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "group": "1_dashboard"
+        },
+        {
+          "command": "spook.focusDashboardCard",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
+          "group": "1_dashboard"
+        },
+        {
+          "command": "spook.changeCategory",
+          "when": "spook.canCategorize && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "group": "2_spook"
         }
       ],
       "view/title": [
@@ -883,13 +1244,118 @@
         },
         {
           "command": "spook.findEntity",
-          "when": "view == spook.entities",
+          "when": "view == spook.entities && spook.connected",
           "group": "navigation@1"
         },
         {
           "command": "spook.refreshEntities",
-          "when": "view == spook.entities",
+          "when": "view == spook.entities && spook.connected",
           "group": "navigation@2"
+        },
+        {
+          "command": "spook.groupEntities",
+          "when": "view == spook.entities && spook.connected",
+          "group": "navigation@1.5"
+        },
+        {
+          "command": "spook.openDocument",
+          "when": "view == spook.entities && spook.connected",
+          "group": "2_home@0"
+        },
+        {
+          "command": "spook.showExplorer",
+          "when": "view == spook.entities && spook.connected && !spook.workspace",
+          "group": "2_home@1"
+        },
+        {
+          "command": "spook.openHome",
+          "when": "view == spook.entities && spook.connected",
+          "group": "2_home@2"
+        },
+        {
+          "command": "spook.connect",
+          "when": "view == spook.entities && spook.connected",
+          "group": "2_home@3"
+        },
+        {
+          "command": "spook.details",
+          "when": "view == spook.entities && spook.connected",
+          "group": "2_home@4"
+        },
+        {
+          "command": "spook.disconnect",
+          "when": "view == spook.entities && spook.connected",
+          "group": "2_home@5"
+        },
+        {
+          "command": "spook.filterIcons",
+          "when": "view == spook.icons && spook.connected",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spook.clearIconFilter",
+          "when": "view == spook.icons && spook.connected && spook.iconsFiltered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "spook.refreshIcons",
+          "when": "view == spook.icons && spook.connected",
+          "group": "navigation@3"
+        },
+        {
+          "command": "spook.refreshAutomationRuns",
+          "when": "view == spook.automationRuns && spook.connected",
+          "group": "navigation"
+        },
+        {
+          "command": "spook.refreshDiagnostics",
+          "when": "view == spook.diagnostics && spook.connected",
+          "group": "navigation"
+        },
+        {
+          "command": "spook.pinOutline",
+          "when": "view == spook.documentOutline && spook.connected && !spook.outlinePinned",
+          "group": "navigation"
+        },
+        {
+          "command": "spook.unpinOutline",
+          "when": "view == spook.documentOutline && spook.connected && spook.outlinePinned",
+          "group": "navigation"
+        },
+        {
+          "command": "spook.checkServerConfig",
+          "when": "view == spook.diagnostics && spook.connected",
+          "group": "1_home@0"
+        },
+        {
+          "command": "spook.reloadHome",
+          "when": "view == spook.diagnostics && spook.connected",
+          "group": "1_home@1"
+        },
+        {
+          "command": "spook.restartHome",
+          "when": "view == spook.diagnostics && spook.connected",
+          "group": "1_home@2"
+        },
+        {
+          "command": "spook.filterActions",
+          "when": "view == spook.actions && spook.connected",
+          "group": "navigation@0"
+        },
+        {
+          "command": "spook.clearActionFilter",
+          "when": "view == spook.actions && spook.connected && spook.actionsFiltered",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spook.refreshActions",
+          "when": "view == spook.actions && spook.connected",
+          "group": "navigation@2"
+        },
+        {
+          "command": "spook.filterDiagnostics",
+          "when": "view == spook.diagnostics && spook.connected",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -925,22 +1391,22 @@
         },
         {
           "command": "spook.duplicateDocument",
-          "when": "view == spook.home && viewItem == spook.document",
+          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
           "group": "2_manage@1"
         },
         {
           "command": "spook.renameDocument",
-          "when": "view == spook.home && viewItem == spook.document",
+          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
           "group": "2_manage@2"
         },
         {
           "command": "spook.deleteDocument",
-          "when": "view == spook.home && viewItem == spook.document",
+          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
           "group": "3_delete"
         },
         {
           "command": "spook.findUses",
-          "when": "view == spook.home && viewItem == spook.document",
+          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
           "group": "1_search"
         },
         {
@@ -962,6 +1428,86 @@
           "command": "spook.copyEntityId",
           "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
           "group": "1_entity@2"
+        },
+        {
+          "command": "spook.editRunAutomation",
+          "when": "view == spook.automationRuns && spook.connected && (viewItem == spook.runAutomation || viewItem == spook.recordedRun)",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.editRunAutomation",
+          "when": "view == spook.automationRuns && spook.connected && (viewItem == spook.runAutomation || viewItem == spook.recordedRun)",
+          "group": "1_action@1"
+        },
+        {
+          "command": "spook.copyIconId",
+          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.copyIconId",
+          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
+          "group": "1_action@1"
+        },
+        {
+          "command": "spook.insertIcon",
+          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
+          "group": "inline@2"
+        },
+        {
+          "command": "spook.insertIcon",
+          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
+          "group": "1_action@2"
+        },
+        {
+          "command": "spook.copyActionId",
+          "when": "view == spook.actions && viewItem == spook.action",
+          "group": "inline@0"
+        },
+        {
+          "command": "spook.copyActionId",
+          "when": "view == spook.actions && viewItem == spook.action",
+          "group": "1_action@0"
+        },
+        {
+          "command": "spook.insertAction",
+          "when": "view == spook.actions && viewItem == spook.action",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.insertAction",
+          "when": "view == spook.actions && viewItem == spook.action",
+          "group": "1_action@1"
+        },
+        {
+          "command": "spook.openTreeEntity",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "group": "1_entity@3"
+        },
+        {
+          "command": "spook.copyDiagnostic",
+          "when": "view == spook.diagnostics && (viewItem == spook.repair || viewItem == spook.repairWithLink || viewItem == spook.logEntry)",
+          "group": "1_diagnostics"
+        },
+        {
+          "command": "spook.openRepairLink",
+          "when": "view == spook.diagnostics && viewItem == spook.repairWithLink",
+          "group": "1_diagnostics"
+        },
+        {
+          "command": "spook.openDiagnosticsInHome",
+          "when": "view == spook.diagnostics",
+          "group": "1_diagnostics"
+        },
+        {
+          "command": "spook.xray",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "group": "1_entity@4"
+        },
+        {
+          "command": "spook.changeCategory",
+          "when": "view == spook.home && viewItem == spook.document && spook.canCategorize",
+          "group": "2_spook@1"
         }
       ],
       "explorer/context": [
@@ -1068,6 +1614,24 @@
           "default": false,
           "scope": "application",
           "description": "Send edited Spook drafts to their own Home Assistant instance for validation after a pause in typing. Requires a trusted workspace."
+        },
+        "spook.mcp.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Offer the connected Home Assistant MCP server to VS Code in trusted workspaces. VS Code manages authorization and tool approvals."
+        },
+        "spook.sidebar.alwaysShow": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Show the Spook sidebar even before connecting to Home Assistant."
+        },
+        "spook.studio.browserUrl": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Home Assistant URL to open in your browser from Studio Code Server. The app connects through its own internal WebSocket."
         }
       }
     },
@@ -1079,16 +1643,80 @@
           "when": "spook.connected && !spook.workspace",
           "visibility": "visible",
           "contextualTitle": "Spook"
-        },
+        }
+      ],
+      "spook": [
         {
           "id": "spook.entities",
-          "name": "Home Assistant · Entities",
+          "name": "Home",
+          "when": "spook.panelAvailable || config.spook.sidebar.alwaysShow",
+          "visibility": "visible",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.documentOutline",
+          "name": "In This Document",
+          "when": "spook.connected",
+          "visibility": "collapsed",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.automationRuns",
+          "name": "Automation Runs",
+          "when": "spook.connected",
+          "visibility": "collapsed",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.actions",
+          "name": "Actions",
+          "when": "spook.connected",
+          "visibility": "collapsed",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.icons",
+          "name": "Icons",
+          "when": "spook.connected",
+          "visibility": "collapsed",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.diagnostics",
+          "name": "Repairs and Logs",
           "when": "spook.connected",
           "visibility": "collapsed",
           "contextualTitle": "Spook"
         }
       ]
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "spook",
+          "title": "Spook",
+          "icon": "media/spook.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "spook.entities",
+        "contents": "Browse entities, inspect automation runs and explore the icons available on your home.\n[Connect to Home Assistant](command:spook.connect)",
+        "when": "!spook.connected && !spook.reconnecting"
+      },
+      {
+        "view": "spook.entities",
+        "contents": "Reconnecting to Home Assistant…\n[Disconnect](command:spook.disconnect)",
+        "when": "spook.reconnecting"
+      }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "spook.homeAssistant",
+        "label": "Home Assistant"
+      }
+    ]
   },
   "scripts": {
     "test": "tsc --noEmit && node --test \"test/**/*.test.ts\"",
