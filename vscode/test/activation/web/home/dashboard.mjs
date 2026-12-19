@@ -18,6 +18,22 @@ function dashboardConfig(title, path, navigation_path) {
   };
 }
 
+export function browserDashboard(
+  title = "Original",
+  name = "Kitchen",
+  icon = "mdi:door",
+) {
+  const config = dashboardConfig(title, "night", "/closed-test/");
+  Object.assign(config.views[0].cards[0], { name, icon });
+  config.views[0].cards.push({ type: "markdown", content: "Keep this card" });
+  config.views.push({
+    title: "Garden",
+    path: "garden",
+    cards: [{ type: "markdown", content: "Keep this view" }],
+  });
+  return config;
+}
+
 // Use Home Assistant directly so a cached draft cannot pass the save check.
 export async function dashboard(url, token, create = false) {
   const socket = new WebSocket(url.replace("http:", "ws:") + "/api/websocket");
@@ -55,10 +71,10 @@ export async function dashboard(url, token, create = false) {
       });
       await command("lovelace/dashboards/create", { title: "Browser smoke" });
       await command("lovelace/config/save", {
-        config: dashboardConfig("Original", "night", "/closed-test/"),
+        config: browserDashboard(),
       });
     }
-    return (await command("lovelace/config", { force: true })).views[0].title;
+    return await command("lovelace/config", { force: true });
   } finally {
     socket.close();
   }

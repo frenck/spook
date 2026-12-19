@@ -1,3 +1,4 @@
+import { browserDashboard, dashboard } from "./home/dashboard.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
@@ -309,11 +310,37 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
         "Verified view completion and references from an unopened managed dashboard",
       );
     }
-    await line.filter({ hasText: "Original" }).first().click();
-    await page.keyboard.press("End");
-    for (let i = 0; i < "Original".length; i++)
-      await page.keyboard.press("Shift+ArrowLeft");
-    await page.keyboard.insertText("Updated");
+    async function replaceEnd(before, after) {
+      await line.filter({ hasText: before }).first().click();
+      await page.keyboard.press("End");
+      for (let i = 0; i < before.length; i++)
+        await page.keyboard.press("Shift+ArrowLeft");
+      await page.keyboard.insertText(after);
+      await line.filter({ hasText: after }).first().waitFor();
+    }
+    await replaceEnd("Original", "Updated");
+    if (kind === "Dashboard") {
+      await replaceEnd("Kitchen", "Open kitchen");
+      await line
+        .filter({ hasText: "mdi:door" })
+        .first()
+        .click({ position: { x: 12, y: 6 } });
+      await page.keyboard.press("End");
+      await page.keyboard.insertText("-open");
+      await line.filter({ hasText: "mdi:door-open" }).first().waitFor();
+      await line.filter({ hasText: "name: Open kitchen" }).first().click();
+      await command("Show Dashboard References");
+      await picker
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: "/closed-test" })
+        .first()
+        .click();
+      await picker.waitFor({ state: "hidden" });
+      assert.deepEqual(
+        await dashboard(home.url, home.token),
+        browserDashboard(),
+      );
+    }
     await line.filter({ hasText: "Updated" }).first().waitFor();
     if (kind === "Automation") {
       await command("Show Local Drafts");
@@ -368,6 +395,17 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     await changed.waitFor({ state: "hidden" });
     await open();
     await changed.waitFor();
+    if (kind === "Dashboard") {
+      await line.filter({ hasText: "name: Open kitchen" }).first().waitFor();
+      await line.filter({ hasText: "mdi:door-open" }).first().waitFor();
+      assert.deepEqual(
+        await dashboard(home.url, home.token),
+        browserDashboard("Updated", "Open kitchen", "mdi:door-open"),
+      );
+      console.log(
+        "Reopened a renamed dashboard button and icon with the sibling card and second view intact",
+      );
+    }
     if (kind === "Automation") {
       await command("Pin Home File");
       await command("Show Home in Explorer");

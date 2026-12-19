@@ -156,7 +156,8 @@ function documents(url, token) {
         throw new Error("Could not remove test automation");
     },
     async read(kind) {
-      if (kind === "Dashboard") return dashboard(url, token);
+      if (kind === "Dashboard")
+        return (await dashboard(url, token)).views[0].title;
       return (await config(kind)).description;
     },
     async changeDescription(kind, description) {
