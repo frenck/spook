@@ -897,10 +897,22 @@ reconnecting. Only one draft is paired per VS Code window.
 
 ## Dashboards
 
-Place the cursor on a card in a managed dashboard and use **Refactor…**
-to move it within the list, duplicate it or copy its YAML. Spook checks
-that a move or duplication preserves the surrounding configuration before
-applying it. Review the edit or use Undo before saving.
+Place the cursor on a card in a managed dashboard or a YAML dashboard
+declared in your configuration and use **Refactor…** to move it within
+the list, duplicate it or copy its YAML. This also works offline for
+declared files in a trusted workspace.
+
+Choose **Move Card To…** or **Copy Card To…** to pick another view or
+grid section, including a sidebar. Review the entire dashboard diff and
+choose **Apply** to edit the original YAML in one undoable step. **Cancel**
+leaves the document untouched. Your regular save and Auto Save settings
+still apply.
+
+Spook checks the resulting configuration before offering the diff. It
+skips generated views, unknown layouts and occupied panels. The last
+card of a nested stack or panel can be copied. Moving it would leave the
+container empty. Some layouts with inline YAML, aliases or tags cannot
+be changed safely.
 
 Run **Spook: Go to Dashboard Part…** to search the current draft by
 view, section, card or badge. **Spook: Focus Dashboard Part…** folds

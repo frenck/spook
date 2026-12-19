@@ -4,15 +4,14 @@ import {
   Uri,
   workspace,
   type ExtensionContext,
+  type TextDocumentShowOptions,
 } from "vscode";
-
-const scheme = "spook-target-preview";
 
 // A handful of reviews at once is plenty. Older ones go first, so a long
 // session of previews never piles up YAML in memory.
 const maximumPreviews = 8;
 
-export function registerPreviews(context: ExtensionContext) {
+export function registerPreviews(context: ExtensionContext, scheme: string) {
   const documents = new Map<string, string>();
   const changes = new EventEmitter<Uri>();
   const previews: Uri[][] = [];
@@ -51,17 +50,20 @@ export function registerPreviews(context: ExtensionContext) {
     return uri;
   }
 
-  async function show(title: string, before: string, after: string) {
+  async function open(
+    title: string,
+    before: string,
+    after: string,
+    options: TextDocumentShowOptions,
+  ) {
     const id = crypto.randomUUID();
     const pair = [snapshot(id, "before", before), snapshot(id, "after", after)];
     previews.push(pair);
     while (previews.length > maximumPreviews) forget(previews.shift()!);
 
     try {
-      // Not a preview tab: the review has to survive a look at the file.
-      await commands.executeCommand("vscode.diff", ...pair, title, {
-        preview: false,
-      });
+      await commands.executeCommand("vscode.diff", ...pair, title, options);
+      return pair;
     } catch (error) {
       const index = previews.indexOf(pair);
       if (index >= 0) previews.splice(index, 1);
@@ -70,5 +72,10 @@ export function registerPreviews(context: ExtensionContext) {
     }
   }
 
-  return { show, clear };
+  async function show(title: string, before: string, after: string) {
+    // Pin the tab so a review survives a look at the file.
+    await open(title, before, after, { preview: false });
+  }
+
+  return { show, open, clear };
 }

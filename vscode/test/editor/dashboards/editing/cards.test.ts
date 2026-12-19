@@ -99,3 +99,21 @@ test("rejects aliases, malformed YAML, badges, and unrelated cards keys", () => 
     assert.equal(cardAt(source, source.indexOf("tile")), undefined);
   }
 });
+
+test("move and copy sidebar grid cards without crossing into the main grid", () => {
+  const prefix = `views:
+  - sections:
+      - cards: [{type: button}]
+    sidebar:
+      sections:
+        - type: grid
+          cards:
+`;
+  const tile = "            - type: tile\n              entity: light.hall\n";
+  const other = "            - type: markdown\n              content: Hello\n";
+  const source = prefix + tile + other;
+  const card = cardAt(source, source.indexOf("light.hall"));
+  assert.deepEqual(card?.operations, ["duplicate", "down", "copy"]);
+  assert.equal(card?.copy(), "type: tile\nentity: light.hall\n");
+  assert.equal(edited(source, "tile", "down"), prefix + other + tile);
+});

@@ -22,7 +22,7 @@ import {
   previewText,
 } from "./changes.ts";
 import { linkedFiles } from "./linked.ts";
-import { registerPreviews } from "./preview.ts";
+import { registerPreviews } from "../../yaml/diff-preview.ts";
 import { reviewChanges } from "./review.ts";
 
 type Sources = {
@@ -38,7 +38,7 @@ export function registerReplacement(
   context: ExtensionContext,
   sources: Sources,
 ) {
-  const previews = registerPreviews(context);
+  const previews = registerPreviews(context, "spook-target-preview");
   let running = false;
   async function replace(uri?: Uri, version?: number, offset?: number) {
     const remote = sources.current();

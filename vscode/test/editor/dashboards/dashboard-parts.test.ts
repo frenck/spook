@@ -86,3 +86,38 @@ test("skip arbitrary custom options and aliases instead of inventing navigation 
     ["view", "card"],
   );
 });
+
+test("view paths distinguish repeated card titles even after an included view", () => {
+  const parts = dashboardParts(`views:
+  - !include outside.yaml
+  - title: Lights
+    path: indoor
+    cards: [{type: tile, name: Lamp}]
+  - title: Lights
+    path: outdoor
+    cards: [{type: tile, name: Lamp}]
+`);
+  assert.deepEqual(
+    parts.filter((part) => part.kind === "view").map((part) => part.detail),
+    ["View · /indoor", "View · /outdoor"],
+  );
+  assert.deepEqual(
+    parts.filter((part) => part.name === "Lamp").map((part) => part.breadcrumb),
+    ["Lights · /indoor", "Lights · /outdoor"],
+  );
+});
+
+test("sidebar cards retain the sidebar breadcrumb and focus range", () => {
+  const text = `views:
+  - title: Home
+    sidebar:
+      sections:
+        - type: grid
+          cards:
+            - type: tile
+              entity: light.study`;
+  const parts = dashboardParts(text);
+  const card = partAt(parts, text, text.indexOf("light.study"));
+  assert.equal(card?.breadcrumb, "Home › Sidebar › Section 1");
+  assert.equal(card?.name, "light.study");
+});

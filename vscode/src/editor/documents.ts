@@ -6,6 +6,7 @@ import {
 import { registerLabelChange } from "./workspace/labels/change-labels.ts";
 import { registerReplacement } from "./targets/refactor/command.ts";
 import { registerCategoryChange } from "./workspace/change-category.ts";
+import { registerDashboardReview } from "./dashboards/editing/review.ts";
 import { registerDashboardEditing } from "./dashboards/editing/editor.ts";
 import type { ConnectionHost } from "../connection/controller.ts";
 import { registerSharedBrowser } from "./shared-files/browser.ts";
@@ -328,7 +329,7 @@ export function registerDocuments(
   );
   const updateDiagnostics = registerDiagnostics(context);
   registerOperations(context, current);
-  registerDashboardNavigation(context, lookup);
+  registerDashboardNavigation(context, resolveSource);
   registerLabelChange(context, current, lookup);
   registerFolderEdits(
     context,
@@ -381,7 +382,7 @@ export function registerDocuments(
   activeDraftChanged();
   context.subscriptions.push(
     window.onDidChangeActiveTextEditor(activeDraftChanged),
-    registerDashboardEditing(resolveSource),
+    registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),
     registerAudit(current, () => data, search),
     registerBlueprintAuthoring(resolveSource),

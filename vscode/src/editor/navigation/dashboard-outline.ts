@@ -59,6 +59,36 @@ function entries(value: unknown, kind: Part) {
   return result;
 }
 
+function sidebarSections(view: YAMLMap, sidebar: unknown) {
+  if (!isMap(sidebar) || view.has("strategy") || sidebar.has("strategy"))
+    return [];
+  const type = view.get("type");
+  // Without an explicit layout, a view defaults to sections unless it is
+  // a panel or has a cards list without a sections list.
+  if (
+    type != null
+      ? type !== "sections"
+      : view.get("panel") === true ||
+        (!view.has("sections") && view.has("cards"))
+  )
+    return [];
+  const sections = sidebar.get("sections", true);
+  if (!isSeq(sections)) return [];
+  const result: OutlineItem[] = [];
+  for (const [index, section] of sections.items.entries()) {
+    if (
+      !isMap(section) ||
+      section.has("strategy") ||
+      (section.has("type") && section.get("type") !== "grid")
+    )
+      continue;
+    const item = describe(section, "section", index);
+    item.name = "Sidebar › " + item.name;
+    result.push(item);
+  }
+  return result;
+}
+
 function children(map: YAMLMap, kind: Part): OutlineItem[] {
   const result: OutlineItem[] = [];
   // Follow dashboard containers only. Custom options can hold arbitrary mappings.
@@ -67,6 +97,9 @@ function children(map: YAMLMap, kind: Part): OutlineItem[] {
     switch (key.value) {
       case "sections":
         if (kind === "view") result.push(...entries(value, "section"));
+        break;
+      case "sidebar":
+        if (kind === "view") result.push(...sidebarSections(map, value));
         break;
       case "badges":
         if (kind === "view" || kind === "card")

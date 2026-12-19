@@ -28,7 +28,7 @@ const hooks = registerHooks({
   },
 });
 const { registerPreviews } =
-  await import("../../../../src/editor/targets/refactor/preview.ts");
+  await import("../../../src/editor/yaml/diff-preview.ts");
 hooks.deregister();
 
 type Uri = { scheme: string; authority: string; path: string };
@@ -62,9 +62,12 @@ function host() {
     state.diffs.push(args);
   };
   const subscriptions: { dispose(): void }[] = [];
-  const previews = registerPreviews({
-    subscriptions,
-  } as unknown as ExtensionContext);
+  const previews = registerPreviews(
+    {
+      subscriptions,
+    } as unknown as ExtensionContext,
+    "spook-target-preview",
+  );
   const read = (uri: unknown) =>
     state.provider.provideTextDocumentContent(uri as Uri);
 

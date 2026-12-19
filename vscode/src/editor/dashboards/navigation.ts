@@ -6,9 +6,8 @@ import {
   type ExtensionContext,
   type FoldingRange,
   type TextDocument,
-  type Uri,
 } from "vscode";
-import type { Draft } from "../drafts/draft.ts";
+import type { ResolveSource } from "../completion/source.ts";
 import {
   dashboardParts,
   focusRanges,
@@ -28,35 +27,45 @@ function choice(part: DashboardPart, doc: TextDocument) {
   return {
     part,
     label: `$(${icons[part.kind]}) ${part.name.replaceAll("$(", "\\$(")}`,
-    description: [part.detail || part.kind, `Line ${line}`].join(" · "),
+    description: [
+      (part.detail || part.kind).replaceAll("$(", "\\$("),
+      `Line ${line}`,
+    ].join(" · "),
     detail: part.breadcrumb.replaceAll("$(", "\\$("),
   };
 }
 
 export function registerDashboardNavigation(
   context: ExtensionContext,
-  lookup: (uri: Uri) => Draft | undefined,
+  resolve: ResolveSource,
 ) {
   async function navigate(focus: boolean) {
     const editor = window.activeTextEditor;
-    const doc = editor?.document;
-    const draft = doc?.uri.scheme === "spook" && lookup(doc.uri);
-    if (!editor || !doc || !draft || draft.kind !== "dashboard") {
-      void window.showInformationMessage(
-        "Open a managed Home Assistant dashboard first.",
-      );
-      return;
-    }
+    if (!editor) return;
+    const doc = editor.document;
     const version = doc.version;
+    const cursor = editor.selection.active;
+    const offset = doc.offsetAt(cursor);
+    const source = await resolve(doc, offset);
     const current = () =>
       window.activeTextEditor === editor &&
       !doc.isClosed &&
       doc.version === version &&
-      lookup(doc.uri) === draft;
-    const text = doc.getText();
+      (!source || source.current());
+    if (!current()) return;
+    if (
+      source?.kind !== "dashboard" ||
+      source.start !== 0 ||
+      source.text !== doc.getText()
+    ) {
+      void window.showInformationMessage(
+        "Open a managed dashboard or a YAML dashboard declared in configuration.yaml.",
+      );
+      return;
+    }
+    const text = source.text;
     const parts = dashboardParts(text);
-    const cursor = editor.selection.active;
-    let part = focus ? partAt(parts, text, doc.offsetAt(cursor)) : undefined;
+    let part = focus ? partAt(parts, text, offset) : undefined;
     const atCursor = !!part;
 
     if (!part) {
@@ -68,7 +77,7 @@ export function registerDashboardNavigation(
         ],
         {
           title: focus ? "Focus Dashboard Part" : "Go to Dashboard Part",
-          placeHolder: "Search views, sections, cards and badges",
+          placeHolder: "Search by view path, section, card or badge",
           matchOnDescription: true,
           matchOnDetail: true,
         },

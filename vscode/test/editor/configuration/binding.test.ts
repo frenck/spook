@@ -28,7 +28,11 @@ function host() {
   const status = { command: { command: "" } };
   let remote = house;
   const source = (root: WorkspaceFolder) =>
-    ({ folder: root, current: () => true }) as ConfigurationSource;
+    ({
+      folder: root,
+      data: { area: () => undefined },
+      current: () => true,
+    }) as unknown as ConfigurationSource;
   const context = {
     workspaceState: {
       get: (name: string) => state.get(name),

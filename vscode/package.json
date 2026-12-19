@@ -689,6 +689,18 @@
         "icon": "$(arrow-down)"
       },
       {
+        "command": "spook.moveDashboardCardTo",
+        "title": "Move Dashboard Card To…",
+        "category": "Spook",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "spook.copyDashboardCardTo",
+        "title": "Copy Dashboard Card To…",
+        "category": "Spook",
+        "icon": "$(copy)"
+      },
+      {
         "command": "spook.copyDashboardCardYaml",
         "title": "Copy Dashboard Card YAML",
         "category": "Spook",
@@ -1211,27 +1223,35 @@
         },
         {
           "command": "spook.navigateDashboard",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.focusDashboardCard",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.duplicateDashboardCard",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.moveDashboardCardUp",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.moveDashboardCardDown",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
+        },
+        {
+          "command": "spook.moveDashboardCardTo",
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
+        },
+        {
+          "command": "spook.copyDashboardCardTo",
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.copyDashboardCardYaml",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/"
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)"
         },
         {
           "command": "spook.openFirmware",
@@ -1559,12 +1579,12 @@
         },
         {
           "command": "spook.navigateDashboard",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/",
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "1_dashboard"
         },
         {
           "command": "spook.focusDashboardCard",
-          "when": "resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/",
+          "when": "spook.fileDashboard || (resourceScheme == spook && resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/)",
           "group": "1_dashboard"
         },
         {

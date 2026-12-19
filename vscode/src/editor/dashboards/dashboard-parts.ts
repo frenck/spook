@@ -1,5 +1,7 @@
 import type { FoldingRange } from "vscode";
-import { outline } from "../navigation/outline.ts";
+import { isMap, isScalar, isSeq, parseDocument } from "yaml";
+import { dashboardOutline } from "../navigation/dashboard-outline.ts";
+import { trimOutline } from "../navigation/outline.ts";
 import type { OutlineItem } from "../navigation/outline-item.ts";
 
 export type DashboardPart = {
@@ -14,7 +16,7 @@ export type DashboardPart = {
 
 export function dashboardParts(text: string) {
   const parts: DashboardPart[] = [];
-  function visit(item: OutlineItem, breadcrumb: string) {
+  function visit(item: OutlineItem, breadcrumb: string, route?: string) {
     const { kind, name, detail, start, end, selectionStart } = item;
     if (
       kind !== "view" &&
@@ -26,16 +28,45 @@ export function dashboardParts(text: string) {
     parts.push({
       kind,
       name,
-      detail,
+      detail: route ? [detail, route].filter(Boolean).join(" · ") : detail,
       breadcrumb,
       start,
       end,
       anchor: selectionStart,
     });
-    const path = breadcrumb ? breadcrumb + " › " + name : name;
+    const parent = route ? name + " · " + route : name;
+    const path = breadcrumb ? breadcrumb + " › " + parent : parent;
     for (const child of item.children) visit(child, path);
   }
-  for (const view of outline(text, "dashboard")) visit(view, "");
+  const { contents } = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+  });
+  if (!isMap(contents)) return [];
+  // Associate paths by source position so skipped or malformed views cannot
+  // shift a route onto a different view with the same title.
+  const routes = new Map<number, string>();
+  const views = contents.get("views", true);
+  if (isSeq(views)) {
+    for (const view of views.items) {
+      if (!isMap(view) || !view.range) continue;
+      const path = view.get("path", true);
+      const title = view.get("title", true);
+      if (
+        isScalar(title) &&
+        typeof title.value === "string" &&
+        title.value.trim() &&
+        isScalar(path) &&
+        !path.tag &&
+        typeof path.value === "string" &&
+        title.value.trim() !== path.value &&
+        /^[\p{L}\p{M}\p{N}_-]+$/u.test(path.value)
+      )
+        routes.set(view.range[0], "/" + path.value);
+    }
+  }
+  for (const view of trimOutline(text, dashboardOutline(contents)))
+    visit(view, "", routes.get(view.start));
   return parts;
 }
 

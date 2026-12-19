@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
-import type { Draft } from "../../../src/editor/drafts/draft.ts";
+import type { ResolveSource } from "../../../src/editor/completion/source.ts";
 
 const api =
   "data:text/javascript," +
@@ -30,11 +30,11 @@ const text = `views:
       - type: tile
         entity: light.hall`;
 
-function fixture() {
+function fixture(scheme = "spook", resolve?: ResolveSource) {
   const cursor = { line: 4, offset: text.indexOf("desk") };
   const calls: string[] = [];
   const doc = {
-    uri: { scheme: "spook" },
+    uri: { scheme },
     version: 1,
     getText: () => text,
     offsetAt: () => cursor.offset,
@@ -64,12 +64,28 @@ function fixture() {
       ];
     calls.push(name + " " + (args?.selectionLines ?? []).join(","));
   };
-  const draft = { kind: "dashboard" } as Draft;
+  const messages: string[] = [];
+  window.showInformationMessage = (message: string) => messages.push(message);
+  let live = true;
   registerDashboardNavigation(
     { subscriptions: [] } as unknown as ExtensionContext,
-    () => draft,
+    resolve ??
+      (async (document, offset) => {
+        assert.equal(document.uri.scheme, scheme);
+        assert.equal(offset, cursor.offset);
+        return { kind: "dashboard", start: 0, text, current: () => live };
+      }),
   );
-  return { calls, doc, editor, cursor };
+  return {
+    calls,
+    doc,
+    editor,
+    cursor,
+    messages,
+    invalidate: () => {
+      live = false;
+    },
+  };
 }
 
 test("focus keeps the cursor and jumping to another card unfolds it without folding other rows", async () => {
@@ -98,5 +114,58 @@ test("cancel, stale picks and changed editors leave both tabs untouched", async 
     window.activeTextEditor = undefined;
   };
   await commands["spook.focusDashboardCard"]();
+  assert.deepEqual(calls, []);
+});
+
+test("declared local and remote YAML dashboards navigate and focus without a connected home", async () => {
+  for (const scheme of ["file", "vscode-remote"]) {
+    const { editor, calls, messages } = fixture(scheme);
+    await commands["spook.focusDashboardCard"]();
+    assert.deepEqual(calls, ["editor.unfold 0,3", "editor.fold 5", "reveal"]);
+    window.showQuickPick = (items: { label: string; detail?: string }[]) =>
+      items.find(
+        ({ label, detail }) =>
+          detail === "Downstairs" && label.includes("light.hall"),
+      );
+    await commands["spook.navigateDashboard"]();
+    assert.equal(editor.selection.active.offset, text.indexOf("light.hall"));
+    assert.deepEqual(messages, []);
+  }
+});
+
+test("do not infer a dashboard from an unrelated file containing views", async () => {
+  for (const kind of [undefined, "automation"] as const) {
+    const { calls, messages } = fixture(
+      "file",
+      async () =>
+        kind && {
+          text,
+          start: 0,
+          kind,
+          current: () => true,
+        },
+    );
+    window.showQuickPick = () => assert.fail("not a dashboard");
+    await commands["spook.navigateDashboard"]();
+    assert.deepEqual(calls, []);
+    assert.equal(messages.length, 1);
+  }
+});
+
+test("stop when the document changes during resolution or the dashboard declaration expires", async () => {
+  const stale = fixture("file", async () => {
+    stale.doc.version++;
+    return { kind: "dashboard", text, start: 0, current: () => true };
+  });
+  window.showQuickPick = () => assert.fail("stale source");
+  await commands["spook.navigateDashboard"]();
+  assert.deepEqual(stale.calls, []);
+
+  const { calls, invalidate } = fixture("vscode-remote");
+  window.showQuickPick = (items: unknown[]) => {
+    invalidate();
+    return items[0];
+  };
+  await commands["spook.navigateDashboard"]();
   assert.deepEqual(calls, []);
 });

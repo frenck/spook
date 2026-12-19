@@ -10,21 +10,28 @@ import {
   window,
   type TextDocument,
 } from "vscode";
-import type { ResolveSource } from "../../completion/source.ts";
-import { cardAt, type Operation } from "./cards.ts";
+import { cardTransfer } from "./transfer.ts";
+import type { registerDashboardReview } from "./review.ts";
+import { yamlSelector, type ResolveSource } from "../../completion/source.ts";
+import { cardAt } from "./cards.ts";
 
 const actions = {
+  moveTo: ["spook.moveDashboardCardTo", "Move Card To…"],
+  copyTo: ["spook.copyDashboardCardTo", "Copy Card To…"],
   duplicate: ["spook.duplicateDashboardCard", "Duplicate Card"],
   up: ["spook.moveDashboardCardUp", "Move Card Up"],
   down: ["spook.moveDashboardCardDown", "Move Card Down"],
   copy: ["spook.copyDashboardCardYaml", "Copy Card YAML"],
 } as const;
 
+type Action = keyof typeof actions;
 type Target = { uri: string; version: number; offset: number };
 
-export function registerDashboardEditing(resolve: ResolveSource): Disposable {
+export function registerDashboardEditing(
+  resolve: ResolveSource,
+  review: ReturnType<typeof registerDashboardReview>,
+): Disposable {
   async function locate(doc: TextDocument, offset: number) {
-    if (doc.uri.scheme !== "spook") return;
     const version = doc.version;
     const source = await resolve(doc, offset);
     if (
@@ -35,10 +42,17 @@ export function registerDashboardEditing(resolve: ResolveSource): Disposable {
     )
       return;
     const card = cardAt(source.text, offset - source.start);
-    if (card) return { source, card };
+    if (!card) return;
+    const transfer = cardTransfer(source.text, offset - source.start, card);
+    const available: Action[] = [...card.operations];
+    if (transfer?.destinations.length) {
+      if (transfer.canMove) available.push("moveTo");
+      available.push("copyTo");
+    }
+    return { source, card, transfer, available };
   }
 
-  async function run(operation: Operation, target?: Target) {
+  async function run(operation: Action, target?: Target) {
     const editor = window.activeTextEditor;
     if (!editor) return;
     const doc = editor.document;
@@ -50,15 +64,59 @@ export function registerDashboardEditing(resolve: ResolveSource): Disposable {
     const offset = target?.offset ?? doc.offsetAt(editor.selection.active);
     const found = await locate(doc, offset);
     if (editor !== window.activeTextEditor) return;
-    if (!found || !found.card.operations.includes(operation)) {
+    if (!found || !found.available.includes(operation)) {
       void window.showInformationMessage(
-        "Place the cursor on a card in a managed dashboard where this action is available.",
+        found && (operation === "moveTo" || operation === "copyTo")
+          ? "This card has no compatible destination for that change. Check the other views and sections."
+          : "Place the cursor on a card in a Home Assistant dashboard where this action is available.",
       );
       return;
     }
     const { source, card } = found;
     if (!source.current()) return;
-    if (operation === "copy") {
+    if (operation === "moveTo" || operation === "copyTo") {
+      const { transfer } = found;
+      if (!transfer) return;
+      const copy = operation === "copyTo";
+      const choice = await window.showQuickPick(
+        transfer.destinations.map(({ label, detail }, index) => ({
+          label: label.replaceAll("$(", "\\$("),
+          detail: detail.replaceAll("$(", "\\$("),
+          index,
+        })),
+        {
+          title: actions[operation][1],
+          placeHolder: "Choose a view or section to review the change",
+          matchOnDetail: true,
+        },
+      );
+      if (!choice || !source.current() || window.activeTextEditor !== editor)
+        return;
+      const change = transfer.change(choice.index, copy);
+      if (change) {
+        const title = copy ? "Copy Dashboard Card" : "Move Dashboard Card";
+        if (!(await review(editor, title, change.text, source.current))) return;
+        const active = window.activeTextEditor;
+        if (
+          !source.current() ||
+          active?.document !== doc ||
+          doc.getText() !== source.text
+        )
+          return;
+        const range = new Range(
+          doc.positionAt(0),
+          doc.positionAt(source.text.length),
+        );
+        if (
+          await active.edit((builder) => builder.replace(range, change.text))
+        ) {
+          const cursor = doc.positionAt(change.cursor);
+          active.selection = new Selection(cursor, cursor);
+          active.revealRange(active.selection);
+          return;
+        }
+      }
+    } else if (operation === "copy") {
       const yaml = card.copy();
       if (yaml) return env.clipboard.writeText(yaml);
     } else {
@@ -83,7 +141,7 @@ export function registerDashboardEditing(resolve: ResolveSource): Disposable {
 
   const kind = CodeActionKind.RefactorRewrite;
   const provider = languages.registerCodeActionsProvider(
-    { scheme: "spook" },
+    yamlSelector,
     {
       async provideCodeActions(doc, range, context, token) {
         if (context.only && !context.only.intersects(kind)) return;
@@ -95,7 +153,7 @@ export function registerDashboardEditing(resolve: ResolveSource): Disposable {
           version: doc.version,
           offset,
         };
-        return found.card.operations.map((operation) => {
+        return found.available.map((operation) => {
           const [command, title] = actions[operation];
           const action = new CodeAction(title, kind);
           action.command = { command, title, arguments: [target] };
@@ -105,7 +163,7 @@ export function registerDashboardEditing(resolve: ResolveSource): Disposable {
     },
     { providedCodeActionKinds: [kind] },
   );
-  const registrations = (Object.keys(actions) as Operation[]).map((operation) =>
+  const registrations = (Object.keys(actions) as Action[]).map((operation) =>
     commands.registerCommand(actions[operation][0], (target?: Target) =>
       run(operation, target),
     ),

@@ -31,7 +31,7 @@ function lineEnd(text: string, offset: number) {
 
 // Move complete lines, keeping the separator (and final newline) in place.
 // The YAML range starts after the dash and can omit trailing comments.
-function span(text: string, list: YAMLSeq, index: number) {
+export function span(text: string, list: YAMLSeq, index: number) {
   const map = list.items[index];
   if (!isMap(map) || !map.range || typeof map.get("type") !== "string") return;
   const [key, limit] = map.range;
@@ -90,7 +90,7 @@ function span(text: string, list: YAMLSeq, index: number) {
   return { start, end, key, raw: text.slice(start, end), yaml };
 }
 
-function matches(text: string, expected: unknown) {
+export function matchesDashboardYaml(text: string, expected: unknown) {
   try {
     return (
       JSON.stringify(parseDraft(text, "dashboard")) === JSON.stringify(expected)
@@ -173,7 +173,7 @@ export function cardAt(text: string, offset: number) {
     }
     const expected = doc.toJS({ maxAliasCount: 0 });
     list.items = original;
-    if (!matches(result, expected)) return;
+    if (!matchesDashboardYaml(result, expected)) return;
     const cursor =
       left.start +
       (operation === "up" ? 0 : right.raw.length + gap.length) +
@@ -183,11 +183,16 @@ export function cardAt(text: string, offset: number) {
   }
 
   return {
+    doc,
+    list,
+    index,
+    card,
+    block,
     operations,
     edit,
     copy: () => {
       const yaml = block.yaml();
-      if (matches(yaml, card.toJS(doc))) return yaml;
+      if (matchesDashboardYaml(yaml, card.toJS(doc))) return yaml;
     },
   };
 }

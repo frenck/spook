@@ -110,3 +110,48 @@ test("ignore arbitrary custom options, malformed entries and aliases", () => {
   assert.deepEqual(view.children[0].children, []);
   assert.deepEqual(outline("strategy: {type: original-states}"), []);
 });
+
+test("sidebar grids retain source order and distinguish repeated section names", () => {
+  const text = `views:
+  - type: sections
+    sections:
+      - title: Lights
+        cards: []
+    sidebar:
+      sections:
+        - type: grid
+          title: Lights
+          cards: [{type: tile, entity: light.hall}]
+        - cards: [{type: markdown}]
+    badges: [sensor.outside]`;
+  const [view] = outline(text);
+  assert.deepEqual(
+    view.children.map(({ name }) => name),
+    ["Lights", "Sidebar › Lights", "Sidebar › Section 2", "sensor.outside"],
+  );
+  const [card] = view.children[1].children;
+  assert.equal(card.kind, "card");
+  assert.equal(
+    text.slice(card.selectionStart, card.selectionEnd),
+    "light.hall",
+  );
+});
+
+test("ignore sidebar-shaped custom options and non-grid or generated sections", () => {
+  const [custom, panel, generated, home] = outline(`views:
+  - type: custom:other
+    sidebar: {sections: [{cards: [{type: tile}]}]}
+  - panel: true
+    sidebar: {sections: [{cards: [{type: tile}]}]}
+  - strategy: {type: demo}
+    sidebar: {sections: [{cards: [{type: tile}]}]}
+  - sections: []
+    sidebar:
+      sections:
+        - type: custom:other
+          cards: [{type: tile}]
+        - strategy: {type: demo}
+          cards: [{type: tile}]`);
+  for (const view of [custom, panel, generated, home])
+    assert.deepEqual(view.children, []);
+});

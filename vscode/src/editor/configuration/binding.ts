@@ -41,6 +41,12 @@ export function registerBindings(
   const status = languages.createLanguageStatusItem("spook.configuration", []);
   status.name = "Spook configuration";
   let revision = 0;
+  let fileDashboard = false;
+  function setDashboard(value: boolean) {
+    if (fileDashboard === value) return;
+    fileDashboard = value;
+    void commands.executeCommand("setContext", "spook.fileDashboard", value);
+  }
   let linkedEditor = false;
   function setLinked(value: boolean) {
     if (linkedEditor === value) return;
@@ -57,9 +63,11 @@ export function registerBindings(
       return;
     if (!source || !source.current() || !workspace.isTrusted) {
       setLinked(false);
+      setDashboard(false);
       status.selector = [];
       return;
     }
+    setDashboard(source.data.area(source.path) === "dashboard");
     const home = linkedHome(source.folder);
     const active = home && current()?.home === home;
     setLinked(!!active);
@@ -257,6 +265,7 @@ export function registerBindings(
     },
     window.onDidChangeActiveTextEditor(() => {
       setLinked(false);
+      setDashboard(false);
       status.selector = [];
       void refresh();
     }),
