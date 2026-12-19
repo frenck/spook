@@ -9,7 +9,8 @@ import {
 } from "./home/categories.mjs";
 import { checkSchedules } from "./home/schedules.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { checkRepeatVisits } from "../hallway/entity-runs.mjs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { assistant } from "./home/assistant.mjs";
 import { workbench } from "./workbench.mjs";
@@ -76,7 +77,24 @@ function watchRelease(page, url) {
   };
 }
 
-const testHome = (root) => assistant(root, installHallway);
+const testHome = (root) =>
+  assistant(root, (config) => {
+    installHallway(config);
+    appendFileSync(
+      config + "/scripts.yaml",
+      `
+visit_example:
+  alias: Visit example
+  sequence:
+    - repeat:
+        count: 2
+        sequence:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.sleep_mode
+`,
+    );
+  });
 await workbench(testHome, async ({ home, page, command, status, picker }) => {
   await checkSchedules(home);
   const label = "Browser routines";
@@ -144,6 +162,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
   console.log("Opened a script definition directly from Find Entity");
   await checkHallway(page, home);
   await command("View: Close Editor", "");
+  await checkRepeatVisits(page, home);
   for (const kind of ["Automation", "Script", "Dashboard"]) {
     console.log("Testing managed " + kind.toLowerCase());
     assert.equal(await home.read(kind), "Original");
