@@ -733,6 +733,12 @@ the status bar or choose **Duplicate as New Draft** in Local Drafts. The
 copy belongs to the original home and stays local until you explicitly save
 it there. You can make the copy while offline.
 
+If the connection drops during a save, Home Assistant may already have
+stored your changes. Spook keeps your draft and never retries automatically.
+After reconnecting, choose **Compare with Saved** in the warning. If both
+versions match, **Reload from Home Assistant** clears the local copy. If
+you’ve made more edits, review the differences before resolving them.
+
 Use **Spook: Open Local Draft…** or the history icon in Home Assistant’s
 Explorer header to find unpublished work in this workspace, even after
 closing a tab. Search by document ID or home. The list includes unsaved
@@ -1642,7 +1648,9 @@ A second pass enables Auto Save and recovers a new automation after an
 editor reload. It checks that Home Assistant gained no automation. It then
 edits the same stored automation in both editors, saves from Home Assistant’s
 own editor and checks that a stale save preserves both versions until the
-user chooses to reload. These checks do not exercise ingress or an app image.
+user chooses to reload. The test also drops one successful save reply and
+checks that the editor reads the stored automation before a retry, with no
+duplicate write. These checks do not exercise ingress or an app image.
 
 To rehearse an upgrade, set `SPOOK_PREVIOUS_VSIX` to an absolute path
 to a trusted, compatible earlier Spook VSIX. The test installs that package

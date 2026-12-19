@@ -376,6 +376,36 @@ test("reload rechecks the approved revision and editor before replacing local wo
   }
 });
 
+test("reload keeps the CRLF editor text as the clean baseline", async () => {
+  const saved = "alias: Hall\r\n";
+  for (const before of [saved, "alias: Local\r\n"]) {
+    const f = fixture("script", false, before);
+    f.draft.text = before;
+    f.api.open = async () => ({
+      key: "hall",
+      revision: "new",
+      config: { alias: "Hall" },
+    });
+    window.showWarningMessage = () => "Reload";
+    if (before === saved) {
+      // Saving a clean editor never writes through the file provider.
+      f.doc.isDirty = false;
+      f.doc.save = async () => true;
+    }
+    await f.reload();
+    assert.equal(f.doc.getText(), saved);
+    assert.equal(f.draft.original, saved);
+    assert.equal(f.draft.text, saved);
+    assert.equal(f.draft.revision, "new");
+    assert.equal(f.draft.recovery, undefined);
+    await f.save();
+    assert.deepEqual(
+      f.calls,
+      before === saved ? ["persist"] : ["edit", "persist", "stage"],
+    );
+  }
+});
+
 test("comparison opens a diff without editing or publishing", async () => {
   const f = fixture();
   await f.compare();

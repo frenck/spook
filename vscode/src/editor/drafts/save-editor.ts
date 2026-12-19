@@ -137,7 +137,7 @@ export function draftEdits({
         throw new Error("The draft changed. Reload cancelled.");
     }
     stopInspection(doc);
-    draft.reset(item);
+    draft.reset(item, text);
     await persist(doc.uri, draft);
     check(version, item.revision);
     if (doc.getText() !== text || !(await doc.save()))

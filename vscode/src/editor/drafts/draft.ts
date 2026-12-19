@@ -226,11 +226,11 @@ export class Draft {
     return item;
   }
 
-  reset(item: ManagedDocument) {
+  reset(item: ManagedDocument, text = render(item.config)) {
     this.accessIssue = undefined;
     this.incoming = undefined;
     if (item.revision !== this.revision) this.previous = undefined;
-    this.baseline = this.text = render(item.config);
+    this.baseline = this.text = text;
     this.revision = item.revision;
   }
 

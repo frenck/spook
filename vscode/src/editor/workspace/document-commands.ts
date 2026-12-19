@@ -7,7 +7,11 @@ import type { ExplorerFile } from "./explorer-model.ts";
 type Action = (doc: TextDocument, draft: Draft) => Promise<void>;
 type Target = Uri | ExplorerFile | undefined;
 
-async function reportError(error: unknown, doc?: TextDocument) {
+async function reportError(
+  error: unknown,
+  doc?: TextDocument,
+  command?: string,
+) {
   if (
     error instanceof Error &&
     "code" in error &&
@@ -29,13 +33,24 @@ async function reportError(error: unknown, doc?: TextDocument) {
     }
     return;
   }
-  if (error instanceof Error && "code" in error && error.code === "conflict") {
+  if (
+    error instanceof Error &&
+    "code" in error &&
+    (error.code === "conflict" ||
+      (command === "saveDocument" && error.code === "uncertain_save"))
+  ) {
     if (doc?.uri.scheme !== "spook" || doc.isClosed) return;
-    const choice = await window.showWarningMessage(
-      error.message,
-      "Resolve Changes…",
-      "Compare with Saved",
-    );
+    const choice =
+      error.code === "uncertain_save"
+        ? await window.showWarningMessage(
+            "Home Assistant may have saved your changes. Your draft is still here. Once connected, compare the two before saving again.",
+            "Compare with Saved",
+          )
+        : await window.showWarningMessage(
+            error.message,
+            "Resolve Changes…",
+            "Compare with Saved",
+          );
     if (choice && !doc.isClosed) {
       await window.showTextDocument(doc);
       await commands.executeCommand(
@@ -106,7 +121,7 @@ export function documentCommands(
             display();
           }
         } catch (error) {
-          await reportError(error, doc);
+          await reportError(error, doc, name);
         }
       },
     );

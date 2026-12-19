@@ -1,3 +1,4 @@
+import { checkLostReply } from "./lost-reply.mjs";
 import { checkEditors } from "./two-editors.mjs";
 import { checkAutoSave } from "./auto-save.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
@@ -33,6 +34,7 @@ const directory = resolve(process.env.SPOOK_CODE_SERVER_ROOT);
 const binary = join(directory, "bin/code-server");
 const previous = process.env.SPOOK_PREVIOUS_VSIX;
 const root = mkdtempSync(join(tmpdir(), "spook-studio-"));
+const journal = join(root, "save-events");
 const profile = join(root, "profile");
 const extensions = join(root, "extensions");
 const project = join(root, "config");
@@ -85,6 +87,7 @@ async function run(browser, check, home) {
           HASS_TOKEN: home.token,
           SUPERVISOR_TOKEN: home.token,
           SPOOK_TEST_HOME: home.url,
+          SPOOK_TEST_SAVE_JOURNAL: journal,
         }),
       },
     },
@@ -141,7 +144,10 @@ async function managed(page, home, rollback = false) {
   await rows.filter({ hasText: "Browser smoke" }).first().click();
   const lines = page.locator(".monaco-editor .view-line:visible");
   if (rollback) {
-    await lines.filter({ hasText: "From Home Assistant" }).first().waitFor();
+    await lines
+      .filter({ hasText: "From Home Assistant after reconnect" })
+      .first()
+      .waitFor();
     return;
   }
   await lines.filter({ hasText: "Original" }).first().click();
@@ -266,6 +272,7 @@ lovelace:
         .waitFor();
       await checkAutoSave(page, home);
       await checkEditors(page, home);
+      await checkLostReply(page, home, journal);
     },
     home,
   );

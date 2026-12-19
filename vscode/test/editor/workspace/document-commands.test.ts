@@ -16,7 +16,7 @@ const hooks = registerHooks({
       : next(name, context);
   },
 });
-const { openCommand } =
+const { openCommand, documentCommands } =
   await import("../../../src/editor/workspace/document-commands.ts");
 hooks.deregister();
 
@@ -56,5 +56,50 @@ test("a dirty linked file offers review without retrying the original command", 
     if (mode === "failed")
       expected.push("Could not open the linked file for review.");
     assert.deepEqual(events, expected);
+  }
+});
+
+test("an unconfirmed save offers comparison of the original tab without retrying", async () => {
+  for (const mode of ["compare", "dismiss", "closed"]) {
+    const doc = { uri: { scheme: "spook" }, isClosed: false };
+    const draft = { busy: false };
+    const events: string[] = [];
+    let run!: () => Promise<void>;
+    commands.registerCommand = (_name: string, handler: typeof run) => {
+      run = handler;
+    };
+    window.activeTextEditor = { document: doc };
+    window.showWarningMessage = (message: string, ...choices: string[]) => {
+      assert.match(message, /may have saved/);
+      assert.deepEqual(choices, ["Compare with Saved"]);
+      assert.equal(draft.busy, false);
+      events.push("warning");
+      if (mode === "closed") doc.isClosed = true;
+      if (mode !== "dismiss") return choices[0];
+    };
+    window.showTextDocument = (target: unknown) => assert.equal(target, doc);
+    commands.executeCommand = (command: string, uri: unknown) => {
+      assert.equal(uri, doc.uri);
+      events.push(command);
+    };
+    const register = documentCommands(
+      { file: () => ({ draft }) } as unknown as Parameters<
+        typeof documentCommands
+      >[0],
+      () => undefined,
+      async () => undefined,
+      () => {},
+    );
+    register("saveDocument", async () => {
+      events.push("save");
+      throw Object.assign(new Error("lost reply"), { code: "uncertain_save" });
+    });
+    await run();
+    assert.deepEqual(
+      events,
+      mode === "compare"
+        ? ["save", "warning", "spook.compareDocument"]
+        : ["save", "warning"],
+    );
   }
 });
