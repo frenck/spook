@@ -1,14 +1,17 @@
 import {
   FileType,
+  FileSystemError,
   Uri,
   workspace,
   type TextDocument,
   type WorkspaceFolder,
 } from "vscode";
+import { secretCatalog, type SecretCatalog } from "./secrets.ts";
 import {
   project,
   type Project,
   type ParsedFile,
+  type Link,
   type Entry,
 } from "./project.ts";
 
@@ -38,6 +41,50 @@ export function projectUri(folder: WorkspaceFolder, path: string) {
   return Uri.joinPath(folder.uri, ...path.split("/"));
 }
 
+async function readYaml(uri: Uri, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const stat = await workspace.fs.stat(uri);
+  if (stat.type !== FileType.File || stat.size > 1_000_000)
+    throw new Error("Cannot inspect this YAML file.");
+  signal.throwIfAborted();
+  const doc = workspace.textDocuments.find(
+    (open) => open.uri.toString() === uri.toString(),
+  );
+  if (doc && !doc.isClosed) {
+    const text = doc.getText();
+    if (text.length > 1_000_000) throw new Error("YAML buffer too large.");
+    return text;
+  }
+  const bytes = await workspace.fs.readFile(uri);
+  signal.throwIfAborted();
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
+// Editing a reference should not reread every secrets file on a remote host.
+// Invalidate this index separately when a secrets buffer or the filesystem changes.
+function secretLookup(folder: WorkspaceFolder) {
+  const controller = new AbortController();
+  const catalogs = new Map<string, Promise<SecretCatalog>>();
+  function get(source: string) {
+    const directory = source.slice(0, source.lastIndexOf("/") + 1);
+    let task = catalogs.get(directory);
+    if (!task) {
+      task = secretCatalog(source, async (path) => {
+        try {
+          return await readYaml(projectUri(folder, path), controller.signal);
+        } catch (error) {
+          if (error instanceof FileSystemError && error.code === "FileNotFound")
+            return;
+          throw error;
+        }
+      });
+      catalogs.set(directory, task);
+    }
+    return task;
+  }
+  return { get, dispose: () => controller.abort() };
+}
+
 async function load(
   folder: WorkspaceFolder,
   signal: AbortSignal,
@@ -65,25 +112,21 @@ async function load(
         if (listings.size < 256) listings.set(path, entries);
         return entries;
       },
-      async read(path) {
-        signal.throwIfAborted();
-        const uri = projectUri(folder, path);
-        const doc = workspace.textDocuments.find(
-          (open) => open.uri.toString() === uri.toString(),
-        );
-        if (doc && !doc.isClosed) return doc.getText();
-        const stat = await workspace.fs.stat(uri);
-        if (stat.type !== FileType.File || stat.size > 1_000_000)
-          throw new Error("Cannot inspect this YAML file.");
-        signal.throwIfAborted();
-        const bytes = await workspace.fs.readFile(uri);
-        signal.throwIfAborted();
-        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      },
+      read: (path) => readYaml(projectUri(folder, path), signal),
     },
     parsed,
   );
 }
+
+export type ConfigurationSource = {
+  folder: WorkspaceFolder;
+  path: string;
+  data: Project;
+  links: Link[];
+  current: () => boolean;
+  secretRefs: ReturnType<Project["secretRefs"]>;
+  secrets: () => Promise<SecretCatalog>;
+};
 
 export function configurationProjects() {
   // Retain directory entries and include locations, never source YAML. Each new
@@ -93,6 +136,7 @@ export function configurationProjects() {
     {
       controller: AbortController;
       task: Promise<Project>;
+      secrets: ReturnType<typeof secretLookup>;
       parsed: Map<string, ParsedFile>;
       listings: Map<string, Entry[]>;
     }
@@ -102,16 +146,23 @@ export function configurationProjects() {
     if (!previous) return;
     previous.controller.abort();
     previous.parsed.delete(projectPath(folder, uri));
+    if (/\/secrets\.yaml$/i.test(uri.path)) {
+      previous.secrets.dispose();
+      previous.secrets = secretLookup(folder);
+    }
   }
   function invalidate(folder?: WorkspaceFolder) {
     for (const [key, record] of cache) {
       if (folder && key !== folder.uri.toString()) continue;
       record.controller.abort();
+      record.secrets.dispose();
       cache.delete(key);
     }
   }
 
-  async function get(doc: TextDocument) {
+  async function get(
+    doc: TextDocument,
+  ): Promise<ConfigurationSource | undefined> {
     const folder = folderOf(doc.uri);
     if (!folder) return;
     const key = folder.uri.toString();
@@ -123,6 +174,7 @@ export function configurationProjects() {
       record = {
         controller,
         task: load(folder, controller.signal, parsed, listings),
+        secrets: record?.secrets ?? secretLookup(folder),
         listings,
         parsed,
       };
@@ -137,7 +189,15 @@ export function configurationProjects() {
     const path = projectPath(folder, doc.uri);
     const links = data?.links.get(path);
     if (data && links && current())
-      return { folder, path, data, links, current };
+      return {
+        folder,
+        path,
+        data,
+        links,
+        current,
+        secretRefs: data.secretRefs(path),
+        secrets: () => record.secrets.get(path),
+      };
   }
   return { get, edit, invalidate, dispose: () => invalidate() };
 }

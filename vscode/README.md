@@ -60,10 +60,28 @@ send these files to Home Assistant.
 
 Spook understands `!include_dir_list`, `!include_dir_named`,
 `!include_dir_merge_list` and `!include_dir_merge_named`. Directory includes
-recurse through visible `.yaml` files. Spook skips secrets files, hidden
+recurse through visible `.yaml` files. Include navigation skips secrets files, hidden
 paths, symbolic links reported by the provider and paths outside the
 configuration folder. Large projects have scan limits. Use Home Assistant for full
 configuration validation.
+
+### Use secret keys
+
+Type `!secret ` in a configuration file or an included fragment, then use
+**Ctrl+Space** to complete a key. Spook checks `secrets.yaml` in the same
+directory first, then each parent up to the configuration root. A nearer
+key overrides one with the same name. The reserved `logger` entry is omitted.
+
+Hover shows the defining file. Use **Spook: Choose Secret Key…** to
+replace an existing reference, or use the Quick Fix on a missing key.
+If a nearer file is invalid or unreadable, Spook reports that it could
+not check the key and stops looking up the directory tree.
+
+Spook reads these files in the trusted workspace and keeps only key names
+and locations in its index. It does not send their contents to Home Assistant.
+**Spook: Go to Secret Key** deliberately opens the actual secrets file,
+where values will be visible. Spook avoids automatic definition previews
+for secret references.
 
 ## Search a home
 

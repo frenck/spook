@@ -1,4 +1,4 @@
-import { includes, type Include } from "./includes.ts";
+import { readTags, type Include } from "./tags.ts";
 
 export type Entry = { name: string; directory: boolean };
 export type ProjectFiles = {
@@ -37,7 +37,7 @@ function join(parent: string, name: string) {
   return parent ? parent + "/" + name : name;
 }
 
-export type ParsedFile = { length: number; refs: Include[] };
+export type ParsedFile = { length: number } & ReturnType<typeof readTags>;
 
 export function project(
   files: ProjectFiles,
@@ -135,7 +135,9 @@ export function project(
       }
       file = {
         length: text.length,
-        refs: text.includes("!include") ? includes(text) : [],
+        ...(text.includes("!include") || text.includes("!secret")
+          ? readTags(text)
+          : { includes: [], secrets: [] }),
       };
       parsed.set(path, file);
     }
@@ -144,7 +146,7 @@ export function project(
       limited = true;
       return;
     }
-    const refs: Link[] = file.refs.map((ref) => ({ ...ref, targets: [] }));
+    const refs: Link[] = file.includes.map((ref) => ({ ...ref, targets: [] }));
     links.set(path, refs);
     active.add(path);
     for (const link of refs) {
@@ -207,7 +209,13 @@ export function project(
     if ((await entry(configuration))?.directory === false)
       await scan(configuration);
     for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
-    return { links, limited, suggestions, parents };
+    return {
+      links,
+      limited,
+      suggestions,
+      parents,
+      secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],
+    };
   }
   return load();
 }

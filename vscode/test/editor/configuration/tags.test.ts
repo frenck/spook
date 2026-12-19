@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  includeAt,
-  includes,
-} from "../../../src/editor/configuration/includes.ts";
+import { readTags } from "../../../src/editor/configuration/tags.ts";
+
+const includes = (text: string) => readTags(text).includes;
+const includeAt = (text: string, offset: number) =>
+  readTags(text, offset).includes[0];
 
 test("read Home Assistant file and directory tags at any nesting depth", () => {
   const text = `automation: !include automations.yaml # comment
@@ -91,4 +92,30 @@ test("complete the whole quoted value and leave a broken sibling alone", () => {
   assert.ok(hit);
   assert.equal(text.slice(hit.start, hit.end), '"test dir/one.yaml"');
   assert.equal(hit.path, "test dir/one.yaml");
+});
+
+test("only actual secret references yield key ranges", () => {
+  const text = `password: !secret 'front door' # !secret ignored
+other: "!secret quoted"
+text: |-
+  !secret block
+more: [!secret another, !include group.yaml]
+`;
+  const refs = readTags(text);
+  assert.deepEqual(
+    refs.secrets.map(({ name, start, end }) => [name, text.slice(start, end)]),
+    [
+      ["front door", "'front door'"],
+      ["another", "another"],
+    ],
+  );
+  assert.equal(refs.includes[0].path, "group.yaml");
+});
+test("complete empty and unfinished secret keys without replacing the next line", () => {
+  for (const value of ["", "'fo", '"fo', "fo"]) {
+    const prefix = "password: !secret " + value;
+    const text = prefix + "\nnext: field";
+    const [ref] = readTags(text, prefix.length).secrets;
+    assert.equal(text.slice(ref.start, ref.end), value);
+  }
 });

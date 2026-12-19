@@ -16,11 +16,17 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { includeAt, pathText, type Include } from "./includes.ts";
+import {
+  registerSecretCommands,
+  secretDiagnostics,
+  secretHover,
+  secretSuggestions,
+} from "./secret-editor.ts";
+import { readTags, scalarText, type Include, type SecretRef } from "./tags.ts";
 import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
 import { configuration, type Link } from "./project.ts";
 
-function range(doc: TextDocument, ref: Include) {
+function range(doc: TextDocument, ref: Include | SecretRef) {
   return new Range(doc.positionAt(ref.start), doc.positionAt(ref.end));
 }
 
@@ -86,6 +92,8 @@ export function registerConfiguration(context: ExtensionContext) {
           DiagnosticSeverity.Information,
         ),
       );
+    diagnostics.push(...(await secretDiagnostics(doc, source)));
+    if (!source.current()) return;
     for (const item of diagnostics) item.source = "Spook";
     problems.set(doc.uri, diagnostics);
   }
@@ -107,6 +115,7 @@ export function registerConfiguration(context: ExtensionContext) {
     refresh();
   }
 
+  registerSecretCommands(context, selector, projects);
   context.subscriptions.push(
     commands.registerCommand("spook.includingFile", async () => {
       const doc = window.activeTextEditor?.document;
@@ -196,6 +205,10 @@ export function registerConfiguration(context: ExtensionContext) {
         );
         if (source && link)
           return new Hover(card(link, source.data.limited), range(doc, link));
+        const secret = source?.secretRefs.find((ref) =>
+          range(doc, ref).contains(position),
+        );
+        if (source && secret) return secretHover(doc, source, secret);
       },
     }),
     languages.registerCompletionItemProvider(
@@ -204,14 +217,17 @@ export function registerConfiguration(context: ExtensionContext) {
         async provideCompletionItems(doc, position, token) {
           if (
             !folderOf(doc.uri) ||
-            !doc.lineAt(position).text.includes("!include")
+            !/!(include|secret)/.test(doc.lineAt(position).text)
           )
             return;
-          const text = doc.getText();
-          const ref = includeAt(text, doc.offsetAt(position));
-          if (!ref) return;
           const source = await projects.get(doc);
           if (!source || token.isCancellationRequested) return;
+          const text = doc.getText();
+          const tags = readTags(text, doc.offsetAt(position));
+          if (tags.secrets[0])
+            return secretSuggestions(doc, source, tags.secrets[0]);
+          const ref = tags.includes[0];
+          if (!ref) return;
           const items = await source.data
             .suggestions(source.path, ref)
             .catch(() => []);
@@ -225,7 +241,7 @@ export function registerConfiguration(context: ExtensionContext) {
             const missingSpace =
               ref.start === ref.end && !/\s/.test(text[ref.start - 1]);
             item.insertText =
-              (missingSpace ? " " : "") + pathText(path, text[ref.start]);
+              (missingSpace ? " " : "") + scalarText(path, text[ref.start]);
             item.filterText = item.insertText;
             return item;
           });

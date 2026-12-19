@@ -325,6 +325,16 @@
         "command": "spook.includingFile",
         "title": "Go to Including File",
         "category": "Spook"
+      },
+      {
+        "command": "spook.goToSecret",
+        "title": "Go to Secret Key",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.chooseSecret",
+        "title": "Choose Secret Key…",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -495,6 +505,14 @@
         },
         {
           "command": "spook.includingFile",
+          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.goToSecret",
+          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.chooseSecret",
           "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
         }
       ],

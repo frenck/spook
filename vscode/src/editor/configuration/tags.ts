@@ -8,7 +8,10 @@ export type Include = {
   end: number;
 };
 
+export type SecretRef = { name: string; start: number; end: number };
+
 const tags = new Set([
+  "!secret",
   "!include",
   "!include_dir_list",
   "!include_dir_named",
@@ -16,20 +19,21 @@ const tags = new Set([
   "!include_dir_merge_named",
 ]);
 
-function read(text: string, cursor?: number) {
+export function readTags(text: string, cursor?: number) {
   const doc = parseDocument(text, {
     schema: "failsafe",
     resolveKnownTags: false,
     logLevel: "silent",
   });
-  const result: Include[] = [];
+  const includes: Include[] = [];
+  const secrets: SecretRef[] = [];
   visit(doc, {
     Scalar(key, node) {
       const { tag, range, type } = node;
       if (key === "key" || !tag || !tags.has(tag) || !range) return;
       if (type === "BLOCK_FOLDED" || type === "BLOCK_LITERAL") return;
       let [start, end] = range;
-      let path = node.source ?? "";
+      let value = node.source ?? "";
       const raw = text.slice(start, end);
       if (
         cursor !== undefined &&
@@ -50,30 +54,32 @@ function read(text: string, cursor?: number) {
       ) {
         if (cursor === undefined || cursor <= start || cursor > end) return;
         end = cursor;
-        path = text.slice(start + 1, end);
+        value = text.slice(start + 1, end);
       } else if (
         doc.errors.some((error) => error.pos[0] >= start && error.pos[0] < end)
       )
         return;
-      if (/[\r\n]/.test(text.slice(start, end)) || /\{[{%#]/.test(path)) return;
-      if (cursor === undefined ? !path : cursor < start || cursor > end) return;
-      result.push({ tag, directory: tag !== "!include", path, start, end });
+      if (/[\r\n]/.test(text.slice(start, end)) || /\{[{%#]/.test(value))
+        return;
+      if (cursor === undefined ? !value : cursor < start || cursor > end)
+        return;
+      if (tag === "!secret") secrets.push({ name: value, start, end });
+      else
+        includes.push({
+          tag,
+          directory: tag !== "!include",
+          path: value,
+          start,
+          end,
+        });
     },
   });
-  return result;
+  return { includes, secrets };
 }
 
-export function includes(text: string): Include[] {
-  return read(text);
-}
-
-export function includeAt(text: string, offset: number): Include | undefined {
-  return read(text, offset)[0];
-}
-
-export function pathText(path: string, quote: string) {
-  if (quote === "'") return "'" + path.replaceAll("'", "''") + "'";
-  if (quote === '"' || !/^[a-zA-Z0-9_./-]+$/.test(path))
-    return JSON.stringify(path);
-  return path;
+export function scalarText(value: string, quote: string) {
+  if (quote === "'") return "'" + value.replaceAll("'", "''") + "'";
+  if (quote === '"' || value === "-" || !/^[a-zA-Z0-9_./-]+$/.test(value))
+    return JSON.stringify(value);
+  return value;
 }

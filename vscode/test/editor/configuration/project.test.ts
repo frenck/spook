@@ -6,10 +6,9 @@ import {
   resolvePath,
 } from "../../../src/editor/configuration/project.ts";
 import {
-  pathText,
-  includeAt,
-  includes,
-} from "../../../src/editor/configuration/includes.ts";
+  scalarText,
+  readTags,
+} from "../../../src/editor/configuration/tags.ts";
 
 function fixture(files: Record<string, string>, read: string[] = []) {
   return project({
@@ -123,7 +122,7 @@ test("offer only relevant paths and leave unrelated files alone", async () => {
     "sub/.hidden.yaml": "",
     "sub/readme.md": "",
   });
-  const hit = includeAt(text, text.length)!;
+  const hit = readTags(text, text.length).includes[0];
   assert.deepEqual(await data.suggestions(configuration, hit), [
     { path: "sub/scripts.yaml", directory: false },
     { path: "sub/subdir/", directory: true },
@@ -147,8 +146,8 @@ test("completion preserves quotes and escapes YAML punctuation", () => {
     "[test].yaml",
   ]) {
     for (const quote of ["'", '"', ""]) {
-      const value = pathText(path, quote);
-      assert.equal(includes("a: !include " + value)[0].path, path);
+      const value = scalarText(path, quote);
+      assert.equal(readTags("a: !include " + value).includes[0].path, path);
       if (quote) assert.ok(value.startsWith(quote));
     }
   }
@@ -230,4 +229,25 @@ test("one unreadable file does not disable the rest of a package directory", asy
     "Could not read packages/broken.yaml.",
   );
   assert.ok(data.links.has("packages/hall.yaml"));
+});
+
+test("index secret references in reachable files without following secrets as includes", async () => {
+  const reads: string[] = [];
+  const data = await fixture(
+    {
+      [configuration]:
+        "homeassistant:\n  packages: !include_dir_named packages",
+      "secrets.yaml": "token: sensitive",
+      "packages/secrets.yaml": "other: sensitive",
+      "packages/night.yaml": "password: !secret token",
+      "unrelated.yaml": "password: !secret other",
+    },
+    reads,
+  );
+  assert.deepEqual(reads, [configuration, "packages/night.yaml"]);
+  assert.deepEqual(
+    data.secretRefs("packages/night.yaml").map((ref) => ref.name),
+    ["token"],
+  );
+  assert.deepEqual(data.secretRefs("unrelated.yaml"), []);
 });
