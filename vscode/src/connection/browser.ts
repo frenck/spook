@@ -8,7 +8,13 @@ export async function browserHome(home: string) {
   if (home !== studioHome) return homeURL(home);
   const settings = workspace.getConfiguration("spook.studio");
   const saved = settings.get<string>("browserUrl");
-  const address = saved || (await manualAddress("", true));
+  const address =
+    saved ||
+    (await manualAddress(
+      "",
+      true,
+      "Enter the Home Assistant address you use in your browser. Spook saves it in your user settings for Studio Code Server links.",
+    ));
   if (!address) return;
   const url = homeURL(address);
   if (

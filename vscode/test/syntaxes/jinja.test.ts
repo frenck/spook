@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
+import manifest from "../../package.json" with { type: "json" };
 import mode from "../../syntaxes/home-assistant.tmLanguage.json" with { type: "json" };
 import grammar from "../../syntaxes/jinja.tmLanguage.json" with { type: "json" };
 
@@ -66,14 +67,16 @@ test(
     await onig.loadWASM(
       readFileSync(require.resolve("vscode-oniguruma/release/onig.wasm")),
     );
+    const injection = manifest.contributes.grammars.find(
+      (g) => g.scopeName === grammar.scopeName,
+    );
+    assert.deepEqual(injection?.injectTo, [mode.scopeName]);
     const registry = new textmate.Registry({
       onigLib: Promise.resolve(onig),
       loadGrammar: async (scope: string) =>
         grammars.find((g) => g.scopeName === scope),
       getInjections: (scope: string) =>
-        scope === "source.yaml" || scope === mode.scopeName
-          ? [grammar.scopeName]
-          : [],
+        injection?.injectTo?.includes(scope) ? [grammar.scopeName] : [],
     });
     for (const id of ["source.yaml", mode.scopeName]) {
       const yaml = await registry.loadGrammar(id);
@@ -89,6 +92,12 @@ test(
           );
           assert.equal(token?.scopes.at(-1), scope, line);
         }
+      }
+      if (id === "source.yaml") {
+        check('message: "{{ states() }}"', {
+          states: "string.quoted.double.yaml",
+        });
+        continue;
       }
       check("message: \"{{ states('sensor.room') | int }}\"", {
         states: "support.function.jinja",

@@ -28,6 +28,7 @@ import {
   schemasFor,
 } from "../validation/input-problems.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { registerConfigurationHighlighting } from "../configuration/highlighting/provider.ts";
 import { registerColors } from "./colors.ts";
 import { registerInputFixes } from "../validation/input-fixes.ts";
 import { registerTriggerTools } from "../automations/trigger-tools.ts";
@@ -180,6 +181,7 @@ export function registerYamlEditor(
     inputs,
     capabilities,
     registerColors(),
+    registerConfigurationHighlighting(),
     registerIconCompletion(resolve),
     registerOutline(lookup),
     registerSelection(),

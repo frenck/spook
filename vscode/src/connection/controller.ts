@@ -19,6 +19,7 @@ import {
   type StudioConnection,
 } from "./session.ts";
 import { homeURL, studioHome, type Home } from "./home.ts";
+import { isConfigurationFolder } from "../editor/configuration/link-offer.ts";
 import type { HomeWorkspace } from "../editor/workspace/home-workspace.ts";
 
 export type ConnectionHost = {
@@ -57,16 +58,8 @@ export function connectionController(
   // Trust can be granted after activation, before the first connection.
   const canRemember = () =>
     desktop && workspace.isTrusted && !!workspace.workspaceFolders?.length;
-  function startupHome() {
-    if (!canRemember()) return;
-    const fallback = folder?.home ?? (studio ? studioHome : "");
-    const saved = resumable(
-      context.workspaceState.get<string>(workspaceKey, fallback),
-    );
-    if (folder && folder.home !== saved) return;
-    return saved;
-  }
-  let target = startupHome();
+  let target: string | undefined;
+  let discovering: Promise<Remote | undefined> | undefined;
   let awaitingTrust = desktop && !workspace.isTrusted;
   let disposed = false;
   let restoring: Promise<Remote | undefined> | undefined;
@@ -76,6 +69,7 @@ export function connectionController(
   function rememberHome(home?: string) {
     // A connection or disconnect in this window supersedes saved startup state.
     awaitingTrust = false;
+    discovering = undefined;
     target = home;
     void commands.executeCommand("setContext", "spook.canReconnect", !!home);
     if (canRemember())
@@ -210,6 +204,7 @@ export function connectionController(
       return Promise.resolve(undefined);
     if (pending) return pending;
     reconnect.cancel();
+    discovering = undefined;
     interactive = new AbortController();
     pending = connect(interactive.signal, requested).finally(() => {
       selectedHome = undefined;
@@ -253,8 +248,42 @@ export function connectionController(
     commands.registerCommand("spook.reconnect", reconnectHome),
   );
 
+  function restoreStartup(afterTrust = false) {
+    if (!canRemember()) return;
+    const saved = context.workspaceState.get<string>(workspaceKey);
+    const home = resumable(saved ?? folder?.home);
+    if (home && (!folder || folder.home === home)) {
+      target = home;
+      void commands.executeCommand("setContext", "spook.canReconnect", true);
+      void resume(home, true);
+    } else if (saved === undefined && folder) {
+      // A LAN home needs explicit HTTP consent in this window.
+      if (!afterTrust) void select();
+    } else if (saved === undefined && studio) {
+      // A manual selection or disconnect supersedes the asynchronous check.
+      discovering = hasConfiguration().then((found) => {
+        if (!discovering) return;
+        discovering = undefined;
+        if (!found || disposed || !canRemember()) return;
+        target = studioHome;
+        void commands.executeCommand("setContext", "spook.canReconnect", true);
+        return resume(studioHome, true);
+      });
+    }
+  }
+
+  async function hasConfiguration() {
+    for (const root of workspace.workspaceFolders ?? []) {
+      const { scheme } = root.uri;
+      if (scheme !== "file" && scheme !== "vscode-remote") continue;
+      if (await isConfigurationFolder(root)) return true;
+      if (!discovering || disposed) break;
+    }
+    return false;
+  }
+
   function start() {
-    void commands.executeCommand("setContext", "spook.canReconnect", !!target);
+    void commands.executeCommand("setContext", "spook.canReconnect", false);
     if (awaitingTrust)
       context.subscriptions.push(
         workspace.onDidGrantWorkspaceTrust(() => {
@@ -267,27 +296,10 @@ export function connectionController(
           )
             return;
           awaitingTrust = false;
-          const home = startupHome();
-          if (!home) return;
-          target = home;
-          void commands.executeCommand(
-            "setContext",
-            "spook.canReconnect",
-            true,
-          );
-          void resume(home, true);
+          restoreStartup(true);
         }),
       );
-    if (target) resume(target, true);
-    else if (
-      folder &&
-      !resumable(folder.home) &&
-      canRemember() &&
-      context.workspaceState.get(workspaceKey) === undefined
-    ) {
-      // A LAN home needs explicit HTTP consent in this window.
-      void select();
-    }
+    else restoreStartup();
   }
 
   return {
@@ -296,6 +308,6 @@ export function connectionController(
     select,
     disconnect,
     linked,
-    startup: async () => restoring ?? pending,
+    startup: async () => restoring ?? pending ?? discovering,
   };
 }

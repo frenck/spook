@@ -12,10 +12,14 @@ function validateAddress(value: string, desktop: boolean) {
   }
 }
 
-export function manualAddress(value = "", desktop = false) {
+export function manualAddress(
+  value = "",
+  desktop = false,
+  prompt = "Home Assistant address",
+) {
   return window.showInputBox({
     title: "Connect to Home Assistant",
-    prompt: "Home Assistant address",
+    prompt,
     value,
     placeHolder: "https://home.example.com",
     validateInput: (input) => validateAddress(input, desktop),

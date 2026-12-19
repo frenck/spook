@@ -52,6 +52,7 @@ module.exports = {
   api: idle({
     extensions: idle({ getExtension: () => undefined }),
     Uri,
+    SemanticTokensLegend: class {},
     ThemeIcon: Icon,
     MarkdownString: class {},
     ThemeColor: Icon,

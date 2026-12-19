@@ -109,7 +109,10 @@ variables:
   # File comments survive
 `,
   );
-  writeFileSync(join(folder, "ordinary.yaml"), "name:   test\n");
+  writeFileSync(
+    join(folder, "ordinary.yaml"),
+    `name:   "{{ states('light.test') }}"\n`,
+  );
   execFileSync("unzip", ["-q", "dist/spook.vsix", "extension/*", "-d", root]);
   const yaml = process.env.SPOOK_TEST_YAML_EXTENSION;
   const result = spawnSync(

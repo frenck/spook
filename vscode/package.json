@@ -1050,19 +1050,19 @@
         },
         {
           "command": "spook.copyYamlPath",
-          "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))"
+          "when": "resourceScheme == spook || spook.configurationFile"
         },
         {
           "command": "spook.goToYamlPath",
-          "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))"
+          "when": "resourceScheme == spook || spook.configurationFile"
         },
         {
           "command": "spook.pickIcon",
-          "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))"
+          "when": "resourceScheme == spook || spook.configurationFile"
         },
         {
           "command": "spook.previewBlueprint",
-          "when": "isWorkspaceTrusted && (resourceScheme == spook || resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "isWorkspaceTrusted && (resourceScheme == spook || spook.configurationFile)"
         },
         {
           "command": "spook.editBlueprintInput",
@@ -1194,31 +1194,31 @@
         },
         {
           "command": "spook.includingFile",
-          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "spook.configurationFile"
         },
         {
           "command": "spook.showIncludeReferences",
-          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "spook.configurationFile"
         },
         {
           "command": "spook.checkIncludes",
-          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "spook.configurationFile"
         },
         {
           "command": "spook.goToSecret",
-          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "spook.configurationFile"
         },
         {
           "command": "spook.chooseSecret",
-          "when": "isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "spook.configurationFile"
         },
         {
           "command": "spook.insertRecipe",
-          "when": "resourceScheme == spook || isWorkspaceTrusted && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "resourceScheme == spook || spook.configurationFile"
         },
         {
           "command": "spook.generateId",
-          "when": "resourceScheme == spook || isWorkspaceTrusted && (resourceExtname == .yaml || resourceExtname == .yml)"
+          "when": "resourceScheme == spook || spook.configurationFile"
         },
         {
           "command": "spook.showEntities",
@@ -1691,12 +1691,12 @@
       "editor/context": [
         {
           "command": "spook.replaceAcrossFiles",
-          "when": "spook.connected && (resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml)))",
+          "when": "spook.connected && (resourceScheme == spook || spook.configurationFile)",
           "group": "spook@5"
         },
         {
           "command": "spook.copyYamlPath",
-          "when": "resourceScheme == spook || (isWorkspaceTrusted && resourceScheme != spook && (resourceExtname == .yaml || resourceExtname == .yml))",
+          "when": "resourceScheme == spook || spook.configurationFile",
           "group": "9_cutcopypaste@10"
         },
         {
@@ -2509,7 +2509,6 @@
         "scopeName": "spook.injection.jinja",
         "path": "./syntaxes/jinja.tmLanguage.json",
         "injectTo": [
-          "source.yaml",
           "source.yaml.spook"
         ]
       },

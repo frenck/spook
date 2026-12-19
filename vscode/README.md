@@ -888,8 +888,11 @@ leave the YAML untouched.
 ## Templates
 
 Spook highlights Jinja expressions, blocks and comments inside quoted
-and block YAML strings. VS Code applies this syntax highlighting to
-matching scalars in all YAML files. Highlighting runs locally.
+and block YAML strings. In ordinary YAML mode this runs locally on managed
+documents and recognized Home Assistant configuration files when your
+theme enables semantic highlighting. You can also choose **Home Assistant
+YAML** for syntax highlighting in a standalone file. Spook leaves
+unrelated YAML files alone.
 
 - **Inspect Decoded Template** shows the value YAML passes to Jinja.
   An escaped copy makes newlines and folded spaces easy to check.
@@ -1308,7 +1311,7 @@ and leaves saved sign-ins available.
 
 ## Studio Code Server
 
-In a trusted workspace the desktop extension recognizes the Home Assistant
+In a trusted workspace with a root `configuration.yaml`, the desktop extension recognizes the Home Assistant
 app’s built-in connection. It keeps your existing configuration folder.
 The app credential stays in the extension host and is used only for the
 Supervisor WebSocket. A previously selected home or an explicit disconnect

@@ -91,6 +91,9 @@ exports.run = async function () {
   );
   const doc = await open("automations.yaml");
   await window.showTextDocument(doc);
+  await eventually("Missing scoped Jinja function highlighting", () =>
+    highlightedFunction(doc, "states"),
+  );
   for (const word of ["states", "lower", "defined"])
     await expectHelp(doc, word);
   check(
@@ -223,6 +226,10 @@ exports.run = async function () {
   });
   const unrelated = await open("ordinary.yaml");
   await window.showTextDocument(unrelated);
+  check(
+    !(await highlightedFunction(unrelated, "states")),
+    "Jinja highlighting escaped the configuration",
+  );
   const edits = await commands.executeCommand(
     "vscode.executeFormatDocumentProvider",
     unrelated.uri,
@@ -454,4 +461,27 @@ async function checkTemplateEntity(doc) {
   await eventually("Missing template entity error", problem);
   await commands.executeCommand("undo");
   await eventually("Stale template entity error", () => !problem());
+}
+
+async function highlightedFunction(doc, name) {
+  const request = (suffix) =>
+    vscode.commands.executeCommand(
+      "vscode.provideDocumentSemanticTokens" + suffix,
+      doc.uri,
+    );
+  const legend = await request("Legend");
+  if (!legend?.tokenTypes.includes("function")) return false;
+  const tokens = await request("");
+  if (!tokens) return false;
+  const position = doc.positionAt(doc.getText().indexOf(name + "("));
+  let line = 0,
+    column = 0;
+  for (let i = 0; i < tokens.data.length; i += 5) {
+    const [lines, delta, length, type] = tokens.data.subarray(i, i + 4);
+    line += lines;
+    column = lines ? delta : column + delta;
+    if (line === position.line && column === position.character)
+      return length === name.length && legend.tokenTypes[type] === "function";
+  }
+  return false;
 }

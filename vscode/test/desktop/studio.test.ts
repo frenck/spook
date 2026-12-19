@@ -52,7 +52,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
  export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={},env={},Uri={joinPath:()=>"",parse:value=>value};
- export const ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
+ export const FileType={File:1},ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
  export const registerMcp=()=>({update(){}}),newCommand=()=>{};
  export const registerDocuments=()=>remote=>{window.current=remote};
 `);
@@ -131,6 +131,7 @@ function host(
   workspace.isTrusted = trusted;
   workspace.workspaceFolders = [{ uri: { scheme: "file" } }];
   workspace.fs = {
+    stat: async () => ({ type: 1 }),
     readFile: async () => new TextEncoder().encode(JSON.stringify(contract)),
   };
   workspace.onDidGrantWorkspaceTrust = (fn: () => void) => {

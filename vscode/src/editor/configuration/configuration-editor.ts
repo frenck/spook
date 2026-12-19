@@ -44,6 +44,7 @@ import {
   type BlueprintHome,
 } from "./blueprints/editor.ts";
 import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
+import { configurationWatchers } from "./watchers.ts";
 import { fileProviders } from "./file-providers.ts";
 import { registerIncludingFiles } from "./parents/references.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
@@ -107,7 +108,11 @@ export function registerConfiguration(
   );
   const problems = syntaxProblems(languages, "spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
-  const watcher = workspace.createFileSystemWatcher(selector.pattern);
+  const watchers = configurationWatchers(
+    selector.pattern,
+    changed,
+    options.onConfigurationCreated,
+  );
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function check(doc: TextDocument) {
@@ -282,26 +287,19 @@ export function registerConfiguration(
     registerIncludeCheck(projects),
     registerConfigurationSymbols(projects),
     problems,
-    watcher,
+    watchers,
     { dispose: () => clearTimeout(timer) },
-    watcher.onDidCreate((uri) => {
-      changed(uri);
-      const folder = folderOf(uri);
-      if (
-        folder &&
-        uri.toString() === projectUri(folder, configuration).toString()
-      )
-        options.onConfigurationCreated?.(folder);
-    }),
-    watcher.onDidDelete((uri) => changed(uri)),
-    watcher.onDidChange((uri) => changed(uri)),
     workspace.onDidChangeWorkspaceFolders(() => {
+      watchers.refresh();
       providers.dispose();
       projects.invalidate();
       problems.clear();
       refresh();
     }),
-    workspace.onDidGrantWorkspaceTrust(refresh),
+    workspace.onDidGrantWorkspaceTrust(() => {
+      watchers.refresh();
+      refresh();
+    }),
     workspace.onDidOpenTextDocument((doc) => {
       if (doc.isDirty) changed(doc.uri, true);
       else if (folderOf(doc.uri)) refresh();

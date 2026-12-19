@@ -18,6 +18,7 @@ import { registerConfigurationReferences } from "../navigation/configuration-ref
 import { registerCallHierarchy } from "../navigation/call-hierarchy.ts";
 import { registerScriptNavigation } from "../navigation/script-navigation.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
+import { registerConfigurationHighlighting } from "./highlighting/provider.ts";
 import { registerColors } from "../yaml/colors.ts";
 import { registerConfigurationFormatting } from "../yaml/format-provider.ts";
 import type {
@@ -93,6 +94,7 @@ export function fileProviders(
         registerAnchorNavigation(local),
         fileFormatter(local),
         registerColors(local),
+        registerConfigurationHighlighting(local),
         registerConfigurationOutline(local),
         registerSelection(local),
         registerScriptNavigation(local, live),
