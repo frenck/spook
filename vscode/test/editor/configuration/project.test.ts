@@ -663,3 +663,106 @@ test("reclassify cached forwarded package and blueprint links after a parent cha
     assert.deepEqual(reads, []);
   }
 });
+
+test("switch a forwarded packages directory between named and merged without losing nested ownership", async () => {
+  const files = {
+    [configuration]: "homeassistant:\n  packages: !include source.yaml",
+    "source.yaml": "",
+    "packages/room.yaml": "!include ../body.yaml",
+    "body.yaml":
+      "script: !include_dir_named scripts\nroom:\n  template: !include sensors.yaml",
+    "scripts/welcome.yaml": "use_blueprint: {path: welcome.yaml}",
+    "sensors.yaml": "- use_blueprint: {path: sensor.yaml}",
+  };
+  const parsed = new Map<string, ParsedFile>();
+  for (const merged of [false, true, false]) {
+    files["source.yaml"] = merged
+      ? "!include_dir_merge_named packages"
+      : "!include_dir_named packages";
+    parsed.delete("source.yaml");
+    const data = await fixture(files, [], parsed);
+    for (const path of ["packages/room.yaml", "body.yaml"])
+      assert.equal(data.area(path), merged ? "packages" : "package");
+    assert.equal(
+      data.area("scripts/welcome.yaml"),
+      merged ? undefined : "script:named",
+    );
+    assert.equal(data.area("sensors.yaml"), merged ? "template" : undefined);
+    assert.deepEqual(
+      data.symbols.map((s) => s.id),
+      merged ? [] : ["script.welcome"],
+    );
+    assert.equal(
+      data.instanceIndex("scripts/welcome.yaml")?.items[0]?.domain,
+      merged ? undefined : "script",
+    );
+    assert.equal(
+      data.instanceIndex("sensors.yaml")?.items[0]?.domain,
+      merged ? "template" : undefined,
+    );
+    const reads: string[] = [];
+    const repeated = await fixture(files, reads, parsed);
+    assert.deepEqual(reads, []);
+    assert.deepEqual(repeated.symbols, data.symbols);
+  }
+});
+
+test("sharing a named script as a script dictionary suspends conflicting ownership", async () => {
+  const named = "script: !include_dir_named scripts";
+  const merged = "script extra: !include_dir_merge_named scripts";
+  const files = {
+    [configuration]: "",
+    "scripts/welcome.yaml": "use_blueprint: {path: welcome.yaml}",
+  };
+  const parsed = new Map<string, ParsedFile>();
+  for (const entry of [
+    named,
+    named + "\n" + merged,
+    merged + "\n" + named,
+    named,
+  ]) {
+    files[configuration] = entry;
+    parsed.delete(configuration);
+    const data = await fixture(files, [], parsed);
+    const certain = entry === named;
+    assert.equal(
+      data.area("scripts/welcome.yaml"),
+      certain ? "script:named" : undefined,
+    );
+    assert.equal(
+      data.domain("scripts/welcome.yaml"),
+      certain ? "script" : undefined,
+    );
+    assert.equal(
+      data.instanceIndex("scripts/welcome.yaml")?.items[0]?.domain,
+      certain ? "script" : undefined,
+    );
+    assert.deepEqual(
+      data.symbols.map((s) => s.id),
+      certain ? ["script.welcome"] : [],
+    );
+  }
+});
+
+test("cyclic package owners cannot leak cached blueprint domains to shared descendants", async () => {
+  const files = {
+    [configuration]: "homeassistant:\n  packages: !include_dir_named packages",
+    "packages/room.yaml": "template: !include ../body.yaml",
+    "body.yaml": "- use_blueprint: {path: sensor.yaml}",
+  };
+  const parsed = new Map<string, ParsedFile>();
+  const valid = await fixture(files, [], parsed);
+  assert.equal(valid.instanceIndex("body.yaml")?.items[0]?.domain, "template");
+  files["packages/room.yaml"] += "\nsensor: !include room.yaml";
+  parsed.delete("packages/room.yaml");
+  const cyclic = await fixture(files, [], parsed);
+  assert.equal(cyclic.domain("body.yaml"), undefined);
+  assert.equal(cyclic.instanceIndex("body.yaml"), undefined);
+  files["packages/room.yaml"] = "template: !include ../body.yaml";
+  parsed.delete("packages/room.yaml");
+  const restored = await fixture(files, [], parsed);
+  assert.equal(
+    restored.instanceIndex("body.yaml")?.items[0]?.domain,
+    "template",
+  );
+});

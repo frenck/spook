@@ -1,0 +1,71 @@
+import { configurationSuggestions } from "./configuration-key.ts";
+
+type Snippet = { label: string; start: number; insert: string };
+
+export function templateSnippets(
+  text: string,
+  offset: number,
+  area: string,
+  existing?: { key: string }[],
+): Snippet[] {
+  const line = text.lastIndexOf("\n", offset - 1) + 1;
+  const prefix = /^( *)-( *)(\w*)$/.exec(text.slice(line, offset));
+  if (!prefix || (!prefix[2] && prefix[3])) return [];
+  const tail = text.slice(offset);
+  if (!/^ *(?:\r?\n|$)/.test(tail)) return [];
+  // A sibling key below the cursor would become part of the new block.
+  const next = /^( *)[^ #\r\n]/m.exec(tail);
+  if (next && next[1].length > prefix[1].length) return [];
+
+  const space = prefix[2] ? "" : " ";
+  const start = offset - prefix[3].length;
+  const source = space
+    ? text.slice(0, offset) + space + text.slice(offset)
+    : text;
+  const keys =
+    !space && existing
+      ? existing
+      : configurationSuggestions(source, offset + space.length, area);
+  if (!keys.some(({ key }) => key === "use_blueprint")) return [];
+
+  // Include the dash and its padding in the column of the first key.
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const child = eol + " ".repeat(start - line + space.length + 2);
+  return [
+    {
+      label: "sensor · Template sensor",
+      start,
+      insert:
+        space +
+        "sensor:" +
+        child +
+        '- name: "${1:Sensor name}"' +
+        child +
+        "  state: \"{{ states('${2:sensor.example}') }}\"$0",
+    },
+    {
+      label: "binary_sensor · Template binary sensor",
+      start,
+      insert:
+        space +
+        "binary_sensor:" +
+        child +
+        '- name: "${1:Binary sensor name}"' +
+        child +
+        "  state: \"{{ is_state('${2:binary_sensor.example}', 'on') }}\"$0",
+    },
+    {
+      label: "use_blueprint · Template blueprint",
+      start,
+      insert:
+        space +
+        "use_blueprint:" +
+        child +
+        "path: $1" +
+        child +
+        "input:" +
+        child +
+        "  $0",
+    },
+  ];
+}

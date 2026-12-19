@@ -16,7 +16,7 @@ export function aliasAnalysis(doc: Document, cursor?: number) {
   const duplicates = new Set<string>();
   const choices: {
     name: string;
-    definition: number;
+    kind: string;
     start: number;
     end: number;
   }[] = [];
@@ -70,7 +70,7 @@ export function aliasAnalysis(doc: Document, cursor?: number) {
             continue;
           choices.push({
             name,
-            definition: target.range[0],
+            kind: isMap(target) ? "mapping" : isSeq(target) ? "list" : "value",
             start: start + 1,
             end,
           });

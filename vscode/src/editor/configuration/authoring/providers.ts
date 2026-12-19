@@ -6,10 +6,12 @@ import {
   languages,
   MarkdownString,
   Range,
+  SnippetString,
 } from "vscode";
 import type { ConfigurationSource } from "../workspace.ts";
 import type { ConfigurationFile } from "../file-providers.ts";
 
+import { templateSnippets } from "./template-snippets.ts";
 import { configurationTag } from "./configuration-tag.ts";
 import {
   configurationKey,
@@ -46,19 +48,39 @@ export function registerAuthoring(local: ConfigurationFile) {
             : authoring(doc, source.data.area(source.path), source.path)
                 .map((result) => result.suggestions(offset))
                 .find((values) => values.length);
-          if (!items) return;
-
-          return items.map(({ key, description }) => {
-            const item = new CompletionItem(key, CompletionItemKind.Property);
-            item.range = new Range(
-              doc.positionAt(offset - match[0].length),
-              position,
-            );
-            item.insertText = key + (/^\s*:/.test(suffix) ? "" : ": ");
-            item.documentation = description;
-            item.detail = "Home Assistant";
+          const snippets = templateSnippets(
+            doc.getText(),
+            offset,
+            area,
+            candidates,
+          ).map(({ label, start, insert }) => {
+            const item = new CompletionItem(label, CompletionItemKind.Snippet);
+            item.range = new Range(doc.positionAt(start), position);
+            item.keepWhitespace = true;
+            item.insertText = new SnippetString(insert);
+            item.filterText = label.split(" ")[0];
+            if (item.filterText === "use_blueprint")
+              item.command = {
+                command: "editor.action.triggerSuggest",
+                title: "Choose a template blueprint",
+              };
             return item;
           });
+          if (!items) return snippets;
+
+          return snippets.concat(
+            items.map(({ key, description }) => {
+              const item = new CompletionItem(key, CompletionItemKind.Property);
+              item.range = new Range(
+                doc.positionAt(offset - match[0].length),
+                position,
+              );
+              item.insertText = key + (/^\s*:/.test(suffix) ? "" : ": ");
+              item.documentation = description;
+              item.detail = "Home Assistant";
+              return item;
+            }),
+          );
         },
       },
       " ",

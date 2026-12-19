@@ -317,6 +317,17 @@ async function checkPackage(doc, expectHelp) {
   const before = doc.getText();
   for (const key of ["template", "use_blueprint", "path", "input"])
     await expectHelp(doc, key);
+  await eventually("Missing template blueprint outline", async () => {
+    const symbols = await commands.executeCommand(
+      "vscode.executeDocumentSymbolProvider",
+      doc.uri,
+    );
+    return symbols.some((symbol) =>
+      symbol.children?.some((child) =>
+        child.name.includes("inverted_binary_sensor"),
+      ),
+    );
+  });
   for (const [word, name] of [
     ["inverted_binary_sensor", "Invert a binary sensor"],
     ["reference_entity", "Binary sensor to be inverted"],
@@ -328,7 +339,11 @@ async function checkPackage(doc, expectHelp) {
       pos,
     );
     check(
-      hovers.some((h) => h.contents.some((c) => c.value?.includes(name))),
+      hovers.some((h) =>
+        h.contents.some((c) =>
+          c.value?.replaceAll("&nbsp;", " ").includes(name),
+        ),
+      ),
       "Missing local blueprint hover for " + word,
     );
     const locations = await commands.executeCommand(
@@ -366,6 +381,15 @@ async function checkPackage(doc, expectHelp) {
         doc.uri,
         doc.positionAt(line.length),
       );
+      if (
+        label === "use_blueprint" &&
+        !result.items.some(
+          (item) =>
+            item.insertText?.value?.includes("use_blueprint:") &&
+            item.insertText.value.includes("input:"),
+        )
+      )
+        return false;
       return result.items.some(
         (item) =>
           item.label === label && item.insertText?.startsWith?.(label + ":"),

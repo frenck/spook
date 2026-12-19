@@ -32,11 +32,10 @@ export function registerAliasCompletion(local: ConfigurationFile) {
         )
           return;
         return aliasAnalysis(syntax, offset).choices.map(
-          ({ name, definition, start, end }) => {
+          ({ name, kind, start, end }) => {
             const item = new CompletionItem(name, CompletionItemKind.Reference);
             item.range = new Range(doc.positionAt(start), doc.positionAt(end));
-            item.detail =
-              "YAML anchor · line " + (doc.positionAt(definition).line + 1);
+            item.detail = "YAML anchor · " + kind;
             return item;
           },
         );

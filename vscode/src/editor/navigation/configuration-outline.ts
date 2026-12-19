@@ -1,3 +1,4 @@
+import { templateOutline } from "./template-outline.ts";
 import {
   isMap,
   isNode,
@@ -91,6 +92,7 @@ function groups(
       children = groups(value, "packages");
     } else if (domain === "automation") children = automations(value);
     else if (domain === "script") children = scripts(value);
+    else if (domain === "template") children = templateOutline(value);
     else if (level === "root" && domain === "homeassistant")
       children = groups(value, "homeassistant");
     items.push(outlineItem(value, id, id.value, "group", children));
@@ -113,11 +115,13 @@ export function configurationOutline(
       ? automations(contents)
       : domain === "script"
         ? scripts(contents)
-        : groups(
-            contents,
-            domain === "packages" || domain === "homeassistant"
-              ? domain
-              : "root",
-          );
+        : domain === "template"
+          ? templateOutline(contents)
+          : groups(
+              contents,
+              domain === "packages" || domain === "homeassistant"
+                ? domain
+                : "root",
+            );
   return trimOutline(text, items);
 }

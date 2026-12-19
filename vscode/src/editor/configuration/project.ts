@@ -217,8 +217,19 @@ export function project(
   function domain(path: string): Domain | undefined {
     const declared = blueprintDomain(path);
     if (declared) return declared;
-    const owners = new Set(parents(path).map(({ link }) => link.domain));
-    if (owners.size === 1) return owners.values().next().value;
+    const owners = parents(path);
+    const first = owners[0]?.link;
+    // The same domain can expect different shapes, such as a script
+    // dictionary and a single script named by its filename.
+    if (
+      first?.domain &&
+      owners.every(
+        ({ link }) =>
+          link.domain === first.domain &&
+          sectionFor(link) === sectionFor(first),
+      )
+    )
+      return first.domain;
   }
 
   const scripts = scriptNavigation();
@@ -439,7 +450,11 @@ export function project(
       parents,
       linePos: (path: string, offset: number) =>
         parsed.get(path)?.lines.linePos(offset),
-      instanceIndex: (path: string) => parsed.get(path)?.blueprints,
+      instanceIndex(path: string) {
+        const file = parsed.get(path);
+        // Cycles can prevent the cached index from being reclassified.
+        if (file && file.area === area(path)) return file.blueprints;
+      },
       secretRefs: (path: string) => parsed.get(path)?.secrets ?? [],
     };
   }

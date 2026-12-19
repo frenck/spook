@@ -317,6 +317,10 @@ integration keys such as `automation`, `script` or `template`. With
 `!include_dir_merge_named`, put those keys under each package name.
 Hover over a key for help, or press **Ctrl+Space** for suggestions.
 
+On a new list item under `template:`, use **Ctrl+Space** to start a sensor,
+binary sensor or blueprint. The Outline lists template entities and blueprint
+instances. Selecting one takes you to its YAML.
+
 For template blueprints, Spook reads the definition under
 `blueprints/template/` in this workspace. Hover over the path or an input
 name, or use **F12** to open its definition. A linked home adds live

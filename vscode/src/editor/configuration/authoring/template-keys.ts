@@ -1,7 +1,7 @@
 import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
 import type { Fields } from "./configuration-key.ts";
 
-const platforms = [
+export const platforms = [
   "alarm_control_panel",
   "binary_sensor",
   "button",
