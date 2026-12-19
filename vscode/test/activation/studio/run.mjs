@@ -1,3 +1,5 @@
+import { checkIntegration } from "../adoption/actions.mjs";
+import { installIntegration } from "../adoption/integration.mjs";
 import { checkLostReply } from "./lost-reply.mjs";
 import { checkEditors } from "./two-editors.mjs";
 import { checkAutoSave } from "./auto-save.mjs";
@@ -133,6 +135,7 @@ async function managed(page, home, rollback = false) {
   console.log("Connected automatically to the disposable home");
   if (!rollback) {
     await checkLive(page);
+    await checkIntegration(page, home);
     console.log("Linked file checks followed the cursor and stopped");
     await checkDiagnostics(page, join(root, "home/configuration.yaml"));
   }
@@ -179,6 +182,10 @@ try {
   writeFileSync(
     join(project, "scripts", "arrival.yaml"),
     "sequence:\n  - action: script.welcome\n    data:\n      room: kitchen\n  - delay:\n      seconds: 5\n  - variables:\n      summary: \"{{ states('sensor.test_temperature') }}\"\n",
+  );
+  writeFileSync(
+    join(project, "scripts", "prism.yaml"),
+    "sequence:\n  - action: prism.pulse\n    data:\n      pattern: \n",
   );
   mkdirSync(join(profile, "User"), { recursive: true });
   writeFileSync(settings, JSON.stringify(preferences));
@@ -252,7 +259,10 @@ lovelace:
   actions: []
 `;
   writeFileSync(file, linked);
-  home = await assistant(root, installHallway);
+  home = await assistant(root, (config) => {
+    installHallway(config);
+    installIntegration(config);
+  });
   await run(browser, (page) => managed(page, home), home);
   writeFileSync(
     settings,

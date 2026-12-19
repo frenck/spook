@@ -1650,7 +1650,12 @@ edits the same stored automation in both editors, saves from Home Assistant’s
 own editor and checks that a stale save preserves both versions until the
 user chooses to reload. The test also drops one successful save reply and
 checks that the editor reads the stored automation before a retry, with no
-duplicate write. These checks do not exercise ingress or an app image.
+duplicate write.
+
+A temporary custom integration supplies an action the extension has never
+seen. The test checks its translated name, required field and choices, then
+removes the action while the editor is open and checks the suggestions
+again. These checks do not exercise ingress or an app image.
 
 To rehearse an upgrade, set `SPOOK_PREVIOUS_VSIX` to an absolute path
 to a trusted, compatible earlier Spook VSIX. The test installs that package

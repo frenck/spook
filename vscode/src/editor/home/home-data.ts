@@ -34,7 +34,7 @@ export function homeData(
     client.request("spook/editor/action_schema", { action }),
   );
   const documentation = actionDocumentation(client);
-  const labels = translations(client, language, "services");
+  let labels = translations(client, language, "services");
   function loadActions() {
     return cached(async () => {
       const [raw, resources] = await Promise.all([
@@ -85,7 +85,18 @@ export function homeData(
   const supportsTargets = capabilities.includes("target.registry");
   let targets = loadTargets();
   let entities = loadEntities();
-  let actions = loadActions();
+  let actionCache = loadActions();
+  async function actions(): ReturnType<typeof actionCache> {
+    // A service can disappear during get_services. Join the new catalog
+    // once, then withhold suggestions and warnings if it changes again.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const current = actionCache;
+      const result = await current();
+      if (current === actionCache) return result;
+    }
+    return { services: undefined, actions: [], known: undefined };
+  }
+
   const supportsSchemas = capabilities.includes("action.schema");
   return {
     blueprints: (kind: BlueprintKind) => installed[kind](),
@@ -109,14 +120,17 @@ export function homeData(
       // is loading. Do not navigate or rewrite a call using the old identity.
       return current === scripts ? result : scriptIdentities(undefined);
     },
-    invalidateActions() {
+    invalidateActions(registered = false) {
+      if (registered) labels = translations(client, language, "services");
       scripts = loadScripts();
       schemas.clear();
-      actions = loadActions();
+      actionCache = loadActions();
     },
     async schema(action: string) {
       if (!supportsSchemas) return new Map<string, InputField>();
-      return schemas.get(action);
+      const current = actionCache;
+      const fields = await schemas.get(action);
+      return current === actionCache ? fields : new Map<string, InputField>();
     },
     structure: cached(
       async () =>
@@ -138,7 +152,7 @@ export function homeData(
           : [],
       30_000,
     ),
-    actions: () => actions(),
+    actions,
     async platformDocs(scope: "trigger" | "condition", id: string) {
       return platformPage(
         scope,
@@ -197,7 +211,7 @@ export function watchHome(
       .catch(() => undefined);
   }
   const subscriptions = ["service_registered", "service_removed"].map((event) =>
-    watch(event, data.invalidateActions),
+    watch(event, () => data.invalidateActions(event === "service_registered")),
   );
   if (onChange) {
     for (const type of [

@@ -49,9 +49,12 @@ export async function checkLostReply(page, home, journal) {
       events().join(" "),
       /^read( read)* save dropped read( read)*$/,
     );
-    await page
-      .getByRole("button", { name: "Compare with Saved", exact: true })
-      .click();
+    const compare = page
+      .locator(".notification-list-item")
+      .getByRole("button", { name: "Compare with Saved", exact: true });
+    if (!(await compare.isVisible()))
+      await command("Notifications: Show Notifications");
+    await compare.click();
     const diff = page
       .locator(".tab.active")
       .filter({ hasText: "Saved ↔ Draft" });

@@ -85,3 +85,87 @@ test("reloading a script invalidates an in-flight ownership read and preserves t
   assert.equal(reads, 3);
   stop();
 });
+
+test("late service lists reuse the current catalog after a service disappears", async () => {
+  let finish!: (value: unknown) => void;
+  const pending = new Promise<unknown>((resolve) => {
+    finish = resolve;
+  });
+  let reads = 0;
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "get_services");
+      reads++;
+      if (reads === 1) return (await pending) as T;
+      return { light: { turn_on: {} } } as T;
+    },
+  });
+  const { events, stop } = watch(data);
+  const old = data.actions();
+  events.get("service_removed")!({
+    data: { domain: "script", service: "wake" },
+  });
+  const current = await data.actions();
+  finish({ script: { wake: {} } });
+  assert.equal(await old, current);
+  assert.deepEqual(current.actions, [{ id: "light.turn_on" }]);
+  assert.equal(current.known?.has("script.wake"), false);
+  assert.equal(reads, 2);
+  stop();
+});
+
+test("rapid service changes stop after one retry and leave availability unknown", async () => {
+  let reads = 0;
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "get_services");
+      if (++reads <= 2) data.invalidateActions();
+      return { script: { wake: {} } } as T;
+    },
+  });
+  assert.deepEqual(await data.actions(), {
+    actions: [],
+    services: undefined,
+    known: undefined,
+  });
+  assert.equal(reads, 2);
+  assert.ok((await data.actions()).known?.has("script.wake"));
+});
+
+test("service registration refreshes translated names and prevents late fields from leaking into the new catalog", async () => {
+  let label = "Light pulse";
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let reads = 0;
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "get_services") return { prism: { pulse: {} } } as T;
+        if (type === "frontend/get_translations")
+          return {
+            resources: { "component.prism.services.pulse.name": label },
+          } as T;
+        assert.equal(type, "spook/editor/action_schema");
+        const field = ++reads === 1 ? "old" : "pattern";
+        await waiting;
+        return { schema: { properties: { [field]: { type: "string" } } } } as T;
+      },
+    },
+    ["action.schema"],
+    "en",
+  );
+  const { events, stop } = watch(data);
+  assert.equal((await data.actions()).actions[0].name, label);
+  const old = data.schema("prism.pulse");
+  label = "Prism pulse";
+  events.get("service_registered")!({
+    data: { domain: "prism", service: "pulse" },
+  });
+  release();
+  assert.equal((await old).size, 0);
+  assert.deepEqual([...(await data.schema("prism.pulse")).keys()], ["pattern"]);
+  assert.equal((await data.actions()).actions[0].name, label);
+  stop();
+});
