@@ -50,22 +50,21 @@ exports.run = async function () {
   });
   async function expectHelp(document, word) {
     const position = document.positionAt(document.getText().indexOf(word) + 1);
-    const hovers = await commands.executeCommand(
-      "vscode.executeHoverProvider",
-      document.uri,
-      position,
-    );
-    check(
-      hovers.some(
+    await eventually("Missing documentation hover for " + word, async () => {
+      const hovers = await commands.executeCommand(
+        "vscode.executeHoverProvider",
+        document.uri,
+        position,
+      );
+      return hovers.some(
         (card) =>
           card.range &&
           document.getText(card.range) === word &&
           card.contents.some((content) =>
             content.value?.includes("command:spook.openDocumentation"),
           ),
-      ),
-      "Missing documentation hover for " + word,
-    );
+      );
+    });
   }
   for (const word of [
     "homeassistant",
@@ -77,6 +76,19 @@ exports.run = async function () {
     "!include_dir_named",
   ])
     await expectHelp(root, word);
+  const choices = await commands.executeCommand(
+    "vscode.executeCompletionItemProvider",
+    root.uri,
+    root.positionAt(root.getText().indexOf("automations.yaml") + 2),
+  );
+  check(
+    choices.items.some(
+      (item) =>
+        item.label === "packages/" &&
+        item.command?.command === "editor.action.triggerSuggest",
+    ),
+    "Missing include folder navigation",
+  );
   const doc = await open("automations.yaml");
   await window.showTextDocument(doc);
   for (const word of ["states", "lower", "defined"])
@@ -126,6 +138,27 @@ exports.run = async function () {
     ),
     "Missing trigger state hover",
   );
+  const active = await window.showTextDocument(doc);
+  await active.edit((edit) =>
+    edit.insert(
+      doc.positionAt(before.indexOf("  # File comments")),
+      "    - stop: |-\n        if\n",
+    ),
+  );
+  const blocks = await commands.executeCommand(
+    "vscode.executeCompletionItemProvider",
+    doc.uri,
+    doc.positionAt(doc.getText().indexOf("        if\n") + 10),
+  );
+  check(
+    blocks.items.some(
+      (item) =>
+        item.filterText === "if" && item.insertText?.value?.includes("endif"),
+    ),
+    "Missing Jinja block snippet",
+  );
+  await commands.executeCommand("undo");
+  check(doc.getText() === before, "Undo did not remove the snippet probe");
   const yaml = vscode.extensions.getExtension("redhat.vscode-yaml");
   if (yaml) {
     await yaml.activate();

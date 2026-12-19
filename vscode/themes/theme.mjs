@@ -59,7 +59,10 @@ export function colorTheme(label, mode, palette, highContrast) {
     page,
     minimum,
   );
-  const primary = readable(palette["primary-color"], editor, minimum);
+  // Link and status colors also appear on the sidebar and in the explorer.
+  const shared = (color) =>
+    readable(readable(color, editor, minimum), page, minimum);
+  const primary = shared(palette["primary-color"]);
   const focus = readable(
     palette["ha-color-focus"] ?? primary,
     page,
@@ -76,24 +79,27 @@ export function colorTheme(label, mode, palette, highContrast) {
   const fill =
     palette["ha-color-fill-primary-loud-resting"] ??
     palette["accent-color"] ??
-    primary;
+    palette["primary-color"];
   const onFill = readable(
-    palette["ha-color-on-primary-loud"] ?? palette["text-accent-color"] ?? text,
+    palette["ha-color-on-primary-loud"] ??
+      palette["text-accent-color"] ??
+      (dark ? editor : text),
     fill,
     minimum,
   );
   const hover = readable(
-    palette["ha-color-fill-primary-loud-hover"] ?? fill,
+    palette["ha-color-fill-primary-loud-hover"] ??
+      mix(fill, dark ? "#ffffff" : "#000000", 0.06),
     onFill,
     minimum,
   );
   const selected = highContrast ? fill : mix(page, primary, dark ? 0.16 : 0.12);
   const onSelected = highContrast ? onFill : readable(text, selected, minimum);
   const muted = readable(subdued, editor, minimum);
-  const error = readable(palette["error-color"], editor, minimum);
-  const warning = readable(palette["warning-color"], editor, minimum);
-  const success = readable(palette["success-color"], editor, minimum);
-  const info = readable(palette["info-color"] ?? primary, editor, minimum);
+  const error = shared(palette["error-color"]);
+  const warning = shared(palette["warning-color"]);
+  const success = shared(palette["success-color"]);
+  const info = shared(palette["info-color"] ?? primary);
   const syntax = (key, fallback) =>
     readable(palette["codemirror-" + key] ?? fallback, editor, minimum);
   const property = syntax("property", primary);

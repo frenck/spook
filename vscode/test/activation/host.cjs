@@ -50,6 +50,7 @@ module.exports = {
     secrets: store(),
   },
   api: idle({
+    extensions: idle({ getExtension: () => undefined }),
     Uri,
     ThemeIcon: Icon,
     MarkdownString: class {},

@@ -70,7 +70,22 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     }
     await line.filter({ hasText: "Original" }).first().click();
     await page.keyboard.press("End");
+    for (let i = 0; i < "Original".length; i++)
+      await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.insertText("Updated");
+    await line.filter({ hasText: "Updated" }).first().waitFor();
+    await page.keyboard.press("ControlOrMeta+s");
+    for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
+      await delay(200);
+    assert.equal(await home.read(kind), "Updated");
+    await command("View: Close Editor", "");
+    const changed = line.filter({ hasText: "Updated" }).first();
+    await changed.waitFor({ state: "hidden" });
+    await open();
+    await changed.waitFor();
     if (kind === "Automation") {
+      await changed.click();
+      await page.keyboard.press("End");
       await page.keyboard.insertText(" # Local comment");
       await page.waitForFunction(
         () =>
@@ -89,22 +104,8 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
         .filter({ hasText: "Local comment" })
         .first()
         .waitFor({ state: "hidden" });
-      await line.filter({ hasText: "Original" }).first().click();
-      await page.keyboard.press("End");
     }
-    for (let i = 0; i < "Original".length; i++)
-      await page.keyboard.press("Shift+ArrowLeft");
-    await page.keyboard.insertText("Updated");
-    await line.filter({ hasText: "Updated" }).first().waitFor();
-    await page.keyboard.press("ControlOrMeta+s");
-    for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
-      await delay(200);
-    assert.equal(await home.read(kind), "Updated");
-    await command("View: Close Editor", "");
-    const changed = line.filter({ hasText: "Updated" }).first();
-    await changed.waitFor({ state: "hidden" });
-    await open();
-    await changed.waitFor();
+
     await command("View: Close Editor", "");
     await changed.waitFor({ state: "hidden" });
   }
