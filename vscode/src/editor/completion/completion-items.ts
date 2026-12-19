@@ -1,4 +1,4 @@
-import type { HoverCard } from "./hover-card.ts";
+import type { HoverCard } from "../hover/hover-card.ts";
 import type { Entity } from "../home/entities.ts";
 import type { Field, Option } from "./action-fields.ts";
 

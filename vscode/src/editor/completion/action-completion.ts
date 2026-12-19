@@ -8,8 +8,10 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { referenceCard } from "./hover-card.ts";
-import { cardImage, cardMarkdown } from "./hover-markdown.ts";
+import { referenceCard } from "../hover/hover-card.ts";
+import { structureHover } from "../hover/structure-hover.ts";
+import { dashboardHover } from "../hover/dashboard-hover.ts";
+import { hoverImage, hoverContents } from "../hover/hover-markdown.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { openRoutes } from "../dashboards/dashboard-navigation.ts";
@@ -158,11 +160,26 @@ export function registerActionCompletion(
     async provideHover(doc, position, token) {
       const cursor = doc.offsetAt(position);
       const source = await resolve(doc, cursor);
-      if (!source?.data) return;
+      if (!source) return;
       const { data, start } = source;
       const stale = () => token.isCancellationRequested || !source.current();
       if (stale()) return;
-      const span = await positionFor(doc, source, cursor - start);
+      const { kind, text } = source;
+      const offset = cursor - start;
+      const key =
+        kind === "dashboard"
+          ? dashboardHover(text, offset)
+          : kind && structureHover(text, offset, kind);
+      if (key)
+        return new Hover(
+          hoverContents(key.card),
+          new Range(
+            doc.positionAt(start + key.start),
+            doc.positionAt(start + key.end),
+          ),
+        );
+      if (!data) return;
+      const span = await positionFor(doc, source, offset);
       if (!span || stale()) return;
       const range =
         span.kind === "navigation" || span.kind === "theme"
@@ -176,7 +193,10 @@ export function registerActionCompletion(
             );
       if (!range) return;
       const id = doc.getText(range);
-      const entry = await describe(data, span, id).catch(() => undefined);
+      const entry = await describe(data, span, id, {
+        text,
+        offset: span.start,
+      }).catch(() => undefined);
       if (!entry || stale()) return;
       const card = referenceCard(
         span.kind === "platform"
@@ -187,9 +207,22 @@ export function registerActionCompletion(
         id,
         entry,
       );
-      const image = await cardImage(data, card.icon);
+      const action =
+        span.kind === "action"
+          ? id
+          : "action" in span &&
+              (card.kind === "field" || card.kind === "option")
+            ? span.action
+            : undefined;
+      const [image, docs] = await Promise.all([
+        hoverImage(data, card, id),
+        action ? data.actionDocs(action).catch(() => undefined) : undefined,
+      ]);
       if (stale()) return;
-      return new Hover(cardMarkdown(card, image), range);
+      return new Hover(
+        hoverContents(docs ? { ...card, docs } : card, image),
+        range,
+      );
     },
   });
   return Disposable.from(completion, hover, registerTemplateHelp(resolve));

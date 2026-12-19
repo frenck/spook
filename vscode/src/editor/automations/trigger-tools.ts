@@ -16,7 +16,7 @@ import {
   type Uri,
 } from "vscode";
 import type { Draft } from "../drafts/draft.ts";
-import { cardMarkdown } from "../completion/hover-markdown.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
   cachedAnalysis,
   checkSectionEdit,

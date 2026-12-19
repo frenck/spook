@@ -64,7 +64,7 @@ const reserved = new Set([
   "label_id",
 ]);
 
-function fieldDetail(selector: unknown, input?: InputField) {
+export function fieldDetail(selector: unknown, input?: InputField) {
   const hint = input && inputHint(input);
   const detail = selectorDetail(selector);
   if (!hint || detail === hint || detail?.startsWith(hint + " ")) return detail;

@@ -1,4 +1,6 @@
+import { registerDocumentation } from "./hover/hover-markdown.ts";
 import {
+  env,
   window,
   workspace,
   type ExtensionContext,
@@ -234,6 +236,7 @@ export function registerDocuments(
     registerDefinitions(context, api, files, current, dataFor),
     registerAudit(current, () => data, search),
     registerActionCompletion(lookup, resolveSource),
+    registerDocumentation(),
     {
       dispose: () => {
         stopWatching?.();
@@ -286,7 +289,9 @@ export function registerDocuments(
     inspection.stop();
     connected = remote;
     refreshExplorer();
-    data = remote && homeData(remote.client, remote.client.result.capabilities);
+    data =
+      remote &&
+      homeData(remote.client, remote.client.result.capabilities, env.language);
     linked.changeHome(data);
     sync.changeHome(remote);
     validation.refresh();

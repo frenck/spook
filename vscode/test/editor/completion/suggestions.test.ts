@@ -230,3 +230,129 @@ test("registration events invalidate cached schemas and release both subscriptio
   await Promise.resolve();
   assert.equal(listeners.size, 0);
 });
+
+test("action hovers keep descriptions separate from required inputs and target domains", async () => {
+  const data = homeData({
+    async request<T>() {
+      return {
+        custom: {
+          set_mode: {
+            ...services.custom.set_mode,
+            name: "Choose mode",
+            description: "Change how the sensor reports.",
+          },
+        },
+      } as T;
+    },
+  });
+  const result = await describe(data, { kind: "action" }, "custom.set_mode");
+  assert.deepEqual(result?.card, {
+    kind: "action",
+    title: "Choose mode",
+    id: "custom.set_mode",
+    description: "Change how the sensor reports.",
+    facts: [
+      { label: "Target domains", value: "sensor" },
+      { label: "Required", value: "mode" },
+      { label: "Other fields", value: "notify" },
+    ],
+    docs: "/docs/automation/action/",
+  });
+  assert.equal(
+    await describe(data, { kind: "action" }, "unknown.action"),
+    undefined,
+  );
+});
+
+test("data keys and options use the live selector labels, units and choices", async () => {
+  const data = homeData({
+    async request<T>() {
+      return {
+        custom: {
+          set_mode: {
+            fields: {
+              mode: {
+                name: "Preset",
+                required: true,
+                description: "Select an operating mode.",
+                selector: {
+                  select: {
+                    options: [
+                      { label: "Full speed", value: "fast" },
+                      "slow",
+                      "quiet",
+                      "auto",
+                      "off",
+                    ],
+                  },
+                },
+              },
+              level: {
+                name: "Volume",
+                selector: {
+                  number: { min: 0, max: 100, unit_of_measurement: "%" },
+                },
+              },
+            },
+          },
+        },
+      } as T;
+    },
+  });
+  const key = await describe(data, context("data:\n      mo|de: fast"), "mode");
+  assert.equal(key?.card?.title, "Preset");
+  assert.equal(key?.card?.value, "Required");
+  assert.equal(key?.card?.description, "Select an operating mode.");
+  assert.deepEqual(key?.card?.facts?.at(-1), {
+    label: "Choices",
+    value: "fast, slow, quiet, auto +1",
+  });
+  const value = context("data:\n      mode: fa|st");
+  assert.equal(
+    (await describe(data, value, "fast"))?.card?.value,
+    "Full speed",
+  );
+  assert.equal(await describe(data, value, "bogus"), undefined);
+  const number = await describe(
+    data,
+    context("data:\n      leve|l: 80"),
+    "level",
+  );
+  assert.deepEqual(number?.card?.facts, [
+    { label: "Input", value: "number 0–100 %" },
+  ]);
+  const literal = await describe(
+    data,
+    context("data:\n      level: 8|0"),
+    "80",
+  );
+  assert.equal(literal?.card?.value, "80");
+  assert.deepEqual(literal?.card?.facts, number?.card?.facts);
+});
+
+test("action hover adds one live target reading and survives a state lookup failure", async () => {
+  for (const offline of [false, true]) {
+    const requests: string[] = [];
+    const data = homeData({
+      async request<T>(type: string) {
+        requests.push(type);
+        if (type === "get_services") return services as T;
+        if (offline) throw new Error("Offline");
+        return states as T;
+      },
+    });
+    const text = step + "target: {entity_id: sensor.room}";
+    const offset = text.indexOf("custom.set_mode");
+    const lookup = (text: string) =>
+      describe(data, { kind: "action" }, "custom.set_mode", { text, offset });
+    await lookup(text.replace("sensor.room", "[sensor.room,sensor.other]"));
+    assert.deepEqual(requests, ["get_services"]);
+    const card = (await lookup(text))?.card;
+    assert.ok(card);
+    assert.deepEqual(
+      card.facts?.find((f) => f.label === "Target now"),
+      offline ? undefined : { label: "Target now", value: "Hallway · 12 lx" },
+    );
+    assert.deepEqual(requests, ["get_services", "get_states"]);
+  }
+});

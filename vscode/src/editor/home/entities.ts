@@ -10,6 +10,9 @@ export type Entity = {
   unit?: string;
   icon?: string;
   changed?: string;
+  updated?: string;
+  deviceClass?: string;
+  reading?: ReturnType<typeof reading>;
   bounds?: { min: number; max: number; step?: number };
   attributeNames?: string[];
   options?: string[];
@@ -17,6 +20,62 @@ export type Entity = {
 
 function property(value: unknown, key: string): unknown {
   if (mapping(value) && Object.hasOwn(value, key)) return value[key];
+}
+
+function timestamp(value: unknown) {
+  if (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T/.test(value) &&
+    Number.isFinite(Date.parse(value))
+  )
+    return value;
+}
+
+function measured(value: unknown, min = -Infinity, max = Infinity) {
+  if (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= min &&
+    value <= max
+  )
+    return value;
+}
+
+// Retain only the measurements needed for a compact preview. Attributes
+// can also contain coordinates, media titles, access tokens and long lists.
+function reading(id: string, attributes: Record<string, unknown>) {
+  const domain = id.split(".")[0];
+  switch (domain) {
+    case "light":
+      return {
+        domain,
+        brightness: measured(attributes.brightness, 0, 255),
+        kelvin: measured(attributes.color_temp_kelvin, 1),
+      } as const;
+    case "climate":
+      return {
+        domain,
+        current: measured(attributes.current_temperature),
+        target: measured(attributes.temperature),
+        humidity: measured(attributes.current_humidity, 0, 100),
+      } as const;
+    case "cover":
+      return {
+        domain,
+        position: measured(attributes.current_position, 0, 100),
+      } as const;
+    case "fan":
+      return {
+        domain,
+        speed: measured(attributes.percentage, 0, 100),
+      } as const;
+    case "automation":
+    case "script":
+      return {
+        domain,
+        triggered: timestamp(attributes.last_triggered),
+      } as const;
+  }
 }
 
 export function entityCatalog(states: unknown): Entity[] {
@@ -34,6 +93,16 @@ export function entityCatalog(states: unknown): Entity[] {
     const entity: Entity = { id, state };
     const attributes = property(entry, "attributes");
     if (mapping(attributes)) {
+      const deviceClass = attributes.device_class;
+      if (
+        typeof deviceClass === "string" &&
+        /^[a-z][a-z0-9_]{0,48}$/.test(deviceClass)
+      )
+        entity.deviceClass = deviceClass;
+      if (state !== "unavailable" && state !== "unknown") {
+        const sample = reading(id, attributes);
+        if (sample) entity.reading = sample;
+      }
       const { min, max, step } = attributes;
       if (
         /^(input_number|number)\./.test(id) &&
@@ -57,9 +126,11 @@ export function entityCatalog(states: unknown): Entity[] {
     }
     const icon = property(attributes, "icon");
     if (iconId(icon)) entity.icon = icon;
-    const changed = property(entry, "last_changed");
-    if (typeof changed === "string" && Number.isFinite(Date.parse(changed)))
-      entity.changed = changed;
+    const changed = timestamp(property(entry, "last_changed"));
+    if (changed) entity.changed = changed;
+    const updated = timestamp(property(entry, "last_updated"));
+    if (updated && (!changed || Date.parse(updated) > Date.parse(changed)))
+      entity.updated = updated;
     const name = property(attributes, "friendly_name");
     const unit = property(attributes, "unit_of_measurement");
     if (typeof name === "string" && name.trim()) entity.name = name.trim();

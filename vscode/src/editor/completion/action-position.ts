@@ -42,6 +42,68 @@ export function actionName(step: YAMLMap) {
     return name;
 }
 
+const targetKeys = [
+  "entity_id",
+  "device_id",
+  "area_id",
+  "floor_id",
+  "label_id",
+];
+
+// Read the original step, never the temporary YAML used for completion.
+export function actionTarget(text: string, offset: number) {
+  const doc = parseDocument(text, {
+    stringKeys: true,
+    prettyErrors: false,
+    logLevel: "error",
+  });
+  if (doc.errors.length || !isMap(doc.contents)) return;
+  for (const step of actionSteps(doc.contents)) {
+    const action = step.get("action", true) ?? step.get("service", true);
+    if (
+      !isScalar(action) ||
+      !action.range ||
+      offset < action.range[0] ||
+      offset >= action.range[1]
+    )
+      continue;
+    if (
+      !actionName(step) ||
+      action.tag ||
+      step.tag ||
+      step.has("<<") ||
+      (step.has("action") && step.has("service")) ||
+      step.has("service_template")
+    )
+      return;
+    if (targetKeys.some((key) => step.has(key))) return;
+    for (const key of ["data", "data_template"]) {
+      if (!step.has(key)) continue;
+      const data = step.get(key, true);
+      if (
+        !isMap(data) ||
+        data.tag ||
+        data.has("<<") ||
+        targetKeys.some((key) => data.has(key))
+      )
+        return;
+    }
+    const target = step.get("target", true);
+    if (!isMap(target) || target.tag || target.items.length !== 1) return;
+    const ids = target.get("entity_id", true);
+    if (isSeq(ids) && (ids.items.length !== 1 || ids.tag)) return;
+    const entity = isSeq(ids) ? ids.items[0] : ids;
+    if (
+      isScalar(entity) &&
+      !entity.tag &&
+      typeof entity.value === "string" &&
+      /^[a-z0-9_]+\.[a-z0-9_]+$/.test(entity.value)
+    )
+      return entity.value;
+    return;
+  }
+}
+
 export function at(node: unknown, offset: number): boolean {
   if (isSeq(node)) return node.items.some((item) => at(item, offset));
   return isScalar(node) && node.range?.[0] === offset;

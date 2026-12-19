@@ -1,7 +1,9 @@
+import { actionDocumentation } from "./documentation.ts";
+import { translations, translatedServices } from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { dashboardData } from "../dashboards/dashboard-data.ts";
 import { iconPaths } from "../icons/icon-drawings.ts";
-import { loadCatalog } from "../icons/icon-catalog.ts";
+import { loadCatalog, operationIcons } from "../icons/icon-catalog.ts";
 import { cached, schemaCache } from "./cache.ts";
 import { platformData } from "./platform-data.ts";
 import { structureCatalog } from "../completion/structure.ts";
@@ -15,13 +17,20 @@ export function homeData(
   client: Pick<EditorClient, "request"> &
     Partial<Pick<EditorClient, "subscribe">>,
   capabilities: string[] = [],
+  language?: string,
 ) {
   const schemas = schemaCache((action) =>
     client.request("spook/editor/action_schema", { action }),
   );
+  const documentation = actionDocumentation(client);
+  const labels = translations(client, language, "services");
   function loadActions() {
     return cached(async () => {
-      const services = await client.request("get_services");
+      const [raw, resources] = await Promise.all([
+        client.request("get_services"),
+        labels(),
+      ]);
+      const services = translatedServices(raw, resources);
       return { services, actions: actionCatalog(services) };
     }, 15_000);
   }
@@ -56,8 +65,9 @@ export function homeData(
       catalog || capabilities.includes("mdi.paths")
         ? iconPaths(client, catalog)
         : undefined,
+    operationIcon: operationIcons(client),
     iconCatalog: catalog ? loadCatalog(client) : undefined,
-    platforms: platformData(client, capabilities),
+    platforms: platformData(client, capabilities, language),
     supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,
     invalidateActions() {
@@ -85,6 +95,14 @@ export function homeData(
       30_000,
     ),
     actions: () => actions(),
+    async actionDocs(id: string) {
+      const catalog = await actions();
+      if (!catalog.actions.some((action) => action.id === id)) return;
+      const [domain, service] = id.split(".");
+      const resources = await labels();
+      const name = resources?.[`component.${domain}.services.${service}.name`];
+      return documentation(id, typeof name === "string" && !!name.trim());
+    },
     entities: async () => (await entities()).list,
     async inventory() {
       if (!supportsTargets) return;

@@ -7,7 +7,7 @@ import {
   optionItem,
   type Suggestion,
 } from "../completion/completion-items.ts";
-import { targetCard } from "../completion/hover-card.ts";
+import { targetCard } from "../hover/hover-card.ts";
 import { entityDomains } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { targetFields, type TargetContext } from "./target-position.ts";

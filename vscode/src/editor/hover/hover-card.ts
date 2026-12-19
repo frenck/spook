@@ -31,6 +31,9 @@ export type HoverCard = {
   colors?: { label: string; color: string }[];
   limits?: string;
   changed?: string;
+  updated?: string;
+  facts?: { label: string; value: string }[];
+  docs?: string;
   description?: string;
 };
 
@@ -63,6 +66,57 @@ export function referenceCard(
   };
 }
 
+function entityFacts(entity: Entity) {
+  const facts: NonNullable<HoverCard["facts"]> = [];
+  const sample = entity.reading;
+  if (entity.deviceClass)
+    facts.push({ label: "Device class", value: entity.deviceClass });
+  switch (sample?.domain) {
+    case "light":
+      if (entity.state !== "on") break;
+      if (sample.brightness !== undefined)
+        facts.push({
+          label: "Brightness",
+          value: Math.round((sample.brightness * 100) / 255) + "%",
+        });
+      if (sample.kelvin !== undefined)
+        facts.push({ label: "Color temperature", value: sample.kelvin + " K" });
+      break;
+    case "climate": {
+      // The state is the HVAC mode. The installation's temperature unit
+      // is not always included in the state attributes.
+      const unit = entity.unit || "°";
+      if (sample.current !== undefined)
+        facts.push({ label: "Current", value: sample.current + unit });
+      if (sample.target !== undefined)
+        facts.push({ label: "Target", value: sample.target + unit });
+      if (sample.humidity !== undefined)
+        facts.push({ label: "Humidity", value: sample.humidity + "%" });
+      break;
+    }
+    case "cover":
+      if (sample.position !== undefined)
+        facts.push({ label: "Position", value: sample.position + "% open" });
+      break;
+    case "fan":
+      if (sample.speed !== undefined && entity.state === "on")
+        facts.push({ label: "Speed", value: sample.speed + "%" });
+      break;
+    case "automation":
+    case "script":
+      if (sample.triggered)
+        facts.push({
+          label: "Last triggered",
+          value: new Date(sample.triggered).toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        });
+      break;
+  }
+  return facts.length ? facts.slice(0, 3) : undefined;
+}
+
 export function targetCard(
   kind: TargetKind,
   target: Omit<Target, "search">,
@@ -74,7 +128,10 @@ export function targetCard(
   const value = target.disabled
     ? "Disabled"
     : entity
-      ? [entity.state || "(empty)", !unavailable && entity.unit]
+      ? [
+          entity.state || "(empty)",
+          !unavailable && entity.reading?.domain !== "climate" && entity.unit,
+        ]
           .filter(Boolean)
           .join(" ")
       : kind === "entity"
@@ -101,6 +158,18 @@ export function targetCard(
     id: title === target.id ? undefined : target.id,
     location: location || undefined,
     changed: entity?.changed,
+    updated: entity?.updated,
+    facts: entity && !target.disabled ? entityFacts(entity) : undefined,
     icon: entity?.icon ?? (bounds ? "mdi:tune-variant" : undefined),
   };
+}
+
+export function overKey(text: string, offset: number) {
+  // Avoid parsing when hovering ordinary values. Verify actual keys in the tree.
+  return (
+    /^[a-z_'"]+[ \t]*:/.test(text.slice(offset, offset + 80)) &&
+    /(?:^|[\n,{?-])[ \t]*['"]?[a-z_]*$/.test(
+      text.slice(Math.max(0, offset - 80), offset),
+    )
+  );
 }

@@ -1,3 +1,5 @@
+import { actionMetadata } from "../home/action-catalog.ts";
+import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import {
   fieldSuggestions,
   fieldsOf,
@@ -8,7 +10,7 @@ import {
   dashboardSuggestions,
   type DashboardReference,
 } from "../dashboards/dashboard-suggestions.ts";
-import type { Context } from "./action-position.ts";
+import { actionTarget, type Context } from "./action-position.ts";
 import { targetDomains } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { fieldItem, optionItem, type Suggestion } from "./completion-items.ts";
@@ -38,6 +40,7 @@ export async function describe(
   data: HomeData,
   context: EditorContext,
   id: string,
+  source?: { text: string; offset: number },
 ) {
   if (isDashboardReference(context))
     return (await dashboardSuggestions(data, context, "", id))[0];
@@ -54,10 +57,35 @@ export async function describe(
     const { actions, services } = await data.actions();
     const action = actions.find((action) => action.id === id);
     if (!action) return;
-    const required = fieldSuggestions(services, id, [], await data.schema(id))
+    const fields = fieldSuggestions(services, id, [], await data.schema(id));
+    const required = fields
       .filter((field) => field.required)
       .map((field) => field.id);
+    const card = operationCard(
+      "action",
+      id,
+      actionMetadata(services, id),
+      fields,
+    );
+    const target = source && actionTarget(source.text, source.offset);
+    if (target) {
+      const entities = await data.entities().catch(() => []);
+      const entity = entities.find((item) => item.id === target);
+      if (entity) {
+        const unit = ["unknown", "unavailable"].includes(entity.state)
+          ? undefined
+          : entity.unit;
+        const state = [entity.state || "(empty)", unit]
+          .filter(Boolean)
+          .join(" ");
+        card.facts?.unshift({
+          label: "Target now",
+          value: `${entity.name || target} · ${state}`,
+        });
+      }
+    }
     return {
+      card,
       detail: action.name || id,
       description: [
         action.description,
@@ -67,18 +95,25 @@ export async function describe(
         .join("\n\n"),
     };
   }
-  if (context.kind === "field") {
-    return (await suggestions(data, context, "")).find(
-      (item) => item.label === id,
-    );
-  }
-  if (context.kind === "option") {
+  if (context.kind === "field" || context.kind === "option") {
     const { services } = await data.actions();
-    const kind = selectorKind(
-      fieldsOf(services, context.action).get(context.field)?.selector,
+    const key = context.kind === "field" ? id : context.field;
+    const metadata = fieldsOf(services, context.action).get(key);
+    if (context.kind === "option") {
+      const kind = selectorKind(metadata?.selector);
+      if (kind) return (await targetItems(data, kind, "", undefined, id))[0];
+    }
+    const schema = await data.schema(context.action);
+    if (context.kind === "option")
+      return inputValue("action", key, metadata, schema.get(key), id);
+    const field = fieldSuggestions(services, context.action, [], schema).find(
+      (field) => field.id === key,
     );
-    if (!kind) return;
-    return (await targetItems(data, kind, "", undefined, id))[0];
+    if (!field) return;
+    return {
+      ...fieldItem(field),
+      card: inputCard("action", key, metadata, schema.get(key)),
+    };
   }
   return (await targetItems(data, "entity", "", undefined, id))[0];
 }

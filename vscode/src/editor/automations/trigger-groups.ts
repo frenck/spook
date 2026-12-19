@@ -1,7 +1,7 @@
 import { sectionMapping, type Section } from "../configuration/sections.ts";
 import { mappedTriggerIds, triggerIds, type TriggerId } from "./trigger-ids.ts";
 import { optionItem } from "../completion/completion-items.ts";
-import { compact, type HoverCard } from "../completion/hover-card.ts";
+import { compact, type HoverCard } from "../hover/hover-card.ts";
 
 export type TriggerGroup = {
   id: string;

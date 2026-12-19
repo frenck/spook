@@ -17,7 +17,7 @@ import {
   type ReopenDraft,
 } from "./trace-navigation.ts";
 import { registerRunDiff } from "./run-diff.ts";
-import { cardMarkdown } from "../completion/hover-markdown.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
 import type { traceRanges } from "./trace-paths.ts";
 import type { Run, Step, RecordedVisit } from "./trace-data.ts";
 

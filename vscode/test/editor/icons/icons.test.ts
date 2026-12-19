@@ -10,6 +10,7 @@ import {
 } from "../../../src/editor/icons/icon-drawings.ts";
 import {
   iconCatalog,
+  operationIcons,
   iconChoices,
 } from "../../../src/editor/icons/icon-catalog.ts";
 
@@ -157,5 +158,35 @@ test("do not draw a placeholder even when its key resembles an icon", () => {
   assert.deepEqual(
     iconReferences("icon: !secret mdi:lamp\nicon_on: !input mdi:fan\n"),
     [],
+  );
+});
+
+test("action and platform icons use separate home catalogs and reject malformed resources", async () => {
+  const calls: unknown[] = [];
+  const icon = operationIcons({
+    async request<T>(type: string, args?: Record<string, unknown>) {
+      calls.push([type, args]);
+      return {
+        resources: {
+          light: {
+            turn_on: { service: "mdi:lightbulb-on" },
+            turned_on: { trigger: "custom:power" },
+            is_on: { condition: "https://example.org" },
+          },
+        },
+      } as T;
+    },
+  });
+  assert.equal(await icon("trigger", "state"), undefined);
+  assert.equal(await icon("action", "light.turn_on"), "mdi:lightbulb-on");
+  assert.equal(await icon("action", "light.unknown"), undefined);
+  assert.equal(await icon("trigger", "light.turned_on"), "custom:power");
+  assert.equal(await icon("condition", "light.is_on"), undefined);
+  assert.deepEqual(
+    calls,
+    ["services", "triggers", "conditions"].map((category) => [
+      "frontend/get_icons",
+      { category },
+    ]),
   );
 });

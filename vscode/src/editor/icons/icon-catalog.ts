@@ -73,3 +73,35 @@ export function iconChoices(icons: IconChoice[], query: string, limit = 100) {
   }
   return buckets.flat().slice(0, limit);
 }
+
+// Resolve IDs against the home's icon resources. Never send text from the
+// editor as the integration name, even for an incomplete action.
+export function operationIcons(client: Pick<EditorClient, "request">) {
+  function load(category: string) {
+    return cached(async () => {
+      try {
+        const { resources } = await client.request<{ resources: unknown }>(
+          "frontend/get_icons",
+          { category },
+        );
+        if (mapping(resources)) return resources;
+      } catch {
+        // Older homes may have no icons for this category.
+      }
+    }, 300_000);
+  }
+  const sources = {
+    service: load("services"),
+    trigger: load("triggers"),
+    condition: load("conditions"),
+  };
+  return async (kind: "action" | "trigger" | "condition", id: string) => {
+    if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)) return;
+    const [domain, name] = id.split(".");
+    const key = kind === "action" ? "service" : kind;
+    const group = (await sources[key]())?.[domain];
+    const entry = mapping(group) && group[name];
+    const icon = mapping(entry) && entry[key];
+    return iconId(icon) ? icon : undefined;
+  };
+}

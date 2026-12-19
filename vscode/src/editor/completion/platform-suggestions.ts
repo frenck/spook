@@ -1,3 +1,4 @@
+import { inputCard, inputValue, operationCard } from "../hover/input-cards.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
 import { mapping } from "../../protocol/values.ts";
@@ -92,12 +93,14 @@ export async function platformSuggestions(
       if (!entry) return [];
       const item = platformItem(hover, entry, scope);
       const schema = await data.platforms.schema(scope, hover);
-      const required = inputSuggestions(
+      const inputs = inputSuggestions(
         fields(entry),
         [],
         schema,
         hover.includes(".") ? undefined : discriminators(scope),
-      )
+      );
+      item.card = operationCard(scope, hover, entry, inputs);
+      const required = inputs
         .filter((field) => field.required)
         .map((field) => field.id);
       if (required.length)
@@ -108,9 +111,10 @@ export async function platformSuggestions(
   }
 
   const modern = platform.includes(".");
-  const meta = modern
-    ? (await data.platforms.catalog(scope)).get(platform)
-    : undefined;
+  const meta =
+    modern || hover
+      ? (await data.platforms.catalog(scope)).get(platform)
+      : undefined;
   if (section === "target") {
     if (!modern || (meta && !mapping(meta.target))) return [];
     if (context.kind === "field")
@@ -173,6 +177,16 @@ export async function platformSuggestions(
     const input = (await data.platforms.schema(scope, platform)).get(
       context.field,
     );
+    if (hover) {
+      const match = inputValue(
+        scope,
+        context.field,
+        metadata.get(context.field),
+        input,
+        hover,
+      );
+      return match ? [match] : [];
+    }
     return selectorOptions(selector, input).map((option) =>
       optionItem(option, quote),
     );
@@ -192,6 +206,14 @@ export async function platformSuggestions(
       (scope === "condition" && platform === "trigger" && field.id === "id")
     )
       field.suggestValues = true;
-    return fieldItem(field);
+    const item = fieldItem(field);
+    if (hover === field.id)
+      item.card = inputCard(
+        scope,
+        field.id,
+        metadata.get(field.id),
+        schema.get(field.id),
+      );
+    return item;
   });
 }

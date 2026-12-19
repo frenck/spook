@@ -12,7 +12,7 @@ import {
 } from "vscode";
 import type { Draft } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { cardMarkdown } from "../completion/hover-markdown.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
   EntityRenames,
   needsRepair,

@@ -575,6 +575,23 @@ Unsupported or incomplete drafts clear the preview.
 
 ## Suggestions and hover
 
+Hover over the key and value separately. In `action: light.turn_on`,
+`action` explains what the YAML key does. The `light.turn_on` card shows
+the action description, available fields and the current state of a single
+literal entity target when known. Hover over `brightness_pct` to see the
+input description and range. Spook asks Home Assistant for translations
+in VS Code’s language and uses the available metadata if translations are
+unavailable.
+
+Entity cards show selected attributes such as brightness and color
+temperature, climate readings or the last time an automation triggered.
+Spook leaves the full attribute list out of the preview. Key explanations
+for automations, scripts and dashboards also work offline.
+
+Documentation links open beside the editor by default. Set
+`spook.documentation.openIn` to `external` to use your usual browser.
+Opening a page requires an internet connection.
+
 Run **Trigger Suggest** in an automation or script, or type a space after the
 key. Suggestions come from the connected Home Assistant instance.
 
@@ -602,7 +619,7 @@ for each channel. These warnings apply to literal numbers in the first
 are left to Home Assistant. Missing schemas leave selector suggestions intact.
 
 Use block YAML for lists and mappings. Domain filtering does not check every
-device capability. Action descriptions are cached for up to 15 seconds,
+device capability. Action listings are cached for up to 15 seconds, translations for five minutes,
 schemas for 30 seconds and entity states for 5 seconds. Action registration
 and removal events invalidate the action caches. Registry changes refresh
 target names on the next lookup, with a one-minute cache as a fallback.
@@ -734,6 +751,7 @@ a separate responsibility.
 | Navigate workspace configuration files and includes               | `configuration/`                                 |
 | Open files, use Explorer, route commands                          | `workspace/`                                     |
 | Create, save, reload, or merge a draft                            | `drafts/`                                        |
+| Explain YAML keys, values and documentation links                 | `hover/`                                         |
 | Read entities, actions, and platform data from the connected home | `home/`                                          |
 | Parse and format YAML, suggest fields, or report problems         | `yaml/`, `completion/`, `validation/`            |
 | Resolve targets, variables, templates, or icons                   | `targets/`, `variables/`, `templates/`, `icons/` |

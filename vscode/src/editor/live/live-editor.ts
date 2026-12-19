@@ -10,7 +10,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft } from "../drafts/draft.ts";
-import { cardMarkdown } from "../completion/hover-markdown.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
 import { LiveDraft } from "./live-draft.ts";
 
 const colors = {

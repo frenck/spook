@@ -109,3 +109,42 @@ test("recognize unrestricted entity selectors separately from other fields", () 
   assert.equal(isEntityField(services, "custom.copy", "text"), false);
   assert.equal(isEntityField(services, "custom.copy", "missing"), false);
 });
+
+test("only retain known measurements and show an update distinct from the state change", () => {
+  const changed = "2026-03-04T11:00:00+01:00";
+  const updated = "2026-03-04T10:03:00Z";
+  const [light, sensor] = entityCatalog([
+    {
+      entity_id: "light.hall",
+      state: "on",
+      last_changed: changed,
+      last_updated: updated,
+      attributes: {
+        brightness: 0,
+        color_temp_kelvin: Infinity,
+        latitude: 52,
+        access_token: "private",
+      },
+    },
+    {
+      entity_id: "sensor.room",
+      state: "21",
+      last_changed: changed,
+      last_updated: "2026-03-04T10:00:00Z",
+      attributes: {
+        device_class: "[link](command:run)",
+        media_title: "private",
+      },
+    },
+  ]);
+  assert.equal(light.changed, changed);
+  assert.equal(light.updated, updated);
+  assert.deepEqual(light.reading, {
+    domain: "light",
+    brightness: 0,
+    kelvin: undefined,
+  });
+  assert.equal(sensor.updated, undefined);
+  assert.equal(sensor.deviceClass, undefined);
+  assert.doesNotMatch(JSON.stringify([light, sensor]), /private/);
+});

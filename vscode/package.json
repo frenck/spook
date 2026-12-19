@@ -889,6 +889,16 @@
     "configuration": {
       "title": "Spook",
       "properties": {
+        "spook.documentation.openIn": {
+          "type": "string",
+          "enum": [
+            "beside",
+            "external"
+          ],
+          "default": "beside",
+          "scope": "application",
+          "description": "Open documentation links from hover cards beside the editor or in your external browser. Falls back to the external browser when the integrated browser is unavailable."
+        },
         "spook.templates.checkOnEdit": {
           "type": "boolean",
           "default": false,

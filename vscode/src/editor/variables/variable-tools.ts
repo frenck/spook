@@ -23,7 +23,7 @@ import {
 } from "./variable-rename.ts";
 import { responsePosition } from "./response-variable.ts";
 import type { Draft } from "../drafts/draft.ts";
-import { cardMarkdown } from "../completion/hover-markdown.ts";
+import { cardMarkdown } from "../hover/hover-markdown.ts";
 import {
   configurationVariables,
   variableAt,

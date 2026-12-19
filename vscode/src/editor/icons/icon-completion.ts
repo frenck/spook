@@ -13,7 +13,7 @@ import {
   type ResolveSource,
   type CompletionSource,
 } from "../completion/source.ts";
-import { cardImage } from "../completion/hover-markdown.ts";
+import { cardImage } from "../hover/hover-markdown.ts";
 import { iconChoices, iconId } from "./icon-catalog.ts";
 import { registerIconPicker } from "./icon-picker.ts";
 import { iconPosition } from "./icon-position.ts";

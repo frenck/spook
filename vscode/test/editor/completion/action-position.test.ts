@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   completionPosition,
+  actionTarget,
   documentReference,
 } from "../../../src/editor/completion/action-position.ts";
 
@@ -221,4 +222,34 @@ test("dashboard definitions resolve a script in a card and ignore unrelated sett
     documentReference(text, text.indexOf("other"), dashboardCursor),
     undefined,
   );
+});
+
+test("action hovers select a single literal target of the exact step", () => {
+  const prefix =
+    "sequence:\n  - action: light.turn_on\n    target: {entity_id: light.other}\n  - then:\n      - service: 'light.turn_on'\n        target: ";
+  const offset = prefix.lastIndexOf("light.turn_on");
+  for (const id of ["light.room", "[light.room]", "'light.room'"])
+    assert.equal(
+      actionTarget(prefix + "{entity_id: " + id + "}", offset),
+      "light.room",
+    );
+  for (const target of [
+    "{entity_id: [light.room, light.other]}",
+    "{entity_id: light.room, area_id: bedroom}",
+    "{entity_id: light.room, entity_id: light.other}",
+    "{entity_id: !secret light.room}",
+    "{entity_id: '{{ room }}'}",
+    "{entity_id: light.room}\n        data: {device_id: other}",
+    "{entity_id: light.room}\n        data: !include more.yaml",
+    "{entity_id: light.room}\n        action: light.turn_off",
+    "{entity_id: light.room}\n        data: {action: light.turn_on}",
+    "*target",
+  ]) {
+    const text = prefix + target;
+    assert.equal(
+      actionTarget(text, text.lastIndexOf("light.turn_on")),
+      undefined,
+      target,
+    );
+  }
 });

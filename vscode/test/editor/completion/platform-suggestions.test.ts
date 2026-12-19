@@ -141,3 +141,38 @@ test("live entity attributes, state strings and draft trigger IDs keep YAML type
     ['"01"'],
   );
 });
+
+test("trigger and condition hovers use their own platform fields and options", async () => {
+  const data = home();
+  const classic = await describe(
+    data,
+    cursor("triggers:\n  - trigger: st|ate"),
+    "state",
+  );
+  assert.equal(classic?.card?.title, "state");
+  assert.equal(classic?.card?.docs, "/docs/automation/trigger/");
+  assert.deepEqual(classic?.card?.facts?.[0], {
+    label: "Required",
+    value: "entity_id",
+  });
+  const condition = "conditions:\n  - condition: light.is_on";
+  const item = await describe(data, cursor(condition + "|"), "light.is_on");
+  assert.equal(item?.card?.docs, "/docs/automation/condition/");
+  assert.deepEqual(item?.card?.facts, [
+    { label: "Target domains", value: "light" },
+    { label: "Required", value: "behavior" },
+  ]);
+  const options = condition + "\n    options:\n      ";
+  const key = await describe(
+    data,
+    cursor(options + "behav|ior: any"),
+    "behavior",
+  );
+  assert.equal(key?.card?.value, "Required");
+  assert.deepEqual(key?.card?.facts?.at(-1), {
+    label: "Choices",
+    value: "any, all",
+  });
+  const value = await describe(data, cursor(options + "behavior: a|ny"), "any");
+  assert.equal(value?.card?.value, "any");
+});

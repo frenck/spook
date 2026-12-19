@@ -1,3 +1,4 @@
+import { translatedMetadata, translations } from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { mapping } from "../../protocol/values.ts";
 import { cached, schemaCache } from "./cache.ts";
@@ -11,7 +12,14 @@ type Catalog = Map<string, Record<string, unknown>>;
 const command = "spook/editor/platform_schema";
 const identifier = /^[a-z0-9_]+(?:\.[a-z0-9_]+)?$/;
 
-function platforms(client: Client, kind: Scope, supported: boolean) {
+function platforms(
+  client: Client,
+  kind: Scope,
+  supported: boolean,
+  language?: string,
+) {
+  const category = kind === "trigger" ? "triggers" : "conditions";
+  const labels = translations(client, language, category);
   const descriptions: Catalog = new Map();
   const schemas = schemaCache((platform) =>
     client.request(command, { kind, platform }),
@@ -76,8 +84,9 @@ function platforms(client: Client, kind: Scope, supported: boolean) {
     },
     async catalog(): Promise<Catalog> {
       if (disposed) return new Map();
-      const [info] = await Promise.all([
+      const [info, resources] = await Promise.all([
         classic().catch(() => undefined),
+        labels(),
         (ready ??= subscribe()),
       ]);
       const result: Catalog = new Map();
@@ -85,7 +94,19 @@ function platforms(client: Client, kind: Scope, supported: boolean) {
       for (const name of info?.names ?? [])
         if (typeof name === "string" && identifier.test(name))
           result.set(name, {});
-      for (const [id, meta] of descriptions) result.set(id, meta);
+      for (const [id, meta] of descriptions) {
+        const [domain, name] = id.split(".");
+        result.set(
+          id,
+          resources && name
+            ? translatedMetadata(
+                meta,
+                resources,
+                `component.${domain}.${category}.${name}`,
+              )
+            : meta,
+        );
+      }
       return result;
     },
     async schema(platform: string): Promise<Map<string, InputField>> {
@@ -105,11 +126,15 @@ function platforms(client: Client, kind: Scope, supported: boolean) {
   };
 }
 
-export function platformData(client: Client, capabilities: string[]) {
+export function platformData(
+  client: Client,
+  capabilities: string[],
+  language?: string,
+) {
   const supported = capabilities.includes("platform.schema");
   const sources = {
-    trigger: platforms(client, "trigger", supported),
-    condition: platforms(client, "condition", supported),
+    trigger: platforms(client, "trigger", supported, language),
+    condition: platforms(client, "condition", supported, language),
   };
   return {
     base: (scope: Scope) => sources[scope].base(),
