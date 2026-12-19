@@ -23,11 +23,20 @@ export async function checkCompeting(page, home) {
   await page.keyboard.press("ControlOrMeta+p");
   const picker = page.locator(".quick-input-widget");
   await picker.locator("input").first().fill("automations.yaml");
+  // Recent entries move while Quick Open filters. Wait for the intended
+  // file to lead the results before accepting the keyboard selection.
   await picker
     .locator(".monaco-list-row:visible")
+    .first()
+    .filter({ hasText: "automations.yaml" })
+    .waitFor();
+  await page.keyboard.press("Enter");
+  await page
+    .locator(".tab.active")
     .filter({ hasText: "automations.yaml" })
     .first()
-    .click();
+    .waitFor();
+  await page.keyboard.press("ControlOrMeta+Home");
   await line("Morning check").click();
   await page.keyboard.press("End");
   await page.keyboard.insertText(" # " + marker);
