@@ -13,9 +13,20 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 import voluptuous as vol
 
-from homeassistant.const import CONF_OPTIONS, CONF_TARGET
+from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    CONF_OPTIONS,
+    CONF_TARGET,
+    ENTITY_MATCH_ALL,
+)
 from homeassistant.core import callback
-from homeassistant.exceptions import ConditionErrorMessage, HomeAssistantError
+from homeassistant.exceptions import (
+    ConditionErrorMessage,
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.condition import Condition
 from homeassistant.helpers.recorder import DATA_INSTANCE, get_instance
@@ -28,6 +39,7 @@ from homeassistant.util import dt as dt_util
 
 from ...const import DOMAIN
 from ...controls.target_watching import watchable_target
+from ...controls.targets import async_permission_check
 from ...recorder_database.history import (
     PERIOD_REACH,
     WINDOW_IN_THE_LAST,
@@ -48,7 +60,7 @@ if TYPE_CHECKING:
     from datetime import datetime, timedelta
     from typing import Unpack
 
-    from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State
+    from homeassistant.core import CALLBACK_TYPE, HomeAssistant, ServiceCall, State
     from homeassistant.helpers.condition import ConditionCheckParams, ConditionConfig
     from homeassistant.helpers.target import TargetStateChangedData
     from homeassistant.helpers.typing import ConfigType
@@ -206,6 +218,39 @@ def async_history_targets(
         if async_worth_asking(hass, entity_id)
     }
     return named, picked_up
+
+
+async def async_readable_history_targets(
+    hass: HomeAssistant, call: ServiceCall
+) -> set[str]:
+    """Return the entities of an action's target the caller may read.
+
+    Goes the way of Home Assistant's own history: an entity named outright
+    that the caller may not read refuses the call, one that only comes along
+    with an area, a device or a label is left out. Every entity in the house
+    is refused too: that is the recorder's whole database, not an answer.
+    """
+    if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="history_everything",
+        )
+
+    named, picked_up = async_history_targets(hass, call.data)
+    if (may_read := await async_permission_check(hass, call)) is None:
+        return named | picked_up
+
+    for entity_id in sorted(named):
+        if not may_read(entity_id, POLICY_READ):
+            raise Unauthorized(
+                context=call.context,
+                entity_id=entity_id,
+                permission=POLICY_READ,
+            )
+
+    return named | {
+        entity_id for entity_id in picked_up if may_read(entity_id, POLICY_READ)
+    }
 
 
 def history_entity_filter(

@@ -6,20 +6,16 @@ from typing import TYPE_CHECKING
 
 import voluptuous as vol
 
-from homeassistant.auth.permissions.const import POLICY_READ
-from homeassistant.const import ATTR_ENTITY_ID, ENTITY_MATCH_ALL
 from homeassistant.core import SupportsResponse
-from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN
-from ....controls.targets import async_permission_check
 from ....recorder_database.history import async_answers_from_recorder
 from ....services import AbstractSpookService
 from ..history_forms import (
     CONF_STATE,
     CONF_WINDOW,
-    async_history_targets,
+    async_readable_history_targets,
     history_response,
     window,
 )
@@ -52,30 +48,11 @@ class SpookService(AbstractSpookService):
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Answer the four questions about the window, for each entity."""
-        if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
-            # The history of every entity in the house is the recorder's
-            # whole database, not an answer.
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="history_everything",
-            )
-
-        named, picked_up = async_history_targets(self.hass, call.data)
-        if (may_read := await async_permission_check(self.hass, call)) is not None:
-            for entity_id in sorted(named):
-                if not may_read(entity_id, POLICY_READ):
-                    raise Unauthorized(
-                        context=call.context,
-                        entity_id=entity_id,
-                        permission=POLICY_READ,
-                    )
-            picked_up = {
-                entity_id for entity_id in picked_up if may_read(entity_id, POLICY_READ)
-            }
+        entity_ids = await async_readable_history_targets(self.hass, call)
 
         answers, start, end = await async_answers_from_recorder(
             self.hass,
-            named | picked_up,
+            entity_ids,
             call.data[CONF_STATE],
             call.data[CONF_WINDOW],
         )
