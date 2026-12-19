@@ -57,17 +57,17 @@ export async function offline(page) {
   await rows.filter({ hasText: "arrival.yaml" }).first().click();
   await lines.filter({ hasText: "seconds: 5" }).first().click();
   await page.keyboard.press("Home");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await requestSuggestions(
-    page,
-    page
-      .locator(".suggest-widget .monaco-list-row:visible")
-      .filter({ hasText: "milliseconds" })
-      .first(),
-  );
-  await page.keyboard.press("Escape");
-  console.log("Offered duration units inside a script delay offline");
+  // Start before the key so the existing prefix doesn't filter out other units.
+  const milliseconds = page
+    .locator(".suggest-widget .monaco-list-row:visible")
+    .filter({ hasText: "milliseconds" })
+    .first();
+  await requestSuggestions(page, milliseconds);
+  await milliseconds.click();
+  await lines.filter({ hasText: "milliseconds: 5" }).first().waitFor();
+  await page.keyboard.press("ControlOrMeta+z");
+  await lines.filter({ hasText: "seconds: 5" }).first().waitFor();
+  console.log("Replaced a delay unit offline and preserved its value");
   await lines.filter({ hasText: "room: kitchen" }).first().click();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
