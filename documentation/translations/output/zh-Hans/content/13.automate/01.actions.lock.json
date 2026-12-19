@@ -2990,6 +2990,20 @@
       "date": "2026-12-11"
     },
     {
+      "id": "history",
+      "hash": "8f14c9a60a254d6b",
+      "source": "41fe8e1e0e02d699",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "label": "标签",
+        "state": "状态",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "4d817f653f2ef650",
       "source": "5301d184281e0004",

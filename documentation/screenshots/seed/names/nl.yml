@@ -211,6 +211,20 @@ automation:
   front_door_light:
     name: Ganglamp als de voordeur opengaat
     description: Gemaakt van de blauwdruk voor licht bij een deur.
+  night_door_check:
+    name: "Voordeurcontrole 's avonds"
+    description: Vraagt om elf naar de sloten als de voordeur of de achterdeur het afgelopen uur open is geweest.
+    message: "Er is het afgelopen uur een deur open geweest. Zit alles op slot?"
+  dehumidifier_break:
+    name: Pauze voor de ontvochtiger
+    description: Kijkt elke 15 minuten en geeft de ontvochtiger rust zodra hij vandaag zes uur heeft gedraaid.
+  welcome_light:
+    name: Welkomstlicht
+    description: Doet de ganglamp aan als de voordeur vandaag voor het eerst opengaat.
+  dehumidifier_check:
+    name: Ontvochtiger nakijken
+    description: Zegt het als de ontvochtiger twee dagen niet heeft gedraaid.
+    message: "De ontvochtiger heeft twee dagen niet gedraaid. Is de bak vol?"
 
 script:
   goodnight: Welterusten
@@ -226,6 +240,7 @@ user:
 
 binary_sensor:
   front_door: Voordeur
+  back_door: Achterdeur
   garage_door_contact: Contact garagedeur
   living_room_warming_up: Woonkamer warmt op
   basement_humid: Kelder te vochtig

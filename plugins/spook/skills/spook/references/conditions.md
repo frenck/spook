@@ -24,6 +24,22 @@ Options:
 
 Documentation: https://spook.boo/other-features#cooldown
 
+### `spook.how_often`: How often
+
+Passes when the history shows an entity went into the state at least, or at most, a given number of times within the window. Each entity on its own, never added up.
+
+Target: any entities, devices, areas, floors or labels.
+
+Options:
+
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
+- `state` (required, state): The state to look for. Example: `on`.
+- `window` (required, choose): How far back to look. History is kept 10 days by default. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'in_the_last': {'days': 3}}`.
+- `comparison` (required, one of `at_least`, `at_most`): Whether it should be at least that many times, or at most. Example: `at_least`.
+- `times` (required, number): The number of times to compare with. Example: `3`.
+
+Documentation: https://spook.boo/other-features#how-often
+
 ### `spook.is_at_target_temperature`: Temperature at its target
 
 Passes when the temperature of a thermostat or water heater is at its target. A device that is off is not at its target, and one that is unavailable is left out.
@@ -60,6 +76,21 @@ Options:
 
 Documentation: https://spook.boo/other-features#somebody-is-signed-in
 
+### `spook.last_time`: Last time
+
+Passes when the history shows the last time an entity was in the state was more, or less, than a given time ago. With all, every one of them.
+
+Target: any entities, devices, areas, floors or labels.
+
+Options:
+
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
+- `state` (required, state): The state to look for. Example: `on`.
+- `comparison` (required, one of `more_than`, `less_than`): Whether the last time should be more than the given time ago, or less. Example: `more_than`.
+- `how_long_ago` (required, duration): The time ago to compare with. History is kept 10 days by default. Example: `{'hours': 2}`.
+
+Documentation: https://spook.boo/other-features#last-time
+
 ### `spook.not_triggered_by_user`: Not triggered by a user
 
 Passes when nobody can be held responsible for this run: a schedule, the sun, an integration acting on its own, or the Run button. Takes no options on purpose. To exclude specific people instead, put "Triggered by a user" inside a Not condition.
@@ -88,6 +119,22 @@ Options:
 
 Documentation: https://spook.boo/other-features#repair-issue-outstanding
 
+### `spook.time_spent`: Time spent
+
+Passes when the history shows an entity spent at least, or less than, a given time in the state within the window. Each entity on its own, never added up.
+
+Target: any entities, devices, areas, floors or labels.
+
+Options:
+
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
+- `state` (required, state): The state to look for. Example: `on`.
+- `window` (required, choose): How far back to look. History is kept 10 days by default. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'in_the_last': {'days': 3}}`.
+- `comparison` (required, one of `at_least`, `less_than`): Whether the time spent should be at least the duration, or less than it. Example: `at_least`.
+- `duration` (required, duration): The time to compare with, added up over the window. Example: `{'hours': 2}`.
+
+Documentation: https://spook.boo/other-features#time-spent
+
 ### `spook.triggered_by_automation`: Triggered by an automation
 
 Passes when another automation set this run going, whether it did so directly or through a script.
@@ -107,3 +154,17 @@ Options:
 - `person` (optional, entity, one or a list): Only pass when one of these people started it. Leave empty to pass for anyone. A person has to have a user account linked to them, otherwise there is nothing to match against. Example: `person.frenck`.
 
 Documentation: https://spook.boo/other-features#triggered-by-a-user
+
+### `spook.was`: Was
+
+Passes when the history shows an entity was in the state at any moment in the window. With all, every one of them.
+
+Target: any entities, devices, areas, floors or labels.
+
+Options:
+
+- `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
+- `state` (required, state): The state to look for. Example: `on`.
+- `window` (required, choose): How far back to look. History is kept 10 days by default. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'in_the_last': {'days': 3}}`.
+
+Documentation: https://spook.boo/other-features#was

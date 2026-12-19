@@ -29,6 +29,18 @@
     },
     "triggered_by_user": {
       "condition": "mdi:account"
+    },
+    "was": {
+      "condition": "mdi:history"
+    },
+    "time_spent": {
+      "condition": "mdi:timer-outline"
+    },
+    "how_often": {
+      "condition": "mdi:counter"
+    },
+    "last_time": {
+      "condition": "mdi:clock-start"
     }
   },
   "triggers": {
@@ -975,6 +987,9 @@
     },
     "tag_update": {
       "service": "mdi:tag-edit-outline"
+    },
+    "history": {
+      "service": "mdi:history"
     }
   }
 }

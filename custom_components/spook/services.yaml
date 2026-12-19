@@ -6048,6 +6048,56 @@ wait_for_condition:
       selector:
         duration:
 
+history:
+  name: History 👻
+  description: >-
+    Looks back at the history of entities and answers four questions at
+    once, for each: whether it was in a state, for how long, how often and
+    when it last was.
+  target:
+    entity: {}
+  fields:
+    state:
+      name: State
+      description: The state to look for.
+      required: true
+      example: "on"
+      selector:
+        state:
+    window:
+      name: Window
+      description: How far back to look. History is kept 10 days by default.
+      required: true
+      example:
+        in_the_last:
+          days: 3
+      default:
+        active_choice: in_the_last
+        in_the_last:
+          hours: 1
+        period: today
+      selector:
+        choose:
+          translation_key: history_window
+          choices:
+            in_the_last:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: history_period
+                  mode: dropdown
+                  options:
+                    - today
+                    - yesterday
+                    - this_week
+                    - last_week
+                    - this_month
+                    - last_month
+                    - this_year
+
 group_add_members:
   name: Add members to a group 👻
   description: >-

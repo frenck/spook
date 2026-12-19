@@ -212,6 +212,20 @@ automation:
   front_door_light:
     name: Luz del pasillo al abrir la puerta principal
     description: Hecha con el blueprint de luz en la puerta.
+  night_door_check:
+    name: Revisión de la puerta por la noche
+    description: A las once, pregunta por las cerraduras si la puerta principal o la trasera se abrió en la última hora.
+    message: "Una puerta se abrió en la última hora. ¿Está todo cerrado con llave?"
+  dehumidifier_break:
+    name: Descanso del deshumidificador
+    description: Mira cada 15 minutos y deja descansar al deshumidificador en cuanto ha funcionado seis horas hoy.
+  welcome_light:
+    name: Luz de bienvenida
+    description: Enciende la luz del pasillo la primera vez que se abre la puerta principal hoy.
+  dehumidifier_check:
+    name: Revisar el deshumidificador
+    description: Avisa cuando el deshumidificador lleva dos días sin funcionar.
+    message: "El deshumidificador lleva dos días sin funcionar. ¿Está lleno el depósito?"
 
 script:
   goodnight: Buenas noches
@@ -227,6 +241,7 @@ user:
 
 binary_sensor:
   front_door: Puerta principal
+  back_door: Puerta trasera
   garage_door_contact: Contacto de la puerta del garaje
   living_room_warming_up: El salón se calienta
   basement_humid: Sótano demasiado húmedo

@@ -123,13 +123,58 @@
     },
     {
       "id": "entity-is-available",
-      "hash": "bb8967f63c0eaa28",
-      "source": "ba49cdc476b3130d",
+      "hash": "a59d09f80894b043",
+      "source": "9783be92cf647877",
       "glossary": {
         "entity": "entità"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "was",
+      "hash": "b5cad40b96130161",
+      "source": "7da5b136c34514fb",
+      "glossary": {
+        "entity": "entità",
+        "state": "stato"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "time-spent",
+      "hash": "98a80b38f475f71d",
+      "source": "321dcde1d791d6fd",
+      "glossary": {
+        "entity": "entità",
+        "state": "stato"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "how-often",
+      "hash": "cb42eb48aa8a8d20",
+      "source": "3015fa784d7fa113",
+      "glossary": {
+        "entity": "entità",
+        "state": "stato",
+        "number": "numero"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "last-time",
+      "hash": "68466c24af6f3732",
+      "source": "c60be62f31c3f8ef",
+      "glossary": {
+        "entity": "entità",
+        "state": "stato"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     }
   ]
 }

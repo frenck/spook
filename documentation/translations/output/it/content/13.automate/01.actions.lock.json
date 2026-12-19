@@ -3026,6 +3026,21 @@
       "date": "2026-12-11"
     },
     {
+      "id": "history",
+      "hash": "1d115511ac52ae6a",
+      "source": "41fe8e1e0e02d699",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "label": "etichetta",
+        "state": "stato",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "d1dcd4789ceb07d4",
       "source": "5301d184281e0004",

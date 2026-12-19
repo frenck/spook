@@ -9,6 +9,7 @@ import { parse } from "yaml";
 import type { Name } from "./builders";
 import { openAgain } from "./frontend";
 import { names } from "./names";
+import type { Page } from "@playwright/test";
 import type { Shot } from "./shot";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -180,4 +181,91 @@ function asLists(service: string, fill: Fill): Fill {
     }),
   );
   return { ...fill, data };
+}
+
+/**
+ * One of Spook's actions that answers, performed, with its response under
+ * it. `before` makes something for the action to answer about, and
+ * `restore` puts the home back after. Named like `action()` names it.
+ */
+export function actionWithResponse(
+  service: string,
+  filled: Fill | ((name: Name) => Fill),
+  before: (page: Page) => Promise<void>,
+  restore?: (page: Page) => Promise<void>,
+): Shot {
+  const shot = action(service, filled);
+
+  return {
+    ...shot,
+    // What `before` changes shows in other pictures, like the lamps.
+    takesTurns: true,
+    async prepare(page, language) {
+      await shot.prepare!(page, language);
+      await relabelChoices(page);
+
+      const tool = page.locator("tools-action");
+      const perform = tool
+        .locator("ha-card")
+        .first()
+        .locator("ha-progress-button");
+      const response = tool.locator("ha-card").nth(1);
+
+      // The recorder only answers about the time it has been running, and
+      // the home may have started a moment ago. Asked again until it knows.
+      for (let attempt = 0; ; attempt++) {
+        await perform.click();
+        try {
+          await response.waitFor({ timeout: 5_000 });
+          break;
+        } catch (error) {
+          if (attempt >= 5) {
+            throw error;
+          }
+          await page.waitForTimeout(30_000);
+        }
+      }
+
+      // Now it knows, something to answer about, and the question again.
+      await before(page);
+      await perform.click();
+      await response.locator("ha-yaml-editor").waitFor();
+
+      // The button shows a check for a moment before it is a button again.
+      await page.waitForTimeout(3_000);
+    },
+    restore: restore && ((page) => restore(page)),
+    // The action, and what it answered under it.
+    target: (page) => [
+      page.locator("tools-action ha-card").first(),
+      page.locator("tools-action ha-card").nth(1),
+    ],
+    // Close around the cards, so nothing of the tabs above comes in.
+    padding: 12,
+    cutout: false,
+  };
+}
+
+/**
+ * The buttons of a field with a choice of selectors are named once, when
+ * the field first draws, and that can be before the names of Spook's
+ * choices are loaded: they then stay empty. A Home Assistant frontend
+ * matter. Handing each field its choices again names them.
+ */
+export async function relabelChoices(
+  page: Page,
+  within = "tools-action",
+): Promise<void> {
+  await page
+    .locator(`${within} ha-selector-choose`)
+    .evaluateAll(async (fields: any[]) => {
+      for (const field of fields) {
+        const { choose } = field.selector;
+        field.selector = {
+          ...field.selector,
+          choose: { ...choose, choices: { ...choose.choices } },
+        };
+        await field.updateComplete;
+      }
+    });
 }
