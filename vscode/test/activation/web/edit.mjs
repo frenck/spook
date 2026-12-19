@@ -47,10 +47,15 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     const line = page.locator(".monaco-editor .view-line:visible");
     if (kind === "Automation") {
       const hover = page.locator(".monaco-hover:visible");
-      await line
-        .filter({ hasText: /Listening|Triggered at/ })
-        .first()
-        .waitFor();
+      // VS Code draws after-text using a CSS pseudo-element.
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll(".monaco-editor .view-line span")].some(
+          (element) =>
+            /Listening|Triggered at/.test(
+              getComputedStyle(element, "::after").content,
+            ),
+        ),
+      );
       await line
         .filter({ hasText: "minutes:" })
         .first()
