@@ -188,6 +188,11 @@
       "model": "claude-opus-5-5",
       "date": "2026-12-19"
     },
+    "tools.spook__value_history.description": {
+      "hash": "b36467f02eb5d941",
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
     "tools.spook__why.description": {
       "hash": "6ed80ca5990d9dcd",
       "model": "manual",

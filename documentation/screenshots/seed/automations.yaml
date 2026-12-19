@@ -615,3 +615,28 @@
     - action: persistent_notification.create
       data:
         message: "${automation.dehumidifier_check.message}"
+
+- id: "1732000000045"
+  alias: "${automation.warm_living_room.name}"
+  description: "${automation.warm_living_room.description}"
+  triggers:
+    - trigger: time
+      at: "20:00:00"
+  conditions:
+    - condition: spook.value_history
+      target:
+        entity_id: sensor.living_room_thermometer
+      options:
+        behavior: any
+        statistic: highest
+        window:
+          active_choice: period
+          period: today
+        threshold:
+          type: above
+          value:
+            number: 25
+  actions:
+    - action: persistent_notification.create
+      data:
+        message: "${automation.warm_living_room.message}"

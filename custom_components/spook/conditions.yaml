@@ -326,3 +326,77 @@ last_time:
       selector:
         duration:
           enable_day: true
+value_history:
+  target:
+    entity:
+      domain: sensor
+  fields:
+    behavior:
+      required: true
+      default: any
+      selector:
+        automation_behavior:
+          mode: condition
+    statistic:
+      required: true
+      example: highest
+      selector:
+        select:
+          translation_key: value_history_statistic
+          options:
+            - highest
+            - lowest
+            - average
+            - usage
+    window:
+      required: true
+      example:
+        period: today
+      default:
+        active_choice: in_the_last
+        in_the_last:
+          hours: 1
+        period: today
+      selector:
+        choose:
+          translation_key: history_window
+          choices:
+            in_the_last:
+              selector:
+                duration:
+                  enable_day: true
+            period:
+              selector:
+                select:
+                  translation_key: history_period
+                  mode: dropdown
+                  options:
+                    - today
+                    - yesterday
+                    - this_week
+                    - last_week
+                    - this_month
+                    - last_month
+                    - this_year
+    compared_to:
+      required: false
+      example: day_before
+      selector:
+        select:
+          translation_key: value_history_compared_to
+          options:
+            - day_before
+            - week_before
+            - year_before
+            - period_before
+    threshold:
+      required: true
+      example:
+        type: above
+        value:
+          number: 25
+      selector:
+        numeric_threshold:
+          mode: is
+          number:
+            mode: box

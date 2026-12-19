@@ -227,6 +227,10 @@ automation:
     name: 除湿機の確認
     description: 除湿機が2日間運転していないときに知らせます。
     message: 除湿機が2日間運転していません。タンクが満水では？
+  warm_living_room:
+    name: "暑いリビング"
+    description: "今日リビングが25 °Cを超えたとき、夕方に知らせます。"
+    message: "今日リビングが25 °Cを超えました。明日はブラインドを早めに閉めますか？"
 
 script:
   goodnight: おやすみ

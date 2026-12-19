@@ -3007,6 +3007,19 @@
       "date": "2026-12-19"
     },
     {
+      "id": "value-history",
+      "hash": "7d95cc437906930a",
+      "source": "6a17cfea361c5b6a",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "label": "ラベル",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "842176e82d456a6b",
       "source": "5301d184281e0004",

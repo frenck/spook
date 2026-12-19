@@ -2733,6 +2733,18 @@
       "date": "2026-12-19"
     },
     {
+      "id": "value-history",
+      "hash": "e268426c83997b94",
+      "source": "6a17cfea361c5b6a",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "label": "label"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "2a55c35f2a286228",
       "source": "5301d184281e0004",

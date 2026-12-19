@@ -229,6 +229,10 @@ automation:
     name: Conferir o desumidificador
     description: Avisa quando o desumidificador está há dois dias sem funcionar.
     message: "O desumidificador está há dois dias sem funcionar. O reservatório está cheio?"
+  warm_living_room:
+    name: "Sala quente"
+    description: "Avisa à noite quando a sala passou de 25 °C hoje."
+    message: "A sala passou de 25 °C hoje. Fechar as persianas mais cedo amanhã?"
 
 script:
   goodnight: Boa noite

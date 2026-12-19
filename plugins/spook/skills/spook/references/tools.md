@@ -50,6 +50,7 @@ Look around the house and explain what happened, and why.
 - `spook__get_states`: Read what things are doing now (only looks)
 - `spook__timeline`: Tell what happened between two moments (only looks)
 - `spook__history`: Answer was it, how long, how often and when last, for one state (only looks)
+- `spook__value_history`: Answer the highest, lowest, average and usage of sensors, and compared to before (only looks)
 - `spook__why`: Explain why something changed (only looks)
 - `spook__why_not`: Explain why something did not change (only looks)
 - `spook__camera_look`: Look through a camera (only looks)

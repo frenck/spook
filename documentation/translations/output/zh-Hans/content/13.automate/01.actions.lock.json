@@ -3004,6 +3004,19 @@
       "date": "2026-12-19"
     },
     {
+      "id": "value-history",
+      "hash": "53d7d019b3b81df6",
+      "source": "6a17cfea361c5b6a",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "label": "标签",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
       "id": "statistics-set-sampling",
       "hash": "4d817f653f2ef650",
       "source": "5301d184281e0004",

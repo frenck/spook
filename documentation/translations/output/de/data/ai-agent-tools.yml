@@ -88,6 +88,8 @@ tools:
     description: Was zwischen zwei Zeitpunkten passiert ist, für eine Entität, einen Bereich oder das ganze Zuhause, mit dem, was jede Änderung ausgelöst hat.
   spook__history:
     description: 'Blickt auf den Verlauf von Entitäten zurück, oder von allem in einem Bereich, auf einer Etage oder mit einem Label, für einen Zustand: War jede darin, wie lange, wie oft wechselte sie hinein, und wann zuletzt. Etwa „wie oft ging die Haustür heute auf“ oder „war ein Fenster im Schlafzimmer offen“. Sagt es, wenn der Recorder nicht so weit zurück aufbewahrt.'
+  spook__value_history:
+    description: 'Blickt auf die Zahlen von Sensoren zurück, oder von allem in einem Bereich, auf einer Etage oder mit einem Label: den höchsten, den niedrigsten und den durchschnittlichen Wert und den Verbrauch in einem Zeitfenster, und im Vergleich zu einem Tag, einer Woche oder einem Jahr früher. Etwa „wie viel Energie haben wir gestern verbraucht“ oder „ist es wärmer als gestern“. Sagt es, wenn ein Sensor keine Statistiken von so weit zurück hat.'
   spook__why:
     description: 'Warum sich eine Entität geändert hat, wie „warum ging das Licht im Flur an“: zurückverfolgt durch die Automationen und Skripte bis dahin, wo es anfing. Fing es mit dem Start von Home Assistant oder mit einem Neuladen an, sagt es das.'
   spook__why_not:

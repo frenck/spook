@@ -166,12 +166,20 @@
     },
     {
       "id": "last-time",
-      "hash": "d681f6595a940a0f",
-      "source": "c60be62f31c3f8ef",
+      "hash": "7ae298a63c3ba35e",
+      "source": "fb29f5d87a8684d6",
       "glossary": {
         "entity": "エンティティ",
         "state": "状態"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
+    },
+    {
+      "id": "value-history",
+      "hash": "24d497be7d1f911c",
+      "source": "65feed2c04760d31",
+      "glossary": {},
       "model": "claude-opus-5-5",
       "date": "2026-12-19"
     }

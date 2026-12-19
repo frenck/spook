@@ -41,6 +41,9 @@
     },
     "last_time": {
       "condition": "mdi:clock-start"
+    },
+    "value_history": {
+      "condition": "mdi:chart-line"
     }
   },
   "triggers": {
@@ -990,6 +993,9 @@
     },
     "history": {
       "service": "mdi:history"
+    },
+    "value_history": {
+      "service": "mdi:chart-line"
     }
   }
 }
