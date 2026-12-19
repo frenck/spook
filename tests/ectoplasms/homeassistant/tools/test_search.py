@@ -647,6 +647,28 @@ async def test_a_child_device_is_where_its_parent_is(
 
 
 @pytest.mark.usefixtures("home")
+async def test_a_child_device_has_no_details_to_read(
+    hass: HomeAssistant, hass_admin_user: MockUser, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test a child device is searched without reading what it lacks."""
+    device_registry = dr.async_get(hass)
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    hub = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "hub")}, name="Hub"
+    )
+    child = device_registry.async_get_or_create_child(
+        config_entry_id=entry.entry_id,
+        identifiers={("hue", "socket")},
+        name="Hub Socket",
+        parent_device_id=hub.id,
+    )
+
+    assert child.id in _ids(await _search(hass, hass_admin_user, "hub socket"))
+    assert "ChildDeviceEntry" not in caplog.text
+
+
+@pytest.mark.usefixtures("home")
 async def test_a_typo_of_a_plural_name(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
