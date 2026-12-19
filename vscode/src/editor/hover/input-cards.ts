@@ -1,3 +1,4 @@
+import { directScript } from "../scripts/identities.ts";
 import { mapping } from "../../protocol/values.ts";
 import { optionItem, type Suggestion } from "../completion/completion-items.ts";
 import { entityDomains } from "../home/entities.ts";
@@ -34,6 +35,27 @@ export function operationCard(
 ): HoverCard {
   const title = text(meta?.name) || id;
   const facts = [];
+  if (kind === "action") {
+    if (id === "script.turn_on")
+      facts.push({
+        label: "Execution",
+        value:
+          "Starts in the background. Later steps continue without a result.",
+      });
+    else if (directScript(id))
+      facts.push({
+        label: "Execution",
+        value: "Waits for the script. Errors propagate to the caller.",
+      });
+    if (mapping(meta?.response))
+      facts.push({
+        label: "Response",
+        value:
+          meta.response.optional === false
+            ? "Requires response_variable"
+            : "Capture with response_variable if needed",
+      });
+  }
   const domains = entityDomains(meta?.target);
   if (domains) facts.push({ label: "Target domains", value: summary(domains) });
   for (const required of [true, false]) {

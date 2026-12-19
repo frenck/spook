@@ -65,9 +65,10 @@ caller:
         {
             "entity_id": "script.renamed",
             "ownership": "managed",
+            "script_key": "hall",
             "blueprint_path": "example/hall.yaml",
         },
-        {"entity_id": "script.other", "ownership": "managed"},
+        {"entity_id": "script.other", "ownership": "managed", "script_key": "other"},
         {"entity_id": "script.manual", "ownership": "file", "script_key": "handmade"},
     ]
 

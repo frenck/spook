@@ -1,3 +1,4 @@
+import { directScript } from "../scripts/identities.ts";
 import { inputDocumentation } from "../home/documentation.ts";
 import {
   CompletionItem,
@@ -241,7 +242,13 @@ export function registerActionCompletion(
                 .catch(() => undefined)
             : undefined,
       ]);
-      const docs = inputDocumentation(page, field);
+      const script =
+        action && (directScript(action) || action === "script.turn_on");
+      const docs = script
+        ? field
+          ? "/integrations/script/#passing-values-to-a-script-in-yaml"
+          : "/integrations/script/#waiting-for-a-script-to-finish-in-yaml"
+        : inputDocumentation(page, field);
       if (stale()) return;
       return new Hover(
         hoverContents(docs ? { ...card, docs } : card, image),

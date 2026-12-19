@@ -1,3 +1,4 @@
+import { directScript } from "../scripts/identities.ts";
 import {
   languages,
   Location,
@@ -20,7 +21,10 @@ import {
 } from "../dashboards/dashboard-navigation.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { dashboardLinks } from "../dashboards/dashboard-routes.ts";
-import { documentReference } from "../completion/action-position.ts";
+import {
+  completionPosition,
+  documentReference,
+} from "../completion/action-position.ts";
 import { registerVariableTools } from "../variables/variable-tools.ts";
 
 export function registerDefinitions(
@@ -79,7 +83,15 @@ export function registerDefinitions(
               draft.kind === "dashboard" ? dashboardCursor : undefined,
             );
             if (!entityId) return;
-            ref = entityReference(entityId);
+            const call = (
+              draft.kind === "dashboard" ? dashboardCursor : completionPosition
+            )(text, offset);
+            if (call?.kind === "action") {
+              if (!directScript(entityId)) return;
+              const entity = (await dataFor(doc)?.scripts())?.entity(entityId);
+              if (!entity || stale()) return;
+              ref = entityReference(entity);
+            } else ref = entityReference(entityId);
           }
           const item = await api.open(draft.home, ref);
           if (stale()) return;

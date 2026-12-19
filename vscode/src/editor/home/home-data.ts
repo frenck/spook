@@ -1,3 +1,4 @@
+import { scriptIdentities } from "../scripts/identities.ts";
 import { actionDocumentation, platformPage } from "./documentation.ts";
 import { translations, translatedServices } from "./translations.ts";
 import type { EditorClient } from "../../protocol/client.ts";
@@ -42,6 +43,18 @@ export function homeData(
       };
     }, 15_000);
   }
+  function loadScripts() {
+    return cached(
+      async () =>
+        scriptIdentities(
+          capabilities.includes("editor.ownership")
+            ? await client.request("spook/editor/ownership")
+            : undefined,
+        ),
+      15_000,
+    );
+  }
+  let scripts = loadScripts();
   function loadTargets() {
     return cached(
       async () =>
@@ -80,7 +93,9 @@ export function homeData(
     platforms: platformData(client, capabilities, language),
     supportsPlatforms: capabilities.includes("platform.schema"),
     supportsSchemas,
+    scripts: () => scripts(),
     invalidateActions() {
+      scripts = loadScripts();
       schemas.clear();
       actions = loadActions();
     },
@@ -136,6 +151,7 @@ export function homeData(
       return targets().catch(() => undefined);
     },
     invalidateTargets() {
+      scripts = loadScripts();
       targets = loadTargets();
       entities = loadEntities();
     },

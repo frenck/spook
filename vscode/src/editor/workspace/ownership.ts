@@ -9,12 +9,16 @@ export type Ownership = {
 };
 
 export async function documentOwnership(remote: Remote) {
-  const result = new Map<string, Ownership>();
   if (!remote.client.result.capabilities.includes("editor.ownership"))
-    return result;
+    return new Map<string, Ownership>();
   const rows = await remote.client
     .request("spook/editor/ownership")
     .catch(() => undefined);
+  return ownershipRows(rows);
+}
+
+export function ownershipRows(rows: unknown) {
+  const result = new Map<string, Ownership>();
   if (!Array.isArray(rows)) return result;
   const seen = new Set<string>();
   for (const row of rows) {

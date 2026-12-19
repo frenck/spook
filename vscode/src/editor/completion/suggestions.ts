@@ -42,6 +42,11 @@ export async function describe(
   id: string,
   source?: { text: string; offset: number },
 ) {
+  if ("scriptEntity" in context && context.scriptEntity) {
+    const action = (await data.scripts()).action(context.scriptEntity);
+    if (!action) return undefined;
+    context = { ...context, action };
+  }
   if (isDashboardReference(context))
     return (await dashboardSuggestions(data, context, "", id))[0];
   if ("exclude" in context)
@@ -123,6 +128,11 @@ export async function suggestions(
   context: EditorContext,
   quote: string,
 ): Promise<Suggestion[]> {
+  if ("scriptEntity" in context && context.scriptEntity) {
+    const action = (await data.scripts()).action(context.scriptEntity);
+    if (!action) return [];
+    context = { ...context, action };
+  }
   if (isDashboardReference(context))
     return dashboardSuggestions(data, context, quote);
   if ("exclude" in context) return targetSuggestions(data, context, quote);

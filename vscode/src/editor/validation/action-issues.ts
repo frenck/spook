@@ -1,3 +1,4 @@
+import { responseIssue, type ResponseIssue } from "./response-issues.ts";
 import { isAlias, isMap, isScalar, parseDocument, visit } from "yaml";
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -5,13 +6,15 @@ import type { Section } from "../configuration/sections.ts";
 import { placeholders } from "../configuration/tags.ts";
 import { typo } from "./input-schema.ts";
 
-type ActionIssue = {
-  code: "action.unknown";
-  start: number;
-  end: number;
-  message: string;
-  replacements: string[];
-};
+type ActionIssue =
+  | ResponseIssue
+  | {
+      code: "action.unknown";
+      start: number;
+      end: number;
+      message: string;
+      replacements: string[];
+    };
 
 // A script may live in the current checkout and have no registered action yet.
 function checkable(id: string) {
@@ -70,6 +73,7 @@ function actionRoot({ text, kind }: Section) {
 export function actionIssues(
   sections: readonly Section[],
   known: ReadonlySet<string>,
+  services?: unknown,
 ): ActionIssue[] {
   const issues: ActionIssue[] = [];
   if (!known.size) return issues;
@@ -78,6 +82,11 @@ export function actionIssues(
     const root = actionRoot(section);
     if (!root) continue;
     for (const step of actionSteps(root)) {
+      const response = responseIssue(step, services, section.start);
+      if (response) {
+        issues.push(response);
+        if (issues.length === 100) return issues;
+      }
       const id = actionName(step);
       if (
         !id ||
@@ -123,6 +132,6 @@ export async function checkActions(
     return [];
   const catalog = await data.actions().catch(() => undefined);
   return catalog?.known && !cancelled()
-    ? actionIssues(sections, catalog.known)
+    ? actionIssues(sections, catalog.known, catalog.services)
     : [];
 }

@@ -1,3 +1,4 @@
+import { registerScriptCalls } from "../scripts/call-editor.ts";
 import type { Section } from "../configuration/sections.ts";
 import { checkActions } from "../validation/action-issues.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -147,6 +148,7 @@ export function registerYamlEditor(
     registerOutline(lookup),
     registerSelection(),
     registerInputFixes(resolve),
+    registerScriptCalls(resolve),
     registerFormatting(lookup, () => connected),
     workspace.onDidOpenTextDocument(check),
     workspace.onDidChangeTextDocument(({ document: doc, contentChanges }) => {

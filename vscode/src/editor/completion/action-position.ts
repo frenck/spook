@@ -1,10 +1,11 @@
 import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import { scriptTarget } from "../scripts/target.ts";
 
 export type Context =
   | { kind: "action" }
   | { kind: "entity"; action?: string }
-  | { kind: "field"; action: string; existing: string[] }
-  | { kind: "option"; action: string; field: string };
+  | { kind: "field"; action: string; existing: string[]; scriptEntity?: string }
+  | { kind: "option"; action: string; field: string; scriptEntity?: string };
 
 export function* rows(section: unknown): Generator<YAMLMap> {
   if (isMap(section)) yield section;
@@ -142,8 +143,17 @@ export function actionContext(
     if (isMap(target) && at(target.get("entity_id", true), offset))
       return { kind: "entity", action };
 
-    const context = actionDataContext(step.get("data", true), action, offset);
+    const data = step.get("data", true);
+    const context = actionDataContext(data, action, offset);
     if (context) return context;
+
+    if (action !== "script.turn_on" || !isMap(data)) continue;
+    const variables = data.get("variables", true);
+    if (!isMap(variables) || variables.tag || variables.has("<<")) continue;
+    const entity = scriptTarget(step);
+    if (!entity) continue;
+    const input = actionDataContext(variables, action, offset, entity);
+    if (input) return input;
   }
 }
 
@@ -151,20 +161,22 @@ export function actionDataContext(
   data: unknown,
   action: string,
   offset: number,
+  scriptEntity?: string,
 ): Context | undefined {
   if (!isMap(data)) return;
+  const owner = scriptEntity ? { action, scriptEntity } : { action };
   for (const { key, value } of data.items) {
     if (!isScalar(key) || typeof key.value !== "string") continue;
     if (at(key, offset)) {
       const existing = data.items.flatMap((item) =>
         item.key !== key && isScalar(item.key) ? [String(item.key.value)] : [],
       );
-      return { kind: "field", action, existing };
+      return { kind: "field", ...owner, existing };
     }
     if (at(value, offset))
-      return key.value === "entity_id"
+      return !scriptEntity && key.value === "entity_id"
         ? { kind: "entity", action }
-        : { kind: "option", action, field: key.value };
+        : { kind: "option", ...owner, field: key.value };
   }
 }
 

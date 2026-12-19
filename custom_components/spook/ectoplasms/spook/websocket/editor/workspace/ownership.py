@@ -41,10 +41,13 @@ async def _ownership(
     """Match the editor index first, then include loaded hand-written entities."""
     managed, stored_keys = await editor.async_index(hass)
     rows = []
-    for entity_id, (_, config) in managed.items():
+    for entity_id, (key, config) in managed.items():
         blueprint = config.get(CONF_USE_BLUEPRINT)
         path = blueprint.get(CONF_PATH) if isinstance(blueprint, dict) else None
-        rows.append(_row(entity_id, "managed", path))
+        row = _row(entity_id, "managed", path)
+        if editor is SCRIPTS:
+            row["script_key"] = key
+        rows.append(row)
 
     if component := hass.data.get(DATA_INSTANCES, {}).get(editor.kind.domain):
         for entity in component.entities:

@@ -844,6 +844,23 @@ tools also work inside `wait_for_trigger`, `if`, `choose`, repeat conditions
 and logical condition groups. Platform validators that cannot be described
 leave the available selectors and YAML editing intact.
 
+## Call a script
+
+Hover over the action to see whether the caller waits. A direct call such as
+`script.welcome` waits for completion and receives errors. With
+`script.turn_on`, later actions continue while the script runs. Use a direct
+call to capture the result with `response_variable`.
+
+For a single script target, completion under `data.variables` uses that
+script’s fields. Spook checks the script key and entity ID separately so
+renaming an entity keeps the original action name working.
+
+Place the cursor on the action line and choose **Refactor…** to switch
+between waiting and starting in the background. Review the change before
+saving, especially if later actions depend on the result. The refactor
+moves the inputs in one edit. It skips ambiguous targets, templates in the
+script identifier and calls that capture a response.
+
 ## Jump to a script or automation
 
 Use **Go to Definition** (F12 or ⌘/Ctrl-click) on a direct script call or
