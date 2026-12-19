@@ -118,6 +118,12 @@ recorded decisions, including numeric thresholds when available. Repeated
 steps appear separately in the picker. **Compare Recorded Run with Draft**
 opens a diff with your current YAML.
 
+Choose **Spook: Compare Recorded Runs** from a recorded run and pick a
+second run of the same automation or script. The older run appears on the
+left. Comments show recorded results beside the YAML that ran, including
+repeated steps. The comparison omits timing differences. Both sides are
+read-only and independent of your draft.
+
 This reads Home Assistant's retained traces. It never runs actions, attaches
 a debugger or changes the draft. A running trace is a snapshot at the time
 you open it. Missing source locations stay visible in the step list. Raw

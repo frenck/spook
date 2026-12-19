@@ -1,14 +1,16 @@
 import { window, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../connection/session.ts";
-import type { Draft } from "./draft.ts";
-import { recordedRun, runs, type Run } from "./trace-data.ts";
-import { registerTraceViewer } from "./trace-viewer.ts";
+import { render, type Draft } from "./draft.ts";
+import { recordedRun, runs, runTimestamp, type Run } from "./trace-data.ts";
+import { traceRanges } from "./trace-paths.ts";
+import {
+  registerTraceViewer,
+  type RunSource,
+  type Recording,
+} from "./trace-viewer.ts";
 
 function description(run: Run) {
-  const time = new Date(run.start).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "medium",
-  });
+  const time = runTimestamp(run);
   return run.finish === undefined
     ? time
     : time + " · " + (run.finish - run.start).toLocaleString() + " ms";
@@ -18,22 +20,29 @@ export function registerHistory(
   context: ExtensionContext,
   current: () => Remote | undefined,
 ) {
-  const show = registerTraceViewer(context);
-  return async function history(doc: TextDocument, draft: Draft) {
+  async function choose(
+    doc: TextDocument,
+    target: RunSource,
+    exclude?: Run,
+  ): Promise<Recording | undefined> {
     const remote = current();
-    if (!remote || remote.home !== draft.home)
-      throw new Error("Connect to the home that owns this draft first.");
-    const domain = draft.kind;
-    if (domain === "dashboard") return;
-    const key = draft.key;
+    if (!remote || remote.home !== target.home)
+      throw new Error(
+        "Connect to the home that owns this " + target.domain + " first.",
+      );
+    const { domain, key } = target;
     const fields = { domain, item_id: key };
     const stale = () => doc.isClosed || current() !== remote;
     const result = await remote.client.request("trace/list", fields);
     if (stale()) return;
-    const history = runs(result, domain, key);
+    const history = runs(result, domain, key).filter(
+      (run) => run.id !== exclude?.id,
+    );
     if (!history.length) {
       void window.showInformationMessage(
-        "Home Assistant has no recorded runs for this " + domain + ".",
+        exclude
+          ? "There are no other recorded runs for this " + domain + "."
+          : "Home Assistant has no recorded runs for this " + domain + ".",
       );
       return;
     }
@@ -45,8 +54,12 @@ export function registerHistory(
         run,
       })),
       {
-        title: "Recorded runs · " + draft.ref.id,
-        placeHolder: "Choose a run to inspect its recorded YAML",
+        title:
+          (exclude ? "Compare recorded runs · " : "Recorded runs · ") +
+          target.id,
+        placeHolder: exclude
+          ? "Compare with " + description(exclude) + " · " + exclude.outcome
+          : "Choose a run to inspect its recorded YAML",
         matchOnDescription: true,
         matchOnDetail: true,
       },
@@ -65,6 +78,36 @@ export function registerHistory(
     const trace = recordedRun(value, domain, key, run.id);
     if (!trace)
       throw new Error("This run has no usable recorded configuration.");
-    await show(doc.uri, domain, run, trace);
+    const text = render(trace.config);
+    const steps = trace.steps;
+    const ranges = traceRanges(
+      text,
+      domain,
+      steps.map((step) => step.path),
+    );
+    return {
+      source: target.source,
+      domain,
+      key,
+      id: target.id,
+      home: target.home,
+      text,
+      steps,
+      ranges,
+      run,
+    };
+  }
+
+  const show = registerTraceViewer(context, choose);
+  return async function history(doc: TextDocument, draft: Draft) {
+    if (draft.kind === "dashboard") return;
+    const recording = await choose(doc, {
+      source: doc.uri,
+      domain: draft.kind,
+      key: draft.key,
+      id: draft.ref.id,
+      home: draft.home,
+    });
+    if (recording) await show(recording);
   };
 }

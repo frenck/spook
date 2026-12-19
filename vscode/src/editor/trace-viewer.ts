@@ -12,25 +12,41 @@ import {
   type ExtensionContext,
   type TextEditor,
 } from "vscode";
-import { render } from "./draft.ts";
+import { registerRunDiff } from "./run-diff.ts";
 import { cardMarkdown } from "./hover-markdown.ts";
-import { traceRanges } from "./trace-paths.ts";
+import type { traceRanges } from "./trace-paths.ts";
 import type { Run, Step } from "./trace-data.ts";
 
-type Snapshot = {
+export type RunSource = {
+  home: string;
+  domain: "automation" | "script";
+  key: string;
+  id: string;
   source: Uri;
+};
+
+export type Recording = RunSource & {
   text: string;
   run: Run;
   steps: Step[];
   ranges: ReturnType<typeof traceRanges>;
-  index: number;
 };
+
+type Snapshot = Recording & { index: number };
 
 function elapsed(step: Step, run: Run) {
   return "+" + Math.max(0, step.time - run.start).toLocaleString() + " ms";
 }
 
-export function registerTraceViewer(context: ExtensionContext) {
+export function registerTraceViewer(
+  context: ExtensionContext,
+  choose: (
+    doc: TextEditor["document"],
+    source: RunSource,
+    exclude: Run,
+  ) => Promise<Recording | undefined>,
+) {
+  const compare = registerRunDiff(context);
   const snapshots = new Map<string, Snapshot>();
   const marks = window.createTextEditorDecorationType({});
   const focus = window.createTextEditorDecorationType({
@@ -192,6 +208,18 @@ export function registerTraceViewer(context: ExtensionContext) {
       if (pick && window.activeTextEditor === editor)
         select(editor, s, pick.index);
     }),
+    command("compareRuns", async (editor, s) => {
+      try {
+        const other = await choose(editor.document, s, s.run);
+        if (other) await compare(s, other);
+      } catch (error) {
+        void window.showErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Could not compare recorded runs.",
+        );
+      }
+    }),
     command("compareTrace", (editor, s) => {
       if (
         !workspace.textDocuments.some(
@@ -212,19 +240,8 @@ export function registerTraceViewer(context: ExtensionContext) {
     }),
   );
 
-  return async function show(
-    source: Uri,
-    kind: "automation" | "script",
-    run: Run,
-    trace: { config: Record<string, unknown>; steps: Step[] },
-  ) {
-    const text = render(trace.config);
-    const steps = trace.steps;
-    const ranges = traceRanges(
-      text,
-      kind,
-      steps.map((step) => step.path),
-    );
+  return async function show(recording: Recording) {
+    const { run, source, steps } = recording;
     const stamp = new Date(run.start).toLocaleTimeString(undefined, {
       hour: "2-digit",
       minute: "2-digit",
@@ -237,11 +254,7 @@ export function registerTraceViewer(context: ExtensionContext) {
       path: source.path.replace(/\.yaml$/, " · Run " + stamp + ".yaml"),
     });
     const snapshot = {
-      source,
-      text,
-      run,
-      steps,
-      ranges,
+      ...recording,
       index: Math.max(0, steps.length - 1),
     };
     snapshots.set(uri.toString(), snapshot);

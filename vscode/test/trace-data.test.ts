@@ -150,6 +150,23 @@ test("only finite numeric condition evidence appears in details", () => {
   assert.equal(record?.steps[1].outcome, "Passed");
 });
 
+test("show a recorded value without thresholds only on entity checks", () => {
+  const entry = (path: string, state: unknown) => ({
+    path,
+    timestamp: start,
+    result: { result: true, state },
+  });
+  const path = "condition/0/entity_id/0";
+  const record = read({
+    [path]: [entry(path, 12), entry(path, Infinity), entry(path, "private")],
+    "action/0": [entry("action/0", 12)],
+  });
+  assert.deepEqual(
+    record?.steps.map((step) => step.detail),
+    ["Value 12", undefined, undefined, undefined],
+  );
+});
+
 test("reject mismatched trace identity and preserve script configuration", () => {
   const value = { ...run, config, trace: {} };
   for (const item of [

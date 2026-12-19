@@ -171,6 +171,12 @@
         "title": "Compare Recorded Run with Draft",
         "category": "Spook",
         "icon": "$(diff)"
+      },
+      {
+        "command": "spook.compareRuns",
+        "title": "Compare Recorded Runs",
+        "category": "Spook",
+        "icon": "$(git-compare)"
       }
     ],
     "menus": {
@@ -258,6 +264,10 @@
         {
           "command": "spook.compareTrace",
           "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.compareRuns",
+          "when": "resourceScheme == spook-trace"
         }
       ],
       "editor/title": [
@@ -340,6 +350,11 @@
           "command": "spook.compareTrace",
           "when": "resourceScheme == spook-trace",
           "group": "navigation@4"
+        },
+        {
+          "command": "spook.compareRuns",
+          "when": "resourceScheme == spook-trace",
+          "group": "navigation@5"
         }
       ],
       "editor/context": [

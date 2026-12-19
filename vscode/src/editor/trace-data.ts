@@ -7,6 +7,18 @@ export type Run = {
   failed: boolean;
 };
 
+export function runTimestamp(run: Run) {
+  return new Date(run.start).toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    fractionalSecondDigits: 3,
+  });
+}
+
 export type Step = {
   path: string;
   detail?: string;
@@ -134,7 +146,7 @@ function decision(entry: Data): string {
   return "Recorded";
 }
 
-function comparison(value: unknown) {
+function comparison(value: unknown, path: string) {
   if (
     !record(value) ||
     typeof value.result !== "boolean" ||
@@ -148,6 +160,12 @@ function comparison(value: unknown) {
     limits.push("below " + value.wanted_state_below);
   if (limits.length)
     return "Value " + value.state + " · expected " + limits.join(" and ");
+  if (
+    /(?:^|\/)entity_id\/\d+$/.test(path) &&
+    !("wanted_state_above" in value) &&
+    !("wanted_state_below" in value)
+  )
+    return "Value " + value.state;
 }
 
 export function recordedRun(
@@ -182,7 +200,7 @@ export function recordedRun(
       const time = timestamp(entry.timestamp);
       if (time === undefined) continue;
       const outcome = decision(entry);
-      const detail = comparison(entry.result);
+      const detail = comparison(entry.result, path);
       steps.push({
         path,
         time,
