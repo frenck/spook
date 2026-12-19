@@ -181,7 +181,7 @@ export function createOperations(
             acknowledged = false;
           }
 
-          update(restartWaiting(remote));
+          update(restartWaiting(remote, acknowledged));
           const outcome = await waitForRestart({
             original: remote,
             current,

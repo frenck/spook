@@ -10,10 +10,25 @@ export type TargetIssue = {
   message: string;
 };
 
+// Entity states describe the device's members, not its connectivity.
+export function deviceAdvisory({ registry, states }: Inventory, id: string) {
+  if (!registry.complete || registry.lookup("device", id)?.disabled) return;
+  let enabled = 0;
+  for (const member of registry.members?.("device", id) ?? []) {
+    const entity = registry.lookup("entity", member);
+    if (!entity) return;
+    if (entity.disabled) continue;
+    if (states.get(member)?.state !== "unavailable") return;
+    enabled++;
+  }
+  if (enabled) return "All enabled entities on this device are unavailable.";
+}
+
 export function targetIssues(
   refs: TargetReference[],
-  { registry, states }: Inventory,
+  inventory: Inventory,
 ): TargetIssue[] {
+  const { registry, states } = inventory;
   const issues: TargetIssue[] = [];
   for (const ref of refs) {
     const { kind, id } = ref;
@@ -31,7 +46,10 @@ export function targetIssues(
         status: "disabled",
         message: `“${id}” is disabled in Home Assistant.`,
       });
-    else if (kind === "entity" && !state)
+    else if (kind === "device") {
+      const message = deviceAdvisory(inventory, id);
+      if (message) issues.push({ ref, status: "unavailable", message });
+    } else if (kind === "entity" && !state)
       issues.push({
         ref,
         status: "inactive",

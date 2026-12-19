@@ -16,7 +16,7 @@ function cursor(source: string) {
   return span;
 }
 
-function home() {
+function home(state = "on") {
   const requests: string[] = [];
   const data = homeData(
     {
@@ -35,7 +35,7 @@ function home() {
           return [
             {
               entity_id: "light.desk",
-              state: "on",
+              state,
               attributes: { friendly_name: "Reading light" },
             },
             { entity_id: "sensor.room", state: "5" },
@@ -157,4 +157,21 @@ test("concurrent lookups share a snapshot, invalidated on registry events", asyn
   stop();
   await Promise.resolve();
   assert.equal(events.size, 0);
+});
+
+test("device suggestions and hover distinguish unavailable entities from compatibility", async () => {
+  const { data } = home("unavailable");
+  const position = cursor(target + "device_id: |");
+  const [item] = await suggestions(data, position, "");
+  assert.equal(item.label, "001");
+  assert.match(
+    item.detail ?? "",
+    /enabled entities on this device are unavailable/,
+  );
+  assert.match(item.detail ?? "", /1 of 1 match/);
+  const hover = await describe(data, position, "001");
+  assert.match(
+    hover?.card?.value ?? "",
+    /enabled entities on this device are unavailable/,
+  );
 });

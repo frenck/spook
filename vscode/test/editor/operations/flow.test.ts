@@ -30,6 +30,7 @@ function person(
   } = {},
 ) {
   const seen = {
+    updates: [] as string[],
     notices: [] as Notice[],
     confirmations: [] as Confirmation[],
     offered: [] as ReloadTarget[][],
@@ -47,7 +48,10 @@ function person(
       return typeof answer === "function" ? answer() : answer;
     },
     progress: (_title, task) =>
-      task({ signal: new AbortController().signal, update() {} }),
+      task({
+        signal: new AbortController().signal,
+        update: (message) => seen.updates.push(message),
+      }),
     notify: (notice) => seen.notices.push(notice),
   };
   return { ui, seen };
@@ -217,6 +221,9 @@ test("a restart is done when the home comes back on a new connection", async () 
   const { ui, seen } = person({ confirm: true });
   await createOperations(() => selected, ui, clock).restartHome();
   assert.deepEqual(serviceCalls(first.calls), ["homeassistant.restart"]);
+  assert.deepEqual(seen.updates, [
+    "Restart accepted. Waiting for Home to come back…",
+  ]);
   assert.equal(seen.notices[0]?.level, "info");
   assert.match(
     seen.notices[0]?.message ?? "",
@@ -244,6 +251,23 @@ test("a lost answer does not count a reconnect as a confirmed restart", async ()
   selected = first.remote;
   const { ui, seen } = person({ confirm: true });
   await createOperations(() => selected, ui, instantClock).restartHome();
+  assert.deepEqual(seen.updates, [
+    "Restart unconfirmed. Waiting for Home to reconnect…",
+  ]);
   assert.equal(seen.notices[0]?.level, "warning");
   assert.match(seen.notices[0]?.message ?? "", /never confirmed/);
+});
+
+test("a timeout with no disconnect never implies restart acceptance", async () => {
+  const { remote } = fakeRemote(() => {
+    throw codedError("timeout");
+  });
+  const { ui, seen } = person({ confirm: true });
+  await createOperations(() => remote, ui, instantClock).restartHome();
+  assert.match(seen.updates[0], /Restart unconfirmed/);
+  assert.equal(seen.notices[0].level, "warning");
+  assert.match(
+    seen.notices[0].message,
+    /never confirmed.*connection stayed open/,
+  );
 });

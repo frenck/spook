@@ -99,7 +99,10 @@ export function registerAudit(
         }
         rows.push({
           label: issue.ref.id,
-          description: titles[issue.status] + " · " + issue.ref.kind,
+          description:
+            issue.ref.kind === "device" && issue.status === "unavailable"
+              ? issue.message
+              : titles[issue.status] + " · " + issue.ref.kind,
           detail: file.ref.id + " · Line " + (line + 1),
           finding,
         });

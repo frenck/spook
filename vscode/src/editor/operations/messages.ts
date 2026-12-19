@@ -97,8 +97,10 @@ export function restartStarted(remote: Remote) {
   return `Asking ${remote.name} to restart…`;
 }
 
-export function restartWaiting(remote: Remote) {
-  return `Restart accepted. Waiting for ${remote.name} to come back…`;
+export function restartWaiting(remote: Remote, acknowledged: boolean) {
+  return acknowledged
+    ? `Restart accepted. Waiting for ${remote.name} to come back…`
+    : `Restart unconfirmed. Waiting for ${remote.name} to reconnect…`;
 }
 
 // `acknowledged` is false when the connection dropped before Home Assistant
@@ -129,7 +131,9 @@ export function restartOutcome(
     case "never-stopped":
       return {
         level: "warning",
-        message: `${home} accepted the restart, but the connection stayed open. Check whether it restarted.`,
+        message: acknowledged
+          ? `${home} accepted the restart, but the connection stayed open. Check whether it restarted.`
+          : `${home} never confirmed the restart and the connection stayed open. Check whether it restarted.`,
       };
     case "not-back":
       return {

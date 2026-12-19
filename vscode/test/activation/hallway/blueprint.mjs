@@ -32,10 +32,12 @@ export async function checkBlueprint(page, home) {
     .click();
   await filled.waitFor();
   await filled.click();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText(
-    "alias: Porch motion\nuse_blueprint:\n  path: test/porch.yaml\n  input: {}",
-  );
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.insertText("input: {}");
+  await line("input: {}").click();
+  await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Control+Space");
   await page

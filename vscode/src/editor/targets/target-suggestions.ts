@@ -8,6 +8,7 @@ import {
   type Suggestion,
 } from "../completion/completion-items.ts";
 import { targetCard } from "../hover/hover-card.ts";
+import { deviceAdvisory, type Inventory } from "./target-health.ts";
 import { entityMatch } from "./entity-filter.ts";
 import { entityDomains } from "../home/entities.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -25,8 +26,6 @@ function registryItem(target: Target, quote: string): Suggestion {
     description: id,
   };
 }
-
-type Inventory = NonNullable<Awaited<ReturnType<HomeData["inventory"]>>>;
 
 function groupMatches(
   inventory: Inventory,
@@ -68,12 +67,12 @@ async function groupItems(
       ? [selected]
       : []
     : registry.list(kind, entityDomains(selector));
+  const filter = mapping(selector) && selector.entity;
   const inventory =
     groups.length &&
     registry.complete &&
     registry.members &&
-    mapping(selector) &&
-    selector.entity
+    (filter || kind === "device")
       ? await data.inventory().catch(() => undefined)
       : undefined;
   const items: Suggestion[] = [];
@@ -82,7 +81,14 @@ async function groupItems(
     const item = registryItem(group, quote);
     if (hover) item.card = targetCard(kind, group);
     if (inventory?.registry === registry) {
-      const counts = groupMatches(inventory, kind, group, selector);
+      const advisory = kind === "device" && deviceAdvisory(inventory, group.id);
+      if (advisory) {
+        item.detail = [item.detail, advisory].filter(Boolean).join(" · ");
+        if (item.card) item.card.value = advisory;
+      }
+      const counts = filter
+        ? groupMatches(inventory, kind, group, selector)
+        : undefined;
       if (counts) {
         const { matches, total, unknown } = counts;
         if (!hover && !matches && !unknown) continue;

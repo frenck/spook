@@ -81,3 +81,42 @@ test("incomplete registry or state payloads cannot generate missing-target warni
     assert.equal(await data.inventory(), undefined);
   }
 });
+
+test("device availability requires every enabled member to report unavailable", () => {
+  const device = { ...ref("desk"), kind: "device" as const };
+  const full = {
+    devices: [{ id: "desk" }],
+    areas: [],
+    labels: [],
+    floors: [],
+    entities: [
+      { id: "sensor.unavailable", device_id: "desk" },
+      { id: "sensor.idle", device_id: "desk", disabled: true },
+    ],
+  };
+  const check = (entries: unknown) =>
+    targetIssues([device], { registry: targetRegistry(entries), states });
+  const [issue] = check(full);
+  assert.equal(issue.status, "unavailable");
+  assert.match(
+    issue.message,
+    /enabled entities on this device are unavailable/,
+  );
+  assert.equal(needsRepair(issue), false);
+  for (const id of ["unknown", "on", "missing"]) {
+    assert.deepEqual(
+      check({
+        ...full,
+        entities: [...full.entities, { id: "sensor." + id, device_id: "desk" }],
+      }),
+      [],
+    );
+  }
+  assert.deepEqual(check({ ...full, entities: [] }), []);
+  assert.deepEqual(check({ ...full, entities: full.entities.slice(1) }), []);
+  assert.deepEqual(check({ ...full, floors: undefined }), []);
+  assert.equal(
+    check({ ...full, devices: [{ id: "desk", disabled: true }] })[0].status,
+    "disabled",
+  );
+});
