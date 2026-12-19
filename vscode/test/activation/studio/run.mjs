@@ -162,7 +162,45 @@ try {
   writeFileSync(settings, JSON.stringify(preferences));
   writeFileSync(
     join(project, "configuration.yaml"),
-    "homeassistant:\n  name: Test Home\n  elevation: 0\nautomation: !include automations.yaml\n",
+    `homeassistant:
+  name: Test Home
+  elevation: 0
+automation: !include automations.yaml
+lovelace:
+  dashboards:
+    entry-board:
+      mode: yaml
+      title: Entry
+      filename: entry.yaml
+    rooms-board:
+      mode: yaml
+      title: Rooms
+      filename: rooms.yaml
+`,
+  );
+  writeFileSync(
+    join(project, "entry.yaml"),
+    `views:
+  - title: Entrance
+    path: entrance
+    cards:
+      - type: button
+        name: Open kitchen
+        tap_action:
+          action: navigate
+          navigation_path: /rooms-board/kitchen
+`,
+  );
+  writeFileSync(
+    join(project, "rooms.yaml"),
+    `views:
+  - title: Lounge
+    path: lounge
+    cards: []
+  - title: Kitchen lights
+    path: kitchen
+    cards: []
+`,
   );
   const source = "- alias:   Studio test\n  triggers: []\n  actions: []\n";
   writeFileSync(file, source);

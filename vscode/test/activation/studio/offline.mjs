@@ -48,4 +48,41 @@ export async function offline(page) {
   await tab(".dirty").waitFor();
   await page.keyboard.press("ControlOrMeta+s");
   await tab(":not(.dirty)").waitFor();
+
+  // The target dashboard has never been opened. Completion and definition
+  // must find its second view through the local dashboard declarations.
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("entry.yaml");
+  await rows.filter({ hasText: "entry.yaml" }).first().click();
+  await lines.filter({ hasText: "navigation_path:" }).first().click();
+  await page.keyboard.press("End");
+  for (let i = 0; i < "tchen".length; i++)
+    await page.keyboard.press("ArrowLeft");
+  const suggestion = page
+    .locator(".suggest-widget .monaco-list-row:visible")
+    .filter({ hasText: "/rooms-board/kitchen" })
+    .first();
+  // Providers are registered once the opened file is recognized.
+  for (let attempt = 0; ; attempt++) {
+    await page.keyboard.press("Control+Space");
+    try {
+      await suggestion.waitFor({ timeout: 1000 });
+      break;
+    } catch (error) {
+      if (attempt === 5 || error.name !== "TimeoutError") throw error;
+      await page.keyboard.press("Escape");
+    }
+  }
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("F12");
+  await page.locator(".tab.active").filter({ hasText: "rooms.yaml" }).waitFor();
+  await lines.filter({ hasText: "Kitchen lights" }).first().waitFor();
+  await page
+    .locator(".statusbar-item")
+    .filter({ hasText: /Ln 6, Col / })
+    .first()
+    .waitFor();
+  console.log(
+    "Verified offline completion and navigation between YAML dashboards",
+  );
 }

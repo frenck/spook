@@ -1,4 +1,5 @@
 import type { TextDocument } from "vscode";
+import type { Route } from "../dashboards/dashboard-routes.ts";
 import type { DocumentKind } from "../drafts/draft.ts";
 import type { HomeData } from "../home/home-data.ts";
 
@@ -13,6 +14,7 @@ export type CompletionSource = {
   >;
   templateFlow?: boolean;
   data?: HomeData;
+  dashboardRoutes?: () => Route[];
   readBlueprint?: (path: string) => Promise<string | undefined>;
   // Linked files can contain several sections. The index uses file offsets.
   documentEntities?: () => { start: number; id: string }[];

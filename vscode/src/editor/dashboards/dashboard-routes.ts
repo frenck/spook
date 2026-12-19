@@ -9,30 +9,34 @@ import {
 import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
 
 type Link = { path: string; start: number; end: number };
-export type Route = Link & { title: string };
+export type Route = Link & { title: string; fallback?: boolean };
 
 const dashboard = /^[a-z0-9_-]+$/;
 const segment = /^[\p{L}\p{M}\p{N}_-]+$/u;
 
 function draft(text: string, keepSourceTokens = false) {
-  const { contents, errors } = parseDocument(text, {
+  const { contents, errors, warnings } = parseDocument(text, {
     keepSourceTokens,
     stringKeys: true,
     prettyErrors: false,
   });
-  if (!errors.length && isMap(contents) && !contents.has("strategy"))
+  if (
+    !errors.length &&
+    !warnings.length &&
+    isMap(contents) &&
+    !contents.has("strategy")
+  )
     return contents;
 }
 
 type ViewRoute = { route: Route; view: YAMLMap; start: number; named: boolean };
 
 function viewRoutes(
-  text: string,
-  dashboardId: string,
-  locate = false,
+  root: YAMLMap | undefined,
+  dashboardId?: string,
 ): ViewRoute[] {
-  if (!dashboard.test(dashboardId)) return [];
-  const views = draft(text, locate)?.get("views", true);
+  if (dashboardId !== undefined && !dashboard.test(dashboardId)) return [];
+  const views = root?.get("views", true);
   if (!isSeq(views)) return [];
   const routes = new Map<string, ViewRoute | undefined>();
   const tokens = (views as YAMLSeq.Parsed).srcToken;
@@ -40,7 +44,7 @@ function viewRoutes(
     if (!isMap(view)) continue;
     const named = view.get("path", true);
     const label = view.get("title", true);
-    if (named && !isScalar(named)) continue;
+    if (named && (!isScalar(named) || named.tag)) continue;
     const name = isScalar(named) ? named.value : undefined;
     if (name != null && typeof name !== "string") continue;
     const slug = name || String(index);
@@ -48,7 +52,8 @@ function viewRoutes(
 
     // Home Assistant matches a segment against both a path and a view
     // index. Avoid jumping to either view on a collision.
-    const path = `/${dashboardId}/${slug}`;
+    const path =
+      dashboardId === undefined ? `/${slug}` : `/${dashboardId}/${slug}`;
     const number = Number(slug);
     if (
       view.has("strategy") ||
@@ -63,7 +68,7 @@ function viewRoutes(
     }
 
     const title =
-      isScalar(label) && typeof label.value === "string"
+      isScalar(label) && !label.tag && typeof label.value === "string"
         ? label.value.trim()
         : "";
     const key = view.items[0]?.key;
@@ -75,7 +80,13 @@ function viewRoutes(
       (token) => token.type === "seq-item-ind",
     );
     routes.set(path, {
-      route: { path, title: title || name || `View ${index + 1}`, start, end },
+      route: {
+        path,
+        title: title || name || `View ${index + 1}`,
+        start,
+        end,
+        ...(!name && !title && { fallback: true }),
+      },
       view,
       start: dash ? dash.offset - dash.indent : view.range![0],
       named: Boolean(name),
@@ -85,7 +96,7 @@ function viewRoutes(
 }
 
 export function dashboardRoutes(text: string, dashboardId: string): Route[] {
-  return viewRoutes(text, dashboardId).map(({ route }) => route);
+  return viewRoutes(draft(text), dashboardId).map(({ route }) => route);
 }
 
 export function savedViewPath(
@@ -94,7 +105,7 @@ export function savedViewPath(
   savedText: string,
   dashboardId: string,
 ): string | undefined {
-  const current = viewRoutes(text, dashboardId, true).find(
+  const current = viewRoutes(draft(text, true), dashboardId).find(
     ({ start, view }) => {
       const end = view.range![1];
       return (
@@ -106,7 +117,7 @@ export function savedViewPath(
   if (!current) return;
   const path = current.route.path;
   if (text === savedText) return path;
-  const saved = viewRoutes(savedText, dashboardId).find(
+  const saved = viewRoutes(draft(savedText), dashboardId).find(
     (entry) => entry.route.path === path,
   );
   if (!saved || saved.named !== current.named) return;
@@ -123,23 +134,43 @@ function* navigation(root: YAMLMap) {
   const views = root.get("views", true);
   if (isSeq(views))
     for (const view of views.items)
-      if (isMap(view) && view.get("subview") === true)
+      if (isMap(view) && !view.has("strategy") && view.get("subview") === true)
         yield view.get("back_path", true);
-  for (const action of dashboardActions(root))
+  for (const action of dashboardActions(root, true))
     if (action.get("action") === "navigate")
       yield action.get("navigation_path", true);
   // Older area cards use a direct path until a tap action overrides it.
-  for (const card of dashboardCards(root))
+  for (const card of dashboardCards(root, true))
     if (card.get("type") === "area" && !card.get("tap_action"))
       yield card.get("navigation_path", true);
 }
 
 export function dashboardLinks(text: string): Link[] {
   const root = draft(text);
-  if (!root) return [];
+  return root ? navigationLinks(root) : [];
+}
+
+// A file can keep its views while configuration.yaml changes its URL.
+export function dashboardIndex(text: string, dashboardId?: string) {
+  const root = draft(text);
+  const views = root?.get("views", true);
+  if (!root || !isSeq(views) || !views.items.every((view) => isMap(view)))
+    return;
+  return {
+    routes: viewRoutes(root, dashboardId).map(({ route }) => route),
+    links: navigationLinks(root),
+  };
+}
+
+function navigationLinks(root: YAMLMap) {
   const links: Link[] = [];
   for (const value of navigation(root)) {
-    if (!isScalar(value) || typeof value.value !== "string" || !value.range)
+    if (
+      !isScalar(value) ||
+      value.tag ||
+      typeof value.value !== "string" ||
+      !value.range
+    )
       continue;
     if (!["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(value.type ?? ""))
       continue;

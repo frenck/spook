@@ -33,15 +33,17 @@ const gestures = [
 
 // Only follow layout slots. A custom card's other settings and action
 // payloads can contain arbitrary mappings with the same keys.
+function opaque(node: YAMLMap) {
+  const type = node.get("type");
+  return (
+    node.has("strategy") ||
+    (typeof type === "string" && type.startsWith("custom:"))
+  );
+}
+
 function* cards(node: unknown, builtIn: boolean): Generator<YAMLMap> {
   for (const card of rows(node)) {
-    const type = card.get("type");
-    if (
-      builtIn &&
-      (card.has("strategy") ||
-        (typeof type === "string" && type.startsWith("custom:")))
-    )
-      continue;
+    if (builtIn && opaque(card)) continue;
     yield card;
     for (const key of ["cards", "card", "entities", "badges", "elements"])
       yield* cards(card.get(key, true), builtIn);
@@ -49,14 +51,21 @@ function* cards(node: unknown, builtIn: boolean): Generator<YAMLMap> {
 }
 
 export function* dashboardCards(root: YAMLMap, builtIn = false) {
+  if (builtIn && root.has("strategy")) return;
   for (const view of rows(root.get("views", true))) {
-    if (builtIn && view.has("strategy")) continue;
+    if (builtIn && opaque(view)) continue;
     const header = view.get("header", true);
-    if (isMap(header)) yield* cards(header.get("card", true), builtIn);
+    if (isMap(header) && !(builtIn && opaque(header)))
+      yield* cards(header.get("card", true), builtIn);
     yield* cards(view.get("badges", true), builtIn);
     yield* cards(view.get("cards", true), builtIn);
-    for (const section of rows(view.get("sections", true)))
-      yield* cards(section.get("cards", true), builtIn);
+    for (const container of [view, view.get("sidebar", true)]) {
+      if (!isMap(container) || (builtIn && opaque(container))) continue;
+      for (const section of rows(container.get("sections", true))) {
+        if (builtIn && opaque(section)) continue;
+        yield* cards(section.get("cards", true), builtIn);
+      }
+    }
   }
 }
 
@@ -64,7 +73,7 @@ export function* dashboardActions(root: YAMLMap, builtIn = false) {
   for (const card of dashboardCards(root, builtIn)) {
     for (const key of gestures) {
       const action = card.get(key, true);
-      if (isMap(action)) yield action;
+      if (isMap(action) && !(builtIn && opaque(action))) yield action;
     }
   }
 }
@@ -95,14 +104,17 @@ function scalarList(value: unknown, offset: number) {
 function dashboardContext(
   root: YAMLMap,
   offset: number,
+  builtIn = false,
 ): DashboardContext | undefined {
+  if (builtIn && root.has("strategy")) return;
   for (const view of rows(root.get("views", true))) {
+    if (builtIn && opaque(view)) continue;
     if (at(view.get("theme", true), offset)) return { kind: "theme" };
     if (view.get("subview") === true && at(view.get("back_path", true), offset))
       return { kind: "navigation" };
     if (scalarList(view.get("badges", true), offset)) return { kind: "entity" };
   }
-  for (const card of dashboardCards(root)) {
+  for (const card of dashboardCards(root, builtIn)) {
     if (at(card.get("theme", true), offset)) return { kind: "theme" };
     if (
       card.get("type") === "area" &&
@@ -122,7 +134,7 @@ function dashboardContext(
       if (at(card.get(target + "_id", true), offset))
         return { kind: "registry", target };
   }
-  for (const action of dashboardActions(root)) {
+  for (const action of dashboardActions(root, builtIn)) {
     if (!action.range || offset < action.range[0] || offset >= action.range[1])
       continue;
     if (
@@ -145,7 +157,7 @@ function dashboardContext(
 export function dashboardCursor(text: string, cursor: number) {
   const line = text.lastIndexOf("\n", cursor - 1) + 1;
   const match =
-    /^[ \t]*(?:-[ \t]+)*(?:theme|navigation_path|back_path):[ \t]+/.exec(
+    /^[ \t]*(?:-[ \t]+)*(theme|navigation_path|back_path):[ \t]+/.exec(
       text.slice(line, cursor),
     );
   if (!match) return positionAt(text, cursor, dashboardContext);
@@ -156,9 +168,12 @@ export function dashboardCursor(text: string, cursor: number) {
   }).contents;
   if (!isMap(root)) return;
   const offset = line + match[0].length;
-  const context = dashboardContext(root, offset);
+  const builtIn = match[1] !== "theme";
+  const context = dashboardContext(root, offset, builtIn);
   if (context?.kind !== "theme" && context?.kind !== "navigation")
-    return positionAt(text, cursor, dashboardContext);
+    return positionAt(text, cursor, (root, offset) =>
+      dashboardContext(root, offset, builtIn),
+    );
   let span: { start: number; end: number } | undefined;
   visit(root, {
     Scalar(_, node) {
@@ -177,5 +192,13 @@ export function dashboardCursor(text: string, cursor: number) {
     /\r|\n|\{\{|\[\[/.test(text.slice(span.start, span.end))
   )
     return;
+  if (context.kind === "navigation") {
+    // Leave query parameters and fragments outside the completion edit.
+    const value = text.slice(span.start, span.end);
+    if (/\{[%#]|^\/\/|^[a-z][a-z0-9+.-]*:/i.test(value)) return;
+    const path = value.split(/[?#]/, 1)[0];
+    span.end = span.start + path.length;
+    if (cursor > span.end) return;
+  }
   return { ...span, ...context };
 }

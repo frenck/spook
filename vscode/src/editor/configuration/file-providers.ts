@@ -1,3 +1,4 @@
+import { registerDashboardLinks } from "../dashboards/route-references.ts";
 import { registerAliasCompletion } from "../yaml/anchors/completion.ts";
 import { registerAnchorNavigation } from "../yaml/anchors/navigation.ts";
 import { registerAuthoring } from "./authoring/providers.ts";
@@ -98,6 +99,7 @@ export function fileProviders(
         registerConfigurationOutline(local),
         registerSelection(local),
         registerScriptNavigation(local, live),
+        registerDashboardLinks(local),
         registerConfigurationVariables(local),
         registerConfigurationTriggers(local),
         registerConfigurationSyntax(local),

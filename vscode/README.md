@@ -1103,6 +1103,13 @@ in common card layouts, including sections, stacks, badges and entity lists.
   home, including unsaved edits. **Go to Definition** follows a link to
   the corresponding storage dashboard or view. It also follows a subview's
   `back_path`. External URLs stay untouched.
+- In a configuration folder, navigation completion, hover and **Go to
+  Definition** also work offline across YAML dashboards declared under
+  `lovelace.dashboards` in `configuration.yaml`. The destination file can
+  be closed. Spook skips ambiguous declarations and generated views.
+- Use **Find All References** on a view path or navigation link to see
+  where it is used. Local searches stay in the same configuration folder.
+  Managed searches cover open dashboard drafts for the same home.
 
 ### Preview a draft card
 

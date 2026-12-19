@@ -19,7 +19,12 @@ export function openDashboards(
   for (const doc of workspace.textDocuments) {
     if (doc.uri.scheme !== "spook" || doc.isClosed) continue;
     const draft = lookup(doc.uri);
-    if (draft?.kind === "dashboard" && draft.home === home)
+    if (
+      draft?.kind === "dashboard" &&
+      draft.home === home &&
+      !draft.isNew &&
+      !draft.accessIssue
+    )
       documents.set(draft.ref.id, doc);
   }
   return documents;

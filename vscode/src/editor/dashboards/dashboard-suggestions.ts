@@ -10,16 +10,19 @@ export type DashboardReference =
   | { kind: "registry"; target: TargetKind };
 
 export async function dashboardSuggestions(
-  data: HomeData,
+  data: HomeData | undefined,
   context: DashboardReference,
   quote: string,
   hover?: string,
 ): Promise<Suggestion[]> {
   if (hover === "") return [];
   if (context.kind === "registry")
-    return targetItems(data, context.target, quote, undefined, hover);
+    return data
+      ? targetItems(data, context.target, quote, undefined, hover)
+      : [];
 
   if (context.kind === "theme") {
+    if (!data) return [];
     const themes = await data.dashboard.themes();
     return themes
       .filter(({ name }) => !hover || name === hover)
@@ -39,8 +42,9 @@ export async function dashboardSuggestions(
   }
 
   const items = new Map<string, Suggestion>();
-  function add(path: string, title: string, view: boolean) {
-    if (hover && path !== hover.split(/[?#]/, 1)[0]) return;
+  const match = hover?.split(/[?#]/, 1)[0];
+  function add(path: string, title: string) {
+    if ((hover && path !== match) || items.has(path)) return;
     items.set(path, {
       kind: "option",
       label: path,
@@ -52,15 +56,15 @@ export async function dashboardSuggestions(
         kind: "navigation",
         title,
         id: path,
-        value: view ? "View" : "Dashboard",
+        value: path.includes("/", 1) ? "View" : "Dashboard",
       },
     });
   }
-  for (const route of context.routes) add(route.path, route.title, true);
+  for (const route of context.routes) add(route.path, route.title);
   // A slow or unreachable home must not discard the local draft's views.
-  if (!hover || !items.size) {
+  if (data && (!hover || !items.size)) {
     for (const dashboard of await data.dashboard.dashboards().catch(() => []))
-      add(dashboard.path, dashboard.title, false);
+      add(dashboard.path, dashboard.title);
   }
   return [...items.values()];
 }

@@ -16,6 +16,7 @@ import { dashboardHover } from "../hover/dashboard-hover.ts";
 import { hoverImage, hoverContents } from "../hover/hover-markdown.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
+import { dashboardSuggestions } from "../dashboards/dashboard-suggestions.ts";
 import { openRoutes } from "../dashboards/dashboard-navigation.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import { automationPosition, platformPosition } from "./platform-position.ts";
@@ -47,7 +48,7 @@ export function registerActionCompletion(
     offset: number,
   ) {
     const { text, kind, data } = source;
-    if (!data)
+    if (!data && kind !== "dashboard")
       return kind === "automation" ? platformPosition(text, offset) : undefined;
     const span =
       kind === "dashboard"
@@ -56,6 +57,8 @@ export function registerActionCompletion(
           ? automationPosition(text, offset)
           : undefined;
     if (span?.kind === "navigation") {
+      if (source.dashboardRoutes)
+        return { ...span, routes: source.dashboardRoutes() };
       const draft = lookup(doc.uri);
       return { ...span, routes: draft ? openRoutes(draft.home, lookup) : [] };
     }
@@ -92,9 +95,11 @@ export function registerActionCompletion(
           ? await suggestions(data, span, quote, { text, offset }).catch(
               () => [],
             )
-          : "triggerIds" in span && span.triggerIds
-            ? triggerOptions(span.triggerIds, quote)
-            : [];
+          : span.kind === "navigation"
+            ? await dashboardSuggestions(undefined, span, quote)
+            : "triggerIds" in span && span.triggerIds
+              ? triggerOptions(span.triggerIds, quote)
+              : [];
         if (stale()) return;
         const range = new Range(
           doc.positionAt(start + span.start),
@@ -204,11 +209,24 @@ export function registerActionCompletion(
             doc.positionAt(start + key.end),
           ),
         );
-      if (!data) return;
+      if (!data && kind !== "dashboard") return;
       const span = await positionFor(doc, source, offset);
       if (!span || stale()) return;
+      if (span.kind === "navigation") {
+        const path = text.slice(span.start, span.end);
+        const [item] = await dashboardSuggestions(data, span, "", path);
+        if (!item?.card || stale()) return;
+        return new Hover(
+          hoverContents(item.card),
+          new Range(
+            doc.positionAt(start + span.start),
+            doc.positionAt(start + span.end),
+          ),
+        );
+      }
+      if (!data) return;
       const range =
-        span.kind === "navigation" || span.kind === "theme"
+        span.kind === "theme"
           ? new Range(
               doc.positionAt(start + span.start),
               doc.positionAt(start + span.end),

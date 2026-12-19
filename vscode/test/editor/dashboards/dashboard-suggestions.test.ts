@@ -1,3 +1,4 @@
+import { dashboardSuggestions } from "../../../src/editor/dashboards/dashboard-suggestions.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "yaml";
@@ -117,4 +118,51 @@ test("an empty dashboard value never describes the first suggestion", async () =
     await describe(data, { kind: "navigation", routes }, ""),
     undefined,
   );
+});
+
+test("local dashboard roots and views are searchable offline and take priority over matching live roots", async () => {
+  const routes = [
+    { path: "/my-home", title: "Local home", start: 0, end: 1 },
+    ...dashboardRoutes("views: [{title: Kitchen, path: cook}]", "my-home"),
+  ];
+  const context = { kind: "navigation", routes } as const;
+  const offline = await dashboardSuggestions(undefined, context, "");
+  assert.deepEqual(
+    offline.map((i) => [i.label, i.filterText, i.card?.value]),
+    [
+      ["/my-home", "/my-home Local home", "Dashboard"],
+      ["/my-home/cook", "/my-home/cook Kitchen", "View"],
+    ],
+  );
+  assert.equal(
+    (
+      await dashboardSuggestions(
+        undefined,
+        context,
+        "",
+        "/my-home/cook?x=1#popup",
+      )
+    )[0]?.card?.title,
+    "Kitchen",
+  );
+  let calls = 0;
+  const data = homeData({
+    async request<T>() {
+      calls++;
+      return [
+        { url_path: "my-home", title: "Remote home" },
+        { url_path: "other", title: "Other" },
+      ] as T;
+    },
+  });
+  assert.equal(
+    (await describe(data, context, "/my-home"))?.detail,
+    "Local home",
+  );
+  assert.equal(calls, 0);
+  assert.deepEqual(
+    (await suggestions(data, context, "")).map((i) => i.detail),
+    ["Local home", "Kitchen", "Other"],
+  );
+  assert.equal(calls, 1);
 });

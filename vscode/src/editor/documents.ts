@@ -1,3 +1,4 @@
+import { registerDraftLinks } from "./dashboards/route-references.ts";
 import { registerLocalDrafts } from "./workspace/changes/view.ts";
 import { entityNavigation } from "./navigation/entities/navigation.ts";
 import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
@@ -465,6 +466,7 @@ export function registerDocuments(
     window.onDidChangeActiveTextEditor(activeDraftChanged),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),
+    registerDraftLinks(lookup),
     definitions.provider,
     registerAudit(current, () => data, search),
     registerBlueprintAuthoring(resolveSource),

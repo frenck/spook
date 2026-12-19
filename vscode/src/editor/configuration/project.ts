@@ -3,9 +3,11 @@ import { audit } from "./includes/audit.ts";
 import { shape, type Shape } from "./includes/shape.ts";
 import { inferOwnership } from "./includes/ownership.ts";
 import {
-  dashboardFiles,
+  dashboardDeclarations,
   findDashboardSource,
 } from "./dashboard-source/dashboard-source.ts";
+import { dashboardIndex } from "../dashboards/dashboard-routes.ts";
+import { dashboardNavigation } from "./dashboard-source/dashboard-index.ts";
 import { buildCalls, type Flow } from "../navigation/script-calls.ts";
 import { configurationIndex } from "../navigation/configuration-symbols.ts";
 import { scriptNavigation } from "../navigation/script-links.ts";
@@ -27,7 +29,8 @@ export type ParsedFile = {
   shape: Shape;
   length: number;
   area?: string;
-  dashboards: string[];
+  dashboards: ReturnType<typeof dashboardDeclarations>;
+  dashboard?: ReturnType<typeof dashboardIndex>;
   domain?: Domain;
   named: boolean;
   definitions: ReturnType<typeof entityDefinitions>;
@@ -91,13 +94,18 @@ export function project(
     named: boolean,
     area: string | undefined,
   ): ParsedFile {
+    const structure = shape(text);
     const file = {
-      shape: shape(text),
+      shape: structure,
+      dashboard:
+        area === "dashboard" && structure.kind === "mapping"
+          ? dashboardIndex(text)
+          : undefined,
       length: text.length,
       area,
       dashboards:
         path === configuration && text.includes("lovelace")
-          ? dashboardFiles(text)
+          ? dashboardDeclarations(text)
           : [],
       domain: owner,
       named,
@@ -281,7 +289,10 @@ export function project(
     let incomplete = false;
     if ((await entry(configuration))?.directory === false)
       await scan(configuration, undefined, false, "root");
-    const dashboards = new Set(parsed.get(configuration)?.dashboards);
+    const declarations = links.has(configuration)
+      ? (parsed.get(configuration)?.dashboards ?? [])
+      : [];
+    const dashboards = new Set(declarations.map(({ file }) => file));
     for (const path of dashboards) {
       if (limited || paths.limited) break;
       try {
@@ -406,6 +417,11 @@ export function project(
       const contexts = new Set(owners.map(({ link }) => sectionFor(link)));
       if (contexts.size === 1) return contexts.values().next().value;
     }
+    const navigation = dashboardNavigation(declarations, (path) =>
+      area(path) === "dashboard" && links.has(path)
+        ? parsed.get(path)?.dashboard
+        : undefined,
+    );
     let calls: ReturnType<typeof buildCalls> | undefined;
     return {
       links,
@@ -423,6 +439,7 @@ export function project(
         return (await entry(path))?.directory === false;
       },
       dashboards: [...dashboards],
+      ...navigation,
       async readSource(path: string) {
         if (
           links.has(path) ||

@@ -39,6 +39,7 @@ function plainKey(key: unknown) {
   if (
     !isScalar(key) ||
     key.tag ||
+    key.anchor ||
     typeof key.value !== "string" ||
     key.value === "<<" ||
     key.type === "BLOCK_LITERAL" ||
@@ -150,25 +151,33 @@ export function dashboardSource(
   return declaredSource(value);
 }
 
-// Every source file dashboardSource would give for some URL path, in
-// declaration order and without repeats. One parse, one pass over the
-// declarations.
-export function dashboardFiles(text: string): string[] {
+type Declaration = { file: string; path: string; title: string };
+
+// Keep declarations separate from their files. Two paths can point at one
+// file, and a change of URL path need not change the dashboard YAML.
+export function dashboardDeclarations(text: string): Declaration[] {
   const dashboards = declaredDashboards(text);
   if (typeof dashboards === "string") return [];
-
-  const paths = new Set<string>();
+  const result: Declaration[] = [];
   for (const { key, value } of dashboards.items) {
-    const urlPath = plainKey(key);
+    const id = plainKey(key);
     // One odd key makes every lookup unsupported, so it does here too.
-    if (urlPath === undefined) return [];
-    if (!urlPathPattern.test(urlPath)) continue;
-
+    if (id === undefined) return [];
+    if (!urlPathPattern.test(id)) continue;
     const source = declaredSource(value);
-    if (source.path) paths.add(source.path);
+    if (!source.path || !isMap(value)) continue;
+    const title = plainString(value.get("title", true))?.trim();
+    result.push({
+      file: source.path,
+      path: "/" + id,
+      title: title && !/[{}\p{Cc}\p{Cf}]|\$\(/u.test(title) ? title : id,
+    });
   }
+  return result;
+}
 
-  return [...paths];
+export function dashboardFiles(text: string): string[] {
+  return [...new Set(dashboardDeclarations(text).map(({ file }) => file))];
 }
 
 // Read configuration.yaml from `files`, look up `urlPath`, and confirm the

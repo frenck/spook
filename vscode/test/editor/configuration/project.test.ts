@@ -766,3 +766,147 @@ test("cyclic package owners cannot leak cached blueprint domains to shared desce
     "template",
   );
 });
+
+test("dashboard navigation indexes declared roots, view selections and real navigation fields", async () => {
+  const panel = [
+    "views:",
+    '  - title: "🌙 Home"',
+    "    path: 'start'",
+    "    cards:",
+    "      - type: button",
+    "        tap_action: {action: navigate, navigation_path: '/other-wall/room?mode=1'}",
+    "      - type: custom:example",
+    "        options: {action: navigate, navigation_path: /unused}",
+    "  - title: Details",
+    "    subview: true",
+    "    back_path: /wall-panel/start",
+  ].join("\r\n");
+  const other =
+    "views: [{path: room, cards: [{type: area, navigation_path: /wall-panel}]}]";
+  const files: Record<string, string> = {
+    [configuration]: `lovelace:
+  dashboards:
+    wall-panel: {mode: yaml, title: Wall, filename: wall/home.yaml}
+    other-wall: {mode: yaml, filename: other.yml}
+`,
+    "wall/home.yaml": panel,
+    "other.yml": other,
+  };
+  const data = await fixture(files);
+  assert.deepEqual(
+    data
+      .dashboardRoutes()
+      .map(({ file, path, title, start, end }) => [
+        file,
+        path,
+        title,
+        files[file].slice(start, end),
+      ]),
+    [
+      ["wall/home.yaml", "/wall-panel", "Wall", ""],
+      ["wall/home.yaml", "/wall-panel/start", "🌙 Home", "'start'"],
+      ["wall/home.yaml", "/wall-panel/1", "Details", "Details"],
+      ["other.yml", "/other-wall", "other-wall", ""],
+      ["other.yml", "/other-wall/room", "room", "room"],
+    ],
+  );
+  assert.deepEqual(
+    data
+      .dashboardLinks()
+      .map(({ file, path, start, end }) => [
+        file,
+        path,
+        files[file].slice(start, end),
+      ]),
+    [
+      ["wall/home.yaml", "/other-wall/room", "'/other-wall/room?mode=1'"],
+      ["wall/home.yaml", "/wall-panel/start", "/wall-panel/start"],
+      ["other.yml", "/wall-panel", "/wall-panel"],
+    ],
+  );
+});
+
+test("cached dashboards follow changed declarations without rewriting literal links or reading unchanged files", async () => {
+  const parsed = new Map<string, ParsedFile>();
+  const files = {
+    [configuration]:
+      "lovelace:\n  dashboards:\n    first-wall: {mode: yaml, title: First, filename: panel.yaml}",
+    "panel.yaml":
+      "views: [{path: home, subview: true, back_path: /first-wall}]",
+  };
+  const first = await fixture(files, [], parsed);
+  files[configuration] = files[configuration]
+    .replace("first-wall", "next-wall")
+    .replace("First", "Next");
+  parsed.delete(configuration);
+  const reads: string[] = [];
+  const next = await fixture(files, reads, parsed);
+  assert.deepEqual(reads, [configuration]);
+  assert.deepEqual(
+    first.dashboardRoutes().map((route) => route.path),
+    ["/first-wall", "/first-wall/home"],
+  );
+  assert.deepEqual(
+    next.dashboardRoutes().map((route) => route.path),
+    ["/next-wall", "/next-wall/home"],
+  );
+  assert.equal(next.dashboardRoutes()[0].title, "Next");
+  assert.deepEqual(
+    next.dashboardLinks().map((link) => link.path),
+    ["/first-wall"],
+  );
+  files[configuration] = "lovelace: {}";
+  parsed.delete(configuration);
+  const removed = await fixture(files, [], parsed);
+  assert.deepEqual(removed.dashboardRoutes(), []);
+  assert.deepEqual(removed.dashboardLinks(), []);
+});
+
+test("missing, private, ambiguous and unrelated dashboard sources produce no navigation", async () => {
+  const panel = "views: [{path: home, subview: true, back_path: /wall-panel}]";
+  const data = await fixture({
+    [configuration]: `script: !include reused.yaml
+lovelace:
+  dashboards:
+    first-wall: {mode: yaml, filename: shared.yaml}
+    second-wall: {mode: yaml, filename: shared.yaml}
+    third-wall: {mode: yaml, filename: reused.yaml}
+    missing-wall: {mode: yaml, filename: missing.yaml}
+    stored-wall: {mode: storage, filename: stored.yaml}
+    private-wall: {mode: yaml, filename: secrets.yaml}
+    unsafe-wall: {mode: yaml, filename: ../outside.yaml}
+    tagged-wall: {mode: yaml, filename: !secret name}
+    invalid: {mode: yaml, filename: invalid.yaml}
+`,
+    "shared.yaml": panel,
+    "reused.yaml": panel,
+    "stored.yaml": panel,
+    "invalid.yaml": panel,
+    "secrets.yaml": panel,
+    "ui-lovelace.yaml": panel,
+  });
+  assert.deepEqual(data.dashboardRoutes(), []);
+  assert.deepEqual(data.dashboardLinks(), []);
+});
+
+test("reject unsupported dashboard shapes, indirect routes and broken YAML", async () => {
+  for (const panel of [
+    "views: [",
+    "views: {}",
+    "strategy: {}\nviews: []",
+    "views: !include views.yaml",
+    "views: [{path: !secret view}]",
+    "views: [{path: start, path: home}]",
+    "views: [&view {path: home}, *view]",
+    "views: [{<<: {path: home}}]",
+    "views: [{subview: true, back_path: !secret destination}]",
+  ]) {
+    const data = await fixture({
+      [configuration]:
+        "lovelace:\n  dashboards:\n    wall-panel: {mode: yaml, filename: panel.yaml}",
+      "panel.yaml": panel,
+    });
+    assert.deepEqual(data.dashboardRoutes(), [], panel);
+    assert.deepEqual(data.dashboardLinks(), [], panel);
+  }
+});

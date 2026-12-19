@@ -143,3 +143,37 @@ test("ignore arbitrary custom settings, action payload lookalikes and comments",
   ])
     assert.equal(inspect(draft), undefined, draft);
 });
+
+test("navigation in sidebar sections leaves the query, fragment and quotes intact", () => {
+  const sidebar = `views:
+  - type: sections
+    sidebar:
+      sections:
+        - type: grid
+          cards:
+            - type: button
+              tap_action:
+                action: navigate
+                navigation_path: `;
+  for (const value of [
+    "'/main/|kitchen?x=1#popup'",
+    "/main/|kitchen#popup",
+    '"/main/|kitchen?return=https://example.com"',
+  ]) {
+    assert.deepEqual(inspect(sidebar + value), {
+      kind: "navigation",
+      replaced: "/main/kitchen",
+    });
+  }
+  assert.equal(inspect(sidebar + "/main?x=|1"), undefined);
+  for (const text of [
+    "strategy: {}\n" + sidebar,
+    sidebar.replace("type: sections", "strategy: {}"),
+    sidebar.replace("type: grid", "strategy: {}"),
+    sidebar.replace("type: button", "type: custom:opaque"),
+    sidebar.replace("type: button", "strategy: {}"),
+  ]) {
+    assert.equal(inspect(text + "/main/|"), undefined);
+    assert.equal(inspect(text + "|"), undefined);
+  }
+});
