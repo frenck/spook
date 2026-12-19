@@ -81,8 +81,31 @@ export function registerFiles(
   // References can point at unopened tabs. Keep their addresses in memory
   // and read the actual draft only when VS Code requests a file.
   const addresses = new Map<string, TabAddress>();
-  async function referenceUri(home: string, ref: DocumentRef, key: string) {
-    const uri = await sourceUri(home, ref, key);
+  async function referenceUri(
+    home: string,
+    ref: DocumentRef,
+    key: string,
+    local?: LocalDraft,
+  ) {
+    // A recovered file may share a mounted filename with a replacement.
+    // Keep references bound to the identity that supplied the matched text.
+    let uri: Uri;
+    if (local || key.startsWith("new:")) {
+      const id = await identity(home, ref.kind, key);
+      if (
+        local &&
+        (local.home !== home || local.id !== id || local.key !== key)
+      )
+        throw FileSystemError.FileNotFound();
+      const existing = paths.get(id);
+      uri =
+        existing && lookup(existing)?.key === key
+          ? existing
+          : detachedUri(key.startsWith("new:") ? "new-" + id : id, home, ref);
+      const registered = storage.tab(tabKey(uri));
+      if (registered && registered.key !== key)
+        throw FileSystemError.FileNotFound(uri);
+    } else uri = await sourceUri(home, ref, key);
     if (!mounted.path(uri))
       addresses.set(uri.toString(), { uri: uri.toString(), home, ref, key });
     return uri;
@@ -427,6 +450,7 @@ export function registerFiles(
     adopt,
     discard,
     localChanges,
+    copies: storage.copies,
     dashboardCopies: storage.dashboardCopies,
     onDraftChange: decorations.event,
     reopenLocal,

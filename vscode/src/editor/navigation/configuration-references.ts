@@ -8,6 +8,10 @@ import {
   type WorkspaceFolder,
   type QuickPickItem,
 } from "vscode";
+import { flowContext } from "../configuration/package-scope.ts";
+import type { Project } from "../configuration/project.ts";
+import { sections } from "../configuration/sections.ts";
+import { referenceRoles } from "../search/reference-roles.ts";
 import type { ConfigurationFile } from "../configuration/file-providers.ts";
 import {
   projectUri,
@@ -44,13 +48,143 @@ type Choice = QuickPickItem & {
   };
 };
 
+type Projects = ReturnType<typeof configurationProjects>;
+type Linked = (folder: WorkspaceFolder) => boolean;
+type Current = () => boolean;
+
+async function references(
+  projects: Projects,
+  folders: WorkspaceFolder[],
+  linked: Linked,
+  id: string,
+  current: Current,
+) {
+  const loaded = await Promise.all(
+    folders.map((folder) => projects.forFolder(folder).catch(() => undefined)),
+  );
+  if (!current() || !workspace.isTrusted) return;
+  const groups = [];
+  let partial = false;
+  for (const [index, project] of loaded.entries()) {
+    const folder = folders[index];
+    if (!project) {
+      partial = true;
+      continue;
+    }
+    const valid = () =>
+      workspace.isTrusted &&
+      current() &&
+      project.current() &&
+      linked(folder) &&
+      !!workspace.workspaceFolders?.some(
+        (item) => item.uri.toString() === folder.uri.toString(),
+      );
+    if (!valid()) {
+      partial = true;
+      continue;
+    }
+    if (project.data.limited) partial = true;
+    const matches = project.data
+      .entityReferences(id)
+      .sort(
+        (a, b) =>
+          a.path.localeCompare(b.path) ||
+          a.start.line - b.start.line ||
+          a.start.col - b.start.col,
+      );
+    groups.push({ folder, valid, matches, data: project.data });
+  }
+  return { groups, partial };
+}
+
+type Hit = { folder: string; path: string; location: Location; role?: string };
+
+// Only the picker needs labels. Reuse its sorted hits to read a matching
+// file once, without retaining its text in the project or the returned hits.
+async function rolesForFile(
+  data: Project,
+  path: string,
+  id: string,
+  valid: Current,
+) {
+  const dashboard = data.area(path) === "dashboard";
+  const domain = flowContext({ data, path });
+  if (
+    !valid() ||
+    (!dashboard &&
+      domain &&
+      !["script", "automation", "packages", "homeassistant"].includes(domain))
+  )
+    return;
+  const text = await data.readSource(path).catch(() => undefined);
+  if (!text || !valid()) return;
+  const sources = dashboard
+    ? [{ kind: "dashboard" as const, text, start: 0 }]
+    : sections(text, domain);
+  const roles = new Map<string, string>();
+  for (const source of sources) {
+    if (!source.text.includes(id)) continue;
+    for (const [offset, role] of referenceRoles(source.text, source.kind, id)) {
+      const pos = data.linePos(path, source.start + offset);
+      if (pos) roles.set(pos.line + ":" + pos.col, role);
+    }
+  }
+  return roles;
+}
+
+export async function linkedReferences(
+  projects: Projects,
+  linked: Linked,
+  id: string,
+  current: Current,
+  includeRoles = false,
+): Promise<{ hits: Hit[]; truncated: boolean; current: Current }> {
+  const hits: Hit[] = [];
+  if (!workspace.isTrusted || !current())
+    return { hits, truncated: false, current };
+  const folders = (workspace.workspaceFolders ?? []).filter(linked);
+  if (!folders.length) return { hits, truncated: false, current };
+  const result = await references(projects, folders, linked, id, current);
+  if (!result) return { hits, truncated: true, current: () => false };
+  const checks = result.groups.map((group) => group.valid);
+  const valid = () =>
+    workspace.isTrusted && current() && checks.every((check) => check());
+  for (const { folder, matches, data } of result.groups) {
+    let file: string | undefined;
+    let roles: Map<string, string> | undefined;
+    for (const { path, start, end } of matches) {
+      if (hits.length >= 1000) return { hits, truncated: true, current: valid };
+      if (includeRoles && file !== path) {
+        file = path;
+        roles = await rolesForFile(data, path, id, valid);
+        if (!valid())
+          return { hits: [], truncated: true, current: () => false };
+      }
+      const role = roles?.get(start.line + ":" + start.col);
+      const range = new Range(
+        start.line - 1,
+        start.col - 1,
+        end.line - 1,
+        end.col - 1,
+      );
+      hits.push({
+        folder: folder.name,
+        ...(role && { role }),
+        path,
+        location: new Location(projectUri(folder, path), range),
+      });
+    }
+  }
+  return { hits, truncated: result.partial, current: valid };
+}
+
 // Resolve from the linked folders, even when the editor has no active document.
 // Do not put YAML excerpts in the picker. A nearby field could contain a secret.
 export async function showConfigurationReferences(
-  projects: ReturnType<typeof configurationProjects>,
-  linked: (folder: WorkspaceFolder) => boolean,
+  projects: Projects,
+  linked: Linked,
   id: string,
-  current: () => boolean,
+  current: Current,
 ): Promise<void> {
   if (!workspace.isTrusted || !current()) return;
   const folders = (workspace.workspaceFolders ?? []).filter(linked);
@@ -61,34 +195,11 @@ export async function showConfigurationReferences(
     return;
   }
 
-  const loaded = await Promise.all(
-    folders.map((folder) => projects.forFolder(folder)),
-  );
-  if (!current() || !workspace.isTrusted) return;
+  const result = await references(projects, folders, linked, id, current);
+  if (!result) return;
   const items: Choice[] = [];
-  let partial = false;
-  for (const [index, project] of loaded.entries()) {
-    const folder = folders[index];
-    if (!project || !project.current() || !linked(folder)) {
-      partial = true;
-      continue;
-    }
-    const valid = () =>
-      current() &&
-      project.current() &&
-      linked(folder) &&
-      !!workspace.workspaceFolders?.some(
-        (item) => item.uri.toString() === folder.uri.toString(),
-      );
-    if (project.data.limited) partial = true;
-    const matches = project.data
-      .entityReferences(id)
-      .sort(
-        (a, b) =>
-          a.path.localeCompare(b.path) ||
-          a.start.line - b.start.line ||
-          a.start.col - b.start.col,
-      );
+  let { partial } = result;
+  for (const { folder, valid, matches } of result.groups) {
     let file: string | undefined;
     for (const { path, start, end } of matches) {
       if (items.length >= 1000) {

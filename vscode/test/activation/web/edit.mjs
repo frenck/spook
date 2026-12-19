@@ -174,6 +174,20 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
       await page.keyboard.press("Escape");
     }
     if (kind === "Script") {
+      await line.filter({ hasText: "states('automation." }).first().click();
+      await page.keyboard.press("End");
+      for (const char of `smoke') }}"`) await page.keyboard.press("ArrowLeft");
+      await command("Find Entity References");
+      const hit = picker
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: "script.browser_smoke" })
+        .filter({ hasText: "Line " })
+        .first();
+      await hit.click();
+      await picker.waitFor({ state: "hidden" });
+      console.log(
+        "Found a managed entity reference and returned to the matching script",
+      );
       await expectSuggestion(
         "states.automation.browser_smoke.state",
         'state }}"',

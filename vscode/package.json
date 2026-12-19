@@ -1821,7 +1821,7 @@
         },
         {
           "command": "spook.entityReferences",
-          "when": "resourceScheme == spook && spook.connected",
+          "when": "(resourceScheme == spook || spook.configurationFile) && spook.connected",
           "group": "navigation@9"
         },
         {
@@ -2182,6 +2182,11 @@
           "command": "spook.toggleWatch",
           "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
           "group": "1_entity@1"
+        },
+        {
+          "command": "spook.entityReferences",
+          "when": "view == spook.entities && (viewItem =~ /^spook\\.(entity|watched)(\\.(managed|yaml))?$/)",
+          "group": "1_entity@3"
         },
         {
           "command": "spook.copyEntityId",

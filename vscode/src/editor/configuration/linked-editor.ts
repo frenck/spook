@@ -6,7 +6,10 @@ import { workspace, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { showConfigurationReferences } from "../navigation/configuration-references.ts";
+import {
+  linkedReferences,
+  showConfigurationReferences,
+} from "../navigation/configuration-references.ts";
 import { registerBindings } from "./binding.ts";
 import { linkedData } from "./linked-data.ts";
 import { documentSections } from "./sections.ts";
@@ -104,6 +107,14 @@ export function registerLinkedEditor(
     source: linkedSource(projects, binding.linked, current),
     resolve,
     hasFolders: () => !!workspace.workspaceFolders?.some(binding.linked),
+    collectReferences: (remote: Remote, id: string, roles = false) =>
+      linkedReferences(
+        projects,
+        binding.linked,
+        id,
+        () => current() === remote,
+        roles,
+      ),
     references: (remote: Remote, id: string) =>
       showConfigurationReferences(
         projects,

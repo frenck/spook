@@ -132,6 +132,13 @@ test("recover a pending draft offline and adopt the created document in the orig
   assert.equal(found.length, 1);
   assert.equal(found[0].key, draft.key);
   assert.doesNotMatch(JSON.stringify([...state]), /local comment/);
+  const resultUri = await restarted.referenceUri(
+    home,
+    found[0].ref,
+    draft.key,
+    found[0],
+  );
+  assert.equal(resultUri.toString(), doc.uri.toString());
   const restored = await restarted.reopenLocal(found[0]);
   assert.equal(restored.uri.toString(), doc.uri.toString());
   assert.equal(restored.getText(), submitted);

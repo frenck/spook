@@ -1,3 +1,4 @@
+import type { LocalDraft } from "../drafts/restore.ts";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import { render, type DocumentRef } from "../drafts/draft.ts";
@@ -5,6 +6,7 @@ import { referenceMatches, textMatches } from "./search-matches.ts";
 import { WorkspaceIndex } from "../workspace/workspace-model.ts";
 
 export type SearchFile = {
+  local?: LocalDraft;
   ref: DocumentRef;
   key: string;
   text: string;

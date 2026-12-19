@@ -598,21 +598,32 @@ Select the magnifying glass in the Home Assistant Explorer view or run
 `mode: queued`. Select a result to open the file at the match. You can
 also select text in a draft and right-click to search for it.
 
-Press **Shift+F12** on an entity ID to see references across managed
-automations, scripts and dashboards. **Spook: Find Entity References…**
-also lets you choose an entity by name or ID when the cursor is elsewhere.
-Right-click a file in Explorer and choose **Find Uses of This Document**
-to look for its entity ID or dashboard path.
+Run **Spook: Find Entity References…** from the Command Palette, an editor
+or an entity’s context menu in **Home**. Choose an entity by name or ID
+if the cursor is elsewhere. The picker groups results by source.
 
-Search uses the selected home's saved configurations and the current
-contents of open drafts on that home. Reopen a closed local draft to
-include its unpublished edits. Text search ignores case. Entity references
-use exact IDs and skip YAML comments. A literal mention can be descriptive,
-and dynamically constructed IDs or indirect targets can be missed.
+- **Linked YAML** shows matching files in trusted folders linked to this
+  home. From a linked editor, Spook checks the ID against the connected
+  home’s entities before searching. The search sends the ID, never the file.
+- **Managed YAML** shows matching lines in automations, scripts and dashboards.
+  Open edits take precedence over closed local drafts and saved configurations.
+  **Mention** means Spook found the exact ID but could not establish its role.
+- **X-ray** shows what Home Assistant currently uses. **Indirect** groups
+  targets reached through areas, floors or labels. **Possible** includes
+  device matches that might affect a different entity on the same device.
+  These entries open the consumer without assuming a YAML line.
 
-Search requires `editor.search`. Spook returns up to 100 matching files
-or 2 MiB of configuration per query. VS Code shows up to 500 matches and
-flags partial results. Narrow the query when you reach a limit.
+Filter by file, role or target. Press **Shift+F12** in a managed draft for
+the native references view with managed and linked YAML locations. In a
+local file, **Shift+F12** stays within its configuration project. Right-click
+a file in Explorer and choose **Find Uses of This Document** to look for
+its entity ID or dashboard path.
+
+Text search ignores case. Entity references use exact IDs and skip YAML
+comments. Dynamic expressions can still hide dependencies. Saved file
+search requires `editor.search` and returns up to 100 files or 2 MiB per
+query. Spook shows up to 500 managed matches, 1,000 linked locations and
+500 X-ray results. The picker flags incomplete sources.
 
 ## Check and repair targets
 

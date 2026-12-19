@@ -68,14 +68,59 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
       await state.update(tabPrefix + key, undefined);
   }
 
-  function addresses(home?: string) {
+  function activeAddresses(home?: string) {
     const keys = state.keys();
-    return [recoveryPrefix, tabPrefix].flatMap((prefix) =>
+    const entries = [recoveryPrefix, tabPrefix].flatMap((prefix) =>
       keys
         .filter((key) => key.startsWith(prefix))
         .flatMap((key) => state.get<TabAddress>(key) ?? [])
-        .filter((entry) => home === undefined || entry.home === home),
+        .filter(
+          (entry) =>
+            (home === undefined || entry.home === home) &&
+            typeof entry.key === "string",
+        ),
     );
+    // If cleanup failed after creation, the original provisional snapshot
+    // must not take over the tab now pointing at the registered document.
+    const registered = new Set(
+      entries
+        .filter((entry) => !entry.key.startsWith("new:"))
+        .map((entry) => entry.uri),
+    );
+    return entries.filter(
+      (entry) => !entry.key.startsWith("new:") || !registered.has(entry.uri),
+    );
+  }
+
+  async function copies(
+    home: string,
+    current: () => boolean,
+    include: (address: TabAddress) => boolean,
+  ) {
+    await pending;
+    const results: { local: LocalDraft; text?: string }[] = [];
+    if (!home || !current()) return results;
+    // A draft can have both a recovery locator and an older tab address.
+    const seen = new Set<string>();
+    for (const address of activeAddresses(home)) {
+      if (!current()) return [];
+      if (!include(address)) continue;
+      const { ref, key } = address;
+      const id = await identity(home, ref.kind, key);
+      if (!current()) return [];
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const local = { home, ref, key, id, dirty: false };
+      try {
+        const snapshot = await read(id);
+        if (snapshot && snapshot.text !== snapshot.base)
+          results.push({ local, text: snapshot.text });
+      } catch {
+        // An unreadable local edit still masks the saved document.
+        results.push({ local });
+      }
+    }
+    return current() ? results : [];
   }
 
   async function dashboardCopies(
@@ -83,35 +128,17 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     skip: ReadonlySet<string>,
     current: () => boolean,
   ): Promise<Map<string, string | undefined>> {
-    await pending;
-    const copies = new Map<string, string | undefined>();
-    if (!current()) return copies;
-    // A dashboard can have both a recovery locator and an older tab address.
-    const ids = new Set<string>();
-    for (const { ref, key } of addresses(home)) {
-      if (
+    const dashboards = await copies(
+      home,
+      current,
+      ({ ref, key }) =>
         ref?.kind === "dashboard" &&
         key === ref.id &&
         typeof key === "string" &&
         /^[a-z0-9_-]+$/.test(key) &&
-        !skip.has(key)
-      )
-        ids.add(key);
-    }
-    for (const id of ids) {
-      if (!current()) return new Map();
-      const hash = await identity(home, "dashboard", id);
-      if (!current()) return new Map();
-      try {
-        const snapshot = await read(hash);
-        if (snapshot && snapshot.text !== snapshot.base)
-          copies.set(id, snapshot.text);
-      } catch {
-        // An unreadable local edit still masks the saved dashboard.
-        copies.set(id, undefined);
-      }
-    }
-    return current() ? copies : new Map();
+        !skip.has(key),
+    );
+    return new Map(dashboards.map(({ local, text }) => [local.key, text]));
   }
 
   async function list(
@@ -120,19 +147,8 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     home?: string,
   ) {
     await pending;
-    const entries = addresses(home);
-    // If cleanup failed after creation, the original provisional snapshot
-    // must not take over the tab now pointing at the registered document.
-    const registered = new Set(
-      entries
-        .filter((entry) => !entry.key.startsWith("new:"))
-        .map((entry) => entry.uri),
-    );
-    const active = entries.filter(
-      (entry) => !entry.key.startsWith("new:") || !registered.has(entry.uri),
-    );
     return localDrafts(
-      active,
+      activeAddresses(home),
       home === undefined
         ? open
         : open.filter(({ draft }) => draft.home === home),
@@ -154,6 +170,7 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
     forget,
     list,
     remove,
+    copies,
     dashboardCopies,
   };
 }

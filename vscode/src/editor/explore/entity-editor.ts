@@ -374,6 +374,12 @@ export function registerEntities(
     { dispose: () => clearTimeout(timer) },
   );
   return {
+    selected: tree.selected,
+    async inspectReference(remote: Remote, id: string) {
+      if (current() !== remote) return;
+      await tree.load();
+      if (current() === remote) await inspect(remote, id);
+    },
     connect(remote?: Remote, source?: HomeData) {
       graph.clear();
       tree.connect(remote, source);

@@ -352,6 +352,15 @@ export function registerDocuments(
     lookup,
     () => data?.entities(),
     referenceUri,
+    {
+      files,
+      linked,
+      selected: (node) => entities.selected(node),
+      async inspect(remote, id, kind) {
+        if (kind === "dashboard") await openReference(remote, { kind, id });
+        else await entities.inspectReference(remote, id);
+      },
+    },
   );
   const clearPreviews = registerReplacement(context, {
     current,

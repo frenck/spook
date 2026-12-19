@@ -158,29 +158,29 @@ script:
   );
 });
 
-test("inspector scopes the picker to the linked home and drops stale selections", async () => {
-  const api =
-    "data:text/javascript," +
-    encodeURIComponent(`
+const api =
+  "data:text/javascript," +
+  encodeURIComponent(`
     export const window={}, workspace={}, languages={}, QuickPickItemKind={Separator:-1};
     export class Range { constructor(...parts) { this.parts=parts; } }
-    export class Location {}
+    export class Location { constructor(uri,range) { Object.assign(this,{uri,range}); } }
     export class FileSystemError {}
     export const FileType={}, Uri={joinPath:(folder,path)=>folder.toString()+"/"+path};
   `);
-  const { window, workspace: editor } = await import(api);
-  const hooks = registerHooks({
-    resolve(name, context, next) {
-      return name === "vscode"
-        ? { shortCircuit: true, url: api }
-        : next(name, context);
-    },
-  });
-  const { showConfigurationReferences } =
-    await import("../../../src/editor/navigation/configuration-references.ts").finally(
-      () => hooks.deregister(),
-    );
+const { window, workspace: editor } = await import(api);
+const hooks = registerHooks({
+  resolve(name, context, next) {
+    return name === "vscode"
+      ? { shortCircuit: true, url: api }
+      : next(name, context);
+  },
+});
+const { showConfigurationReferences, linkedReferences } =
+  await import("../../../src/editor/navigation/configuration-references.ts").finally(
+    () => hooks.deregister(),
+  );
 
+test("inspector scopes the picker to the linked home and drops stale selections", async () => {
   const data = await workspace({
     "configuration.yaml": "entity_id: light.desk # private",
   }).load();
@@ -271,4 +271,203 @@ test("legacy entity_id lists preserve original columns, including repeated IDs",
       [33, "light.one"],
     ],
   );
+});
+
+test("linked references return sorted locations without opening documents or showing UI", async () => {
+  const folder = {
+    name: "Home",
+    uri: { toString: () => "file:/home" },
+  } as WorkspaceFolder;
+  const other = {
+    name: "Other",
+    uri: { toString: () => "file:/other" },
+  } as WorkspaceFolder;
+  const data = await workspace({
+    "configuration.yaml":
+      "script: !include scripts.yaml\nentity_id: light.desk # private",
+    "scripts.yaml":
+      "test:\n  sequence:\n    - stop: \"👻 {{ states('light.desk') }}\"",
+  }).load();
+  let active = true;
+  let fresh = true;
+  let linked = true;
+  const projects = {
+    async forFolder(selected: WorkspaceFolder) {
+      assert.equal(selected, folder);
+      return { data, current: () => fresh };
+    },
+  } as unknown as ReturnType<typeof configurationProjects>;
+  window.showQuickPick =
+    window.showInformationMessage =
+    editor.openTextDocument =
+      () => assert.fail("collector must not open UI");
+  editor.workspaceFolders = [other, folder];
+  editor.isTrusted = true;
+  const collect = () =>
+    linkedReferences(
+      projects,
+      (f) => linked && f === folder,
+      "light.desk",
+      () => active,
+    );
+  const result = await collect();
+  assert.equal(result.truncated, false);
+  assert.equal(result.current(), true);
+  assert.deepEqual(
+    result.hits.map(({ folder, path, location }) => [
+      folder,
+      path,
+      location.uri.toString(),
+    ]),
+    [
+      ["Home", "configuration.yaml", "file:/home/configuration.yaml"],
+      ["Home", "scripts.yaml", "file:/home/scripts.yaml"],
+    ],
+  );
+  assert.deepEqual(
+    (result.hits[0].location.range as unknown as { parts: number[] }).parts,
+    [1, 11, 1, 21],
+  );
+  assert.doesNotMatch(JSON.stringify(result.hits), /private/);
+  fresh = false;
+  assert.equal(result.current(), false);
+  fresh = true;
+  linked = false;
+  assert.equal(result.current(), false);
+  linked = true;
+  editor.workspaceFolders = [other];
+  assert.equal(result.current(), false);
+  editor.workspaceFolders = [folder];
+  active = false;
+  assert.equal(result.current(), false);
+  active = true;
+  editor.isTrusted = false;
+  assert.equal(result.current(), false);
+  assert.deepEqual((await collect()).hits, []);
+});
+
+test("incomplete projects leave other results available and stale loads are dropped", async () => {
+  const one = { name: "One", uri: { toString: () => "file:/one" } };
+  const two = { name: "Two", uri: { toString: () => "file:/two" } };
+  editor.isTrusted = true;
+  editor.workspaceFolders = [one, two];
+  const data = await workspace({
+    "configuration.yaml": "entity_id: light.desk",
+  }).load();
+  let active = true;
+  const projects = {
+    async forFolder(folder: WorkspaceFolder) {
+      if (folder.name === "Two") throw new Error("unavailable");
+      return { data, current: () => true };
+    },
+  } as unknown as ReturnType<typeof configurationProjects>;
+  const collect = () =>
+    linkedReferences(
+      projects,
+      () => true,
+      "light.desk",
+      () => active,
+    );
+  const result = await collect();
+  assert.equal(result.hits.length, 1);
+  assert.equal(result.truncated, true);
+  assert.equal(result.current(), true);
+  const pending = collect();
+  active = false;
+  const stale = await pending;
+  assert.equal(stale.current(), false);
+  assert.deepEqual(stale.hits, []);
+});
+
+test("cap collected locations across linked folders", async () => {
+  editor.isTrusted = true;
+  editor.workspaceFolders = ["A", "B"].map((name) => ({
+    name,
+    uri: { toString: () => "file:/" + name },
+  }));
+  const data = await workspace({
+    "configuration.yaml":
+      "entities: [" + Array(501).fill("light.desk").join(", ") + "]",
+  }).load();
+  const projects = {
+    async forFolder() {
+      return { data, current: () => true };
+    },
+  } as unknown as ReturnType<typeof configurationProjects>;
+  const result = await linkedReferences(
+    projects,
+    () => true,
+    "light.desk",
+    () => true,
+  );
+  assert.equal(result.hits.length, 1000);
+  assert.equal(result.hits.at(-1)?.folder, "B");
+  assert.equal(result.truncated, true);
+});
+
+test("only picker requests read linked sections for roles, once per matching file", async () => {
+  const files = {
+    "configuration.yaml": `automation: !include automations.yaml
+script: !include scripts.yaml
+lovelace:
+  dashboards:
+    my-wall: {mode: yaml, filename: wall.yaml, title: Wall}`,
+    "automations.yaml": `- alias: 🌙
+  triggers:
+    - trigger: state
+      entity_id: light.desk
+  conditions:
+    - condition: state
+      entity_id: light.desk
+      state: "on"
+  actions: []`.replaceAll("\n", "\r\n"),
+    "scripts.yaml":
+      "desk:\n  sequence:\n    - action: light.turn_on\n      target: {entity_id: light.desk}",
+    "wall.yaml": "views: [{cards: [{type: tile, entity: light.desk}]}]",
+  };
+  const data = await workspace(files).load();
+  const reads: string[] = [];
+  const read = data.readSource;
+  let active = true;
+  data.readSource = async (path) => {
+    reads.push(path);
+    return read(path);
+  };
+  editor.isTrusted = true;
+  editor.workspaceFolders = [
+    { name: "Home", uri: { toString: () => "file:/home" } },
+  ];
+  const projects = {
+    async forFolder() {
+      return { data, current: () => active };
+    },
+  } as unknown as ReturnType<typeof configurationProjects>;
+  const collect = (labels = false) =>
+    linkedReferences(
+      projects,
+      () => true,
+      "light.desk",
+      () => true,
+      labels,
+    );
+  const native = await collect();
+  assert.equal(native.hits.length, 4);
+  assert.deepEqual(reads, []);
+  const result = await collect(true);
+  assert.deepEqual(
+    result.hits.map((hit) => hit.role),
+    ["Trigger", "Condition", "Action", "Display"],
+  );
+  assert.deepEqual(reads, ["automations.yaml", "scripts.yaml", "wall.yaml"]);
+  data.readSource = async () => {
+    throw new Error("unavailable");
+  };
+  assert.deepEqual((await collect(true)).hits, native.hits);
+  data.readSource = async (path) => {
+    active = false;
+    return read(path);
+  };
+  const stale = await collect(true);
+  assert.deepEqual(stale.hits, []);
+  assert.equal(stale.current(), false);
 });

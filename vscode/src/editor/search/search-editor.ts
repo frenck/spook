@@ -1,3 +1,9 @@
+import type { DraftFiles } from "../workspace/draft-files.ts";
+import type { registerLinkedEditor } from "../configuration/linked-editor.ts";
+import { xrayReferences } from "../explore/xray/references.ts";
+import { sourceEntity } from "../explore/entity-at.ts";
+import { pickReference } from "./reference-picker.ts";
+import { recoveredFiles } from "./recovered.ts";
 import {
   commands,
   languages,
@@ -57,7 +63,20 @@ export function registerSearch(
   current: () => Remote | undefined,
   lookup: (uri: Uri) => Draft | undefined,
   entities: () => Promise<Entity[]> | undefined,
-  referenceUri: (home: string, ref: DocumentRef, key: string) => Promise<Uri>,
+  referenceUri: DraftFiles["referenceUri"],
+  sources: {
+    files: DraftFiles;
+    linked: Pick<
+      ReturnType<typeof registerLinkedEditor>,
+      "at" | "collectReferences"
+    >;
+    selected: (node: unknown) => string | undefined;
+    inspect: (
+      remote: Remote,
+      id: string,
+      kind: "entity" | "dashboard",
+    ) => Promise<void>;
+  },
 ) {
   function openFiles(home: string) {
     const files: SearchFile[] = [];
@@ -69,13 +88,34 @@ export function registerSearch(
     return files;
   }
 
+  async function managed(
+    remote: Remote,
+    query: string,
+    mode: SearchMode,
+    valid: () => boolean,
+  ) {
+    const [saved, recovered] = await Promise.all([
+      savedFiles(remote, query).catch(() => ({ files: [], truncated: true })),
+      recoveredFiles(remote.home, sources.files, valid).catch(() => undefined),
+    ]);
+    if (!valid()) return;
+    // Without a recovery index we cannot tell which saved texts are obsolete.
+    return searchFiles(
+      {
+        files: recovered ? saved.files : [],
+        truncated: saved.truncated || !recovered || recovered.truncated,
+      },
+      [...(recovered?.files ?? []), ...openFiles(remote.home)],
+      query,
+      mode,
+    );
+  }
+
   async function search(remote: Remote, query: string, mode: SearchMode) {
     return window.withProgress(
       { location: ProgressLocation.Window, title: "Searching " + remote.name },
       async () => {
-        const saved = await savedFiles(remote, query);
-        if (current() !== remote) return;
-        return searchFiles(saved, openFiles(remote.home), query, mode);
+        return managed(remote, query, mode, () => current() === remote);
       },
     );
   }
@@ -102,10 +142,22 @@ export function registerSearch(
 
   async function reveal(remote: Remote, file: SearchFile, selection: Range) {
     if (current() !== remote) return;
-    const uri = await referenceUri(remote.home, file.ref, file.key);
+    const uri = file.local
+      ? undefined
+      : await referenceUri(remote.home, file.ref, file.key);
     if (current() !== remote) return;
-    const doc = await workspace.openTextDocument(uri);
-    if (current() !== remote || lookup(uri)?.key !== file.key) return;
+    const doc = file.local
+      ? await sources.files.reopenLocal(file.local)
+      : await workspace.openTextDocument(uri!);
+    const draft = lookup(doc.uri);
+    if (
+      current() !== remote ||
+      doc.isClosed ||
+      draft?.key !== file.key ||
+      draft.home !== remote.home ||
+      draft.kind !== file.ref.kind
+    )
+      return;
     const unchanged = doc.getText() === file.text;
     await window.showTextDocument(doc, {
       preview: false,
@@ -123,9 +175,12 @@ export function registerSearch(
     if (result) await show(remote, query, result);
   }
 
-  async function findEntity() {
+  async function findEntity(node?: unknown) {
     const remote = current();
     if (!remote) return;
+    const selected = sources.selected(node);
+    if (selected) return references(remote, selected);
+    if (node && !(typeof node === "object" && "scheme" in node)) return;
     const editor = window.activeTextEditor;
     const draft = editor && lookup(editor.document.uri);
     if (draft && draft.home !== remote.home)
@@ -137,6 +192,18 @@ export function registerSearch(
             editor.document.offsetAt(editor.selection.active),
           )
         : undefined;
+    if (!draft && editor && workspace.isTrusted) {
+      const offset = editor.document.offsetAt(editor.selection.active);
+      const source = await sources.linked.at(editor.document, offset);
+      if (source?.data && source.current()) {
+        const candidate = sourceEntity(source, offset - source.start);
+        if (candidate) {
+          const catalog = await entities();
+          if (!source.current() || current() !== remote) return;
+          if (catalog?.some((entry) => entry.id === candidate)) id = candidate;
+        }
+      }
+    }
     if (!id) {
       const catalog = await entities();
       if (!catalog || remote !== current()) return;
@@ -160,8 +227,49 @@ export function registerSearch(
 
   async function references(remote: Remote, id: string) {
     if (remote !== current()) return;
-    const result = await search(remote, id, "reference");
-    if (result) await show(remote, id, result);
+    const valid = () => current() === remote;
+    const [result, linked, xray] = await window.withProgress(
+      {
+        location: ProgressLocation.Window,
+        title: "Finding references to " + id,
+      },
+      () =>
+        Promise.all([
+          managed(remote, id, "reference", valid),
+          sources.linked
+            .collectReferences(remote, id, true)
+            .catch(() => ({ hits: [], truncated: true, current: valid })),
+          xrayReferences(remote, id).catch(() => ({
+            hits: [],
+            truncated: true,
+          })),
+        ]),
+    );
+    if (!valid() || !result) return;
+    const pick = await pickReference(
+      remote.name,
+      id,
+      result,
+      linked.current() ? linked : { hits: [], truncated: true },
+      xray,
+    );
+    if (!valid() || !pick) return;
+    if (pick.managed)
+      return reveal(remote, pick.managed.file, range(pick.managed.match));
+    if (pick.xray) return sources.inspect(remote, pick.xray.id, pick.xray.kind);
+    if (!pick.linked) return;
+    const { uri, range: selection } = pick.linked.location;
+    if (linked.current()) {
+      const doc = await workspace.openTextDocument(uri);
+      if (!valid()) return;
+      if (linked.current() && doc.getText(selection) === id) {
+        await window.showTextDocument(doc, { preview: false, selection });
+        return;
+      }
+    }
+    void window.showInformationMessage(
+      "The linked configuration changed. Find references again.",
+    );
   }
 
   async function searchHome() {
@@ -190,11 +298,11 @@ export function registerSearch(
     if (result) await show(remote, query, result);
   }
 
-  function command(name: string, action: () => Promise<void>) {
-    return commands.registerCommand(name, async () => {
+  function command(name: string, action: (node?: unknown) => Promise<void>) {
+    return commands.registerCommand(name, async (node?: unknown) => {
       const remote = current();
       try {
-        await action();
+        await action(node);
       } catch (error) {
         if (current() === remote)
           void window.showErrorMessage(
@@ -227,24 +335,64 @@ export function registerSearch(
             doc.isClosed ||
             doc.version !== version;
           try {
-            const saved = await savedFiles(remote, id);
-            if (stale()) return;
-            const { hits, truncated } = searchFiles(
-              saved,
-              openFiles(remote.home),
-              id,
-              "reference",
-            );
+            const [managedHits, linked] = await Promise.all([
+              managed(remote, id, "reference", () => !stale()),
+              sources.linked.collectReferences(remote, id).catch(() => ({
+                hits: [],
+                truncated: true,
+                current: () => true,
+              })),
+            ]);
+            if (stale() || !managedHits) return;
+            const { hits } = managedHits;
+            let truncated = managedHits.truncated || linked.truncated;
             const locations: Location[] = [];
             const uris = new Map<SearchFile, Uri>();
-            for (const { file, match } of hits) {
+            for (const { file } of hits) {
               const uri =
                 uris.get(file) ??
-                (await referenceUri(remote.home, file.ref, file.key));
+                (await referenceUri(
+                  remote.home,
+                  file.ref,
+                  file.key,
+                  file.local,
+                ).catch(() => undefined));
               if (stale()) return;
+              if (!uri) {
+                truncated = true;
+                continue;
+              }
               uris.set(file, uri);
-              locations.push(new Location(uri, range(match)));
             }
+            // Resolving a closed tab address may outlive edits to another
+            // result. Only return ranges that still fit its live buffer.
+            const buffers = new Map(
+              workspace.textDocuments
+                .filter((doc) => !doc.isClosed && doc.uri.scheme === "spook")
+                .map((doc) => [doc.uri.toString(), doc]),
+            );
+            const changed = new Set<SearchFile>();
+            for (const [file, uri] of uris) {
+              const doc = buffers.get(uri.toString());
+              if (!doc) continue;
+              const draft = lookup(doc.uri);
+              if (
+                draft?.home !== remote.home ||
+                draft.kind !== file.ref.kind ||
+                draft.key !== file.key ||
+                doc.getText() !== file.text
+              )
+                changed.add(file);
+            }
+            if (changed.size) truncated = true;
+            for (const { file, match } of hits) {
+              const uri = uris.get(file);
+              if (uri && !changed.has(file))
+                locations.push(new Location(uri, range(match)));
+            }
+            if (linked.current())
+              locations.push(...linked.hits.map((hit) => hit.location));
+            else truncated = true;
             if (truncated)
               void window.showWarningMessage(
                 "Only some matching Home Assistant references are shown.",

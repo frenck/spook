@@ -104,7 +104,7 @@ function choices(
   if (capabilities.includes("editor.search"))
     items.push({
       action: "references",
-      label: "$(references) Find references on home…",
+      label: "$(references) Find all references…",
     });
   if (capabilities.includes("entity.runs") && leaf.entity)
     items.push({ action: "runs", label: "$(debug-alt) Find recorded runs…" });
