@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  dashboardFiles,
   dashboardSource,
   findDashboardSource,
 } from "../../../../src/editor/configuration/dashboard-source/dashboard-source.ts";
@@ -252,4 +253,58 @@ test("do not touch the files for a URL path that can not be a dashboard key", as
     problem: "invalid-url-path",
   });
   assert.deepEqual(read, []);
+});
+
+test("list every safe declared YAML dashboard file", () => {
+  assert.deepEqual(dashboardFiles(declared), [
+    "dashboards/living-room.yaml",
+    "ui-lovelace.yaml",
+    "energy.yml",
+  ]);
+});
+
+test("list only files that a dashboard lookup would give", () => {
+  const text = `
+lovelace:
+  dashboards:
+    good-one:
+      mode: yaml
+      filename: good.yaml
+    storage-one:
+      mode: storage
+      filename: storage.yaml
+    unsafe-one:
+      mode: yaml
+      filename: ../secrets.yaml
+    dotted-one:
+      mode: yaml
+      filename: ./dotted.yaml
+    not-yaml:
+      mode: yaml
+      filename: notes.txt
+    tagged-one:
+      mode: yaml
+      filename: !include other.yaml
+    Bad_Key:
+      mode: yaml
+      filename: bad-key.yaml
+    same-file:
+      mode: yaml
+      filename: good.yaml
+`;
+  assert.deepEqual(dashboardFiles(text), ["good.yaml"]);
+});
+
+test("list nothing when the declarations can not be read exactly", () => {
+  for (const text of [
+    "",
+    "lovelace: [",
+    "homeassistant: {}",
+    "lovelace: !include lovelace.yaml",
+    "lovelace:\n  dashboards: !include_dir_named dashboards",
+    "lovelace:\n  dashboards:\n    a-b: {mode: yaml, filename: a.yaml}\n    a-b: {mode: yaml, filename: b.yaml}",
+    "lovelace:\n  dashboards:\n    a-b: {mode: yaml, filename: a.yaml}\n    !tag c-d: {mode: yaml, filename: c.yaml}",
+    "base: &base {mode: yaml, filename: a.yaml}\nlovelace:\n  dashboards:\n    a-b: *base",
+  ])
+    assert.deepEqual(dashboardFiles(text), [], text);
 });

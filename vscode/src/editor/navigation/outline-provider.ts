@@ -1,3 +1,4 @@
+import { authoring } from "../configuration/authoring/analysis.ts";
 import {
   DocumentSymbol,
   languages,
@@ -65,10 +66,44 @@ export function registerConfigurationOutline(local: ConfigurationFile) {
       async provideDocumentSymbols(doc, token) {
         const source = await local.source(doc);
         if (!source || token.isCancellationRequested) return;
-        return documentSymbols(
-          doc,
-          configurationOutline(doc.getText(), source.data.domain(source.path)),
+        const area = source.data.area(source.path);
+        if (area === "dashboard")
+          return documentSymbols(doc, outline(doc.getText(), "dashboard"));
+        const items = configurationOutline(
+          doc.getText(),
+          source.data.domain(source.path),
         );
+        const symbols = authoring(doc, area, source.path).flatMap(
+          (result) => result.symbols,
+        );
+        if (
+          symbols.length &&
+          area &&
+          ![
+            "package",
+            "packages",
+            "root",
+            "homeassistant",
+            "frontend",
+          ].includes(area)
+        )
+          items.length = 0;
+        for (const { label, detail, start, end } of symbols) {
+          const parent = items.find(
+            (item) => item.start <= start && item.end >= end,
+          );
+          (parent?.children ?? items).push({
+            name: label,
+            detail,
+            kind: "entity",
+            children: [],
+            start,
+            end,
+            selectionStart: start,
+            selectionEnd: end,
+          });
+        }
+        return documentSymbols(doc, items);
       },
     },
     { label: "Spook" },

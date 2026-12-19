@@ -204,7 +204,10 @@ export function configurationProjects() {
     const path = projectPath(folder, doc.uri);
     const links =
       data.links.get(path) ??
-      ((await data.isBlueprint(path).catch(() => false)) ? [] : undefined);
+      ((await data.isBlueprint(path).catch(() => false)) ||
+      (await data.standalone(path).catch(() => false))
+        ? []
+        : undefined);
     if (links && current())
       return {
         folder,

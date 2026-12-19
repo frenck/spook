@@ -36,6 +36,7 @@ export function registerLinkedEditor(
     return {
       data: home,
       domain,
+      dashboard: source.data.area(source.path) === "dashboard",
       documentEntities: () => source.data.documentEntities(source.path),
       sections: documentSections(doc, domain),
       current: () =>
@@ -56,6 +57,14 @@ export function registerLinkedEditor(
     const section = sections.find(
       ({ start, end }) => offset >= start && offset <= end,
     );
+    if (result.dashboard)
+      return {
+        kind: "dashboard",
+        text: doc.getText(),
+        start: 0,
+        data,
+        current,
+      };
     if (!section && !data) return;
     // Jinja is also useful outside automation and script sections.
     return {

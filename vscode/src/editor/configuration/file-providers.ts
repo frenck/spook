@@ -1,3 +1,4 @@
+import { registerAuthoring } from "./authoring/providers.ts";
 import {
   Disposable,
   RelativePattern,
@@ -55,6 +56,7 @@ export function fileProviders(
     registrations.set(
       doc,
       Disposable.from(
+        registerAuthoring(local),
         registerConfigurationFormatting(local),
         registerColors(local),
         registerConfigurationOutline(local),

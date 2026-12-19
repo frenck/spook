@@ -1,9 +1,11 @@
+import { configurationSections } from "./authoring/domains.ts";
 import { parseDocument, visit, isPair, isScalar, isSeq } from "yaml";
 
 import type { Domain } from "./paths.ts";
 
 export type Include = {
   domain?: Domain;
+  area?: string;
   tag: string;
   directory: boolean;
   path: string;
@@ -34,7 +36,7 @@ export const placeholders = referenceTags.map(({ tag }) => ({
   resolve: () => null,
 }));
 
-export function readTags(text: string, cursor?: number) {
+export function readTags(text: string, cursor?: number, container?: string) {
   const doc = parseDocument(text, {
     schema: "failsafe",
     resolveKnownTags: false,
@@ -42,6 +44,13 @@ export function readTags(text: string, cursor?: number) {
   });
   const includes: Include[] = [];
   const secrets: SecretRef[] = [];
+  const areas = new Map<unknown, string>();
+  if (cursor === undefined)
+    configurationSections(
+      doc.contents,
+      (name, node) => areas.set(node, name),
+      container,
+    );
   visit(doc, {
     Scalar(key, node, parents) {
       const { tag, range, type } = node;
@@ -89,7 +98,9 @@ export function readTags(text: string, cursor?: number) {
           parents.length === 3 ||
           (parents.length === 4 && isSeq(parents[3])) ||
           (domain === "script" && parents.length === 5);
+        const area = areas.get(node);
         includes.push({
+          ...(area ? { area } : {}),
           ...(cursor === undefined &&
           direct &&
           (domain === "automation" ||

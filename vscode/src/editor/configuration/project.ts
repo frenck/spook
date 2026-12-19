@@ -1,4 +1,7 @@
-import { findDashboardSource } from "./dashboard-source/dashboard-source.ts";
+import {
+  dashboardFiles,
+  findDashboardSource,
+} from "./dashboard-source/dashboard-source.ts";
 import { buildCalls, type Flow } from "../navigation/script-calls.ts";
 import { configurationIndex } from "../navigation/configuration-symbols.ts";
 import { scriptNavigation } from "../navigation/script-links.ts";
@@ -18,6 +21,8 @@ export { configuration };
 
 export type ParsedFile = {
   length: number;
+  area?: string;
+  dashboards: string[];
   domain?: Domain;
   named: boolean;
   blueprints: ReturnType<typeof instanceIndex>;
@@ -59,19 +64,37 @@ export function project(
     } else link.problem = "Spook only follows YAML files.";
   }
 
+  function sectionFor(link: Link) {
+    if (link.area === "packages" && link.tag === "!include_dir_named")
+      return "package";
+    if (link.area && link.tag === "!include_dir_named")
+      return link.area + ":named";
+    return link.area;
+  }
+
   function namedScript(link: Link) {
     return link.domain === "script" && link.tag === "!include_dir_named";
   }
 
   const active = new Set<string>();
-  async function scan(path: string, owner?: Domain, named = false) {
+  async function scan(
+    path: string,
+    owner?: Domain,
+    named = false,
+    area?: string,
+  ) {
     if (links.has(path) || limited) return;
     if (links.size >= 512) {
       limited = true;
       return;
     }
     let file = parsed.get(path);
-    if (!file || file.domain !== owner || file.named !== named) {
+    if (
+      !file ||
+      file.domain !== owner ||
+      file.named !== named ||
+      file.area !== area
+    ) {
       const text = await files.read(path);
       if (text.length > 1_000_000 || characters + text.length > 4_000_000) {
         limited = true;
@@ -79,12 +102,17 @@ export function project(
       }
       file = {
         length: text.length,
+        area,
+        dashboards:
+          path === configuration && text.includes("lovelace")
+            ? dashboardFiles(text)
+            : [],
         domain: owner,
         named,
         ...configurationIndex(text, owner, path, named),
         blueprints: instanceIndex(text),
         ...(text.includes("!include") || text.includes("!secret")
-          ? readTags(text)
+          ? readTags(text, undefined, area)
           : { includes: [], secrets: [] }),
       };
       parsed.set(path, file);
@@ -112,7 +140,12 @@ export function project(
           } else {
             // A broken sibling must not hide valid files in a directory include.
             try {
-              await scan(target, link.domain, namedScript(link));
+              await scan(
+                target,
+                link.domain,
+                namedScript(link),
+                sectionFor(link),
+              );
             } catch {
               link.problem = "Could not read " + target + ".";
             }
@@ -218,11 +251,39 @@ export function project(
           to: file.lines.linePos(symbol.end),
         });
     }
+    const dashboards = new Set(parsed.get(configuration)?.dashboards);
+    function area(path: string) {
+      if (path === configuration) return "root";
+      if (!links.has(configuration)) return;
+      const owners = parents(path);
+      if (!owners.length) {
+        if (dashboards.has(path)) return "dashboard";
+        if (
+          /^custom_sentences\/[a-zA-Z0-9_-]+\/(?:[^/]+\/)*[^/]+\.yaml$/.test(
+            path,
+          )
+        )
+          return "sentences";
+        return;
+      }
+      const contexts = new Set(owners.map(({ link }) => sectionFor(link)));
+      if (contexts.size === 1) return contexts.values().next().value;
+    }
     let calls: ReturnType<typeof buildCalls> | undefined;
     return {
       links,
       limited: limited || paths.limited,
       domain,
+      area,
+      async standalone(path: string) {
+        const owner = area(path);
+        if (
+          !links.has(configuration) ||
+          (owner !== "dashboard" && owner !== "sentences")
+        )
+          return false;
+        return (await entry(path))?.directory === false;
+      },
       dashboardSource: (id: string) => findDashboardSource(files, id),
       isBlueprint: async (path: string) =>
         links.has(configuration) && paths.isBlueprint(path),

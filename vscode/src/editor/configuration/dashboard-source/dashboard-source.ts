@@ -80,16 +80,9 @@ function plainString(node: unknown) {
   return node.value;
 }
 
-// The declared filename of the YAML dashboard at `urlPath`, read from the
-// text of configuration.yaml. Only `lovelace: dashboards:` written out in
-// that file counts. An include, a secret, a package or a default like
-// ui-lovelace.yaml is never followed or assumed.
-export function dashboardSource(
-  text: string,
-  urlPath: string,
-): DashboardSource {
-  if (!urlPathPattern.test(urlPath)) return problem("invalid-url-path");
-
+// The `lovelace: dashboards:` mapping written out in configuration.yaml, or
+// why there is none. Parses the text once.
+function declaredDashboards(text: string): YAMLMap | DashboardSourceProblem {
   const doc = parseDocument(text, {
     schema: "failsafe",
     resolveKnownTags: false,
@@ -97,18 +90,24 @@ export function dashboardSource(
     prettyErrors: false,
   });
   // Duplicate keys are errors here, which is what keeps the lookup exact.
-  if (doc.errors.length) return problem("invalid-yaml");
-  if (!doc.contents) return problem("not-declared");
-  if (!plainMap(doc.contents)) return problem("unsupported");
+  if (doc.errors.length) return "invalid-yaml";
+  if (!doc.contents) return "not-declared";
 
   let node: unknown = doc.contents;
-  for (const name of ["lovelace", "dashboards", urlPath]) {
-    if (!plainMap(node)) return problem("unsupported");
+  for (const name of ["lovelace", "dashboards"]) {
+    if (!plainMap(node)) return "unsupported";
     const { value, unsupported } = child(node, name);
-    if (unsupported) return problem("unsupported");
-    if (value === undefined) return problem("not-declared");
+    if (unsupported) return "unsupported";
+    if (value === undefined) return "not-declared";
     node = value;
   }
+  if (!plainMap(node)) return "unsupported";
+
+  return node;
+}
+
+// The safe source file of one dashboard declaration.
+function declaredSource(node: unknown): DashboardSource {
   if (!plainMap(node)) return problem("unsupported");
 
   const mode = child(node, "mode");
@@ -129,6 +128,47 @@ export function dashboardSource(
     return problem("unsafe-filename");
 
   return { path };
+}
+
+// The declared filename of the YAML dashboard at `urlPath`, read from the
+// text of configuration.yaml. Only `lovelace: dashboards:` written out in
+// that file counts. An include, a secret, a package or a default like
+// ui-lovelace.yaml is never followed or assumed.
+export function dashboardSource(
+  text: string,
+  urlPath: string,
+): DashboardSource {
+  if (!urlPathPattern.test(urlPath)) return problem("invalid-url-path");
+
+  const dashboards = declaredDashboards(text);
+  if (typeof dashboards === "string") return problem(dashboards);
+
+  const { value, unsupported } = child(dashboards, urlPath);
+  if (unsupported) return problem("unsupported");
+  if (value === undefined) return problem("not-declared");
+
+  return declaredSource(value);
+}
+
+// Every source file dashboardSource would give for some URL path, in
+// declaration order and without repeats. One parse, one pass over the
+// declarations.
+export function dashboardFiles(text: string): string[] {
+  const dashboards = declaredDashboards(text);
+  if (typeof dashboards === "string") return [];
+
+  const paths = new Set<string>();
+  for (const { key, value } of dashboards.items) {
+    const urlPath = plainKey(key);
+    // One odd key makes every lookup unsupported, so it does here too.
+    if (urlPath === undefined) return [];
+    if (!urlPathPattern.test(urlPath)) continue;
+
+    const source = declaredSource(value);
+    if (source.path) paths.add(source.path);
+  }
+
+  return [...paths];
 }
 
 // Read configuration.yaml from `files`, look up `urlPath`, and confirm the

@@ -152,6 +152,20 @@ paths, symbolic links reported by the provider and paths outside the
 configuration folder. Large projects have scan limits. Use Home Assistant for full
 configuration validation.
 
+### Edit other configuration files
+
+Spook uses the include graph to recognize scenes, groups, timers, counters,
+input helpers, themes and entity customizations. Use **Go to Symbol in Editor**
+to find an entry. Hover over a key for an explanation or press **Ctrl+Space**
+for suggested keys. These checks cover common mistakes such as a minimum
+above a maximum or a scene without entities.
+
+Spook also recognizes Assist sentence files under `custom_sentences/<language>/`
+and dashboards declared directly in `lovelace.dashboards`. It checks sentence
+structure within each file. Home Assistant combines the files for a language.
+File dashboards get the dashboard outline and key hovers. Link a home for
+suggestions based on its current dashboard data.
+
 ### Navigate automations and scripts offline
 
 Use **Go to Symbol in Editor** (⌘⇧O on macOS, Ctrl+Shift+O elsewhere)

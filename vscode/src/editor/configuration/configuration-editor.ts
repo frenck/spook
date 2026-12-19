@@ -1,3 +1,4 @@
+import { authoring } from "./authoring/analysis.ts";
 import {
   commands,
   CompletionItem,
@@ -137,6 +138,21 @@ export function registerConfiguration(
         );
       }
     } else {
+      for (const result of authoring(
+        doc,
+        source.data.area(source.path),
+        source.path,
+      )) {
+        for (const issue of result.issues) {
+          diagnostics.push(
+            new Diagnostic(
+              new Range(doc.positionAt(issue.start), doc.positionAt(issue.end)),
+              issue.message,
+              DiagnosticSeverity.Warning,
+            ),
+          );
+        }
+      }
       const domain = source.data.domain(source.path);
       diagnostics.push(
         ...configurationTriggerIssues(doc, domain),
