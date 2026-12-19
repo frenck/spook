@@ -539,7 +539,7 @@ def async_snapshot(hass: HomeAssistant) -> list[Thing]:  # noqa: C901
         details = [
             (what, text)
             for what in ("manufacturer", "model")
-            if (text := getattr(device, what, None))
+            if isinstance(device, dr.DeviceEntry) and (text := getattr(device, what))
         ]
         if device.name_by_user and device.name and device.name != device.name_by_user:
             aliases: tuple[str, ...] = (device.name,)
