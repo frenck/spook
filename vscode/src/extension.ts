@@ -43,9 +43,10 @@ export function register(
   });
   const folder = workspaceHome(context);
   const workspaceKey = "spook.connectedHome";
-  const remember =
+  // Trust can be granted after activation, before the first connection.
+  const canRemember = () =>
     !!refresh && workspace.isTrusted && !!workspace.workspaceFolders?.length;
-  let target = remember
+  let target = canRemember()
     ? resumable(
         context.workspaceState.get<string>(workspaceKey, folder?.home ?? ""),
       )
@@ -92,7 +93,7 @@ export function register(
 
   function rememberHome(home?: string) {
     target = resumable(home);
-    if (remember)
+    if (canRemember())
       void context.workspaceState.update(workspaceKey, target ?? "");
   }
 
@@ -336,7 +337,7 @@ export function register(
   else if (
     folder &&
     !resumable(folder.home) &&
-    remember &&
+    canRemember() &&
     context.workspaceState.get(workspaceKey) === undefined
   ) {
     // A LAN home needs explicit HTTP consent in this window.
