@@ -30,7 +30,11 @@ class Icon {
   }
 }
 function store() {
-  return { get: (_, fallback) => fallback, update: async () => {} };
+  return {
+    keys: () => [],
+    get: (_, fallback) => fallback,
+    update: async () => {},
+  };
 }
 
 module.exports = {
