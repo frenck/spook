@@ -20,6 +20,7 @@ import {
 } from "./trace-navigation.ts";
 import type { Remote } from "../../connection/session.ts";
 import { stepChanges } from "./step-changes.ts";
+import type { RecordedInputs } from "./input-diff.ts";
 import { registerRunDiff } from "./run-diff.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
 import type { traceRanges } from "./trace-paths.ts";
@@ -39,6 +40,7 @@ export type RunSource = {
 };
 
 export type Recording = RunSource & {
+  inputs?: RecordedInputs;
   text: string;
   run: Run;
   steps: Step[];
@@ -404,8 +406,18 @@ export function registerTraceViewer(
     }),
     command("compareRuns", async (editor, s) => {
       try {
+        const remote = current();
         const other = await choose(editor.document, s, s.run);
-        if (other) await compare(s, other);
+        if (
+          other &&
+          remote &&
+          remote === current() &&
+          remote.home === s.home &&
+          !editor.document.isClosed &&
+          window.activeTextEditor === editor &&
+          snapshots.get(editor.document.uri.toString()) === s
+        )
+          await compare(s, other);
       } catch (error) {
         void window.showErrorMessage(
           error instanceof Error

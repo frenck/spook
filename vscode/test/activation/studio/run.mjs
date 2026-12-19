@@ -1,3 +1,4 @@
+import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkPair } from "./pair.mjs";
 import { checkMixed, installMixed } from "../adoption/mixed.mjs";
@@ -198,6 +199,7 @@ async function managed(page, home, rollback = false) {
   assert.equal(await home.read("Automation"), "Studio update");
   await checkCompeting(page, home);
   await checkRuns(page, home);
+  await checkComparedInputs(page, home);
   await checkHallway(page, home);
   await checkMixed(page, project);
   await checkDraftPair(page, home);

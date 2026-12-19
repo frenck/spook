@@ -210,3 +210,22 @@ test("omit unknown or failed wait details and distinguish timeout from completio
   ]);
   assert.doesNotMatch(result, /Wait completed|private/);
 });
+
+test("script field changes are visible even when both runs took the same steps", () => {
+  const same = side([step("sequence/0", "Recorded")]);
+  const inputs = (level: number) => ({
+    ...same,
+    inputs: new Map([
+      ["field.dim_level", level],
+      ["field.secret_code", level + 2000],
+    ]),
+  });
+  const [older, newer] = comparisonPair(inputs(37), inputs(82));
+  assert.match(older, /# Recorded field · dim_level · 37/);
+  assert.match(newer, /# Recorded field · dim_level · 82/);
+  assert.doesNotMatch(
+    older + newer,
+    /secret_code|2037|2082|differing decision/,
+  );
+  assert.deepEqual(parse(older), parse(newer));
+});

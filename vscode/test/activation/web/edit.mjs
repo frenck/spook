@@ -1,3 +1,4 @@
+import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
@@ -160,6 +161,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .waitFor();
   await command("View: Close Editor", "");
   console.log("Opened a script definition directly from Find Entity");
+  await checkComparedInputs(page, home);
   await checkHallway(page, home);
   await command("View: Close Editor", "");
   await checkRepeatVisits(page, home);

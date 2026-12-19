@@ -1122,7 +1122,13 @@ Choose **Spook: Compare Recorded Runs** from a recorded run and pick a
 second run of the same automation or script. The older run appears on the
 left. Comments show recorded results beside the YAML that ran, including
 repeated steps. The comparison identifies the first differing decision and available
-numeric evidence. It distinguishes waits that finished, timed out or were
+numeric evidence. It also shows up to ten changes in the trigger index,
+platform and entity ID or in numeric and boolean script fields with matching
+selectors. **Recorded field** means the value seen at the first script step.
+The script may already have changed it. Spook omits text, payloads and
+sensitive-looking field names. Check the recorded YAML before sharing it.
+
+The comparison distinguishes waits that finished, timed out or were
 still pending. It omits timing differences. Both sides are
 read-only and independent of your draft.
 

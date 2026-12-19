@@ -20,6 +20,7 @@ import { chooseLinkedRun } from "./run-links.ts";
 import { calls, type RunMatch } from "./run-matches.ts";
 import type { ReopenDraft } from "./trace-navigation.ts";
 import { stepLabels } from "./step-labels.ts";
+import { recordedInputs } from "./recorded-inputs.ts";
 import { traceRanges } from "./trace-paths.ts";
 import {
   registerTraceViewer,
@@ -137,6 +138,7 @@ export function registerHistory(
       id: target.id,
       home: target.home,
       text,
+      inputs: recordedInputs(value, domain, trace.config, steps[0]),
       steps,
       ranges,
       labels,

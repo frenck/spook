@@ -55,6 +55,7 @@ async function viewer(
   current?: () =>
     import("../../../src/connection/session.ts").Remote | undefined,
   visit?: RecordedVisit,
+  choose?: Parameters<typeof registerTraceViewer>[2],
 ) {
   const messages: string[] = [];
   const lines: number[] = [];
@@ -72,7 +73,7 @@ async function viewer(
   const show = registerTraceViewer(
     { subscriptions: [] } as unknown as ExtensionContext,
     unexpected,
-    unexpected,
+    choose ?? unexpected,
     unexpected,
     current,
   );
@@ -92,6 +93,7 @@ async function viewer(
   } as unknown as Recording;
   await show(recording, visit);
   return {
+    recording,
     lines,
     messages,
     next: commands["spook.nextRunIssue"],
@@ -201,3 +203,38 @@ test("inspecting a visit drops pending variable changes on step or connection ch
   assert.match(h.messages[0], /original home/);
   assert.equal(calls, 2);
 });
+
+for (const change of ["none", "editor", "close", "connection"]) {
+  test("compare runs while choosing another run · " + change, async () => {
+    let remote = {
+      home: "home",
+    } as import("../../../src/connection/session.ts").Remote;
+    const calls: string[] = [];
+    commands.executeCommand = (id: string) => calls.push(id);
+    let resolve!: (recording: Recording) => void;
+    const { recording } = await viewer(
+      [],
+      () => remote,
+      undefined,
+      () =>
+        new Promise<Recording>((done) => {
+          resolve = done;
+        }),
+    );
+    const pending = commands["spook.compareRuns"]();
+    const editor = window.activeTextEditor;
+    if (change === "editor") window.activeTextEditor = { ...editor };
+    if (change === "close") {
+      editor.document.isClosed = true;
+      workspace.close(editor.document);
+    }
+    if (change === "connection") remote = { ...remote };
+    resolve({
+      ...recording,
+      text: "actions: [changed]",
+      run: { ...recording.run, id: "another", start: 100 },
+    });
+    await pending;
+    assert.deepEqual(calls, change === "none" ? ["vscode.diff"] : []);
+  });
+}

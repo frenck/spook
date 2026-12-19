@@ -6,7 +6,15 @@ import { stepResponse } from "./step-labels.ts";
 type Source = { domain: string; key: string; run: { id: string } };
 type Row = { label: string; description: string };
 const privateName =
-  /pass|secret|token|key|auth|pin|code|credential|cookie|signature|webhook|session|latitude|longitude|phone|otp|pwd/i;
+  /pass|secret|token|key|auth|pin|code|credential|cookie|signature|webhook|session|latitude|longitude|phone|otp|pwd|account|salary|address|postal|card_number|(?:^|_)(?:lat|lon|lng|gps|ssn|iban)(?:_|$)/i;
+
+export function isSafeVariableName(name: string) {
+  return (
+    /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(name) &&
+    !privateName.test(name) &&
+    redact(name) === name
+  );
+}
 
 function summary(value: unknown): string {
   if (value === null) return "Null";
@@ -62,11 +70,7 @@ export function stepChanges(
       });
       break;
     }
-    if (
-      !/^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(name) ||
-      privateName.test(name) ||
-      redact(name) !== name
-    ) {
+    if (!isSafeVariableName(name)) {
       hidden++;
       continue;
     }

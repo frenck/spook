@@ -1,3 +1,4 @@
+import { inputDiff } from "./input-diff.ts";
 import { clip, redact } from "../diagnostics/redaction.ts";
 import type { Recording } from "./trace-viewer.ts";
 import type { Step } from "./trace-data.ts";
@@ -85,7 +86,10 @@ export function comparisonText(
   return result;
 }
 
-type Side = Pick<Recording, "run" | "steps" | "labels" | "ranges" | "text">;
+type Side = Pick<
+  Recording,
+  "run" | "steps" | "labels" | "ranges" | "text" | "inputs"
+>;
 type Visit = { path: string; number: number };
 
 // Match occurrences rather than positions in the timeline. Parallel branches
@@ -129,7 +133,8 @@ export function comparisonPair(older: Side, newer: Side) {
         break;
       }
 
-  function side(recording: Side, entries: typeof left) {
+  const [beforeInputs, afterInputs] = inputDiff(older.inputs, newer.inputs);
+  function side(recording: Side, entries: typeof left, changes: string[]) {
     const { run, steps, labels, text, ranges } = recording;
     const newline = text.includes("\r\n") ? "\r\n" : "\n";
     const summary = [
@@ -139,7 +144,14 @@ export function comparisonPair(older: Side, newer: Side) {
     ]
       .filter(Boolean)
       .join(" · ");
-    const lines = [summary];
+    const lines = [
+      summary,
+      ...changes.map((change) =>
+        change.startsWith("field.")
+          ? "Recorded field · " + change.slice(6)
+          : change,
+      ),
+    ];
     if (older.text !== newer.text)
       lines.push(
         "Recorded YAML differs. Visits are matched by path and occurrence.",
@@ -179,5 +191,5 @@ export function comparisonPair(older: Side, newer: Side) {
       )
     );
   }
-  return [side(older, left), side(newer, right)];
+  return [side(older, left, beforeInputs), side(newer, right, afterInputs)];
 }

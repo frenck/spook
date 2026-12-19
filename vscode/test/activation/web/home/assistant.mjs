@@ -78,6 +78,24 @@ recorder:
     state: "{{ states('automation.browser_smoke') }}"
   sequence:
     - stop: "{{ states.automation.browser_smoke.state }}"
+input_example:
+  alias: Input example
+  fields:
+    dim_level:
+      selector:
+        number:
+          min: 0
+          max: 100
+    secret_code:
+      selector:
+        number:
+          min: 0
+          max: 999999
+    note:
+      selector:
+        text: {}
+  sequence:
+    - stop: Done
 trace_example:
   alias: Trace example
   sequence:
