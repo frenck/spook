@@ -15,6 +15,7 @@ const symbols = {
   field: "symbol-field",
   option: "symbol-value",
   template: "symbol-snippet",
+  variable: "symbol-variable",
   pass: "check",
   fail: "close",
 };

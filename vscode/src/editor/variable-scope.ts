@@ -1,8 +1,9 @@
 import { isMap, isNode, isScalar, parseDocument, type YAMLMap } from "yaml";
 import { rows } from "./action-position.ts";
+import { automationSlots, triggerSlots } from "./automation-rows.ts";
 import type { DocumentKind } from "./draft.ts";
 
-type Variable = {
+export type Variable = {
   name: string;
   detail: string;
   definition?: { start: number; end: number };
@@ -24,29 +25,94 @@ export function variablesAt(
 ): Variable[] {
   if (kind === "dashboard") return [];
   const root = parseDocument(text, { stringKeys: true }).contents;
-  if (!isMap(root) || root.has("use_blueprint")) return [];
+  return isMap(root) ? variablesIn(root, offset, kind) : [];
+}
+
+function declaration(
+  node: unknown,
+  detail: string,
+): Required<Variable> | undefined {
+  if (!isScalar(node) || !node.range || typeof node.value !== "string") return;
+  const name = node.value;
+  if (!/^[_\p{ID_Start}][_\p{ID_Continue}]*$/u.test(name)) return;
+  const [start, end] = node.range;
+  return { name, detail, definition: { start, end } };
+}
+
+function* declarations(mapping: unknown, detail: string, offset?: number) {
+  if (!isMap(mapping)) return;
+  for (const { key, value } of mapping.items) {
+    // Mappings render in order. The current value can refer to an earlier
+    // declaration of the same name.
+    if (
+      offset !== undefined &&
+      (contains(key, offset) || contains(value, offset))
+    )
+      break;
+    const variable = declaration(key, detail);
+    if (variable) yield variable;
+  }
+}
+
+function* outputs(step: YAMLMap) {
+  yield* declarations(step.get("variables", true), "Sequence variable");
+  if (step.has("action") || step.has("service")) {
+    const response = declaration(
+      step.get("response_variable", true),
+      "Action response",
+    );
+    if (response) yield response;
+  }
+}
+
+export function variableDeclarations(
+  root: YAMLMap,
+  kind: DocumentKind,
+): Required<Variable>[] {
+  if (kind === "dashboard" || root.has("use_blueprint")) return [];
+  const result =
+    kind === "automation"
+      ? [
+          ...declarations(
+            root.get("trigger_variables", true),
+            "Trigger variable",
+          ),
+        ]
+      : [...declarations(root.get("fields", true), "Script field")];
+  result.push(...declarations(root.get("variables", true), "Variable"));
+  for (const [section, row] of automationSlots(root, kind)) {
+    if (section === "step") result.push(...outputs(row));
+    if (section === "trigger")
+      result.push(
+        ...declarations(row.get("variables", true), "Trigger variable"),
+      );
+  }
+  return result.sort((a, b) => a.definition.start - b.definition.start);
+}
+
+export function variablesIn(
+  root: YAMLMap,
+  offset: number,
+  kind: DocumentKind,
+): Variable[] {
+  if (kind === "dashboard" || root.has("use_blueprint")) return [];
   const names = new Map<string, Variable>();
 
   function builtin(name: string, detail: string) {
     names.set(name, { name, detail });
   }
 
-  function declare(node: unknown, detail: string) {
-    if (!isScalar(node) || !node.range || typeof node.value !== "string")
-      return;
-    const name = node.value;
-    if (!/^[_\p{ID_Start}][_\p{ID_Continue}]*$/u.test(name)) return;
-    const [start, end] = node.range;
-    names.set(name, { name, detail, definition: { start, end } });
+  function bind(variables: Iterable<Variable>) {
+    for (const variable of variables) names.set(variable.name, variable);
   }
 
-  // A variables mapping renders one entry at a time. Its current value
-  // can still reference an earlier binding of the same name.
-  function declarations(mapping: unknown, detail: string) {
-    if (!isMap(mapping)) return;
-    for (const { key, value } of mapping.items) {
-      if (contains(key, offset) || contains(value, offset)) break;
-      declare(key, detail);
+  function bindTrigger(section: unknown) {
+    for (const [, trigger] of triggerSlots(section)) {
+      const local = trigger.get("variables", true);
+      if (contains(local, offset)) {
+        builtin("trigger", "Automation trigger");
+        bind(declarations(local, "Trigger variable", offset));
+      }
     }
   }
 
@@ -63,9 +129,7 @@ export function variablesAt(
         step.get("enabled") === false
       )
         continue;
-      declarations(step.get("variables", true), "Sequence variable");
-      if (step.has("action") || step.has("service"))
-        declare(step.get("response_variable", true), "Action response");
+      bind(outputs(step));
       if (step.has("wait_for_trigger") || step.has("wait_template"))
         builtin("wait", "Wait result");
     }
@@ -76,7 +140,8 @@ export function variablesAt(
   function insideStep(step: YAMLMap) {
     const variables = step.get("variables", true);
     if (contains(variables, offset))
-      declarations(variables, "Sequence variable");
+      bind(declarations(variables, "Sequence variable", offset));
+    bindTrigger(step.get("wait_for_trigger", true));
     const repeat = step.get("repeat", true);
     if (isMap(repeat) && contains(repeat, offset)) {
       for (const key of ["sequence", "while", "until"]) {
@@ -107,21 +172,15 @@ export function variablesAt(
   const variables = root.get("variables", true);
   builtin("this", automation ? "Current automation" : "Current script");
   if (automation) {
-    declarations(triggerVariables, "Trigger variable");
+    bind(declarations(triggerVariables, "Trigger variable", offset));
     if (contains(triggerVariables, offset) || contains(triggers, offset)) {
-      for (const trigger of rows(triggers)) {
-        const local = trigger.get("variables", true);
-        if (contains(local, offset)) {
-          builtin("trigger", "Automation trigger");
-          declarations(local, "Trigger variable");
-        }
-      }
+      bindTrigger(triggers);
       return [...names.values()];
     }
     builtin("trigger", "Automation trigger");
-  } else declarations(root.get("fields", true), "Script field");
+  } else bind(declarations(root.get("fields", true), "Script field", offset));
 
-  declarations(variables, "Variable");
+  bind(declarations(variables, "Variable", offset));
   if (contains(actions, offset)) {
     builtin("context", "Run context");
     sequence(actions);

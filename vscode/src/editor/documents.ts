@@ -27,8 +27,7 @@ import { dashboardLocation, openDashboards } from "./dashboard-navigation.ts";
 import { documentReference } from "./action-position.ts";
 import { registerActionCompletion } from "./action-completion.ts";
 import { homeData, watchHome, type HomeData } from "./home-data.ts";
-import { jinjaPosition } from "./template-position.ts";
-import { variablesAt } from "./variable-scope.ts";
+import { registerVariableTools } from "./variable-tools.ts";
 import { registerLiveEditor } from "./live-editor.ts";
 import { registerYamlEditor } from "./yaml-editor.ts";
 import { registerFiles } from "./draft-files.ts";
@@ -43,6 +42,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     if (connected && lookup(doc.uri)?.home === connected.home) return data;
   }
   const changeYamlHome = registerYamlEditor(context, lookup, dataFor);
+  const variableDefinition = registerVariableTools(context, lookup);
   const definitions = languages.registerDefinitionProvider(
     { scheme: "spook" },
     {
@@ -52,20 +52,8 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
         if (!draft) return;
         const text = doc.getText();
         const offset = doc.offsetAt(position);
-        const cursor = jinjaPosition(text, offset);
-        if (cursor && !cursor.quote && cursor.kind === "function") {
-          const name = text.slice(cursor.start, cursor.end);
-          const variable = variablesAt(text, offset, draft.kind).find(
-            (entry) => entry.name === name,
-          );
-          if (variable?.definition) {
-            const { start, end } = variable.definition;
-            return new Location(
-              doc.uri,
-              new Range(doc.positionAt(start), doc.positionAt(end)),
-            );
-          }
-        }
+        const variable = variableDefinition(doc, position);
+        if (variable) return variable;
         const link =
           draft.kind === "dashboard"
             ? dashboardLinks(text).find(

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { variablesAt } from "../src/editor/variable-scope.ts";
+import { parseDocument, isMap } from "yaml";
+import {
+  variableDeclarations,
+  variablesAt,
+  variablesIn,
+} from "../src/editor/variable-scope.ts";
 import type { DocumentKind } from "../src/editor/draft.ts";
 
 function scope(source: string, kind: DocumentKind = "script") {
@@ -140,4 +145,74 @@ test("skip action data lookalikes, future outputs and inactive steps", () => {
   assert.deepEqual(names(text), ["context", "this", "wait"]);
   assert.deepEqual(names('description: "{{ ⌖ }}"'), []);
   assert.deepEqual(names('sequence:\n  - delay: "{{ ⌖'), ["context", "this"]);
+});
+
+test("parsed script declarations preserve shadowed names and exclude action data", () => {
+  const text = `fields:
+  room: {}
+  invalid-key: {}
+variables:
+  start: 5
+sequence:
+  - repeat:
+      count: 2
+      sequence:
+        - variables: {room: kitchen}
+        - action: weather.get_forecasts
+          response_variable: 'reply'
+          data:
+            variables: {fake: 4}
+            sequence: [{response_variable: test}]
+        - delay: "{{ room }}"`;
+  const root = parseDocument(text, { stringKeys: true }).contents;
+  assert.ok(isMap(root));
+  const all = variableDeclarations(root, "script");
+  assert.deepEqual(
+    all.map(({ definition }) => text.slice(definition.start, definition.end)),
+    ["room", "start", "room", "'reply'"],
+  );
+  const offset = text.lastIndexOf("room");
+  const visible = variablesIn(root, offset, "script");
+  assert.deepEqual(visible, variablesAt(text, offset, "script"));
+  assert.deepEqual(
+    visible.find((v) => v.name === "room"),
+    all[2],
+  );
+  assert.deepEqual(variableDeclarations(root, "dashboard"), []);
+  const blueprint = parseDocument(
+    "use_blueprint: {}\nvariables: {room: kitchen}",
+  ).contents;
+  assert.ok(isMap(blueprint));
+  assert.deepEqual(variableDeclarations(blueprint, "script"), []);
+});
+
+test("nested trigger variables are local to their own trigger", () => {
+  const text = `trigger_variables: {setup: 1}
+triggers:
+  - triggers:
+      - trigger: event
+        variables:
+          first: 2
+          second: "{{ first }}"
+actions:
+  - wait_for_trigger:
+      - trigger: event
+        variables:
+          third: 3
+          fourth: "{{ third }}"
+  - delay: "{{ setup }}"`;
+  const root = parseDocument(text).contents;
+  assert.ok(isMap(root));
+  const all = variableDeclarations(root, "automation");
+  assert.deepEqual(
+    all.map((v) => v.name),
+    ["setup", "first", "second", "third", "fourth"],
+  );
+  const at = (name: string) =>
+    variablesIn(root, text.lastIndexOf(name), "automation").filter(
+      (v) => v.definition,
+    );
+  assert.deepEqual(at("first"), [all[0], all[1]]);
+  assert.deepEqual(at("third"), [all[0], all[3]]);
+  assert.deepEqual(at("setup"), [all[0]]);
 });

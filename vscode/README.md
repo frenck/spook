@@ -175,8 +175,12 @@ its value. Script field suggestions include selector types and their settings.
 In Jinja expressions, completion includes script fields, variables declared
 earlier in the current sequence, action responses and applicable built-ins
 such as `repeat` and `wait`. **Go to Definition** on a local name jumps to its
-declaration in the draft. The editor keeps branch-local variables inside
-that branch and does not infer values from a future run.
+declaration in the draft. Hover for the declaration line and number of
+template references. On a script field, the card also shows its description,
+selector and whether it is required. Select a name to highlight its uses or
+run **Find All References** to browse them. A later assignment of the same
+name has its own references. The editor skips ambiguous expressions, including
+templates with local Jinja bindings such as `set` or `for`.
 
 ### Trigger IDs
 
