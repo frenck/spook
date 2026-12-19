@@ -1,7 +1,8 @@
 """Spook - Your homie. What every websocket command of Spook shares.
 
 Each command lives in a module of its own, under `ectoplasms/*/websocket/`,
-with a `SpookWebSocketCommand` class. They are found when Spook sets up.
+optionally grouped in feature packages. Spook loads each module's
+`SpookWebSocketCommand` class at setup.
 
 Names are forever once shipped: a frontend out there asks for them by name,
 and a renamed command is one that frontend no longer finds. So they follow
@@ -146,7 +147,7 @@ async def async_setup_websocket_commands(hass: HomeAssistant) -> CALLBACK_TYPE:
         moved or renamed something it uses, must not take the others down
         with it.
         """
-        for module_file in SPOOK_ROOT.rglob("ectoplasms/*/websocket/*.py"):
+        for module_file in SPOOK_ROOT.glob("ectoplasms/*/websocket/**/*.py"):
             if module_file.name == "__init__.py":
                 continue
             module_path = str(module_file.relative_to(SPOOK_ROOT))[:-3].replace(

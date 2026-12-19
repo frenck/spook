@@ -575,3 +575,24 @@ the revision, and `drafts/api.ts` sends the request.
 
 From `vscode/`, run `node --test "test/editor/drafts/*.test.ts"` for the
 draft tests or `npm test` to type-check and run the entire suite.
+
+### Following a request into Spook
+
+Under `custom_components/spook/ectoplasms/spook/`, start in
+`websocket/editor/`. Each command has one module. Its tests follow the
+same feature path under `tests/ectoplasms/spook/websocket/editor/`.
+Keep shared code outside the command tree because Spook discovers every
+Python module there as a command.
+
+For an automation save, follow these steps.
+
+1. `websocket/editor/automations/save_automation.py` selects the automation editor.
+2. `editor/documents.py` defines the request and hands the operation a permission
+   check from `editor/session.py`. The session belongs to one socket and one
+   load of Spook.
+3. `custom_components/spook/writing/managed_editor.py` validates the draft and
+   checks access and revision again before committing through `config_writing.py`.
+   Scripts use this same path. Dashboards use `custom_components/spook/dashboards/editor.py`.
+
+From the repository root, run `uv run pytest tests/ectoplasms/spook/websocket/editor/automations`
+to exercise the automation commands through Home Assistant.

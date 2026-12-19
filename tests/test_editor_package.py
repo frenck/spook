@@ -40,7 +40,7 @@ def test_verify_pair(
     with ZipFile(tmp_path / "spook.zip", "w") as integration:
         integration.writestr("manifest.json", json.dumps({"version": "1.2.3"}))
         integration.writestr(
-            "ectoplasms/spook/editor_contract.json", json.dumps(contract)
+            "ectoplasms/spook/editor/contract.json", json.dumps(contract)
         )
     with ZipFile(tmp_path / "spook.vsix", "w") as extension:
         extension.writestr(

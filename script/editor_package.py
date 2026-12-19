@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPOOK = ROOT / "custom_components/spook"
 EDITOR = ROOT / "vscode"
 DIST = EDITOR / "dist"
-CONTRACT = SPOOK / "ectoplasms/spook/editor_contract.json"
+CONTRACT = SPOOK / "ectoplasms/spook/editor/contract.json"
 
 
 def contract() -> dict[str, int | str]:
@@ -89,7 +89,7 @@ def verify(version: str) -> None:
             raise ValueError(msg)
         for host in ("main", "browser"):
             extension.getinfo("extension/" + manifest[host].removeprefix("./"))
-        server = json.loads(integration.read("ectoplasms/spook/editor_contract.json"))
+        server = json.loads(integration.read("ectoplasms/spook/editor/contract.json"))
         client = json.loads(extension.read("extension/dist/contract.json"))
         if server != client or server != contract():
             msg = "Packaged editor contracts disagree"

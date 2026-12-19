@@ -1,0 +1,69 @@
+"""Example editor requests shared by access checks and command tests."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.typing import MockHAClientWebSocket
+
+CHECK = {
+    "type": "spook/editor/compatibility",
+    "version": "6.1.1",
+    "protocol_min": 1,
+    "protocol_max": 1,
+}
+CREATE_AUTOMATION = {
+    "type": "spook/editor/create_automation",
+    "config": {"alias": "My copy", "triggers": [], "conditions": [], "actions": []},
+}
+CREATE_SCRIPT = {
+    "type": "spook/editor/create_script",
+    "config": {"alias": "My copy", "sequence": []},
+}
+VALIDATE = {
+    "type": "spook/editor/validate",
+    "kind": "automation",
+    "key": "hall",
+    "config": CREATE_AUTOMATION["config"],
+}
+AUDIT = {"type": "spook/editor/audit"}
+SEARCH = {"type": "spook/editor/search", "query": "light.hall"}
+FILES = {"type": "spook/editor/files"}
+OPEN_AUTOMATION = {
+    "type": "spook/editor/open_automation",
+    "entity_id": "automation.hallway",
+}
+SAVE_AUTOMATION = {
+    "type": "spook/editor/save_automation",
+    "key": "hall",
+    "revision": "old",
+    "config": {},
+}
+OPEN_SCRIPT = {"type": "spook/editor/open_script", "entity_id": "script.hall"}
+SAVE_SCRIPT = {**SAVE_AUTOMATION, "type": "spook/editor/save_script"}
+OPEN_DASHBOARD = {"type": "spook/editor/open_dashboard", "url_path": "dash-home"}
+LINKED_RUNS = {
+    "type": "spook/editor/linked_runs",
+    "domain": "script",
+    "item_id": "hall",
+    "run_id": "absent",
+}
+ENTITY_RUNS = {"type": "spook/editor/entity_runs", "entity_id": "light.hall"}
+TARGET_REGISTRY = {"type": "spook/editor/target_registry"}
+STRUCTURE = {"type": "spook/editor/structure"}
+PLATFORM_SCHEMA = {"type": "spook/editor/platform_schema", "kind": "trigger"}
+ACTION_SCHEMA = {"type": "spook/editor/action_schema", "action": "test.hall"}
+FUNCTIONS = {"type": "spook/editor/template_functions"}
+ICONS = {"type": "spook/editor/mdi_paths", "names": ["lamp"]}
+SAVE_DASHBOARD = {
+    **SAVE_AUTOMATION,
+    "type": "spook/editor/save_dashboard",
+    "key": "dash-home",
+}
+
+
+async def ask(client: MockHAClientWebSocket, command: dict[str, Any]) -> dict[str, Any]:
+    """Send one editor request and read its response."""
+    await client.send_json_auto_id(command.copy())
+    return await client.receive_json()

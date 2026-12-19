@@ -7,8 +7,8 @@ on:
     paths:
       - "frontend/**"
       - "vscode/**"
-      - "custom_components/spook/ectoplasms/spook/editor_contract.json"
-      - "custom_components/spook/ectoplasms/spook/websocket/editor_compatibility.py"
+      - "custom_components/spook/ectoplasms/spook/editor/contract.json"
+      - "custom_components/spook/ectoplasms/spook/websocket/editor/compatibility.py"
       - "tests/fixtures/editor.json"
       - "script/editor_package.py"
       - "pyproject.toml"
@@ -25,8 +25,8 @@ on:
     paths:
       - "frontend/**"
       - "vscode/**"
-      - "custom_components/spook/ectoplasms/spook/editor_contract.json"
-      - "custom_components/spook/ectoplasms/spook/websocket/editor_compatibility.py"
+      - "custom_components/spook/ectoplasms/spook/editor/contract.json"
+      - "custom_components/spook/ectoplasms/spook/websocket/editor/compatibility.py"
       - "tests/fixtures/editor.json"
       - "script/editor_package.py"
       - "pyproject.toml"
