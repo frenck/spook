@@ -45,6 +45,7 @@ export function entityOptions(
   action: string,
   field: string,
   entity: Entity,
+  requireComplete = false,
 ): string[] {
   const rule = fields.get(action);
   if (
@@ -54,6 +55,8 @@ export function entityOptions(
   )
     return [];
   const attribute = rule[1];
+  if (requireComplete && entity.incompleteOptions?.includes(attribute))
+    return [];
   const values =
     attribute === "options"
       ? entity.options

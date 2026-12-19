@@ -1,12 +1,14 @@
-import { isMap, isScalar, isSeq, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, type Scalar, type YAMLMap } from "yaml";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import { parseTargetDocument } from "../explore/targets/target-explanation.ts";
 import { targetFields } from "../targets/target-position.ts";
 import { validTargetId } from "../targets/target-references.ts";
 import { actionName, actionSteps } from "./action-position.ts";
 
-function* calls(root: YAMLMap) {
+export function* actionCalls(root: YAMLMap) {
   if (root.has("views")) {
+    if (root.has("action") || root.has("actions") || root.has("sequence"))
+      return;
     yield* dashboardCalls(root);
     return;
   }
@@ -27,37 +29,49 @@ function contains(node: unknown, offset: number): boolean {
   );
 }
 
-function entities(row: YAMLMap, data: YAMLMap): string[] {
+export function targetEntities(row: YAMLMap, data?: YAMLMap): Scalar<string>[] {
+  // A dynamic key could add or replace a target at runtime.
+  for (const map of [row, data]) {
+    if (
+      map?.items.some(
+        ({ key }) =>
+          !isScalar(key) ||
+          typeof key.value !== "string" ||
+          /\{[{%#]|\[\[\[/.test(key.value),
+      )
+    )
+      return [];
+  }
   if (
     row.has("service_template") ||
     row.has("data_template") ||
     row.has("exclude") ||
-    data.has("exclude") ||
+    data?.has("exclude") ||
     targetFields.some(
-      (field) => row.has(field) || (field !== "entity_id" && data.has(field)),
+      (field) => row.has(field) || (field !== "entity_id" && data?.has(field)),
     )
   )
     return [];
   const target = row.get("target", true);
   if (
     row.has("target") &&
-    (!isMap(target) || target.items.length !== 1 || data.has("entity_id"))
+    (!isMap(target) || target.items.length !== 1 || data?.has("entity_id"))
   )
     return [];
-  const values = (isMap(target) ? target : data).get("entity_id", true);
-  const ids = new Set<string>();
+  const values = (isMap(target) ? target : data)?.get("entity_id", true);
+  const ids: Scalar<string>[] = [];
   for (const item of isSeq(values) ? values.items : [values]) {
     if (
-      !isScalar(item) ||
+      !isScalar<string>(item) ||
       typeof item.value !== "string" ||
       item.type === "BLOCK_LITERAL" ||
       item.type === "BLOCK_FOLDED" ||
       !validTargetId("entity", item.value)
     )
       return [];
-    ids.add(item.value);
+    ids.push(item);
   }
-  return [...ids];
+  return ids;
 }
 
 // Give an empty field or option a source range. Keep existing keys intact
@@ -87,7 +101,7 @@ export function actionTargets(
   if (offset < 0 || offset > text.length) return [];
   const root = completionDocument(text, offset, key);
   if (!root) return [];
-  for (const { row, name, data } of calls(root)) {
+  for (const { row, name, data } of actionCalls(root)) {
     if (name !== action || !isMap(data)) continue;
     if (
       data.items.some(
@@ -101,7 +115,7 @@ export function actionTargets(
             : contains(value, offset)),
       )
     )
-      return entities(row, data);
+      return [...new Set(targetEntities(row, data).map((node) => node.value))];
   }
   return [];
 }

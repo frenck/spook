@@ -464,6 +464,7 @@ export function registerDocuments(
           actions.refresh();
         }
         if (type.endsWith("_registry_updated")) entities.registryChanged();
+        if (type === "entity_registry_updated") yaml.refreshVisible();
         targets.update(type, event);
         sync.refresh(type, event);
       });

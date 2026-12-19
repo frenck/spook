@@ -156,6 +156,9 @@ export function homeData(
       if (!supportsTargets) return;
       return targets().catch(() => undefined);
     },
+    invalidateEntities() {
+      entities = loadEntities();
+    },
     invalidateTargets() {
       scripts = loadScripts();
       targets = loadTargets();

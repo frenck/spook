@@ -1,3 +1,7 @@
+import { registerTargetPicker } from "../validation/capabilities/picker.ts";
+import { checkCapabilities } from "../validation/capabilities/check.ts";
+import { visibleCapabilities } from "../validation/capabilities/visible.ts";
+import type { Entity } from "../home/entities.ts";
 import { registerScriptCalls } from "../scripts/call-editor.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
 import { checkBlueprint } from "../blueprints/instance.ts";
@@ -50,6 +54,19 @@ export function registerYamlEditor(
   const checks = registerTemplateChecks(context, lookup);
 
   let catalogRevision = 0;
+  const visible = () =>
+    new Set(window.visibleTextEditors.map((editor) => editor.document));
+  const capabilities = visibleCapabilities(
+    () => connected,
+    visible,
+    refreshVisible,
+  );
+
+  function refreshVisible() {
+    catalogRevision++;
+    for (const doc of visible()) if (lookup(doc.uri)) schedule(doc);
+    refreshConfiguration();
+  }
 
   async function check(doc: TextDocument) {
     const draft = lookup(doc.uri);
@@ -61,9 +78,9 @@ export function registerYamlEditor(
       ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
       : triggerIssues(doc);
     problems.set(doc.uri, local);
-    if (issues.length) return;
+    if (issues.length) return capabilities.set(doc);
     const data = dataFor(doc);
-    if (!data) return;
+    if (!data) return capabilities.set(doc);
     const version = doc.version;
     const request = catalogRevision;
     const cancelled = () =>
@@ -76,6 +93,7 @@ export function registerYamlEditor(
       data,
       { kind: draft.kind, text, start: 0, end: text.length },
       cancelled,
+      (entities) => capabilities.set(doc, data, entities),
     );
     if (!cancelled()) problems.set(doc.uri, [...local, ...results]);
   }
@@ -88,7 +106,8 @@ export function registerYamlEditor(
 
   async function checkConfiguration(doc: TextDocument, request: number) {
     const source = await linked(doc);
-    if (!source) return;
+    if (request !== revision) return;
+    if (!source) return capabilities.set(doc);
     const cancelled = () => request !== revision || !source.current();
     let sections: ValidationSection[] = source.sections;
     if (source.dashboard) {
@@ -100,6 +119,7 @@ export function registerYamlEditor(
       source.data,
       sections,
       cancelled,
+      (entities) => capabilities.set(doc, source.data, entities),
     );
     if (!cancelled()) inputs.set(doc.uri, results);
   }
@@ -109,10 +129,7 @@ export function registerYamlEditor(
     inputs.clear();
     const request = ++revision;
     timer = setTimeout(() => {
-      const docs = new Set(
-        window.visibleTextEditors.map((editor) => editor.document),
-      );
-      for (const doc of docs)
+      for (const doc of visible())
         if (folderOf(doc.uri)) {
           void checkConfiguration(doc, request);
           void preview(doc);
@@ -149,11 +166,13 @@ export function registerYamlEditor(
   context.subscriptions.push(
     problems,
     inputs,
+    capabilities,
     registerColors(),
     registerIconCompletion(resolve),
     registerOutline(lookup),
     registerSelection(),
     registerInputFixes(resolve),
+    registerTargetPicker(resolve),
     registerScriptCalls(resolve),
     registerFormatting(lookup, () => connected),
     workspace.onDidOpenTextDocument(check),
@@ -162,11 +181,15 @@ export function registerYamlEditor(
       schedule(doc);
     }),
     workspace.onDidCloseTextDocument((doc) => {
+      capabilities.set(doc);
       if (doc.uri.scheme !== "spook") return;
       cancel(doc);
       problems.delete(doc.uri);
     }),
-    window.onDidChangeVisibleTextEditors(refreshConfiguration),
+    window.onDidChangeVisibleTextEditors(() => {
+      capabilities.sync();
+      refreshVisible();
+    }),
     workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spook.actions.checkOnEdit"))
         refreshActions();
@@ -181,6 +204,7 @@ export function registerYamlEditor(
     },
   );
   function changeHome(remote?: Remote) {
+    capabilities.reset();
     connected = remote;
     checks(remote);
     refreshConfiguration();
@@ -188,7 +212,7 @@ export function registerYamlEditor(
     for (const doc of workspace.textDocuments)
       if (doc.uri.scheme === "spook") check(doc);
   }
-  return { changeHome, refreshConfiguration, refreshActions };
+  return { changeHome, refreshConfiguration, refreshActions, refreshVisible };
 }
 
 async function liveDiagnostics(
@@ -196,13 +220,16 @@ async function liveDiagnostics(
   data: HomeData,
   source: ValidationSection | ValidationSection[],
   cancelled: () => boolean,
+  observe?: (entities: Entity[]) => void,
 ) {
   const schema = schemasFor(data);
   const local = Array.isArray(source);
   const checkActionsOnEdit = workspace
     .getConfiguration("spook.actions")
     .get("checkOnEdit", true);
-  const [blueprint, values, actions] = await Promise.all([
+  let watched: Entity[] = [];
+  const sections = local ? source : [source];
+  const [blueprint, values, actions, support] = await Promise.all([
     local || source.kind === "dashboard"
       ? []
       : checkBlueprint(source.text, source.kind, data, cancelled),
@@ -223,13 +250,19 @@ async function liveDiagnostics(
             undefined,
             checkActionsOnEdit,
           ),
+    checkActionsOnEdit ? checkActions(sections, data, cancelled) : [],
     checkActionsOnEdit
-      ? checkActions(local ? source : [source], data, cancelled)
+      ? checkCapabilities(sections, data, cancelled, (entities) => {
+          watched = entities;
+        }).catch(() => [])
       : [],
   ]);
   if (cancelled()) return [];
+  observe?.(watched);
+  const reported = new Set(values.map((issue) => issue.start));
+  const additional = support.filter((issue) => !reported.has(issue.start));
   const diagnostic = diagnosticsFor(doc);
-  return [...blueprint, ...values, ...actions].map((issue) =>
+  return [...blueprint, ...values, ...actions, ...additional].map((issue) =>
     diagnostic(
       issue,
       isFieldError(issue.code)

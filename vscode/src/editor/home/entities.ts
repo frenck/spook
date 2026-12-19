@@ -18,6 +18,8 @@ export type Entity = {
   attributeNames?: string[];
   options?: string[];
   actionOptions?: Record<string, string[]>;
+  // Partial lists can suggest choices but cannot rule out other values.
+  incompleteOptions?: string[];
   supportedFeatures?: number;
   colorModes?: string[];
 };
@@ -85,17 +87,19 @@ function reading(id: string, attributes: Record<string, unknown>) {
 // Keep option values literal and bounded even for very large device lists.
 export function optionValues(raw: unknown) {
   if (!Array.isArray(raw)) return;
+  let complete = raw.length <= 256;
   const values = new Set<string>();
   for (const value of raw.slice(0, 256)) {
     if (
       typeof value === "string" &&
       value.length <= 255 &&
       value.trim() &&
-      !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(|\{[\{%#]/u.test(value)
+      !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(|\{[{%#]|\[\[\[/u.test(value)
     )
       values.add(value);
+    else complete = false;
   }
-  return [...values];
+  return { values: [...values], complete };
 }
 
 export function entityCatalog(states: unknown): Entity[] {
@@ -149,9 +153,11 @@ export function entityCatalog(states: unknown): Entity[] {
       for (const key of optionAttributes(id)) {
         const choices = optionValues(attributes[key]);
         if (!choices) continue;
-        if (key === "options") entity.options = choices;
-        else if (key === "supported_color_modes") entity.colorModes = choices;
-        else (entity.actionOptions ??= {})[key] = choices;
+        if (!choices.complete) (entity.incompleteOptions ??= []).push(key);
+        if (key === "options") entity.options = choices.values;
+        else if (key === "supported_color_modes")
+          entity.colorModes = choices.values;
+        else (entity.actionOptions ??= {})[key] = choices.values;
       }
     }
     const icon = property(attributes, "icon");

@@ -123,6 +123,7 @@ export function fieldMatch(filter: unknown, state: Entity): Match {
     Object.keys(attribute).length !== 1 ||
     !Array.isArray(attribute.supported_color_modes) ||
     !state.colorModes?.length ||
+    state.incompleteOptions?.includes("supported_color_modes") ||
     state.colorModes.includes("unknown")
   )
     return "unknown";

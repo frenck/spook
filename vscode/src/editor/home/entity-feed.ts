@@ -30,6 +30,7 @@ const attributes = [
 type Snapshot = {
   state: string;
   attributes: Record<string, unknown>;
+  incompleteOptions?: string[];
   last_changed?: string;
   last_updated?: string;
 };
@@ -46,6 +47,7 @@ function patch(
   const state = value.s ?? previous?.state;
   if (typeof state !== "string") return;
   const attrs = { ...previous?.attributes };
+  const incomplete = new Set(previous?.incompleteOptions);
   if (mapping(value.a)) {
     for (const key of attributes) {
       const field = value.a[key];
@@ -56,16 +58,23 @@ function patch(
     for (const key of optionAttributes(id)) {
       if (!Object.hasOwn(value.a, key)) continue;
       const choices = optionValues(value.a[key]);
-      if (choices) attrs[key] = choices;
+      if (choices) attrs[key] = choices.values;
       else delete attrs[key];
+      if (choices && !choices.complete) incomplete.add(key);
+      else incomplete.delete(key);
     }
   }
   if (Array.isArray(removed))
-    for (const key of removed) if (typeof key === "string") delete attrs[key];
+    for (const key of removed) {
+      if (typeof key !== "string") continue;
+      delete attrs[key];
+      incomplete.delete(key);
+    }
   const changed = timestamp(value.lc);
   return {
     state,
     attributes: attrs,
+    incompleteOptions: incomplete.size ? [...incomplete] : undefined,
     last_changed: changed ?? previous?.last_changed,
     last_updated: timestamp(value.lu) ?? changed ?? previous?.last_updated,
   };
@@ -98,7 +107,11 @@ export function entityFeed(
       else continue;
       if (next) values.set(id, next);
       else values.delete(id);
-      states.set(id, next && entityCatalog([{ entity_id: id, ...next }])[0]);
+      const entity = next && entityCatalog([{ entity_id: id, ...next }])[0];
+      // The compact snapshot already dropped invalid values before caching.
+      if (entity && next?.incompleteOptions)
+        entity.incompleteOptions = next.incompleteOptions;
+      states.set(id, entity);
       dirty = true;
     }
     return dirty;

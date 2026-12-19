@@ -207,3 +207,65 @@ test("managed and linked dashboards can add required action inputs", async () =>
     assert.equal(edit.range.end, edit.range.start);
   }
 });
+
+test("replace only a misspelled device choice, preserving quotes in managed and linked YAML", async () => {
+  const data = homeData({
+    async request<T>(type: string) {
+      return (
+        type === "get_services"
+          ? {
+              select: {
+                select_option: {
+                  target: { entity: [{ domain: "select" }] },
+                  fields: { option: {} },
+                },
+              },
+            }
+          : [
+              {
+                entity_id: "select.hall",
+                state: "Night",
+                attributes: { options: ["Night", "Day"] },
+              },
+            ]
+      ) as T;
+    },
+  });
+  const text =
+    "actions:\n  - action: select.select_option\n    target:\n      entity_id: select.hall\n    data:\n      option: 'Nigt' # keep this\n";
+  for (const prefix of ["", "# local file\n"]) {
+    const { actions, start } = await fixesAt(
+      data,
+      "automation",
+      text,
+      prefix,
+      "'Nigt'",
+      "action.option",
+    );
+    assert.equal(actions.length, 1);
+    assert.equal(actions[0].edit.value, "'Night'");
+    assert.equal(actions[0].edit.range.start, start);
+    assert.equal(actions[0].edit.range.end, start + 6);
+  }
+});
+
+test("a mismatched target opens a picker bound to the exact document version and offset", async () => {
+  const data = homeData({
+    async request<T>(): Promise<T> {
+      throw new Error("not needed until invoked");
+    },
+  });
+  const { actions, start } = await fixesAt(
+    data,
+    "automation",
+    "actions:\n  - action: light.turn_on\n    target:\n      entity_id: cover.door",
+    "# prefix\n",
+    "cover.door",
+    "action.target",
+  );
+  const [fix] = actions;
+  assert.equal(fix.command.command, "spook.chooseActionTarget");
+  assert.equal(fix.command.arguments[0].scheme, "file");
+  assert.deepEqual(fix.command.arguments.slice(1), [1, start + 1]);
+  assert.equal(fix.edit, undefined);
+});

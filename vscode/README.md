@@ -627,6 +627,15 @@ If a single action sets both `brightness` and `brightness_pct`, Spook
 marks the second key and explains why you need to choose one. Completions
 omit options that conflict with fields you have already entered.
 
+With an explicit `entity_id`, Spook checks whether the selected entities
+match the action. Use **Quick Fix → Choose a compatible entity…** to
+replace just that target. For a typo in a device option, such as a fan
+preset, Quick Fix suggests values shared by all selected entities.
+Device capabilities can change, so these warnings never block a save.
+Spook watches up to 100 known targets across visible editors and skips
+these checks for templates, indirect targets and incomplete evidence.
+Turn off `spook.actions.checkOnEdit` to disable these checks.
+
 A missing required input is marked on `data` or `options`, or on the action,
 trigger or condition key when there is no such mapping. Use **Quick Fix**
 to insert the missing inputs in block YAML. If a key looks misspelled,

@@ -1,3 +1,4 @@
+import { checkCapabilities } from "./capabilities/check.ts";
 import {
   CodeAction,
   CodeActionKind,
@@ -37,6 +38,26 @@ export function registerInputFixes(resolve: ResolveSource) {
         const cancelled = () =>
           token.isCancellationRequested || !source.current();
         if (cancelled()) return;
+        const incompatible = context.diagnostics.find(
+          (issue) =>
+            issue.source === "Spook" &&
+            issue.code === "action.target" &&
+            issue.range.contains(range.start),
+        );
+        if (incompatible) {
+          const title = "Choose a compatible entity…";
+          const action = new CodeAction(title, CodeActionKind.QuickFix);
+          action.command = {
+            command: "spook.chooseActionTarget",
+            title,
+            arguments: [
+              doc.uri,
+              doc.version,
+              doc.offsetAt(incompatible.range.start),
+            ],
+          };
+          return [action];
+        }
         if (
           !dashboard &&
           !local &&
@@ -86,7 +107,13 @@ export function registerInputFixes(resolve: ResolveSource) {
             issue.range.contains(range.start),
         );
         const section = { kind, text, start: 0, end: text.length };
-        const [plan, problems, unknown] = await Promise.all([
+        const option = context.diagnostics.some(
+          (issue) =>
+            issue.source === "Spook" &&
+            issue.code === "action.option" &&
+            issue.range.contains(range.start),
+        );
+        const [plan, problems, unknown, support] = await Promise.all([
           requiredInputs(text, offset, data, local).catch(() => undefined),
           !checkValue
             ? []
@@ -94,11 +121,19 @@ export function registerInputFixes(resolve: ResolveSource) {
               ? configurationInputProblems([section], schema, cancelled, offset)
               : inputProblems(text, schema, cancelled, offset),
           unknownAction ? checkActions([section], data, cancelled) : [],
+          option
+            ? checkCapabilities([section], data, cancelled).catch(() => [])
+            : [],
         ]);
         if (cancelled()) return;
-        const matches = unknown.filter(
-          ({ start, end }) => start <= offset && offset <= end,
-        );
+        const matches = [
+          ...unknown,
+          ...support.filter(
+            (issue) =>
+              issue.code === "action.option" &&
+              !problems.some((problem) => problem.start === issue.start),
+          ),
+        ].filter(({ start, end }) => start <= offset && offset <= end);
         if (
           local &&
           (matches.length ||
