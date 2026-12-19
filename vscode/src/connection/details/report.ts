@@ -28,6 +28,7 @@ const features = {
   Categories: [
     "automation.categories",
     "editor.categories",
+    "editor.ownership",
     "editor.change_category",
   ],
   Inspection: [
@@ -50,6 +51,7 @@ const features = {
 const names: Record<string, string> = {
   "editor.files": "workspace files",
   "automation.categories": "automation categories",
+  "editor.ownership": "document sources",
   "editor.categories": "document categories",
   "editor.change_category": "change category",
   "editor.inspect": "inspect",

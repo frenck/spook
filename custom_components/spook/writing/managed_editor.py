@@ -121,6 +121,13 @@ class ManagedEditor:
         self, hass: HomeAssistant
     ) -> dict[str, tuple[str, dict[str, Any]]]:
         """Resolve registered entities from one read of the editor file."""
+        files, _ = await self.async_index(hass)
+        return files
+
+    async def async_index(
+        self, hass: HomeAssistant
+    ) -> tuple[dict[str, tuple[str, dict[str, Any]]], set[str]]:
+        """Include all stored keys so an invalid item never looks hand-written."""
         current = await config_writing.async_current(hass, self.kind)
         self._check_storage(current)
         items = (
@@ -128,15 +135,21 @@ class ManagedEditor:
             if self.kind.domain == AUTOMATION_DOMAIN
             else current.items()
         )
-        return {
-            entity_id: (key, item)
-            for key, item in items
-            if isinstance(key, str)
-            and key.strip()
-            and isinstance(item, dict)
-            and (self.kind.domain != SCRIPT_DOMAIN or CONF_ID not in item)
-            and (entity_id := config_writing.entity_id_of(hass, self.kind, key))
-        }
+        keys = set()
+        files = {}
+        for key, item in items:
+            keys.add(str(key))
+            if (
+                not isinstance(key, str)
+                or not key.strip()
+                or not isinstance(item, dict)
+            ):
+                continue
+            if self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item:
+                continue
+            if entity_id := config_writing.entity_id_of(hass, self.kind, key):
+                files[entity_id] = (key, item)
+        return files, keys
 
     async def async_open(self, hass: HomeAssistant, entity_id: str) -> Document:
         """Open the stored document, never a package or its running expansion."""

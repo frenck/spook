@@ -1,3 +1,4 @@
+import { linkedSource } from "./source/linked-source.ts";
 import { workspace, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
@@ -66,6 +67,8 @@ export function registerLinkedEditor(
   };
   return {
     at,
+    linked: binding.linked,
+    source: linkedSource(projects, binding.linked, current),
     resolve,
     hasFolders: () => !!workspace.workspaceFolders?.some(binding.linked),
     references: (remote: Remote, id: string) =>

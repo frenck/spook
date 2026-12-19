@@ -82,6 +82,7 @@ async def test_compatibility(
         else [
             "editor.categories",
             "editor.files",
+            "editor.ownership",
             "editor.search",
             "editor.audit",
             "editor.validate",

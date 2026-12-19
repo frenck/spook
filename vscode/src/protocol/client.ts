@@ -77,6 +77,7 @@ const optionalReads = new Set([
   "lovelace/dashboards/list",
   "manifest/get",
   "repairs/list_issues",
+  "spook/editor/ownership",
   "spook/editor/action_schema",
   "spook/editor/automation_categories",
   "spook/editor/category_options",

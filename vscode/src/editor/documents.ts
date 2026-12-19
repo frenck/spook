@@ -10,6 +10,7 @@ import { registerOutline } from "./outline/outline.ts";
 import { registerEntities } from "./explore/entity-editor.ts";
 import { registerDocumentation } from "./hover/hover-markdown.ts";
 import {
+  commands,
   env,
   window,
   workspace,
@@ -19,6 +20,7 @@ import {
 import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
 import { configurationProjects } from "./configuration/workspace.ts";
+import { registerBlueprintLinks } from "./navigation/blueprint/links.ts";
 import { registerLinkedEditor } from "./configuration/linked-editor.ts";
 import type { ResolveSource } from "./completion/source.ts";
 import { registerConfiguration } from "./configuration/configuration-editor.ts";
@@ -95,6 +97,7 @@ export function registerDocuments(
     refreshConfiguration,
     connectLinked,
   );
+  registerBlueprintLinks(context, projects, linked.linked, lookup, current);
   const targets = registerTargetProblems(
     context,
     lookup,
@@ -172,7 +175,31 @@ export function registerDocuments(
     const selection = await api.choose(kind);
     if (!selection) return;
     const { home, ref } = selection;
-    if (connected?.home === home) await openReference(connected, ref);
+    const remote = connected;
+    if (remote?.home !== home) return;
+    if (!selection.file) {
+      await openReference(remote, ref);
+      return;
+    }
+    const location = await linked.source(remote, ref, selection.file.key);
+    if (current() !== remote) return;
+    if (location) {
+      await window.showTextDocument(location.uri, {
+        selection: location.range,
+        preview: false,
+      });
+      void recent.record(home, ref);
+      return;
+    }
+    const link = "Link Configuration…";
+    const action = await window.showInformationMessage(
+      `Home Assistant loads ${ref.id} from YAML. Spook couldn't identify a unique source in the configuration folders linked to ${remote.name}.`,
+      ...(workspace.isTrusted && workspace.workspaceFolders?.length
+        ? [link]
+        : []),
+    );
+    if (action === link && current() === remote)
+      await commands.executeCommand("spook.linkConfiguration");
   }
 
   async function openReference(remote: Remote, ref: DocumentRef) {

@@ -2,7 +2,11 @@ import type { Remote } from "../../connection/session.ts";
 import type { DocumentKind, EditorAPI } from "./draft.ts";
 import { displayName } from "../../connection/home.ts";
 
-export function documentItems(result: unknown, kind: DocumentKind) {
+export function documentItems(
+  result: unknown,
+  kind: DocumentKind,
+  dashboardMode: "storage" | "yaml" = "storage",
+) {
   if (kind === "dashboard") {
     if (!Array.isArray(result))
       throw new Error("Home Assistant did not return its dashboards.");
@@ -10,7 +14,7 @@ export function documentItems(result: unknown, kind: DocumentKind) {
       .flatMap((dashboard) => {
         const path: unknown = dashboard?.url_path;
         if (
-          dashboard?.mode !== "storage" ||
+          dashboard?.mode !== dashboardMode ||
           typeof path !== "string" ||
           !/^[a-z0-9_-]+$/.test(path)
         )

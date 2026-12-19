@@ -107,6 +107,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
           ? "Search by title or URL path"
           : "Search by name, category or entity ID",
       matchOnDescription: true,
+      matchOnDetail: true,
     });
     if (!selected || session.current !== remote) return;
     const { documentKind, id } = selected;
@@ -114,7 +115,11 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       await commands.executeCommand(newCommand(documentKind));
       return;
     }
-    return { home: remote.home, ref: { kind: documentKind, id } };
+    return {
+      home: remote.home,
+      ref: { kind: documentKind, id },
+      file: selected.file,
+    };
   }
 
   async function menu() {

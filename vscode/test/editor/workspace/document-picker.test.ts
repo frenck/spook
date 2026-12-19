@@ -53,12 +53,13 @@ test("unified search reads states once, distinguishes duplicate names and sorts 
       "Dashboard · alpha-view",
       "Automation · automation.hall · Disabled",
       "Script · script.hall · Running",
+      "Dashboard · yaml-view",
       "",
     ],
   );
   assert.deepEqual(
     items.map((item) => item.id),
-    ["alpha-view", "automation.hall", "script.hall", undefined],
+    ["alpha-view", "automation.hall", "script.hall", "yaml-view", undefined],
   );
   assert.equal(items.at(-1)?.documentKind, "automation");
 });
@@ -67,7 +68,7 @@ test("only request and offer supported kinds", async () => {
   const { remote, calls } = fixture(["dashboard.open"]);
   assert.deepEqual(
     (await documentChoices(remote)).items.map((item) => item.id),
-    ["alpha-view"],
+    ["alpha-view", "yaml-view"],
   );
   await assert.rejects(documentChoices(remote, "script"), /Update Spook/);
   assert.deepEqual(calls, ["lovelace/dashboards/list"]);
@@ -163,7 +164,7 @@ test("recent documents come first, using current metadata and sorted remaining c
   ]);
   assert.deepEqual(
     items.map((item) => item.id),
-    ["script.hall", "alpha-view", "automation.hall", undefined],
+    ["script.hall", "alpha-view", "automation.hall", "yaml-view", undefined],
   );
   assert.equal(
     items[0].description,
@@ -188,5 +189,67 @@ test("targeted opens only promote recent items of the chosen kind", async () => 
   assert.equal(
     items.filter((item) => item.description.includes("Recent")).length,
     2,
+  );
+});
+
+test("route YAML by original key and distinguish blueprint instances from their sources", async () => {
+  const { remote } = fixture([...all, "editor.ownership"]);
+  const request = remote.client.request;
+  remote.client.request = async <T>(type: string) =>
+    type === "spook/editor/ownership"
+      ? ([
+          {
+            entity_id: "automation.hall",
+            ownership: "managed",
+            blueprint_path: "home/night.yaml",
+          },
+          {
+            entity_id: "script.hall",
+            ownership: "file",
+            script_key: "original",
+          },
+        ] as T)
+      : request<T>(type);
+  const { items } = await documentChoices(remote);
+  const byId = (id: string) => items.find((i) => i.id === id)!;
+  assert.equal(
+    byId("automation.hall").detail,
+    "Managed · Editable · Blueprint · home/night.yaml",
+  );
+  assert.equal(byId("automation.hall").file, undefined);
+  assert.deepEqual(byId("script.hall").file, { key: "original" });
+  assert.ok(byId("yaml-view").file);
+  assert.equal(byId("alpha-view").detail, "Managed · Read only");
+  const { explorerFolders } =
+    await import("../../../src/editor/workspace/explorer-model.ts");
+  assert.deepEqual(
+    (await explorerFolders(remote)).map((f) => f.count),
+    [1, 0, 1],
+  );
+});
+
+test("incomplete or contradictory ownership never redirects to a guessed file", async () => {
+  const { remote } = fixture([...all, "editor.ownership"]);
+  const request = remote.client.request;
+  remote.client.request = async <T>(type: string) =>
+    type === "spook/editor/ownership"
+      ? ([
+          { entity_id: "automation.hall", ownership: "managed" },
+          { entity_id: "automation.hall", ownership: "file" },
+          { entity_id: "script.hall", ownership: "other" },
+        ] as T)
+      : request<T>(type);
+  assert.ok(
+    (await documentChoices(remote, "automation")).items.every(
+      (item) => !item.file && !item.detail,
+    ),
+  );
+  remote.client.request = async <T>(type: string) => {
+    if (type === "spook/editor/ownership") throw Error("offline");
+    return request<T>(type);
+  };
+  assert.equal(
+    (await documentChoices(remote, "script")).items[0].id,
+    "script.hall",
   );
 });

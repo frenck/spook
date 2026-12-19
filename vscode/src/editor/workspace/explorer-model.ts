@@ -75,7 +75,9 @@ export async function explorerFolders(
   return kinds.map((kind) => {
     const groups = new Map<string, ExplorerCategory>();
     const children: ExplorerFile[] = [];
-    const files = documents.filter((doc) => doc.kind === kind);
+    const files = documents.filter(
+      (doc) => doc.kind === kind && doc.ownership?.source !== "file",
+    );
     for (const doc of files) {
       const entry = file(remote, doc);
       const category = kind !== "dashboard" && categories?.get(doc.id);

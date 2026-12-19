@@ -34,6 +34,17 @@ Search by category name in **Spook: Open…**, **Spook: Open Automation** or
 **Spook: Open Script**. Each picker lists recent files first. Spook remembers
 up to ten IDs per home and looks up their current names when you open the picker.
 
+The picker distinguishes managed documents from YAML files. For file-backed
+items, link the folder containing your Home Assistant configuration. Spook
+opens the matching automation ID, original script key or dashboard filename
+declared under `lovelace.dashboards` in `configuration.yaml`. If the match is
+missing or ambiguous, Spook leaves your files alone. Saving a linked file
+writes to the workspace. It does not reload Home Assistant.
+
+For a managed blueprint instance, follow `use_blueprint.path` to open the
+blueprint in a linked folder. Editing the instance changes its inputs.
+Editing the blueprint can affect every instance that uses it.
+
 ## Explore the Spook sidebar
 
 Select the ghost in the Activity Bar or run **Spook: Show Spook Sidebar**.

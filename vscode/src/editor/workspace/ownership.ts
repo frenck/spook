@@ -1,0 +1,41 @@
+import { displayName } from "../../connection/home.ts";
+import type { Remote } from "../../connection/session.ts";
+import { mapping } from "../../protocol/values.ts";
+
+export type Ownership = {
+  source: "file" | "managed";
+  blueprint?: string;
+  scriptKey?: string;
+};
+
+export async function documentOwnership(remote: Remote) {
+  const result = new Map<string, Ownership>();
+  if (!remote.client.result.capabilities.includes("editor.ownership"))
+    return result;
+  const rows = await remote.client
+    .request("spook/editor/ownership")
+    .catch(() => undefined);
+  if (!Array.isArray(rows)) return result;
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (!mapping(row)) continue;
+    const { entity_id: id, ownership, blueprint_path, script_key } = row;
+    if (typeof id !== "string" || !/^(automation|script)\.[a-z0-9_]+$/.test(id))
+      continue;
+    if (seen.has(id)) {
+      result.delete(id);
+      continue;
+    }
+    seen.add(id);
+    if (ownership !== "managed" && ownership !== "file") continue;
+    result.set(id, {
+      source: ownership,
+      blueprint: displayName(blueprint_path, ""),
+      scriptKey:
+        typeof script_key === "string" && /^[a-z0-9_]+$/.test(script_key)
+          ? script_key
+          : undefined,
+    });
+  }
+  return result;
+}

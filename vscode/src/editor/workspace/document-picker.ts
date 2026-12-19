@@ -1,3 +1,4 @@
+import { documentOwnership, type Ownership } from "./ownership.ts";
 import { documentIcon } from "./icons/document-icon.ts";
 import { documentCategories } from "./document-categories.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -28,6 +29,8 @@ export type DocumentChoice = {
   description: string;
   documentKind: DocumentKind;
   id?: string;
+  detail?: string;
+  file?: { key?: string };
 };
 
 export type CatalogDocument = {
@@ -36,6 +39,7 @@ export type CatalogDocument = {
   label: string;
   state: ReturnType<typeof status>;
   icon: string;
+  ownership?: Ownership;
   traceKey?: string;
 };
 
@@ -52,9 +56,10 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
     );
   const wantEntities = kinds.some((kind) => kind !== "dashboard");
   const wantDashboards = kinds.includes("dashboard");
-  const [states, dashboards] = await Promise.allSettled([
+  const [states, dashboards, owners] = await Promise.allSettled([
     wantEntities ? client.request("get_states") : [],
     wantDashboards ? client.request("lovelace/dashboards/list") : [],
+    wantEntities ? documentOwnership(remote) : new Map<string, Ownership>(),
   ]);
   const documents: CatalogDocument[] = [];
   const missing: string[] = [];
@@ -89,6 +94,22 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
       missing.push(names[kind].toLowerCase() + "s");
       continue;
     }
+    if (kind === "dashboard") {
+      for (const { label, description: id } of documentItems(
+        source.value,
+        kind,
+        "yaml",
+      )) {
+        documents.push({
+          kind,
+          id,
+          label,
+          state: undefined,
+          icon: documentIcon(kind, undefined, undefined),
+          ownership: { source: "file" },
+        });
+      }
+    }
     for (const { label, description: id } of documentItems(
       source.value,
       kind,
@@ -102,6 +123,12 @@ export async function documentCatalog(remote: Remote, only?: DocumentKind) {
         kind,
         id,
         label,
+        ownership:
+          kind === "dashboard"
+            ? { source: "managed" }
+            : owners.status === "fulfilled"
+              ? owners.value.get(id)
+              : undefined,
         state: status(kind, entry?.state),
         icon: documentIcon(kind, entry?.state, entry?.icon),
         traceKey:
@@ -135,7 +162,10 @@ export async function documentChoices(
     documents.map((doc) => [doc.kind + ":" + doc.id, doc]),
   );
   const items: DocumentChoice[] = [];
-  function add({ kind, id, label, state }: CatalogDocument, isRecent: boolean) {
+  function add(
+    { kind, id, label, state, ownership, traceKey }: CatalogDocument,
+    isRecent: boolean,
+  ) {
     items.push({
       label: `$(${icons[kind]}) ${label}`,
       description: [
@@ -147,6 +177,22 @@ export async function documentChoices(
       ]
         .filter(Boolean)
         .join(" · "),
+      detail: ownership
+        ? [
+            ownership.source === "file"
+              ? "YAML file · Open in linked configuration"
+              : remote.client.result.capabilities.includes(kind + ".save")
+                ? "Managed · Editable"
+                : "Managed · Read only",
+            ownership.blueprint && "Blueprint · " + ownership.blueprint,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : undefined,
+      file:
+        ownership?.source === "file"
+          ? { key: kind === "script" ? ownership.scriptKey : traceKey }
+          : undefined,
       documentKind: kind,
       id,
     });

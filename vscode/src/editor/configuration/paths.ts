@@ -1,3 +1,4 @@
+export const configuration = "configuration.yaml";
 export type Entry = { name: string; directory: boolean };
 export type ProjectFiles = {
   list(path: string): Promise<Entry[]>;

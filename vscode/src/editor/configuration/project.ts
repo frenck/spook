@@ -1,3 +1,4 @@
+import { findDashboardSource } from "./dashboard-source/dashboard-source.ts";
 import { buildCalls, type Flow } from "../navigation/script-calls.ts";
 import { configurationIndex } from "../navigation/configuration-symbols.ts";
 import { scriptNavigation } from "../navigation/script-links.ts";
@@ -5,6 +6,7 @@ import { instanceIndex } from "./blueprints/inputs.ts";
 import { readTags, type Include } from "./tags.ts";
 
 import {
+  configuration,
   projectPaths,
   resolvePath,
   blueprintDomain,
@@ -12,7 +14,7 @@ import {
   type Domain,
 } from "./paths.ts";
 export type Link = Include & { targets: string[]; problem?: string };
-export const configuration = "configuration.yaml";
+export { configuration };
 
 export type ParsedFile = {
   length: number;
@@ -221,6 +223,7 @@ export function project(
       links,
       limited: limited || paths.limited,
       domain,
+      dashboardSource: (id: string) => findDashboardSource(files, id),
       isBlueprint: async (path: string) =>
         links.has(configuration) && paths.isBlueprint(path),
       blueprints: paths.blueprints,

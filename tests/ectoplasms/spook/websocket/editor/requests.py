@@ -44,6 +44,7 @@ CHANGE_CATEGORY = {
 }
 DOCUMENT_CATEGORIES = {"type": "spook/editor/document_categories"}
 FILES = {"type": "spook/editor/files"}
+OWNERSHIP = {"type": "spook/editor/ownership"}
 AUTOMATION_CATEGORIES = {"type": "spook/editor/automation_categories"}
 OPEN_AUTOMATION = {
     "type": "spook/editor/open_automation",
