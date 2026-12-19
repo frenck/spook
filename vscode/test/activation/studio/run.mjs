@@ -1,3 +1,5 @@
+import { checkEditors } from "./two-editors.mjs";
+import { checkAutoSave } from "./auto-save.mjs";
 import { checkHallway } from "../hallway/hallway.mjs";
 import { installHallway } from "../hallway/hallway-fixture.mjs";
 import { checkCompeting } from "./competing.mjs";
@@ -139,7 +141,7 @@ async function managed(page, home, rollback = false) {
   await rows.filter({ hasText: "Browser smoke" }).first().click();
   const lines = page.locator(".monaco-editor .view-line:visible");
   if (rollback) {
-    await lines.filter({ hasText: "Studio update" }).first().waitFor();
+    await lines.filter({ hasText: "From Home Assistant" }).first().waitFor();
     return;
   }
   await lines.filter({ hasText: "Original" }).first().click();
@@ -246,6 +248,28 @@ lovelace:
   writeFileSync(file, linked);
   home = await assistant(root, installHallway);
   await run(browser, (page) => managed(page, home), home);
+  writeFileSync(
+    settings,
+    JSON.stringify({
+      ...preferences,
+      "files.autoSave": "afterDelay",
+      "files.autoSaveDelay": 200,
+    }),
+  );
+  await run(
+    browser,
+    async (page) => {
+      await page
+        .locator(".statusbar-item")
+        .filter({ hasText: "Test Home" })
+        .first()
+        .waitFor();
+      await checkAutoSave(page, home);
+      await checkEditors(page, home);
+    },
+    home,
+  );
+  writeFileSync(settings, JSON.stringify(preferences));
   if (previous) {
     use(previous);
     await run(browser, (page) => managed(page, home, true), home);

@@ -316,3 +316,30 @@ test("review a partial save without replaying it or overwriting newer edits", as
   draft.reset(latest);
   assert.equal(draft.recovery, undefined);
 });
+
+test("a conflict after preflight leaves the original and local automation available for review", async () => {
+  for (const code of ["conflict", "timeout", "invalid_config"]) {
+    const draft = new Draft(home, entity, stored);
+    draft.text = proposed;
+    const failure = Object.assign(new Error("Save rejected"), { code });
+    let writes = 0;
+    const remote = api({
+      async save(_home, _kind, _key, revision) {
+        writes++;
+        assert.equal(revision, stored.revision);
+        throw failure;
+      },
+    });
+    await assert.rejects(
+      draft.publish(remote, proposed),
+      (error) => error === failure,
+    );
+    assert.equal(writes, 1);
+    assert.equal(draft.conflict, code === "conflict");
+    assert.equal(draft.original, render(stored.config));
+    assert.deepEqual(draft.snapshot, {
+      text: proposed,
+      revision: stored.revision,
+    });
+  }
+});

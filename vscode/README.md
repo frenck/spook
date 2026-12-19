@@ -1636,7 +1636,13 @@ formats and saves a local automation offline, then starts a disposable
 Home Assistant. A test-only Node preload routes the Supervisor WebSocket
 to that home. The extension must connect automatically and save an
 automation through the desktop extension host. The test checks the result
-through Home Assistant’s API. It does not exercise ingress or an app image.
+through Home Assistant’s API.
+
+A second pass enables Auto Save and recovers a new automation after an
+editor reload. It checks that Home Assistant gained no automation. It then
+edits the same stored automation in both editors, saves from Home Assistant’s
+own editor and checks that a stale save preserves both versions until the
+user chooses to reload. These checks do not exercise ingress or an app image.
 
 To rehearse an upgrade, set `SPOOK_PREVIOUS_VSIX` to an absolute path
 to a trusted, compatible earlier Spook VSIX. The test installs that package

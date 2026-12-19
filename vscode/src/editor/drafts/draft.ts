@@ -1,4 +1,5 @@
 import { parseDocument, stringify } from "yaml";
+import { mapping } from "../../protocol/values.ts";
 
 export type DocumentKind = "automation" | "script" | "dashboard";
 
@@ -280,13 +281,21 @@ export class Draft {
       text: render(current.config),
     };
     beforeWrite?.(this);
-    const result = await api.save(
-      this.home,
-      this.kind,
-      this.key,
-      this.revision,
-      config,
-    );
+    let result;
+    try {
+      result = await api.save(
+        this.home,
+        this.kind,
+        this.key,
+        current.revision,
+        config,
+      );
+    } catch (error) {
+      // Another editor can save between our read and the guarded write.
+      if (mapping(error) && error.code === "conflict")
+        this.incoming = { base: current.revision };
+      throw error;
+    }
     this.incoming = undefined;
     this.previous =
       !result.loaded && result.revision !== current.revision
