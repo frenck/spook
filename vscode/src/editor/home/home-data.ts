@@ -89,7 +89,7 @@ export function homeData(
   return {
     blueprints: (kind: BlueprintKind) => installed[kind](),
     domainTitles: translations(client, language ?? "en", "title"),
-    dashboard: dashboardData(client),
+    dashboard: dashboardData(client, capabilities),
     icons:
       catalog || capabilities.includes("mdi.paths")
         ? iconPaths(client, catalog)
@@ -197,7 +197,14 @@ export function watchHome(
       "lovelace_updated",
       "panels_updated",
     ])
-      subscriptions.push(watch(type));
+      subscriptions.push(
+        watch(
+          type,
+          type === "automation_reloaded"
+            ? undefined
+            : data.dashboard.invalidate,
+        ),
+      );
   }
   if (data.supportsTargets) {
     for (const kind of ["entity", "device", "area", "floor", "label"])

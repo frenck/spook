@@ -160,19 +160,19 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
       await page.keyboard.press("Escape");
       console.log("Verified live trigger and condition schedule hovers");
     }
+    async function expectSuggestion(expression, suffix, expected) {
+      await line.filter({ hasText: expression }).first().click();
+      await page.keyboard.press("End");
+      for (const char of suffix) await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("Control+Space");
+      await page
+        .locator(".suggest-widget .monaco-list-row:visible")
+        .filter({ hasText: expected })
+        .first()
+        .waitFor();
+      await page.keyboard.press("Escape");
+    }
     if (kind === "Script") {
-      async function expectSuggestion(expression, suffix, expected) {
-        await line.filter({ hasText: expression }).first().click();
-        await page.keyboard.press("End");
-        for (const char of suffix) await page.keyboard.press("ArrowLeft");
-        await page.keyboard.press("Control+Space");
-        await page
-          .locator(".suggest-widget .monaco-list-row:visible")
-          .filter({ hasText: expected })
-          .first()
-          .waitFor();
-        await page.keyboard.press("Escape");
-      }
       await expectSuggestion(
         "states.automation.browser_smoke.state",
         'state }}"',
@@ -183,6 +183,30 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
         "states('automation.",
         `browser_smoke') }}"`,
         "automation.browser_smoke",
+      );
+    }
+    if (kind === "Dashboard") {
+      // Check completion before the references view can load the other file.
+      await expectSuggestion(
+        "navigation_path: /closed-test/",
+        "",
+        "/closed-test/kitchen",
+      );
+      await line.filter({ hasText: "path: night" }).first().click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("ArrowLeft");
+      await command("Find All References", "References: ");
+      const results = page.locator(".sidebar:visible .monaco-list-row:visible");
+      const entry = results.filter({ hasText: "closed-test" }).first();
+      await entry.waitFor();
+      if ((await entry.getAttribute("aria-expanded")) === "false")
+        await entry.locator(".monaco-tl-twistie").click();
+      const use = results.filter({ hasText: "/browser-test/night" }).first();
+      await use.waitFor();
+      await command("Clear", "References: ");
+      await use.waitFor({ state: "hidden" });
+      console.log(
+        "Verified view completion and references from an unopened managed dashboard",
       );
     }
     await line.filter({ hasText: "Original" }).first().click();

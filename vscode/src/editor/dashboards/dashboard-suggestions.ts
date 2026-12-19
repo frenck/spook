@@ -5,7 +5,7 @@ import type { TargetKind } from "../targets/target-registry.ts";
 import { targetItems } from "../targets/target-suggestions.ts";
 
 export type DashboardReference =
-  | { kind: "navigation"; routes: Route[] }
+  | { kind: "navigation"; routes: Route[]; overrides?: ReadonlySet<string> }
   | { kind: "theme" }
   | { kind: "registry"; target: TargetKind };
 
@@ -42,7 +42,7 @@ export async function dashboardSuggestions(
   }
 
   const items = new Map<string, Suggestion>();
-  const match = hover?.split(/[?#]/, 1)[0];
+  const match = hover?.split(/[?#]/, 1)[0].replace(/\/$/, "");
   function add(path: string, title: string) {
     if ((hover && path !== match) || items.has(path)) return;
     items.set(path, {
@@ -60,11 +60,26 @@ export async function dashboardSuggestions(
       },
     });
   }
-  for (const route of context.routes) add(route.path, route.title);
-  // A slow or unreachable home must not discard the local draft's views.
+  // A local dashboard replaces its whole saved view list, even if a draft
+  // deleted every view. The dashboard root can still come from the home.
+  const overrides = new Set(context.overrides);
+  const root = (path: string) => "/" + path.split("/")[1];
+  for (const route of context.routes) {
+    overrides.add(root(route.path));
+    add(route.path, route.title);
+  }
   if (data && (!hover || !items.size)) {
-    for (const dashboard of await data.dashboard.dashboards().catch(() => []))
-      add(dashboard.path, dashboard.title);
+    const [dashboards, views] = await Promise.all([
+      match?.includes("/", 1)
+        ? []
+        : data.dashboard.dashboards().catch(() => []),
+      match && (!match.includes("/", 1) || overrides.has(root(match)))
+        ? []
+        : data.dashboard.routes(),
+    ]);
+    for (const dashboard of dashboards) add(dashboard.path, dashboard.title);
+    for (const view of views)
+      if (!overrides.has(root(view.path))) add(view.path, view.title);
   }
   return [...items.values()];
 }

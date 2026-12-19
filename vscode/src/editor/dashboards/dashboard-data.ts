@@ -31,6 +31,33 @@ export function dashboards(raw: unknown) {
   return result;
 }
 
+type SavedView = { path: string; title: string };
+
+function savedViews(raw: unknown): SavedView[] {
+  if (!Array.isArray(raw) || raw.length > 500) return [];
+  const views = new Map<string, SavedView | undefined>();
+  for (const entry of raw) {
+    if (!mapping(entry)) continue;
+    const { path, title } = entry;
+    if (
+      typeof path !== "string" ||
+      path.length > 400 ||
+      [...path].length > 200 ||
+      !/^\/[a-z0-9_-]+\/[\p{L}\p{M}\p{N}_-]+$/u.test(path) ||
+      path.endsWith("/hass-unused-entities") ||
+      typeof title !== "string" ||
+      title.length > 240 ||
+      [...title].length > 120 ||
+      !title.trim() ||
+      /[\p{Cc}\p{Cf}]/u.test(title)
+    )
+      continue;
+    // Ambiguous paths cannot identify one view for a hover.
+    views.set(path, views.has(path) ? undefined : { path, title });
+  }
+  return [...views.values()].filter((view) => view !== undefined);
+}
+
 export function themes(raw: unknown) {
   const result: Theme[] = [];
   if (!mapping(raw) || !mapping(raw.themes)) return result;
@@ -56,15 +83,39 @@ export function themes(raw: unknown) {
 }
 
 // Keep the small, displayable part of each response on this connection only.
-export function dashboardData(client: Pick<EditorClient, "request">) {
+export function dashboardData(
+  client: Pick<EditorClient, "request">,
+  capabilities: readonly string[] = [],
+) {
+  function navigation() {
+    return {
+      routes: cached(async () => {
+        if (!capabilities.includes("dashboard.routes")) return [];
+        try {
+          return savedViews(
+            await client.request("spook/editor/dashboard_routes", {}),
+          );
+        } catch {
+          return [];
+        }
+      }, 15_000),
+      dashboards: cached(
+        async () =>
+          dashboards(await client.request("lovelace/dashboards/list")),
+        15_000,
+      ),
+    };
+  }
+  let catalog = navigation();
   return {
+    routes: () => catalog.routes(),
+    dashboards: () => catalog.dashboards(),
+    invalidate() {
+      catalog = navigation();
+    },
     themes: cached(
       async () => themes(await client.request("frontend/get_themes")),
       30_000,
-    ),
-    dashboards: cached(
-      async () => dashboards(await client.request("lovelace/dashboards/list")),
-      15_000,
     ),
   };
 }

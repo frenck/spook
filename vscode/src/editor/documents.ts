@@ -1,3 +1,4 @@
+import { draftRoutes } from "./dashboards/dashboard-navigation.ts";
 import { registerDraftLinks } from "./dashboards/route-references.ts";
 import { registerLocalDrafts } from "./workspace/changes/view.ts";
 import { entityNavigation } from "./navigation/entities/navigation.ts";
@@ -330,6 +331,7 @@ export function registerDocuments(
     rejected: validation.rejected,
     beforeWrite: competing.beforeWrite,
   });
+  const navigation = draftRoutes(files);
   const search = registerSearch(
     context,
     current,
@@ -471,7 +473,8 @@ export function registerDocuments(
     registerAudit(current, () => data, search),
     registerBlueprintAuthoring(resolveSource),
     registerBlueprintEditing(resolveSource),
-    registerActionCompletion(lookup, resolveSource),
+    navigation,
+    registerActionCompletion(lookup, resolveSource, navigation),
     registerDocumentation(),
     {
       dispose: () => {

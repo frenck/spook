@@ -1099,8 +1099,10 @@ in common card layouts, including sections, stacks, badges and entity lists.
 - Search area and device references by name. Pick an installed `theme`
   and hover to see its light and dark primary colors when supplied as hex.
 - In a navigate action, type a view title or path in `navigation_path`.
-  Spook suggests dashboard roots and the views of drafts open for that
-  home, including unsaved edits. **Go to Definition** follows a link to
+  Spook suggests dashboard roots and views, including views in unopened
+  storage dashboards. Home Assistant supplies up to 500 saved view paths
+  and titles. Open edits and closed local drafts for the same home override
+  that dashboard’s saved views. **Go to Definition** follows a link to
   the corresponding storage dashboard or view. It also follows a subview's
   `back_path`. External URLs stay untouched.
 - In a configuration folder, navigation completion, hover and **Go to

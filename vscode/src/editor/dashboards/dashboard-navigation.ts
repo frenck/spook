@@ -6,7 +6,8 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
-import { dashboardRoutes } from "./dashboard-routes.ts";
+import type { DraftFiles } from "../workspace/draft-files.ts";
+import { dashboardRoutes, type Route } from "./dashboard-routes.ts";
 import type { Draft } from "../drafts/draft.ts";
 
 // A second tab may have unsaved view names. Read those buffers in place,
@@ -30,13 +31,84 @@ export function openDashboards(
   return documents;
 }
 
-export function openRoutes(
-  home: string,
-  lookup: (uri: Uri) => Draft | undefined,
-) {
-  return [...openDashboards(home, lookup)].flatMap(([id, doc]) =>
-    dashboardRoutes(doc.getText(), id),
-  );
+// Keep only view summaries between keystrokes. Closed drafts can add or
+// remove destinations just like dirty editors, including while offline.
+export function draftRoutes({
+  lookup,
+  dashboardCopies,
+  onDraftChange,
+}: Pick<DraftFiles, "lookup" | "dashboardCopies" | "onDraftChange">) {
+  async function closed(
+    home: string,
+    skip: Set<string>,
+    current: () => boolean,
+  ) {
+    const copies = await dashboardCopies(home, skip, current);
+    const routes: Route[] = [];
+    for (const [id, text] of copies)
+      if (text) routes.push(...dashboardRoutes(text, id));
+    return { routes, ids: [...copies.keys()] };
+  }
+  let cache:
+    | {
+        home: string;
+        skip: Set<string>;
+        expires: number;
+        result: ReturnType<typeof closed>;
+      }
+    | undefined;
+  const invalidate = () => {
+    cache = undefined;
+  };
+  const subscription = onDraftChange(invalidate);
+  return {
+    dispose() {
+      invalidate();
+      subscription.dispose();
+    },
+    async views(home: string) {
+      const docs = openDashboards(home, lookup);
+      const previous = cache;
+      if (
+        !previous ||
+        previous.home !== home ||
+        previous.expires <= Date.now() ||
+        previous.skip.size !== docs.size ||
+        [...docs.keys()].some((id) => !previous.skip.has(id))
+      ) {
+        const skip = new Set(docs.keys());
+        cache = {
+          home,
+          skip,
+          expires: Date.now() + 15000,
+          result: Promise.resolve().then(() =>
+            closed(home, skip, () => cache?.skip === skip),
+          ),
+        };
+      }
+      const pending = cache;
+      if (!pending) return;
+      const copies = await pending.result.catch(() => undefined);
+      if (!copies) {
+        if (pending === cache) invalidate();
+        return;
+      }
+      if (pending !== cache) return;
+      const latest = openDashboards(home, lookup);
+      if (
+        latest.size !== docs.size ||
+        [...docs].some(([id, item]) => latest.get(id) !== item)
+      )
+        return;
+      const overrides = new Set(
+        [...docs.keys(), ...copies.ids].map((id) => "/" + id),
+      );
+      const routes = [...docs].flatMap(([id, doc]) =>
+        dashboardRoutes(doc.getText(), id),
+      );
+      return { routes: routes.concat(copies.routes), overrides };
+    },
+  };
 }
 
 export function dashboardLocation(doc: TextDocument, id: string, path: string) {

@@ -1,6 +1,23 @@
 import { once } from "node:events";
 import WebSocket from "ws";
 
+function dashboardConfig(title, path, navigation_path) {
+  return {
+    views: [
+      {
+        title,
+        path,
+        cards: [
+          {
+            type: "button",
+            tap_action: { action: "navigate", navigation_path },
+          },
+        ],
+      },
+    ],
+  };
+}
+
 // Use Home Assistant directly so a cached draft cannot pass the save check.
 export async function dashboard(url, token, create = false) {
   const socket = new WebSocket(url.replace("http:", "ws:") + "/api/websocket");
@@ -24,9 +41,21 @@ export async function dashboard(url, token, create = false) {
     if ((await receive()).type !== "auth_ok")
       throw new Error("Dashboard setup failed to authenticate");
     if (create) {
+      await command("lovelace/dashboards/create", {
+        url_path: "closed-test",
+        title: "Unopened",
+      });
+      await command("lovelace/config/save", {
+        url_path: "closed-test",
+        config: dashboardConfig(
+          "Kitchen",
+          "kitchen",
+          "/browser-test/night?query=ok",
+        ),
+      });
       await command("lovelace/dashboards/create", { title: "Browser smoke" });
       await command("lovelace/config/save", {
-        config: { views: [{ title: "Original", cards: [] }] },
+        config: dashboardConfig("Original", "night", "/closed-test/"),
       });
     }
     return (await command("lovelace/config", { force: true })).views[0].title;

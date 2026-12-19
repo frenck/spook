@@ -17,7 +17,7 @@ import { hoverImage, hoverContents } from "../hover/hover-markdown.ts";
 import type { Draft } from "../drafts/draft.ts";
 import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { dashboardSuggestions } from "../dashboards/dashboard-suggestions.ts";
-import { openRoutes } from "../dashboards/dashboard-navigation.ts";
+import type { draftRoutes } from "../dashboards/dashboard-navigation.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import { automationPosition, platformPosition } from "./platform-position.ts";
 import { fieldOwner } from "./field-owner.ts";
@@ -41,8 +41,9 @@ const kinds = {
 export function registerActionCompletion(
   lookup: (uri: Uri) => Draft | undefined,
   resolve: ResolveSource,
+  navigation?: ReturnType<typeof draftRoutes>,
 ) {
-  function positionFor(
+  async function positionFor(
     doc: TextDocument,
     source: CompletionSource,
     offset: number,
@@ -58,9 +59,16 @@ export function registerActionCompletion(
           : undefined;
     if (span?.kind === "navigation") {
       if (source.dashboardRoutes)
-        return { ...span, routes: source.dashboardRoutes() };
+        return {
+          ...span,
+          routes: source.dashboardRoutes(),
+          overrides: source.dashboardOverrides,
+        };
       const draft = lookup(doc.uri);
-      return { ...span, routes: draft ? openRoutes(draft.home, lookup) : [] };
+      if (!draft || !navigation) return;
+      const views = await navigation.views(draft.home);
+      if (!views) return;
+      return { ...span, ...views };
     }
     return span;
   }

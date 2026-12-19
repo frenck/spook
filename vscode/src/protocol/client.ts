@@ -120,6 +120,7 @@ const openCommands = new Set([
   "spook/editor/open_automation",
   "spook/editor/open_script",
   "spook/editor/open_dashboard",
+  "spook/editor/dashboard_routes",
   "spook/editor/rename_dashboard",
   "spook/editor/dashboard_icon",
 ]);

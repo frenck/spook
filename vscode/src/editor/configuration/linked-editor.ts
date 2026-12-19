@@ -42,6 +42,7 @@ export function registerLinkedEditor(
       domain,
       dashboard: source.data.area(source.path) === "dashboard",
       dashboardRoutes: source.data.dashboardRoutes,
+      dashboardOverrides: source.data.dashboardOverrides,
       documentEntities: () => source.data.documentEntities(source.path),
       sections: documentSections(doc, flowContext(source)),
       authoringArea: source.data.area(source.path),
@@ -74,6 +75,7 @@ export function registerLinkedEditor(
       return {
         kind: "dashboard",
         dashboardRoutes: result.dashboardRoutes,
+        dashboardOverrides: result.dashboardOverrides,
         text: doc.getText(),
         start: 0,
         data,

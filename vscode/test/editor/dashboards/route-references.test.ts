@@ -30,6 +30,8 @@ const hooks = registerHooks({
 });
 const { registerDashboardLinks, registerDraftLinks } =
   await import("../../../src/editor/dashboards/route-references.ts");
+const { draftRoutes } =
+  await import("../../../src/editor/dashboards/dashboard-navigation.ts");
 hooks.deregister();
 
 const target =
@@ -313,4 +315,65 @@ test("a link can find its closed destination without opening an editor", async (
     { ...result[0].range.points[0] },
     { line: 1, character: 10 },
   );
+});
+
+test("completion caches only closed view labels, with live overrides and invalidation", async () => {
+  const to = document("my-home", target);
+  workspace.textDocuments = [to];
+  const draft = {
+    home: "one",
+    kind: "dashboard",
+    ref: { id: "my-home" },
+  } as Draft;
+  let refresh = () => {};
+  let reads = 0;
+  const model = draftRoutes({
+    lookup: () => draft,
+    async dashboardCopies(home, skip, current) {
+      assert.ok(current());
+      reads++;
+      if (home !== "one") {
+        assert.equal(skip.size, 0);
+        return new Map();
+      }
+      assert.deepEqual([...skip], ["my-home"]);
+      return new Map([
+        ["empty", "views: []"],
+        ["broken", undefined],
+        ["closed", "views: [{path: saved}]"],
+      ]);
+    },
+    onDraftChange(callback) {
+      refresh = () => callback(to.uri as import("vscode").Uri);
+      return { dispose() {} };
+    },
+  });
+  const [one, two] = await Promise.all([
+    model.views("one"),
+    model.views("one"),
+  ]);
+  assert.deepEqual(one, two);
+  assert.deepEqual(
+    one?.routes.map((item) => item.path),
+    ["/my-home/night", "/my-home/1", "/closed/saved"],
+  );
+  assert.deepEqual(
+    [...one!.overrides],
+    ["/my-home", "/empty", "/broken", "/closed"],
+  );
+  to.getText = () => "views: []";
+  assert.deepEqual(
+    (await model.views("one"))?.routes.map((item) => item.path),
+    ["/closed/saved"],
+  );
+  assert.equal(reads, 1);
+  refresh();
+  await model.views("one");
+  assert.equal(reads, 2);
+  assert.deepEqual((await model.views("two"))?.routes, []);
+  assert.equal(reads, 3);
+  const stale = model.views("one");
+  refresh();
+  assert.equal(await stale, undefined);
+  model.dispose();
 });

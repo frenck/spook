@@ -97,6 +97,7 @@ async def test_compatibility(
             "script.save",
             "script.delete",
             "dashboard.open",
+            "dashboard.routes",
             "dashboard.create",
             "dashboard.save",
             "dashboard.rename",

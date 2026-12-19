@@ -26,5 +26,9 @@ export function dashboardNavigation(
       routes.push({ ...route, file, path: path + route.path });
     for (const link of dashboard.links) links.push({ ...link, file });
   }
-  return { dashboardRoutes: () => routes, dashboardLinks: () => links };
+  return {
+    dashboardOverrides: new Set(declarations.map(({ path }) => path)),
+    dashboardRoutes: () => routes,
+    dashboardLinks: () => links,
+  };
 }

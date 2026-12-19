@@ -166,3 +166,63 @@ test("local dashboard roots and views are searchable offline and take priority o
   );
   assert.equal(calls, 1);
 });
+
+test("saved views supplement navigation, except for dashboards replaced by local editors", async () => {
+  const calls: string[] = [];
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        calls.push(type);
+        if (type === "lovelace/dashboards/list")
+          return [{ url_path: "open", title: "Open" }] as T;
+        return [
+          { path: "/open/deleted", title: "Old" },
+          { path: "/empty/deleted", title: "Removed" },
+          { path: "/opened/room", title: "Saved room" },
+        ] as T;
+      },
+    },
+    ["dashboard.routes"],
+  );
+  const context = {
+    kind: "navigation",
+    routes: dashboardRoutes("views: [{path: draft, title: Draft}]", "open"),
+    overrides: new Set(["/empty"]),
+  } as const;
+  assert.equal(await describe(data, context, "/empty/deleted"), undefined);
+  assert.equal(await describe(data, context, "/open/deleted"), undefined);
+  assert.deepEqual(calls, []);
+  assert.equal(
+    (await describe(data, context, "/opened/room/?x=1#popup"))?.card?.title,
+    "Saved room",
+  );
+  assert.deepEqual(calls, ["spook/editor/dashboard_routes"]);
+  const items = await suggestions(data, context, "");
+  assert.deepEqual(
+    items.map((i) => i.filterText),
+    ["/open/draft Draft", "/open Open", "/opened/room Saved room"],
+  );
+  assert.deepEqual(calls, [
+    "spook/editor/dashboard_routes",
+    "lovelace/dashboards/list",
+  ]);
+});
+
+test("saved route failures preserve both open views and dashboard roots", async () => {
+  const data = homeData(
+    {
+      async request<T>(type: string) {
+        if (type === "lovelace/dashboards/list")
+          return [{ url_path: "live" }] as T;
+        throw new Error("offline");
+      },
+    },
+    ["dashboard.routes"],
+  );
+  const routes = dashboardRoutes("views: [{path: room}]", "draft");
+  const items = await suggestions(data, { kind: "navigation", routes }, "");
+  assert.deepEqual(
+    items.map((i) => i.label),
+    ["/draft/room", "/live"],
+  );
+});

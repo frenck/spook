@@ -49,6 +49,7 @@ const features = {
   Scripts: ["script.open", "script.create", "script.save", "script.delete"],
   Dashboards: [
     "dashboard.open",
+    "dashboard.routes",
     "dashboard.create",
     "dashboard.save",
     "dashboard.rename",

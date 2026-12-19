@@ -77,6 +77,7 @@ if TYPE_CHECKING:
         OPEN_SCRIPT,
         SAVE_SCRIPT,
         OPEN_DASHBOARD,
+        {"type": "spook/editor/dashboard_routes"},
         SAVE_DASHBOARD,
         {
             "type": "spook/editor/rename_dashboard",
