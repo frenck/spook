@@ -65,6 +65,31 @@ Search requires `editor.search`. Spook returns up to 100 matching files
 or 2 MiB of configuration per query. VS Code shows up to 500 matches and
 flags partial results. Narrow the query when you reach a limit.
 
+## Check and repair targets
+
+Run **Spook: Check Home Targets** from the Command Palette or the
+Home Assistant view menu. Spook checks managed automations, scripts and
+dashboards, including unopened documents. Open drafts take precedence
+over saved versions. Filter the list by ID, status or document, then
+select a result to jump to the target.
+
+Missing and disabled targets appear first. Availability notes cover
+entities with an unavailable or unknown state and registered entities
+with no current state. These notes stay out of Problems.
+
+In an open draft, use **Quick Fix** (⌘. or Ctrl+.) on a missing or disabled
+target. Choose one occurrence or all matching targets in this draft.
+The picker offers replacements from this home. If Spook saw Home Assistant
+rename the entity during this connection, it suggests the new ID first.
+The edit is undoable. Save to publish it. Turn off
+`spook.targets.checkOnEdit` to hide automatic target warnings.
+
+Checks cover literal entity, device, area, floor and label IDs in supported
+fields. They skip templates, blueprints and custom card configuration.
+A missing ID means it was absent from the registry and live states when
+checked. The home check requires `editor.audit` and reads up to 500 managed
+documents or 4 MiB. It shows up to 1,000 findings and flags partial results.
+
 ## Reconnection and recovery
 
 On desktop, Spook can reuse your saved OAuth session after a connection

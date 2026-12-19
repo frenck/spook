@@ -284,6 +284,12 @@
         "title": "Find Entity References…",
         "category": "Spook",
         "icon": "$(symbol-reference)"
+      },
+      {
+        "command": "spook.checkHomeTargets",
+        "title": "Check Home Targets",
+        "category": "Spook",
+        "icon": "$(checklist)"
       }
     ],
     "menus": {
@@ -430,6 +436,10 @@
         },
         {
           "command": "spook.entityReferences",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.checkHomeTargets",
           "when": "spook.connected"
         }
       ],
@@ -617,6 +627,11 @@
           "command": "spook.searchHome",
           "when": "view == spook.home",
           "group": "navigation@1"
+        },
+        {
+          "command": "spook.checkHomeTargets",
+          "when": "view == spook.home",
+          "group": "1_check"
         }
       ],
       "view/item/context": [
@@ -711,6 +726,11 @@
           "command": "spook.searchHome",
           "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder",
           "group": "1_spook"
+        },
+        {
+          "command": "spook.checkHomeTargets",
+          "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder",
+          "group": "1_spook"
         }
       ]
     },
@@ -742,6 +762,12 @@
           "default": true,
           "scope": "application",
           "description": "Show the result of supported action templates on hover using Home Assistant."
+        },
+        "spook.targets.checkOnEdit": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Warn about missing and disabled targets in open Spook drafts using the connected home’s registries and states."
         }
       }
     },

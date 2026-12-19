@@ -104,6 +104,13 @@ export function targetRegistry(raw: unknown) {
   }
 
   return {
+    complete: [
+      [source.entities, registry.entity.size],
+      [source.devices, registry.device.size],
+      [source.areas, registry.area.size],
+      [source.floors, registry.floor.size],
+      [source.labels, registry.label.size],
+    ].every(([rows, count]) => Array.isArray(rows) && rows.length === count),
     lookup(kind: TargetKind, id: string) {
       return registry[kind].get(id)?.target;
     },

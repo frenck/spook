@@ -41,6 +41,8 @@ import { registerExplorer } from "./home-explorer.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 import { registerMerge } from "./merge-editor.ts";
 import { documentSync } from "./document-sync.ts";
+import { registerTargetProblems } from "./target-problems.ts";
+import { registerAudit } from "./audit-editor.ts";
 import { registerSearch } from "./search-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
@@ -84,6 +86,7 @@ export function registerDocuments(
   function dataFor(doc: TextDocument) {
     if (connected && lookup(doc.uri)?.home === connected.home) return data;
   }
+  const updateTargets = registerTargetProblems(context, lookup, dataFor);
   const changeYamlHome = registerYamlEditor(context, lookup, dataFor);
   const variableDefinition = registerVariableTools(context, lookup);
   const definitions = languages.registerDefinitionProvider(
@@ -400,6 +403,11 @@ export function registerDocuments(
   );
   context.subscriptions.push(
     definitions,
+    registerAudit(
+      () => connected,
+      () => data,
+      search,
+    ),
     registerActionCompletion(lookup, dataFor),
     {
       dispose: () => {
@@ -445,8 +453,15 @@ export function registerDocuments(
     explorer(remote);
     data = remote && homeData(remote.client, remote.client.result.capabilities);
     sync.changeHome(remote);
+    updateTargets();
     stopWatching =
-      remote && data && watchHome(remote.client, data, sync.refresh);
+      remote &&
+      data &&
+      watchHome(remote.client, data, (type, event) => {
+        if (connected !== remote) return;
+        updateTargets(type, event);
+        sync.refresh(type, event);
+      });
     live.changeHome(remote);
     changeYamlHome(remote);
   };

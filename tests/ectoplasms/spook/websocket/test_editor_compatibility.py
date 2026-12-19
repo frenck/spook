@@ -80,6 +80,7 @@ async def test_compatibility(
         else [
             "editor.files",
             "editor.search",
+            "editor.audit",
             "automation.open",
             "automation.create",
             "automation.save",

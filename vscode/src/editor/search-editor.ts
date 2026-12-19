@@ -97,7 +97,11 @@ export function registerSearch(
       matchOnDescription: true,
     });
     if (!picked?.hit || current() !== remote) return;
-    const { file, match } = picked.hit;
+    await reveal(remote, picked.hit.file, range(picked.hit.match));
+  }
+
+  async function reveal(remote: Remote, file: SearchFile, selection: Range) {
+    if (current() !== remote) return;
     const uri = await referenceUri(remote.home, file.ref, file.key);
     if (current() !== remote) return;
     const doc = await workspace.openTextDocument(uri);
@@ -105,11 +109,11 @@ export function registerSearch(
     const unchanged = doc.getText() === file.text;
     await window.showTextDocument(doc, {
       preview: false,
-      selection: unchanged ? range(match) : undefined,
+      selection: unchanged ? selection : undefined,
     });
     if (!unchanged)
       void window.showInformationMessage(
-        "This draft differs from the search result. Search again to locate the match.",
+        "This draft has changed. Run the check or search again to locate the match.",
       );
   }
 
@@ -252,5 +256,5 @@ export function registerSearch(
       },
     ),
   );
-  return { findUses, show };
+  return { findUses, show, reveal, openFiles };
 }

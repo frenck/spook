@@ -22,18 +22,22 @@ export async function savedFiles(remote: Remote, query: string) {
   const result = await remote.client.request<unknown>("spook/editor/search", {
     query,
   });
+  return readFiles(result);
+}
+
+export function readFiles(result: unknown) {
   if (
     !mapping(result) ||
     !Array.isArray(result.files) ||
     typeof result.truncated !== "boolean"
   )
-    throw new Error("Invalid search response from Home Assistant.");
+    throw new Error("Invalid document list from Home Assistant.");
   // Validate addresses exactly as we do for the virtual filesystem.
   new WorkspaceIndex(result.files);
   const files: SearchFile[] = result.files.map(
     ({ kind, id, key, config, revision }) => {
       if (!mapping(config) || typeof revision !== "string" || !revision)
-        throw new Error("Invalid document in Home Assistant search results.");
+        throw new Error("Invalid document from Home Assistant.");
       return { ref: { kind, id }, key, text: render(config) };
     },
   );
@@ -44,6 +48,13 @@ function identity(file: SearchFile) {
   return file.ref.kind + ":" + file.key;
 }
 
+export function overlayFiles(saved: SearchFile[], open: SearchFile[]) {
+  // Overlay even buffers that no longer contain the search term.
+  const files = new Map(saved.map((file) => [identity(file), file]));
+  for (const file of open) files.set(identity(file), file);
+  return [...files.values()];
+}
+
 export function searchFiles(
   saved: { files: SearchFile[]; truncated: boolean },
   open: SearchFile[],
@@ -51,13 +62,11 @@ export function searchFiles(
   mode: SearchMode,
   limit = 500,
 ) {
-  // Overlay even buffers that no longer contain the search term.
-  const files = new Map(saved.files.map((file) => [identity(file), file]));
-  for (const file of open) files.set(identity(file), file);
+  const files = overlayFiles(saved.files, open);
   let truncated = saved.truncated;
   const hits = [];
   let remaining = limit;
-  for (const file of files.values()) {
+  for (const file of files) {
     const budget = remaining + 1;
     const matches =
       mode === "reference"

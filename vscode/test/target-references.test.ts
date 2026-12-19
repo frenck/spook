@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { DocumentKind } from "../src/editor/draft.ts";
+import { targetReferences } from "../src/editor/target-references.ts";
+
+function targets(text: string, kind: DocumentKind = "automation") {
+  return targetReferences(text, kind).map(({ kind, id, start, end }) => {
+    assert.equal(text.slice(start, end), id);
+    return kind + ":" + id;
+  });
+}
+
+test("reference ranges include just the literal ID across nested steps", () => {
+  const text = `alias: 👻
+triggers:
+  - triggers:
+      - trigger: state
+        entity_id: ["light.hall", light.kitchen]
+conditions:
+  - or:
+      - condition: numeric_state
+        entity_id: sensor.lux
+        below: input_number.limit
+actions:
+  - choose:
+      - conditions:
+          - condition: light.is_on
+            target:
+              area_id: 'café'
+        sequence:
+          - service: light.turn_off
+            target:
+              floor_id: upstairs
+              exclude:
+                label_id: quiet
+          - wait_for_trigger:
+              - platform: device
+                device_id: abc123
+                entity_id: 0123456789abcdef0123456789abcdef
+`.replaceAll("\n", "\r\n");
+  assert.deepEqual(targets(text), [
+    "entity:light.hall",
+    "entity:light.kitchen",
+    "entity:sensor.lux",
+    "entity:input_number.limit",
+    "area:café",
+    "floor:upstairs",
+    "label:quiet",
+    "device:abc123",
+  ]);
+});
+
+test("legacy service data and modern targets exclude variables and unrelated payloads", () => {
+  assert.deepEqual(
+    targets(
+      `sequence:
+  - variables:
+      target: {entity_id: light.fake}
+  - service: script.start
+    data:
+      entity_id: script.test
+      variables:
+        entity_id: light.fake
+  - action: light.turn_on
+    target:
+      entity_id: [all, none, "{{ variable }}", light.real]
+      label_id: [all, none, '{{ variable }}']
+`,
+      "script",
+    ),
+    ["entity:script.test", "entity:light.real"],
+  );
+});
+
+test("inspect dashboard rows, badges, visibility, gestures and nested cards", () => {
+  assert.deepEqual(
+    targets(
+      `views:
+  - badges: [sun.sun, {entity: sensor.room}]
+    sections:
+      - visibility:
+          - condition: state
+            entity: binary_sensor.present
+        cards:
+          - type: conditional
+            conditions:
+              - entity: light.entry
+            card:
+              type: entities
+              entities:
+                - light.desk
+                - entity: light.bed
+                  tap_action:
+                    action: perform-action
+                    perform_action: light.turn_off
+                    target: {area_id: bedroom}
+          - type: custom:test
+            entity: light.fake
+            cards: [{entity: light.fake}]
+`,
+      "dashboard",
+    ),
+    [
+      "entity:sun.sun",
+      "entity:sensor.room",
+      "entity:binary_sensor.present",
+      "entity:light.entry",
+      "entity:light.desk",
+      "entity:light.bed",
+      "area:bedroom",
+    ],
+  );
+});
+
+test("skip aliases, escaped values, templates, malformed drafts and blueprint inputs", () => {
+  const prefix =
+    "actions:\n  - action: light.turn_on\n    target:\n      entity_id: ";
+  for (const value of [
+    "*lamp",
+    '"light.\\u0061"',
+    "'{{ lamp }}'",
+    "[light.hall",
+    "all",
+    "none",
+    "light.bad #\n      entity_id: light.new",
+  ])
+    assert.deepEqual(
+      targets("variables: {lamp: &lamp light.hall}\n" + prefix + value),
+      [],
+    );
+  assert.deepEqual(targets("use_blueprint: {}\n" + prefix + "light.hall"), []);
+});
+
+test("quoted registry IDs and device actions keep their own target kinds", () => {
+  assert.deepEqual(
+    targets(
+      `sequence:
+  - type: turn_on
+    domain: light
+    device_id: abc
+    entity_id: 0bfc331d88964d9da656cefb592fb12f
+  - action: light.turn_off
+    target:
+      entity_id: &lamp light.hall
+      area_id: '123'
+      label_id: "true"
+  - action: light.turn_on
+    target:
+      entity_id: *lamp`,
+      "script",
+    ),
+    ["device:abc", "area:123", "label:true"],
+  );
+});

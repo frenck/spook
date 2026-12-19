@@ -33,10 +33,16 @@ export function homeData(
     );
   }
   function loadEntities() {
-    return cached(
-      async () => entityCatalog(await client.request("get_states")),
-      5_000,
-    );
+    return cached(async () => {
+      const raw = await client.request("get_states");
+      const list = entityCatalog(raw);
+      const byId = new Map(list.map((state) => [state.id, state]));
+      return {
+        list,
+        byId,
+        complete: Array.isArray(raw) && byId.size === raw.length,
+      };
+    }, 5_000);
   }
   const catalog = capabilities.includes("icons.catalog");
   const supportsTargets = capabilities.includes("target.registry");
@@ -79,7 +85,16 @@ export function homeData(
       30_000,
     ),
     actions: () => actions(),
-    entities: () => entities(),
+    entities: async () => (await entities()).list,
+    async inventory() {
+      if (!supportsTargets) return;
+      const [registry, states] = await Promise.all([targets(), entities()]);
+      if (!registry.complete || !states.complete) return;
+      return {
+        registry,
+        states: states.byId,
+      };
+    },
     supportsTargets,
     async targets() {
       if (!supportsTargets) return;

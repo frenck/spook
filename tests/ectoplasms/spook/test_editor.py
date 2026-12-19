@@ -48,6 +48,7 @@ CREATE_SCRIPT = {
     "type": "spook/editor/create_script",
     "config": {"alias": "My copy", "sequence": []},
 }
+AUDIT = {"type": "spook/editor/audit"}
 SEARCH = {"type": "spook/editor/search", "query": "light.hall"}
 FILES = {"type": "spook/editor/files"}
 OPEN = {"type": "spook/editor/open_automation", "entity_id": "automation.hallway"}
@@ -140,6 +141,7 @@ async def _ask(
     [
         FILES,
         SEARCH,
+        AUDIT,
         OPEN,
         CREATE,
         CREATE_SCRIPT,
@@ -957,5 +959,47 @@ async def test_search_limits(
     with patch(f"{module}._MAX_BYTES", 1):
         assert (await _ask(client, SEARCH))["result"] == {
             "files": [],
+            "truncated": True,
+        }
+
+
+async def test_audit(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    """Audit the explorer's whole editable set, including files with no search hits."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    saved = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
+    await saved.async_save({"views": [{"title": "Welcome"}]})
+    yaml = LovelaceYAML(hass, "dash-yaml", {"filename": "private.yaml"})
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={None: saved, "dash-home": saved, "dash-yaml": yaml}
+    )
+    expected = (await _ask(client, FILES))["result"]
+    with (
+        patch.object(yaml, "async_load") as load,
+        patch.object(
+            config_writing, "async_current", wraps=config_writing.async_current
+        ) as read,
+    ):
+        result = (await _ask(client, AUDIT))["result"]
+    assert [call.args[1].domain for call in read.await_args_list] == [
+        "automation",
+        "script",
+    ]
+    load.assert_not_called()
+    assert not result["truncated"]
+    assert [
+        {k: file[k] for k in ("kind", "id", "key")} for file in result["files"]
+    ] == expected
+    assert result["files"][-2]["config"] == {"sequence": [{"action": "script.hall"}]}
+    assert result["files"][-1]["config"] == {"views": [{"title": "Welcome"}]}
+    assert (
+        result["files"][0]["revision"]
+        == (await _ask(client, OPEN))["result"]["revision"]
+    )
+    assert "id" not in result["files"][0]["config"]
+    module = "custom_components.spook.ectoplasms.spook.websocket.editor_audit"
+    with patch(f"{module}._MAX_FILES", 2):
+        assert (await _ask(client, AUDIT))["result"] == {
+            "files": result["files"][:2],
             "truncated": True,
         }
