@@ -1,229 +1,43 @@
-import { isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
-import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import type { ValidationSection } from "../configuration/sections.ts";
-import { placeholders } from "../configuration/tags.ts";
-import { platformRows } from "../automations/automation-rows.ts";
 import type { HomeData } from "../home/home-data.ts";
-import type { Scope } from "../home/platform-data.ts";
-import { actionName, actionSteps } from "../completion/action-position.ts";
+import { requiredFields } from "./required-fields.ts";
+import {
+  literalInputs,
+  type Group,
+  type Mode,
+  type Source,
+  type Key,
+} from "./input-sites.ts";
 import { optionItem } from "../completion/completion-items.ts";
 import {
   boundary,
   enumCorrections,
+  excludedFields,
   inputProblem,
+  listProblem,
   type InputFields,
   typo,
 } from "./input-schema.ts";
+
+const batchSize = 4;
 
 type Problem = {
   start: number;
   end: number;
   message: string;
-  code?: `${Source}.field` | "action.conflict";
+  code?:
+    | `${Source}.field`
+    | "action.conflict"
+    | `${Source}.required`
+    | "input.length";
   replacements: string[];
 };
-type Literal = {
-  field: string;
-  index?: number;
-  value: number | string;
-  quote: string;
-  start: number;
-  end: number;
-};
-
-// Bound background requests even when a large draft contains many actions.
-const maxPerScope = 16;
-const batchSize = 4;
-
-type Source = Scope | "action";
-type Key = {
-  field: string;
-  start: number;
-  end: number;
-  quote: string;
-  existing: Map<string, number>;
-};
-type Group = { scope: Source; name: string; inputs: Literal[]; keys: Key[] };
-
 type Schema = (name: string, scope: Source) => Promise<InputFields>;
 
 export function schemasFor(data: HomeData): Schema {
   return (name, scope) =>
     scope === "action" ? data.schema(name) : data.platforms.schema(scope, name);
 }
-
-const common = {
-  trigger: new Set([
-    "platform",
-    "trigger",
-    "alias",
-    "id",
-    "enabled",
-    "variables",
-    "note",
-    "options",
-  ]),
-  condition: new Set([
-    "condition",
-    "alias",
-    "enabled",
-    "note",
-    "options",
-    "continue_on_error",
-  ]),
-};
-
-function literalInputs(
-  source: string | ValidationSection,
-  groups: Map<string, Group>,
-  counts: Record<Source, number>,
-  mode: Mode,
-  offset?: number,
-) {
-  const local = typeof source !== "string";
-  const text = local ? source.text : source;
-  const base = local ? source.start : 0;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    prettyErrors: false,
-    customTags: local ? placeholders : undefined,
-  });
-  if (doc.errors.length || doc.warnings.length || !isMap(doc.contents)) return;
-  if (doc.contents.has("use_blueprint")) return;
-
-  // An edit inside an anchor can change other callers too.
-  let shared = false;
-  visit(doc, {
-    Collection(_, node) {
-      // An alias outside this section will not appear in the projected tree.
-      if (!node.anchor || !local) return;
-      shared = true;
-      return visit.BREAK;
-    },
-    Alias() {
-      shared = true;
-      return visit.BREAK;
-    },
-  });
-  if (shared) return;
-
-  function collect(
-    scope: Source,
-    name: string,
-    data: unknown,
-    classic = false,
-  ) {
-    if (!isMap(data)) return;
-    const id = scope + ":" + name;
-    let group = groups.get(id);
-    if (!group && counts[scope] >= maxPerScope) return;
-    const ensureGroup = () => {
-      if (!group) {
-        group = { scope, name, inputs: [], keys: [] };
-        groups.set(id, group);
-        counts[scope]++;
-      }
-      return group;
-    };
-    const existing = new Map<string, number>();
-    for (const { key, value } of data.items) {
-      if (!isScalar(key) || typeof key.value !== "string") continue;
-      if (classic && scope !== "action" && common[scope].has(key.value))
-        continue;
-      if (
-        mode !== "values" &&
-        key.range &&
-        !key.anchor &&
-        !key.tag &&
-        /^[a-zA-Z_][a-zA-Z0-9_-]{0,127}$/.test(key.value)
-      ) {
-        existing.set(key.value, key.range[0] + base);
-        const [start, end] = key.range;
-        const raw = text.slice(start, end);
-        const quote = raw[0] === "'" || raw[0] === '"' ? raw[0] : "";
-        if (
-          raw === quote + key.value + quote &&
-          (offset === undefined ||
-            (offset >= base + start && offset <= base + end))
-        )
-          ensureGroup().keys.push({
-            field: key.value,
-            start: start + base,
-            end: end + base,
-            quote,
-            existing,
-          });
-      }
-      if (mode === "keys") continue;
-      const items = isSeq(value) ? value.items : [value];
-      for (const [index, item] of items.entries()) {
-        if (!isScalar(item) || item.anchor || !item.range) continue;
-        const start = item.range[0] + base;
-        const end = item.range[1] + base;
-        if (offset !== undefined && (offset < start || offset > end)) continue;
-        if (typeof item.value === "string") {
-          // Skip dynamic values, coercible strings, and block scalars.
-          if (
-            !/^[a-z_][a-z0-9_-]{2,63}$/i.test(item.value) ||
-            !["PLAIN", "QUOTE_SINGLE", "QUOTE_DOUBLE"].includes(
-              item.type ?? "",
-            ) ||
-            /^(yes|no|true|false|on|off|null)$/i.test(item.value)
-          )
-            continue;
-        } else if (
-          typeof item.value !== "number" ||
-          !Number.isFinite(item.value)
-        )
-          continue;
-        ensureGroup().inputs.push({
-          field: key.value,
-          index: isSeq(value) ? index : undefined,
-          value: item.value,
-          quote:
-            item.type === "QUOTE_SINGLE"
-              ? "'"
-              : item.type === "QUOTE_DOUBLE"
-                ? '"'
-                : "",
-          start,
-          end,
-        });
-      }
-    }
-  }
-  if (local ? source.kind === "dashboard" : doc.contents.has("views")) {
-    for (const call of dashboardCalls(doc.contents))
-      collect("action", call.name, call.data);
-    return;
-  }
-  for (const step of actionSteps(doc.contents)) {
-    const name = actionName(step);
-    if (
-      !name ||
-      step.has("service_template") ||
-      (step.has("action") && step.has("service"))
-    )
-      continue;
-    collect("action", name, step.get("data", true));
-    collect("action", name, step.get("data_template", true));
-  }
-  for (const { scope, platform, row } of platformRows(doc.contents)) {
-    if (!platform.includes(".")) {
-      collect(scope, platform, row, true);
-      // Home Assistant flattens options only on a row with base keys alone.
-      if (
-        row.items.some(
-          ({ key }) => !isScalar(key) || !common[scope].has(String(key.value)),
-        )
-      )
-        continue;
-    }
-    collect(scope, platform, row.get("options", true));
-  }
-}
-
-type Mode = "all" | "values" | "keys";
 
 export function fieldProblems(
   text: string,
@@ -297,9 +111,25 @@ async function checkInputs(
       ),
     );
     if (cancelled()) return [];
-    for (const [index, { name, inputs, keys, scope }] of batch.entries()) {
+    for (const [
+      index,
+      { name, inputs, keys, scope, sites },
+    ] of batch.entries()) {
       const fields = schemas[index];
-      if (fields) problems.push(...keyProblems(name, scope, keys, fields));
+      if (!fields) continue;
+      problems.push(...keyProblems(name, scope, keys, fields));
+      for (const { start, end, existing } of sites) {
+        const missing = requiredFields(scope, fields, existing);
+        if (!missing.length) continue;
+        const owner = scope === "action" ? name : `The ${name} ${scope}`;
+        problems.push({
+          start,
+          end,
+          code: `${scope}.required`,
+          message: `${owner} requires ${missing.map((id) => `“${id}”`).join(", ")}.`,
+          replacements: [],
+        });
+      }
       for (const {
         field,
         index: position,
@@ -308,7 +138,7 @@ async function checkInputs(
         start,
         end,
       } of inputs) {
-        const definition = schemas[index]?.get(field);
+        const definition = fields.get(field);
         const input =
           position === undefined
             ? definition
@@ -353,7 +183,19 @@ function keyProblems(
   fields: InputFields,
 ): Problem[] {
   const problems: Problem[] = [];
-  for (const { field, start, end, quote, existing } of keys) {
+  for (const { field, start, end, quote, existing, length } of keys) {
+    const definition = fields.get(field);
+    if (definition && length !== undefined) {
+      const message = listProblem(definition, length);
+      if (message)
+        problems.push({
+          start,
+          end,
+          code: "input.length",
+          message: `${name} · ${field} — ${message} Found ${length}.`,
+          replacements: [],
+        });
+    }
     if (scope === "action" && fields.exclusivePairs) {
       const conflicts = fields.exclusivePairs.flatMap(([a, b]) => {
         const other = field === a ? b : field === b ? a : undefined;
@@ -371,8 +213,14 @@ function keyProblems(
         });
     }
     if (!fields.closed || fields.has(field)) continue;
+    const excluded = excludedFields(fields, existing);
     const matches = [...fields.keys()]
-      .filter((candidate) => !existing.has(candidate) && typo(field, candidate))
+      .filter(
+        (candidate) =>
+          !existing.has(candidate) &&
+          !excluded.has(candidate) &&
+          typo(field, candidate),
+      )
       .slice(0, 5);
     const hint = matches.length
       ? " Did you mean " + matches.join(" or ") + "?"

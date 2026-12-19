@@ -1,7 +1,12 @@
 import { mapping } from "../../protocol/values.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
 import type { TargetKind } from "../targets/target-registry.ts";
-import { inputHint, type InputField } from "../validation/input-schema.ts";
+import {
+  excludedFields,
+  inputHint,
+  type InputField,
+  type InputFields,
+} from "../validation/input-schema.ts";
 
 export type Field = {
   id: string;
@@ -54,7 +59,7 @@ function selectorDetail(selector: unknown) {
 }
 
 // Entity services validate target selectors alongside data on the server.
-const reserved = new Set([
+export const reservedActionFields = new Set([
   "metadata",
   "exclude",
   "entity_id",
@@ -77,13 +82,13 @@ export function fieldSuggestions(
   services: unknown,
   action: string,
   existing: string[],
-  schema: Map<string, InputField> = new Map(),
+  schema: InputFields = new Map(),
 ): Field[] {
   return inputSuggestions(
     fieldsOf(services, action),
     existing,
     schema,
-    reserved,
+    reservedActionFields,
   );
 }
 
@@ -96,10 +101,11 @@ export function selectorKind(selector: unknown): TargetKind | undefined {
 export function inputSuggestions(
   metadata: Map<string, Record<string, unknown>>,
   existing: string[],
-  schema: Map<string, InputField>,
+  schema: InputFields,
   omitted?: Set<string>,
 ): Field[] {
   const used = new Set(existing);
+  const excluded = excludedFields(schema, used);
   const fields: Field[] = [];
   for (const id of schema.keys()) {
     if (!metadata.has(id) && !omitted?.has(id) && /^[a-z_][a-z0-9_]*$/.test(id))
@@ -107,7 +113,7 @@ export function inputSuggestions(
   }
   for (const [id, field] of metadata) {
     const input = schema.get(id);
-    if (used.has(id)) continue;
+    if (used.has(id) || excluded.has(id)) continue;
     const item: Field = {
       id,
       // Form controls such as switch.turned_on's behavior are mandatory in

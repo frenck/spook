@@ -9,6 +9,10 @@ import probatio
 import pytest
 
 from homeassistant.components.light import LIGHT_TURN_ON_SCHEMA
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.trigger.entity_trigger import (
+    ENTITY_STATE_TRIGGER_SCHEMA_WITH_BEHAVIOR,
+)
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.writing.input_schema import input_schema
@@ -123,3 +127,68 @@ def test_conditional_exclusions() -> None:
         schema = input_schema(dict)
     assert schema
     assert schema["allOf"] == [{}, {}]
+
+
+def test_wrapped_defaults() -> None:
+    """A required marker with a default does not require user input."""
+    validator = probatio.All(
+        probatio.Schema(
+            {
+                probatio.Required("name"): str,
+                probatio.Required("enabled", default=False): bool,
+                probatio.Required("options", default=dict): {},
+            }
+        ),
+        dict,
+    )
+    assert validator({"name": "hall"}) == {
+        "name": "hall",
+        "enabled": False,
+        "options": {},
+    }
+    schema = input_schema(validator)
+    assert schema
+    assert schema["required"] == ["name"]
+    assert "default" not in str(schema)
+
+
+def test_alternative_requirements() -> None:
+    """Keep each alternative's requirements local to that branch."""
+    schema = input_schema(
+        probatio.Any(
+            {probatio.Required("above"): int},
+            {probatio.Required("below"): int},
+        )
+    )
+    assert schema
+    assert "required" not in schema
+    assert [option["required"] for option in schema["anyOf"]] == [["above"], ["below"]]
+
+
+def test_state_condition_requirements() -> None:
+    """Both state condition branches supply match when the user omits it."""
+    for validator in (
+        cv.STATE_CONDITION_STATE_SCHEMA,
+        cv.STATE_CONDITION_ATTRIBUTE_SCHEMA,
+    ):
+        row = {"condition": "state", "entity_id": "light.hall", "state": "on"}
+        assert validator(row)["match"] == "all"
+        schema = input_schema(validator)
+        assert schema
+        assert set(schema["required"]) == {"condition", "entity_id", "state"}
+        assert "match" in schema["properties"]
+
+
+def test_trigger_options_defaults() -> None:
+    """The target is required, while options and their behavior have defaults."""
+    validator = ENTITY_STATE_TRIGGER_SCHEMA_WITH_BEHAVIOR
+    assert (
+        validator({"target": {"entity_id": "light.hall"}})["options"]["behavior"]
+        == "each"
+    )
+    schema = input_schema(validator)
+    assert schema
+    assert schema["required"] == ["target"]
+    options = schema["properties"]["options"]
+    assert "behavior" in options["properties"]
+    assert "required" not in options

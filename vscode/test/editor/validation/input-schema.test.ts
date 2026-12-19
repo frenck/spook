@@ -4,6 +4,7 @@ import {
   inputFields,
   inputHint,
   inputProblem,
+  listProblem,
 } from "../../../src/editor/validation/input-schema.ts";
 
 test("action inputs retain required fields, open schemas and numeric limits", () => {
@@ -154,4 +155,52 @@ test("conditional, malformed or unknown pairs cannot rule out inputs", () => {
     ],
   });
   assert.equal(fields.exclusivePairs, undefined);
+});
+
+test("fixed list sizes and individual color channel bounds are independent", () => {
+  const channel = { type: "integer", minimum: 0, maximum: 255 };
+  const fields = inputFields({
+    properties: {
+      rgb_color: {
+        type: "array",
+        minItems: 3,
+        maxItems: 3,
+        prefixItems: [channel, channel, channel],
+      },
+      single: { type: "array", minItems: 1, maxItems: 1 },
+    },
+  });
+  const rgb = fields.get("rgb_color")!;
+  assert.equal(listProblem(rgb, 3), undefined);
+  for (const length of [0, 2, 4])
+    assert.equal(
+      listProblem(rgb, length),
+      "Expected a list of exactly 3 items.",
+    );
+  assert.equal(inputHint(rgb.prefixItems![1]), "integer 0–255");
+  assert.equal(
+    listProblem(fields.get("single")!, 0),
+    "Expected a list of exactly 1 item.",
+  );
+});
+
+test("prefixes, alternatives and unsafe counts cannot imply a fixed size", () => {
+  const tuple = { type: "array", minItems: 2, maxItems: 2 };
+  for (const value of [
+    { type: "array", prefixItems: [{}, {}] },
+    { minItems: 2, maxItems: 2 },
+    { ...tuple, type: "object" },
+    { ...tuple, maxItems: 3 },
+    { ...tuple, minItems: 3 },
+    { anyOf: [tuple, { type: "string" }] },
+    { oneOf: [tuple, { type: "array" }] },
+    ...[-1, 0.5, "2", Infinity, 2 ** 53].map((count) => ({
+      type: "array",
+      minItems: count,
+      maxItems: count,
+    })),
+  ]) {
+    const field = inputFields({ properties: { value } }).get("value")!;
+    assert.equal(listProblem(field, 1), undefined);
+  }
 });

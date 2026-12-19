@@ -605,7 +605,15 @@ For example, `zaphot: true` under `light.turn_on` gets an error on
 `zaphot`. For a close typo, use **Quick Fix** to replace just the key.
 Actions that accept arbitrary data keep accepting custom fields.
 If a single action sets both `brightness` and `brightness_pct`, Spook
-marks the second key and explains why you need to choose one.
+marks the second key and explains why you need to choose one. Completions
+omit options that conflict with fields you have already entered.
+
+A missing required input is marked on `data` or `options`, or on the action,
+trigger or condition key when there is no such mapping. Use **Quick Fix**
+to insert the missing inputs in block YAML. If a key looks misspelled,
+Spook suggests correcting it first so you can keep its value. It also checks
+fixed list sizes such as the three channels in `rgb_color` without guessing
+which channel to add or remove.
 
 Dashboard taps, holds and double taps get the same checks, including
 legacy `call-service` gestures with `service_data`. Custom card settings

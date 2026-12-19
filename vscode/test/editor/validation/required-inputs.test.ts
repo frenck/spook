@@ -187,3 +187,85 @@ test("linked scripts reject dynamic owners, opaque mappings, keys, and duplicate
     undefined,
   );
 });
+
+test("classic options wrappers keep required fields inside options", async () => {
+  const trigger = `triggers:
+  - platform: state¦
+    id: motion
+    options: {}
+    enabled: true`;
+  assert.equal(
+    await edit(trigger, schema("platform", "entity_id")),
+    trigger.replace("¦", "").replace(" {}", "\n      entity_id: $1"),
+  );
+
+  const condition = `conditions:
+  - condition: state
+    alias: Hall
+    options:
+      entity_id: ¦light.hall # keep`;
+  assert.equal(
+    await edit(condition, schema("condition", "entity_id", "state")),
+    condition.replace("¦", "") + "\n      state: $1",
+  );
+});
+
+test("do not mix classic inline fields and options or overwrite opaque options", async () => {
+  for (const tail of [
+    "options: {}\n    entity_id: light.hall",
+    "options: '{{ values }}'",
+    "options: {entity_id: light.hall}",
+  ]) {
+    const text = "conditions:\n  - condition: state¦\n    " + tail;
+    assert.equal(await edit(text, schema("state")), undefined, tail);
+  }
+});
+
+test("legacy dashboard calls fill service_data and preserve existing data spelling", async () => {
+  const call = `views:
+  - cards:
+      - type: button
+        hold_action:
+          action: call-service
+          service: notify.send_message¦`;
+  const value = schema("message");
+  assert.equal(
+    await edit(call, value),
+    call.replace("¦", "") +
+      "\n          service_data:\n            message: $1",
+  );
+  for (const key of ["service_data", "data"]) {
+    const text = call + "\n          " + key + ":\n            title: Test";
+    assert.equal(
+      await edit(text, value),
+      text.replace("¦", "") + "\n            message: $1",
+    );
+  }
+  assert.equal(
+    await edit(
+      call + "\n          data: {}\n          service_data: {}",
+      value,
+    ),
+    undefined,
+  );
+});
+
+test("leave likely typos for replacement and insert only other missing fields", async () => {
+  const text = `sequence:
+  - action: notify.send_message
+    data:
+      'messge¦': Hello`;
+  const closed = { type: "object", additionalProperties: false };
+  assert.equal(
+    await edit(text, { ...closed, ...schema("message") }),
+    undefined,
+  );
+  assert.equal(
+    await edit(text, { ...closed, ...schema("message", "title") }),
+    text.replace("¦", "") + "\n      title: $1",
+  );
+  assert.equal(
+    await edit(text, schema("message")),
+    text.replace("¦", "") + "\n      message: $1",
+  );
+});

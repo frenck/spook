@@ -9,6 +9,7 @@ export type InputField = {
   maximum?: number;
   enum?: Scalar[];
   prefixItems?: InputField[];
+  itemCount?: number;
   uncertainBounds?: boolean;
 };
 
@@ -89,6 +90,16 @@ function property(schema: unknown, depth = 0): InputField {
     field.prefixItems = schema.prefixItems.map((item) =>
       property(item, depth + 1),
     );
+  // prefixItems alone describes positions without constraining list size.
+  const { minItems, maxItems } = schema;
+  if (
+    type === "array" &&
+    typeof minItems === "number" &&
+    Number.isSafeInteger(minItems) &&
+    minItems >= 0 &&
+    minItems === maxItems
+  )
+    field.itemCount = minItems;
   if (scalar(schema.const)) field.enum = [schema.const];
   else if (
     Array.isArray(schema.enum) &&
@@ -103,6 +114,18 @@ export type InputFields = Map<string, InputField> & {
   closed?: true;
   exclusivePairs?: [string, string][];
 };
+
+export function excludedFields(
+  fields: InputFields,
+  existing: { has(name: string): boolean },
+) {
+  const excluded = new Set<string>();
+  for (const [a, b] of fields.exclusivePairs ?? []) {
+    if (existing.has(a)) excluded.add(b);
+    if (existing.has(b)) excluded.add(a);
+  }
+  return excluded;
+}
 
 // Probatio excludes each pair with not(anyOf(required, ...)). Additional
 // constraints inside the negation could make the exclusion conditional.
@@ -182,6 +205,15 @@ export function inputHint({ type, minimum, maximum }: InputField): string {
   else if (minimum !== undefined) range = `≥ ${minimum}`;
   else if (maximum !== undefined) range = `≤ ${maximum}`;
   return [type, range].filter(Boolean).join(" ");
+}
+
+export function listProblem(
+  { type, itemCount }: InputField,
+  length: number,
+): string | undefined {
+  if (type !== "array" || itemCount === undefined || length === itemCount)
+    return;
+  return `Expected a list of exactly ${itemCount} ${itemCount === 1 ? "item" : "items"}.`;
 }
 
 export function inputProblem(

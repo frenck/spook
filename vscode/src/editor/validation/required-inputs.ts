@@ -6,10 +6,7 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
-import {
-  fieldSuggestions,
-  inputSuggestions,
-} from "../completion/action-fields.ts";
+import { requiredFields, usesOptions } from "./required-fields.ts";
 import { dashboardCalls } from "../dashboards/dashboard-calls.ts";
 import { actionName, actionSteps } from "../completion/action-position.ts";
 import {
@@ -157,32 +154,16 @@ export async function requiredInputs(
     return;
   const section = action
     ? (owner.section ?? "data")
-    : platform.includes(".")
+    : platform.includes(".") || usesOptions(scope, row)
       ? "options"
       : undefined;
   const site = insertion(text, row, section);
   if (!site) return;
   if (!section && row.has("options")) return;
-  const suggestions = action
-    ? fieldSuggestions(
-        undefined,
-        platform,
-        site.existing,
-        await data.schema(platform),
-      )
-    : inputSuggestions(
-        new Map(),
-        site.existing,
-        await data.platforms.schema(scope, platform),
-        !section
-          ? new Set(
-              scope === "trigger" ? ["trigger", "platform"] : ["condition"],
-            )
-          : undefined,
-      );
-  const fields = suggestions
-    .filter((field) => field.required)
-    .map((field) => field.id);
+  const schema = action
+    ? await data.schema(platform)
+    : await data.platforms.schema(scope, platform);
+  const fields = requiredFields(scope, schema, site.existing);
   if (!fields.length) return;
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = fields.map(

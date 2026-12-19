@@ -108,6 +108,10 @@ export function diagnostics(text: string, kind: DocumentKind): Problem[] {
 // These rules require an explicit prohibition in the connected home's schema.
 export function isFieldError(code?: string) {
   return (
+    code === "action.required" ||
+    code === "trigger.required" ||
+    code === "condition.required" ||
+    code === "input.length" ||
     code === "action.field" ||
     code === "action.conflict" ||
     code === "trigger.field" ||

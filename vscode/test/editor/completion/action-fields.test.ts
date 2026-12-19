@@ -6,6 +6,20 @@ import {
   optionSuggestions,
 } from "../../../src/editor/completion/action-fields.ts";
 
+import { inputFields } from "../../../src/editor/validation/input-schema.ts";
+
+test("omit fields that conflict with an existing key without excluding unrelated choices", () => {
+  const schema = inputFields({
+    properties: { brightness: {}, brightness_pct: {}, transition: {} },
+    allOf: [{ not: { required: ["brightness", "brightness_pct"] } }],
+  });
+  const choices = (used: string[]) =>
+    fieldSuggestions(undefined, "light.turn_on", used, schema).map((f) => f.id);
+  assert.deepEqual(choices(["brightness_pct"]), ["transition"]);
+  assert.deepEqual(choices(["brightness"]), ["transition"]);
+  assert.deepEqual(choices([]), ["brightness", "brightness_pct", "transition"]);
+});
+
 const services = {
   custom: {
     dim: {

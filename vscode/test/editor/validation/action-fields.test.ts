@@ -161,3 +161,35 @@ test("flag only the later conflicting key in the same action", async () => {
   assert.equal(issues[0].start, yaml.lastIndexOf("brightness_pct"));
   assert.match(issues[0].message, /brightness_pct.*brightness/);
 });
+
+test("check fixed color lengths and avoid introducing conflicts with typo fixes", async () => {
+  const yaml = `actions:
+  - action: light.turn_on
+    data:
+      brightness: 128
+      brightnes_pct: 10
+      rgb_color: [1,2]
+  - action: light.turn_on
+    data: {rgb_color: "{{ color }}"}
+  - action: light.turn_on
+    data: {rgb_color: [1,2,3]}`;
+  const lookup = async () =>
+    inputFields({
+      ...light,
+      properties: {
+        ...light.properties,
+        brightness: {},
+        rgb_color: { type: "array", minItems: 3, maxItems: 3 },
+      },
+    });
+  const issues = await fieldProblems(yaml, lookup, active);
+  assert.deepEqual(await inputProblems(yaml, lookup, active), issues);
+  assert.deepEqual(
+    issues.map((i) => [i.code, yaml.slice(i.start, i.end), i.replacements]),
+    [
+      ["action.field", "brightnes_pct", []],
+      ["input.length", "rgb_color", []],
+    ],
+  );
+  assert.match(issues[1].message, /3 items.*2/);
+});
