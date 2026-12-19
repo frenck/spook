@@ -1,3 +1,4 @@
+import { domainName, type DomainTitles } from "../home/domain-names.ts";
 import { mapping } from "../../protocol/values.ts";
 import { fieldSuggestions } from "../completion/action-fields.ts";
 import { actionMetadata } from "../home/action-catalog.ts";
@@ -6,27 +7,44 @@ import { operationCard } from "../hover/input-cards.ts";
 
 export type Catalog = Awaited<ReturnType<HomeData["actions"]>>;
 export type Action = Catalog["actions"][number];
-export type Domain = { domain: string; actions: Action[] };
+export type Domain = { domain: string; name: string; actions: Action[] };
 
-export function actionGroups(actions: Action[], filter: string) {
+export function actionGroups(
+  actions: Action[],
+  filter: string,
+  titles?: DomainTitles,
+) {
   const words = filter
     .toLowerCase()
     .split(/[\s._-]+/)
     .filter(Boolean);
   const groups = new Map<string, Domain>();
   for (const action of actions) {
+    const domain = action.id.split(".")[0];
+    const group = groups.get(domain);
+    const name = group?.name ?? domainName(domain, titles);
     if (words.length) {
-      const search = [action.id, action.name, action.description]
+      const search = [name, action.id, action.name, action.description]
         .join(" ")
         .toLowerCase();
       if (!words.every((word) => search.includes(word))) continue;
     }
-    const domain = action.id.split(".")[0];
-    const group = groups.get(domain);
     if (group) group.actions.push(action);
-    else groups.set(domain, { domain, actions: [action] });
+    else groups.set(domain, { domain, name, actions: [action] });
   }
-  return [...groups.values()];
+  const sort = new Intl.Collator(undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
+  for (const group of groups.values())
+    group.actions.sort(
+      (a, b) =>
+        sort.compare(a.name ?? a.id, b.name ?? b.id) ||
+        a.id.localeCompare(b.id),
+    );
+  return [...groups.values()].sort(
+    (a, b) => sort.compare(a.name, b.name) || a.domain.localeCompare(b.domain),
+  );
 }
 
 // Only identifiers already in this home's catalog may request a schema.

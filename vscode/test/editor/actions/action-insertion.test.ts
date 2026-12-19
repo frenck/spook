@@ -171,3 +171,27 @@ test("do not rewrite existing steps, data, conditions, templates, anchored seque
   assert.equal(slot("actions: []|", "dashboard"), undefined);
   assert.equal(slot("actions: []|", "script"), undefined);
 });
+
+test("sort and search groups by Home Assistant titles while preserving action IDs", () => {
+  const actions = [
+    { id: "assist_satellite.start", name: "Start" },
+    { id: "assist_satellite.ask", name: "Ask" },
+    { id: "z_custom.run" },
+    { id: "ai_task.generate" },
+  ];
+  const titles = {
+    "component.ai_task.title": "AI task",
+    "component.z_custom.title": "Acme Music",
+  };
+  const groups = actionGroups(actions, "", titles);
+  assert.deepEqual(
+    groups.map((g) => g.name),
+    ["Acme Music", "AI task", "Assist satellite"],
+  );
+  assert.equal(
+    actionGroups(actions, "music run", titles)[0].domain,
+    "z_custom",
+  );
+  assert.equal(actionGroups(actions, "z_custom", titles)[0].name, "Acme Music");
+  assert.equal(groups[2].actions[0].id, "assist_satellite.ask");
+});

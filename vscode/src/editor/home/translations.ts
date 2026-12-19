@@ -3,7 +3,7 @@ import type { EditorClient } from "../../protocol/client.ts";
 import { cached } from "./cache.ts";
 
 type Metadata = Record<string, unknown>;
-type Category = "services" | "triggers" | "conditions";
+type Category = "title" | "services" | "triggers" | "conditions";
 
 // Descriptions are shipped separately from the service and platform schemas.
 // A resource can label an existing item, never introduce one into the catalog.

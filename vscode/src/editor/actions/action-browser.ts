@@ -12,6 +12,8 @@ import {
   type ExtensionContext,
   type QuickPickItem,
 } from "vscode";
+import { readableKey } from "../home/domain-names.ts";
+import { documentIcons } from "../workspace/icons/document-icons.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
@@ -71,31 +73,48 @@ export function registerActionBrowser(
   let home: HomeData | undefined;
   let filter = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let resolveIcon = documentIcons(undefined);
   let groups = new Set<Domain>();
   const leaves = new Map<string, Action>();
 
   function item(node: Node) {
     if ("domain" in node) {
       const row = new TreeItem(
-        node.domain,
+        node.name,
         filter
           ? TreeItemCollapsibleState.Expanded
           : TreeItemCollapsibleState.Collapsed,
       );
+      row.id = "domain:" + node.domain;
+      row.tooltip = node.name + " (" + node.domain + ")";
       row.description = String(node.actions.length);
       row.iconPath = new ThemeIcon("extensions");
       return row;
     }
     if (leaves.get(node.id) !== node) return new TreeItem("Disconnected");
-    const row = new TreeItem(node.name ? compact(node.name, 90) : node.id);
+    const row = new TreeItem(
+      node.name ? compact(node.name, 90) : readableKey(node.id.split(".")[1]),
+    );
     row.contextValue = "spook.action";
-    if (node.name) row.description = node.id;
+    row.description = node.id;
     row.iconPath = new ThemeIcon("symbol-method");
     row.command = {
       command: "spook.explainAction",
       title: "Inspect Action",
       arguments: [generation, node.id],
     };
+    if (home?.icons) {
+      const icons = resolveIcon;
+      return home
+        .operationIcon("action", node.id)
+        .then(async (icon) => {
+          if (icon) row.iconPath = await icons(icon, "symbol-method");
+          return leaves.get(node.id) === node
+            ? row
+            : new TreeItem("Disconnected");
+        })
+        .catch(() => row);
+    }
     return row;
   }
 
@@ -104,13 +123,16 @@ export function registerActionBrowser(
     if (parent)
       return "domain" in parent && groups.has(parent) ? parent.actions : [];
     const version = generation;
-    const catalog = await home.actions().catch(() => undefined);
+    const [catalog, titles] = await Promise.all([
+      home.actions().catch(() => undefined),
+      home.domainTitles(),
+    ]);
     if (version !== generation) return [];
     if (!catalog) {
       view.message = "Could not load actions. Refresh to try again.";
       return [];
     }
-    const domains = actionGroups(catalog.actions, filter);
+    const domains = actionGroups(catalog.actions, filter, titles);
     groups = new Set(domains);
     leaves.clear();
     for (const { actions } of domains)
@@ -311,6 +333,7 @@ export function registerActionBrowser(
   return {
     connect(remote?: Remote, data?: HomeData) {
       home = remote && data;
+      resolveIcon = documentIcons(home?.icons);
       view.message = home
         ? undefined
         : "Connect to Home Assistant to browse actions.";

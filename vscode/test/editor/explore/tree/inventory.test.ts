@@ -159,8 +159,8 @@ test("domain and label groups retain disabled and state-only entities, deduplica
   assert.deepEqual(
     result.groupedBy("domain").map((group) => [group.name, group.count]),
     [
-      ["light", 1],
-      ["sensor", 2],
+      ["Light", 1],
+      ["Sensor", 2],
     ],
   );
   assert.equal(result.groupedBy("location"), result.roots);

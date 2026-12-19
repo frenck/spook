@@ -64,6 +64,7 @@ export function homeData(
   let actions = loadActions();
   const supportsSchemas = capabilities.includes("action.schema");
   return {
+    domainTitles: translations(client, language ?? "en", "title"),
     dashboard: dashboardData(client),
     icons:
       catalog || capabilities.includes("mdi.paths")

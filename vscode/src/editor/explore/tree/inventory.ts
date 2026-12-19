@@ -1,3 +1,4 @@
+import { domainName, type DomainTitles } from "../../home/domain-names.ts";
 import type { Entity } from "../../home/entities.ts";
 import type { Target, targetRegistry } from "../../targets/target-registry.ts";
 
@@ -55,6 +56,7 @@ function branch(
 export function inventory(
   registry: ReturnType<typeof targetRegistry> | undefined,
   states: readonly Entity[],
+  titles?: DomainTitles,
 ) {
   const floors = new Map<string, Branch>();
   const areas = new Map<string, Branch>();
@@ -133,7 +135,9 @@ export function inventory(
         let group = groups.get(id);
         if (!group) {
           const name =
-            mode === "label" ? registry?.lookup("label", id)?.name : undefined;
+            mode === "label"
+              ? registry?.lookup("label", id)?.name
+              : domainName(id, titles);
           group = branch(mode, { id, name });
           groups.set(id, group);
         }

@@ -129,6 +129,8 @@ export function entityTree(context: ExtensionContext) {
         TreeItemCollapsibleState.Collapsed,
       );
       root.id = path;
+      if (value.kind === "domain")
+        root.tooltip = value.name + " (" + value.id + ")";
       root.iconPath = new ThemeIcon(icons[value.kind]);
       root.description = String(value.count);
       return root;
@@ -234,13 +236,17 @@ export function entityTree(context: ExtensionContext) {
     const source = data;
     if (!source) return;
     if (pending) return pending;
-    const request = Promise.all([source.targets(), source.entities()])
-      .then(([registry, states]) => {
+    const request = Promise.all([
+      source.targets(),
+      source.entities(),
+      source.domainTitles(),
+    ])
+      .then(([registry, states, titles]) => {
         if (request !== pending || source !== data) return;
         if (previous !== states || previousRegistry !== registry) {
           previousRegistry = registry;
           previous = states;
-          catalog = inventory(registry, states);
+          catalog = inventory(registry, states, titles);
           regroup();
         }
         view.message = !registry?.complete

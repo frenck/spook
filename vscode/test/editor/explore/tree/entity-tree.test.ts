@@ -113,6 +113,7 @@ function host(saved = new Map<string, unknown>()) {
       },
     }) as unknown as Remote;
   const data = {
+    domainTitles: async () => ({ "component.switch.title": "Schakelaar" }),
     targets: async () => registry,
     entities: async () => states,
   } as unknown as HomeData;
@@ -282,7 +283,7 @@ test("grouping by label keeps all copies selectable, revealable and live; the pr
   reopened.tree.connect(reopened.remote("other"), reopened.data);
   await reopened.tree.load();
   const [domain] = reopened.provider.getChildren();
-  assert.equal(reopened.provider.getTreeItem(domain).label, "switch");
+  assert.equal(reopened.provider.getTreeItem(domain).label, "Schakelaar");
 });
 
 test("late grouping and icon resolution cannot cross a home switch", async () => {

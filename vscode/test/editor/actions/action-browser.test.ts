@@ -59,6 +59,10 @@ test("reject stale editor versions, cross-home snippets and stale action menu ch
       {
         async request<T>(type: string) {
           requests.push(type);
+          if (type === "frontend/get_translations")
+            return {
+              resources: { "component.light.title": "Verlichting" },
+            } as T;
           if (type === "spook/editor/action_schema") {
             document.version++;
             return {} as T;
@@ -82,10 +86,11 @@ test("reject stale editor versions, cross-home snippets and stale action menu ch
   const provider = window.view.treeDataProvider;
   browser.connect({} as Remote, first);
   const [domain] = await provider.getChildren();
+  assert.equal(provider.getTreeItem(domain).label, "Verlichting");
   const [light] = await provider.getChildren(domain);
   await run("insertAction", light);
   assert.equal(warnings.length, 1);
-  assert.deepEqual(requests, ["get_services"]);
+  assert.deepEqual(requests, ["get_services", "frontend/get_translations"]);
   linked = first;
   await run("insertAction", light);
   assert.deepEqual(edits, []);
@@ -102,5 +107,9 @@ test("reject stale editor versions, cross-home snippets and stale action menu ch
   await run("explainAction", ...provider.getTreeItem(light).command.arguments);
   await run("copyActionId", light);
   assert.deepEqual(copied, ["light.turn_on"]);
-  assert.deepEqual(requests, ["get_services", "spook/editor/action_schema"]);
+  assert.deepEqual(requests, [
+    "get_services",
+    "frontend/get_translations",
+    "spook/editor/action_schema",
+  ]);
 });
