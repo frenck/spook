@@ -13,10 +13,95 @@ from script import editor_package
 if TYPE_CHECKING:
     from pathlib import Path
 
+COMMIT = "0" * 40
+
 
 def test_generated_contract() -> None:
     """Keep local installations in sync with the published minimum too."""
     assert json.loads(editor_package.CONTRACT.read_text()) == editor_package.contract()
+
+
+@pytest.mark.parametrize(
+    ("tag", "version"),
+    [
+        ("v6.1.1", "6.1.1"),
+        ("V6.1.1", "6.1.1"),
+        ("6.1.1", "6.1.1"),
+        ("v5.0.0.beta1", None),
+        ("v6.1.1-rc1", None),
+        ("v6.1", None),
+        ("latest", None),
+    ],
+)
+def test_stable_version(tag: str, version: str | None) -> None:
+    """Only a plain version is a stable release, and gets a VSIX."""
+    assert editor_package.stable_version(tag) == version
+
+
+@pytest.fixture(name="checkout")
+def fixture_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Give the verifier a clean checkout independent of the test archives."""
+    source = tmp_path / "source"
+    monkeypatch.setattr(editor_package, "SPOOK", source)
+    monkeypatch.setattr(editor_package, "DIST", tmp_path)
+    for folder in (source, source / "integrations/one"):
+        folder.mkdir(parents=True)
+        (folder / "manifest.json").write_text('{"domain":"spook","version":"0.0.0"}')
+        (folder / "__init__.py").write_text("# Source")
+    contract = source / "ectoplasms/spook/editor/contract.json"
+    contract.parent.mkdir(parents=True)
+    contract.write_text(json.dumps(editor_package.contract()))
+    keywords = tmp_path / "keywords"
+    keywords.mkdir()
+    (keywords / "nl.json").write_text("{}")
+    (source / "icon_sets").mkdir()
+    (source / "icon_sets/keywords").symlink_to(keywords, target_is_directory=True)
+    return tmp_path
+
+
+def write_integration(
+    tmp_path: Path, version: str, *, without: str | None = None
+) -> None:
+    """Write a stamped integration zip independently of the packaging code."""
+    with ZipFile(tmp_path / "spook.zip", "w") as integration:
+        for folder in ("", "integrations/one/"):
+            if folder + "manifest.json" != without:
+                integration.writestr(
+                    folder + "manifest.json",
+                    json.dumps({"domain": "spook", "version": version}, indent=2)
+                    + "\n",
+                )
+            if folder + "__init__.py" != without:
+                integration.writestr(folder + "__init__.py", "# Source")
+        integration.writestr(
+            "ectoplasms/spook/editor/contract.json",
+            json.dumps(editor_package.contract()),
+        )
+        for name in [
+            *editor_package.INTEGRATION_FILES,
+            "static/panel/assets/figtree-latin-wght-normal-abc123.woff2",
+        ]:
+            if name != without:
+                integration.writestr(name, "{}" if name.endswith(".json") else "")
+
+
+def write_extension(
+    tmp_path: Path, version: str, protocol: int = 1, *, without: str | None = None
+) -> None:
+    """Write a VSIX like the one the build makes."""
+    with ZipFile(tmp_path / "spook.vsix", "w") as extension:
+        manifest = json.loads((editor_package.EDITOR / "package.json").read_text())
+        manifest["version"] = version
+        extension.writestr("extension/package.json", json.dumps(manifest))
+        for host in ("main", "browser"):
+            extension.writestr("extension/" + manifest[host].removeprefix("./"), "")
+        for name in ("media/pass.svg", "media/fail.svg", "media/spook.svg"):
+            if name != without:
+                extension.write(editor_package.EDITOR / name, "extension/" + name)
+        extension.writestr(
+            "extension/dist/contract.json",
+            json.dumps({**editor_package.contract(), "protocol_max": protocol}),
+        )
 
 
 @pytest.mark.parametrize(
@@ -28,34 +113,156 @@ def test_generated_contract() -> None:
     ],
 )
 def test_verify_pair(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    checkout: Path,
     version: str,
     protocol: int,
     error: str | None,
 ) -> None:
     """Check archive contents even if the build reports success."""
-    monkeypatch.setattr(editor_package, "DIST", tmp_path)
-    contract = editor_package.contract()
-    with ZipFile(tmp_path / "spook.zip", "w") as integration:
-        integration.writestr("manifest.json", json.dumps({"version": "1.2.3"}))
-        integration.writestr(
-            "ectoplasms/spook/editor/contract.json", json.dumps(contract)
-        )
-    with ZipFile(tmp_path / "spook.vsix", "w") as extension:
-        extension.writestr(
-            "extension/package.json",
-            json.dumps(
-                {"version": version, "main": "./main.js", "browser": "./main.js"}
-            ),
-        )
-        extension.writestr("extension/main.js", "")
-        extension.writestr(
-            "extension/dist/contract.json",
-            json.dumps({**contract, "protocol_max": protocol}),
-        )
+    write_integration(checkout, "1.2.3")
+    write_extension(checkout, version, protocol)
     if error is None:
-        editor_package.verify("1.2.3")
+        editor_package.verify("v1.2.3")
     else:
         with pytest.raises(ValueError, match=error):
-            editor_package.verify("1.2.3")
+            editor_package.verify("v1.2.3")
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        "__init__.py",
+        "integrations/one/manifest.json",
+        "integrations/one/__init__.py",
+        "icon_sets/keywords/nl.json",
+        "static/dashboard/spook.js.br",
+        "static/panel/spook-panel.css",
+        "static/panel/assets/figtree-latin-wght-normal-abc123.woff2",
+    ],
+)
+def test_verify_integration_files(checkout: Path, missing: str) -> None:
+    """A zip without what Home Assistant is told to load must not ship."""
+    write_integration(checkout, "1.2.3", without=missing)
+    write_extension(checkout, "1.2.3")
+    with pytest.raises(ValueError, match="Missing"):
+        editor_package.verify("v1.2.3")
+
+
+@pytest.mark.parametrize("name", ["__init__.py", "integrations/one/manifest.json"])
+def test_verify_changed_source(checkout: Path, name: str) -> None:
+    """Even a matching release record cannot override the signing checkout."""
+    write_integration(checkout, "1.2.3")
+    write_extension(checkout, "1.2.3")
+    (editor_package.SPOOK / name).write_text('{"domain":"changed"}')
+    with pytest.raises(ValueError, match="Unexpected contents"):
+        editor_package.verify("v1.2.3")
+
+
+@pytest.mark.parametrize(
+    "name", ["unexpected.py", "static/panel/../extra.js", "static/panel/extra.py"]
+)
+def test_verify_unexpected_file(checkout: Path, name: str) -> None:
+    """Reject extra source files and noncanonical archive paths."""
+    write_integration(checkout, "1.2.3")
+    write_extension(checkout, "1.2.3")
+    with ZipFile(checkout / "spook.zip", "a") as archive:
+        archive.writestr(name, "extra")
+    with pytest.raises(ValueError, match=r"Unexpected file|Ambiguous path"):
+        editor_package.verify("v1.2.3")
+
+
+@pytest.mark.parametrize(
+    "missing", ["media/pass.svg", "media/fail.svg", "media/spook.svg"]
+)
+def test_verify_missing_media(checkout: Path, missing: str) -> None:
+    """Both the activity bar and the gutter need their SVG files."""
+    write_integration(checkout, "1.2.3")
+    write_extension(checkout, "1.2.3", without=missing)
+    with pytest.raises(ValueError, match=f"Missing {missing}"):
+        editor_package.verify("v1.2.3")
+
+
+def test_verify_rejects_a_prerelease(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A prerelease tag never gets the shared stable checks."""
+    monkeypatch.setattr(editor_package, "DIST", tmp_path)
+    with pytest.raises(ValueError, match="stable tag"):
+        editor_package.verify("v1.2.3.beta1")
+
+
+def test_build_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stamp every manifest of the zip, and none of the source."""
+    source = tmp_path / "source"
+    (source / "integrations/one").mkdir(parents=True)
+    (source / "__pycache__").mkdir()
+    for path in (source, source / "integrations/one"):
+        (path / "manifest.json").write_text(json.dumps({"version": "0.0.0"}))
+    (source / "__pycache__/module.pyc").write_text("")
+    (source / "old.zip").write_text("")
+    dist = tmp_path / "dist"
+    monkeypatch.setattr(editor_package, "SPOOK", source)
+    monkeypatch.setattr(editor_package, "DIST", dist)
+
+    editor_package.build_integration("1.2.3")
+
+    with ZipFile(dist / "spook.zip") as integration:
+        assert sorted(
+            name for name in integration.namelist() if not name.endswith("/")
+        ) == ["integrations/one/manifest.json", "manifest.json"]
+        for name in ("manifest.json", "integrations/one/manifest.json"):
+            assert json.loads(integration.read(name))["version"] == "1.2.3"
+    assert json.loads((source / "manifest.json").read_text())["version"] == "0.0.0"
+
+
+@pytest.fixture
+def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Return a folder with a pair and the record of what built it."""
+    monkeypatch.setattr(editor_package, "DIST", tmp_path)
+    monkeypatch.setattr(editor_package, "commit", lambda: COMMIT)
+    write_integration(tmp_path, "1.2.3")
+    write_extension(tmp_path, "1.2.3")
+    (tmp_path / "release.json").write_text(
+        json.dumps(
+            {
+                "tag": "v1.2.3",
+                "version": "1.2.3",
+                "commit": COMMIT,
+                "artifacts": {
+                    name: editor_package.digest(tmp_path / name)
+                    for name in ("spook.zip", "spook.vsix")
+                },
+            }
+        )
+    )
+    return tmp_path
+
+
+@pytest.mark.usefixtures("recorded")
+def test_verify_record() -> None:
+    """What was built is what gets signed."""
+    editor_package.verify_record("v1.2.3")
+
+
+@pytest.mark.usefixtures("recorded")
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ("tag", "built for v1.2.3, not v1.2.4"),
+        ("commit", "another commit"),
+        ("digest", "spook.vsix is not the package"),
+    ],
+)
+def test_verify_record_mismatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str, error: str
+) -> None:
+    """A package that changed on the way, or came from elsewhere, must not ship."""
+    tag = "v1.2.3"
+    if change == "tag":
+        tag = "v1.2.4"
+    elif change == "commit":
+        monkeypatch.setattr(editor_package, "commit", lambda: "1" * 40)
+    else:
+        (tmp_path / "spook.vsix").write_bytes(b"changed")
+    with pytest.raises(ValueError, match=error):
+        editor_package.verify_record(tag)

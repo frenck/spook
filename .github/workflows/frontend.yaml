@@ -7,8 +7,8 @@ on:
     paths:
       - "frontend/**"
       - "vscode/**"
-      - "custom_components/spook/ectoplasms/spook/editor/contract.json"
-      - "custom_components/spook/ectoplasms/spook/websocket/editor/compatibility.py"
+      - "custom_components/spook/ectoplasms/spook/editor/**"
+      - "custom_components/spook/ectoplasms/spook/websocket/editor/**"
       - "tests/fixtures/editor.json"
       - "script/editor_package.py"
       - "pyproject.toml"
@@ -25,8 +25,8 @@ on:
     paths:
       - "frontend/**"
       - "vscode/**"
-      - "custom_components/spook/ectoplasms/spook/editor/contract.json"
-      - "custom_components/spook/ectoplasms/spook/websocket/editor/compatibility.py"
+      - "custom_components/spook/ectoplasms/spook/editor/**"
+      - "custom_components/spook/ectoplasms/spook/websocket/editor/**"
       - "tests/fixtures/editor.json"
       - "script/editor_package.py"
       - "pyproject.toml"
@@ -85,7 +85,9 @@ jobs:
 
       # The release workflow cannot be tried without a release. So from here
       # on this does what it does, step for step: build what a release ships,
-      # hand it to a second job, and zip the integration there.
+      # hand it to a second job, and package both sides there. A release
+      # builds the packages once, in a job like this one, and the job that
+      # signs and uploads them only inspects what it is handed.
       - name: 🚀 Build what a release ships
         run: |
           rm -rf ../custom_components/spook/static
@@ -125,6 +127,12 @@ jobs:
           npm ci --ignore-scripts --prefix vscode
           npm test --prefix vscode
           python3 script/editor_package.py v6.1.1
+          node --test vscode/test/activation/activate.test.cjs
+
+      # What the release job does with the packages it is handed: they are
+      # the ones that were built, from this commit.
+      - name: 🔍 Check the packages are the ones that were built
+        run: python3 script/editor_package.py --verify v6.1.1
 
       # What Home Assistant is going to be told to load has to be in the zip,
       # at the path Spook serves it from. The panel links its stylesheet,

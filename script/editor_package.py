@@ -1,13 +1,21 @@
-"""Build and inspect a local Spook release pair without publishing it."""
+"""Build and inspect a Spook release pair without publishing it.
+
+A stable release ships two packages from one commit: the integration zip and
+the VS Code extension. This script is the one place that builds, checks and
+records them. The release workflow runs it once, in a job with nothing but
+read access, and every later job only inspects what that job produced.
+"""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import tomllib
 from zipfile import ZipFile
@@ -17,6 +25,38 @@ SPOOK = ROOT / "custom_components/spook"
 EDITOR = ROOT / "vscode"
 DIST = EDITOR / "dist"
 CONTRACT = SPOOK / "ectoplasms/spook/editor/contract.json"
+
+EXCLUDE = ("__pycache__", "*.pyc", "*.zip")
+INTEGRATION = "spook.zip"
+EXTENSION = "spook.vsix"
+RECORD = "release.json"
+
+# What Home Assistant is told to load has to be in the zip, at the path Spook
+# serves it from. The panel links its stylesheet, which links the fonts: a
+# panel without them looks broken, not empty. The compressed copies too: Home
+# Assistant compresses nothing itself.
+INTEGRATION_FILES = (
+    "static/dashboard/spook.js",
+    "static/dashboard/spook.js.br",
+    "static/panel/spook-panel.js",
+    "static/panel/spook-panel.css",
+    # A link to design/icons/keywords: it has to be followed into the zip, as
+    # the icon search falls back to English without a word when it is not.
+    "icon_sets/keywords/nl.json",
+)
+INTEGRATION_PATTERNS = (r"static/panel/assets/figtree-latin-wght-normal-[^/]+\.woff2",)
+
+
+def stable_version(tag: str) -> str | None:
+    """Return the version of a stable tag, or nothing for any other tag.
+
+    Spook tags its prereleases like `v5.0.0.beta1`. Those are not a version
+    the VS Code Marketplace accepts, so they never get this treatment.
+    """
+    version = tag.lower().removeprefix("v")
+    if re.fullmatch(r"\d+\.\d+\.\d+", version):
+        return version
+    return None
 
 
 def contract() -> dict[str, int | str]:
@@ -33,66 +73,198 @@ def contract() -> dict[str, int | str]:
     return {"protocol_min": 1, "protocol_max": 1, "homeassistant_min": minimum}
 
 
-def package(version: str) -> None:
-    """Stamp a temporary copy, leaving both source manifests alone."""
-    if json.loads(CONTRACT.read_text()) != contract():
-        msg = "Run python3 script/editor_package.py --generate"
-        raise ValueError(msg)
-    if not (SPOOK / "static/panel/spook-panel.js").is_file():
-        msg = "Run npm run build:release in frontend first"
-        raise ValueError(msg)
+def commit() -> str:
+    """Return the commit the packages are built from."""
+    git = shutil.which("git")
+    if not git:
+        msg = "git is required"
+        raise RuntimeError(msg)
+    return subprocess.run(  # noqa: S603
+        [git, "rev-parse", "HEAD"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+def digest(path: Path) -> str:
+    """Return the SHA-256 of a file."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def build_extension(version: str) -> None:
+    """Build the VSIX with the version of this release."""
     npm = shutil.which("npm")
     if not npm:
         msg = "npm is required"
         raise RuntimeError(msg)
     subprocess.run([npm, "run", "build"], cwd=EDITOR, check=True)  # noqa: S603
     subprocess.run(  # noqa: S603
-        [npm, "run", "package", "--", version, "--out", "dist/spook.vsix"],
+        [npm, "run", "package", "--", version, "--out", str(DIST / EXTENSION)],
         cwd=EDITOR,
         check=True,
     )
+
+
+def stage_integration(stage: Path, version: str, *exclude: str) -> None:
+    """Follow symlinks and stamp the manifests without touching the checkout."""
+    shutil.copytree(SPOOK, stage, ignore=shutil.ignore_patterns(*EXCLUDE, *exclude))
+    for path in [stage / "manifest.json", *stage.glob("integrations/*/manifest.json")]:
+        manifest = json.loads(path.read_text())
+        manifest["version"] = version
+        path.write_text(json.dumps(manifest, indent=2) + "\n")
+
+
+def build_integration(version: str) -> None:
+    """Package the integration and its built frontends."""
     with TemporaryDirectory() as temp:
         stage = Path(temp) / "spook"
-        shutil.copytree(
-            SPOOK, stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.zip")
-        )
-        for path in [
-            stage / "manifest.json",
-            *stage.glob("integrations/*/manifest.json"),
-        ]:
-            manifest = json.loads(path.read_text())
-            manifest["version"] = version
-            path.write_text(json.dumps(manifest, indent=2) + "\n")
-        shutil.make_archive(str(DIST / "spook"), "zip", stage)
+        stage_integration(stage, version)
+        DIST.mkdir(parents=True, exist_ok=True)
+        shutil.make_archive(str(DIST / Path(INTEGRATION).stem), "zip", stage)
 
 
-def verify(version: str) -> None:
-    """Inspect what each host actually installs."""
-    with (
-        ZipFile(DIST / "spook.zip") as integration,
-        ZipFile(DIST / "spook.vsix") as extension,
-    ):
-        for path in [
-            "manifest.json",
-            *[
-                f
-                for f in integration.namelist()
-                if f.startswith("integrations/") and f.endswith("/manifest.json")
-            ],
-        ]:
-            if json.loads(integration.read(path))["version"] != version:
-                msg = f"Incorrect version in {path}"
-                raise ValueError(msg)
-        manifest = json.loads(extension.read("extension/package.json"))
-        if manifest["version"] != version:
-            msg = "Incorrect VSIX version"
+def package(tag: str) -> None:
+    """Build both packages, inspect them and record what was built."""
+    version = stable_version(tag)
+    if version is None:
+        msg = f"Expected a stable tag like v6.1.1, got {tag}"
+        raise ValueError(msg)
+    if json.loads(CONTRACT.read_text()) != contract():
+        msg = "Run python3 script/editor_package.py --generate"
+        raise ValueError(msg)
+    if not (SPOOK / "static/panel/spook-panel.js").is_file():
+        msg = "Run npm run build:release in frontend first"
+        raise ValueError(msg)
+
+    build_extension(version)
+    build_integration(version)
+    verify(tag)
+
+    record = {
+        "tag": tag,
+        "version": version,
+        "commit": commit(),
+        "artifacts": {name: digest(DIST / name) for name in (INTEGRATION, EXTENSION)},
+    }
+    (DIST / RECORD).write_text(json.dumps(record, indent=2) + "\n")
+
+
+def verify_frontends(integration: ZipFile) -> None:
+    """Check that the zip carries everything Home Assistant is told to load."""
+    names = set(integration.namelist())
+    for name in INTEGRATION_FILES:
+        if name not in names:
+            msg = f"Missing {name} in {INTEGRATION}"
             raise ValueError(msg)
-        for host in ("main", "browser"):
-            extension.getinfo("extension/" + manifest[host].removeprefix("./"))
+    for pattern in INTEGRATION_PATTERNS:
+        if not any(re.fullmatch(pattern, name) for name in names):
+            msg = f"Missing {pattern} in {INTEGRATION}"
+            raise ValueError(msg)
+
+
+def verify_sources(integration: ZipFile, version: str) -> None:
+    """Compare every non-generated file with the signing job's own checkout."""
+    remaining: set[str] = set()
+    for entry in integration.infolist():
+        name = entry.filename
+        if entry.is_dir():
+            continue
+        if (
+            name in remaining
+            or Path(name).as_posix() != name
+            or ".." in Path(name).parts
+        ):
+            msg = f"Ambiguous path in {INTEGRATION}: {name}"
+            raise ValueError(msg)
+        remaining.add(name)
+
+    with TemporaryDirectory() as temp:
+        stage = Path(temp) / "spook"
+        stage_integration(stage, version, "static")
+        for path in stage.rglob("*"):
+            if not path.is_file():
+                continue
+            name = path.relative_to(stage).as_posix()
+            if name not in remaining:
+                msg = f"Missing {name} in {INTEGRATION}"
+                raise ValueError(msg)
+            if integration.read(name) != path.read_bytes():
+                msg = f"Unexpected contents of {name} in {INTEGRATION}"
+                raise ValueError(msg)
+            remaining.remove(name)
+
+    for name in remaining:
+        if not name.startswith(
+            ("static/dashboard/", "static/panel/")
+        ) or not name.endswith((".js", ".css", ".woff2", ".json", ".br", ".gz")):
+            msg = f"Unexpected file in {INTEGRATION}: {name}"
+            raise ValueError(msg)
+
+
+def verify_extension(extension: ZipFile, version: str) -> None:
+    """Check both entry points and the icons used in the editor and activity bar."""
+    manifest = json.loads(extension.read("extension/package.json"))
+    if manifest["version"] != version:
+        msg = "Incorrect VSIX version"
+        raise ValueError(msg)
+    for host in ("main", "browser"):
+        extension.getinfo("extension/" + manifest[host].removeprefix("./"))
+    source = json.loads((EDITOR / "package.json").read_text())
+    containers = source["contributes"]["viewsContainers"]
+    if manifest["contributes"]["viewsContainers"] != containers:
+        msg = "Incorrect VSIX view containers"
+        raise ValueError(msg)
+    media = {"media/pass.svg", "media/fail.svg"}
+    for views in containers.values():
+        media.update(view["icon"] for view in views)
+    for name in media:
+        if "extension/" + name not in extension.namelist():
+            msg = f"Missing {name} in {EXTENSION}"
+            raise ValueError(msg)
+        if extension.read("extension/" + name) != (EDITOR / name).read_bytes():
+            msg = f"Unexpected contents of {name} in {EXTENSION}"
+            raise ValueError(msg)
+
+
+def verify(tag: str) -> None:
+    """Inspect what each host actually installs."""
+    version = stable_version(tag)
+    if version is None:
+        msg = f"Expected a stable tag like v6.1.1, got {tag}"
+        raise ValueError(msg)
+    with (
+        ZipFile(DIST / INTEGRATION) as integration,
+        ZipFile(DIST / EXTENSION) as extension,
+    ):
+        verify_sources(integration, version)
+        verify_frontends(integration)
+        verify_extension(extension, version)
         server = json.loads(integration.read("ectoplasms/spook/editor/contract.json"))
         client = json.loads(extension.read("extension/dist/contract.json"))
         if server != client or server != contract():
             msg = "Packaged editor contracts disagree"
+            raise ValueError(msg)
+
+
+def verify_record(tag: str) -> None:
+    """Check that the files are the ones the build recorded, for this commit.
+
+    The job that signs and uploads the release did not build the packages. It
+    runs this on what it was handed, so a package that changed on the way, or
+    came from another commit, never ships.
+    """
+    record = json.loads((DIST / RECORD).read_text())
+    if record["tag"] != tag or record["version"] != stable_version(tag):
+        msg = f"The packages were built for {record['tag']}, not {tag}"
+        raise ValueError(msg)
+    if record["commit"] != commit():
+        msg = "The packages were built from another commit"
+        raise ValueError(msg)
+    for name in (INTEGRATION, EXTENSION):
+        if record["artifacts"][name] != digest(DIST / name):
+            msg = f"{name} is not the package that was built"
             raise ValueError(msg)
 
 
@@ -102,13 +274,28 @@ if __name__ == "__main__":
     mode.add_argument(
         "--generate", action="store_true", help="Update the integration contract"
     )
-    mode.add_argument("tag", nargs="?")
+    mode.add_argument(
+        "--classify",
+        metavar="TAG",
+        help="Say whether a tag is stable, as lines for $GITHUB_OUTPUT",
+    )
+    mode.add_argument(
+        "--verify",
+        metavar="TAG",
+        help="Inspect the packages already in vscode/dist, build nothing",
+    )
+    mode.add_argument("tag", nargs="?", help="Build and inspect a stable tag")
     args = parser.parse_args()
     if args.generate:
         CONTRACT.write_text(json.dumps(contract(), indent=2) + "\n")
+    elif args.classify:
+        found = stable_version(args.classify)
+        sys.stdout.write(f"stable={'false' if found is None else 'true'}\n")
+        sys.stdout.write(f"version={found or ''}\n")
+    elif args.verify:
+        verify(args.verify)
+        verify_record(args.verify)
     else:
-        if not re.fullmatch(r"v\d+\.\d+\.\d+", args.tag):
+        if stable_version(args.tag) is None:
             parser.error("Expected a stable tag like v6.1.1")
-        release = args.tag[1:]
-        package(release)
-        verify(release)
+        package(args.tag)

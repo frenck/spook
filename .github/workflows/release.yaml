@@ -11,16 +11,28 @@ jobs:
   # every build tool and its dependencies. The job that signs and uploads the
   # release never does, so none of that code gets near the signing identity
   # or a token that can write to the repository.
+  #
+  # A stable tag ships the integration zip and the VS Code extension, built
+  # here once from this commit. The release job only inspects them. Any other
+  # tag (a beta, say) ships the integration alone, as it always did.
   frontends:
-    name: Build the frontends
+    name: Build the frontends and packages
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      stable: ${{ steps.tag.outputs.stable }}
     steps:
       - name: ⤵️ Check out code from GitHub
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+
+      - name: 🏷 Is this a stable tag?
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python3 script/editor_package.py --classify "${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
 
       - name: 🏗 Set up Node.js
         uses: actions/setup-node@v7.2.0
@@ -37,10 +49,35 @@ jobs:
           npm run build:release
 
       - name: ⬆️ Hand the built frontends to the release
+        if: steps.tag.outputs.stable != 'true'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: frontends
           path: custom_components/spook/static/
+          if-no-files-found: error
+          retention-days: 1
+
+      # Builds the VSIX and the zip, stamped with the version of the tag, and
+      # inspects both. Then it records the tag, the commit and the digest of
+      # each. This is the only place the integration is zipped for a stable
+      # release.
+      - name: 📦 Build and verify the integration and the extension
+        if: steps.tag.outputs.stable == 'true'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          npm ci --ignore-scripts --prefix vscode
+          python3 script/editor_package.py "${RELEASE_TAG}"
+
+      - name: ⬆️ Hand the verified packages to the release
+        if: steps.tag.outputs.stable == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: packages
+          path: |
+            vscode/dist/spook.zip
+            vscode/dist/spook.vsix
+            vscode/dist/release.json
           if-no-files-found: error
           retention-days: 1
 
@@ -57,7 +94,9 @@ jobs:
         with:
           persist-credentials: false
 
+      # A prerelease zips the integration here, as it always did.
       - name: 🔢 Adjust version number
+        if: needs.frontends.outputs.stable != 'true'
         shell: bash
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -92,12 +131,14 @@ jobs:
 
       # Into custom_components/spook/static, so the zip below has them.
       - name: ⤵️ Fetch the built frontends
+        if: needs.frontends.outputs.stable != 'true'
         uses: actions/download-artifact@v8.0.2
         with:
           name: frontends
           path: custom_components/spook/static/
 
       - name: 📦 Created zipped release package
+        if: needs.frontends.outputs.stable != 'true'
         shell: bash
         run: |
           cd "${{ github.workspace }}/custom_components/spook"
@@ -106,6 +147,7 @@ jobs:
       # The same check as the frontend workflow makes on every pull request:
       # what Home Assistant is told to load is in the zip.
       - name: 🔍 Check the zip has the frontends
+        if: needs.frontends.outputs.stable != 'true'
         shell: bash
         run: |
           cd "${{ github.workspace }}/custom_components/spook"
@@ -119,11 +161,13 @@ jobs:
           grep --line-regexp "icon_sets/keywords/nl.json" "${RUNNER_TEMP}/files.txt"
 
       - name: 🔏 Sign release package
+        if: needs.frontends.outputs.stable != 'true'
         uses: sigstore/gh-action-sigstore-python@v3.5.0
         with:
           inputs: ${{ github.workspace }}/custom_components/spook/spook.zip
 
       - name: ⬆️ Upload zip to release
+        if: needs.frontends.outputs.stable != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -135,6 +179,50 @@ jobs:
         # Upload this one in the future, currently problematic for HACS
         # https://github.com/frenck/spook/issues/286
         # ${{ github.workspace }}/custom_components/spook/spook.zip.sigstore
+
+      # A stable tag ships what the first job built and verified, byte for
+      # byte. Nothing is zipped or stamped again here.
+      - name: ⤵️ Fetch the verified packages
+        if: needs.frontends.outputs.stable == 'true'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: packages
+          path: vscode/dist/
+
+      # Fails when a file is not the one that was built, or was built from
+      # another commit than the one this job checked out.
+      - name: 🔍 Check the packages are the ones that were built
+        if: needs.frontends.outputs.stable == 'true'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python3 script/editor_package.py --verify "${RELEASE_TAG}"
+
+      # Sigstore uploads each input alongside its signature bundle. Uploading
+      # the same files again with --clobber would delete the signed assets first.
+      - name: 🔏 Sign and publish both packages and the release record
+        if: needs.frontends.outputs.stable == 'true'
+        uses: sigstore/gh-action-sigstore-python@v3.5.0
+        with:
+          release-signing-artifacts: true
+          inputs: >-
+            ${{ github.workspace }}/vscode/dist/spook.zip
+            ${{ github.workspace }}/vscode/dist/spook.vsix
+            ${{ github.workspace }}/vscode/dist/release.json
+
+      - name: ✅ Check the published files and signature bundles
+        if: needs.frontends.outputs.stable == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "${RELEASE_TAG}" \
+            --pattern spook.zip --pattern spook.vsix --pattern release.json \
+            --pattern spook.zip.sigstore.json --pattern spook.vsix.sigstore.json \
+            --pattern release.json.sigstore.json --dir "${RUNNER_TEMP}/published"
+          for name in spook.zip spook.vsix release.json; do
+            cmp "vscode/dist/${name}" "${RUNNER_TEMP}/published/${name}"
+            cmp "vscode/dist/${name}.sigstore.json" "${RUNNER_TEMP}/published/${name}.sigstore.json"
+          done
 
   # /whats-new is built from the releases on GitHub, so the site has to be
   # rebuilt the moment one ships, not with the next push. The site only
