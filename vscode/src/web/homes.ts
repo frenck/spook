@@ -1,3 +1,4 @@
+import { clearEntityWatches } from "../editor/explore/tree/watch.ts";
 import { templatePins } from "../editor/watch/storage.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { manualAddress } from "../connection/address.ts";
@@ -54,10 +55,13 @@ export function registerWebSignOut(
           if (sessions.signal(home) !== session) return;
           disconnect(home);
           try {
-            await templatePins(context.secrets).clear(home);
+            await Promise.all([
+              templatePins(context.secrets).clear(home),
+              clearEntityWatches(context.globalState, home),
+            ]);
           } catch {
             void window.showWarningMessage(
-              "Could not clear saved template watches for this home.",
+              "Could not clear saved watches for this home.",
             );
           }
           try {

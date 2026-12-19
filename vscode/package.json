@@ -605,6 +605,12 @@
         "icon": "$(target)"
       },
       {
+        "command": "spook.watchDocument",
+        "title": "Add to Watch",
+        "category": "Spook",
+        "icon": "$(eye)"
+      },
+      {
         "command": "spook.toggleWatch",
         "title": "Toggle Entity Watch",
         "category": "Spook",
@@ -1371,6 +1377,10 @@
         {
           "command": "spook.compareTarget",
           "when": "!spook.newDraft && (spook.connected && resourceScheme == spook && !(resourcePath =~ /\\/dashboards\\/[^\\/]+[.]yaml$/))"
+        },
+        {
+          "command": "spook.watchDocument",
+          "when": "spook.connected && !spook.newDraft && resourceScheme == spook && resourcePath =~ /\\/(automations|scripts)\\//"
         },
         {
           "command": "spook.toggleWatch",
@@ -2264,6 +2274,11 @@
           "group": "1_create"
         },
         {
+          "command": "spook.watchDocument",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?$/",
+          "group": "1_pin@2"
+        },
+        {
           "command": "spook.pinDocument",
           "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument)$/",
           "group": "1_pin"
@@ -2459,13 +2474,38 @@
           "group": "1_watch"
         },
         {
+          "command": "spook.openEntityDefinition",
+          "when": "view == spook.watch && viewItem == spook.watchPin.managed",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.openEntityDefinition",
+          "when": "view == spook.watch && viewItem == spook.watchPin.managed",
+          "group": "1_entity@1"
+        },
+        {
+          "command": "spook.entityReferences",
+          "when": "view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.managed)?$/",
+          "group": "1_entity@2"
+        },
+        {
+          "command": "spook.copyEntityId",
+          "when": "view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.managed)?$/",
+          "group": "1_entity@3"
+        },
+        {
+          "command": "spook.openTreeEntity",
+          "when": "view == spook.watch && viewItem =~ /^spook\\.watchPin(\\.managed)?$/",
+          "group": "1_entity@4"
+        },
+        {
           "command": "spook.removeWatch",
-          "when": "view == spook.watch && isWorkspaceTrusted && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin)$/",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin(\\.managed)?)$/",
           "group": "2_remove"
         },
         {
           "command": "spook.removeWatch",
-          "when": "view == spook.watch && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin)$/",
+          "when": "view == spook.watch && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin(\\.managed)?)$/",
           "group": "inline"
         },
         {

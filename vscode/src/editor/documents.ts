@@ -166,6 +166,7 @@ export function registerDocuments(
     openReference,
     recent,
     moveFile,
+    (remote, id) => entities.addWatch(remote, id),
   );
 
   function refreshExplorer() {

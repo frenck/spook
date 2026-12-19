@@ -397,6 +397,35 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     .filter({ hasText: "Updated" })
     .first()
     .waitFor();
+  async function watchAction(row, label) {
+    await row.click({ button: "right" });
+    await page
+      .locator(".monaco-menu:visible")
+      .getByText(label, { exact: true })
+      .first()
+      .hover();
+    await page.keyboard.press("Enter");
+  }
+  await watchAction(shortcut, "Add to Watch");
+  const watched = homeRows
+    .filter({ hasText: "Browser smoke" })
+    .filter({ hasText: /Enabled|Disabled/ })
+    .first();
+  await watched.waitFor();
+  await command("View: Close Editor", "");
+  await watchAction(watched, "Open Definition");
+  await page
+    .locator(".monaco-editor .view-line:visible")
+    .filter({ hasText: "Updated" })
+    .first()
+    .waitFor();
+  await watchAction(watched, "Remove from Watch");
+  await watched.waitFor({ state: "hidden" });
+  await command("Show Home in Explorer");
+  await pinned.waitFor();
+  console.log(
+    "Watched a pinned automation, reopened its definition and removed only the watch",
+  );
   await shortcut.click({ button: "right" });
   await page
     .locator(".monaco-menu:visible")

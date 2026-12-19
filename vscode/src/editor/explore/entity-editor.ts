@@ -420,6 +420,12 @@ export function registerEntities(
   );
   return {
     selected: tree.selected,
+    async addWatch(remote: Remote, id: string) {
+      if (current() !== remote) return;
+      await watched.add(id);
+      if (current() === remote)
+        await commands.executeCommand("spook.watch.focus");
+    },
     async inspectReference(remote: Remote, id: string) {
       if (current() !== remote) return;
       await tree.load();

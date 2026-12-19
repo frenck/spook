@@ -124,6 +124,7 @@ export function registerExplorer(
   open: (remote: Remote, ref: DocumentRef) => Promise<unknown>,
   store: FilePins,
   move?: Parameters<typeof categoryDrag>[1],
+  watchDocument?: (remote: Remote, id: string) => Promise<void>,
 ) {
   const change = new EventEmitter<void>();
   let current: Remote | undefined;
@@ -374,6 +375,51 @@ export function registerExplorer(
               ? error.message
               : "Could not open this document.",
           );
+        }
+      },
+    ),
+    commands.registerCommand(
+      "spook.watchDocument",
+      async (file?: ExplorerFile) => {
+        const remote = current;
+        if (!remote || !watchDocument) return;
+        let ref: DocumentRef;
+        if (file) {
+          if (
+            file.remote !== remote ||
+            !(
+              pinned?.children.includes(file) ||
+              roots.some(
+                (folder) =>
+                  folder.children.includes(file) ||
+                  folder.categories.some((category) =>
+                    category.children.includes(file),
+                  ),
+              )
+            )
+          )
+            return;
+          ref = file.ref;
+        } else {
+          const doc = window.activeTextEditor?.document;
+          const draft = doc && lookup(doc.uri);
+          if (!draft || draft.home !== remote.home || draft.isNew) return;
+          ref = draft.ref;
+        }
+        if (
+          (ref.kind !== "automation" && ref.kind !== "script") ||
+          !ref.id.startsWith(ref.kind + ".")
+        )
+          return;
+        try {
+          await watchDocument(remote, ref.id);
+        } catch (error) {
+          if (current === remote)
+            void window.showErrorMessage(
+              error instanceof Error
+                ? error.message
+                : "Could not add this entity to Watch.",
+            );
         }
       },
     ),

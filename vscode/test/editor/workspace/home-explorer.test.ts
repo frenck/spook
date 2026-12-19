@@ -50,8 +50,18 @@ function explorer(
     },
   } as unknown as ExtensionContext;
   const recent = recentDocuments(extension);
-  const update = registerExplorer(extension, lookup, async () => {}, recent);
-  return { update, recent, tree: window.view.treeDataProvider };
+  const watched: { remote: Remote; id: string }[] = [];
+  const update = registerExplorer(
+    extension,
+    lookup,
+    async () => {},
+    recent,
+    undefined,
+    async (remote, id) => {
+      watched.push({ remote, id });
+    },
+  );
+  return { update, recent, watched, tree: window.view.treeDataProvider };
 }
 
 test("filter cached roots, refresh labels, and discard late input from another home", async (t) => {
@@ -408,4 +418,101 @@ test("label IDs remain usable when the display limit splits an emoji", async () 
     assert.ok(item.id);
     assert.doesNotThrow(() => encodeURIComponent(item.id));
   }
+});
+
+test("watch actual entity IDs from managed files and pinned shortcuts, ignoring dashboards and stale rows", async () => {
+  const { update, tree, watched } = explorer();
+  const base = scripts().remote;
+  const remote = {
+    ...base,
+    client: {
+      ...base.client,
+      result: {
+        capabilities: [
+          "automation.open",
+          "script.open",
+          "dashboard.open",
+          "editor.ownership",
+        ],
+      },
+      async request(type: string) {
+        if (type === "lovelace/dashboards/list")
+          return [{ url_path: "dashboard-hall", mode: "storage" }];
+        const entities = ["automation.hall", "script.renamed"];
+        if (type === "spook/editor/ownership")
+          return entities.map((entity_id) => ({
+            entity_id,
+            ownership: "managed",
+            script_key: entity_id === "script.renamed" ? "original" : undefined,
+          }));
+        if (type === "get_states")
+          return entities.map((entity_id) => ({
+            entity_id,
+            state: "off",
+            attributes: { id: "12345", friendly_name: "Hall light" },
+          }));
+        return [];
+      },
+    },
+  } as unknown as Remote;
+  update(remote);
+  await setImmediate();
+  const watch = handlers.get("spook.watchDocument");
+  const [automation, script, dashboard] = tree
+    .getChildren()
+    .map((root: unknown) => tree.getChildren(root)[0]);
+  assert.equal(dashboard.ref.kind, "dashboard");
+  await watch(automation);
+  await watch(script);
+  await watch(dashboard);
+  await handlers.get("spook.pinDocument")(script);
+  const [pin] = tree.getChildren(tree.getChildren()[0]);
+  assert.notEqual(pin, script);
+  await watch(pin);
+  assert.deepEqual(
+    watched.map(({ id }) => id),
+    ["automation.hall", "script.renamed", "script.renamed"],
+  );
+  assert.ok(watched.every((entry) => entry.remote === remote));
+
+  // A new connection to the same URL must still invalidate the old selection.
+  update({ ...remote });
+  await setImmediate();
+  await watch(automation);
+  await watch(pin);
+  assert.equal(watched.length, 3);
+});
+
+test("watch from the active editor only for an existing draft on the connected home", async (t) => {
+  const { remote } = scripts();
+  const draft = {
+    home: remote.home,
+    isNew: false,
+    kind: "script",
+    key: "original",
+    ref: { kind: "script", id: "script.hall" },
+  };
+  const uri = { scheme: "spook" };
+  const { update, watched } = explorer((value) =>
+    value === uri
+      ? (draft as ReturnType<Parameters<typeof registerExplorer>[1]>)
+      : undefined,
+  );
+  update(remote);
+  await setImmediate();
+  window.activeTextEditor = { document: { uri } };
+  t.after(() => {
+    window.activeTextEditor = undefined;
+  });
+  const watch = handlers.get("spook.watchDocument");
+  await watch();
+  await watch({ remote, ref: { kind: "dashboard", id: "dashboard-hall" } });
+  draft.isNew = true;
+  await watch();
+  draft.isNew = false;
+  draft.home = "https://other.example/";
+  await watch();
+  window.activeTextEditor = undefined;
+  await watch();
+  assert.deepEqual(watched, [{ remote, id: "script.hall" }]);
 });

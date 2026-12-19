@@ -12,17 +12,7 @@ import {
 import { display } from "./inspection/attributes.ts";
 import type { Leaf } from "./tree/inventory.ts";
 
-export function reading(leaf: Leaf) {
-  if (leaf.disabled) return "Disabled";
-  const state = leaf.entity;
-  if (!state) return "No current state";
-  if (state.state === "unavailable" || state.state === "unknown")
-    return state.state;
-  return display(
-    [state.state || "(empty)", state.unit].filter(Boolean).join(" "),
-    60,
-  );
-}
+import { reading } from "../watch/reading.ts";
 
 type Action = "definition" | "references" | "localReferences" | "openEntity";
 type Button = QuickInputButton & { action: Action };

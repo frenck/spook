@@ -2,7 +2,7 @@ import { QuickPickItemKind, window, type QuickPickItem } from "vscode";
 import type { DocumentKind } from "../drafts/draft.ts";
 import { entityUses } from "./entity-at.ts";
 import { display } from "./inspection/attributes.ts";
-import { reading } from "./entity-picker.ts";
+import { reading } from "../watch/reading.ts";
 import type { Leaf } from "./tree/inventory.ts";
 
 type Row = QuickPickItem & { id?: string };

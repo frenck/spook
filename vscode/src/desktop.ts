@@ -1,3 +1,4 @@
+import { clearEntityWatches } from "./editor/explore/tree/watch.ts";
 import { templatePins } from "./editor/watch/storage.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioConnection } from "./desktop/studio.ts";
@@ -124,6 +125,7 @@ export function activate(context: ExtensionContext) {
     async clearPins(home: string) {
       await Promise.all([
         clearPins(home),
+        clearEntityWatches(context.globalState, home),
         templatePins(context.secrets).clear(home),
       ]);
     },

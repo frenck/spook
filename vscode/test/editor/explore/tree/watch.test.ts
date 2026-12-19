@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
 import type { Remote } from "../../../../src/connection/session.ts";
-import { watchList } from "../../../../src/editor/explore/tree/watch.ts";
+import {
+  clearEntityWatches,
+  watchList,
+} from "../../../../src/editor/explore/tree/watch.ts";
 
 const lamp = "light.hall";
 const fan = "fan.kitchen";
@@ -47,17 +50,23 @@ function host() {
     } as unknown as Remote;
   }
   let changes = 0;
-  const list = watchList(
-    {
-      get: <T>(key: string) => storage.get(key) as T,
-      async update(key, value) {
-        storage.set(key, value);
-      },
+  const state = {
+    get: <T>(key: string) => storage.get(key) as T,
+    async update(key: string, value: unknown) {
+      if (value === undefined) storage.delete(key);
+      else storage.set(key, value);
     },
-    () => changes++,
-  );
+  };
+  const list = watchList(state, () => changes++);
   list.connect(remote("house"));
-  return { list, subscriptions, storage, remote, changes: () => changes };
+  return {
+    list,
+    subscriptions,
+    storage,
+    state,
+    remote,
+    changes: () => changes,
+  };
 }
 
 test("watch only visible pins, apply Core snapshots and patches, retain no state on disk", async () => {
@@ -153,4 +162,81 @@ test("reject invalid IDs and overflow, never send an empty filter", async () => 
   await assert.rejects(list.toggle(lamp), /50/);
   list.connect();
   await assert.rejects(list.toggle(fan));
+});
+
+test("queued additions preserve existing watches without restarting their feed", async () => {
+  const { list, subscriptions, storage } = host();
+  list.visible(true);
+  await Promise.all([
+    list.add(lamp),
+    list.add(lamp),
+    list.add(fan),
+    list.add(lamp),
+  ]);
+  assert.deepEqual(list.ids(), [lamp, fan]);
+  assert.deepEqual([...storage.values()], [[lamp, fan]]);
+  assert.equal(subscriptions.length, 2);
+  await Promise.all([list.toggle(lamp, true), list.add(lamp), list.add(lamp)]);
+  assert.deepEqual(list.ids(), [fan, lamp]);
+  list.dispose();
+});
+
+test("adding respects the selected home, validity and limit even when full", async () => {
+  const { list, storage, remote } = host();
+  const stale = list.add(lamp);
+  list.connect(remote("cabin"));
+  await assert.rejects(stale, /Connect/);
+  assert.equal(storage.size, 0);
+  await assert.rejects(list.add("all"), /valid entity/);
+  for (let i = 0; i < 50; i++) await list.add("sensor.item_" + i);
+  await list.add("sensor.item_0");
+  await assert.rejects(list.add(fan), /50/);
+  assert.equal(list.ids().length, 50);
+  list.dispose();
+  await assert.rejects(list.add(lamp), /Connect/);
+});
+
+test("forgetting a home clears its watches after the last in-flight write", async () => {
+  const { list, state, storage, remote } = host();
+  list.connect(remote("cabin"));
+  await list.add(fan);
+  list.connect(remote("house"));
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const update = state.update;
+  const writes: unknown[] = [];
+  state.update = async (key, value) => {
+    writes.push(value);
+    if (value !== undefined) await pending;
+    await update(key, value);
+  };
+  const adding = list.add(lamp);
+  await tick();
+  list.connect();
+  const clearing = clearEntityWatches(state, "house");
+  await tick();
+  assert.deepEqual(writes, [[lamp]]);
+  finish();
+  await Promise.all([adding, clearing]);
+  assert.deepEqual(writes, [[lamp], undefined]);
+  assert.deepEqual([...storage.values()], [[fan]]);
+  list.connect(remote("house"));
+  assert.deepEqual(list.ids(), []);
+  list.dispose();
+});
+
+test("a failed watch update does not block clearing on sign out", async () => {
+  const { list, state, storage } = host();
+  await list.add(lamp);
+  const update = state.update;
+  state.update = async (key, value) => {
+    if (value !== undefined) throw new Error("Write failed");
+    await update(key, value);
+  };
+  await assert.rejects(list.add(fan), /Write failed/);
+  list.connect();
+  await clearEntityWatches(state, "house");
+  assert.equal(storage.size, 0);
 });

@@ -92,7 +92,7 @@ async function removeHome(deps: ConnectionDeps, saved: Home & Session) {
     await deps.clearPins(home);
   } catch {
     deps.ui.warn(
-      `Could not clear pinned documents or saved template watches for ${home} on this device.`,
+      `Could not clear pinned documents or saved watches for ${home} on this device.`,
     );
   }
   return forgotten;

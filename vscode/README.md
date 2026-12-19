@@ -213,7 +213,14 @@ The buttons depend on the connected home's capabilities and linked folders.
   changes from the last three hours.
 - Use **Spook: Toggle Entity Watch** to keep an eye on up to 50 entities per
   home. Spook remembers the IDs and subscribes to their states while the
-  **Watch** view is visible. Use **Refresh Entities** for a fresh snapshot of the rest.
+  **Watch** view is visible. Signing out or forgetting the home clears its
+  watched entity IDs. Use **Refresh Entities** for a fresh snapshot of the rest.
+- Right-click an automation or script in **Home Assistant** and choose
+  **Add to Watch**. You can also run the command from a saved managed
+  document. **Watch** shows whether an automation is enabled or a script
+  is running, plus the last trigger time when available. Choose **Open
+  Definition** on a watched row to return to its YAML. Removing a watch
+  leaves the file and any pinned shortcut in place.
 - Drag an entity into managed YAML or a linked configuration to insert its ID.
   Drop several onto an empty `entity_id:` or `entities:` value or a blank list
   item under either key to insert a YAML list.

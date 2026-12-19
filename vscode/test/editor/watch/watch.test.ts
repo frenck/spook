@@ -128,6 +128,7 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
       home,
       name: home,
       client: {
+        result: { capabilities: ["script.open"] },
         async subscribe(
           type: string,
           fields: unknown,
@@ -188,8 +189,16 @@ test("Watch shares the entity pins, scopes navigation to the home, and pauses wh
     a: { "script.leave": { s: "off" }, "automation.porch": { s: "on" } },
   });
   const item = await h.provider.getTreeItem(script);
-  assert.equal(item.description, "off");
-  assert.equal((await h.provider.getTreeItem(automation)).description, "on");
+  assert.equal(item.description, "Idle");
+  assert.equal(item.contextValue, "spook.watchPin.managed");
+  assert.equal(
+    (await h.provider.getTreeItem(automation)).description,
+    "Enabled",
+  );
+  assert.equal(
+    (await h.provider.getTreeItem(automation)).contextValue,
+    "spook.watchPin",
+  );
   const [generation, id] = item.command!.arguments!;
   assert.equal(h.tree.clicked(generation, id)?.id, ids[0]);
   h.visible(false);

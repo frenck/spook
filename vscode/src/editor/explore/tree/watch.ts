@@ -12,10 +12,28 @@ function valid(id: unknown): id is string {
   );
 }
 
-export function watchList(
-  state: Pick<Memento, "get" | "update">,
-  changed: () => void,
-) {
+type Storage = Pick<Memento, "get" | "update">;
+const writes = new WeakMap<Storage, Promise<void>>();
+
+function key(home: string) {
+  return "spook.watch:" + home;
+}
+
+// Signing out must also wait for writes started before the tree disconnected.
+function enqueue(state: Storage, change: () => PromiseLike<void>) {
+  const write = (writes.get(state) ?? Promise.resolve()).then(change);
+  writes.set(
+    state,
+    write.catch(() => {}),
+  );
+  return write;
+}
+
+export function clearEntityWatches(state: Storage, home: string) {
+  return enqueue(state, () => state.update(key(home), undefined));
+}
+
+export function watchList(state: Storage, changed: () => void) {
   let remote: Remote | undefined;
   let visible = false;
   let disposed = false;
@@ -23,7 +41,6 @@ export function watchList(
   let status: "paused" | "connecting" | "live" | "unavailable" = "paused";
   let generation = 0;
   let stop: (() => void) | undefined;
-  let writes = Promise.resolve();
   const states = new Map<string, Entity | undefined>();
 
   function refresh() {
@@ -59,20 +76,16 @@ export function watchList(
     if (!disposed) changed();
   }
 
-  function key(home: string) {
-    return "spook.watch:" + home;
-  }
-
-  function toggle(id: string, removeOnly = false) {
+  function update(id: string, operation: "add" | "remove" | "toggle") {
     const selected = remote;
-    const write = writes.then(async () => {
+    return enqueue(state, async () => {
       if (!selected || disposed || selected !== remote)
         throw new Error("Connect to the selected home first.");
       if (!valid(id)) throw new Error("Choose a valid entity ID.");
-      if (removeOnly && !ids.includes(id)) return;
-      const next = ids.includes(id)
-        ? ids.filter((item) => item !== id)
-        : [...ids, id];
+      const present = ids.includes(id);
+      if (operation === "add" && present) return;
+      if (operation === "remove" && !present) return;
+      const next = present ? ids.filter((item) => item !== id) : [...ids, id];
       if (next.length > limit)
         throw new Error(
           `Watch up to ${limit} entities per home. Remove an entity first.`,
@@ -82,15 +95,15 @@ export function watchList(
       ids = next;
       refresh();
     });
-    writes = write.catch(() => {});
-    return write;
   }
 
   return {
     status: () => status,
     ids: () => ids,
     states: (): ReadonlyMap<string, Entity | undefined> => states,
-    toggle,
+    add: (id: string) => update(id, "add"),
+    toggle: (id: string, removeOnly = false) =>
+      update(id, removeOnly ? "remove" : "toggle"),
     connect(value?: Remote) {
       if (disposed || remote === value) return;
       remote = value;

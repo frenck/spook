@@ -48,6 +48,13 @@ function fixture(
   registerWebSignOut(
     {
       subscriptions: [],
+      globalState: {
+        async update(key: string, value: unknown) {
+          assert.equal(key, "spook.watch:" + home);
+          assert.equal(value, undefined);
+          events.push("clear entities");
+        },
+      },
       secrets: {
         async delete(key: string) {
           assert.match(key, /^spook\.templatePins:/);
@@ -71,13 +78,19 @@ test("sign-out checks drafts before disconnecting and revoking only the selected
     events.push("guard released");
   });
   await run();
-  assert.deepEqual(events, [
-    "signOut " + home,
-    "disconnect " + home,
+  assert.deepEqual(events.slice(2, 4).sort(), [
+    "clear entities",
     "clear watches",
-    "revoke private",
-    "guard released",
   ]);
+  assert.deepEqual(
+    [...events.slice(0, 2), ...events.slice(4)],
+    [
+      "signOut " + home,
+      "disconnect " + home,
+      "revoke private",
+      "guard released",
+    ],
+  );
   assert.deepEqual(sessions.homes(), [other]);
 });
 

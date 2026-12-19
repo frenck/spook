@@ -64,8 +64,14 @@ export function registerWatch(
           return item;
         }
         const item = await tree.watchItem(row);
-        if (!tree.selected(row)) return new TreeItem("Disconnected");
-        item.contextValue = "spook.watchPin";
+        const id = tree.selected(row);
+        if (!id) return new TreeItem("Disconnected");
+        const domain = id.split(".")[0];
+        item.contextValue =
+          tree.leaf(id)?.source === "managed" &&
+          active?.client.result.capabilities.includes(domain + ".open")
+            ? "spook.watchPin.managed"
+            : "spook.watchPin";
         if (tree.watched.status() !== "live")
           item.description = tree.watched.status();
         return item;
@@ -81,7 +87,7 @@ export function registerWatch(
     view.message = loadFailed
       ? "Saved template watches could not be read. Reconnect to try again."
       : active && !status && !templates.size
-        ? "Toggle an entity watch or watch a template in the editor."
+        ? "Right-click an automation or script and choose Add to Watch, or watch an entity or template from the editor."
         : undefined;
     changes.fire();
   }

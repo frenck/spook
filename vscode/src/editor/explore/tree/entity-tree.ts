@@ -11,7 +11,8 @@ import type { HomeData } from "../../home/home-data.ts";
 import { targetCard } from "../../hover/hover-card.ts";
 import { cardMarkdown } from "../../hover/hover-markdown.ts";
 import { display } from "../inspection/attributes.ts";
-import { reading } from "../entity-picker.ts";
+import { reading, watchReading } from "../../watch/reading.ts";
+import { definitionSource } from "../../navigation/entities/identity.ts";
 import { documentIcons } from "../../workspace/icons/document-icons.ts";
 import {
   inventory,
@@ -148,6 +149,7 @@ export function entityTree(context: ExtensionContext) {
       id,
       kind: "entity",
       name: id,
+      source: definitionSource(id),
       search: id,
       labels: [],
     };
@@ -191,9 +193,9 @@ export function entityTree(context: ExtensionContext) {
       (entry.source !== "helper" || entry.entity?.editable === false)
     )
       row.contextValue += ".yaml";
-    row.description = entry.hidden
-      ? reading(entry) + " · Hidden"
-      : reading(entry);
+    const state =
+      pins.get(entry.id) === node ? watchReading(entry) : reading(entry);
+    row.description = entry.hidden ? state + " · Hidden" : state;
     const fallback = entry.disabled
       ? "circle-slash"
       : !entry.entity || entry.entity.state === "unavailable"
