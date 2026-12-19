@@ -236,7 +236,7 @@ automation:
     message: "The front door was opened in the last hour. Is it locked?"
   dehumidifier_break:
     name: Dehumidifier break
-    description: Gives the dehumidifier a rest once it ran six hours today.
+    description: Checks every 15 minutes, and gives the dehumidifier a rest once it ran six hours today.
   welcome_light:
     name: Welcome light
     description: Turns on the hallway light the first time the front door opens today.

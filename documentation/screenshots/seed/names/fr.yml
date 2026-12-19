@@ -219,7 +219,7 @@ automation:
     message: "La porte d'entrée a été ouverte dans la dernière heure. Est-elle verrouillée ?"
   dehumidifier_break:
     name: Pause du déshumidificateur
-    description: "Laisse le déshumidificateur se reposer dès qu'il a tourné six heures aujourd'hui."
+    description: "Vérifie toutes les 15 minutes et laisse le déshumidificateur se reposer dès qu'il a tourné six heures aujourd'hui."
   welcome_light:
     name: "Lumière d'accueil"
     description: "Allume la lumière du couloir la première fois que la porte d'entrée s'ouvre aujourd'hui."

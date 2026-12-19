@@ -1557,8 +1557,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "e19f2f28ed0e09e5",
-      "source": "652be53b70591f70",
+      "hash": "e197e48e28b33e57",
+      "source": "21fd31d82c8a6ab9",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1661,8 +1661,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "801a9f74138b7342",
-      "source": "c7c8cf25ba121ab5",
+      "hash": "97d2e1ce74f291e9",
+      "source": "9a4f771c75884329",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",

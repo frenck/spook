@@ -57,6 +57,8 @@ class SpookTool(AbstractSpookTool):
         "entity was last in a state."
     )
     annotations = READ_ONLY
+    # The history of a door or a person says who is home, and when.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Required(

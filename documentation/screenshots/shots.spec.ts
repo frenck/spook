@@ -75,10 +75,6 @@ function startInverse(page: Page, language: string) {
   return startHelper(page, language, "spook_inverse");
 }
 
-/**
- * The page of a device, without the activity column: what it is, and what
- * it has.
- */
 // How the hallway light was before the History shot switched it.
 let hallwayLightWas: string | undefined;
 
@@ -95,6 +91,10 @@ async function switchHallwayLight(page: Page, service: "turn_on" | "turn_off") {
   );
 }
 
+/**
+ * The page of a device, without the activity column: what it is, and what
+ * it has.
+ */
 function devicePage(page: Page): Locator[] {
   const device = page.locator("ha-config-device-page");
   // Not the header: it runs the whole width, over the activity column too.
@@ -391,9 +391,14 @@ const actions: Shot[] = [
       }
     },
     async (page) => {
-      if (hallwayLightWas === "on") {
-        await switchHallwayLight(page, "turn_on");
+      // A failure halfway can leave it either way, so both are put back.
+      if (hallwayLightWas === "on" || hallwayLightWas === "off") {
+        await switchHallwayLight(
+          page,
+          hallwayLightWas === "on" ? "turn_on" : "turn_off",
+        );
       }
+      hallwayLightWas = undefined;
     },
   ),
   action("repairs.ignore_all"),
@@ -1519,7 +1524,7 @@ const conditions: Shot[] = [
   automationPart("condition", "is_available", "1732000000037"),
   automationPart("condition", "is_signed_in", "1732000000039"),
   automationPart("condition", "was", "1732000000041"),
-  automationPart("condition", "time_spent", "1732000000042", 0, TALL),
+  automationPart("condition", "time_spent", "1732000000042", 1, TALL),
   automationPart("condition", "how_often", "1732000000043", 0, TALL),
   automationPart("condition", "last_time", "1732000000044", 0, TALL),
 ];

@@ -22,6 +22,10 @@ if TYPE_CHECKING:
 
     from tests.ectoplasms.recorder.tools.conftest import CallTool
 
+# A fixed time from before the recorder starts, so today is the same day
+# all through a test, whenever it runs.
+pytestmark = pytest.mark.freeze_time("2026-06-15 12:00:00+00:00")
+
 _NAME = "spook__history"
 TEN_MINUTES = 600
 DOOR = "binary_sensor.front_door"
@@ -48,6 +52,7 @@ async def test_answers_all_four(
     )
 
     assert not result.error
+    assert result.data["window_start"].startswith("2026-06-15T12:")
     assert result.data["was"] is True
     assert result.data["time_spent_seconds"] == TEN_MINUTES
     assert result.data["how_often"] == 1
@@ -101,3 +106,12 @@ async def test_unknown_says_why(call: CallTool, hass_admin_user: MockUser) -> No
 
     assert result.error
     assert "keeps 10 days of history" in result.data["error"]
+
+
+@pytest.mark.usefixtures("door")
+async def test_without_a_user_it_tells_nothing(call: CallTool) -> None:
+    """Test the history of a door tells where people are, so not to no one."""
+    result = await call(_NAME, None, entity_id=DOOR, state="on", in_the_last="00:25:00")
+
+    assert result.error
+    assert "signed-in administrator" in result.data["error"]

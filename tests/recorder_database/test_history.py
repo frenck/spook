@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 
+from homeassistant.core import State
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.recorder_database.history import (
@@ -21,10 +22,12 @@ from custom_components.spook.recorder_database.history import (
     HistoryNotKnownError,
     answer,
     async_answer_from_recorder,
+    changes_from_states,
     check_known,
     window_bounds,
     window_reach,
 )
+from freezegun import freeze_time
 import pytest
 
 if TYPE_CHECKING:
@@ -174,6 +177,71 @@ class TestAnswer:
         assert answers.was
         assert answers.how_often == 1
         assert answers.time_spent == timedelta()
+
+    def test_going_in_exactly_at_the_start_counts(self) -> None:
+        """Test a real change at the first moment of the window is going in."""
+        changes = _changes((-60, "off"), (0, "on"), (10, "off"))
+
+        answers = answer(changes, "on", *_window(0, 60))
+
+        assert answers.was
+        assert answers.how_often == 1
+        assert answers.time_spent == timedelta(minutes=10)
+
+    def test_the_state_from_before_the_window_is_not_going_in(self) -> None:
+        """Test the state seeded from before the start is not an entry."""
+        changes = _changes((-1 / 60, "on"), (10, "off"))
+
+        answers = answer(changes, "on", *_window(0, 60))
+
+        assert answers.was
+        assert answers.how_often == 0
+
+    def test_a_completed_period_leaves_out_its_end(self) -> None:
+        """Test a change exactly at the end of yesterday belongs to today."""
+        changes = _changes((-60, "off"), (60, "on"))
+
+        answers = answer(changes, "on", *_window(0, 60), until_now=False)
+
+        assert not answers.was
+        assert answers.how_often == 0
+        assert answers.last_time is None
+
+    def test_a_window_until_now_keeps_its_end(self) -> None:
+        """Test the state the entity is in now counts, even entered just now."""
+        changes = _changes((-60, "off"), (60, "on"))
+
+        answers = answer(changes, "on", *_window(0, 60))
+
+        assert answers.was
+        assert answers.how_often == 1
+
+    def test_a_stretch_ending_at_the_start_can_be_asked_for(self) -> None:
+        """Test last time needs to see a stretch that ended exactly at the start."""
+        changes = _changes((-60, "on"), (0, "off"))
+
+        answers = answer(changes, "on", *_window(0, 60), ending_at_start=True)
+
+        assert answers.was
+        assert answers.time_spent == timedelta()
+        assert answers.last_time == START
+
+
+def test_a_queued_removal_is_not_after_what_followed_it() -> None:
+    """Test a removal is stamped no later than the state that came next."""
+    on = State(DOOR, "on", last_changed=START)
+    back = State(DOOR, "on", last_changed=START + timedelta(minutes=2))
+
+    with freeze_time(START + timedelta(minutes=3)):
+        changes = changes_from_states([on, None, back])
+
+    assert [change.timestamp for change in changes] == [
+        _at(0),
+        _at(2),
+        _at(2),
+    ]
+    answers = answer(changes, "on", *_window(0, 3))
+    assert answers.time_spent == timedelta(minutes=3)
 
 
 class TestWindow:

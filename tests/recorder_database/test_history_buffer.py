@@ -26,6 +26,7 @@ from custom_components.spook.recorder_database import history_buffer
 from custom_components.spook.recorder_database.history import (
     Change,
     HistoryNotKnownError,
+    answer,
 )
 from custom_components.spook.recorder_database.history_buffer import (
     DATA_HISTORY_BUFFERS,
@@ -289,3 +290,111 @@ async def test_excluded_entity_gets_no_buffer(hass: HomeAssistant) -> None:
 
     assert caught.value.translation_key == "history_entity_excluded"
     assert DOOR not in hass.data.get(DATA_HISTORY_BUFFERS, {})
+
+
+async def test_trimming_keeps_the_state_before_unavailable(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the state that carries through unavailable is not trimmed away."""
+    began = await _record(hass, freezer, (1, "off"))
+    freezer.move_to(began + timedelta(minutes=2))
+
+    buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(minutes=10))
+    for minutes, state in ((3, "on"), (4, "unavailable")):
+        freezer.move_to(began + timedelta(minutes=minutes))
+        hass.states.async_set(DOOR, state)
+
+    freezer.move_to(began + timedelta(minutes=15))
+    changes, _ = buffer.async_changes()
+
+    assert _states(changes) == ["on", "unavailable"]
+    answers = answer(changes, "on", began + timedelta(minutes=5), dt_util.utcnow())
+    assert answers.time_spent == timedelta(minutes=10)
+    release()
+
+
+async def test_trimming_keeps_a_stretch_ending_at_the_cut(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a change exactly at the far end keeps the state before it too."""
+    began = await _record(hass, freezer, (1, "off"))
+    freezer.move_to(began + timedelta(minutes=2))
+
+    buffer, release = await async_use_history_buffer(hass, DOOR, timedelta(minutes=10))
+    for minutes, state in ((3, "on"), (5, "off")):
+        freezer.move_to(began + timedelta(minutes=minutes))
+        hass.states.async_set(DOOR, state)
+
+    freezer.move_to(began + timedelta(minutes=15))
+    changes, _ = buffer.async_changes()
+
+    assert _states(changes) == ["on", "off"]
+    release()
+
+
+async def test_a_failed_extension_is_tried_again(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a longer window that failed to load is tried again after a while.
+
+    The shorter window, already loaded, keeps answering meanwhile.
+    """
+    began = await _record(hass, freezer, (1, "on"), (30, "off"), (50, "on"))
+    freezer.move_to(began + timedelta(minutes=60))
+
+    short, release_short = await async_use_history_buffer(
+        hass, DOOR, timedelta(minutes=15)
+    )
+    with patch.object(
+        history_buffer,
+        "async_read_changes",
+        side_effect=HistoryNotKnownError(
+            translation_domain="spook", translation_key="history_recorder_busy"
+        ),
+    ):
+        long, release_long = await async_use_history_buffer(
+            hass, DOOR, timedelta(minutes=60)
+        )
+        # One buffer per entity: the longer window is asked of the same one.
+        assert long is short
+        assert long.loading is not None
+        await long.loading
+
+    changes, known_from = long.async_changes()
+    assert _states(changes) == ["off", "on"]
+    assert known_from > began
+
+    freezer.move_to(began + timedelta(minutes=62))
+    long.async_changes()
+    assert long.loading is not None
+    await long.loading
+
+    changes, known_from = long.async_changes()
+    assert _states(changes) == ["on", "off", "on"]
+    assert known_from <= began + timedelta(minutes=2)
+    release_short()
+    release_long()
+
+
+async def test_a_cancelled_setup_lets_go(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a setup cancelled while waiting for the load leaves no user behind."""
+    await _record(hass, freezer, (1, "off"))
+    never = asyncio.Event()
+
+    async def _stuck_read(*_args: Any, **_kwargs: Any) -> list[Change]:
+        await never.wait()
+        return []
+
+    with patch.object(history_buffer, "async_read_changes", side_effect=_stuck_read):
+        setup = hass.async_create_task(
+            async_use_history_buffer(hass, DOOR, timedelta(hours=1))
+        )
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        setup.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await setup
+
+    assert DOOR not in hass.data[DATA_HISTORY_BUFFERS]

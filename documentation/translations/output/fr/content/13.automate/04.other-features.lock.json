@@ -1545,8 +1545,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "e7c691439d02ec58",
-      "source": "652be53b70591f70",
+      "hash": "66657c6b2dc7f168",
+      "source": "21fd31d82c8a6ab9",
       "glossary": {
         "And if": "Et si",
         "Add condition": "Ajouter une condition",
@@ -1650,8 +1650,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "ef9de729cba285e7",
-      "source": "c7c8cf25ba121ab5",
+      "hash": "fe1ebefe3809b27b",
+      "source": "9a4f771c75884329",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",

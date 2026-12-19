@@ -27,6 +27,7 @@ from ...recorder_database.history import (
     WINDOW_IN_THE_LAST,
     WINDOW_PERIOD,
     Answers,
+    Change,
     HistoryNotKnownError,
     answer,
     async_recorder_known_from,
@@ -196,6 +197,12 @@ class HistoryCondition(Condition):
         """Return the window this condition looks at, now."""
         return window_bounds(self._options[CONF_WINDOW], now)
 
+    def _answer(
+        self, changes: list[Change], start: datetime, end: datetime, now: datetime
+    ) -> Answers:
+        """Answer for the window; one that is over leaves its end to the next."""
+        return answer(changes, self._state, start, end, until_now=end >= now)
+
     @abstractmethod
     def _decide(self, answers: Answers, now: datetime) -> bool:
         """Return whether the answers pass this condition."""
@@ -250,4 +257,4 @@ class HistoryCondition(Condition):
             condition = f"{DOMAIN}.{self.condition}"
             raise HistoryConditionError(condition, err) from err
 
-        return self._decide(answer(changes, self._state, start, end), now)
+        return self._decide(self._answer(changes, start, end, now), now)

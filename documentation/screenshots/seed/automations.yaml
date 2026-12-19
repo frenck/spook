@@ -544,12 +544,12 @@
   alias: "${automation.dehumidifier_break.name}"
   description: "${automation.dehumidifier_break.description}"
   triggers:
-    - trigger: state
-      entity_id: humidifier.basement_dehumidifier
-      to: "on"
-      for:
-        minutes: 30
+    - trigger: time_pattern
+      minutes: "/15"
   conditions:
+    - condition: state
+      entity_id: humidifier.basement_dehumidifier
+      state: "on"
     - condition: spook.time_spent
       options:
         entity: humidifier.basement_dehumidifier

@@ -29,6 +29,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
 from .history import (
+    NOT_TOLD,
     Change,
     HistoryNotKnownError,
     async_check_recorded,
@@ -199,8 +200,10 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
     def _async_trim(self) -> None:
         """Drop what no window reaches any more.
 
-        The last change at or before the far end stays: it is the state the
-        entity was in there.
+        The last change before the far end stays: it is the state the entity
+        was in there, also when a change lands exactly on it. When that one
+        is unavailable or unknown, the state before it stays as well: that is
+        the one that carries through.
         """
         if self.known_from is None:
             return
@@ -211,9 +214,11 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
         cut_ts = cut.timestamp()
         keep_from = 0
         for index, change in enumerate(self.changes):
-            if change.timestamp > cut_ts:
+            if change.timestamp >= cut_ts:
                 break
             keep_from = index
+        while keep_from and self.changes[keep_from].state in NOT_TOLD:
+            keep_from -= 1
         if keep_from:
             del self.changes[:keep_from]
         self.known_from = cut
@@ -225,10 +230,17 @@ class HistoryBuffer:  # pylint: disable=too-many-instance-attributes
         Raises `HistoryNotKnownError` while the history is loading, or after
         loading it failed (then it is tried again, after a while).
         """
+        # A failed load is tried again after a while: the first one, and one
+        # reaching further back for a longer window. Meanwhile, what is
+        # loaded keeps answering the windows it covers.
+        if (
+            self.failed_at is not None
+            and dt_util.utcnow() - self.failed_at >= RETRY_AFTER
+        ):
+            self.async_load()
+
         if self.known_from is None:
             if self.failed_at is not None:
-                if dt_util.utcnow() - self.failed_at >= RETRY_AFTER:
-                    self.async_load()
                 raise HistoryNotKnownError(
                     translation_domain=DOMAIN, translation_key="history_could_not_load"
                 )
@@ -278,5 +290,10 @@ async def async_use_history_buffer(
                 await asyncio.shield(loading)
         except TimeoutError:
             LOGGER.debug("The history of %s is still loading", entity_id)
+        except BaseException:
+            # Cancelled, or failed, while waiting: nobody gets the release,
+            # so let go here, or the buffer outlives its real users.
+            _async_release()
+            raise
 
     return buffer, _async_release

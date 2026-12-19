@@ -8,6 +8,7 @@ import voluptuous as vol
 
 from homeassistant.helpers import config_validation as cv
 
+from ....recorder_database.history import answer
 from ..history_forms import (
     CONF_COMPARISON,
     CONF_ENTITY,
@@ -19,7 +20,7 @@ from ..history_forms import (
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
 
-    from ....recorder_database.history import Answers
+    from ....recorder_database.history import Answers, Change
 
 
 class SpookCondition(HistoryCondition):
@@ -31,6 +32,8 @@ class SpookCondition(HistoryCondition):
     """
 
     condition = "last_time"
+    # Only looks at the history of its entity, never at the run it is in.
+    needs_run_context = False
     options_schema = {
         vol.Required(CONF_ENTITY): cv.entity_id,
         vol.Required(CONF_STATE): cv.string,
@@ -45,6 +48,23 @@ class SpookCondition(HistoryCondition):
     def _window(self, now: datetime) -> tuple[datetime, datetime]:
         """Look from how long ago until now."""
         return now - self._options[CONF_HOW_LONG_AGO], now
+
+    def _answer(
+        self, changes: list[Change], start: datetime, end: datetime, now: datetime
+    ) -> Answers:
+        """Answer for the window, counting a stretch ending at its start for more_than.
+
+        Left exactly how long ago is neither more nor less than that long ago.
+        Less than leaves that stretch out, so more than has to count it in.
+        """
+        return answer(
+            changes,
+            self._state,
+            start,
+            end,
+            until_now=end >= now,
+            ending_at_start=self._options[CONF_COMPARISON] == "more_than",
+        )
 
     def _decide(self, answers: Answers, now: datetime) -> bool:  # noqa: ARG002
         """Pass on whether it was in the state since how long ago."""

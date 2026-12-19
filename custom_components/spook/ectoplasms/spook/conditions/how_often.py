@@ -32,6 +32,8 @@ class SpookCondition(HistoryCondition):
     """
 
     condition = "how_often"
+    # Only looks at the history of its entity, never at the run it is in.
+    needs_run_context = False
     options_schema = {
         vol.Required(CONF_ENTITY): cv.entity_id,
         vol.Required(CONF_STATE): cv.string,

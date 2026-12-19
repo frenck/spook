@@ -1509,8 +1509,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "df584454c9575ded",
-      "source": "652be53b70591f70",
+      "hash": "dcfa1270d323162e",
+      "source": "21fd31d82c8a6ab9",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1611,8 +1611,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "6740ce3ab0827f53",
-      "source": "c7c8cf25ba121ab5",
+      "hash": "c3cbf7ff115064fc",
+      "source": "9a4f771c75884329",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",

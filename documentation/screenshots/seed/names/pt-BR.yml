@@ -221,7 +221,7 @@ automation:
     message: "A porta da frente abriu na última hora. Está trancada?"
   dehumidifier_break:
     name: Pausa do desumidificador
-    description: Deixa o desumidificador descansar quando ele já funcionou seis horas hoje.
+    description: Verifica a cada 15 minutos e deixa o desumidificador descansar quando ele já funcionou seis horas hoje.
   welcome_light:
     name: Luz de boas-vindas
     description: Acende a luz do corredor na primeira vez que a porta da frente abre hoje.

@@ -14,6 +14,7 @@ recorded or the window starts before what it keeps, this raises
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -25,7 +26,12 @@ from homeassistant.helpers.recorder import DATA_INSTANCE, get_instance
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
-from .questions import RecorderDidNotAnswer, async_ask_in_time, recorder_can_answer
+from .questions import (
+    RECORDER_ANSWERS_WITHIN,
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    recorder_can_answer,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -57,6 +63,10 @@ READ_EARLIER: Final = timedelta(seconds=1)
 # was open all along, and opened once.
 NOT_TOLD: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
 
+# How many changes at a time are read back, looking for the state before an
+# unavailable or unknown one at the start of a window.
+LOOK_BACK_PAGE: Final = 20
+
 
 class HistoryNotKnownError(ServiceValidationError):
     """Raised when the history cannot answer, saying why in its message.
@@ -81,8 +91,8 @@ class Answers:
     was: bool
     time_spent: timedelta
     how_often: int
-    # When it was last in the state within the window: now when it still
-    # is, `None` when it was not in it at all.
+    # The last moment it was in the state within the window: the end of the
+    # window when it still was then, `None` when it was not in it at all.
     last_time: datetime | None
 
 
@@ -192,12 +202,20 @@ def changes_from_states(states: Iterable[State | None]) -> list[Change]:
     `None` is an entity that was removed, as the recorder queues it.
     Attribute changes are dropped, only the state counts.
     """
+    states = list(states)
     changes: list[Change] = []
-    for state in states:
-        if state is None:
-            changes.append(Change(dt_util.utcnow().timestamp(), None))
+    for index, state in enumerate(states):
+        if state is not None:
+            changes.append(Change(state.last_changed_timestamp, state.state))
             continue
-        changes.append(Change(state.last_changed_timestamp, state.state))
+
+        # A removal still in the queue carries no time of its own. It was
+        # before the state that came after it, and before now.
+        removed = dt_util.utcnow().timestamp()
+        following = next((later for later in states[index + 1 :] if later), None)
+        if following is not None:
+            removed = min(removed, following.last_changed_timestamp)
+        changes.append(Change(removed, None))
     return without_repeats(changes)
 
 
@@ -211,20 +229,32 @@ def without_repeats(changes: Iterable[Change]) -> list[Change]:
     return kept
 
 
-def answer(
+# pylint: disable-next=too-many-arguments,too-many-locals
+def answer(  # noqa: PLR0913
     changes: Sequence[Change],
     state: str,
     start: datetime,
     end: datetime,
+    *,
+    until_now: bool = True,
+    ending_at_start: bool = False,
 ) -> Answers:
     """Answer the four questions about a state in a window.
 
     `changes` hold the state the entity was in at the start of the window
-    as well, as the last change at or before it. Before the first change,
-    the entity did not exist.
+    as well, as the last change before it. Before the first change, the
+    entity did not exist.
 
     Unless `unavailable` or `unknown` is what is asked, those are left out:
     they do not end or start a stretch, the state before them carries on.
+
+    A window that ends now includes its end: that is the state the entity is
+    in. A completed period, like yesterday, does not: a change exactly at its
+    end belongs to the next one (`until_now=False`).
+
+    A stretch that ended exactly at the start is not in the window, unless
+    `ending_at_start`: last time needs it to tell "exactly that long ago" from
+    "more than that long ago".
     """
     if state not in NOT_TOLD:
         changes = without_repeats(
@@ -251,16 +281,20 @@ def answer(
         # Not within the window at all.
         if stretch_start > end_ts or stretch_end < start_ts:
             continue
+        # Went in exactly when a completed period ended: that is the next one.
+        if not until_now and stretch_start == end_ts:
+            continue
         # Ended exactly when the window starts: that moment is the next state.
-        if stretch_start < start_ts == stretch_end:
+        if stretch_start < start_ts == stretch_end and not ending_at_start:
             continue
 
         was = True
         time_spent += max(0.0, min(stretch_end, end_ts) - max(stretch_start, start_ts))
         last_time = min(stretch_end, end_ts)
 
-        # Already in the state when the window started: that is not going in.
-        if stretch_start > start_ts:
+        # Already in the state before the window started: that is not going
+        # in. Going in at its very first moment is.
+        if stretch_start >= start_ts:
             how_often += 1
 
     return Answers(
@@ -319,13 +353,80 @@ async def async_read_changes(
             translation_domain=DOMAIN, translation_key="history_recorder_busy"
         ) from err
 
-    return changes_from_states(rows.get(entity_id.lower(), []))
+    changes = changes_from_states(rows.get(entity_id.lower(), []))
+
+    # Unavailable or unknown at the start says nothing about the state that
+    # carries through it. That one is read back too, as far as kept.
+    if changes and changes[0].state in NOT_TOLD:
+        try:
+            before = await _async_read_ordinary_before(
+                hass, entity_id, start - READ_EARLIER
+            )
+        except (RecorderDidNotAnswer, SQLAlchemyError) as err:
+            raise HistoryNotKnownError(
+                translation_domain=DOMAIN, translation_key="history_recorder_busy"
+            ) from err
+        if before is not None:
+            changes = [before, *changes]
+
+    return changes
+
+
+async def _async_read_ordinary_before(
+    hass: HomeAssistant, entity_id: str, before: datetime
+) -> Change | None:
+    """Return the last state before a moment that is not unavailable or unknown.
+
+    Read back a page at a time, newest first, never further back than the
+    recorder keeps. `None` when there is none in that time.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.recorder import (  # noqa: PLC0415
+        history as recorder_history,
+    )
+
+    not_before = dt_util.utcnow() - timedelta(days=get_instance(hass).keep_days)
+    end = before
+    while end > not_before:
+        rows = await async_ask_in_time(
+            hass,
+            partial(
+                recorder_history.state_changes_during_period,
+                hass,
+                not_before,
+                end,
+                entity_id,
+                no_attributes=True,
+                descending=True,
+                limit=LOOK_BACK_PAGE,
+                include_start_time_state=False,
+            ),
+        )
+        states = rows.get(entity_id.lower(), [])
+        for state in reversed(states):
+            if state.state not in NOT_TOLD:
+                return Change(state.last_changed_timestamp, state.state)
+        if len(states) < LOOK_BACK_PAGE:
+            return None
+        end = datetime.fromtimestamp(states[0].last_changed_timestamp, tz=UTC)
+    return None
 
 
 async def async_flush(hass: HomeAssistant) -> None:
-    """Wait until what the recorder has queued is in the database."""
-    if (commit := get_instance(hass).async_get_commit_future()) is not None:
-        await commit
+    """Wait until what the recorder has queued is in the database.
+
+    Not forever: a recorder that does not commit in time is busy. Its future
+    is its own, so it is not cancelled when the wait gives up.
+    """
+    if (commit := get_instance(hass).async_get_commit_future()) is None:
+        return
+    try:
+        async with asyncio.timeout(RECORDER_ANSWERS_WITHIN):
+            await asyncio.shield(commit)
+    except TimeoutError as err:
+        raise HistoryNotKnownError(
+            translation_domain=DOMAIN, translation_key="history_recorder_busy"
+        ) from err
 
 
 async def async_answer_from_recorder(
@@ -357,4 +458,4 @@ async def async_answer_from_recorder(
     # What happened a moment ago may still be in the recorder's queue.
     await async_flush(hass)
     changes = await async_read_changes(hass, entity_id, start, end)
-    return answer(changes, state, start, end), start, end
+    return answer(changes, state, start, end, until_now=end >= now), start, end

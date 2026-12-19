@@ -197,6 +197,9 @@ async def test_how_often(
         ("less_than", {"minutes": 10}, False),
         ("more_than", {"minutes": 10}, True),
         ("more_than", {"minutes": 20}, False),
+        # Exactly 15 minutes ago is neither more nor less than 15 minutes.
+        ("more_than", {"minutes": 15}, False),
+        ("less_than", {"minutes": 15}, False),
     ],
 )
 async def test_last_time(

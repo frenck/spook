@@ -218,7 +218,7 @@ automation:
     message: "Die Haustür war in der letzten Stunde offen. Ist sie abgeschlossen?"
   dehumidifier_break:
     name: Pause für den Luftentfeuchter
-    description: Gönnt dem Luftentfeuchter eine Pause, sobald er heute sechs Stunden gelaufen ist.
+    description: Schaut alle 15 Minuten nach und gönnt dem Luftentfeuchter eine Pause, sobald er heute sechs Stunden gelaufen ist.
   welcome_light:
     name: Willkommenslicht
     description: Schaltet das Flurlicht ein, wenn die Haustür heute zum ersten Mal aufgeht.

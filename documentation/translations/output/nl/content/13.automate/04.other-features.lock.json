@@ -1111,8 +1111,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "75a602ab7dd294d3",
-      "source": "652be53b70591f70",
+      "hash": "076478b43c4b4915",
+      "source": "21fd31d82c8a6ab9",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -1184,8 +1184,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "8d7360b1af58651f",
-      "source": "c7c8cf25ba121ab5",
+      "hash": "fbd401230c192c21",
+      "source": "9a4f771c75884329",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",

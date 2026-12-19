@@ -1188,8 +1188,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "45c4e3e972b00c41",
-      "source": "652be53b70591f70",
+      "hash": "58b588f8e644f885",
+      "source": "21fd31d82c8a6ab9",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1267,8 +1267,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "1aac80fc7165e158",
-      "source": "c7c8cf25ba121ab5",
+      "hash": "bd77a184f811b150",
+      "source": "9a4f771c75884329",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",

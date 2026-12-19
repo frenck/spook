@@ -221,7 +221,7 @@ automation:
     message: 前门在过去一小时内开过。锁好了吗？
   dehumidifier_break:
     name: 除湿机休息
-    description: 除湿机今天运行满六小时后让它休息。
+    description: 每15分钟检查一次，除湿机今天运行满六小时后让它休息。
   welcome_light:
     name: 欢迎灯
     description: 今天前门第一次打开时开走廊灯。

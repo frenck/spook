@@ -1573,8 +1573,8 @@
     },
     {
       "id": "time-spent",
-      "hash": "bcf4fe7e67df0825",
-      "source": "652be53b70591f70",
+      "hash": "7cabe04109de6157",
+      "source": "21fd31d82c8a6ab9",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1677,8 +1677,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "bbb95a9debc1f81a",
-      "source": "c7c8cf25ba121ab5",
+      "hash": "9feeed5c64a78873",
+      "source": "9a4f771c75884329",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",

@@ -217,7 +217,7 @@ automation:
     message: "De voordeur is het afgelopen uur open geweest. Zit hij op slot?"
   dehumidifier_break:
     name: Pauze voor de ontvochtiger
-    description: Geeft de ontvochtiger rust zodra hij vandaag zes uur heeft gedraaid.
+    description: Kijkt elke 15 minuten en geeft de ontvochtiger rust zodra hij vandaag zes uur heeft gedraaid.
   welcome_light:
     name: Welkomstlicht
     description: Doet de ganglamp aan als de voordeur vandaag voor het eerst opengaat.

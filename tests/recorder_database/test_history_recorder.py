@@ -7,6 +7,7 @@ cannot know is asked for.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -26,7 +27,10 @@ from custom_components.spook.recorder_database.history import (
     HistoryNotKnownError,
     async_answer_from_recorder,
 )
-from custom_components.spook.recorder_database.questions import RecorderDidNotAnswer
+from custom_components.spook.recorder_database.questions import (
+    RECORDER_ANSWERS_WITHIN,
+    RecorderDidNotAnswer,
+)
 import pytest
 
 if TYPE_CHECKING:
@@ -188,3 +192,58 @@ class TestReadingTheRecorder:
             )
 
         assert caught.value.translation_key == "history_recorder_busy"
+
+    async def test_the_state_before_unavailable_carries_through(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test a window starting while unavailable still knows what came before.
+
+        The recorder hands only the state at the start: unavailable. The
+        state before that is read too, so the door stays open through it.
+        """
+        began = await self._record(
+            hass, freezer, (1, "on"), (10, "unavailable"), (30, "off")
+        )
+        freezer.move_to(began + timedelta(minutes=40))
+
+        answers, _, _ = await async_answer_from_recorder(
+            hass, DOOR, "on", {"in_the_last": timedelta(minutes=20)}
+        )
+        assert answers.was
+        assert answers.how_often == 0
+        assert answers.time_spent == timedelta(minutes=10)
+
+        # Asked for unavailable itself, it is still there.
+        answers, _, _ = await async_answer_from_recorder(
+            hass, DOOR, "unavailable", {"in_the_last": timedelta(minutes=20)}
+        )
+        assert answers.time_spent == timedelta(minutes=10)
+
+    async def test_a_stalled_flush_is_busy(
+        self, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    ) -> None:
+        """Test a recorder that never commits does not keep the answer waiting."""
+        began = await self._record(hass, freezer, (1, "on"))
+        freezer.move_to(began + timedelta(minutes=10))
+        never = hass.loop.create_future()
+
+        with patch.object(
+            get_instance(hass), "async_get_commit_future", return_value=never
+        ):
+            asking = hass.async_create_task(
+                async_answer_from_recorder(
+                    hass, DOOR, "on", {"in_the_last": timedelta(minutes=5)}
+                )
+            )
+            await asyncio.sleep(0)
+            assert not asking.done()
+
+            # The loop's clock follows the frozen one.
+            freezer.tick(timedelta(seconds=RECORDER_ANSWERS_WITHIN + 1))
+            with pytest.raises(HistoryNotKnownError) as caught:
+                await asking
+
+        assert caught.value.translation_key == "history_recorder_busy"
+        # The recorder's own future is left alone.
+        assert not never.cancelled()
+        never.cancel()

@@ -218,7 +218,7 @@ automation:
     message: "La porta d'ingresso è stata aperta nell'ultima ora. È chiusa a chiave?"
   dehumidifier_break:
     name: Pausa del deumidificatore
-    description: Fa riposare il deumidificatore appena ha funzionato sei ore oggi.
+    description: Controlla ogni 15 minuti e fa riposare il deumidificatore appena ha funzionato sei ore oggi.
   welcome_light:
     name: Luce di benvenuto
     description: "Accende la luce del corridoio la prima volta che oggi si apre la porta d'ingresso."

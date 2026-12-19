@@ -218,7 +218,7 @@ automation:
     message: "La puerta principal se abrió en la última hora. ¿Está cerrada con llave?"
   dehumidifier_break:
     name: Descanso del deshumidificador
-    description: Deja descansar al deshumidificador en cuanto ha funcionado seis horas hoy.
+    description: Mira cada 15 minutos y deja descansar al deshumidificador en cuanto ha funcionado seis horas hoy.
   welcome_light:
     name: Luz de bienvenida
     description: Enciende la luz del pasillo la primera vez que se abre la puerta principal hoy.
