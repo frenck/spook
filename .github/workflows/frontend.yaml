@@ -129,34 +129,14 @@ jobs:
           npm ci --ignore-scripts --prefix vscode
           npm test --prefix vscode
           python3 script/editor_package.py v6.1.1
-          node --test vscode/test/activation/activate.test.cjs
-
-      - name: Test the packaged extension in VS Code Web
-        working-directory: ./vscode
-        run: |
-          npx --no-install playwright install chromium --only-shell
-          npm run test:web
-          npm run test:sign-in
 
       - name: Set up Python for the Home Assistant smoke test
         uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.14"
 
-      - name: Save and reopen managed YAML against a disposable Home Assistant
-        run: npm run test:home --prefix vscode
-
-      - name: Test offline editing and automatic connection in code-server
-        env:
-          SPOOK_CODE_SERVER_ROOT: ${{ runner.temp }}/code-server
-        run: |
-          archive="$RUNNER_TEMP/code-server.tar.gz"
-          curl -fsSL --retry 3 -o "$archive" \
-            https://github.com/coder/code-server/releases/download/v4.146.0/code-server-4.146.0-linux-amd64.tar.gz
-          echo "cf7e82ca5fe1df664d43a43d900c3c9710f8f3403a5e8d0e18f6a12d10d7401b  $archive" | sha256sum --check
-          mkdir -p "$SPOOK_CODE_SERVER_ROOT"
-          tar -xzf "$archive" --strip-components=1 -C "$SPOOK_CODE_SERVER_ROOT"
-          npm run test:studio --prefix vscode
+      - name: Test the packaged editor and integration together
+        run: bash vscode/test/activation/ci.sh
 
       # What the release job does with the packages it is handed: they are
       # the ones that were built, from this commit.

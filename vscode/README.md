@@ -1430,6 +1430,13 @@ with `npm run build:release` in `../frontend`, then run
 `python3 script/editor_package.py v6.1.1` from the repository root.
 Both packages land in `vscode/dist`. Nothing is published.
 
+For stable tags, a read-only release job downloads those packages and runs
+the same activation, browser and code-server checks as pull requests.
+The signing job downloads a fresh copy. It compares the release record
+with the one tested and checks each package against the recorded digest,
+version and commit before signing. Prerelease tags still ship the integration
+alone.
+
 After packaging, run `npx playwright install chromium --only-shell` and
 `npm run test:web` from `vscode/`. The test starts stable VS Code Web in
 headless Chromium on localhost port 19397. It loads the packaged browser
@@ -1450,7 +1457,8 @@ after the other web tests. This requires uv and the same Chromium install.
 It starts the locked Home Assistant version on a temporary loopback port,
 installs the packaged Spook integration in a fresh configuration directory
 and creates a temporary owner. The test signs in through Home Assistant,
-reconnects, edits an automation, a script and a dashboard with the normal
+checks both versions in the live compatibility exchange against
+`dist/release.json`, reconnects, edits an automation, a script and a dashboard with the normal
 Save shortcut, checks each change through Home Assistant’s own APIs,
 reopens each editor and signs out. It removes the temporary home on exit.
 No existing home, profile or access token is required.

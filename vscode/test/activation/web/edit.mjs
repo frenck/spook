@@ -1,9 +1,70 @@
 import { createCategory, verifyCategory } from "./home/categories.mjs";
 import { checkSchedules } from "./home/schedules.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { assistant } from "./home/assistant.mjs";
 import { workbench } from "./workbench.mjs";
+
+// Check the packaged extension and loaded integration on the same connection.
+// Ignore auth frames and keep only the two comparisons, never raw messages.
+function watchRelease(page, url) {
+  const { version } = JSON.parse(readFileSync("dist/release.json", "utf8"));
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  const endpoint = url.replace("http:", "ws:") + "/api/websocket";
+  let extension, integration;
+  function message(payload) {
+    try {
+      return JSON.parse(payload);
+    } catch {
+      // A parser error can include the frame contents.
+      return undefined;
+    }
+  }
+  function observe(socket) {
+    if (socket.url() !== endpoint) return;
+    function offer({ payload }) {
+      if (
+        typeof payload !== "string" ||
+        !payload.includes('"spook/editor/compatibility"')
+      )
+        return;
+      const request = message(payload);
+      if (request?.type !== "spook/editor/compatibility") return;
+      socket.off("framesent", offer);
+      const { id } = request;
+      const matches = request.version === version;
+      function reply({ payload }) {
+        const response = message(payload);
+        if (response?.type !== "result" || response.id !== id) return;
+        socket.off("framereceived", reply);
+        if (response.success !== true || response.result?.reason !== null)
+          return;
+        extension = matches;
+        integration = response.result.version === version;
+      }
+      socket.on("framereceived", reply);
+    }
+    socket.on("framesent", offer);
+  }
+  page.on("websocket", observe);
+  return () => {
+    page.off("websocket", observe);
+    assert.notEqual(
+      extension,
+      undefined,
+      "Missing successful Spook compatibility exchange",
+    );
+    assert.ok(extension, "Expected the running extension to be " + version);
+    assert.ok(
+      integration,
+      "Expected the loaded Spook integration to be " + version,
+    );
+    console.log(
+      "Verified extension and integration versions against release " + version,
+    );
+  };
+}
 
 await workbench(assistant, async ({ home, page, command, status, picker }) => {
   await checkSchedules(home);
@@ -18,6 +79,7 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
       id: await createCategory(home, scope, name),
     });
   }
+  const verifyRelease = watchRelease(page, home.url);
   await command("Connect to Home Assistant");
   await page.getByPlaceholder("https://home.example.com").fill(home.url);
   const [login] = await Promise.all([
@@ -30,6 +92,7 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
   await login.locator("input[type=text]").first().fill(home.username);
   await login.locator("input[type=password]").press("Enter");
   await status("Test Home");
+  verifyRelease();
   function responseFor(path) {
     return page.context().waitForEvent("response", {
       timeout: 30000,

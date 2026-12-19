@@ -92,9 +92,25 @@ def write_extension(
     with ZipFile(tmp_path / "spook.vsix", "w") as extension:
         manifest = json.loads((editor_package.EDITOR / "package.json").read_text())
         manifest["version"] = version
-        extension.writestr("extension/package.json", json.dumps(manifest))
+        if without != "package.json":
+            extension.writestr("extension/package.json", json.dumps(manifest))
         for host in ("main", "browser"):
-            extension.writestr("extension/" + manifest[host].removeprefix("./"), "")
+            name = manifest[host].removeprefix("./")
+            if name != without:
+                extension.writestr("extension/" + name, "module.exports = {};")
+        for theme in manifest["contributes"]["themes"]:
+            name = theme["path"].removeprefix("./")
+            if name != without:
+                extension.writestr(
+                    "extension/" + name,
+                    json.dumps(
+                        {
+                            "name": theme["label"],
+                            "type": "light" if name.endswith("-light.json") else "dark",
+                            "colors": {"foreground": "#ffffff"},
+                        }
+                    ),
+                )
         for name in (
             "media/pass.svg",
             "media/fail.svg",
@@ -183,6 +199,10 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
 @pytest.mark.parametrize(
     "missing",
     [
+        "package.json",
+        "dist/desktop.cjs",
+        "dist/extension.cjs",
+        "dist/themes/spook-light.json",
         "media/pass.svg",
         "media/fail.svg",
         "media/spook.svg",
@@ -193,12 +213,100 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "syntaxes/language-configuration.json",
     ],
 )
-def test_verify_missing_media(checkout: Path, missing: str) -> None:
+def test_verify_missing_extension_file(checkout: Path, missing: str) -> None:
     """The packaged editor needs its icons and the embedded template grammar."""
     write_integration(checkout, "1.2.3")
     write_extension(checkout, "1.2.3", without=missing)
     with pytest.raises(ValueError, match=f"Missing {missing}"):
         editor_package.verify("v1.2.3")
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "publisher",
+        "name",
+        "main",
+        "browser",
+        "activationEvents",
+        "contributes.commands",
+        "contributes.themes",
+        "contributes.grammars",
+        "contributes.viewsContainers",
+        "contributes.menus",
+    ],
+)
+def test_verify_extension_manifest(tmp_path: Path, field: str) -> None:
+    """Only the version may differ from the signing checkout's manifest."""
+    write_extension(tmp_path, "1.2.3", without="package.json")
+    manifest = json.loads((editor_package.EDITOR / "package.json").read_text())
+    manifest["version"] = "1.2.3"
+    parent, _, name = field.partition(".")
+    if name:
+        del manifest[parent][name]
+    else:
+        manifest[field] = manifest["browser" if field == "main" else "main"]
+    with ZipFile(tmp_path / "spook.vsix", "a") as archive:
+        archive.writestr("extension/package.json", json.dumps(manifest))
+        with pytest.raises(ValueError, match="Incorrect VSIX manifest"):
+            editor_package.verify_extension(archive, "1.2.3")
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "problem"),
+    [
+        ("dist/desktop.cjs", "", "Empty"),
+        ("dist/extension.cjs", "  ", "Empty"),
+        ("dist/themes/spook-light.json", "{}", "Incorrect VSIX theme"),
+        ("media/spook.svg", "other", "Unexpected contents"),
+        ("syntaxes/jinja.tmLanguage.json", "{}", "Unexpected contents"),
+    ],
+)
+def test_verify_extension_assets(
+    tmp_path: Path,
+    name: str,
+    content: str,
+    problem: str,
+) -> None:
+    """Require nonempty bundles, working themes and unchanged source assets."""
+    write_extension(tmp_path, "1.2.3", without=name)
+    with ZipFile(tmp_path / "spook.vsix", "a") as archive:
+        archive.writestr("extension/" + name, content)
+        with pytest.raises(ValueError, match=problem):
+            editor_package.verify_extension(archive, "1.2.3")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "extension/../package.json",
+        "extension/./extra",
+        "extension//extra",
+        "/extension/extra",
+        r"extension\extra",
+        "C:/extension/extra",
+        "extension/PACKAGE.json",
+        "extension/package.json.",
+        "extension/dist",
+    ],
+)
+def test_verify_extension_paths(tmp_path: Path, name: str) -> None:
+    """The package has one interpretation across extraction platforms."""
+    write_extension(tmp_path, "1.2.3")
+    with ZipFile(tmp_path / "spook.vsix", "a") as archive:
+        archive.writestr(name, "extra")
+        with pytest.raises(ValueError, match="Ambiguous path"):
+            editor_package.verify_extension(archive, "1.2.3")
+
+
+def test_verify_duplicate_extension_entry(tmp_path: Path) -> None:
+    """Even a correct last copy of an entry can hide a different first copy."""
+    write_extension(tmp_path, "1.2.3")
+    with ZipFile(tmp_path / "spook.vsix", "a") as archive:
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            archive.writestr("extension/dist/desktop.cjs", "another bundle")
+        with pytest.raises(ValueError, match="Ambiguous path"):
+            editor_package.verify_extension(archive, "1.2.3")
 
 
 def test_verify_rejects_a_prerelease(

@@ -1,43 +1,75 @@
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const { mkdtempSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
 const { registerHooks } = require("node:module");
 const test = require("node:test");
 const { pathToFileURL } = require("node:url");
-const manifest = require("../../package.json");
 
-for (const entry of ["main", "browser"]) {
-  test("activate the built " + entry + " extension", async (t) => {
-    const hostPath = require.resolve("./host.cjs");
-    delete require.cache[hostPath];
-    const host = require(hostPath);
-    // The extension host supplies this external module to the bundled code.
-    const hooks = registerHooks({
-      resolve(name, ctx, next) {
-        return name === "vscode"
-          ? { shortCircuit: true, url: pathToFileURL(hostPath).href }
-          : next(name, ctx);
-      },
-    });
-    require.cache[hostPath].exports = host.api;
-    t.after(() => {
-      hooks.deregister();
-      for (const item of host.extensionContext.subscriptions.reverse())
-        item.dispose();
-    });
-    const extension = require("../../" + manifest[entry]);
-    await extension.activate(host.extensionContext);
-    const { commands, views, mcpServerDefinitionProviders } =
-      manifest.contributes;
-    for (const { command } of commands) {
-      // Inspection registers its reveal command only during a live session.
-      if (command === "spook.revealInspection") continue;
-      if (entry === "browser" && command === "spook.manageHomes") continue;
-      assert(host.commands.has(command), command);
-    }
-    for (const { id } of Object.values(views).flat())
-      assert(host.views.has(id), id);
+async function activate(t, entry, root, legacy = false) {
+  const manifest = require(join(root, "package.json"));
+  const hostPath = require.resolve("./host.cjs");
+  delete require.cache[hostPath];
+  const host = require(hostPath);
+  host.extensionContext.extension.packageJSON = manifest;
+  if (legacy) {
+    host.api.version = "1.100.0";
+    // Explicitly override the host proxy's default callable for absent APIs.
+    host.api.lm = entry === "main" ? {} : undefined;
+    host.api.McpHttpServerDefinition = undefined;
+  }
+  // The extension host supplies this external module to the bundled code.
+  const hooks = registerHooks({
+    resolve(name, ctx, next) {
+      return name === "vscode"
+        ? { shortCircuit: true, url: pathToFileURL(hostPath).href }
+        : next(name, ctx);
+    },
+  });
+  require.cache[hostPath].exports = host.api;
+  t.after(() => {
+    hooks.deregister();
+    for (const item of host.extensionContext.subscriptions.reverse())
+      item.dispose();
+  });
+  const extension = require(join(root, manifest[entry]));
+  await extension.activate(host.extensionContext);
+  const { commands, views, mcpServerDefinitionProviders } =
+    manifest.contributes;
+  for (const { command } of commands) {
+    // Inspection registers its reveal command only during a live session.
+    if (command === "spook.revealInspection") continue;
+    if (entry === "browser" && command === "spook.manageHomes") continue;
+    assert(host.commands.has(command), command);
+  }
+  for (const { id } of Object.values(views).flat())
+    assert(host.views.has(id), id);
+  if (legacy) {
+    assert.equal(host.providers.size, 0);
+    assert.equal(host.context.get("spook.mcpEnabled"), false);
+  } else {
     for (const { id } of mcpServerDefinitionProviders)
       assert(host.providers.has(id), id);
-    await host.commands.get("spook.showPanel")();
-    assert.equal(host.context.get("spook.panelAvailable"), true);
-  });
+  }
+  await host.commands.get("spook.showPanel")();
+  assert.equal(host.context.get("spook.panelAvailable"), true);
+}
+
+for (const entry of ["main", "browser"]) {
+  for (const legacy of [false, true]) {
+    const host = legacy ? "VS Code 1.100 without MCP" : "VS Code with MCP";
+    test(`activate the packaged ${entry} extension on a ${host} host stub`, async (t) => {
+      const root = mkdtempSync(join(tmpdir(), "spook-activation-"));
+      t.after(() => rmSync(root, { recursive: true, force: true }));
+      execFileSync("unzip", [
+        "-q",
+        join(__dirname, "../../dist/spook.vsix"),
+        "extension/*",
+        "-d",
+        root,
+      ]);
+      await activate(t, entry, join(root, "extension"), legacy);
+    });
+  }
 }

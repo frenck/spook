@@ -11,13 +11,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import tomllib
+import unicodedata
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -203,37 +204,83 @@ def verify_sources(integration: ZipFile, version: str) -> None:
             raise ValueError(msg)
 
 
+def verify_extension_paths(extension: ZipFile) -> None:
+    """Reject paths that can extract to the same file on another host."""
+    seen: set[str] = set()
+    files: set[str] = set()
+    for entry in extension.infolist():
+        name = entry.filename.removesuffix("/")
+        key = unicodedata.normalize("NFC", name).casefold()
+        if (
+            key in seen
+            or entry.orig_filename != entry.filename
+            or "\\" in name
+            or ":" in name
+            or any(not part or part.endswith((".", " ")) for part in name.split("/"))
+        ):
+            msg = f"Ambiguous path in {EXTENSION}: {entry.filename}"
+            raise ValueError(msg)
+        seen.add(key)
+        if not entry.is_dir():
+            files.add(key)
+    for name in seen:
+        if any(str(parent) in files for parent in PurePosixPath(name).parents):
+            msg = f"Ambiguous path in {EXTENSION}: {name}"
+            raise ValueError(msg)
+
+
+def extension_file(extension: ZipFile, path: str) -> bytes:
+    """Read a required, nonempty VSIX file."""
+    name = path.removeprefix("./")
+    try:
+        content = extension.read("extension/" + name)
+    except KeyError as err:
+        msg = f"Missing {name} in {EXTENSION}"
+        raise ValueError(msg) from err
+    if not content.strip():
+        msg = f"Empty {name} in {EXTENSION}"
+        raise ValueError(msg)
+    return content
+
+
 def verify_extension(extension: ZipFile, version: str) -> None:
-    """Check both entry points and the icons used in the editor and activity bar."""
-    manifest = json.loads(extension.read("extension/package.json"))
-    if manifest["version"] != version:
+    """Check the stamped manifest and every asset the editor depends on."""
+    verify_extension_paths(extension)
+
+    manifest = json.loads(extension_file(extension, "package.json"))
+    source = json.loads((EDITOR / "package.json").read_text())
+    source["version"] = version
+    if not isinstance(manifest, dict) or manifest.get("version") != version:
         msg = "Incorrect VSIX version"
         raise ValueError(msg)
+    if manifest != source:
+        msg = "Incorrect VSIX manifest: expected package.json with the release version"
+        raise ValueError(msg)
     for host in ("main", "browser"):
-        extension.getinfo("extension/" + manifest[host].removeprefix("./"))
-    source = json.loads((EDITOR / "package.json").read_text())
-    containers = source["contributes"]["viewsContainers"]
-    if manifest["contributes"]["viewsContainers"] != containers:
-        msg = "Incorrect VSIX view containers"
-        raise ValueError(msg)
-    languages = source["contributes"]["languages"]
-    if manifest["contributes"].get("languages") != languages:
-        msg = "Incorrect VSIX language modes"
-        raise ValueError(msg)
-    grammars = source["contributes"]["grammars"]
-    if manifest["contributes"].get("grammars") != grammars:
-        msg = "Incorrect VSIX syntax grammars"
-        raise ValueError(msg)
+        extension_file(extension, source[host])
+
+    contributes = source["contributes"]
+    # Themes are generated in the build job, absent from the signing checkout.
+    for theme in contributes["themes"]:
+        data = json.loads(extension_file(extension, theme["path"]))
+        theme_mode = "light" if theme["uiTheme"] in {"vs", "hc-light"} else "dark"
+        if (
+            not isinstance(data, dict)
+            or data.get("name") != theme["label"]
+            or data.get("type") != theme_mode
+            or not isinstance(data.get("colors"), dict)
+            or not data["colors"]
+        ):
+            msg = f"Incorrect VSIX theme: {theme['path']}"
+            raise ValueError(msg)
+
     media = {"media/pass.svg", "media/fail.svg", "media/icons.css", "media/icons.js"}
-    media.update(grammar["path"].removeprefix("./") for grammar in grammars)
-    media.update(language["configuration"].removeprefix("./") for language in languages)
-    for views in containers.values():
+    media.update(grammar["path"] for grammar in contributes["grammars"])
+    media.update(language["configuration"] for language in contributes["languages"])
+    for views in contributes["viewsContainers"].values():
         media.update(view["icon"] for view in views)
     for name in media:
-        if "extension/" + name not in extension.namelist():
-            msg = f"Missing {name} in {EXTENSION}"
-            raise ValueError(msg)
-        if extension.read("extension/" + name) != (EDITOR / name).read_bytes():
+        if extension_file(extension, name) != (EDITOR / name).read_bytes():
             msg = f"Unexpected contents of {name} in {EXTENSION}"
             raise ValueError(msg)
 
