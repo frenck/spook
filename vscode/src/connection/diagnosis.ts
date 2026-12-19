@@ -1,0 +1,93 @@
+import { editorError } from "../protocol/client.ts";
+import { studioHome } from "./home.ts";
+
+export type ConnectionProbe = (
+  home: string,
+  signal?: AbortSignal,
+) => Promise<"upgraded" | "refused" | "unavailable">;
+
+const unreachable =
+  "Cannot reach Home Assistant. Check the address and port from the machine running the extension.";
+const unavailable =
+  "Home Assistant is unavailable. Check that it is running and try again.";
+
+function networkFailure(error: unknown) {
+  if (!(error instanceof Error)) return;
+  if (error.name === "TimeoutError") return editorError("timeout").message;
+  if (!("code" in error) || typeof error.code !== "string") return;
+  switch (error.code) {
+    case "ETIMEDOUT":
+    case "UND_ERR_CONNECT_TIMEOUT":
+      return editorError("timeout").message;
+    case "ENOTFOUND":
+    case "EAI_AGAIN":
+      return "Cannot resolve the Home Assistant hostname. Check the hostname from the machine running the extension.";
+    case "ENETUNREACH":
+    case "EHOSTUNREACH":
+    case "ECONNREFUSED":
+      return unreachable;
+    case "DEPTH_ZERO_SELF_SIGNED_CERT":
+    case "SELF_SIGNED_CERT_IN_CHAIN":
+    case "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
+    case "UNABLE_TO_GET_ISSUER_CERT":
+    case "UNABLE_TO_GET_ISSUER_CERT_LOCALLY":
+    case "ERR_TLS_CERT_ALTNAME_INVALID":
+    case "CERT_HAS_EXPIRED":
+    case "CERT_NOT_YET_VALID":
+    case "CERT_REVOKED":
+    case "CERT_UNTRUSTED":
+      return "Cannot verify the Home Assistant TLS certificate. Check that the address matches a valid, trusted certificate.";
+  }
+}
+
+// Never echo an arbitrary message, even on an error with a familiar code.
+// Fetch can include the request URL in an exception or its cause.
+export async function connectionFailure(
+  error: unknown,
+  home?: string,
+  probe?: ConnectionProbe,
+  signal?: AbortSignal,
+  fallback = "Could not connect. Check the Home Assistant address and network.",
+): Promise<string> {
+  if (!(error instanceof Error)) return fallback;
+  const network = networkFailure(error) ?? networkFailure(error.cause);
+  if (network) return network;
+  const code = "code" in error ? error.code : undefined;
+  switch (code) {
+    case "auth_invalid":
+      return home === studioHome
+        ? "Home Assistant rejected the app session. Restart Studio Code Server."
+        : "Home Assistant rejected this session. Sign in again.";
+    case "unauthorized":
+      return home === studioHome
+        ? "Studio Code Server lacks permission to use the editor. Check the app’s Home Assistant access."
+        : "This account lacks permission to use the editor. Sign in with a Home Assistant administrator account.";
+    case "unknown_command":
+      return "This Spook installation lacks the requested editor feature. Check for an integration update.";
+    case "home_assistant_too_old":
+    case "server_too_old":
+    case "client_too_old":
+    case "timeout":
+    case "negotiation_required":
+    case "invalid_response":
+    case "error":
+      return editorError(code).message;
+    case "disconnected":
+      if (home === studioHome)
+        return "Studio Code Server lost its connection to Home Assistant. Check that Home Assistant is running.";
+      if (!home || signal?.aborted) return unavailable;
+      if (!probe)
+        return "Could not connect to Home Assistant. Check that the address opens in your browser and allows WebSocket connections.";
+      try {
+        const result = await probe(home, signal);
+        if (result === "refused")
+          return "The server refused the WebSocket upgrade. Check that the Home Assistant address and reverse proxy support /api/websocket.";
+        if (result === "unavailable") return unavailable;
+        return editorError("disconnected").message;
+      } catch (cause) {
+        return networkFailure(cause) ?? fallback;
+      }
+    default:
+      return fallback;
+  }
+}

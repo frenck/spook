@@ -99,6 +99,8 @@ def write_extension(
             "media/pass.svg",
             "media/fail.svg",
             "media/spook.svg",
+            "media/icons.css",
+            "media/icons.js",
             "syntaxes/jinja.tmLanguage.json",
         ):
             if name != without:
@@ -182,6 +184,8 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
         "media/pass.svg",
         "media/fail.svg",
         "media/spook.svg",
+        "media/icons.css",
+        "media/icons.js",
         "syntaxes/jinja.tmLanguage.json",
     ],
 )

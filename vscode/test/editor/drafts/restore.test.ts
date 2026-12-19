@@ -5,6 +5,7 @@ import {
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
 import {
+  readSnapshot,
   restoreDraft,
   type TabAddress,
 } from "../../../src/editor/drafts/restore.ts";
@@ -84,5 +85,31 @@ test("never redirect a restored tab to another home or a reused entity ID", asyn
       open: async () => ({ ...item, key: "new" }),
     }),
     /replaced/,
+  );
+});
+
+test("a clean reload failure keeps the previous revision only while the saved revision matches", async () => {
+  const previous = { text: "alias: Before\n", revision: "before" };
+  const text = "alias: Light\n";
+  const snapshot = readSnapshot(
+    JSON.stringify({ revision: "A", text, base: text, previous }),
+  );
+  const restored = await restoreDraft(address, id, snapshot, {
+    open: async () => item,
+  });
+  assert.equal(restored.snapshot, undefined);
+  assert.deepEqual(restored.recovery?.previous, previous);
+  const changed = await restoreDraft(address, id, snapshot, {
+    open: async () => ({
+      ...item,
+      revision: "B",
+      config: { alias: "Elsewhere" },
+    }),
+  });
+  assert.equal(changed.text, "alias: Elsewhere\n");
+  assert.equal(changed.recovery, undefined);
+  assert.throws(
+    () => readSnapshot(JSON.stringify({ ...snapshot, previous: { text } })),
+    /could not be read/,
   );
 });

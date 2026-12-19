@@ -67,7 +67,7 @@ function setup(t: TestContext) {
   const host = createHost();
   t.after(() => disposeAll(host));
 
-  return { host, signIn: registerWebSignIn(host.context) };
+  return { host, ...registerWebSignIn(host.context) };
 }
 
 test("sign in through the editor callback with PKCE", async (t) => {
@@ -319,4 +319,57 @@ test("allow a Home Assistant on this machine over http", async (t) => {
   browser(host, (state) => ["code=good&state=" + state]);
 
   assert.equal(await signIn("http://localhost:8123"), "access");
+});
+
+test("refresh in this tab only and revoke a single home without touching the other", async (t) => {
+  const requests = network(t, tokens);
+  const { host, signIn, sessions } = setup(t);
+  browser(host, (state) => ["code=good&state=" + state]);
+  await signIn(home);
+  const other = "https://other.example/ha/";
+  await signIn(other);
+  assert.deepEqual(sessions.homes(), [home, other]);
+  assert.equal(await sessions.refresh(home), "fresh");
+  await sessions.signOut(home);
+  assert.equal(await sessions.refresh(home), undefined);
+  assert.equal(requests.at(-1)?.url, home + "auth/revoke");
+  assert.deepEqual(sessions.homes(), [other]);
+  assert.equal(await sessions.refresh(other), "fresh");
+  assert.equal(requests.at(-1)?.url, other + "auth/token");
+  assert.equal(host.opened.length, 2);
+});
+
+test("a server outage preserves the session for a silent retry", async (t) => {
+  let offline = true;
+  network(t, (fields) =>
+    offline && fields.get("grant_type") === "refresh_token"
+      ? answer({}, 503)
+      : tokens(fields),
+  );
+  const { host, signIn, sessions } = setup(t);
+  browser(host, (state) => ["code=good&state=" + state]);
+  await signIn(home);
+  await assert.rejects(sessions.refresh(home), { code: "disconnected" });
+  offline = false;
+  assert.equal(await sessions.refresh(home), "fresh");
+  assert.equal(host.opened.length, 1);
+});
+
+test("a late token response cannot revive a signed-out tab session", async (t) => {
+  let finish!: (response: Response) => void;
+  network(t, (fields) =>
+    fields.get("grant_type") === "refresh_token"
+      ? new Promise((resolve) => {
+          finish = resolve;
+        })
+      : tokens(fields),
+  );
+  const { host, signIn, sessions } = setup(t);
+  browser(host, (state) => ["code=good&state=" + state]);
+  await signIn(home);
+  const pending = sessions.refresh(home);
+  await sessions.signOut(home);
+  finish(answer({ access_token: "stale" }));
+  assert.equal(await pending, undefined);
+  assert.deepEqual(sessions.homes(), []);
 });

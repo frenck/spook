@@ -1,0 +1,184 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  padding: 0;
+}
+#app {
+  display: grid;
+  height: 100vh;
+  grid-template-rows: auto minmax(68px, 1fr) auto;
+  color: var(--vscode-sideBar-foreground);
+}
+header,
+footer {
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  align-items: center;
+}
+header {
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 33%);
+}
+[role="status"] {
+  grid-column: 1/-1;
+  font-size: 0.92em;
+  color: var(--vscode-descriptionForeground);
+}
+input,
+select,
+button {
+  font: inherit;
+  min-width: 0;
+  padding: 4px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--vscode-contrastBorder, transparent);
+}
+input {
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border-color: var(
+    --vscode-input-border,
+    var(--vscode-contrastBorder, transparent)
+  );
+}
+input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+select {
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  border-color: var(
+    --vscode-dropdown-border,
+    var(--vscode-contrastBorder, transparent)
+  );
+  text-overflow: ellipsis;
+}
+button,
+select,
+[role="option"] {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+section {
+  overflow: auto;
+  padding: 2px 10px 10px;
+  scrollbar-gutter: stable;
+}
+[role="listbox"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 4px;
+}
+[role="option"] {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  scroll-margin: 4px;
+}
+[role="option"]:hover {
+  background: var(--vscode-list-hoverBackground);
+  border-color: var(--vscode-contrastActiveBorder, transparent);
+}
+[role="option"][aria-selected="true"] {
+  background: var(--vscode-list-inactiveSelectionBackground);
+  border-color: var(--vscode-focusBorder);
+}
+[role="option"] img {
+  width: 26px;
+  height: 26px;
+}
+span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85em;
+}
+footer {
+  border-top: 1px solid
+    var(
+      --vscode-sideBarSectionHeader-border,
+      var(--vscode-widget-border, transparent)
+    );
+  grid-template-columns: 58px minmax(0, 1fr);
+}
+footer > div:first-child {
+  grid-row: 1/3;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+footer img {
+  width: 54px;
+  height: 54px;
+}
+code {
+  font-family: var(--vscode-editor-font-family, monospace);
+  overflow-wrap: anywhere;
+  max-height: 3.9em;
+  overflow: auto;
+  user-select: text;
+}
+footer > div:last-child {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+}
+button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+section button {
+  margin-top: 8px;
+  width: 100%;
+}
+footer button {
+  flex: 1 0 auto;
+}
+footer button:first-child {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+footer button:first-child:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+@media (max-width: 235px) {
+  header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  footer > div:first-child {
+    grid-row: 1;
+  }
+  footer > div:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-height: 300px) {
+  header,
+  footer {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  footer {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+  footer img {
+    width: 36px;
+    height: 36px;
+  }
+}

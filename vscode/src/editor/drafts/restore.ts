@@ -25,14 +25,15 @@ export async function restoreDraft(
   const { home, ref, key } = address;
   if ((await identity(home, ref.kind, key)) !== authority)
     throw new Error("This tab does not match the saved document.");
-  if (snapshot) return new Draft(home, ref, { key, snapshot });
+  if (snapshot && (!snapshot.previous || snapshot.text !== snapshot.base))
+    return new Draft(home, ref, { key, snapshot });
   await startup?.();
   const item = await api.open(home, ref);
   if (item.key !== key)
     throw new Error(
       "This document was replaced. Open it again from Home Assistant.",
     );
-  return new Draft(home, ref, item);
+  return new Draft(home, ref, item, snapshot);
 }
 
 export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
@@ -47,9 +48,18 @@ export function readSnapshot(raw: string | undefined): Snapshot | undefined {
     if (
       typeof value?.text === "string" &&
       typeof value.revision === "string" &&
-      (value.base === undefined || typeof value.base === "string")
+      (value.base === undefined || typeof value.base === "string") &&
+      (value.previous === undefined ||
+        (typeof value.previous?.text === "string" &&
+          typeof value.previous.revision === "string" &&
+          typeof value.base === "string"))
     )
-      return { text: value.text, revision: value.revision, base: value.base };
+      return {
+        text: value.text,
+        revision: value.revision,
+        base: value.base,
+        ...(value.previous && { previous: value.previous }),
+      };
   } catch {
     // Parse errors may include fragments of the private YAML.
   }

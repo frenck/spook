@@ -221,7 +221,8 @@ export function registerDocuments(
 
   const command = documentCommands(files, current, openReference, sync.display);
   const recovery = draftRecovery(files, inspection.changed);
-  const { save, compare, reload } = draftEdits({
+  const { save, compare, reload, restorePrevious } = draftEdits({
+    globalState: context.globalState,
     api,
     files,
     current,
@@ -330,6 +331,7 @@ export function registerDocuments(
     command("validateDraft", validation.manual),
     command("saveDocument", save),
     command("reloadDocument", reload),
+    command("restorePrevious", restorePrevious),
   );
   return (remote?: Remote) => {
     stopWatching?.();

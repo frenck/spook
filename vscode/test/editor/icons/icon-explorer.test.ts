@@ -4,10 +4,8 @@ import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
-import {
-  iconBrowser,
-  iconPages,
-} from "../../../src/editor/icons/icon-browser.ts";
+import { gallery } from "../../../src/editor/icons/gallery.ts";
+import { iconBrowser } from "../../../src/editor/icons/icon-browser.ts";
 import { loadCatalog } from "../../../src/editor/icons/icon-catalog.ts";
 
 test("large sets keep all matches accessible without exceeding the drawing limit", () => {
@@ -19,24 +17,34 @@ test("large sets keep all matches accessible without exceeding the drawing limit
     ...icons,
     { id: "custom:desk", keywords: ["light"] },
   ]);
-  assert.deepEqual(
-    home.sets.map((group) => [group.label, group.choices.length]),
-    [
-      ["custom", 1],
-      ["mdi", 8500],
-    ],
-  );
-  const pages = iconPages(home.sets[1].choices);
-  assert.ok(pages.every((page) => page.choices.length <= 64));
-  assert.deepEqual(
-    pages.flatMap((page) => page.choices),
-    home.sets[1].choices,
-  );
-  const hits = home.search("light");
-  assert.equal(hits.length, 8501);
-  assert.equal(iconPages(hits, true)[0].label, "1–64");
+  assert.deepEqual(home.sets, ["custom", "mdi"]);
+  assert.equal(home.search("light", "mdi").length, 8500);
+  assert.equal(home.search("light").length, 8501);
   assert.equal(home.search("custom:light")[0].id, "custom:desk");
   assert.equal(home.search("lamp-799")[0].id, "mdi:lamp-799");
+});
+
+test("show common icons before alphabetical results without displacing exact matches", () => {
+  const icons = [
+    "mdi:airplane",
+    "custom:zzz",
+    "mdi:lamp",
+    "mdi:home",
+    "custom:home-office",
+  ].map((id) => ({ id, keywords: [] }));
+  const browser = iconBrowser(icons);
+  assert.deepEqual(
+    browser.search("").map((icon) => icon.id),
+    [
+      "mdi:home",
+      "mdi:lamp",
+      "custom:home-office",
+      "custom:zzz",
+      "mdi:airplane",
+    ],
+  );
+  assert.equal(browser.search("home-office")[0].id, "custom:home-office");
+  assert.equal(browser.search("home", "custom")[0].id, "custom:home-office");
 });
 
 test("refresh updates the shared catalog used by completions", async () => {
@@ -62,18 +70,15 @@ async function host() {
     };
     export const env={clipboard:{writeText:async id=>copied.push(id)}};
     export const window={
-      createTreeView:(name,options)=>window.view={name,...options},
+      registerWebviewViewProvider:(name,provider)=>window.provider=provider,
+      activeColorTheme:{kind:1},
+      onDidChangeActiveColorTheme:()=>({dispose(){}}),
       showInformationMessage:msg=>warnings.push(msg),
       setStatusBarMessage:()=>{},
     };
-    export const workspace={},FileType={}, Uri={parse:value=>value};
-    export const TreeItemCollapsibleState={Collapsed:1}, ColorThemeKind={};
+    export const Uri={joinPath:(...parts)=>parts.join("/")};
+    export const ColorThemeKind={};
     export class Range {constructor(start,end){this.start=start;this.end=end}}
-    export class TreeItem {constructor(label){this.label=label}}
-    export class ThemeIcon {}
-    export class EventEmitter {fire(){}}
-    export class FileSystemError {}
-    export class MarkdownString {}
   `);
   const mock = await import(api);
   const hooks = registerHooks({
@@ -88,21 +93,46 @@ async function host() {
       hooks.deregister(),
     );
   let linked: HomeData | undefined;
-  const context = { subscriptions: [] } as unknown as ExtensionContext;
+  const context = {
+    subscriptions: [],
+    extensionUri: "extension",
+  } as unknown as ExtensionContext;
   const view = registerIconExplorer(context, async () => ({
     data: linked,
     text: "",
     start: 0,
     current: () => true,
   }));
-  const run = (command: string, ...args: unknown[]) =>
-    mock.handlers.get("spook." + command)(...args);
+  const messages: { type: string; generation: number }[] = [];
+  let receive!: (message: unknown) => Promise<void>;
+  await mock.window.provider.resolveWebviewView({
+    visible: true,
+    onDidDispose: () => ({ dispose() {} }),
+    onDidChangeVisibility: () => ({ dispose() {} }),
+    webview: {
+      cspSource: "vscode-resource:",
+      asWebviewUri: (uri: string) => uri,
+      postMessage: async (message: (typeof messages)[number]) => {
+        messages.push(message);
+        return true;
+      },
+      onDidReceiveMessage: (handler: typeof receive) => {
+        receive = handler;
+        return { dispose() {} };
+      },
+    },
+  });
   return {
-    ...mock,
-    provider: mock.window.view.treeDataProvider,
-    run,
+    window: mock.window,
+    copied: mock.copied,
+    warnings: mock.warnings,
+    messages,
+    receive,
     connect(data: Partial<HomeData>) {
-      view.connect({} as Remote, data as HomeData);
+      view.connect(
+        { home: "https://home.example/", name: "Home" } as Remote,
+        data as HomeData,
+      );
     },
     link(data: Partial<HomeData>) {
       linked = data as HomeData;
@@ -110,45 +140,28 @@ async function host() {
   };
 }
 
-test("draw only an expanded page and discard stale pages, commands and edits across homes", async () => {
-  const { provider, run, connect, link, window, copied, warnings } =
+test("only insert into an icon value linked to the active home", async () => {
+  const { receive, messages, connect, link, window, copied, warnings } =
     await host();
-  const calls: string[][] = [];
-  let finish!: (value: Map<string, unknown>) => void;
-  const old = new Promise<Map<string, unknown>>((resolve) => {
-    finish = resolve;
-  });
-  const first = {
-    iconCatalog: async () =>
-      Array.from({ length: 70 }, (_, i) => ({
-        id: "mdi:lamp-" + i,
-        keywords: [],
-      })),
-    icons: async (ids: string[]) => {
-      calls.push(ids);
-      return old;
-    },
-  };
-  connect(first);
-  const [set] = await provider.getChildren();
-  const pages = await provider.getChildren(set);
-  assert.equal(calls.length, 0);
-  const pending = provider.getChildren(pages[0]);
-  assert.equal(calls[0].length, 64);
+  const first = { iconCatalog: async () => [] };
   const second = {
     iconCatalog: async () => [{ id: "phu:lamp", keywords: ["desk"] }],
     icons: async () => new Map([["phu:lamp", "M1 0L2 2Z"]]),
   };
   connect(second);
-  finish(new Map());
-  assert.deepEqual(await pending, []);
-  assert.deepEqual(await provider.getChildren(pages[1]), []);
-  window.showInputBox = async () => "desk";
-  await run("filterIcons");
-  const [leaf] = await provider.getChildren();
-  assert.equal(leaf.id, "phu:lamp");
-  assert.match(provider.getTreeItem(leaf).iconPath.light, /^data:image\/svg/);
-  await run("copyIconId", leaf);
+  await receive({ type: "ready" });
+  assert.equal(messages[0].type, "reset");
+  const generation = messages[0].generation;
+  await receive({
+    type: "search",
+    generation,
+    request: 1,
+    query: "desk",
+    set: "",
+  });
+  const copy = { type: "copy", generation, id: "phu:lamp" };
+  const insert = { ...copy, type: "insert" };
+  await receive(copy);
   assert.deepEqual(copied, ["phu:lamp"]);
   let text = "icon: 'mdi:lamp' # keep";
   window.activeTextEditor = {
@@ -165,25 +178,174 @@ test("draw only an expanded page and discard stale pages, commands and edits acr
     },
   };
   link(first);
-  await run("insertIcon", leaf);
+  await receive(insert);
   assert.equal(warnings.length, 1);
   assert.equal(text, "icon: 'mdi:lamp' # keep");
   link(second);
-  await run("insertIcon", leaf);
+  await receive(insert);
   assert.equal(text, "icon: 'phu:lamp' # keep");
   connect(first);
-  await run("copyIconId", leaf);
+  await receive(copy);
   assert.deepEqual(copied, ["phu:lamp"]);
+});
 
-  window.showInputBox = async () => "lamp";
-  await run("filterIcons");
-  const hits = await provider.getChildren();
-  assert.equal(hits[0].id, "mdi:lamp-0");
-  assert.equal(hits[64].label, "65–70");
-  assert.equal(calls.length, 2);
-  assert.equal((await provider.getChildren(hits[64])).length, 6);
+const search = {
+  type: "search",
+  generation: 1,
+  query: "",
+  set: "",
+  request: 1,
+};
+const more = { type: "more", generation: 1, request: 1, offset: 64 };
+
+function model(data: Partial<HomeData>) {
+  const messages: unknown[] = [];
+  const view = gallery(data as HomeData, true, 1, (message) =>
+    messages.push(message),
+  );
+  return { ...view, messages };
+}
+
+test("draw only requested rows and reject malformed, duplicate or skipped requests", async () => {
+  const icons = Array.from({ length: 70 }, (_, i) => ({
+    id: "mdi:lamp-" + i,
+    keywords: [],
+  }));
+  const calls: string[][] = [];
+  const view = model({
+    iconCatalog: async () => icons,
+    icons: async (ids) => {
+      calls.push(ids);
+      return new Map();
+    },
+  });
+  await view.load(false);
+  assert.equal(calls.length, 0);
+  for (const invalid of [
+    null,
+    [],
+    { ...search, query: "a".repeat(201) },
+    { ...search, query: 2 },
+    { ...search, set: "missing" },
+    { ...search, request: 1.5 },
+    { ...search, request: -1 },
+    { ...search, generation: 0 },
+    { ...search, extra: "unexpected" },
+  ])
+    await view.receive(invalid);
+  assert.equal(calls.length, 0);
+  await Promise.all([view.receive(search), view.receive(more)]);
   assert.deepEqual(
     calls.map((ids) => ids.length),
-    [64, 64, 6],
+    [64],
   );
+  const last = { type: "insert", generation: 1, id: "mdi:lamp-9" };
+  assert.equal(await view.receive(last), undefined);
+  await view.receive(search);
+  await view.receive({ ...more, offset: 65 });
+  await view.receive({ ...more, request: 2 });
+  await Promise.all([view.receive(more), view.receive(more)]);
+  await view.receive({ ...more, offset: 70 });
+  assert.deepEqual(
+    calls.map((ids) => ids.length),
+    [64, 6],
+  );
+  assert.deepEqual(calls.flat(), icons.map((icon) => icon.id).sort());
+  assert.deepEqual(await view.receive(last), { type: "insert", id: last.id });
+  assert.equal(await view.receive({ ...last, generation: 0 }), undefined);
+  assert.equal(await view.receive({ ...last, id: "mdi:bogus" }), undefined);
+  assert.equal(await view.receive({ ...last, extra: "data" }), undefined);
+  await view.receive({ ...search, request: 2, query: "zzz" });
+  assert.equal(await view.receive(last), undefined);
+  assert.deepEqual(view.messages.at(-1), {
+    type: "results",
+    generation: 1,
+    request: 2,
+    offset: 0,
+    total: 0,
+    items: [],
+  });
+});
+
+test("ignore late drawings after a search or disposal and return only safe previews", async () => {
+  let finish!: (value: Map<string, unknown>) => void;
+  const drawings = new Promise<Map<string, unknown>>((resolve) => {
+    finish = resolve;
+  });
+  const view = model({
+    iconCatalog: async () => [
+      { id: "mdi:lamp", keywords: [] },
+      { id: "phu:desk", keywords: ["lamp"], secret: 123 },
+      { id: "phu:other", keywords: [] },
+    ],
+    icons: async (ids) =>
+      ids.includes("mdi:lamp")
+        ? drawings
+        : new Map([
+            ["phu:desk", "M1 0L2 2Z"],
+            ["phu:other", "<script>"],
+          ]),
+  });
+  await view.load(false);
+  const old = view.receive(search);
+  await view.receive({ ...search, request: 2, set: "phu" });
+  await view.receive(search);
+  finish(new Map());
+  await old;
+  assert.equal(view.messages.length, 2);
+  const result = view.messages[1] as { items: { image: string }[] };
+  const image = result.items[0].image;
+  assert.match(image, /^data:image\/svg/);
+  assert.match(atob(image.split(",")[1]), /width="48" height="48"/);
+  assert.deepEqual(result, {
+    type: "results",
+    generation: 1,
+    request: 2,
+    total: 2,
+    offset: 0,
+    items: [
+      { id: "phu:desk", keywords: ["lamp"], image },
+      { id: "phu:other", keywords: [] },
+    ],
+  });
+  const copy = { type: "copy", generation: 1, id: "phu:desk" };
+  assert.deepEqual(await view.receive(copy), { type: "copy", id: copy.id });
+  const pending = view.receive({ ...search, request: 3 });
+  view.dispose();
+  await pending;
+  assert.equal(await view.receive(copy), undefined);
+  assert.equal(view.messages.length, 2);
+});
+
+test("report unavailable catalogs and ignore stale refreshes", async () => {
+  for (const [data, expected] of [
+    [{}, /Update Spook/],
+    [{ iconCatalog: async () => [] }, /no icons/],
+    [
+      {
+        iconCatalog: async () => {
+          throw new Error("secret");
+        },
+      },
+      /Refresh/,
+    ],
+  ] as const) {
+    const view = model(data);
+    await view.load(false);
+    assert.match((view.messages[0] as { message: string }).message, expected);
+  }
+  const view = model({
+    iconCatalog: async (force) =>
+      force ? [{ id: "mdi:home", keywords: [] }] : [],
+  });
+  await Promise.all([view.load(false), view.load(true)]);
+  assert.deepEqual(view.messages, [
+    {
+      type: "reset",
+      generation: 1,
+      home: "1",
+      sets: ["mdi"],
+      message: undefined,
+    },
+  ]);
 });

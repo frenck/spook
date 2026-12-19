@@ -134,7 +134,10 @@ const refused = () =>
   new SignInProblem("rejected", "Home Assistant did not accept the sign-in.");
 
 const unavailable = () =>
-  new SignInProblem("rejected", "Home Assistant is not available right now.");
+  new SignInProblem(
+    "unavailable",
+    "Home Assistant is not available right now.",
+  );
 
 export async function exchangeCode(
   home: string,
@@ -206,5 +209,11 @@ export async function revokeToken(
   refreshToken: string,
   options: Options = {},
 ) {
-  await post(home, "auth/revoke", { token: refreshToken }, options);
+  const { ok } = await post(
+    home,
+    "auth/revoke",
+    { token: refreshToken },
+    options,
+  );
+  if (!ok) throw refused();
 }

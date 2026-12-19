@@ -75,7 +75,8 @@ export async function identity(home: string, kind: DocumentKind, key: string) {
   ).join("");
 }
 
-export type Snapshot = { text: string; revision: string; base?: string };
+type Revision = { text: string; revision: string };
+export type Snapshot = Revision & { base?: string; previous?: Revision };
 
 // Staging changes the local text. Publishing or accepting a remote change
 // advances the revision used to guard the next write.
@@ -89,6 +90,7 @@ export class Draft {
   revision: string;
   text: string;
   private baseline: string | undefined;
+  private previous: Revision | undefined;
   private incoming?: { base: string; next?: Snapshot };
   busy = false;
   constructor(
@@ -104,8 +106,16 @@ export class Draft {
       this.revision = item.snapshot.revision;
       this.text = item.snapshot.text;
       this.baseline = item.snapshot.base;
+      this.previous = item.snapshot.previous;
       return;
     }
+    if (
+      recovered?.previous &&
+      recovered.text === recovered.base &&
+      recovered.revision !== item.revision
+    )
+      recovered = undefined;
+    this.previous = recovered?.previous;
     this.revision = recovered?.revision ?? item.revision;
     const saved = render(item.config);
     this.baseline =
@@ -118,6 +128,13 @@ export class Draft {
   }
 
   get recovery() {
+    if (this.previous)
+      return {
+        text: this.text,
+        revision: this.revision,
+        base: this.baseline,
+        previous: this.previous,
+      };
     const snapshot = this.snapshot;
     return snapshot && { ...snapshot, base: this.baseline };
   }
@@ -138,6 +155,7 @@ export class Draft {
     if (this.busy || item.key !== this.key) return false;
     this.incoming = undefined;
     if (item.revision === this.revision) return false;
+    this.previous = undefined;
     this.incoming = { base: this.revision };
     if (dirty || this.snapshot || text !== this.text) return false;
     const rendered = render(item.config);
@@ -177,6 +195,7 @@ export class Draft {
 
   reset(item: ManagedDocument) {
     this.incoming = undefined;
+    if (item.revision !== this.revision) this.previous = undefined;
     this.baseline = this.text = render(item.config);
     this.revision = item.revision;
   }
@@ -186,6 +205,24 @@ export class Draft {
       throw new Error("Cannot merge different documents.");
     this.reset(item);
     this.text = text;
+  }
+
+  async reviewPrevious(api: EditorAPI) {
+    const previous = this.previous;
+    if (!previous)
+      throw new Error("No previous revision is available for this draft.");
+    if (this.snapshot)
+      throw new Error(
+        "Resolve local changes before restoring a previous revision.",
+      );
+    const saved = await this.remote(api);
+    if (
+      saved.revision !== this.revision ||
+      previous !== this.previous ||
+      this.snapshot
+    )
+      throw new Error("The document changed. Restore cancelled.");
+    return { previous, saved };
   }
 
   async publish(api: EditorAPI, submitted: string) {
@@ -199,6 +236,11 @@ export class Draft {
         { code: "conflict" },
       );
     }
+    // Capture what was actually stored, even for an older draft without a base.
+    const previous = {
+      revision: current.revision,
+      text: render(current.config),
+    };
     const result = await api.save(
       this.home,
       this.kind,
@@ -207,6 +249,10 @@ export class Draft {
       config,
     );
     this.incoming = undefined;
+    this.previous =
+      !result.loaded && result.revision !== current.revision
+        ? previous
+        : undefined;
     this.revision = result.revision;
     this.baseline = submitted;
     return result;

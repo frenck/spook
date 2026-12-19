@@ -1,0 +1,106 @@
+import { mapping } from "../../protocol/values.ts";
+import { displayName } from "../home.ts";
+import type { Remote } from "../session.ts";
+
+// Group the capabilities from the handshake by what people do in the editor.
+// This is a report only. Home Assistant checks access on every operation.
+const features = {
+  Automations: [
+    "automation.open",
+    "automation.create",
+    "automation.save",
+    "automation.delete",
+  ],
+  Scripts: ["script.open", "script.create", "script.save", "script.delete"],
+  Dashboards: [
+    "dashboard.open",
+    "dashboard.create",
+    "dashboard.save",
+    "dashboard.rename",
+    "dashboard.delete",
+  ],
+  Documents: [
+    "editor.files",
+    "editor.search",
+    "editor.validate",
+    "editor.audit",
+  ],
+  Categories: [
+    "automation.categories",
+    "editor.categories",
+    "editor.change_category",
+  ],
+  Inspection: [
+    "editor.inspect",
+    "script.inspect",
+    "editor.reveal",
+    "editor.preview_card",
+  ],
+  Templates: ["template.check", "template.format", "template.functions"],
+  Suggestions: [
+    "action.schema",
+    "platform.schema",
+    "yaml.structure",
+    "target.registry",
+  ],
+  Icons: ["icons.catalog", "mdi.paths"],
+  Investigation: ["entity.runs", "linked.runs", "xray.browse"],
+};
+
+const names: Record<string, string> = {
+  "editor.files": "workspace files",
+  "automation.categories": "automation categories",
+  "editor.categories": "document categories",
+  "editor.change_category": "change category",
+  "editor.inspect": "inspect",
+  "script.inspect": "inspect scripts",
+  "editor.preview_card": "preview cards",
+  "action.schema": "actions",
+  "platform.schema": "platforms",
+  "yaml.structure": "YAML structure",
+  "target.registry": "targets",
+  "mdi.paths": "Material Design Icons",
+  "entity.runs": "entity runs",
+  "linked.runs": "linked runs",
+  "xray.browse": "X-Ray",
+};
+
+export function featureGroups(capabilities: string[], supported: boolean) {
+  return Object.entries(features).flatMap(([label, keys]) => {
+    const description = keys
+      .filter((key) => capabilities.includes(key) === supported)
+      .map((key) => names[key] ?? key.split(".")[1])
+      .join(", ");
+    return description ? [{ label, description }] : [];
+  });
+}
+
+export async function connectionReport({ client }: Remote) {
+  const started = performance.now();
+  const [config, user] = await Promise.all([
+    client
+      .request<unknown>("get_config")
+      .then((value) => {
+        if (!mapping(value) || !Array.isArray(value.components)) return;
+        return {
+          ms: Math.round(performance.now() - started),
+          mcp: value.components.includes("mcp_server"),
+        };
+      })
+      .catch(() => undefined),
+    client.request<unknown>("auth/current_user").catch(() => undefined),
+  ]);
+  const account = mapping(user) ? user : undefined;
+  const admin = account?.is_admin;
+  return {
+    status: config ? `Connected · ${config.ms} ms` : "Connection test failed",
+    identity: displayName(account?.name, "Name unavailable"),
+    permissions:
+      admin === true
+        ? "Administrator"
+        : admin === false
+          ? "Not an administrator"
+          : "Permissions unverified",
+    mcp: !config ? "Unknown" : config.mcp ? "Loaded" : "Not loaded",
+  };
+}

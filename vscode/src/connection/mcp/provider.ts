@@ -1,3 +1,5 @@
+import { watchMcp } from "./availability.ts";
+import type { McpStatus } from "./status.ts";
 import * as vscode from "vscode";
 import {
   commands,
@@ -75,6 +77,10 @@ export function registerMcp(
   const changed = new EventEmitter<void>();
   let offered: Remote | undefined;
   let evaluation: Promise<Definition[]> | undefined;
+  let watching: Remote | undefined;
+  let stop: (() => void) | undefined;
+  let loaded: boolean | undefined;
+  let registered = false;
   let disposed = false;
 
   function enabled() {
@@ -99,34 +105,42 @@ export function registerMcp(
     return texts.some((text) => mentionsEndpoint(text, endpoint));
   }
 
-  async function evaluate(): Promise<Definition[]> {
+  async function availability(): Promise<{ status: McpStatus; url?: string }> {
     const remote = offered;
-    if (
-      !api ||
-      !remote ||
-      remote.mcpServer === false ||
-      !enabled() ||
-      !workspace.isTrusted
-    )
-      return [];
-
+    if (!registered) return { status: "unsupported" };
+    if (!enabled()) return { status: "disabled" };
+    if (!workspace.isTrusted) return { status: "untrusted" };
+    if (!remote || disposed) return { status: "failed" };
+    if (loaded === false) return { status: "missing" };
     const home =
       remote.home === studioHome
         ? workspace.getConfiguration("spook.studio").get<string>("browserUrl")
         : remote.home;
-    if (!home) return [];
+    if (!home) return { status: "studio" };
     const address = mcpAddress(home, remote.client.homeassistant);
-    if ("skipped" in address) return [];
-    if (await configured(address.url)) return [];
-
-    // The connection can change while we read files.
+    if ("skipped" in address) return { status: address.skipped };
+    if (await configured(address.url)) return { status: "duplicate" };
     if (offered !== remote || disposed || !enabled() || !workspace.isTrusted)
-      return [];
+      return { status: "failed" };
+    return { status: "offered", url: address.url };
+  }
 
+  async function evaluate(): Promise<Definition[]> {
+    const remote = offered;
+    const { url } = await availability();
+    if (
+      !url ||
+      !api ||
+      !remote ||
+      offered !== remote ||
+      disposed ||
+      loaded === false
+    )
+      return [];
     return [
       api.definition(
         `Home Assistant: ${remote.name}`,
-        Uri.parse(address.url),
+        Uri.parse(url),
         `${remote.client.homeassistant}+${remote.client.result.version}`,
       ),
     ];
@@ -138,6 +152,19 @@ export function registerMcp(
 
   function publish() {
     if (disposed) return;
+    const next =
+      registered && enabled() && workspace.isTrusted ? offered : undefined;
+    if (next !== watching) {
+      stop?.();
+      watching = next;
+      stop = next?.client.subscribe
+        ? watchMcp(next, (value) => {
+            if (loaded === value || watching !== next) return;
+            loaded = value;
+            publish();
+          })
+        : undefined;
+    }
     evaluation = undefined;
     changed.fire();
 
@@ -183,16 +210,17 @@ export function registerMcp(
         }),
         workspace.onDidGrantWorkspaceTrust(publish),
       );
+      registered = true;
     } catch {
       // Some VS Code distributions expose the API but disable its use.
-      changed.dispose();
-      return () => {};
+      registered = false;
     }
   }
 
   context.subscriptions.push(...subscriptions, {
     dispose() {
       disposed = true;
+      stop?.();
       offered = undefined;
       void commands.executeCommand("setContext", "spook.mcpEnabled", false);
     },
@@ -200,9 +228,18 @@ export function registerMcp(
 
   void commands.executeCommand("setContext", "spook.mcpEnabled", false);
 
-  return function update(remote?: Remote) {
+  function update(remote?: Remote) {
     if (offered === remote) return;
     offered = remote;
+    loaded = remote?.mcpServer;
     publish();
-  };
+  }
+  async function status(): Promise<McpStatus> {
+    try {
+      return (await availability()).status;
+    } catch {
+      return "failed";
+    }
+  }
+  return { update, status };
 }

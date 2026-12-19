@@ -43,8 +43,7 @@
       {
         "command": "spook.signOut",
         "title": "Sign Out",
-        "category": "Spook",
-        "enablement": "!isWeb"
+        "category": "Spook"
       },
       {
         "command": "spook.connect",
@@ -471,15 +470,9 @@
       },
       {
         "command": "spook.filterIcons",
-        "title": "Filter Icons…",
+        "title": "Search Icons",
         "category": "Spook",
-        "icon": "$(filter)"
-      },
-      {
-        "command": "spook.clearIconFilter",
-        "title": "Clear Icon Filter",
-        "category": "Spook",
-        "icon": "$(clear-all)"
+        "icon": "$(search)"
       },
       {
         "command": "spook.refreshIcons",
@@ -504,18 +497,6 @@
         "title": "Edit Automation",
         "category": "Spook",
         "icon": "$(edit)"
-      },
-      {
-        "command": "spook.copyIconId",
-        "title": "Copy Icon ID",
-        "category": "Spook",
-        "icon": "$(copy)"
-      },
-      {
-        "command": "spook.insertIcon",
-        "title": "Insert Icon in YAML",
-        "category": "Spook",
-        "icon": "$(add)"
       },
       {
         "command": "spook.pinOutline",
@@ -654,6 +635,31 @@
         "title": "Compare Target with Saved Version…",
         "category": "Spook",
         "icon": "$(diff)"
+      },
+      {
+        "command": "spook.reconnect",
+        "title": "Reconnect to Home Assistant",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.testConnection",
+        "title": "Test Connection",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.manageHomes",
+        "title": "Manage Saved Homes…",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.restorePrevious",
+        "title": "Review Previous Revision After Reload Failure",
+        "category": "Spook"
+      },
+      {
+        "command": "spook.mcpStatus",
+        "title": "Copilot and MCP…",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -931,10 +937,6 @@
           "when": "spook.connected"
         },
         {
-          "command": "spook.clearIconFilter",
-          "when": "false"
-        },
-        {
           "command": "spook.refreshIcons",
           "when": "false"
         },
@@ -948,14 +950,6 @@
         },
         {
           "command": "spook.editRunAutomation",
-          "when": "false"
-        },
-        {
-          "command": "spook.copyIconId",
-          "when": "false"
-        },
-        {
-          "command": "spook.insertIcon",
           "when": "false"
         },
         {
@@ -1045,6 +1039,26 @@
         {
           "command": "spook.insertForTarget",
           "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor)"
+        },
+        {
+          "command": "spook.reconnect",
+          "when": "spook.canReconnect || spook.connected || spook.reconnecting"
+        },
+        {
+          "command": "spook.testConnection",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.manageHomes",
+          "when": "!isWeb"
+        },
+        {
+          "command": "spook.restorePrevious",
+          "when": "resourceScheme == spook && spook.connected"
+        },
+        {
+          "command": "spook.mcpStatus",
+          "when": "spook.connected"
         }
       ],
       "editor/title": [
@@ -1378,11 +1392,6 @@
           "group": "navigation@1"
         },
         {
-          "command": "spook.clearIconFilter",
-          "when": "view == spook.icons && spook.connected && spook.iconsFiltered",
-          "group": "navigation@2"
-        },
-        {
           "command": "spook.refreshIcons",
           "when": "view == spook.icons && spook.connected",
           "group": "navigation@3"
@@ -1528,26 +1537,6 @@
           "command": "spook.editRunAutomation",
           "when": "view == spook.automationRuns && spook.connected && (viewItem == spook.runAutomation || viewItem == spook.recordedRun)",
           "group": "1_action@1"
-        },
-        {
-          "command": "spook.copyIconId",
-          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
-          "group": "inline@1"
-        },
-        {
-          "command": "spook.copyIconId",
-          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
-          "group": "1_action@1"
-        },
-        {
-          "command": "spook.insertIcon",
-          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
-          "group": "inline@2"
-        },
-        {
-          "command": "spook.insertIcon",
-          "when": "view == spook.icons && spook.connected && viewItem == spook.icon",
-          "group": "1_action@2"
         },
         {
           "command": "spook.copyActionId",
@@ -1797,7 +1786,8 @@
           "name": "Icons",
           "when": "spook.connected",
           "visibility": "collapsed",
-          "contextualTitle": "Spook"
+          "contextualTitle": "Spook",
+          "type": "webview"
         },
         {
           "id": "spook.diagnostics",
@@ -1870,7 +1860,9 @@
     "dist/contract.json",
     "dist/LICENSE.md",
     "dist/desktop.cjs",
-    "syntaxes/*.tmLanguage.json"
+    "syntaxes/*.tmLanguage.json",
+    "media/icons.css",
+    "media/icons.js"
   ],
   "extensionKind": [
     "ui",

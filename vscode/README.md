@@ -48,8 +48,13 @@ to another sidebar, hide it, or use its command from the keyboard.
 | Watch            | Follow pinned entities and selected Jinja templates.                                                                                                                                                |
 | Automation Runs  | Expand an automation to see up to 25 recent runs. Open a trace or use the pencil to edit the automation.                                                                                            |
 | Actions          | Filter the actions available on your home, inspect inputs and open documentation. Copy an ID or insert a snippet at a blank action row or empty action list. Inserting a snippet never executes it. |
-| Icons            | Browse MDI, Spook and custom sets reported by the home. Filter by name, hover for a larger preview and copy the ID or insert it into an icon field.                                                 |
+| Icons            | Search by name or keyword and filter by icon set. Select an icon to preview it, copy its ID or insert it into YAML.                                                                                 |
 | Repairs and Logs | Inspect current issues and recent log entries, filter by text or severity, and open Home Assistant for the full details.                                                                            |
+
+**Icons** keeps search at the top of the grid. Try `lamp`, `mdi:lamp`
+or a keyword from a custom set. Use the arrow keys to browse results.
+**Insert** replaces the icon under the cursor in a linked or managed
+document. **Copy ID** also works when no document is open.
 
 **In This Document** follows the automation or script under the cursor in
 a linked file. It stops following entity states when the view is hidden.
@@ -358,6 +363,16 @@ to review changes against the exact text you started with, even offline.
 editor. It never writes to Home Assistant. Older recovery copies without
 an original still support **Compare with Saved** and **Reload from Home Assistant**
 when connected.
+
+If a save succeeds but reloading fails, use **Spook: Review Previous
+Revision After Reload Failure**. Compare the stored version with the
+previous one, then choose **Restore Locally** to bring it back as a draft.
+Spook rechecks the revision before restoring. Save separately to publish it.
+
+Before saving to a managed object, Spook warns about new comments, anchors
+and YAML directives Home Assistant will discard. You can acknowledge those
+specific changes for this object. Auto Save keeps the draft locally without
+asking.
 
 ## Changes from Home Assistant
 
@@ -814,6 +829,12 @@ view, disconnecting or switching homes stops the corresponding subscriptions.
 ## Connecting
 
 Run **Spook: Connect to Home Assistant** to connect without opening a document.
+Open the home menu in the status bar and choose **Connection Details**
+to check your account, permissions, versions and available features.
+**Test Connection** checks the live home. **Reconnect** stays on that home.
+Use **Manage Saved Homes…** on desktop to rename a connection, sign out or
+forget a session locally without revoking it. Stored drafts are retained.
+
 Choose a signed-in home, select a nearby Home Assistant instance or enter
 a URL. Desktop discovery queries `_home-assistant._tcp.local` for a few
 seconds while the picker is open. If multicast is unavailable, you can
@@ -828,7 +849,8 @@ Desktop prefers HTTPS and asks before using unencrypted HTTP on a private
 IPv4 address or `.local` hostname. Check the address before signing in.
 The browser and the desktop extension host must share the same loopback interface. In VS Code for the web, Spook opens Home Assistant sign-in using the
 editor’s callback URL. Use HTTPS or localhost. Refresh tokens stay in memory
-for that tab. Closing the tab can leave a session in your Home Assistant
+for that tab. Switch homes or sign out within the tab. Spook can reconnect
+after a network interruption without reopening the browser sign-in. Closing the tab can leave a session in your Home Assistant
 profile, where you can revoke it. If the editor cannot receive the callback
 or the browser blocks the exchange, you can choose to paste an access token
 for the current connection. A reverse proxy must preserve the CORS headers on `/auth/token`.
@@ -850,6 +872,12 @@ address you use in your browser. You can change it in `spook.studio.browserUrl`.
 This setting never changes where Spook sends the app credential.
 
 ## Copilot and MCP
+
+Choose **Spook: Copilot and MCP…** to see whether VS Code has been
+offered this home and why a server might be missing. **Open Setup**
+opens Home Assistant’s Model Context Protocol Server configuration.
+Choose the allowed APIs, administrator requirement and read-only mode
+in Home Assistant. Spook detects the integration loading or unloading.
 
 When your home has the MCP server integration loaded, Spook offers its
 endpoint automatically in a trusted workspace on hosts with MCP support.

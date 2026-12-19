@@ -2,10 +2,11 @@ import { window, QuickPickItemKind, type QuickPickItem } from "vscode";
 import { homeURL, studioHome, type Home } from "../connection/home.ts";
 import { discover } from "./discovery.ts";
 import { manualAddress } from "../connection/address.ts";
+import { homeLabel } from "./connections/manage.ts";
 
 export function homeItem(entry: Home) {
   return {
-    label: entry.name || new URL(entry.home).host,
+    label: homeLabel(entry),
     description: entry.home === studioHome ? "Home Assistant app" : entry.home,
     home: entry.home,
   };

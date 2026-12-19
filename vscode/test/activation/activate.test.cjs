@@ -30,7 +30,7 @@ for (const entry of ["main", "browser"]) {
     for (const { command } of commands) {
       // Inspection registers its reveal command only during a live session.
       if (command === "spook.revealInspection") continue;
-      if (entry === "browser" && command === "spook.signOut") continue;
+      if (entry === "browser" && command === "spook.manageHomes") continue;
       assert(host.commands.has(command), command);
     }
     for (const { id } of Object.values(views).flat())

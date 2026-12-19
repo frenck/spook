@@ -281,3 +281,38 @@ test("recover the merge base offline and guard the next save with the reviewed r
   assert.equal(restored.text, merged);
   assert.throws(() => restored.rebase({ ...stored, key: "other" }, proposed));
 });
+
+test("review a partial save without replaying it or overwriting newer edits", async () => {
+  const draft = new Draft(home, entity, stored);
+  draft.text = proposed;
+  let latest = stored;
+  let writes = 0;
+  const remote = api({
+    async open() {
+      return latest;
+    },
+    async save() {
+      writes++;
+      latest = { ...stored, revision: "B", config: parseDraft(proposed) };
+      return { revision: "B", loaded: false, load_error: "Reload failed" };
+    },
+  });
+  await draft.publish(remote, proposed);
+  const review = await draft.reviewPrevious(remote);
+  assert.deepEqual(review.previous, {
+    revision: "A",
+    text: render(stored.config),
+  });
+  assert.equal(review.saved.revision, "B");
+  draft.text = "alias: Local\n";
+  await assert.rejects(draft.reviewPrevious(remote), /local changes/);
+  draft.text = proposed;
+  latest = { ...latest, key: "replaced" };
+  await assert.rejects(draft.reviewPrevious(remote), /different automation/);
+  latest = { ...stored, revision: "C" };
+  await assert.rejects(draft.reviewPrevious(remote), /changed/);
+  assert.equal(writes, 1);
+  assert.equal(draft.text, proposed);
+  draft.reset(latest);
+  assert.equal(draft.recovery, undefined);
+});

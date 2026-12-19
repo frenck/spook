@@ -69,6 +69,8 @@ const optionalReads = new Set([
   "frontend/get_icons",
   "frontend/get_themes",
   "frontend/get_translations",
+  "auth/current_user",
+  "get_config",
   "get_services",
   "get_states",
   "history/history_during_period",

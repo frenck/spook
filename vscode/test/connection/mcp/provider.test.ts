@@ -98,11 +98,12 @@ function host({
 
   let current: Remote | undefined;
   const context = { subscriptions } as unknown as ExtensionContext;
-  const update = registerMcp(context, () => current);
+  const { update, status } = registerMcp(context, () => current);
   const changes: number[] = [];
   provider?.onDidChangeMcpServerDefinitions(() => changes.push(changes.length));
 
   return {
+    status,
     contexts,
     registered,
     changes,
@@ -326,4 +327,68 @@ test("Studio can offer the configured public address without passing proxy crede
     "https://studio.example.org/home/api/mcp",
   );
   assert.equal(provider.headers, undefined);
+});
+
+test("discover setup, disable and removal without reconnecting or leaking changes across homes", async () => {
+  const mcp = host();
+  let send!: (event: unknown) => void;
+  let stopped = 0;
+  const home = remote("https://home.example.org");
+  home.mcpServer = false;
+  home.client.subscribe = async (type, fields, listener) => {
+    assert.equal(type, "config_entries/subscribe");
+    assert.deepEqual(fields, { type_filter: ["service"] });
+    send = listener;
+    return () => stopped++;
+  };
+  mcp.connect(home);
+  assert.equal(await mcp.status(), "missing");
+  const entry = { domain: "mcp_server", state: "loaded" };
+  send([{ type: null, entry: { domain: "other", state: "loaded" } }]);
+  assert.deepEqual(await mcp.definitions(), []);
+  send([{ type: "added", entry }]);
+  const [first] = await mcp.definitions();
+  assert.equal(first.uri.toString(), "https://home.example.org/api/mcp");
+  assert.equal(await mcp.status(), "offered");
+  send([{ type: "updated", entry: { ...entry, disabled_by: "user" } }]);
+  assert.equal(
+    await mcp.provider().resolveMcpServerDefinition(first),
+    undefined,
+  );
+  send([{ type: "updated", entry }]);
+  assert.equal((await mcp.definitions()).length, 1);
+  send([{ type: "removed", entry }]);
+  assert.equal(await mcp.status(), "missing");
+  mcp.connect({ ...remote("https://other.example.org"), mcpServer: false });
+  assert.equal(stopped, 1);
+  send([{ type: "added", entry }]);
+  assert.deepEqual(await mcp.definitions(), []);
+});
+
+test("explain opt-out, trust, server and URL prerequisites separately", async () => {
+  for (const [options, url, status] of [
+    [{ enabled: false }, "https://example.org", "disabled"],
+    [{ supported: false }, "https://example.org", "unsupported"],
+    [{ trusted: false }, "https://example.org", "untrusted"],
+    [{}, "http://10.0.0.1:8123", "insecure"],
+    [{}, "https://studio-code-server.invalid/", "studio"],
+    [
+      { servers: { home: { url: "https://example.org/api/mcp" } } },
+      "https://example.org",
+      "duplicate",
+    ],
+  ] as const) {
+    const mcp = host(options);
+    const target = remote(url);
+    let subscribed = false;
+    target.client.subscribe = async () => {
+      subscribed = true;
+      return () => {};
+    };
+    mcp.connect(target);
+    assert.equal(await mcp.status(), status);
+    if (["unsupported", "disabled", "untrusted"].includes(status))
+      assert.equal(subscribed, false);
+    mcp.dispose();
+  }
 });

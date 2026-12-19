@@ -250,7 +250,7 @@ export function registerFiles(
     else {
       const draft = new Draft(home, ref, item, saved);
       files.set(key, { draft, mtime: Date.now() });
-      if (saved)
+      if (saved && saved.text !== saved.base)
         void window.showInformationMessage(
           `Recovered a local draft of ${ref.id}. Compare with Home Assistant before saving.`,
         );

@@ -88,6 +88,11 @@ module.exports = {
       visibleTextEditors: [],
       activeColorTheme: { kind: 1 },
       state: { focused: true },
+      registerWebviewViewProvider(id) {
+        assert(!views.has(id), id);
+        views.add(id);
+        return disposable;
+      },
       createTreeView(id) {
         assert(!views.has(id), id);
         views.add(id);

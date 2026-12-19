@@ -14,14 +14,10 @@ import {
   exchangeCode,
   parseCallback,
   randomToken,
-  refreshAccessToken,
-  revokeToken,
 } from "./oauth.ts";
 import { Cancelled, SignInProblem } from "./problem.ts";
 
-export type SignIn = (address: string) => Promise<string | undefined>;
-
-type Session = { clientId: string; refreshToken: string };
+import { WebSessions } from "./sessions.ts";
 
 type Pending = {
   state: string;
@@ -47,8 +43,8 @@ class TimedOut extends SignInProblem {
 // new access token without asking again, and is revoked when the extension
 // stops. Closing the tab skips that, so a stale entry can remain in the
 // Home Assistant profile until it is deleted there.
-export function registerWebSignIn(context: ExtensionContext): SignIn {
-  const sessions = new Map<string, Session>();
+export function registerWebSignIn(context: ExtensionContext) {
+  const sessions = new WebSessions();
   let pending: Pending | undefined;
   let active: AbortController | undefined;
 
@@ -79,10 +75,7 @@ export function registerWebSignIn(context: ExtensionContext): SignIn {
     {
       dispose() {
         active?.abort(new Cancelled());
-        for (const [home, session] of sessions) {
-          void revokeToken(home, session.refreshToken).catch(() => undefined);
-        }
-        sessions.clear();
+        sessions.dispose();
       },
     },
   );
@@ -159,22 +152,6 @@ export function registerWebSignIn(context: ExtensionContext): SignIn {
     }
   }
 
-  async function rememberedToken(home: string) {
-    const session = sessions.get(home);
-    if (!session) return;
-
-    try {
-      const token = await refreshAccessToken(home, session);
-      if (token) return token;
-
-      // Home Assistant no longer knows it.
-      sessions.delete(home);
-    } catch {
-      // Cannot tell whether the token is still good. Sign in again, which
-      // replaces and revokes it.
-    }
-  }
-
   function inBrowser(home: string) {
     return window.withProgress(
       {
@@ -205,15 +182,7 @@ export function registerWebSignIn(context: ExtensionContext): SignIn {
     );
   }
 
-  function remember(home: string, session: Session) {
-    const previous = sessions.get(home);
-    if (previous) {
-      void revokeToken(home, previous.refreshToken).catch(() => undefined);
-    }
-    sessions.set(home, session);
-  }
-
-  return async function signIn(address) {
+  async function signIn(address: string, _name?: string, signal?: AbortSignal) {
     let home: string;
     try {
       home = homeURL(address);
@@ -238,12 +207,15 @@ export function registerWebSignIn(context: ExtensionContext): SignIn {
 
     active?.abort(new Cancelled());
 
-    const remembered = await rememberedToken(home);
+    const remembered = await sessions.refresh(home, signal);
+    if (signal?.aborted) return;
     if (remembered) return remembered;
 
+    const cancel = () => active?.abort(new Cancelled());
+    signal?.addEventListener("abort", cancel, { once: true });
     try {
       const { tokens, clientId } = await inBrowser(home);
-      remember(home, { clientId, refreshToken: tokens.refreshToken });
+      sessions.remember(home, { clientId, refreshToken: tokens.refreshToken });
 
       return tokens.accessToken;
     } catch (error) {
@@ -255,6 +227,9 @@ export function registerWebSignIn(context: ExtensionContext): SignIn {
           : "Something went wrong.";
 
       return manualToken(home, reason);
+    } finally {
+      signal?.removeEventListener("abort", cancel);
     }
-  };
+  }
+  return { signIn, sessions };
 }

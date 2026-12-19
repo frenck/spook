@@ -142,11 +142,14 @@ test("tell a blocked request from a refusal", async () => {
     code: "unreachable",
   });
 
+  await assert.rejects(
+    exchangeCode(home, grant, { fetch: recorder(() => answer({}, 503)).send }),
+    { code: "unavailable" },
+  );
   for (const response of [
     () => answer({ error: "invalid_request" }, 400),
     () => answer({ access_token: "access" }),
     () => answer("<html>login</html>"),
-    () => answer({}, 503),
   ]) {
     await assert.rejects(
       exchangeCode(home, grant, { fetch: recorder(response).send }),
@@ -190,7 +193,7 @@ test("refresh, and notice a token that is gone", async () => {
     refreshAccessToken(home, session, {
       fetch: recorder(() => answer({}, 502)).send,
     }),
-    { code: "rejected" },
+    { code: "unavailable" },
   );
 });
 

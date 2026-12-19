@@ -39,6 +39,10 @@ export async function homeMenu(
   add("reloadHome", "refresh", "Reload Configuration…");
   section("Connection");
   add("connect", "arrow-swap", "Switch Home…");
+  add("reconnect", "refresh", "Reconnect");
+  if (desktop) add("manageHomes", "settings-gear", "Manage Homes…");
+  if (remote.home !== studioHome) add("signOut", "sign-out", "Sign Out…");
+  add("mcpStatus", "plug", "Copilot and MCP…");
   add("details", "info", "Connection Details");
   add("disconnect", "debug-disconnect", "Disconnect");
 

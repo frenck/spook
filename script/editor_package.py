@@ -220,7 +220,7 @@ def verify_extension(extension: ZipFile, version: str) -> None:
     if manifest["contributes"].get("grammars") != grammars:
         msg = "Incorrect VSIX syntax grammars"
         raise ValueError(msg)
-    media = {"media/pass.svg", "media/fail.svg"}
+    media = {"media/pass.svg", "media/fail.svg", "media/icons.css", "media/icons.js"}
     media.update(grammar["path"].removeprefix("./") for grammar in grammars)
     for views in containers.values():
         media.update(view["icon"] for view in views)

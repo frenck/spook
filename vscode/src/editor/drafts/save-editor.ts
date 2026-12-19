@@ -5,14 +5,20 @@ import {
   workspace,
   WorkspaceEdit,
   type TextDocument,
+  type Memento,
 } from "vscode";
+import { roundTripGuard } from "../roundtrip/guard.ts";
 import type { Remote } from "../../connection/session.ts";
 import { render, type Draft, type EditorAPI } from "./draft.ts";
 import type { DraftFiles } from "../workspace/draft-files.ts";
 
 type Options = {
+  globalState: Memento;
   api: EditorAPI;
-  files: Pick<DraftFiles, "persist" | "comparison" | "lookup">;
+  files: Pick<
+    DraftFiles,
+    "persist" | "comparison" | "originalComparison" | "lookup"
+  >;
   current: () => Remote | undefined;
   stopInspection: (doc: TextDocument) => void;
   refreshExplorer: () => void;
@@ -21,6 +27,7 @@ type Options = {
 };
 
 export function draftEdits({
+  globalState,
   api,
   files,
   current,
@@ -30,6 +37,24 @@ export function draftEdits({
   rejected,
 }: Options) {
   const { persist, comparison, lookup } = files;
+  const roundTrip = roundTripGuard({
+    globalState,
+    async ask(review) {
+      const once = "Save";
+      const remember = "Save and Remember These Changes";
+      const choice = await window.showWarningMessage(
+        review.message,
+        { modal: true, detail: review.detail },
+        once,
+        remember,
+      );
+      return choice === once
+        ? "publish"
+        : choice === remember
+          ? "remember"
+          : undefined;
+    },
+  });
   async function compare(doc: TextDocument, draft: Draft) {
     const item = await draft.remote(api);
     const uri = comparison(doc.uri, item);
@@ -66,6 +91,72 @@ export function draftEdits({
     if (!doc.isClosed) await doc.save();
   }
 
+  async function restorePrevious(doc: TextDocument, draft: Draft) {
+    const version = doc.version;
+    const remote = current();
+    function check() {
+      if (
+        doc.isClosed ||
+        doc.isDirty ||
+        doc.version !== version ||
+        lookup(doc.uri) !== draft ||
+        current() !== remote ||
+        doc.getText() !== draft.text
+      )
+        throw new Error("The draft or connection changed. Restore cancelled.");
+    }
+    check();
+    const { saved, previous } = await draft.reviewPrevious(api);
+    check();
+    await window.showTextDocument(doc, { preview: false });
+    check();
+    await commands.executeCommand(
+      "vscode.diff",
+      comparison(doc.uri, saved),
+      files.originalComparison(doc.uri, previous.text),
+      `${draft.ref.id} · ${draft.home} · Saved ↔ Previous`,
+      { preview: false },
+    );
+    const choice = await window.showInformationMessage(
+      `Restore the previous revision of ${draft.ref.id} from ${draft.home} locally? Home Assistant will stay unchanged.`,
+      "Restore Locally",
+    );
+    if (!choice) return;
+    check();
+    const reviewed = await draft.reviewPrevious(api);
+    check();
+    if (
+      reviewed.previous !== previous ||
+      reviewed.saved.revision !== saved.revision
+    )
+      throw new Error("The document changed. Restore cancelled.");
+    const edit = new WorkspaceEdit();
+    edit.replace(
+      doc.uri,
+      new Range(doc.positionAt(0), doc.positionAt(doc.getText().length)),
+      previous.text,
+    );
+    if (!(await workspace.applyEdit(edit)))
+      throw new Error("Could not restore the previous revision.");
+    stopInspection(doc);
+    if (
+      doc.isClosed ||
+      lookup(doc.uri) !== draft ||
+      doc.getText() !== previous.text ||
+      !(await doc.save()) ||
+      doc.getText() !== previous.text ||
+      draft.text !== previous.text
+    )
+      throw new Error(
+        "Review the draft. The local restore could not be confirmed.",
+      );
+    await window.showTextDocument(doc, { preview: false });
+    window.setStatusBarMessage(
+      "Spook: Restored locally. Review before saving to Home Assistant.",
+      6000,
+    );
+  }
+
   async function save(doc: TextDocument, draft: Draft, expected?: string) {
     if (expected !== undefined && expected !== doc.getText())
       throw new Error(
@@ -89,6 +180,18 @@ export function draftEdits({
     const submitted = doc.getText();
     const remote = current();
     const version = doc.version;
+    if (!(await roundTrip.confirm(draft, submitted))) return;
+    if (
+      doc.isClosed ||
+      doc.version !== version ||
+      doc.getText() !== submitted ||
+      lookup(doc.uri) !== draft ||
+      current() !== remote ||
+      draft.text !== submitted
+    )
+      throw new Error(
+        "The draft or connection changed during review. Save again to publish the latest edit.",
+      );
     let result;
     try {
       result = await draft.publish(api, submitted);
@@ -127,16 +230,20 @@ export function draftEdits({
         );
       }
     }
-    if (!result.loaded)
+    if (!result.loaded) {
+      const guidance =
+        !doc.isClosed && draft.recovery?.previous
+          ? " Run Spook: Review Previous Revision After Reload Failure to compare and restore locally."
+          : "";
       void window.showWarningMessage(
-        `Saved, but reload was not confirmed. ${result.load_error ?? ""}`,
+        `Saved ${draft.ref.id}, but reload was not confirmed. ${result.load_error ?? ""}${guidance}`,
       );
-    else
+    } else
       window.setStatusBarMessage(
         `$(check) Saved ${draft.ref.id} on ${new URL(draft.home).host}${draft.text !== submitted || doc.getText() !== submitted ? " · Newer edits remain local" : ""}`,
         4000,
       );
   }
 
-  return { compare, reload, save };
+  return { compare, reload, save, restorePrevious };
 }

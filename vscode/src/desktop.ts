@@ -1,6 +1,10 @@
 import { studioConnection } from "./desktop/studio.ts";
 import { Homes } from "./desktop/homes.ts";
-import { pickHome, homeItem } from "./desktop/picker.ts";
+import { probeWebSocket } from "./desktop/diagnosis.ts";
+import { manageHomes, signOutHome } from "./desktop/connections/manage.ts";
+import { connectionUI } from "./desktop/connections/ui.ts";
+import { connectionFailure } from "./connection/diagnosis.ts";
+import { pickHome } from "./desktop/picker.ts";
 import { homeURL, plainLAN, studioHome } from "./connection/home.ts";
 import {
   commands,
@@ -31,42 +35,19 @@ export function activate(context: ExtensionContext) {
       )) === "Connect"
     );
   }
-  async function signOut() {
-    const list = await homes.list();
-    if (!list.length) {
-      void window.showInformationMessage(
-        "No Home Assistant sessions are signed in.",
-      );
-      return;
-    }
-    const choice = await window.showQuickPick(list.map(homeItem), {
-      title: "Sign out of Home Assistant",
-      matchOnDescription: true,
-    });
-    if (!choice) return;
-    const saved = await homes.get(choice.home);
-    if (!saved || !(await confirmNetwork(saved.home))) return;
-    try {
-      await revoke(saved.home, saved);
-    } catch {
-      void window.showWarningMessage(
-        "Signed out locally. Revoke the session in your Home Assistant profile.",
-      );
-    }
-    disconnect(saved.home);
-    await homes.update(saved.home);
-    void window.showInformationMessage(`Signed out of ${saved.home}`);
-  }
-
-  async function signIn(address: string, name?: string) {
+  async function signIn(address: string, name?: string, signal?: AbortSignal) {
     const home = homeURL(address);
     if (!(await confirmNetwork(home))) return;
+    signal?.throwIfAborted();
     const saved = await homes.get(home);
+    signal?.throwIfAborted();
     if (saved) {
-      const token = await refresh(home, saved);
+      const token = await refresh(home, saved, signal);
+      signal?.throwIfAborted();
       if (token) return token;
       await homes.update(home);
     }
+    signal?.throwIfAborted();
     return window.withProgress(
       {
         location: ProgressLocation.Notification,
@@ -83,15 +64,26 @@ export function activate(context: ExtensionContext) {
           const login = await authorize(
             home,
             (url) => env.openExternal(Uri.parse(url)),
-            controller.signal,
+            signal
+              ? AbortSignal.any([controller.signal, signal])
+              : controller.signal,
           );
-          await homes.update(home, { name, ...login.session });
+          if (controller.signal.aborted || signal?.aborted) return;
+          await homes.update(home, {
+            name: name ?? saved?.name,
+            ...login.session,
+          });
           return login.accessToken;
-        } catch {
-          if (!cancel.isCancellationRequested)
-            void window.showErrorMessage(
-              "Home Assistant sign-in failed or timed out. Try again.",
-            );
+        } catch (error) {
+          const message = await connectionFailure(
+            error,
+            home,
+            undefined,
+            signal,
+            "Home Assistant sign-in failed or timed out. Try again.",
+          );
+          if (!cancel.isCancellationRequested && !signal?.aborted)
+            void window.showErrorMessage(message);
           return;
         } finally {
           clearTimeout(timeout);
@@ -101,22 +93,25 @@ export function activate(context: ExtensionContext) {
     );
   }
 
-  const disconnect = register(
-    context,
+  const disconnect = register(context, {
+    desktop: true,
+    probe: probeWebSocket,
     signIn,
-    async () => {
+    async pick() {
       const entries = await homes.list();
       if (studio && workspace.isTrusted)
         entries.unshift({ home: studioHome, name: "Studio Code Server" });
       return pickHome(entries);
     },
-    async (home, signal) => {
+    async refresh(home, signal) {
       const saved = await homes.get(home);
       if (saved && !signal.aborted) return refresh(home, saved, signal);
     },
     studio,
-  );
+  });
+  const deps = { homes, ui: connectionUI, revoke, confirmNetwork, disconnect };
   context.subscriptions.push(
-    commands.registerCommand("spook.signOut", signOut),
+    commands.registerCommand("spook.signOut", () => signOutHome(deps)),
+    commands.registerCommand("spook.manageHomes", () => manageHomes(deps)),
   );
 }

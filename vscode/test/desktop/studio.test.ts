@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test, { type TestContext } from "node:test";
+import type { ConnectionHost } from "../../src/connection/controller.ts";
 import type { ExtensionContext } from "vscode";
 import { endpoint, studioHome } from "../../src/connection/home.ts";
 import { studioConnection } from "../../src/desktop/studio.ts";
@@ -52,7 +53,7 @@ const api =
   encodeURIComponent(`
  export const QuickPickItemKind={Separator:-1},commands={},workspace={},window={},env={},Uri={joinPath:()=>"",parse:value=>value};
  export const ProgressLocation={},FileSystemError={},StatusBarAlignment={Left:1};
- export const registerMcp=()=>()=>{},newCommand=()=>{};
+ export const registerMcp=()=>({update(){}}),newCommand=()=>{};
  export const registerDocuments=()=>remote=>{window.current=remote};
 `);
 const { commands, workspace, window, env } = await import(api);
@@ -71,7 +72,13 @@ const hooks = registerHooks({
 const { register } = await import("../../src/extension.ts");
 hooks.deregister();
 
-function host(t: TestContext, trusted: boolean, remembered?: string) {
+function host(
+  t: TestContext,
+  trusted: boolean,
+  remembered?: string,
+  desktop = true,
+  overrides: Partial<ConnectionHost> = {},
+) {
   const sockets: Socket[] = [];
   class Socket {
     url: string;
@@ -158,19 +165,20 @@ function host(t: TestContext, trusted: boolean, remembered?: string) {
   let choice = studioHome;
   const oauth: string[] = [];
   const studio = studioConnection(app, () => workspace.isTrusted)!;
-  const disconnect = register(
-    context,
-    async (home) => {
+  const disconnect = register(context, {
+    desktop,
+    async signIn(home) {
       oauth.push(home);
       return "interactive";
     },
-    async () => ({ home: choice }),
-    async (home) => {
+    pick: async () => ({ home: choice }),
+    async refresh(home) {
       oauth.push(home);
       return "refreshed";
     },
-    studio,
-  );
+    studio: desktop ? studio : undefined,
+    ...overrides,
+  });
   t.after(() => disconnect());
   return {
     sockets,
@@ -179,6 +187,7 @@ function host(t: TestContext, trusted: boolean, remembered?: string) {
     errors,
     studio,
     remembered: () => remembered,
+    disconnect,
     connect(home: string) {
       choice = home;
       return commands["spook.connect"]();
@@ -284,4 +293,99 @@ test("granting trust resumes a remembered Studio Code Server home", async (t) =>
   await settle();
   assert.equal(h.sockets.length, 1);
   assert.equal(window.current.home, studioHome);
+});
+
+test("web reconnects in memory without reading or replacing a desktop workspace home", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const h = host(t, true, studioHome, false);
+  await settle();
+  assert.equal(h.sockets.length, 0);
+  const home = "https://browser.example/ha/";
+  await h.connect(home);
+  h.sockets[0].onclose!();
+  t.mock.timers.tick(1000);
+  await settle();
+  assert.equal(window.current.home, home);
+  assert.deepEqual(h.oauth, [home, home]);
+  assert.equal(h.sockets[1].sent[0].access_token, "refreshed");
+  h.sockets[1].onclose!();
+  h.disconnect(home);
+  t.mock.timers.tick(30000);
+  await settle();
+  assert.equal(h.sockets.length, 2);
+  assert.equal(h.remembered(), studioHome);
+});
+
+test("reconnect sticks to the active or dropped home after a cancelled switch", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const home = "https://one.example/sub/";
+  const h = host(t, false);
+  await h.connect(home);
+  await h.connect(studioHome);
+  await commands["spook.reconnect"]();
+  assert.equal(window.current.home, home);
+  assert.ok(h.sockets[0].closed);
+  h.sockets[1].onclose!();
+  await commands["spook.reconnect"]();
+  t.mock.timers.tick(30000);
+  await settle();
+  assert.deepEqual(h.oauth, [home, home, home]);
+  assert.equal(h.sockets.length, 3);
+  assert.equal(window.current.home, home);
+});
+
+test("disconnect cancels sign-in and prevents a late token opening a socket", async (t) => {
+  let signal: AbortSignal | undefined;
+  const h = host(t, true, "", true, {
+    async signIn(_address, _name, abort) {
+      signal = abort;
+      await settle();
+      return "late";
+    },
+  });
+  const pending = h.connect("https://one.example/");
+  await Promise.resolve();
+  h.disconnect("https://one.example/");
+  await pending;
+  assert.ok(signal?.aborted);
+  assert.equal(h.sockets.length, 0);
+  assert.deepEqual(h.errors, []);
+});
+
+test("failed sign-in never probes the WebSocket endpoint or exposes error text", async (t) => {
+  let probes = 0;
+  const h = host(t, true, "", true, {
+    async signIn() {
+      throw Object.assign(new Error("private"), { code: "disconnected" });
+    },
+    async probe() {
+      probes++;
+      return "refused";
+    },
+  });
+  await h.connect("https://one.example/");
+  assert.equal(probes, 0);
+  assert.equal(h.errors.length, 1);
+  assert.doesNotMatch(h.errors[0], /private/);
+});
+
+test("a failed WebSocket connection probes only the chosen address after sign-in", async (t) => {
+  const home = "https://one.example/ha/";
+  const probes: string[] = [];
+  const h = host(t, true, "", true, {
+    async probe(address) {
+      probes.push(address);
+      return "refused";
+    },
+  });
+  globalThis.WebSocket = class {
+    constructor() {
+      throw Object.assign(new Error("private"), { code: "disconnected" });
+    }
+  } as unknown as typeof WebSocket;
+  await h.connect(home);
+  assert.deepEqual(h.oauth, [home]);
+  assert.deepEqual(probes, [home]);
+  assert.match(h.errors[0], /WebSocket upgrade/);
+  assert.doesNotMatch(h.errors[0], /private/);
 });

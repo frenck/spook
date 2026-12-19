@@ -77,9 +77,12 @@ export async function refresh(
       "code" in error.cause &&
       transient.has(String(error.cause.code))
     )
-      throw Object.assign(new Error("Home Assistant unavailable"), {
-        code: "disconnected",
-      });
+      throw Object.assign(
+        new Error("Home Assistant unavailable", { cause: error.cause }),
+        {
+          code: "disconnected",
+        },
+      );
     throw error;
   });
   return tokens?.accessToken;
