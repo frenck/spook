@@ -14,6 +14,11 @@ from homeassistant.setup import async_setup_component
 from custom_components.spook.dashboards.editor import DASHBOARDS
 
 from tests.bare_spook_helpers import bare_spook
+from tests.ectoplasms.spook.websocket.editor.requests import (
+    CHECK,
+    OPEN_DASHBOARD,
+    ask as ask_editor,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.typing import WebSocketGenerator
@@ -89,3 +94,59 @@ async def test_access_at_creation(hass: HomeAssistant) -> None:
             check_access=Mock(side_effect=Unauthorized),
         )
     assert "dash-home" not in hass.data["lovelace"].dashboards
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"views": []},
+        {"views": [{"title": "Home", "cards": []}]},
+        {
+            "title": "Original layout",
+            "views": [
+                {
+                    "title": "Lights",
+                    "path": "lights",
+                    "cards": [{"type": "custom:test"}],
+                },
+                {"title": "Upstairs", "path": "upstairs", "cards": []},
+            ],
+        },
+    ],
+)
+async def test_create_and_copy_dashboard(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WebSocketGenerator,
+    config: dict[str, Any],
+) -> None:
+    """A title can be reused. Each URL owns a separate saved layout."""
+    assert await async_setup_component(hass, "lovelace", {})
+    await bare_spook(hass, monkeypatch)()
+    client = await hass_ws_client(hass)
+    await ask_editor(client, CHECK)
+    source = (await ask_editor(client, {**CREATE, "config": config}))["result"]
+    copy = {
+        **CREATE,
+        "url_path": "dash-copy",
+        "config": source["config"],
+    }
+    created = (await ask_editor(client, copy))["result"]
+    assert created["key"] == copy["url_path"]
+    assert created["revision"] != source["revision"]
+    assert created["config"] == config
+    assert created["ownership"] == "managed"
+    conflict = await ask_editor(client, {**copy, "title": "Another title"})
+    assert conflict["error"]["code"] == "conflict"
+    for document in (source, created):
+        path = document["key"]
+        dashboard = hass.data["lovelace"].dashboards[path]
+        assert dashboard.config["title"] == CREATE["title"]
+        assert dashboard.config["url_path"] == path
+        assert dashboard.config["require_admin"]
+        assert not dashboard.config["show_in_sidebar"]
+        # A fresh storage reader avoids returning the in-memory copy.
+        fresh = LovelaceStorage(hass, dashboard.config)
+        assert await fresh.async_load(force=False) == config
+        opened = await ask_editor(client, {**OPEN_DASHBOARD, "url_path": path})
+        assert opened["result"] == document

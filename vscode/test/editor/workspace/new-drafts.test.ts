@@ -21,7 +21,7 @@ export class Uri {
   static from(fields){return Object.assign(new Uri(),fields)}
   toString(){return this.scheme+"://"+this.authority+this.path}
 }
-export const window={registerFileDecorationProvider(){}};
+export const window={registerFileDecorationProvider(){},showWarningMessage(){}};
 export const workspace={
   registerFileSystemProvider(scheme,provider){this.provider=provider;this.textDocuments=[]},
   registerTextDocumentContentProvider(){},
@@ -205,4 +205,56 @@ test("discard only the selected pending script and recover an uncertain create w
   await workspace.openTextDocument(second.uri);
   assert.equal(restarted.lookup(second.uri)?.revision, "creating");
   assert.deepEqual(calls, []);
+});
+
+test("closing the created tab frees its filename and stale recovery cannot replace it", async () => {
+  const { files, secrets, state } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const draft = files.lookup(doc.uri)!;
+  const local = (await files.localChanges()).found[0];
+  const stale = "spook.recovery." + local.id;
+  const secret = "spook.draft." + local.id;
+  const address = state.get(stale);
+  const snapshot = secrets.get(secret)!;
+  await files.adopt(doc.uri, draft, submitted, ref, item);
+  workspace.close(doc);
+  assert.equal(
+    (await files.sourceUri(home, ref, item.key)).path,
+    "/house.example/automations/hall.yaml",
+  );
+  state.set(stale, address);
+  secrets.set(secret, snapshot);
+  assert.deepEqual((await files.localChanges()).found, []);
+  await assert.rejects(files.reopenLocal(local), /already created/);
+});
+
+test("adoption stays busy during recovery and still uses the assigned key on storage errors", async () => {
+  const { files, secrets } = fixture();
+  const doc = await files.openNew(home, "automation", submitted);
+  const pending = files.lookup(doc.uri)!;
+  let checked = false;
+  secrets.delete = () => {
+    checked = files.lookup(doc.uri)?.busy === true;
+    throw new Error("storage error");
+  };
+  await files.adopt(doc.uri, pending, submitted, ref, item);
+  assert.ok(checked);
+  assert.equal(files.lookup(doc.uri)?.key, item.key);
+  assert.equal(files.lookup(doc.uri)?.busy, false);
+});
+
+test("a draft can be discarded after closing its editor, without discarding a reopened copy", async () => {
+  const { files } = fixture();
+  const doc = await files.openNew(home, "script", "alias: Hello\n");
+  const old = files.lookup(doc.uri)!;
+  workspace.close(doc);
+  const reopened = await files.reopenLocal(
+    (await files.localChanges()).found[0],
+  );
+  await files.discard(doc.uri, old);
+  const current = files.lookup(reopened.uri)!;
+  assert.ok(current);
+  workspace.close(reopened);
+  await files.discard(doc.uri, current);
+  assert.deepEqual((await files.localChanges()).found, []);
 });

@@ -38,7 +38,12 @@ function setup(error?: string) {
           };
         if (type === "spook/editor/create_automation") {
           if (error) throw Object.assign(new Error(error), { code: error });
-          return { loaded: true, entity_id: "automation.test", key: "42" };
+          return {
+            revision: "saved",
+            loaded: true,
+            entity_id: "automation.test",
+            key: "42",
+          };
         }
         return { key: "42", revision: "saved" };
       },
@@ -48,11 +53,11 @@ function setup(error?: string) {
     firstSave(draft, remote, text, current, async () => {
       events.push("persist " + draft.revision);
     });
-  return { draft, events, save };
+  return { remote, draft, events, save };
 }
 test("a first save records the attempt, creates once and opens the actual entity", async () => {
   const { events, save } = setup();
-  assert.equal((await save()).ref.id, "automation.test");
+  assert.equal((await save())?.ref.id, "automation.test");
   await assert.rejects(save(), /already attempted/);
   assert.deepEqual(events, [
     "blueprint/list",
@@ -77,4 +82,105 @@ test("a changed home or draft during staging does not create anything", async ()
   );
   assert.equal(draft.revision, "");
   assert.deepEqual(events, ["blueprint/list", "persist creating", "persist "]);
+});
+
+test("ordinary creation uses the draft alias and sends no blueprint lookup", async () => {
+  for (const kind of ["automation", "script"] as const) {
+    const { remote, events } = setup();
+    remote.client.result.capabilities = ["create", "save", "open"].map(
+      (verb) => kind + "." + verb,
+    );
+    const yaml =
+      "alias: Hall\n" +
+      (kind === "automation"
+        ? "initial_state: false\ntriggers: []\nactions: []"
+        : "sequence: []");
+    const draft = new Draft(
+      remote.home,
+      { kind, id: "New " + kind },
+      { key: "new:2", snapshot: { text: yaml, revision: "" } },
+    );
+    const calls: string[] = [];
+    remote.client.request = async <T>(
+      type: string,
+      fields?: Record<string, unknown>,
+    ) => {
+      calls.push(type);
+      if (type.endsWith("create_" + kind)) {
+        assert.equal((fields?.config as Record<string, unknown>).alias, "Hall");
+        return {
+          revision: "saved",
+          entity_id: kind + ".hall",
+          key: "42",
+          loaded: true,
+        } as T;
+      }
+      return { key: "42", revision: "saved" } as T;
+    };
+    const created = await firstSave(
+      draft,
+      remote,
+      yaml,
+      () => true,
+      async () => {},
+    );
+    assert.equal(created?.ref.id, kind + ".hall");
+    assert.deepEqual(calls, [
+      "spook/editor/create_" + kind,
+      "spook/editor/open_" + kind,
+    ]);
+    assert.deepEqual(events, []);
+  }
+});
+
+test("cancelled dashboard details and stale inputs leave no creation attempt", async () => {
+  const { remote, events } = setup();
+  remote.client.result.capabilities = [
+    "dashboard.create",
+    "dashboard.open",
+    "dashboard.save",
+  ];
+  const text = "views: []";
+  const draft = new Draft(
+    remote.home,
+    { kind: "dashboard", id: "New dashboard" },
+    { key: "new:3", snapshot: { text, revision: "" } },
+  );
+  const save = (
+    current: () => boolean,
+    details?: { name: string; path: string },
+  ) =>
+    firstSave(
+      draft,
+      remote,
+      text,
+      current,
+      async () => {},
+      async () => details,
+    );
+  assert.equal(await save(() => true), undefined);
+  const choice = { name: "Hall", path: "dashboard-hall" };
+  await assert.rejects(
+    save(() => false, choice),
+    /changed/,
+  );
+  assert.equal(draft.revision, "");
+  assert.deepEqual(events, []);
+  remote.client.request = async <T>(
+    type: string,
+    fields?: Record<string, unknown>,
+  ) => {
+    assert.equal(type, "spook/editor/create_dashboard");
+    assert.deepEqual(fields, {
+      title: "Hall",
+      url_path: "dashboard-hall",
+      config: { views: [] },
+    });
+    return {
+      key: "dashboard-hall",
+      config: fields?.config,
+      revision: "saved",
+    } as T;
+  };
+  assert.equal((await save(() => true, choice))?.ref.id, "dashboard-hall");
 });

@@ -1,13 +1,39 @@
 import {
   commands,
   Range,
+  TabInputText,
+  TabInputTextDiff,
   window,
   workspace,
   WorkspaceEdit,
   type TextDocument,
 } from "vscode";
 import type { DraftFiles } from "../workspace/draft-files.ts";
-import type { Draft } from "./draft.ts";
+import { displayName, homeHost, studioHome } from "../../connection/home.ts";
+import { parseDraft, type Draft } from "./draft.ts";
+import type { LocalDraft } from "./restore.ts";
+
+function draftLabel(entry: LocalDraft, files: DraftFiles) {
+  if (!entry.key.startsWith("new:")) return entry.ref.id;
+  const fallback = "New " + entry.ref.kind;
+  const name =
+    entry.ref.id === entry.key ? fallback : displayName(entry.ref.id, fallback);
+  const doc = workspace.textDocuments.find(({ uri }) => {
+    const draft = files.lookup(uri);
+    return (
+      draft?.home === entry.home &&
+      draft.kind === entry.ref.kind &&
+      draft.key === entry.key
+    );
+  });
+  if (!doc) return name;
+  try {
+    return displayName(parseDraft(doc.getText(), entry.ref.kind).alias, name);
+  } catch {
+    // Keep an incomplete draft discoverable under its original blueprint name.
+    return name;
+  }
+}
 
 export function draftRecovery(
   files: DraftFiles,
@@ -28,12 +54,17 @@ export function draftRecovery(
     }
     const selected = await window.showQuickPick(
       found.map((entry) => ({
-        label: entry.ref.id,
-        description: entry.home,
-        detail:
-          entry.ref.kind +
-          " · " +
-          (entry.dirty ? "Unsaved changes" : "Saved locally"),
+        label: draftLabel(entry, files),
+        description:
+          entry.home === studioHome ? homeHost(entry.home) : entry.home,
+        detail: [
+          (entry.key.startsWith("new:") ? "New " : "") + entry.ref.kind,
+          entry.dirty ? "Unsaved changes" : "Saved locally",
+          entry.creationPending &&
+            "Creation unconfirmed. Check Home Assistant before creating another copy.",
+        ]
+          .filter(Boolean)
+          .join(" · "),
         entry,
       })),
       {
@@ -71,13 +102,57 @@ export function draftRecovery(
       const version = doc.version;
       const discard = await window.showWarningMessage(
         "Discard this new " + draft.kind + " and its local recovery copy?",
-        { modal: true },
+        {
+          modal: true,
+          detail:
+            draft.revision === "creating"
+              ? `Creation was not confirmed. Check ${homeHost(draft.home)} before creating another copy. Discarding only removes the local draft.`
+              : `This removes the local draft for ${homeHost(draft.home)}.`,
+        },
         "Discard",
       );
-      if (!discard || doc.isClosed || doc.version !== version) return;
+      if (
+        discard !== "Discard" ||
+        doc.isClosed ||
+        doc.version !== version ||
+        files.lookup(doc.uri) !== draft
+      )
+        return;
+      // Stage only in the local provider. A cancelled close must leave the
+      // confirmed text recoverable without a second save prompt.
       if (doc.isDirty && !(await doc.save())) return;
-      if (!doc.isDirty && doc.version === version)
-        await files.discard(doc.uri, draft);
+      if (
+        doc.isClosed ||
+        doc.isDirty ||
+        doc.version !== version ||
+        files.lookup(doc.uri) !== draft ||
+        draft.text !== doc.getText()
+      )
+        return;
+      const staged = draft.text;
+      const uri = doc.uri.toString();
+      const tabs = window.tabGroups.all
+        .flatMap((group) => group.tabs)
+        .filter(
+          ({ input }) =>
+            (input instanceof TabInputText && input.uri.toString() === uri) ||
+            (input instanceof TabInputTextDiff &&
+              input.modified.toString() === uri),
+        );
+      if (!tabs.length || !(await window.tabGroups.close(tabs, true))) return;
+
+      // Closing the final tab can evict the file, or another editor can
+      // reopen it while VS Code is handling the close.
+      const current = files.lookup(doc.uri);
+      if (
+        doc.isDirty ||
+        doc.version !== version ||
+        draft.text !== staged ||
+        (current && current !== draft)
+      )
+        return;
+      stopInspection(doc);
+      await files.discard(doc.uri, draft);
       return;
     }
     const text = original(draft);

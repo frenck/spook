@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
-import { blueprintSubmission } from "../../../src/editor/blueprints/submission.ts";
+import { entitySubmission } from "../../../src/editor/drafts/first-save.ts";
 
 const automation = `alias: Hallway
 initial_state: false
@@ -39,7 +39,7 @@ function home() {
 
 test("validate a new automation without writing and preserve false and zero", async () => {
   const { remote, calls } = home();
-  const result = await blueprintSubmission(
+  const result = await entitySubmission(
     remote,
     "automation",
     automation + "    enabled: false\n    delay: 0\n    dim:\n",
@@ -62,14 +62,14 @@ test("validate a new automation without writing and preserve false and zero", as
 test("blank placeholders restore visibility defaults before checking required fields by name", async () => {
   const { remote } = home();
   await assert.rejects(
-    blueprintSubmission(
+    entitySubmission(
       remote,
       "script",
       script + "    enabled:\n    light: null\n",
     ),
     /Hall light, Delay in seconds/,
   );
-  const { config } = await blueprintSubmission(
+  const { config } = await entitySubmission(
     remote,
     "script",
     script + "    light: light.hall\n    delay: 2\n    enabled: ~\n",
@@ -84,18 +84,11 @@ test("blank placeholders restore visibility defaults before checking required fi
 test("check the fresh definition and installed path on every attempt", async () => {
   const { remote, input, calls } = home();
   const text = script + "    enabled: false\n    delay: 10\n";
-  await blueprintSubmission(remote, "script", text);
+  await entitySubmission(remote, "script", text);
   input.extra = { name: "New input" };
+  await assert.rejects(entitySubmission(remote, "script", text), /New input/);
   await assert.rejects(
-    blueprintSubmission(remote, "script", text),
-    /New input/,
-  );
-  await assert.rejects(
-    blueprintSubmission(
-      remote,
-      "script",
-      text.replace("light.yaml", "gone.yaml"),
-    ),
+    entitySubmission(remote, "script", text.replace("light.yaml", "gone.yaml")),
     /installed/,
   );
   assert.equal(calls.length, 3);
@@ -114,6 +107,6 @@ test("reject invalid drafts before contacting the home", async () => {
     "id: managed\n" + automation,
     "alias: [",
   ])
-    await assert.rejects(blueprintSubmission(remote, "automation", text));
+    await assert.rejects(entitySubmission(remote, "automation", text));
   assert.deepEqual(calls, []);
 });

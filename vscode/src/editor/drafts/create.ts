@@ -90,5 +90,9 @@ export async function createDocument(
     throw new Error(
       `Created “${name}”, but could not reopen it. Check ${id} in Home Assistant.`,
     );
+  if (item.revision !== created.revision)
+    throw new Error(
+      `Created “${name}”, but it changed before opening. Open ${id} to review the saved version.`,
+    );
   return { ref: { kind, id }, item };
 }

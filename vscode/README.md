@@ -461,16 +461,20 @@ publish. If either version changes during review, start again from the draft.
 
 ## Create and duplicate
 
-Choose **Spook: New Automation**, **Spook: New Script** or **Spook: New Dashboard**
-in the Command Palette, or select **New** at the bottom of the corresponding
-Open list. Check the home in the prompt. Confirming the name (and URL path for
-a dashboard) creates the item in Home Assistant and opens its YAML.
+Use **New** in the Explorer or Open list, or run **Spook: New Automation**,
+**Spook: New Script** or **Spook: New Dashboard**. Spook opens a local YAML
+draft. Type over the selected name or view title. **Duplicate Current Draft**
+starts a separate local copy, including unsaved edits.
 
-Use **Spook: Duplicate Current Draft** to copy the YAML in the editor,
-including unsaved changes. The original stays untouched. Automation copies
-start off with `initial_state: false`. When ready, remove that line, save,
-then enable the copy in Home Assistant. New dashboards and copies are
-admin-only and hidden from the sidebar until you change their settings.
+Auto Save keeps the draft local. **Save to Home Assistant** (⌘S or Ctrl+S)
+creates it on the connected home. A new automation starts off. To enable it,
+remove `initial_state: false`, save again and turn it on in Home Assistant.
+Dashboard titles and URL paths live outside the YAML, so Spook asks for both
+on first save. New dashboards are admin-only and hidden from the sidebar.
+
+Use **Local Drafts** to resume an unfinished document or **Revert Local
+Changes** to discard it. If creation could not be confirmed, check Home
+Assistant first. Spook won't retry a request that could create a second copy.
 
 ## Rename and delete
 

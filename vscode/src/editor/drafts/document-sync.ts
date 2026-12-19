@@ -6,6 +6,7 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
+import { homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft, EditorAPI } from "./draft.ts";
 import { affectsDraft } from "./incoming.ts";
@@ -30,7 +31,22 @@ export function documentSync(
   function display() {
     const doc = window.activeTextEditor?.document;
     const draft = doc && lookup(doc.uri);
-    if (draft && draft.home === remote?.home && draft.conflict) {
+    if (draft?.isNew) {
+      const host = homeHost(draft.home);
+      if (draft.revision === "creating") {
+        status.text = "$(warning) Creation unconfirmed";
+        status.tooltip = `Check ${host} for this ${draft.kind} before creating another copy.`;
+        status.command = undefined;
+      } else if (draft.home !== remote?.home) {
+        status.text = "$(plug) Connect to create " + draft.kind;
+        status.tooltip = `Connect to ${host} to save this new ${draft.kind} to Home Assistant.`;
+        status.command = "spook.connect";
+      } else {
+        status.text = "$(cloud-upload) Save to create " + draft.kind;
+        status.tooltip = `Save to Home Assistant to create this ${draft.kind} on ${host}. Auto Save keeps the draft local.`;
+        status.command = "spook.saveDocument";
+      }
+    } else if (draft && draft.home === remote?.home && draft.conflict) {
       status.text = "$(compare-changes) Changed in Home Assistant";
       status.tooltip =
         "Your edits are still local. Review and merge the changes.";

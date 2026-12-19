@@ -25,6 +25,17 @@ export async function restoreDraft(
   const { home, ref, key } = address;
   if ((await identity(home, ref.kind, key)) !== authority)
     throw new Error("This tab does not match the saved document.");
+  // A new tab's ref is a display label. It cannot identify a remote document.
+  if (key.startsWith("new:")) {
+    if (
+      !snapshot ||
+      snapshot.base !== undefined ||
+      snapshot.previous ||
+      (snapshot.revision !== "" && snapshot.revision !== "creating")
+    )
+      throw new Error("This new draft has no matching local recovery copy.");
+    return new Draft(home, ref, { key, snapshot });
+  }
   if (snapshot && (!snapshot.previous || snapshot.text !== snapshot.base))
     return new Draft(home, ref, { key, snapshot });
   await startup?.();
@@ -39,6 +50,7 @@ export async function restoreDraft(
 export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
   id: string;
   dirty: boolean;
+  creationPending?: boolean;
 };
 
 export function readSnapshot(raw: string | undefined): Snapshot | undefined {
@@ -79,7 +91,17 @@ export async function localDrafts(
     const { home, ref, key } = draft;
     const id = await identity(home, ref.kind, key);
     seen.add(id);
-    if (dirty || draft.snapshot) found.push({ id, home, ref, key, dirty });
+    if (dirty || draft.snapshot)
+      found.push({
+        id,
+        home,
+        ref,
+        key,
+        dirty,
+        ...(draft.isNew && draft.revision === "creating"
+          ? { creationPending: true }
+          : {}),
+      });
   }
   // Limit concurrent secret reads when a workspace has many historical tabs.
   for (let i = 0; i < addresses.length; i += 8) {
@@ -91,7 +113,16 @@ export async function localDrafts(
         try {
           const snapshot = readSnapshot(await read(id));
           if (snapshot && snapshot.text !== snapshot.base)
-            found.push({ id, home, ref, key, dirty: false });
+            found.push({
+              id,
+              home,
+              ref,
+              key,
+              dirty: false,
+              ...(key.startsWith("new:") && snapshot.revision === "creating"
+                ? { creationPending: true }
+                : {}),
+            });
         } catch {
           unreadable++;
         }

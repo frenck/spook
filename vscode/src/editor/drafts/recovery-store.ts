@@ -71,9 +71,17 @@ export function recoveryStore({ workspaceState: state, secrets }: Storage) {
         .filter((key) => key.startsWith(prefix))
         .flatMap((key) => state.get<TabAddress>(key) ?? []),
     );
-    return localDrafts(addresses, open, async (id) =>
-      secrets.get(secretKey(id)),
+    // If cleanup failed after creation, the original provisional snapshot
+    // must not take over the tab now pointing at the registered document.
+    const registered = new Set(
+      addresses
+        .filter((entry) => !entry.key.startsWith("new:"))
+        .map((entry) => entry.uri),
     );
+    const active = addresses.filter(
+      (entry) => !entry.key.startsWith("new:") || !registered.has(entry.uri),
+    );
+    return localDrafts(active, open, async (id) => secrets.get(secretKey(id)));
   }
   async function remove(id: string) {
     await pending;

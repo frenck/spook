@@ -284,16 +284,7 @@ export function registerDocuments(
     save,
     search.show,
   );
-  const duplicate = registerCreation(
-    context,
-    current,
-    select,
-    async (home, ref, item) => {
-      refreshExplorer();
-      await show(home, ref, item);
-    },
-    files.openNew,
-  );
+  const duplicate = registerCreation(context, current, select, files.openNew);
   const recordings = registerHistory(context, current, reopenDraft, sourceUri);
   const updateRuns = registerAutomationRuns(
     context,

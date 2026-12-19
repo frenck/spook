@@ -115,3 +115,15 @@ test("a failed reload never repeats the write, and older integrations receive no
   await assert.rejects(createDocument(remote, "script", "Test", {}), /Created/);
   assert.equal(calls.length, 1);
 });
+
+test("a newly created entity edited by someone else is never adopted as our baseline", async () => {
+  const { remote } = fixture(
+    "automation",
+    { loaded: true, key: "42", entity_id: "automation.hall", revision: "one" },
+    { key: "42", revision: "two" },
+  );
+  await assert.rejects(
+    createDocument(remote, "automation", "Hall", {}),
+    /changed before opening/,
+  );
+});

@@ -118,6 +118,15 @@ export function registerFiles(
       },
     );
     if (files.has(key)) return;
+    const existing = paths.get(id);
+    if (
+      existing &&
+      existing.toString() !== key &&
+      files.has(existing.toString())
+    )
+      throw FileSystemError.Unavailable(
+        "This document is already open. Close its other tab before reopening it here.",
+      );
     paths.set(id, uri);
     files.set(key, { draft, mtime: Date.now() });
   }
@@ -227,6 +236,11 @@ export function registerFiles(
       !files.has(mountedUri.toString())
         ? mountedUri
         : detachedUri(pending ? "new-" + id : id, home, ref);
+    const registered = storage.tab(tabKey(uri));
+    if (pending && registered && registered.key !== key)
+      throw new Error(
+        "This draft was already created. Open its saved document instead.",
+      );
     if (!files.has(uri.toString())) {
       paths.set(id, uri);
       files.set(uri.toString(), {
@@ -239,7 +253,7 @@ export function registerFiles(
 
   async function openNew(
     home: string,
-    kind: "automation" | "script",
+    kind: DocumentRef["kind"],
     text: string,
     label?: string,
   ) {
@@ -276,17 +290,34 @@ export function registerFiles(
       text: latest.text,
       base: submitted,
     });
-    if (open?.draft === latest) open.draft = draft;
     paths.delete(old);
-    paths.set(id, uri);
-    await storage.remember(tabKey(uri), address(uri, draft));
-    await persist(uri, draft);
-    await storage.remove(old);
+    if (open?.draft === latest) {
+      draft.busy = true;
+      open.draft = draft;
+      paths.set(id, uri);
+    }
+    try {
+      await persist(uri, draft);
+      await storage.remember(tabKey(uri), address(uri, draft));
+      await storage.remove(old);
+    } catch {
+      void window.showWarningMessage(
+        `Created ${ref.id} in Home Assistant. VS Code couldn't finish updating local recovery. Keep a copy of any further edits before closing this window.`,
+      );
+    } finally {
+      draft.busy = false;
+    }
   }
 
   async function discard(uri: Uri, draft: Draft) {
-    if (!draft.isNew || files.get(uri.toString())?.draft !== draft) return;
     const id = await identity(draft.home, draft.kind, draft.key);
+    const open = files.get(uri.toString());
+    if (
+      !draft.isNew ||
+      (open && open.draft !== draft) ||
+      storage.tab(tabKey(uri))?.key !== draft.key
+    )
+      return;
     await storage.remove(id);
     await storage.forget(tabKey(uri));
     paths.delete(id);
@@ -365,7 +396,13 @@ export function registerFiles(
     workspace.onDidCloseTextDocument((doc) => {
       const key = doc.uri.toString();
       if (doc.uri.scheme === "spook-saved") comparisons.delete(key);
-      if (doc.uri.scheme === "spook") files.delete(key);
+      if (doc.uri.scheme === "spook") {
+        files.delete(key);
+        if (doc.uri.authority.startsWith("new-")) {
+          for (const [id, path] of paths)
+            if (path.toString() === key) paths.delete(id);
+        }
+      }
     }),
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;

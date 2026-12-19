@@ -7,6 +7,7 @@ import {
   type TextDocument,
   type Memento,
 } from "vscode";
+import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import { firstSave } from "./first-save.ts";
 import { roundTripGuard } from "../roundtrip/guard.ts";
 import type { Remote } from "../../connection/session.ts";
@@ -196,18 +197,21 @@ export function draftEdits({
     if (draft.isNew) {
       if (!remote)
         throw new Error("Reconnect to Home Assistant to create this draft.");
+      const valid = () =>
+        current() === remote &&
+        !doc.isClosed &&
+        version === doc.version &&
+        lookup(doc.uri) === draft &&
+        submitted === draft.text;
       const created = await firstSave(
         draft,
         remote,
         submitted,
-        () =>
-          current() === remote &&
-          !doc.isClosed &&
-          version === doc.version &&
-          lookup(doc.uri) === draft &&
-          submitted === draft.text,
+        valid,
         () => persist(doc.uri, draft),
+        () => dashboardDetails(remote, draft.ref.id, valid),
       );
+      if (!created) return;
       await files.adopt(doc.uri, draft, submitted, created.ref, created.item);
       refreshExplorer();
       if (!doc.isClosed) paint(doc);

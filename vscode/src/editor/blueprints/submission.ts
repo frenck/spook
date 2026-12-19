@@ -1,25 +1,15 @@
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
-import { parseDraft } from "../drafts/draft.ts";
 import { blueprints, type BlueprintKind } from "./catalog.ts";
 import { resolvedInputs } from "./visibility.ts";
 
 // Only for first save. An existing instance may intentionally override a
 // blueprint default with null.
-export async function blueprintSubmission(
+export async function blueprintInputs(
   remote: Remote,
   kind: BlueprintKind,
-  text: string,
-): Promise<{ name: string; config: Record<string, unknown> }> {
-  const config = parseDraft(text, kind);
-  if (typeof config.alias !== "string" || !config.alias.trim())
-    throw new Error(`Give this ${kind} a name in alias before saving.`);
-  if (kind === "automation" && config.initial_state !== false)
-    throw new Error(
-      "Keep initial_state: false for the first save so the automation starts off.",
-    );
-
-  const use = config.use_blueprint;
+  use: unknown,
+) {
   if (!mapping(use) || typeof use.path !== "string" || !use.path.trim())
     throw new Error("Choose an installed blueprint in use_blueprint.path.");
   const supplied = use.input ?? {};
@@ -49,13 +39,5 @@ export async function blueprintSubmission(
         ".",
     );
 
-  const name = config.alias.trim();
-  return {
-    name,
-    config: {
-      ...config,
-      alias: name,
-      use_blueprint: { ...use, input: Object.fromEntries(values) },
-    },
-  };
+  return { ...use, input: Object.fromEntries(values) };
 }

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  Draft,
   identity,
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
 import {
+  localDrafts,
   readSnapshot,
   restoreDraft,
   type TabAddress,
@@ -45,6 +47,45 @@ test("recover a staged draft immediately even if the home is offline", async () 
       snapshot.text,
     ),
     { code: "conflict" },
+  );
+});
+
+test("provisional tabs require a matching local snapshot and never contact the home", async () => {
+  const pending = { ...address, key: "new:one" };
+  const authority = await identity(pending.home, pending.ref.kind, pending.key);
+  const api = { open: async () => assert.fail("opened a provisional ref") };
+  const startup = async () => assert.fail("started a connection");
+  const text = "alias: Lights";
+  for (const revision of ["", "creating"]) {
+    const snapshot = { text, revision };
+    const draft = await restoreDraft(
+      pending,
+      authority,
+      snapshot,
+      api,
+      startup,
+    );
+    assert.ok(draft.isNew);
+    assert.deepEqual(draft.snapshot, snapshot);
+  }
+  for (const snapshot of [
+    undefined,
+    { text, revision: "registered" },
+    { text, revision: "", base: text },
+    {
+      text,
+      revision: "creating",
+      base: text,
+      previous: { text, revision: "old" },
+    },
+  ])
+    await assert.rejects(
+      restoreDraft(pending, authority, snapshot, api, startup),
+      /no matching local recovery copy/,
+    );
+  await assert.rejects(
+    restoreDraft(pending, id, { text, revision: "" }, api, startup),
+    /does not match/,
   );
 });
 
@@ -112,4 +153,25 @@ test("a clean reload failure keeps the previous revision only while the saved re
     () => readSnapshot(JSON.stringify({ ...snapshot, previous: { text } })),
     /could not be read/,
   );
+});
+
+test("only unconfirmed new drafts carry the creation warning, open or closed", async () => {
+  for (const [key, revision, expected] of [
+    ["new:one", "creating", true],
+    ["new:two", "", false],
+    ["registered", "creating", false],
+  ] as const) {
+    const snapshot = { text: "alias: Lights", revision };
+    const draft = new Draft(address.home, address.ref, { key, snapshot });
+    for (const open of [[], [{ draft, dirty: true }]]) {
+      const { found } = await localDrafts(
+        [{ ...address, key }],
+        open,
+        async () => JSON.stringify(snapshot),
+      );
+      assert.equal(found.length, 1);
+      assert.equal(Object.hasOwn(found[0], "creationPending"), expected);
+      if (expected) assert.equal(found[0].creationPending, true);
+    }
+  }
 });
