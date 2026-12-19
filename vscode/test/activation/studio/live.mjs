@@ -73,4 +73,25 @@ export async function checkLive(page) {
   await listening("time_pattern");
   await command("Stop Live Checks in File");
   await listening(null);
+
+  // Automations can also lead the ordinary catalog. Check the suggestion
+  // heading as well as the first entry before opening its confirmation.
+  await morning.click();
+  await command("Reload Home Assistant Configuration…");
+  await picker.getByText("For this YAML", { exact: true }).first().waitFor();
+  await rows
+    .first()
+    .filter({ hasText: "Automations" })
+    .filter({ hasText: "automation.reload" })
+    .click();
+  const dialog = page
+    .locator(".monaco-dialog-box:visible")
+    .filter({ hasText: "Reload automations on Test Home?" })
+    .filter({
+      hasText:
+        "Added, changed and removed automations across all YAML files and the automation editor.",
+    });
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  console.log("Verified the suggested automation reload and cancelled it");
 }

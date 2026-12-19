@@ -36,7 +36,7 @@ import {
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import { registerRecipes } from "./automations/recipe-editor.ts";
-import { configurationProjects } from "./configuration/workspace.ts";
+import { configurationProjects, folderOf } from "./configuration/workspace.ts";
 import { registerBlueprintLinks } from "./navigation/blueprint/links.ts";
 import { registerCompetingEdits } from "./configuration/source/competing.ts";
 import { registerLinkedEditor } from "./configuration/linked-editor.ts";
@@ -367,7 +367,16 @@ export function registerDocuments(
   const diagnostics = registerDiagnostics(context, (location, valid) =>
     openReportedLocation(projects, linked.linked, location, valid),
   );
-  registerOperations(context, current, diagnostics.showLogs);
+  registerOperations(context, current, diagnostics.showLogs, async (doc) => {
+    const folder = folderOf(doc.uri);
+    if (!folder || !linked.linked(folder)) return;
+    const source = await projects.get(doc);
+    if (source)
+      return {
+        ...source,
+        current: () => source.current() && linked.linked(source.folder),
+      };
+  });
   registerDashboardNavigation(context, resolveSource);
   registerLabelChange(context, current, lookup);
   registerFolderEdits(

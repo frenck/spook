@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { reloadTargets } from "../../../src/editor/operations/reloads.ts";
+import {
+  groupReloads,
+  reloadTargets,
+} from "../../../src/editor/operations/reloads.ts";
 import { services } from "./fixtures.ts";
 
 function names(value: unknown) {
@@ -79,4 +82,82 @@ test("unexpected shapes offer nothing and do not throw", () => {
   ])
     assert.deepEqual(reloadTargets(value), []);
   assert.deepEqual(names({ automation: null, script: [] }), []);
+});
+
+test("promote only matching advertised reloads once, preserving catalog order", () => {
+  const targets = reloadTargets({
+    ...services,
+    frontend: { reload_themes: {} },
+    rest_command: { reload: {} },
+  });
+  const original = structuredClone(targets);
+  const groups = groupReloads(targets, [
+    "rest_command",
+    "script",
+    "themes",
+    "script",
+    "timer",
+  ]);
+  assert.deepEqual(
+    groups.map(({ label, targets }) => [
+      label,
+      targets.map((t) => t.domain + "." + t.service),
+    ]),
+    [
+      [
+        "For this YAML",
+        ["script.reload", "frontend.reload_themes", "rest_command.reload"],
+      ],
+      ["Automations and scripts", ["automation.reload"]],
+      ["Templates", ["homeassistant.reload_custom_templates"]],
+      ["Core", ["homeassistant.reload_core_config"]],
+      ["Everything", ["homeassistant.reload_all"]],
+    ],
+  );
+  assert.deepEqual(targets, original);
+});
+
+test("core YAML only promotes core settings, never custom templates or reload all", () => {
+  const targets = reloadTargets(services);
+  for (const domain of [
+    "homeassistant",
+    "customize",
+    "customize_glob",
+    "customize_domain",
+  ]) {
+    const [first] = groupReloads(targets, [domain]);
+    assert.equal(first.label, "For this YAML");
+    assert.deepEqual(
+      first.targets.map((t) => t.service),
+      ["reload_core_config"],
+    );
+  }
+});
+
+test("unknown or unavailable reloads keep the unmodified picker without an empty first group", () => {
+  const targets = reloadTargets({
+    ...services,
+    frontend: { reload_themes: {} },
+  });
+  for (const domains of [
+    [],
+    [
+      "frontend",
+      "custom_templates",
+      "automation kitchen",
+      "scene",
+      "reload_all",
+    ],
+  ]) {
+    const groups = groupReloads([...targets, ...targets], domains);
+    assert.deepEqual(
+      groups.map((g) => g.label),
+      ["Automations and scripts", "Templates", "Themes", "Core", "Everything"],
+    );
+    assert.deepEqual(
+      groups.flatMap((g) => g.targets),
+      targets,
+    );
+  }
+  assert.deepEqual(groupReloads([], ["script"]), []);
 });

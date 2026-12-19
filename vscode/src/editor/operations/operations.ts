@@ -5,31 +5,64 @@ import {
   window,
   workspace,
   type ExtensionContext,
+  type TextDocument,
   type QuickPickItem,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { createOperations, type Interaction } from "./flow.ts";
 import { homeLabel, type Notice } from "./messages.ts";
-import { reloadGroups, type ReloadTarget } from "./reloads.ts";
+import { reloadDomains } from "./reload-context.ts";
+import type { ConfigurationSource } from "../configuration/workspace.ts";
+import { groupReloads, type ReloadTarget } from "./reloads.ts";
 
-type ReloadItem = QuickPickItem & { target?: ReloadTarget };
+type ReloadItem = QuickPickItem & {
+  target?: ReloadTarget;
+  current?: () => boolean;
+};
+type LinkedSource = (
+  document: TextDocument,
+) => Promise<ConfigurationSource | undefined>;
+
+async function suggestion(source?: LinkedSource) {
+  const editor = window.activeTextEditor;
+  if (!editor || !source) return;
+  const doc = editor.document;
+  const offset = doc.offsetAt(editor.selection.active);
+  const linked = await source(doc);
+  if (!linked?.current()) return;
+  const domains = await reloadDomains(
+    linked.data,
+    linked.path,
+    offset,
+    doc.getText(),
+  );
+  const current = () =>
+    linked.current() &&
+    window.activeTextEditor === editor &&
+    doc.offsetAt(editor.selection.active) === offset;
+  if (domains.length && current()) return { domains, current };
+}
 
 // One section per group, in the order of the catalog. Broad reloads sit in
 // their own section so they are never mistaken for a single reload.
-function reloadItems(targets: ReloadTarget[]) {
+function reloadItems(
+  targets: ReloadTarget[],
+  context: Awaited<ReturnType<typeof suggestion>>,
+) {
   const items: ReloadItem[] = [];
 
-  for (const group of reloadGroups) {
-    const members = targets.filter((target) => target.group === group);
-    if (!members.length) continue;
-
-    items.push({ label: group, kind: QuickPickItemKind.Separator });
+  for (const { label, targets: members, suggested } of groupReloads(
+    targets,
+    context?.domains ?? [],
+  )) {
+    items.push({ label, kind: QuickPickItemKind.Separator });
     for (const target of members)
       items.push({
         label: target.label,
         description: `${target.domain}.${target.service}`,
         detail: target.scope,
         target,
+        current: suggested ? context?.current : undefined,
       });
   }
 
@@ -42,19 +75,9 @@ function notify({ level, message }: Notice) {
   else void window.showInformationMessage(message);
 }
 
-const interaction: Omit<Interaction, "notify"> = {
+const interaction: Omit<Interaction, "notify" | "pickReload"> = {
   unsavedEditors: () =>
     workspace.textDocuments.filter((document) => document.isDirty).length,
-
-  async pickReload(remote, targets) {
-    const choice = await window.showQuickPick(reloadItems(targets), {
-      title: `Reload · ${homeLabel(remote)}`,
-      placeHolder: "Choose what to reload",
-      matchOnDescription: true,
-      matchOnDetail: true,
-    });
-    return choice?.target;
-  },
 
   async confirm({ message, detail, action }) {
     const answer = await window.showWarningMessage(
@@ -89,11 +112,28 @@ export function registerOperations(
   context: ExtensionContext,
   current: () => Remote | undefined,
   showDiagnostics?: (remote: Remote) => Promise<void>,
+  source?: LinkedSource,
 ) {
   const { checkServerConfig, reloadHome, restartHome } = createOperations(
     current,
     {
       ...interaction,
+      async pickReload(remote, targets) {
+        const context = await suggestion(source).catch(() => undefined);
+        if (remote !== current()) return;
+        const choice = await window.showQuickPick(
+          reloadItems(targets, context),
+          {
+            title: `Reload · ${homeLabel(remote)}`,
+            placeHolder: "Choose what to reload",
+            matchOnDescription: true,
+            matchOnDetail: true,
+          },
+        );
+        if (choice?.target)
+          return { target: choice.target, current: choice.current };
+      },
+
       async notify(notice, remote) {
         if (!remote || !showDiagnostics || current() !== remote)
           return notify(notice);

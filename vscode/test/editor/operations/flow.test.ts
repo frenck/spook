@@ -38,7 +38,8 @@ function person(
     unsavedEditors: () => answers.unsaved ?? 0,
     async pickReload(_remote, targets) {
       seen.offered.push(targets);
-      return answers.pick?.(targets);
+      const target = answers.pick?.(targets);
+      return target && { target };
     },
     async confirm(confirmation) {
       seen.confirmations.push(confirmation);

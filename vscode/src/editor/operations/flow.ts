@@ -32,14 +32,14 @@ export interface Progress {
   update(message: string): void;
 }
 
-// Everything the operations need from a person and the editor. The commands
-// supply VS Code's version, the tests a scripted one.
+export type ReloadChoice = { target: ReloadTarget; current?: () => boolean };
+
 export interface Interaction {
   unsavedEditors(): number;
   pickReload(
     remote: Remote,
     targets: ReloadTarget[],
-  ): Promise<ReloadTarget | undefined>;
+  ): Promise<ReloadChoice | undefined>;
   confirm(confirmation: Confirmation): Promise<boolean>;
   progress<T>(
     title: string,
@@ -135,19 +135,30 @@ export function createOperations(
   function reloadHome() {
     return operate("reload", async (remote) => {
       const targets = await reloadsOffered(remote);
+      sameHome(remote);
       if (!targets.length) {
         ui.notify({ level: "info", message: noReloads(remote) });
         return;
       }
 
-      const target = await ui.pickReload(remote, targets);
-      if (!target) return;
+      const choice = await ui.pickReload(remote, targets);
+      if (!choice) return;
+      const { target, current: stillRelevant } = choice;
+      function checkChoice() {
+        sameHome(remote);
+        if (stillRelevant && !stillRelevant())
+          throw new Stopped(
+            "The linked YAML changed. Choose what to reload again.",
+          );
+      }
+      checkChoice();
       if (!(await confirmed(remote, reloadConfirmation(remote, target))))
         return;
 
-      await ui.progress(reloadStarted(remote, target), () =>
-        reload(remote, target),
-      );
+      await ui.progress(reloadStarted(remote, target), () => {
+        checkChoice();
+        return reload(remote, target);
+      });
       ui.notify(reloadDone(remote, target));
     });
   }
@@ -160,6 +171,7 @@ export function createOperations(
       const { outcome, acknowledged } = await ui.progress(
         restartStarted(remote),
         async ({ signal, update }) => {
+          sameHome(remote);
           let acknowledged = true;
           try {
             await restart(remote);

@@ -34,7 +34,8 @@ const known = new Map<string, Known>([
     {
       label: "Automations",
       group: "Automations and scripts",
-      scope: "Every automation, from YAML files and the automation editor.",
+      scope:
+        "Added, changed and removed automations across all YAML files and the automation editor.",
     },
   ],
   [
@@ -42,7 +43,8 @@ const known = new Map<string, Known>([
     {
       label: "Scripts",
       group: "Automations and scripts",
-      scope: "Every script, from YAML files and the script editor.",
+      scope:
+        "Added, changed and removed scripts across all YAML files and the script editor.",
     },
   ],
   [
@@ -50,7 +52,7 @@ const known = new Map<string, Known>([
     {
       label: "Scenes",
       group: "Scenes",
-      scope: "Every scene defined in YAML.",
+      scope: "All YAML scenes. This also removes dynamically created scenes.",
     },
   ],
   [
@@ -83,7 +85,7 @@ const known = new Map<string, Known>([
       label: "Core settings",
       group: "Core",
       scope:
-        "Core settings from configuration.yaml: customizations, packages, units and allowlists.",
+        "Core YAML settings, including customizations, units and allowlists. Integrations in packages have their own reloads.",
     },
   ],
   [
@@ -124,7 +126,7 @@ export const reloadAll: ReloadTarget = {
   group: "Everything",
   broad: true,
   scope:
-    "Everything Home Assistant can reload from YAML, in one go: core settings, themes, custom templates and every integration that offers a reload.",
+    "Core settings, themes, custom templates and supported integration reloads, including scenes. Dynamically created scenes may be removed.",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -159,7 +161,7 @@ function target(domain: string, service: string): ReloadTarget | undefined {
     broad: false,
     label: `${titleCase(domain)} integration`,
     group: "Integrations",
-    scope: `The YAML configuration of the ${domain} integration.`,
+    scope: `Runs the ${domain} integration’s reload action.`,
   };
 }
 
@@ -187,4 +189,43 @@ export function reloadTargets(services: unknown): ReloadTarget[] {
       reloadGroups.indexOf(a.group) - reloadGroups.indexOf(b.group) ||
       a.label.localeCompare(b.label),
   );
+}
+
+function reloadFor(domain: string) {
+  switch (domain) {
+    case "themes":
+      return "frontend.reload_themes";
+    case "homeassistant":
+    case "customize":
+    case "customize_domain":
+    case "customize_glob":
+      return "homeassistant.reload_core_config";
+    default:
+      return domain + ".reload";
+  }
+}
+
+// YAML only changes the order of the services the home already offered.
+export function groupReloads(
+  targets: ReloadTarget[],
+  domains: readonly string[],
+): { label: string; targets: ReloadTarget[]; suggested: boolean }[] {
+  const relevant = new Set(domains.map(reloadFor));
+  const first = "For this YAML";
+  const groups = new Map<string, ReloadTarget[]>(
+    [first, ...reloadGroups].map((label) => [label, []]),
+  );
+  const seen = new Set<string>();
+  for (const target of targets) {
+    const name = target.domain + "." + target.service;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const promote = !target.broad && relevant.has(name);
+    groups.get(promote ? first : target.group)!.push(target);
+  }
+  return Array.from(groups, ([label, targets]) => ({
+    label,
+    targets,
+    suggested: label === first,
+  })).filter((group) => group.targets.length);
 }

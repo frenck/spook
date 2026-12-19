@@ -83,3 +83,82 @@ test("permissions and connection failures never offer repairs", async () => {
     assert.equal(opened, 0);
   }
 });
+
+test("linked YAML suggests the matching service and guards it through confirmation", async () => {
+  for (const mode of ["confirm", "unlink", "move", "unrelated", "manual"]) {
+    const { remote, calls } = fakeRemote(() => ({
+      automation: { reload: {} },
+      script: { reload: {} },
+      homeassistant: { reload_all: {} },
+    }));
+    let run!: () => Promise<void>;
+    commands.registerCommand = (id: string, fn: typeof run) => {
+      if (id === "spook.reloadHome") run = fn;
+    };
+    const editor = {
+      document: {
+        offsetAt: (pos: number) => pos,
+        getText: () => "script:\n  hall:\n    sequence: []\n",
+      },
+      selection: { active: 1 },
+    };
+    window.activeTextEditor = editor;
+    let linked = true;
+    const warnings: string[] = [];
+    const labels: string[] = [];
+    window.showQuickPick = async (
+      items: { label: string; description: string }[],
+    ) => {
+      labels.push(...items.map((item) => item.label));
+      return items.find(
+        (item) =>
+          item.description ===
+          (mode === "manual" ? "automation.reload" : "script.reload"),
+      );
+    };
+    window.showWarningMessage = async (
+      message: string,
+      options: unknown,
+      action: string,
+    ) => {
+      if (!options) warnings.push(message);
+      if (mode === "unlink" || mode === "manual") linked = false;
+      if (mode === "move") editor.selection.active = 5;
+      return action;
+    };
+    window.showInformationMessage = () => {};
+    registerOperations(
+      { subscriptions: [] } as unknown as ExtensionContext,
+      () => remote,
+      undefined,
+      async () =>
+        mode === "unrelated"
+          ? undefined
+          : ({
+              path: "configuration.yaml",
+              current: () => linked,
+              data: {
+                links: new Map([["configuration.yaml", []]]),
+                area: () => "root",
+                parents: () => [],
+              },
+            } as unknown as import("../../../src/editor/configuration/workspace.ts").ConfigurationSource),
+    );
+    await run();
+    const stale = mode === "unlink" || mode === "move";
+    assert.equal(
+      labels[0],
+      mode === "unrelated" ? "Automations and scripts" : "For this YAML",
+    );
+    if (mode !== "unrelated") assert.equal(labels[1], "Scripts");
+    assert.equal(labels.filter((label) => label === "Scripts").length, 1);
+    assert.deepEqual(
+      calls
+        .filter((call) => call.type === "call_service")
+        .map((call) => call.fields?.domain),
+      stale ? [] : [mode === "manual" ? "automation" : "script"],
+    );
+    assert.equal(warnings.length, stale ? 1 : 0);
+  }
+  window.activeTextEditor = undefined;
+});

@@ -1410,7 +1410,11 @@ that the extension cannot see.
 **Spook: Check Home Assistant Configuration…** checks the configuration
 saved on the connected server. Local drafts and unsaved files are excluded.
 **Spook: Reload Home Assistant Configuration…** lists the reloads this
-home offers. Check the home and scope in the confirmation before continuing.
+home offers. In linked configuration files, **For this YAML** puts the
+reload that matches the cursor first when available. It applies across the
+home, even if you are editing just one package. Reload uses files already
+on the server. It does not upload local edits. Check the home and scope in
+the confirmation before continuing.
 Review **Repairs and Logs** for problems after a reload.
 
 **Spook: Restart Home Assistant…** asks for confirmation, then waits for
