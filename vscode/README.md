@@ -1268,6 +1268,16 @@ WebSocket connection, refresh on reconnect and revocation on sign-out.
 The harness supplies the callback route missing from the test workbench.
 This test does not contact a real home or test the hosted vscode.dev site.
 
+To test both packages together, run `npm run test:home` in `vscode/`
+after the other web tests. This requires uv and the same Chromium install.
+It starts the locked Home Assistant version on a temporary loopback port,
+installs the packaged Spook integration in a fresh configuration directory
+and creates a temporary owner. The test signs in through Home Assistant,
+reconnects, edits an automation, a script and a dashboard with the normal
+Save shortcut, checks each change through Home Assistant’s own APIs,
+reopens each editor and signs out. It removes the temporary home on exit.
+No existing home, profile or access token is required.
+
 ## Source layout
 
 - `src/extension.ts` registers the shared VS Code commands and status bar.

@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
+import { assistant } from "./home/assistant.mjs";
+import { workbench } from "./workbench.mjs";
+
+await workbench(assistant, async ({ home, page, command, status, picker }) => {
+  await command("Connect to Home Assistant");
+  await page.getByPlaceholder("https://home.example.com").fill(home.url);
+  const [login] = await Promise.all([
+    page.context().waitForEvent("page", { timeout: 30000 }),
+    page.keyboard.press("Enter"),
+  ]);
+  login.setDefaultTimeout(12000);
+  await login.waitForURL(home.url + "/auth/authorize**");
+  await login.locator("input[type=password]").fill(home.password);
+  await login.locator("input[type=text]").first().fill(home.username);
+  await login.locator("input[type=password]").press("Enter");
+  await status("Test Home");
+  function responseFor(path) {
+    return page.context().waitForEvent("response", {
+      timeout: 30000,
+      predicate: (response) =>
+        response.url() === home.url + path &&
+        response.request().method() === "POST" &&
+        response.ok(),
+    });
+  }
+  await Promise.all([
+    responseFor("/auth/token"),
+    command("Reconnect to Home Assistant"),
+  ]);
+  await status("Test Home");
+  for (const kind of ["Automation", "Script", "Dashboard"]) {
+    console.log("Testing managed " + kind.toLowerCase());
+    assert.equal(await home.read(kind), "Original");
+    async function open() {
+      await command("Open " + kind);
+      await picker
+        .locator(".monaco-list-row")
+        .filter({ hasText: "Browser smoke" })
+        .first()
+        .click();
+    }
+    await open();
+    const line = page.locator(".monaco-editor .view-line:visible");
+    await line.filter({ hasText: "Original" }).first().click();
+    await page.keyboard.press("End");
+    for (let i = 0; i < "Original".length; i++)
+      await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.insertText("Updated");
+    await line.filter({ hasText: "Updated" }).first().waitFor();
+    await page.keyboard.press("ControlOrMeta+s");
+    for (let i = 0; i < 60 && (await home.read(kind)) !== "Updated"; i++)
+      await delay(200);
+    assert.equal(await home.read(kind), "Updated");
+    await command("View: Close Editor", "");
+    const changed = line.filter({ hasText: "Updated" }).first();
+    await changed.waitFor({ state: "hidden" });
+    await open();
+    await changed.waitFor();
+    await command("View: Close Editor", "");
+    await changed.waitFor({ state: "hidden" });
+  }
+  await command("Sign Out");
+  await Promise.all([
+    responseFor("/auth/revoke"),
+    picker
+      .locator(".monaco-list-row")
+      .filter({ hasText: home.url })
+      .first()
+      .click(),
+  ]);
+  await status("Spook: Disconnected");
+  console.log(
+    "Spook web Home Assistant login, edit, save, reopen and sign-out passed",
+  );
+});

@@ -138,6 +138,14 @@ jobs:
           npm run test:web
           npm run test:sign-in
 
+      - name: Set up Python for the Home Assistant smoke test
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+
+      - name: Save and reopen managed YAML against a disposable Home Assistant
+        run: npm run test:home --prefix vscode
+
       # What the release job does with the packages it is handed: they are
       # the ones that were built, from this commit.
       - name: 🔍 Check the packages are the ones that were built

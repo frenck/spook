@@ -1,0 +1,157 @@
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { dashboard } from "./dashboard.mjs";
+import { onboard } from "./onboard.mjs";
+
+async function availablePort() {
+  const server = createServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
+function configure(root, port) {
+  const config = join(root, "home");
+  mkdirSync(join(config, ".storage"), { recursive: true });
+  // Skip optional onboarding services that reach out to external providers.
+  writeFileSync(
+    join(config, ".storage/onboarding"),
+    JSON.stringify({
+      version: 4,
+      minor_version: 1,
+      key: "onboarding",
+      data: { done: ["core_config", "analytics", "integration"] },
+    }),
+  );
+  writeFileSync(
+    join(config, "configuration.yaml"),
+    `homeassistant:
+  name: Test Home
+  latitude: 0
+  longitude: 0
+  elevation: 0
+  time_zone: UTC
+  country: NL
+  unit_system: metric
+http:
+  server_host: 127.0.0.1
+  server_port: ${port}
+frontend:
+automation: !include automations.yaml
+script: !include scripts.yaml
+recorder:
+`,
+  );
+  writeFileSync(
+    join(config, "automations.yaml"),
+    `- id: "1234567890123"
+  alias: Browser smoke
+  description: Original
+  triggers: []
+  conditions: []
+  actions: []
+  mode: single
+`,
+  );
+  writeFileSync(
+    join(config, "scripts.yaml"),
+    `browser_smoke:
+  alias: Browser smoke
+  description: Original
+  sequence: []
+  mode: single
+`,
+  );
+  mkdirSync(join(config, "custom_components"));
+  execFileSync("unzip", [
+    "-q",
+    "dist/spook.zip",
+    "-d",
+    join(config, "custom_components/spook"),
+  ]);
+  return config;
+}
+
+export async function assistant(root) {
+  const port = await availablePort();
+  const url = "http://127.0.0.1:" + port;
+  const config = configure(root, port);
+  // Check that our instance owns the port before creating its owner.
+  const marker = randomBytes(16).toString("hex");
+  mkdirSync(join(config, "www"));
+  writeFileSync(join(config, "www/test.txt"), marker);
+  const child = spawn(
+    "python",
+    [
+      "-m",
+      "homeassistant",
+      "-c",
+      config,
+      "--ignore-os-check",
+      "--skip-pip",
+      "--log-no-color",
+    ],
+    { stdio: "ignore" },
+  );
+  const exited = once(child, "close").catch(() => undefined);
+  async function close() {
+    if (child.exitCode === null && !child.signalCode && child.pid) {
+      child.kill();
+      const timer = setTimeout(() => child.kill("SIGKILL"), 10000);
+      await exited;
+      clearTimeout(timer);
+    }
+  }
+  try {
+    for (let i = 0; i < 180; i++) {
+      if (!child.pid || child.exitCode !== null || child.signalCode) break;
+      const response = await fetch(url + "/local/test.txt", {
+        redirect: "error",
+        signal: AbortSignal.timeout(2000),
+      }).catch(() => undefined);
+      if (response?.ok && (await response.text()) === marker) {
+        const username = "editor";
+        const password = randomBytes(24).toString("hex");
+        const token = await onboard(url, username, password);
+        await dashboard(url, token, true);
+        return {
+          url,
+          close,
+          username,
+          password,
+          async read(kind) {
+            if (kind === "Dashboard") return dashboard(url, token);
+            const path =
+              kind === "Automation"
+                ? "/api/config/automation/config/1234567890123"
+                : "/api/config/script/config/browser_smoke";
+            const response = await fetch(url + path, {
+              signal: AbortSignal.timeout(10000),
+              redirect: "error",
+              headers: { Authorization: "Bearer " + token },
+            });
+            if (!response.ok)
+              throw new Error(
+                "Cannot read saved document (" + response.status + ")",
+              );
+            return (await response.json()).description;
+          },
+        };
+      }
+      await delay(250);
+    }
+    throw new Error(
+      "Home Assistant did not start. Check the Python environment and frontend dependencies.",
+    );
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}

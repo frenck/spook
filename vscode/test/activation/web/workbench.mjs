@@ -1,0 +1,70 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+import { open } from "@vscode/test-web";
+import { chromium } from "playwright";
+
+const origin = "http://localhost:19397";
+export async function workbench(start, run) {
+  const root = mkdtempSync(join(tmpdir(), "spook-sign-in-"));
+  let browser, server, home;
+  try {
+    execFileSync("unzip", ["-q", "dist/spook.vsix", "extension/*", "-d", root]);
+    server = await open({
+      quality: "stable",
+      testRunnerDataDir: resolve("node_modules/.cache/vscode-test-web"),
+      host: "localhost",
+      port: 19397,
+      browserType: "none",
+      extensionPaths: [join(root, "extension")],
+    });
+    home = await start(root);
+    browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    // test-web serves /callback but omits its route from the workbench settings.
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const config = document.getElementById(
+          "vscode-workbench-web-configuration",
+        );
+        if (!config) return;
+        observer.disconnect();
+        config.dataset.settings = JSON.stringify({
+          callbackRoute: "/callback",
+          ...JSON.parse(config.dataset.settings),
+        });
+      });
+      observer.observe(document, { subtree: true, childList: true });
+    });
+    await page.goto(origin);
+    await page.locator(".monaco-workbench").waitFor();
+    const picker = page.locator(".quick-input-widget");
+    const input = picker.locator("input").first();
+    async function command(name, prefix = "Spook: ") {
+      await page.keyboard.press("F1");
+      await input.fill(">" + prefix + name);
+      const row = picker
+        .locator(".monaco-list-row")
+        .filter({ hasText: name })
+        .first();
+      await row.waitFor();
+      await input.press("Enter");
+    }
+    const status = (name) =>
+      page
+        .locator(".statusbar-item")
+        .filter({ hasText: name })
+        .first()
+        .waitFor();
+    await run({ home, page, command, status, picker });
+  } finally {
+    await browser?.close();
+    server?.dispose();
+    await home?.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
