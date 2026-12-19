@@ -18,6 +18,7 @@ export type TemplatePosition = {
   call?: Call;
   quote?: string;
   yamlQuote?: string;
+  method?: boolean;
   path?: string[];
   locals?: Map<string, string>;
 };
@@ -221,7 +222,8 @@ export function jinjaPosition(
   const before = source.slice(expression, start);
   if (/^\d/.test(source.slice(start, end))) return;
   const path = receiver(before);
-  if (!path && /\.\s*$/.test(before)) return;
+  const method = /\.\s*$/.test(before) && /^\s*\(/.test(source.slice(end));
+  if (!method && !path && /\.\s*$/.test(before)) return;
   const locals = bindings.names();
   if (
     path &&
@@ -234,7 +236,8 @@ export function jinjaPosition(
     end: offsets[end],
     kind: kindAfter(before),
   };
-  if (path) position.path = path;
+  if (method) position.method = true;
+  else if (path) position.path = path;
   if (locals.size) position.locals = locals;
   if (frame?.call) {
     const argument = source.slice(frame.argument, start);

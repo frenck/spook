@@ -19,6 +19,16 @@ exports.run = async function () {
   check(extension, "Spook missing from the web host");
   await extension.activate();
   check(extension.isActive, "Web worker activation failed");
+  for (const entry of extension.packageJSON.contributes.themes) {
+    const file = Uri.joinPath(extension.extensionUri, entry.path);
+    const theme = JSON.parse(
+      new TextDecoder().decode(await workspace.fs.readFile(file)),
+    );
+    check(
+      theme.name === entry.label && theme.colors["editor.background"],
+      "Missing theme " + entry.label,
+    );
+  }
   const folder = workspace.workspaceFolders?.[0]?.uri;
   check(
     workspace.isTrusted && folder?.scheme === "vscode-test-web",
@@ -38,8 +48,45 @@ exports.run = async function () {
       (location) => location.uri?.toString() === target.toString(),
     );
   });
+  async function expectHelp(document, word) {
+    const position = document.positionAt(document.getText().indexOf(word) + 1);
+    const hovers = await commands.executeCommand(
+      "vscode.executeHoverProvider",
+      document.uri,
+      position,
+    );
+    check(
+      hovers.some(
+        (card) =>
+          card.range &&
+          document.getText(card.range) === word &&
+          card.contents.some((content) =>
+            content.value?.includes("command:spook.openDocumentation"),
+          ),
+      ),
+      "Missing documentation hover for " + word,
+    );
+  }
+  for (const word of [
+    "homeassistant",
+    "name",
+    "packages",
+    "automation",
+    "script",
+    "!secret",
+    "!include_dir_named",
+  ])
+    await expectHelp(root, word);
   const doc = await open("automations.yaml");
   await window.showTextDocument(doc);
+  for (const word of ["states", "lower", "defined"])
+    await expectHelp(doc, word);
+  check(
+    !languages
+      .getDiagnostics(doc.uri)
+      .some((item) => item.code === "roundtrip.comment"),
+    "File-backed comment flagged as lost",
+  );
   const before = doc.getText();
   await commands.executeCommand("spook.formatConfiguration");
   check(

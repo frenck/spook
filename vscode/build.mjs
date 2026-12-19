@@ -1,3 +1,4 @@
+import { buildThemes } from "./themes/build.mjs";
 import { build } from "esbuild";
 
 import { copyFile, readFile, appendFile } from "node:fs/promises";
@@ -52,3 +53,5 @@ for (const dependency of [
   const license = await readFile(`node_modules/${dependency}/LICENSE`, "utf8");
   await appendFile("dist/LICENSE.md", `\n## ${dependency}\n\n${license}\n`);
 }
+
+await buildThemes();

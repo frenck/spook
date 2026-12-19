@@ -16,6 +16,7 @@ import {
   Location,
   MarkdownString,
   Position,
+  SnippetString,
   Range,
   window,
   workspace,
@@ -30,7 +31,8 @@ import {
   secretHover,
   secretSuggestions,
 } from "./secret-editor.ts";
-import { readTags, scalarText, type Include, type SecretRef } from "./tags.ts";
+import { includeChoices } from "./includes/completion.ts";
+import { readTags, type Include, type SecretRef } from "./tags.ts";
 import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
 import {
   blueprintDiagnostics,
@@ -334,27 +336,45 @@ export function registerConfiguration(
             return secretSuggestions(doc, source, tags.secrets[0]);
           const ref = tags.includes[0];
           if (!ref) return;
-          const items = await source.data
-            .suggestions(source.path, ref)
-            .catch(() => []);
+          const items = await includeChoices(
+            source.data,
+            source.path,
+            text,
+            doc.offsetAt(position),
+            ref,
+          ).catch(() => []);
           if (!source.current() || token.isCancellationRequested) return;
-          return items.map(({ path, directory }) => {
-            const item = new CompletionItem(
-              path,
-              directory ? CompletionItemKind.Folder : CompletionItemKind.File,
-            );
-            item.range = range(doc, ref);
-            const missingSpace =
-              ref.start === ref.end && !/\s/.test(text[ref.start - 1]);
-            item.insertText =
-              (missingSpace ? " " : "") + scalarText(path, text[ref.start]);
-            item.filterText = item.insertText;
-            return item;
-          });
+          return items.map(
+            ({ label, directory, start, end, insert, trailing, filter }) => {
+              const item = new CompletionItem(
+                label,
+                directory ? CompletionItemKind.Folder : CompletionItemKind.File,
+              );
+              item.range = new Range(
+                doc.positionAt(start),
+                doc.positionAt(end),
+              );
+              item.insertText = trailing
+                ? new SnippetString()
+                    .appendText(insert)
+                    .appendTabstop(0)
+                    .appendText(trailing)
+                : insert;
+              item.filterText = filter;
+              if (directory)
+                item.command = {
+                  command: "editor.action.triggerSuggest",
+                  title: "Suggest paths in this folder",
+                };
+              return item;
+            },
+          );
         },
       },
       "/",
       " ",
+      "'",
+      '"',
     ),
   );
   refresh();

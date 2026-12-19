@@ -14,6 +14,7 @@ import { variablesAt } from "../variables/variable-scope.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { members, memberCard } from "./members/catalog.ts";
 import { cardMarkdown } from "../hover/hover-markdown.ts";
+import { helperCard } from "./documentation/helpers.ts";
 import { argumentChoices } from "./arguments/choices.ts";
 import { jinjaPosition } from "./template-position.ts";
 import {
@@ -34,7 +35,7 @@ function findCall(catalog: Callable[], call: Call) {
 function functionItem(fn: Callable, hasParens: boolean) {
   const item = new CompletionItem(fn.name, CompletionItemKind.Function);
   item.detail = signature(fn);
-  item.documentation = fn.description;
+  item.documentation = helperCard(fn)?.description;
   const needsCall =
     fn.kind === "function" || fn.parameters?.some((p) => p.required);
   if (!hasParens && needsCall) {
@@ -96,6 +97,7 @@ export function registerTemplateHelp(resolve: ResolveSource) {
         const cursor = jinjaPosition(text, at - start);
         if (
           !cursor ||
+          cursor.method ||
           doc.positionAt(start + cursor.start).line !==
             doc.positionAt(start + cursor.end).line
         )

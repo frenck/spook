@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findLosses, newLosses } from "../../../src/editor/roundtrip/losses.ts";
+import {
+  findLosses,
+  managedLossWarnings,
+  newLosses,
+} from "../../../src/editor/roundtrip/losses.ts";
 
 test("find comments, anchors and directives, never text inside values", () => {
   const text = [
@@ -64,4 +68,66 @@ test("only what the base did not already lose is new, counted per copy", () => {
     ],
   );
   assert.equal(newLosses(submitted).length, 3);
+});
+
+test("warn on every managed loss at its exact UTF-16 range, including duplicate comments", () => {
+  const text = [
+    "\ufeff%YAML 1.2 # header",
+    "---",
+    "# private",
+    "alias: Kitchen 👻 # private",
+    "variables: &defaults",
+    "  level: 10 # 💡 brightness   ",
+    "other: *defaults",
+    "sequence: [one, # flow",
+    "  two]",
+    "description: |- # block",
+    "  # inside",
+    "#",
+  ].join("\r\n");
+  const warnings = managedLossWarnings(text);
+  assert.deepEqual(
+    warnings.map(({ code, start, end }) => [code, text.slice(start, end)]),
+    [
+      ["roundtrip.directive", "%YAML 1.2"],
+      ["roundtrip.comment", "# header"],
+      ["roundtrip.comment", "# private"],
+      ["roundtrip.comment", "# private"],
+      ["roundtrip.anchor", "&defaults"],
+      ["roundtrip.comment", "# 💡 brightness"],
+      ["roundtrip.comment", "# flow"],
+      ["roundtrip.comment", "# block"],
+      ["roundtrip.comment", "#"],
+    ],
+  );
+  assert.equal(warnings[3].start, text.lastIndexOf("# private"));
+  assert.match(warnings[3].message, /Home Assistant.*comment.*formatting/);
+  assert.doesNotMatch(JSON.stringify(warnings), /private|defaults/);
+});
+
+test("managed warnings skip quoted comments, inline hashes and complete Jinja block scalars", () => {
+  const text = `alias: '# Test'
+other: "a # b"
+url: https://example.invalid/page#anchor
+description: >-
+  {% if ready %}
+  # title
+  {{ "&name" }}
+  {% endif %}
+content: |
+  # Header
+  &anchor
+  %YAML 1.2
+  {{ '#' }}`;
+  assert.deepEqual(managedLossWarnings(text), []);
+  for (const value of ["# Test", "&name", "%YAML 1.2"])
+    assert.deepEqual(managedLossWarnings("|\n" + value + "\n"), []);
+});
+
+test("a bare carriage return separates managed comments without changing offsets", () => {
+  const text = "alias: test # first\r# second\r";
+  assert.deepEqual(
+    managedLossWarnings(text).map(({ start, end }) => text.slice(start, end)),
+    ["# first", "# second"],
+  );
 });

@@ -6,6 +6,7 @@ import {
   languages,
   MarkdownString,
   Range,
+  SnippetString,
   type CancellationToken,
   type TextDocument,
 } from "vscode";
@@ -17,6 +18,7 @@ import {
   itemSpot,
   type TargetField,
 } from "./input-position.ts";
+import { lineAround, pathPosition, type PathPosition } from "./paths.ts";
 import { instanceCatalog } from "./instance.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { instance } from "../configuration/blueprints/inputs.ts";
@@ -51,7 +53,7 @@ type ValuePosition = {
 
 export type BlueprintPosition = Span &
   (
-    | { kind: "path"; quote: string }
+    | PathPosition
     | { kind: "input"; path: string; used: Set<string> }
     | { kind: "field"; path: string; input: string; used: Set<string> }
     | ValuePosition
@@ -61,7 +63,7 @@ export type BlueprintPosition = Span &
 // a list or mapping written where a plain value was begins after the colon.
 export type BlueprintSuggestion = {
   label: string;
-  kind: "blueprint" | "input" | "value" | "entity";
+  kind: "blueprint" | "folder" | "input" | "value" | "entity";
   insertText: string;
   detail?: string;
   card?: BlueprintCard;
@@ -75,15 +77,6 @@ export type BlueprintCard = { title: string; lines: string[] };
 // The cursor line must end where the scalar ends: at most a closing quote
 // matching the opening one, spaces and a comment. Anything else is a value
 // the user is in the middle of, which a replacement would mangle.
-function lineAround(text: string, offset: number) {
-  const start = text.lastIndexOf("\n", offset - 1) + 1;
-  const newline = text.indexOf("\n", offset);
-  const suffix = text
-    .slice(offset, newline < 0 ? undefined : newline)
-    .replace(/\r$/, "");
-  return { start, prefix: text.slice(start, offset), suffix };
-}
-
 function closing(suffix: string, quote: string) {
   const match = /^(["']?) *(?:#.*)?$/.exec(suffix);
   if (!match || (match[1] && match[1] !== quote)) return;
@@ -99,19 +92,18 @@ export function blueprintPosition(
   offset: number,
 ): BlueprintPosition | undefined {
   if (!text.includes("use_blueprint")) return;
-  const { start: line, prefix, suffix } = lineAround(text, offset);
+  const cursor = lineAround(text, offset);
+  const { start: line, prefix, suffix } = cursor;
 
   // An input can be named path too. When the probe does not land on the
   // blueprint path, try the line as an input value below.
-  const path = /^( +path: +)(["']?)[\w./ -]*$/.exec(prefix);
-  const pathTail = path ? closing(suffix, path[2]) : undefined;
-  if (path && pathTail !== undefined) {
-    const start = line + path[1].length;
-    const end = offset + pathTail;
-    const probe = text.slice(0, start) + "candidate.yaml" + text.slice(end);
+  const path = pathPosition(cursor);
+  if (path) {
+    const probe =
+      text.slice(0, path.start) + "candidate.yaml" + text.slice(path.end);
     const item = instance(probe);
-    if (item?.start === start && item.path === "candidate.yaml")
-      return { kind: "path", start, end, quote: path[2] };
+    if (item?.start === path.start && item.path === "candidate.yaml")
+      return path;
   }
 
   const key = /^( +)[\w-]*$/.exec(prefix);
@@ -283,6 +275,43 @@ export function blueprintIndex(installed: InstalledBlueprint[]) {
   return index;
 }
 
+// Keep full-path search alongside one level of folder navigation. Only
+// suggest directories that lead to a blueprint in this domain's catalog.
+function pathSuggestions(
+  position: PathPosition,
+  paths: Iterable<string>,
+  metadata: (path: string) => Pick<BlueprintSuggestion, "detail" | "card">,
+): BlueprintSuggestion[] {
+  const { directory, quote } = position;
+  const folders = new Set<string>();
+  const suggestions: BlueprintSuggestion[] = [];
+  for (const path of paths) {
+    if (!path.startsWith(directory) || /[\\:{}\p{Cc}\p{Cf}]/u.test(path))
+      continue;
+    const label = path.slice(directory.length);
+    const slash = label.indexOf("/");
+    if (slash >= 0) folders.add(label.slice(0, slash + 1));
+    suggestions.push({
+      label,
+      kind: "blueprint",
+      insertText: scalarText(path, quote),
+      filterText: quote ? undefined : path,
+      sortText: "1" + label,
+      ...metadata(path),
+    });
+  }
+  for (const label of folders)
+    suggestions.push({
+      label,
+      kind: "folder",
+      insertText: scalarText(directory + label, quote),
+      filterText: quote ? undefined : directory + label,
+      sortText: "0" + label,
+      detail: "Browse blueprints",
+    });
+  return suggestions;
+}
+
 export function blueprintSuggestions(
   position: BlueprintPosition,
   installed: Map<string, InstalledBlueprint>,
@@ -290,13 +319,10 @@ export function blueprintSuggestions(
   registry?: Registry,
 ): BlueprintSuggestion[] {
   if (position.kind === "path")
-    return [...installed.values()].map((item) => ({
-      label: item.path,
-      kind: "blueprint",
-      insertText: scalarText(item.path, position.quote),
-      detail: item.name,
-      card: blueprintCard(item),
-    }));
+    return pathSuggestions(position, installed.keys(), (path) => {
+      const item = installed.get(path)!;
+      return { detail: item.name, card: blueprintCard(item) };
+    });
 
   const target = installed.get(position.path);
   if (!target) return [];
@@ -538,6 +564,7 @@ function markdown(card: BlueprintCard) {
 
 const completionKinds = {
   blueprint: CompletionItemKind.File,
+  folder: CompletionItemKind.Folder,
   input: CompletionItemKind.Field,
   value: CompletionItemKind.EnumMember,
   entity: CompletionItemKind.Reference,
@@ -558,6 +585,18 @@ function render(
     const start = suggestion.start ?? position.start;
     item.range = new Range(doc.positionAt(base + start), end);
     item.insertText = suggestion.insertText;
+    if (suggestion.kind === "folder") {
+      const path = suggestion.insertText;
+      if (path.startsWith("'") || path.startsWith('"'))
+        item.insertText = new SnippetString()
+          .appendText(path.slice(0, -1))
+          .appendTabstop(0)
+          .appendText(path.slice(-1));
+      item.command = {
+        command: "editor.action.triggerSuggest",
+        title: "Browse blueprints",
+      };
+    }
     item.filterText = suggestion.filterText ?? suggestion.insertText;
     // A list or mapping on the next lines carries its own indent.
     if (suggestion.insertText.includes("\n")) item.keepWhitespace = true;
@@ -566,6 +605,20 @@ function render(
     if (suggestion.card) item.documentation = markdown(suggestion.card);
     return item;
   });
+}
+
+export function localPathCompletions(
+  doc: TextDocument,
+  position: PathPosition,
+  paths: string[],
+  domain: string,
+) {
+  return render(
+    doc,
+    position,
+    pathSuggestions(position, paths, () => ({ detail: domain + " blueprint" })),
+    0,
+  );
 }
 
 // A linked section can supply its input definition offline. Only entity and
@@ -664,6 +717,8 @@ export function registerBlueprintAuthoring(resolve: ResolveSource) {
     },
     " ",
     "/",
+    '"',
+    "'",
   );
 
   const hover = languages.registerHoverProvider(

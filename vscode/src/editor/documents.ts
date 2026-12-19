@@ -1,3 +1,5 @@
+import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
+import { registerInlineDiagnostics } from "./validation/inline/diagnostics.ts";
 import { registerFolderEdits } from "./workspace/categories/edit.ts";
 import {
   pickDashboardIcon,
@@ -382,6 +384,8 @@ export function registerDocuments(
 
   activeDraftChanged();
   context.subscriptions.push(
+    registerInlineDiagnostics(),
+    registerTemplateSnippets(resolveSource),
     window.onDidChangeActiveTextEditor(activeDraftChanged),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),

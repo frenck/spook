@@ -1,3 +1,4 @@
+import { callProblems } from "../templates/calls/problems.ts";
 import { checkCapabilities } from "./capabilities/check.ts";
 import {
   CodeAction,
@@ -38,6 +39,39 @@ export function registerInputFixes(resolve: ResolveSource) {
         const cancelled = () =>
           token.isCancellationRequested || !source.current();
         if (cancelled()) return;
+        if (
+          context.diagnostics.some(
+            (issue) =>
+              issue.source === "Spook" &&
+              issue.code === "template.call.keyword" &&
+              issue.range.contains(range.start),
+          )
+        ) {
+          const problems = await callProblems(
+            [{ text, kind, start: base, end: base + text.length }],
+            data,
+            cancelled,
+          ).catch(() => []);
+          if (cancelled()) return;
+          const problem = problems.find(
+            (p) => p.replacement && p.start <= cursor && cursor <= p.end,
+          );
+          if (!problem?.replacement) return;
+          const action = new CodeAction(
+            "Change keyword to “" + problem.replacement + "”",
+            CodeActionKind.QuickFix,
+          );
+          action.edit = new WorkspaceEdit();
+          action.edit.replace(
+            doc.uri,
+            new Range(
+              doc.positionAt(problem.start),
+              doc.positionAt(problem.end),
+            ),
+            problem.replacement,
+          );
+          return [action];
+        }
         const incompatible = context.diagnostics.find(
           (issue) =>
             issue.source === "Spook" &&

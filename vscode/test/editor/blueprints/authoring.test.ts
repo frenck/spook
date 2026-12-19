@@ -12,7 +12,12 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const providers = {};
-  export const CompletionItemKind = { File: 16, Field: 4, EnumMember: 19, Reference: 17 };
+  export const CompletionItemKind = { File: 16, Folder: 18, Field: 4, EnumMember: 19, Reference: 17 };
+  export class SnippetString {
+    value = "";
+    appendText(text) {this.value += text; return this}
+    appendTabstop(index) {this.value += "$"+index; return this}
+  }
   export class CompletionItem { constructor(label, kind) { this.label = label; this.kind = kind; } }
   export class Range { constructor(start, end) { this.start = start; this.end = end; } }
   export class Hover { constructor(contents, range) { this.contents = contents; this.range = range; } }
@@ -47,6 +52,7 @@ const {
   blueprintPosition,
   blueprintSuggestions,
   registerBlueprintAuthoring,
+  localPathCompletions,
   valueCompletions,
 } = await import("../../../src/editor/blueprints/authoring.ts");
 hooks.deregister();
@@ -142,6 +148,8 @@ test("the path completes from installed blueprints, quoted or plain", () => {
   assert.deepEqual(labels("use_blueprint:\n  path: |\n"), [
     motion.path,
     notify.path,
+    "homeassistant/",
+    "frenck/",
   ]);
   const quoted = position('use_blueprint:\n  path: "home|"\n');
   assert.equal(quoted?.kind, "path");
@@ -373,7 +381,7 @@ function harness(
 test("the providers complete and hover only managed spook documents", async () => {
   const run = harness(header + "  input:\n    motion_entity: |\n");
   assert.deepEqual(vscode.providers.completion.selector, { scheme: "spook" });
-  assert.deepEqual(vscode.providers.completion.triggers, [" ", "/"]);
+  assert.deepEqual(vscode.providers.completion.triggers, [" ", "/", '"', "'"]);
   const items = await run.complete();
   assert.deepEqual(
     items.map((item: { label: string }) => item.label),
@@ -393,7 +401,7 @@ test("the providers complete and hover only managed spook documents", async () =
   assert.equal(vscode.providers.hover, undefined);
 
   const script = harness("use_blueprint:\n  path: |\n", { kind: "script" });
-  assert.equal((await script.complete()).length, 2);
+  assert.equal((await script.complete()).length, 4);
   assert.deepEqual(script.requests, ["blueprints:script"]);
   script.disposable.dispose();
 
@@ -760,4 +768,63 @@ test("linked inputs complete offline with section-relative ranges and YAML-safe 
     await complete("light_target", "\n      entity_id: |"),
     undefined,
   );
+});
+
+test("browse one folder at a time and retrigger inside a quoted path", async () => {
+  const run = harness('use_blueprint:\r\n  path: "ho|" # keep\r\n');
+  run.data.blueprints = async () => [
+    motion,
+    { ...motion, path: "homeassistant/sub/path.yaml" },
+    notify,
+  ];
+  const items = await run.complete();
+  const folders = items.filter((item: { kind: number }) => item.kind === 18);
+  assert.deepEqual(
+    folders.map((item: { label: string }) => item.label),
+    ["homeassistant/", "frenck/"],
+  );
+  assert.equal(folders[0].command.command, "editor.action.triggerSuggest");
+  assert.equal(folders[0].insertText.value, '"homeassistant/$0"');
+  assert.equal(folders[0].filterText, '"homeassistant/"');
+  assert.deepEqual(
+    { ...folders[0].range },
+    { start: run.offset - 3, end: run.offset + 1 },
+  );
+  run.disposable.dispose();
+
+  const nested = harness("use_blueprint:\n  path: homeassistant/|\n");
+  nested.data.blueprints = run.data.blueprints;
+  const [file, deep, folder] = await nested.complete();
+  assert.equal(file.label, "motion_light.yaml");
+  assert.equal(file.detail, motion.name);
+  assert.equal(file.insertText, motion.path);
+  assert.equal(file.command, undefined);
+  assert.equal(deep.label, "sub/path.yaml");
+  assert.equal(folder.label, "sub/");
+  assert.equal(folder.insertText, "homeassistant/sub/");
+  assert.equal(folder.command.command, "editor.action.triggerSuggest");
+  nested.disposable.dispose();
+});
+
+test("local path completions share quoted folder and file insertion", () => {
+  const doc = {
+    positionAt: (offset: number) => offset,
+  } as unknown as TextDocument;
+  const paths = ["Mamá's lights/porch.yaml", "Mamá's lights/kitchen.yaml"];
+  const start = position("use_blueprint:\n  path: '|");
+  assert.ok(start?.kind === "path");
+  const folder = localPathCompletions(doc, start, paths, "script").at(-1)!;
+  assert.equal(folder.kind, 18);
+  assert.equal(folder.command?.command, "editor.action.triggerSuggest");
+  assert.equal(
+    (folder.insertText as { value: string }).value,
+    "'Mamá''s lights/$0'",
+  );
+  const next = position("use_blueprint:\n  path: 'Mamá''s lights/p|' # note");
+  assert.ok(next?.kind === "path");
+  const [file] = localPathCompletions(doc, next, paths, "script");
+  assert.equal(file.label, "porch.yaml");
+  assert.equal(file.detail, "script blueprint");
+  assert.equal(file.insertText, "'Mamá''s lights/porch.yaml'");
+  assert.equal(file.command, undefined);
 });

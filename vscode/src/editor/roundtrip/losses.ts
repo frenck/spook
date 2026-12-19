@@ -1,4 +1,4 @@
-import { Lexer } from "yaml";
+import { CST, Lexer } from "yaml";
 
 // Home Assistant receives a managed object as plain data and renders it again
 // when anyone opens it. Values survive that round trip; anything that is not
@@ -19,28 +19,48 @@ export type Loss = {
 // The lexer marks structure with control characters that are not in the source.
 const CONTROL = new Set(["\x02", "\x18", "\x1f"]);
 
-export function findLosses(text: string): Loss[] {
-  const losses: Loss[] = [];
-  let line = 0;
-
-  for (const token of new Lexer().lex(text)) {
-    if (CONTROL.has(token)) continue;
-
-    const kind = lossKind(token);
-    if (kind) {
-      const spelled = token.trim();
-      losses.push({
-        kind,
-        line,
-        text: spelled,
-        fingerprint: `${kind}:${normalize(kind, spelled)}`,
-      });
+function* losses(text: string) {
+  let start = 0,
+    line = 0,
+    scalar = false;
+  for (const token of new Lexer().lex(text.replace(/\r(?!\n)/g, "\n"))) {
+    if (!scalar && CONTROL.has(token)) {
+      scalar = token === CST.SCALAR;
+      continue;
     }
-
+    const kind = scalar ? undefined : lossKind(token);
+    if (kind) yield { kind, start, line, text: token.trimEnd() };
     line += lineBreaks(token);
+    start += token.length;
+    scalar = false;
   }
+}
 
-  return losses;
+export function findLosses(text: string): Loss[] {
+  return Array.from(losses(text), ({ kind, line, text }) => ({
+    kind,
+    line,
+    text,
+    fingerprint: kind + ":" + normalize(kind, text),
+  }));
+}
+
+const warnings: Record<LossKind, string> = {
+  comment:
+    "Home Assistant discards this comment and the original YAML formatting when you save.",
+  anchor: "Home Assistant saves the value without this YAML anchor.",
+  directive: "Home Assistant discards this YAML directive when you save.",
+};
+
+// Show every occurrence in a managed document, including previously reviewed
+// losses. Keep the token text out of diagnostics.
+export function managedLossWarnings(text: string) {
+  return Array.from(losses(text), ({ kind, start, text }) => ({
+    start,
+    end: start + text.length,
+    message: warnings[kind],
+    code: "roundtrip." + kind,
+  }));
 }
 
 function lossKind(token: string): LossKind | undefined {

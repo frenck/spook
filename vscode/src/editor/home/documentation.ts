@@ -7,7 +7,7 @@ export function documentationUrl(path: unknown) {
   if (path === "spook") return "https://spook.boo/";
   if (
     typeof path !== "string" ||
-    !/^\/(?:actions|building-blocks|conditions|dashboards|docs|integrations|triggers)\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*\/?(?:#[a-z0-9_-]+)?$/.test(
+    !/^\/(?:actions|building-blocks|conditions|dashboards|docs|integrations|template-functions|triggers)\/[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*\/?(?:#[a-z0-9_-]+)?$/.test(
       path,
     ) ||
     path.split("/").some((part) => part === "." || part === "..")

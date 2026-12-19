@@ -278,3 +278,42 @@ test("blank required values and select lists have separate feedback from omitted
   assert.match(findings[1].message, /options/);
   assert(!findings.some((problem) => problem.kind === "missing"));
 });
+
+test("local folder probes preserve comments and refuse unsafe or partial suffixes", () => {
+  const prefix = "script:\r\n  wake:\r\n    use_blueprint:\r\n      path: ";
+  for (const scalar of [
+    '"author/|" # keep',
+    "'author/|",
+    "author/|",
+    "author/sub| # keep",
+  ]) {
+    const text = prefix + scalar.replace("|", "");
+    const hit = instancePosition(text, prefix.length + scalar.indexOf("|"));
+    assert.ok(hit?.kind === "path");
+    assert.equal(hit.item.domain, "script");
+    assert.equal(hit.directory, "author/");
+    assert.equal(
+      text.slice(hit.start, hit.end),
+      scalar.split(" #")[0].replace("|", ""),
+    );
+  }
+  for (const scalar of [
+    "../|",
+    "author//|",
+    "/|",
+    "!include other|",
+    "'author/|\"",
+    "author/|more.yaml",
+    "'author/|more.yaml'",
+    "{{ root }}|",
+  ]) {
+    assert.equal(
+      instancePosition(
+        prefix + scalar.replace("|", ""),
+        prefix.length + scalar.indexOf("|"),
+      ),
+      undefined,
+      scalar,
+    );
+  }
+});

@@ -19,6 +19,108 @@
     }
   },
   "contributes": {
+    "themes": [
+      {
+        "label": "Spook Light",
+        "uiTheme": "vs",
+        "path": "./dist/themes/spook-light.json"
+      },
+      {
+        "label": "Spook Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/spook-dark.json"
+      },
+      {
+        "label": "Spook Dimmed Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/spook_dimmed-dark.json"
+      },
+      {
+        "label": "Spook Midnight Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/spook_midnight-dark.json"
+      },
+      {
+        "label": "Spook High Contrast Light",
+        "uiTheme": "hc-light",
+        "path": "./dist/themes/spook_high_contrast-light.json"
+      },
+      {
+        "label": "Spook High Contrast Dark",
+        "uiTheme": "hc-black",
+        "path": "./dist/themes/spook_high_contrast-dark.json"
+      },
+      {
+        "label": "Spook Colour Blind Blue-Yellow Light",
+        "uiTheme": "vs",
+        "path": "./dist/themes/spook_colour_blind_blue_yellow-light.json"
+      },
+      {
+        "label": "Spook Colour Blind Blue-Yellow Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/spook_colour_blind_blue_yellow-dark.json"
+      },
+      {
+        "label": "Spook Colour Blind Red-Green Light",
+        "uiTheme": "vs",
+        "path": "./dist/themes/spook_colour_blind_red_green-light.json"
+      },
+      {
+        "label": "Spook Colour Blind Red-Green Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/spook_colour_blind_red_green-dark.json"
+      },
+      {
+        "label": "Home Assistant Light",
+        "uiTheme": "vs",
+        "path": "./dist/themes/home_assistant-light.json"
+      },
+      {
+        "label": "Home Assistant Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/home_assistant-dark.json"
+      },
+      {
+        "label": "Home Assistant Dimmed Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/home_assistant_dimmed-dark.json"
+      },
+      {
+        "label": "Home Assistant Midnight Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/home_assistant_midnight-dark.json"
+      },
+      {
+        "label": "Home Assistant High Contrast Light",
+        "uiTheme": "hc-light",
+        "path": "./dist/themes/home_assistant_high_contrast-light.json"
+      },
+      {
+        "label": "Home Assistant High Contrast Dark",
+        "uiTheme": "hc-black",
+        "path": "./dist/themes/home_assistant_high_contrast-dark.json"
+      },
+      {
+        "label": "Home Assistant Colour Blind Blue-Yellow Light",
+        "uiTheme": "vs",
+        "path": "./dist/themes/home_assistant_colour_blind_blue_yellow-light.json"
+      },
+      {
+        "label": "Home Assistant Colour Blind Blue-Yellow Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/home_assistant_colour_blind_blue_yellow-dark.json"
+      },
+      {
+        "label": "Home Assistant Colour Blind Red-Green Light",
+        "uiTheme": "vs",
+        "path": "./dist/themes/home_assistant_colour_blind_red_green-light.json"
+      },
+      {
+        "label": "Home Assistant Colour Blind Red-Green Dark",
+        "uiTheme": "vs-dark",
+        "path": "./dist/themes/home_assistant_colour_blind_red_green-dark.json"
+      }
+    ],
     "commands": [
       {
         "command": "spook.resumeConfiguration",
@@ -2154,6 +2256,22 @@
           "scope": "machine",
           "description": "Home Assistant URL to open in your browser from Studio Code Server. The app connects through its own internal WebSocket."
         },
+        "spook.inlineDiagnostics": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "off",
+            "always"
+          ],
+          "default": "auto",
+          "scope": "window",
+          "enumDescriptions": [
+            "Show inline messages unless Error Lens is installed.",
+            "Keep the squiggles and Problems panel only.",
+            "Always show Spook’s inline messages."
+          ],
+          "description": "Show the most important Spook error or warning beside each affected line."
+        },
         "spook.live.feedback": {
           "type": "string",
           "enum": [
@@ -2295,7 +2413,7 @@
     ]
   },
   "scripts": {
-    "test": "tsc --noEmit && node --test \"test/**/*.test.ts\"",
+    "test": "tsc --noEmit && node --test \"test/**/*.test.ts\" \"test/themes/*.test.mjs\"",
     "test:home": "uv run --project .. --frozen --with home-assistant-frontend==20261125.5 --with rf-protocols==4.3.0 node test/activation/web/edit.mjs",
     "test:sign-in": "node test/activation/web/sign-in.mjs",
     "test:web": "node test/activation/web/host.mjs",
@@ -2323,6 +2441,7 @@
     "media/*.svg",
     "dist/extension.cjs",
     "dist/contract.json",
+    "dist/themes/*.json",
     "dist/LICENSE.md",
     "dist/desktop.cjs",
     "syntaxes/*.tmLanguage.json",

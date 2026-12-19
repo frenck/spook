@@ -9,6 +9,10 @@ import {
   type TextDocument,
 } from "vscode";
 import type { ConfigurationFile } from "../file-providers.ts";
+import { configuration } from "../paths.ts";
+import { configurationTag } from "./configuration-tag.ts";
+import { configurationKey } from "./configuration-key.ts";
+import { hoverContents } from "../../hover/hover-markdown.ts";
 import { authoring } from "./analysis.ts";
 
 export function registerAuthoring(local: ConfigurationFile) {
@@ -51,9 +55,25 @@ export function registerAuthoring(local: ConfigurationFile) {
     ),
     languages.registerHoverProvider(local.selector, {
       async provideHover(doc, position, token) {
-        const analyses = await results(doc);
-        if (token.isCancellationRequested) return;
+        const source = await local.source(doc);
+        if (!source?.current() || token.isCancellationRequested) return;
         const offset = doc.offsetAt(position);
+        const text = doc.getText();
+        const field =
+          configurationTag(text, offset) ??
+          (source.path === configuration
+            ? configurationKey(text, offset)
+            : undefined);
+        if (field)
+          return new Hover(
+            hoverContents(field.card),
+            new Range(doc.positionAt(field.start), doc.positionAt(field.end)),
+          );
+        const analyses = authoring(
+          doc,
+          source.data.area(source.path),
+          source.path,
+        );
         for (const result of analyses) {
           const field = result.fields.find(
             (f) => f.start <= offset && offset < f.end,

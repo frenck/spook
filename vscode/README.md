@@ -15,6 +15,13 @@ If you need to finish in Home Assistant, follow the link and choose
 **Retry Connection** in VS Code to continue the original command.
 Switching homes keeps the previous connection until the new home is ready.
 
+## Color themes
+
+Open **Preferences: Color Theme** and type **Home Assistant** or **Spook**.
+Both families include Light, Dark, Dimmed, Midnight, High Contrast and
+two color vision variants. Dimmed and Midnight are dark themes. Choosing
+one changes VS Code only. No connection is needed.
+
 ## Open a saved item from Home Assistant
 
 In Home Assistant, open the full YAML editor for a saved automation, script
@@ -284,7 +291,8 @@ including remote workspaces. This works offline. Your normal file saves,
 Git workflow and YAML language settings stay in place. Spook does not
 send these files to Home Assistant.
 
-- Type a path after `!include` or press **Ctrl+Space** for suggestions.
+- Type a path after `!include` or inside `use_blueprint.path`, or press
+  **Ctrl+Space** for suggestions. Choose a folder to browse its contents.
 - Hover over a path to see how Home Assistant combines the files.
   **Go to Definition** (F12) opens a file or lists a directory’s YAML files.
 - Run **Spook: Go to Including File** from a fragment to jump back.
@@ -390,6 +398,15 @@ Offline editing continues to work.
 
 - In an automation or script, use **Ctrl+Space** for actions, triggers,
   conditions, fields and targets. Hover over an entity for its latest state.
+- Hover over keys in `configuration.yaml`, include tags and `!secret` for
+  explanations and documentation, even before connecting.
+- Inside a YAML block scalar (`|` or `>`) in an automation or script, use
+  **Ctrl+Space** on an indented blank line or type `if`, `ifelse`, `for`, `set`,
+  `expr` or `comment`. Use Tab to move through the Jinja snippet.
+- Hover over functions, filters, tests and common methods in Jinja expressions
+  for descriptions and links to [Home Assistant’s template reference](https://www.home-assistant.io/template-functions/).
+  Spook checks explicit calls against available signatures from the connected
+  home and offers a quick fix for unambiguous keyword typos.
 - Complete Home Assistant template functions and see parameter hints.
   Hover over a helper for its signature. Inside quotes, use **Trigger Suggest**
   to search by name. For example, `area_id('')` suggests area names and
@@ -606,10 +623,23 @@ Revision After Reload Failure**. Compare the stored version with the
 previous one, then choose **Restore Locally** to bring it back as a draft.
 Spook rechecks the revision before restoring. Save separately to publish it.
 
+Spook marks comments, anchors and directives in managed drafts as you type.
+Home Assistant saves the parsed values and can change the formatting. A
+hash inside quoted text or a block of template text stays part of the value.
+These warnings do not apply to ordinary YAML files.
+
 Before saving to a managed object, Spook warns about new comments, anchors
 and YAML directives Home Assistant will discard. You can acknowledge those
 specific changes for this object. Auto Save keeps the draft locally without
 asking.
+
+## Inline diagnostics
+
+Spook shows one message beside each affected line. Errors take priority over
+warnings. Open **Problems** for the full list. With `spook.inlineDiagnostics`
+set to `auto`, Spook leaves inline messages to Error Lens when installed.
+Choose `off` to hide Spook’s inline messages or `always` to show them even
+alongside Error Lens. Squiggles and quick fixes remain available.
 
 ## Changes from Home Assistant
 

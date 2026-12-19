@@ -6,6 +6,7 @@ const api =
   "data:text/javascript," +
   encodeURIComponent(`
   export const CompletionItemKind = {}, languages = {}, Disposable = {};
+  export class SnippetString {}
   export class CompletionItem {}
   export class Range {}
   export class Hover {}

@@ -17,6 +17,8 @@ try {
   const folder = join(root, "home");
   mkdirSync(tests);
   mkdirSync(folder);
+  mkdirSync(join(folder, "packages"));
+  writeFileSync(join(folder, "scripts.yaml"), "{}\n");
   writeFileSync(
     join(tests, "package.json"),
     JSON.stringify({
@@ -29,7 +31,7 @@ try {
   copyFileSync(new URL("./run.cjs", import.meta.url), join(tests, "run.cjs"));
   writeFileSync(
     join(folder, "configuration.yaml"),
-    "automation: !include automations.yaml\nlovelace:\n  dashboards:\n    test-dashboard:\n      mode: yaml\n      filename: dashboard.yaml\n",
+    "homeassistant:\n  name: !secret home_name\n  packages: !include_dir_named packages\nautomation: !include automations.yaml\nscript: !include scripts.yaml\nlovelace:\n  dashboards:\n    test-dashboard:\n      mode: yaml\n      filename: dashboard.yaml\n",
   );
   writeFileSync(
     join(folder, "dashboard.yaml"),
@@ -43,6 +45,8 @@ try {
       entity_id: light.desk
   actions:
     - stop: "{{ trigger.to_state.state }}"
+    - stop: "{{ states('light.test') | lower is defined }}"
+  # File comments survive
 `,
   );
   writeFileSync(join(folder, "ordinary.yaml"), "name:   test\n");

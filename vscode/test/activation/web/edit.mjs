@@ -70,6 +70,28 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     }
     await line.filter({ hasText: "Original" }).first().click();
     await page.keyboard.press("End");
+    if (kind === "Automation") {
+      await page.keyboard.insertText(" # Local comment");
+      await page.waitForFunction(
+        () =>
+          Array.from(
+            document.querySelectorAll(".monaco-editor .view-line span"),
+          ).some((span) =>
+            getComputedStyle(span, "::after").content.includes(
+              "Home Assistant discards",
+            ),
+          ),
+        undefined,
+        { timeout: 8000 },
+      );
+      await page.keyboard.press("ControlOrMeta+z");
+      await line
+        .filter({ hasText: "Local comment" })
+        .first()
+        .waitFor({ state: "hidden" });
+      await line.filter({ hasText: "Original" }).first().click();
+      await page.keyboard.press("End");
+    }
     for (let i = 0; i < "Original".length; i++)
       await page.keyboard.press("Shift+ArrowLeft");
     await page.keyboard.insertText("Updated");

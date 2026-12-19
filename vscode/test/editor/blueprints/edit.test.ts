@@ -15,6 +15,7 @@ const api =
   // authoring.ts, for the blueprint index, needs these to load.
   export const CompletionItemKind = {};
   export class CompletionItem {}
+  export class SnippetString {}
   export class Hover {}
   export class MarkdownString {}
   export class Range { constructor(start, end) { this.start = start; this.end = end; } }

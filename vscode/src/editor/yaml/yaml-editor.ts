@@ -1,3 +1,5 @@
+import { managedLossWarnings } from "../roundtrip/losses.ts";
+import { callProblems } from "../templates/calls/problems.ts";
 import { syntaxProblems } from "./syntax-problems.ts";
 import { registerTargetPicker } from "../validation/capabilities/picker.ts";
 import { checkCapabilities } from "../validation/capabilities/check.ts";
@@ -82,6 +84,11 @@ export function registerYamlEditor(
     const local = issues.length
       ? issues.map((issue) => diagnostic(issue, DiagnosticSeverity.Error))
       : triggerIssues(doc);
+    local.push(
+      ...managedLossWarnings(text).map((issue) =>
+        diagnostic(issue, DiagnosticSeverity.Warning),
+      ),
+    );
     problems.set(doc.uri, local);
     if (issues.length) return capabilities.set(doc);
     const data = dataFor(doc);
@@ -234,7 +241,7 @@ async function liveDiagnostics(
     .get("checkOnEdit", true);
   let watched: Entity[] = [];
   const sections = local ? source : [source];
-  const [blueprint, values, actions, support] = await Promise.all([
+  const [blueprint, values, actions, support, calls] = await Promise.all([
     local || source.kind === "dashboard"
       ? []
       : checkBlueprint(source.text, source.kind, data, cancelled),
@@ -261,19 +268,21 @@ async function liveDiagnostics(
           watched = entities;
         }).catch(() => [])
       : [],
+    callProblems(sections, data, cancelled).catch(() => []),
   ]);
   if (cancelled()) return [];
   observe?.(watched);
   const reported = new Set(values.map((issue) => issue.start));
   const additional = support.filter((issue) => !reported.has(issue.start));
   const diagnostic = diagnosticsFor(doc);
-  return [...blueprint, ...values, ...actions, ...additional].map((issue) =>
-    diagnostic(
-      issue,
-      isFieldError(issue.code)
-        ? DiagnosticSeverity.Error
-        : DiagnosticSeverity.Warning,
-    ),
+  return [...blueprint, ...values, ...actions, ...additional, ...calls].map(
+    (issue) =>
+      diagnostic(
+        issue,
+        isFieldError(issue.code) || issue.code?.startsWith("template.call.")
+          ? DiagnosticSeverity.Error
+          : DiagnosticSeverity.Warning,
+      ),
   );
 }
 

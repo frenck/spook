@@ -1,3 +1,4 @@
+import { lineAround, pathPosition } from "../../blueprints/paths.ts";
 import { localValueIssues } from "../../blueprints/values.ts";
 import type { BlueprintInput as Field } from "../../blueprints/catalog.ts";
 import { blueprintDomain } from "../paths.ts";
@@ -142,23 +143,19 @@ export async function blueprintProblems(
 // Parse a temporary valid key or path. The probe must land at the cursor
 // inside use_blueprint, including when nested in a list or script mapping.
 export function instancePosition(text: string, offset: number) {
-  const line = text.lastIndexOf("\n", offset - 1) + 1;
-  const end = text.indexOf("\n", offset);
-  const suffix = text
-    .slice(offset, end < 0 ? undefined : end)
-    .replace(/\r$/, "");
-  if (!/^ *(?:#.*)?$/.test(suffix)) return;
-  const prefix = text.slice(line, offset);
-  const path = /^( *(?:- +)?path: +)(["']?)[\w./ -]*$/.exec(prefix);
+  const cursor = lineAround(text, offset);
+  const { start: line, prefix, suffix } = cursor;
+  const path = pathPosition(cursor);
   if (path) {
-    const start = line + path[1].length;
-    const probe = text.slice(0, start) + "candidate.yaml" + text.slice(offset);
+    const probe =
+      text.slice(0, path.start) + "candidate.yaml" + text.slice(path.end);
     const item = instances(probe).find(
-      (i) => i.start === start && i.path === "candidate.yaml",
+      (i) => i.start === path.start && i.path === "candidate.yaml",
     );
-    if (item) return { kind: "path" as const, item, start, quote: path[2] };
+    if (item) return { ...path, item };
     return;
   }
+  if (!/^ *(?:#.*)?$/.test(suffix)) return;
   const key = /^( +)[\w-]*$/.exec(prefix);
   if (!key) return;
   const start = line + key[1].length;

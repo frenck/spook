@@ -25,7 +25,10 @@ import {
   type ConfigurationSource,
   type configurationProjects,
 } from "../workspace.ts";
-import { valueCompletions } from "../../blueprints/authoring.ts";
+import {
+  valueCompletions,
+  localPathCompletions,
+} from "../../blueprints/authoring.ts";
 import type { HomeData } from "../../home/home-data.ts";
 import { localPosition } from "./position.ts";
 import { blueprintDomain } from "../paths.ts";
@@ -178,20 +181,14 @@ async function suggestions(
       () => current() && (!linked || linked.current()),
     );
   }
-  const replace = new Range(doc.positionAt(hit.start), doc.positionAt(offset));
   if (hit.kind === "path") {
     const domain = hit.item.domain ?? source.data.domain(source.path);
     if (!domain) return;
     const paths = await source.data.blueprints(domain).catch(() => []);
-    return paths.map((path) => {
-      const item = new CompletionItem(path, CompletionItemKind.File);
-      item.range = replace;
-      item.insertText = scalarText(path, hit.quote);
-      item.filterText = item.insertText;
-      item.detail = domain + " blueprint";
-      return item;
-    });
+    if (current()) return localPathCompletions(doc, hit, paths, domain);
+    return;
   }
+  const replace = new Range(doc.positionAt(hit.start), doc.positionAt(offset));
   const target = await resolveBlueprint(source, hit.item);
   if (!target?.model) return;
   return [...target.model.inputs]
@@ -359,6 +356,8 @@ export function registerBlueprints(
       },
       " ",
       "/",
+      '"',
+      "'",
     ),
   );
 }

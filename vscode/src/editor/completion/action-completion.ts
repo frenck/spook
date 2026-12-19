@@ -19,6 +19,7 @@ import { dashboardCursor } from "../dashboards/dashboard-position.ts";
 import { openRoutes } from "../dashboards/dashboard-navigation.ts";
 import { triggerOptions } from "../automations/trigger-groups.ts";
 import { automationPosition, platformPosition } from "./platform-position.ts";
+import { fieldOwner } from "./field-owner.ts";
 import { structureItems } from "./structure-completion.ts";
 import { registerTemplateHelp } from "../templates/template-help.ts";
 import { templateHover } from "../templates/template-hover.ts";
@@ -273,8 +274,12 @@ export function registerActionCompletion(
           : "/integrations/script/#waiting-for-a-script-to-finish-in-yaml"
         : inputDocumentation(page, field);
       if (stale()) return;
+      const detail =
+        span.kind === "field" || span.kind === "option"
+          ? fieldOwner(card, span)
+          : card;
       return new Hover(
-        hoverContents(docs ? { ...card, docs } : card, image),
+        hoverContents(docs ? { ...detail, docs } : detail, image),
         range,
       );
     },
