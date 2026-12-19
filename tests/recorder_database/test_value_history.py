@@ -151,6 +151,58 @@ class TestWindow:
         assert windows.start == datetime(2026, 6, 16, 18, 30, tzinfo=UTC)
 
 
+class TestRightAfterMidnight:
+    """A calendar period goes by the clock, the end by what is worked out.
+
+    At 00:00:03 the recorder has the statistics until 23:55: it works out
+    the last 5 minutes of the day a few seconds after they end.
+    """
+
+    COMPILED_UNTIL = _local(date(2026, 6, 17), time(23, 55))
+
+    def _windows(self, window: dict[str, Any], day: date) -> Windows:
+        """Return the windows at 00:00:03 on a day."""
+        return value_windows(
+            window,
+            None,
+            _local(day, time(0, 0, 3)),
+            keep_days=KEEP_DAYS,
+            compiled_until=min(self.COMPILED_UNTIL, _local(day) - timedelta(minutes=5)),
+        )
+
+    @pytest.mark.parametrize(
+        ("period", "day"),
+        [
+            ("today", date(2026, 6, 18)),
+            # A Monday.
+            ("this_week", date(2026, 6, 22)),
+            ("this_month", date(2026, 7, 1)),
+            ("this_year", date(2027, 1, 1)),
+        ],
+    )
+    def test_a_new_period_is_not_known_yet(self, period: str, day: date) -> None:
+        """Test the new period is the one asked about, with nothing of it in."""
+        windows = self._windows({"period": period}, day)
+
+        assert windows.start == _local(day)
+        assert windows.empty
+
+    def test_yesterday_is_the_day_that_just_ended(self) -> None:
+        """Test yesterday is not the day before it, and ends where it is known."""
+        windows = self._windows({"period": "yesterday"}, date(2026, 6, 18))
+
+        assert windows == Windows(_local(date(2026, 6, 17)), self.COMPILED_UNTIL)
+        assert not windows.empty
+
+    def test_in_the_last_slides_back_with_the_statistics(self) -> None:
+        """Test a rolling window still ends where the statistics do."""
+        windows = self._windows({"in_the_last": timedelta(hours=1)}, date(2026, 6, 18))
+
+        assert windows == Windows(
+            self.COMPILED_UNTIL - timedelta(hours=1), self.COMPILED_UNTIL
+        )
+
+
 def test_floor_to() -> None:
     """Test rounding down goes by UTC, not by the clock."""
     moment = datetime(2026, 6, 17, 10, 7, 59, tzinfo=UTC)
@@ -234,6 +286,24 @@ class TestComparedTo:
             LAST_BLOCK - timedelta(hours=4),
             LAST_BLOCK - timedelta(hours=2),
         )
+
+    @pytest.mark.parametrize(
+        ("in_the_last", "start"),
+        [
+            # 09:58 to 10:00 rounds to 09:55, so the one before is 09:50.
+            (timedelta(minutes=2), datetime(2026, 6, 17, 9, 55, tzinfo=UTC)),
+            # 09:53 to 10:00 rounds to 09:50: 10 minutes, and 10 before it.
+            (timedelta(minutes=7), datetime(2026, 6, 17, 9, 50, tzinfo=UTC)),
+        ],
+    )
+    def test_right_before_in_the_last_lines_up_after_rounding(
+        self, in_the_last: timedelta, start: datetime
+    ) -> None:
+        """Test right before a window of odd minutes is next to it, just as long."""
+        windows = _windows({"in_the_last": in_the_last}, "period_before")
+
+        assert (windows.start, windows.end) == (start, LAST_BLOCK)
+        assert windows.earlier == (start - (LAST_BLOCK - start), start)
 
     def test_right_before_today_is_yesterday_until_this_time(self) -> None:
         """Test today so far is compared with the same part of yesterday."""

@@ -8,20 +8,30 @@ themselves are read in `recorder_database/value_history.py`.
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.exceptions import HomeAssistantError
+import voluptuous as vol
+
+from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
+from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.core import split_entity_id, valid_entity_id
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.selector import (
     NumericThresholdMode,
     NumericThresholdSelector,
     NumericThresholdSelectorConfig,
     NumericThresholdType,
 )
+from homeassistant.helpers.target import TargetSelection
 
 from ...const import DOMAIN
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
 CONF_STATISTIC: Final = "statistic"
 CONF_COMPARED_TO: Final = "compared_to"
@@ -30,6 +40,54 @@ CONF_THRESHOLD: Final = "threshold"
 _THRESHOLD_SELECTOR = NumericThresholdSelector(
     NumericThresholdSelectorConfig(mode=NumericThresholdMode.IS)
 )
+
+
+def is_sensor(entity_id: str) -> bool:
+    """Return whether an entity is a sensor: only sensors keep statistics."""
+    return split_entity_id(entity_id)[0] == SENSOR_DOMAIN
+
+
+def only_sensors(entity_ids: Iterable[str]) -> set[str]:
+    """Return the sensors among entities an area, a device or a label brings.
+
+    A light in the same area has no statistics, and asking it anyway would
+    leave the whole target not known.
+    """
+    return {entity_id for entity_id in entity_ids if is_sensor(entity_id)}
+
+
+def _named_not_sensors(target: ConfigType) -> list[str]:
+    """Return the entities a target names outright that are not sensors.
+
+    An entity registry ID cannot tell its domain here: it is left to what
+    the target picks up later.
+    """
+    return sorted(
+        entity_id
+        for entity_id in TargetSelection(target).entity_ids
+        if valid_entity_id(entity_id) and not is_sensor(entity_id)
+    )
+
+
+def sensors_target(target: ConfigType) -> ConfigType:
+    """Validate a condition target: an entity named outright must be a sensor."""
+    if not_sensors := _named_not_sensors(target):
+        message = (
+            "Value history only looks at sensors, which keep statistics: "
+            f"{', '.join(not_sensors)} is not one"
+        )
+        raise vol.Invalid(message, path=[ATTR_ENTITY_ID])
+    return target
+
+
+def refuse_named_not_sensors(target: ConfigType) -> None:
+    """Refuse an action that names an entity outright that is not a sensor."""
+    if not_sensors := _named_not_sensors(target):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="value_history_not_a_sensor",
+            translation_placeholders={"entity_id": ", ".join(not_sensors)},
+        )
 
 
 def threshold(value: Any) -> dict[str, Any]:
@@ -49,13 +107,18 @@ def _bound(hass: HomeAssistant, bound: dict[str, Any]) -> float:
     entity_id = bound["entity"]
     state = hass.states.get(entity_id)
     try:
-        return float(state.state)  # type: ignore[union-attr]
+        number = float(state.state)  # type: ignore[union-attr]
     except AttributeError, TypeError, ValueError:
+        number = math.nan
+
+    # Python reads "nan" and "inf" as numbers, a threshold cannot use them.
+    if not math.isfinite(number):
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="value_history_threshold_not_a_number",
             translation_placeholders={"entity_id": entity_id},
-        ) from None
+        )
+    return number
 
 
 def threshold_bounds(

@@ -76,6 +76,13 @@ def garden(hass: HomeAssistant) -> str:
             "sensor", "test", unique_id, suggested_object_id=unique_id
         )
         entities.async_update_entity(entry.entity_id, area_id=area.id)
+
+    # A lamp in the garden too, which keeps no statistics.
+    lamp = entities.async_get_or_create(
+        "light", "test", "garden_lamp", suggested_object_id="garden_lamp"
+    )
+    entities.async_update_entity(lamp.entity_id, area_id=area.id)
+    hass.states.async_set(lamp.entity_id, "on")
     return area.id
 
 
@@ -146,6 +153,17 @@ async def test_each_sensor_of_an_area(hass: HomeAssistant, garden: str) -> None:
 
     assert set(response["entities"]) == {TEMPERATURE, ENERGY}
     assert response["entities"][ENERGY]["usage"] == pytest.approx(24.0)
+
+
+async def test_only_sensors_are_asked(hass: HomeAssistant) -> None:
+    """Test a light named outright is refused: it keeps no statistics."""
+    with pytest.raises(ServiceValidationError) as caught:
+        await _value_history(
+            hass, entity_id=[TEMPERATURE, "light.garden_lamp"], window=YESTERDAY
+        )
+
+    assert caught.value.translation_key == "value_history_not_a_sensor"
+    assert caught.value.translation_placeholders == {"entity_id": "light.garden_lamp"}
 
 
 async def test_one_not_known_leaves_the_others(hass: HomeAssistant) -> None:

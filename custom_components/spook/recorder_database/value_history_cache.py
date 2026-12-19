@@ -105,6 +105,13 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
         not known yet.
         """
         expected = self.expected_windows(now)
+        # Right after midnight nothing of today is worked out: the read
+        # starts once the recorder has the first 5 minutes.
+        if expected.empty:
+            raise HistoryNotKnownError(
+                translation_domain=DOMAIN, translation_key="value_history_not_yet"
+            )
+
         if self.windows == expected and self.answer is not None:
             if isinstance(self.answer, HistoryNotKnownError):
                 raise self.answer
@@ -124,6 +131,9 @@ class ValueHistoryEntry:  # pylint: disable=too-many-instance-attributes
         windows that are gone makes way.
         """
         expected = self.expected_windows(dt_util.utcnow())
+        if expected.empty:
+            return
+
         if self.loading is not None and not self.loading.done():
             if self.loading_for == expected:
                 return

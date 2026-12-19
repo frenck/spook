@@ -6110,7 +6110,7 @@ value_history:
   fields:
     window:
       name: Window
-      description: How far back to look, in steps of 5 minutes. Statistics are kept for good.
+      description: How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour.
       required: true
       example:
         period: today

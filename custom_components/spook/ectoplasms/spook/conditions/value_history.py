@@ -38,13 +38,15 @@ from ..value_history_forms import (
     CONF_COMPARED_TO,
     CONF_STATISTIC,
     CONF_THRESHOLD,
+    is_sensor,
     passes_threshold,
+    sensors_target,
     threshold,
     threshold_bounds,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from datetime import datetime
     from typing import Unpack
 
@@ -57,7 +59,7 @@ if TYPE_CHECKING:
 
 _CONDITION_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_TARGET): watchable_target,
+        vol.Required(CONF_TARGET): vol.All(watchable_target, sensors_target),
         vol.Required(CONF_OPTIONS): {
             vol.Optional(CONF_BEHAVIOR, default=BEHAVIOR_ANY): vol.In(
                 [BEHAVIOR_ANY, BEHAVIOR_ALL]
@@ -121,9 +123,26 @@ class SpookCondition(Condition):  # pylint: disable=too-many-instance-attributes
             self._hass,
             self._target,
             _ignore_state_change,
-            history_entity_filter(self._hass, self._target),
+            self._sensors_filter(),
             self._async_entities_changed,
         )
+
+    def _sensors_filter(self) -> Callable[[set[str]], set[str]]:
+        """Return the filter of the entities to follow: only the sensors.
+
+        A light in an area with a thermometer has no statistics, and would
+        leave the whole condition not known.
+        """
+        history_filter = history_entity_filter(self._hass, self._target)
+
+        def _filter(entity_ids: set[str]) -> set[str]:
+            return {
+                entity_id
+                for entity_id in history_filter(entity_ids)
+                if is_sensor(entity_id)
+            }
+
+        return _filter
 
     async def _async_entities_changed(
         self,

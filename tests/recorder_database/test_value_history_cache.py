@@ -21,6 +21,7 @@ from pytest_homeassistant.components.recorder.common import (
 from homeassistant.const import EVENT_RECORDER_5MIN_STATISTICS_GENERATED
 from homeassistant.helpers import translation
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.recorder_database import value_history
@@ -174,19 +175,30 @@ async def test_read_again_when_the_recorder_has_new_statistics(
     release()
 
 
-async def test_read_again_at_midnight(
+async def test_today_waits_for_its_first_minutes(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test a new period starts at midnight, and is read for right away."""
+    """Test right after midnight today is today, not known until it has 5 minutes."""
     entry, release = await async_use_value_history(hass, TEMPERATURE, TODAY, None)
     midnight = local(date(2026, 6, 18))
 
-    freezer.move_to(midnight)
+    freezer.move_to(midnight + timedelta(seconds=3))
     async_fire_time_changed(hass, midnight)
     await hass.async_block_till_done(wait_background_tasks=True)
 
+    # Not yesterday's answer, and no read of a window with nothing in it.
+    with pytest.raises(HistoryNotKnownError) as err:
+        entry.async_answer(dt_util.utcnow())
+    assert err.value.translation_key == "value_history_not_yet"
     assert entry.loading_for is not None
+    assert entry.loading_for.start < midnight
+
+    freezer.move_to(midnight + timedelta(minutes=5, seconds=3))
+    hass.bus.async_fire(EVENT_RECORDER_5MIN_STATISTICS_GENERATED)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
     assert entry.loading_for.start == midnight
+    assert entry.loading_for.end == midnight + timedelta(minutes=5)
     release()
 
 

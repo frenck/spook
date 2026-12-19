@@ -723,7 +723,7 @@
         },
         "window": {
           "name": "Window",
-          "description": "How far back to look, in steps of 5 minutes. Statistics are kept for good."
+          "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
         },
         "compared_to": {
           "name": "Compared to",
@@ -2016,6 +2016,9 @@
     },
     "value_history_no_data": {
       "message": "Value history is not known: {entity_id} has no statistics from {start} to {end}."
+    },
+    "value_history_not_a_sensor": {
+      "message": "Value history only looks at sensors, which keep statistics. {entity_id} is not a sensor."
     },
     "value_history_threshold_not_a_number": {
       "message": "Value history is not known: the threshold {entity_id} has no number for a state."
@@ -7146,7 +7149,7 @@
       "fields": {
         "window": {
           "name": "Window",
-          "description": "How far back to look, in steps of 5 minutes. Statistics are kept for good."
+          "description": "How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour."
         },
         "compared_to": {
           "name": "Compared to",

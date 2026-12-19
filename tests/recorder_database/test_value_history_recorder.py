@@ -7,7 +7,7 @@ Hourly statistics are imported the way an integration does, see
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -197,3 +197,20 @@ async def test_the_window_ends_where_the_statistics_are_worked_out(
 
     assert values.now.end == LAST_BLOCK
     assert values.now.start == LAST_BLOCK - timedelta(hours=1)
+
+
+async def test_right_after_midnight(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test at 00:00:03 today is not known yet, and yesterday is the day that ended.
+
+    The statistics are worked out until a moment long before; the window of
+    a calendar period still goes by the clock.
+    """
+    freezer.move_to(local(date(2026, 6, 18), time(0, 0, 3)))
+
+    error = await _error(hass, {"period": "today"})
+    values = await _values(hass, {"period": "yesterday"})
+
+    assert error.translation_key == "value_history_not_yet"
+    assert values.now.start == local(date(2026, 6, 17))

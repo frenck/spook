@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.recorder import DOMAIN
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools.base import READ_ONLY, AbstractSpookTool, ToolGroup, error
@@ -22,6 +23,7 @@ from ....recorder_database.value_history import (
     values_response,
 )
 from ...spook.history_forms import async_history_targets
+from ...spook.value_history_forms import only_sensors, refuse_named_not_sensors
 from .history import MAX_ENTITY_IDS, tool_target, tool_window
 
 if TYPE_CHECKING:
@@ -68,8 +70,9 @@ class SpookTool(AbstractSpookTool):
         "of sensors over a window, or compared to yesterday or last week."
     )
     annotations = READ_ONLY
-    # Temperatures, rain and meters, not where people are.
-    about_people = False
+    # Mostly temperatures and meters, but a sensor can just as well tell
+    # where someone is, or how long they slept.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Optional(
@@ -134,16 +137,22 @@ class SpookTool(AbstractSpookTool):
         if isinstance(target, str):
             return error(target)
 
+        try:
+            refuse_named_not_sensors(target)
+        except ServiceValidationError as err:
+            return error(str(err))
+
         # Tools are for administrators, who may read every entity.
         named, picked_up = async_history_targets(hass, target)
-        if not named | picked_up:
+        entity_ids = only_sensors(named | picked_up)
+        if not entity_ids:
             return error(
                 "Nothing to look at: no sensor with history in what was given."
             )
 
         try:
             values = await async_values_from_recorder(
-                hass, named | picked_up, window, args.get("compared_to")
+                hass, entity_ids, window, args.get("compared_to")
             )
         except HistoryNotKnownError as err:
             return error(str(err))

@@ -75,16 +75,15 @@ async def test_warmer_than_yesterday(call: CallTool, hass_admin_user: MockUser) 
 async def test_an_area_by_name(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:
-    """Test an area by its name brings its sensors along."""
+    """Test an area by its name brings its sensors along, and only those."""
     garden = ar.async_get(hass).async_create("Garden")
     entities = er.async_get(hass)
-    entry = entities.async_get_or_create(
-        "sensor",
-        "test",
-        "outdoor_temperature",
-        suggested_object_id="outdoor_temperature",
-    )
-    entities.async_update_entity(entry.entity_id, area_id=garden.id)
+    for domain, object_id in (("sensor", "outdoor_temperature"), ("light", "lamp")):
+        entry = entities.async_get_or_create(
+            domain, "test", object_id, suggested_object_id=object_id
+        )
+        entities.async_update_entity(entry.entity_id, area_id=garden.id)
+    hass.states.async_set("light.lamp", "on")
 
     result = await call(_NAME, hass_admin_user, area="garden", in_the_last="24:00:00")
 
@@ -119,11 +118,22 @@ async def test_unknown_says_why(call: CallTool, hass_admin_user: MockUser) -> No
     assert "state class" in result.data["entities"]["sensor.no_state_class"]["error"]
 
 
-async def test_without_a_user_it_answers(call: CallTool) -> None:
-    """Test temperatures and meters are not about people, so it answers anyone."""
+async def test_only_sensors(call: CallTool, hass_admin_user: MockUser) -> None:
+    """Test a light named outright is refused: it keeps no statistics."""
+    result = await call(
+        _NAME, hass_admin_user, entity_ids=["light.porch"], period="yesterday"
+    )
+
+    assert result.error
+    assert "light.porch" in result.data["error"]
+
+
+async def test_without_a_user_it_tells_nothing(call: CallTool) -> None:
+    """Test a sensor can tell where people are, so not to no one."""
     result = await call(_NAME, None, entity_ids=[TEMPERATURE], period="yesterday")
 
-    assert not result.error
+    assert result.error
+    assert "signed-in administrator" in result.data["error"]
 
 
 async def test_only_for_administrators(

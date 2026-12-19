@@ -22,7 +22,12 @@ import voluptuous as vol
 
 from homeassistant.const import EVENT_RECORDER_5MIN_STATISTICS_GENERATED
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import condition as condition_helper, translation
+from homeassistant.helpers import (
+    area_registry as ar,
+    condition as condition_helper,
+    entity_registry as er,
+    translation,
+)
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
 
@@ -246,7 +251,7 @@ async def test_a_threshold_from_an_entity(hass: HomeAssistant) -> None:
     assert checker.async_check() is False
 
 
-@pytest.mark.parametrize("state", ["unavailable", None])
+@pytest.mark.parametrize("state", ["unavailable", None, "nan", "inf", "-inf"])
 async def test_a_threshold_entity_without_a_number(
     hass: HomeAssistant, state: str | None
 ) -> None:
@@ -328,6 +333,56 @@ async def test_not_known_says_why(  # noqa: PLR0913, PLR0917  # pylint: disable=
 
     assert caught.value.translation_key == key
     assert caught.value.message.startswith(f"{entity_id}: ")
+
+
+@pytest.fixture
+def garden(hass: HomeAssistant) -> str:
+    """Put the outdoor temperature and a lamp in the garden."""
+    area = ar.async_get(hass).async_create("Garden")
+    entities = er.async_get(hass)
+    for domain, object_id in (("sensor", "outdoor_temperature"), ("light", "lamp")):
+        entry = entities.async_get_or_create(
+            domain, "test", object_id, suggested_object_id=object_id
+        )
+        entities.async_update_entity(entry.entity_id, area_id=area.id)
+    hass.states.async_set("light.lamp", "on")
+    return area.id
+
+
+@pytest.mark.parametrize(
+    ("behavior", "above", "expected"),
+    [
+        # Yesterday's highest outside is 25: the lamp does not make it unknown.
+        ("all", 20, True),
+        ("any", 30, False),
+    ],
+)
+async def test_an_area_asks_only_its_sensors(
+    hass: HomeAssistant, garden: str, behavior: str, above: float, *, expected: bool
+) -> None:
+    """Test a lamp in the area is left out: it keeps no statistics."""
+    checker = await _condition(
+        hass,
+        target={"area_id": garden},
+        behavior=behavior,
+        statistic="highest",
+        window={"period": "yesterday"},
+        threshold=_above(above),
+    )
+
+    assert checker.async_check() is expected
+
+
+async def test_a_named_entity_has_to_be_a_sensor(hass: HomeAssistant) -> None:
+    """Test a light named outright is refused when the condition is set up."""
+    with pytest.raises(vol.Invalid, match=r"light\.lamp is not one"):
+        await _condition(
+            hass,
+            target={"entity_id": [TEMPERATURE, "light.lamp"]},
+            statistic="highest",
+            window={"period": "yesterday"},
+            threshold=_above(0),
+        )
 
 
 async def test_excluded_from_the_recorder(hass: HomeAssistant) -> None:

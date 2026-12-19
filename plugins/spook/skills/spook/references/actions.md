@@ -3186,7 +3186,7 @@ Target: `sensor` entities, or the devices, areas, floors and labels holding them
 
 Data:
 
-- `window` (required, choose): How far back to look, in steps of 5 minutes. Statistics are kept for good. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `window` (required, choose): How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'period': 'today'}`.
 - `compared_to` (optional, one of `day_before`, `week_before`, `year_before`, `period_before`): Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one. Example: `day_before`.
 
 Documentation: https://spook.boo/other-features#value-history-of-a-sensor

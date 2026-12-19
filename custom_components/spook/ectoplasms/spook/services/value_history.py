@@ -17,7 +17,11 @@ from ....recorder_database.value_history import (
 )
 from ....services import AbstractSpookService
 from ..history_forms import CONF_WINDOW, async_readable_history_targets, window
-from ..value_history_forms import CONF_COMPARED_TO
+from ..value_history_forms import (
+    CONF_COMPARED_TO,
+    only_sensors,
+    refuse_named_not_sensors,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, ServiceResponse
@@ -32,6 +36,8 @@ class SpookService(AbstractSpookService):
     recorder directly. Who may read what goes the way of `spook.history`:
     a sensor named outright that the caller may not read refuses the call,
     one that only comes along with an area, a device or a label is left out.
+    Only sensors keep statistics: one named outright that is not refuses
+    the call too, the rest an area brings along is left out.
     """
 
     domain = DOMAIN
@@ -46,7 +52,8 @@ class SpookService(AbstractSpookService):
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Answer the numbers of the window, for each sensor."""
-        entity_ids = await async_readable_history_targets(self.hass, call)
+        refuse_named_not_sensors(call.data)
+        entity_ids = only_sensors(await async_readable_history_targets(self.hass, call))
 
         values = await async_values_from_recorder(
             self.hass,

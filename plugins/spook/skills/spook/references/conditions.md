@@ -165,7 +165,7 @@ Options:
 
 - `behavior` (required, automation_behavior): Whether any of the entities passing is enough, or all of them have to. Default: `any`.
 - `statistic` (required, one of `highest`, `lowest`, `average`, `usage`): Which number to take from the window. Usage is for meters that count up, like energy or rain. Example: `highest`.
-- `window` (required, choose): How far back to look, in steps of 5 minutes. Statistics are kept for good. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'period': 'today'}`.
+- `window` (required, choose): How far back to look. Recent statistics come in steps of 5 minutes, older ones by the hour. Default: `{'active_choice': 'in_the_last', 'in_the_last': {'hours': 1}, 'period': 'today'}`. Example: `{'period': 'today'}`.
 - `compared_to` (optional, one of `day_before`, `week_before`, `year_before`, `period_before`): Compare with an earlier window: the same one a day, a week or a year earlier, or the one right before it. A period still running, like today, is compared with the same part of the earlier one. Example: `day_before`.
 - `threshold` (required, numeric_threshold): Without Compared to, the value itself is checked. With Compared to, the difference is: now minus then. Above 2 with A day earlier means 2 more than a day earlier. Example: `{'type': 'above', 'value': {'number': 25}}`.
 

@@ -91,6 +91,11 @@ class Windows:
     end: datetime
     earlier: tuple[datetime, datetime] | None = None
 
+    @property
+    def empty(self) -> bool:
+        """Return whether nothing of the window is known yet, like today at 00:00."""
+        return self.end <= self.start
+
 
 @dataclass(frozen=True, slots=True)
 class WindowValues:
@@ -165,24 +170,25 @@ def value_windows(
     now: datetime,
     *,
     keep_days: int,
+    compiled_until: datetime | None = None,
 ) -> Windows:
     """Return the window, and the one it is compared with, as statistics see them.
 
-    The end never lies past the last whole 5 minutes. Both ends are rounded
-    down to 5 minutes, or to the hour when older than the recorder keeps
-    the 5 minute statistics.
+    The end never lies past the last whole 5 minutes, nor past where the
+    recorder has worked out the statistics. In the last slides back with
+    that, a calendar period does not: right after midnight, today is still
+    today, only nothing of it is known yet (see `Windows.empty`). Both ends
+    are rounded down to 5 minutes, or to the hour when older than the
+    recorder keeps the 5 minute statistics.
     """
-    last_block = floor_to(now, STATISTICS_STEP)
+    readable_until = now if compiled_until is None else min(now, compiled_until)
+    last_block = floor_to(readable_until, STATISTICS_STEP)
 
     if WINDOW_IN_THE_LAST in window:
         start, end = last_block - window[WINDOW_IN_THE_LAST], last_block
     else:
         start, end = window_bounds(window, now)
         end = min(end, last_block)
-
-    earlier = None
-    if compared_to is not None:
-        earlier = _earlier(window, compared_to, start, end)
 
     oldest_block = now - timedelta(days=keep_days)
 
@@ -191,9 +197,17 @@ def value_windows(
             return floor_to(moment, HOURLY_STEP)
         return floor_to(moment, STATISTICS_STEP)
 
+    # Rounded first, so the window right before In the last lines up with
+    # it, and is just as long.
+    start, end = _round(start), _round(end)
+
+    earlier = None
+    if compared_to is not None:
+        earlier = _earlier(window, compared_to, start, end)
+
     return Windows(
-        start=_round(start),
-        end=_round(end),
+        start=start,
+        end=end,
         earlier=None if earlier is None else (_round(earlier[0]), _round(earlier[1])),
     )
 
@@ -607,7 +621,8 @@ async def async_values_from_recorder(
 
     The window ends where the recorder has worked out the statistics, at
     most the last whole 5 minutes: right after those, that is a moment
-    earlier. Returns, by sensor, the numbers or why they are not known.
+    earlier. A calendar period is the one of the clock all the same, and
+    not known yet while none of it is worked out. Returns, by sensor, the numbers or why they are not known.
     Raises `HistoryNotKnownError` when nothing can be known at all.
     """
     if DATA_INSTANCE not in hass.data:
@@ -619,14 +634,23 @@ async def async_values_from_recorder(
             translation_domain=DOMAIN, translation_key="history_recorder_busy"
         )
 
-    now = dt_util.utcnow()
-    if (compiled_until := await async_compiled_until(hass)) is not None:
-        now = min(now, compiled_until)
     windows = value_windows(
-        window, compared_to, now, keep_days=get_instance(hass).keep_days
+        window,
+        compared_to,
+        dt_util.utcnow(),
+        keep_days=get_instance(hass).keep_days,
+        compiled_until=await async_compiled_until(hass),
     )
 
     values: dict[str, EntityValues | HistoryNotKnownError] = {}
+    if windows.empty:
+        return {
+            entity_id: HistoryNotKnownError(
+                translation_domain=DOMAIN, translation_key="value_history_not_yet"
+            )
+            for entity_id in entity_ids
+        }
+
     for entity_id in sorted(entity_ids):
         try:
             _, values[entity_id] = await async_read_values(hass, entity_id, windows)
