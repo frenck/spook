@@ -190,7 +190,7 @@ async def test_the_backstop_runs_even_with_entities_to_watch(
     watcher.async_stop()
 
 
-async def test_a_condition_that_cannot_answer_counts_as_false(
+async def test_a_condition_that_cannot_answer_at_the_start_counts_as_false(
     hass: HomeAssistant,
 ) -> None:
     """A missing entity makes a state condition raise, which is not true.
@@ -208,7 +208,87 @@ async def test_a_condition_that_cannot_answer_counts_as_false(
     )
 
     assert watcher.met is False
+    assert watcher.known is False
     assert not turns
+
+    watcher.async_stop()
+
+
+async def test_a_condition_that_could_not_answer_arrives_when_it_does(
+    hass: HomeAssistant,
+) -> None:
+    """Not known from the start, then true, is an arrival.
+
+    Before the first answer there is nothing to hold on to, so it counts as no.
+    Waiting for a condition depends on this: an entity that is not there yet
+    when the wait starts still ends the wait when it turns up true.
+    """
+    watcher, turns = await _watching(hass, GATE)
+    assert watcher.known is False
+
+    hass.states.async_set("input_boolean.gate", "on")
+    await hass.async_block_till_done()
+
+    assert watcher.known is True
+    assert watcher.met is True
+    assert len(turns) == 1
+
+    watcher.async_stop()
+
+
+async def test_not_known_for_a_moment_is_not_a_turn(hass: HomeAssistant) -> None:
+    """True, then not known, then true again, arrived once.
+
+    Counting not known as false made this two arrivals: a history condition
+    that lost track for a moment fired its trigger again when it came back.
+    """
+    hass.states.async_set("input_boolean.gate", "off")
+    await hass.async_block_till_done()
+    watcher, turns = await _watching(hass, GATE)
+
+    hass.states.async_set("input_boolean.gate", "on")
+    await hass.async_block_till_done()
+    assert len(turns) == 1
+
+    hass.states.async_remove("input_boolean.gate")
+    await hass.async_block_till_done()
+    assert watcher.known is False
+    assert watcher.met is True, "not known was taken as false"
+
+    hass.states.async_set("input_boolean.gate", "on")
+    await hass.async_block_till_done()
+    assert watcher.known is True
+    assert len(turns) == 1, "coming back true was reported as a new arrival"
+
+    watcher.async_stop()
+
+
+async def test_false_after_not_known_is_still_a_turn(hass: HomeAssistant) -> None:
+    """Holding the last answer does not swallow the turn that follows it."""
+    hass.states.async_set("input_boolean.gate", "on")
+    await hass.async_block_till_done()
+
+    answers: list[bool] = []
+
+    def _turned(
+        *,
+        met: bool,
+        event: Event[EventStateChangedData] | None,  # noqa: ARG001  # pylint: disable=unused-argument
+    ) -> None:
+        answers.append(met)
+
+    watcher = await async_condition_watcher(
+        hass, await async_validate_condition(hass, GATE), _turned
+    )
+    watcher.async_start()
+
+    hass.states.async_remove("input_boolean.gate")
+    await hass.async_block_till_done()
+    assert not answers, "not known was reported as a turn"
+
+    hass.states.async_set("input_boolean.gate", "off")
+    await hass.async_block_till_done()
+    assert answers == [False]
 
     watcher.async_stop()
 

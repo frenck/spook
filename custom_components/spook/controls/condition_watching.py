@@ -258,7 +258,7 @@ def _run_scoped_names(config: ConfigType) -> set[str]:
     return found
 
 
-class ConditionWatcher:
+class ConditionWatcher:  # pylint: disable=too-many-instance-attributes
     """Watches a condition and reports when it turns true.
 
     Only the turn. A condition that is already true when watching starts is
@@ -273,6 +273,12 @@ class ConditionWatcher:
     Both turns are reported, with what the answer now is. Most callers only
     act on the arrival, and say so by returning; one that keeps doing
     something for as long as a condition holds needs to know when to stop.
+
+    A condition that cannot answer is not a turn. Before its first answer it
+    counts as no, so there is something to wait for. After that, the last
+    answer stands until the condition answers again: a history condition
+    that loses track for a moment did not go false, and the moment it comes
+    back true is not a new arrival.
     """
 
     def __init__(
@@ -291,6 +297,7 @@ class ConditionWatcher:
         self._on_change = on_change
         self._announces_every_turn = announces_every_turn
         self._met = False
+        self._known = False
         self._unsubs: list[CALLBACK_TYPE] = []
 
     @property
@@ -298,10 +305,18 @@ class ConditionWatcher:
         """Return what the condition said when it was last asked."""
         return self._met
 
+    @property
+    def known(self) -> bool:
+        """Return whether the condition answered when it was last asked.
+
+        When it did not, `met` is what it said the time before.
+        """
+        return self._known
+
     @callback
     def async_start(self) -> CALLBACK_TYPE:
         """Ask once, start watching, and return the way to stop."""
-        self._met = self._async_ask()
+        self._met = self._async_ask() is True
 
         if self._entity_ids:
             self._unsubs.append(
@@ -336,18 +351,25 @@ class ConditionWatcher:
         self._checker.async_unload()
 
     @callback
-    def _async_ask(self) -> bool:
-        """Ask the condition, treating a refusal to answer as a no.
+    def _async_ask(self) -> bool | None:
+        """Ask the condition, and return ``None`` when it cannot answer.
 
-        A condition may return ``None`` when it cannot tell, and may raise a
-        `ConditionError` for the same reason: a template that errored, an
-        entity that has gone. Neither is true, and neither is worth taking the
-        watcher down for. Anything else is a real fault and is left to travel.
+        A condition raises a `ConditionError` when it cannot tell: a template
+        that errored, an entity that has gone, history that is not loaded.
+        That is not a no, and not worth taking the watcher down for either.
+        Anything else is a real fault and is left to travel.
+
+        A disabled condition returns ``None``, and Home Assistant counts that
+        as a no everywhere, so it does here too.
         """
         try:
-            return self._checker.async_check() is True
+            result = self._checker.async_check() is True
         except ConditionError:
-            return False
+            self._known = False
+            return None
+
+        self._known = True
+        return result
 
     @callback
     def _async_entity_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -368,7 +390,7 @@ class ConditionWatcher:
     def _async_look(self, event: Event[EventStateChangedData] | None) -> None:
         """Ask again, and report a turn either way."""
         met = self._async_ask()
-        if met == self._met:
+        if met is None or met == self._met:
             return
 
         self._met = met

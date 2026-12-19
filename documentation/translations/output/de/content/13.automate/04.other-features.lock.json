@@ -81,8 +81,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "7b2526b65f58bbbb",
-      "source": "d345a2fab0ac7704",
+      "hash": "dd07182977d06f3e",
+      "source": "254a7e2937db26bb",
       "glossary": {
         "If-then": "Wenn-dann",
         "Add action": "Aktion hinzufügen",
@@ -97,14 +97,15 @@
         "attribute": "Attribut",
         "automation": "Automation",
         "condition": "Bedingung",
+        "entity": "Entität",
         "label": "Label",
         "script": "Skript",
         "state": "Zustand",
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "triggers",
@@ -657,8 +658,8 @@
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "c07499c3c6b1e09b",
-      "source": "7762e84ac7d602f1",
+      "hash": "37608598004bd555",
+      "source": "ba4710509b4f8ccd",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -680,8 +681,8 @@
         "state": "Zustand",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "watchdog",
@@ -743,8 +744,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "1f6bef0f67d30a76",
-      "source": "c18b041736db8712",
+      "hash": "9b1cac599254ad5d",
+      "source": "6079028ef1260d97",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -767,8 +768,8 @@
         "trigger": "Auslöser",
         "user": "Benutzer"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "conditions",
@@ -1195,8 +1196,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "cb35f73ccfa7d132",
-      "source": "af5d23b457273de3",
+      "hash": "637c7a2e526cb83f",
+      "source": "498a76b25cedda9e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",

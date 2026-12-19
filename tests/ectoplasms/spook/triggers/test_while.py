@@ -142,6 +142,39 @@ async def test_it_stops_when_the_condition_stops(
     await _detach(hass)
 
 
+async def test_it_skips_a_run_while_the_condition_cannot_answer(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Not known is neither holding nor stopping.
+
+    The spell goes on, so coming back true does not start counting at one
+    again, but nothing runs on an answer nobody has.
+    """
+    hass.states.async_set("cover.garage", "closed")
+    await hass.async_block_till_done()
+    runs = await _automation(hass)
+
+    hass.states.async_set("cover.garage", "open")
+    await hass.async_block_till_done()
+    assert len(runs) == 1
+
+    hass.states.async_remove("cover.garage")
+    await hass.async_block_till_done()
+    await _tick(hass, freezer)
+    assert len(runs) == 1, "ran while the condition could not answer"
+
+    hass.states.async_set("cover.garage", "open")
+    await hass.async_block_till_done()
+    assert len(runs) == 1, "coming back true started a new spell"
+
+    await _tick(hass, freezer)
+    assert len(runs) == TWICE
+    assert runs[-1]["times"] == TWICE
+
+    await _detach(hass)
+
+
 async def test_it_starts_over_the_next_time(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

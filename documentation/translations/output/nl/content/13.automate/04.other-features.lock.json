@@ -81,8 +81,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "fec23bbc561a43ec",
-      "source": "d345a2fab0ac7704",
+      "hash": "ce4525d105bfb5f1",
+      "source": "254a7e2937db26bb",
       "glossary": {
         "If-then": "Als-dan",
         "Add action": "Actie toevoegen",
@@ -98,14 +98,15 @@
         "automation": "automatisering",
         "condition": "voorwaarde",
         "cover": "bedekking",
+        "entity": "entiteit",
         "label": "label",
         "script": "script",
         "state": "status",
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-12"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "triggers",
@@ -666,8 +667,8 @@
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "4339a2b1513e0591",
-      "source": "7762e84ac7d602f1",
+      "hash": "847f2b78b1a4958b",
+      "source": "ba4710509b4f8ccd",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -689,8 +690,8 @@
         "state": "status",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "watchdog",
@@ -752,8 +753,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "561134e3138be5e2",
-      "source": "c18b041736db8712",
+      "hash": "53c672fde61d3873",
+      "source": "6079028ef1260d97",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -777,8 +778,8 @@
         "trigger": "trigger",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "conditions",
@@ -1205,8 +1206,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "9523fedf604b549c",
-      "source": "af5d23b457273de3",
+      "hash": "d1df9644144fe75e",
+      "source": "498a76b25cedda9e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",

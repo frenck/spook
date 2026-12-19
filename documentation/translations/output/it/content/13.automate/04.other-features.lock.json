@@ -106,8 +106,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "4fb9fcc79449b121",
-      "source": "d345a2fab0ac7704",
+      "hash": "0ba976cbed235009",
+      "source": "254a7e2937db26bb",
       "glossary": {
         "If-then": "se-allora",
         "Add action": "Aggiungi azione",
@@ -123,6 +123,7 @@
         "automation": "automazione",
         "condition": "condizione",
         "cover": "copertura",
+        "entity": "entità",
         "label": "etichetta",
         "script": "script",
         "state": "stato",
@@ -146,8 +147,8 @@
         "list": "lista",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "triggers",
@@ -936,8 +937,8 @@
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "2ba3f57c51c10ae9",
-      "source": "7762e84ac7d602f1",
+      "hash": "edc59a5e22f65b35",
+      "source": "ba4710509b4f8ccd",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -970,8 +971,8 @@
         "newly added trigger": "nuova attivazione aggiunta",
         "string": "stringa"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "watchdog",
@@ -1056,8 +1057,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "0a7e8f8913b6e29e",
-      "source": "c18b041736db8712",
+      "hash": "24f660dead9cd090",
+      "source": "6079028ef1260d97",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -1093,8 +1094,8 @@
         "newly added trigger": "nuova attivazione aggiunta",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "conditions",
@@ -1686,8 +1687,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "60d4ac53dfbdd519",
-      "source": "af5d23b457273de3",
+      "hash": "7c491422937c8c36",
+      "source": "498a76b25cedda9e",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
