@@ -41,17 +41,20 @@ if TYPE_CHECKING:
 WINDOW_IN_THE_LAST: Final = "in_the_last"
 WINDOW_PERIOD: Final = "period"
 
+# How much longer than its days a period can be when the clocks change.
+# Mostly an hour, but two at the Troll station in Antarctica: three is safe.
+CLOCK_CHANGE: Final = timedelta(hours=3)
+
 # The calendar periods, each with the furthest back it can ever reach: the
-# start of the period seen from its last moment. An hour more for the day
-# that is 25 hours long when the clocks go back.
+# start of the period seen from its last moment, and a clock change.
 PERIOD_REACH: Final = {
-    "today": timedelta(days=1, hours=1),
-    "yesterday": timedelta(days=2, hours=1),
-    "this_week": timedelta(days=7, hours=1),
-    "last_week": timedelta(days=14, hours=1),
-    "this_month": timedelta(days=31, hours=1),
-    "last_month": timedelta(days=62, hours=1),
-    "this_year": timedelta(days=366, hours=1),
+    "today": timedelta(days=1) + CLOCK_CHANGE,
+    "yesterday": timedelta(days=2) + CLOCK_CHANGE,
+    "this_week": timedelta(days=7) + CLOCK_CHANGE,
+    "last_week": timedelta(days=14) + CLOCK_CHANGE,
+    "this_month": timedelta(days=31) + CLOCK_CHANGE,
+    "last_month": timedelta(days=62) + CLOCK_CHANGE,
+    "this_year": timedelta(days=366) + CLOCK_CHANGE,
 }
 
 # How much earlier than asked the recorder is read from. See

@@ -299,6 +299,25 @@ class TestWindow:
         assert end - start == timedelta(hours=25)
         assert window_reach({"period": "yesterday"}) >= now - start
 
+    @pytest.mark.parametrize(
+        ("period", "now"),
+        [
+            # The last minute of the day the clocks go back two hours.
+            ("today", datetime(2026, 10, 25, 23, 59, tzinfo=UTC)),
+            # The last minute of the day after it.
+            ("yesterday", datetime(2026, 10, 26, 23, 59, tzinfo=UTC)),
+        ],
+    )
+    def test_reach_over_a_two_hour_clock_change(
+        self, period: str, now: datetime
+    ) -> None:
+        """Test the reach covers a day of 26 hours, like at the Troll station."""
+        dt_util.set_default_time_zone(ZoneInfo("Antarctica/Troll"))
+
+        start, _ = window_bounds({"period": period}, now)
+
+        assert window_reach({"period": period}) >= now - start
+
     def test_reach_of_in_the_last(self) -> None:
         """Test in the last reaches back exactly that far."""
         assert window_reach({"in_the_last": timedelta(days=2)}) == timedelta(days=2)
