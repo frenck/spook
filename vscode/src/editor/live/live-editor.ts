@@ -1,3 +1,4 @@
+import { registerLinkedLive } from "./linked-live.ts";
 import { conditionFeed } from "./condition-feed.ts";
 import { conditionValues } from "./condition-rule.ts";
 import {
@@ -25,6 +26,7 @@ const colors = {
 export function registerLiveEditor(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
+  resolve: Parameters<typeof registerLinkedLive>[2],
 ) {
   const conditionIcon = (name: "pass" | "fail") =>
     window.createTextEditorDecorationType({
@@ -94,6 +96,7 @@ export function registerLiveEditor(
         ? liveMarks(view.live.indicators, {
             feedback: feedback(),
             local,
+            file: doc.uri.scheme !== "spook",
             reduceMotion:
               workspace.getConfiguration("workbench").get("reduceMotion") ===
               "on",
@@ -186,6 +189,20 @@ export function registerLiveEditor(
   const previews = () =>
     workspace.getConfiguration("spook.templates").get("preview", true);
 
+  const files = registerLinkedLive(
+    context,
+    () => remote,
+    resolve,
+    (doc, section) => {
+      if (!remote) return;
+      const live = new LiveDraft(remote.client, () => paint(doc));
+      views.set(doc, { live });
+      live.updateLinked(section);
+      followConditions();
+    },
+    remove,
+  );
+
   function sync() {
     const visible = new Set(
       window.visibleTextEditors.map((editor) => editor.document),
@@ -193,10 +210,15 @@ export function registerLiveEditor(
     for (const doc of views.keys()) if (!visible.has(doc)) remove(doc);
     // Off means no subscriptions at all, not just hidden marks.
     if (!remote || feedback() === "off") {
+      files.stop();
       for (const doc of views.keys()) remove(doc);
       return;
     }
     for (const doc of visible) {
+      if (doc.uri.scheme !== "spook") {
+        if (views.has(doc)) paint(doc);
+        continue;
+      }
       const draft = lookup(doc.uri);
       if (!draft || draft.kind === "dashboard" || draft.home !== remote.home)
         continue;
@@ -211,6 +233,7 @@ export function registerLiveEditor(
   }
 
   function changeHome(next?: Remote) {
+    files.stop();
     remote = undefined;
     for (const doc of views.keys()) remove(doc);
     readings.follow(undefined, []);
@@ -231,14 +254,16 @@ export function registerLiveEditor(
       )
         sync();
       if (event.affectsConfiguration("spook.templates.preview"))
-        for (const [doc, view] of views) update(doc, view.live);
+        for (const [doc, view] of views)
+          if (doc.uri.scheme === "spook") update(doc, view.live);
     }),
     workspace.onDidSaveTextDocument((doc) => {
       if (views.has(doc)) paint(doc);
     }),
     workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       const view = views.get(document);
-      if (!view || !contentChanges.length) return;
+      if (!view || document.uri.scheme !== "spook" || !contentChanges.length)
+        return;
       clearTimeout(view.timer);
       view.timer = setTimeout(() => {
         view.timer = undefined;
@@ -253,5 +278,10 @@ export function registerLiveEditor(
     flash,
     contrastFlash,
   );
-  return { changeHome, paint };
+  return {
+    changeHome,
+    paint,
+    refreshFiles: files.refresh,
+    stopFiles: files.stop,
+  };
 }

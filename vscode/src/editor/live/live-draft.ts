@@ -4,6 +4,14 @@ import { conditionRule } from "./condition-rule.ts";
 import type { EditorClient } from "../../protocol/client.ts";
 import { observers, type Observer, type SourceLines } from "./observers.ts";
 
+type Section = {
+  text: string;
+  start: number;
+  line: number;
+  // Section-relative lines with ambiguous YAML scalars.
+  skipLines?: Set<number>;
+};
+
 type Reading = {
   text: string;
   // What a screen reader or hover says: the kind of mark and its reading.
@@ -113,15 +121,40 @@ export class LiveDraft {
   }
 
   update(text: string, previewTemplates = true) {
+    this.observe({ text, start: 0, line: 0 }, previewTemplates);
+  }
+
+  updateLinked(section: Section) {
+    // Linked configuration never sends action templates to the home.
+    this.observe(section, false);
+  }
+
+  private observe(section: Section, previewTemplates: boolean) {
+    function position({
+      line,
+      endLine,
+      templateRange,
+    }: SourceLines): SourceLines {
+      const location: SourceLines = {
+        line: section.line + line,
+        endLine: section.line + endLine,
+      };
+      if (templateRange)
+        location.templateRange = [
+          section.start + templateRange[0],
+          section.start + templateRange[1],
+        ];
+      return location;
+    }
     const wanted = new Map<
       string,
       { observer: Observer; locations: SourceLines[] }
     >();
     this.notes = [];
-    const observations = observers(text, (location, rule) => {
+    const observations = observers(section.text, (location, rule) => {
       if (this.notes.length < 24)
         this.notes.push({
-          ...location,
+          ...position(location),
           kind: "condition",
           tone: "quiet",
           text: "",
@@ -130,12 +163,18 @@ export class LiveDraft {
           rule,
         });
     });
+    function overlapsSkippedLine({ line, endLine }: SourceLines) {
+      if (!section.skipLines?.size) return false;
+      for (let i = line; i <= endLine; i++)
+        if (section.skipLines.has(i)) return true;
+      return false;
+    }
     for (const observer of observations) {
-      if (!previewTemplates && observer.kind === "template") continue;
+      if (!previewTemplates && observer.type === "render_template") continue;
+      if (overlapsSkippedLine(observer)) continue;
       const key = JSON.stringify([observer.type, observer.fields]);
       const match = wanted.get(key);
-      const { line, endLine, templateRange } = observer;
-      const location = { line, endLine, templateRange };
+      const location = position(observer);
       if (match) match.locations.push(location);
       else wanted.set(key, { observer, locations: [location] });
     }

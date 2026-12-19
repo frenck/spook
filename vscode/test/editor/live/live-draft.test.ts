@@ -275,3 +275,96 @@ actions:
   live.update("conditions: []");
   assert.deepEqual(live.indicators, []);
 });
+
+test("linked sections move verdicts and hover notes without sending action data", () => {
+  const requests: unknown[] = [];
+  const live = new LiveDraft(
+    {
+      async subscribe(type, fields, emit) {
+        requests.push([type, fields]);
+        if (type === "subscribe_condition") emit({ result: true });
+        return () => {};
+      },
+    },
+    () => {},
+  );
+  const yaml = `${text}
+  - condition: template
+    value_template: "{{ private_variable }}"
+actions:
+  - action: notify.send_message
+    data:
+      message: "{{ states('sensor.private') }}"`.replaceAll("\n", "\r\n");
+  for (const [line, start] of [
+    [9, 120],
+    [23, 389],
+  ]) {
+    live.updateLinked({ text: yaml, line, start });
+    assert.deepEqual(
+      live.indicators.map((i) => [i.line, i.endLine, i.tone]),
+      [
+        [line + 7, line + 8, "quiet"],
+        [line + 1, line + 2, "quiet"],
+        [line + 4, line + 6, "pass"],
+      ],
+    );
+    assert.match(live.indicators[0].rule!, /variables/);
+    assert.doesNotMatch(JSON.stringify(live.indicators), /private/);
+  }
+  assert.deepEqual(requests, [
+    [
+      "subscribe_trigger",
+      { trigger: { trigger: "state", entity_id: "binary_sensor.motion" } },
+    ],
+    [
+      "subscribe_condition",
+      {
+        condition: {
+          condition: "numeric_state",
+          entity_id: "sensor.hall",
+          below: 20,
+        },
+      },
+    ],
+  ]);
+  live.dispose();
+});
+
+test("linked replacements ignore late results and close pending subscriptions", async () => {
+  const { live, calls } = fixture();
+  const section = { text, start: 95, line: 8 };
+  live.updateLinked(section);
+  live.updateLinked({ ...section, text: text.replace("20", "25") });
+  calls[2].emit({ result: false });
+  calls[1].emit({ result: true });
+  assert.equal(live.indicators[1].tone, "fail");
+  live.updateLinked({ ...section, text: "broken: [" });
+  calls[0].emit({ variables: {} });
+  await Promise.resolve();
+  assert.ok(calls.every((call) => call.stopped));
+  assert.deepEqual(live.indicators, []);
+  live.dispose();
+});
+
+test("linked exclusions check the entire section-relative block before sharing subscriptions", async () => {
+  const { live, calls } = fixture();
+  const section = { text: text + "\n" + condition, line: 42, start: 850 };
+  live.updateLinked({ ...section, skipLines: new Set([1, 5]) });
+  await Promise.resolve();
+  assert.equal(calls.length, 1);
+  calls[0].emit({ result: true });
+  assert.deepEqual(
+    live.indicators.map((i) => i.line),
+    [49],
+  );
+  live.updateLinked({ ...section, skipLines: new Set([2, 9]) });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(
+    live.indicators.map((i) => [i.line, i.tone]),
+    [[46, "pass"]],
+  );
+  live.updateLinked({ ...section, skipLines: new Set([1, 6, 7]) });
+  assert.ok(calls[0].stopped);
+  assert.deepEqual(live.indicators, []);
+  live.dispose();
+});

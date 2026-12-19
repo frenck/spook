@@ -114,7 +114,10 @@ export function registerDocuments(
     projects,
     current,
     select,
-    refreshConfiguration,
+    () => {
+      live.stopFiles();
+      refreshConfiguration();
+    },
     connectLinked,
   );
   registerBlueprintLinks(context, projects, linked.linked, lookup, current);
@@ -140,7 +143,7 @@ export function registerDocuments(
     mounted.update(connected);
   }
 
-  const live = registerLiveEditor(context, lookup);
+  const live = registerLiveEditor(context, lookup, linked.resolve);
   const validation = registerValidation(context, lookup, current);
   const inspection = registerInspection(context, api, current);
   const drafts = registerLocalDrafts(context, files, current, api);
@@ -200,7 +203,10 @@ export function registerDocuments(
     open: recordings.open,
   });
   registerConfiguration(context, projects, {
-    onChange: refreshConfiguration,
+    onChange: () => {
+      live.refreshFiles();
+      refreshConfiguration();
+    },
     onRefresh: linked.refreshStatus,
     onConfigurationCreated: linked.configurationCreated,
     live: linked.resolve,

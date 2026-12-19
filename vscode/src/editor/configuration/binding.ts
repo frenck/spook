@@ -1,3 +1,5 @@
+import { documentSections } from "./sections.ts";
+import { flowContext } from "./package-scope.ts";
 import {
   commands,
   languages,
@@ -58,7 +60,12 @@ export function registerBindings(
     void commands.executeCommand("setContext", "spook.fileDashboard", value);
   }
   let linkedEditor = false;
-  function setLinked(value: boolean) {
+  function setLinked(value: boolean, flows = false) {
+    void commands.executeCommand(
+      "setContext",
+      "spook.linkedFlows",
+      value && flows,
+    );
     if (linkedEditor === value) return;
     linkedEditor = value;
     void commands.executeCommand("setContext", "spook.linkedEditor", value);
@@ -87,7 +94,12 @@ export function registerBindings(
     setDashboard(source.data.area(source.path) === "dashboard");
     const home = linkedHome(source.folder);
     const active = home && current()?.home === home;
-    setLinked(!!active);
+    setLinked(
+      !!active,
+      !!active &&
+        !!doc &&
+        documentSections(doc, flowContext(source)).length > 0,
+    );
     status.text = active
       ? "$(link) Spook · Linked"
       : home

@@ -30,7 +30,7 @@ function host() {
   const source = (root: WorkspaceFolder) =>
     ({
       folder: root,
-      data: { area: () => undefined },
+      data: { area: () => undefined, domain: () => undefined },
       current: () => true,
     }) as unknown as ConfigurationSource;
   const context = {

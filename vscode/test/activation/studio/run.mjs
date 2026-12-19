@@ -1,3 +1,4 @@
+import { checkLive } from "./live.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -120,6 +121,10 @@ async function managed(page, home, rollback = false) {
     .first()
     .waitFor();
   console.log("Connected automatically to the disposable home");
+  if (!rollback) {
+    await checkLive(page);
+    console.log("Linked file checks followed the cursor and stopped");
+  }
   const picker = page.locator(".quick-input-widget");
   await page.keyboard.press("F1");
   await picker.locator("input").first().fill(">Spook: Open Automation");
@@ -168,12 +173,26 @@ try {
   const formatted = source.replace("alias:   ", "alias: ");
   assert.equal(readFileSync(file, "utf8"), formatted);
   console.log("Offline YAML navigation, formatting and save passed");
+  const linked =
+    formatted +
+    `- alias: Morning check
+  triggers:
+    - trigger: time_pattern
+      minutes: "/15"
+  actions: []
+- alias: Evening check
+  triggers:
+    - trigger: sun
+      event: sunset
+  actions: []
+`;
+  writeFileSync(file, linked);
   home = await assistant(root);
   await run(browser, (page) => managed(page, home), home);
   if (previous) {
     use(previous);
     await run(browser, (page) => managed(page, home, true), home);
-    assert.equal(readFileSync(file, "utf8"), formatted);
+    assert.equal(readFileSync(file, "utf8"), linked);
   }
   console.log("Studio Code Server checks passed");
 } finally {

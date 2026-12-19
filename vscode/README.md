@@ -473,7 +473,8 @@ Offline editing continues to work.
   Turn off `spook.targets.checkOnEdit` to disable these warnings.
 
 Spook downloads catalogs and requests details for known actions, platforms
-and icons. Your YAML, templates and secret values stay in the workspace.
+and icons. Linking alone keeps your YAML, templates and secret values in
+the workspace. Live trigger and condition checks need a separate confirmation.
 Saving still writes to the file. **Spook: Unlink Configuration from Home
 Assistant…** removes the folder link even when disconnected.
 
@@ -1238,6 +1239,23 @@ Spook opens the managed YAML from the same home and reuses an existing
 draft. Following a reference never runs the script or automation.
 
 ## Live feedback
+
+Managed automations and scripts show live feedback automatically. In a
+linked file such as `automations.yaml`, place your cursor inside an automation
+or script and choose **Spook: Start Live Checks in File** in the editor
+toolbar. Confirm the file and home. Checks follow the cursor from one
+automation or script to another, including inside packages.
+
+For this file, Spook sends supported trigger and condition values, including
+unsaved edits, to the linked home. Action templates stay local. Spook skips
+blueprint instances, sections with tags or aliases, and checks with ambiguous
+YAML values. Quote strings like `"on"` and times like `"12:00"` in files.
+A **File** mark describes what the file says, even before Home Assistant
+reloads it. **Draft** indicates unsaved changes.
+
+Choose **Spook: Stop Live Checks in File** to stop. Hiding the last visible
+copy of the file, changing the folder link or disconnecting also stops checks.
+Only one linked file at a time can have live checks in this window.
 
 Set `spook.live.feedback` to `results` to hide waiting indicators or
 `off` to stop observing drafts. The default is `all`. Use **Show or

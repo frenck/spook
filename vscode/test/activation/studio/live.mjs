@@ -1,0 +1,76 @@
+export async function checkLive(page) {
+  const picker = page.locator(".quick-input-widget");
+  const input = picker.locator("input").first();
+  const rows = picker.locator(".monaco-list-row:visible");
+
+  async function command(name) {
+    // The palette snapshots context keys. Linking and moving the cursor can
+    // both change which commands are available after the palette opens.
+    const row = rows.filter({ hasText: name }).first();
+    for (let attempt = 0; ; attempt++) {
+      await page.keyboard.press("F1");
+      await input.fill(">Spook: " + name);
+      if (
+        attempt === 5 ||
+        (await row.waitFor({ timeout: 750 }).then(
+          () => true,
+          () => false,
+        ))
+      ) {
+        await row.click();
+        return;
+      }
+      await page.keyboard.press("Escape");
+    }
+  }
+
+  const offline = page.getByRole("button", {
+    name: "Keep Offline",
+    exact: true,
+  });
+  if (await offline.isVisible()) await offline.click();
+  await command("Link Configuration to Home Assistant");
+  await page.getByRole("button", { name: "Link Folder", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("automations.yaml");
+  await rows.filter({ hasText: "automations.yaml" }).first().click();
+
+  const lines = page.locator(".monaco-editor .view-line:visible");
+  const morning = lines.filter({ hasText: "Morning check" }).first();
+  const evening = lines.filter({ hasText: "Evening check" }).first();
+
+  // Both trigger lines must remain on screen. Otherwise scrolling an old
+  // decoration out of the viewport could look like clearing it.
+  async function listening(expected) {
+    await page.waitForFunction((expected) => {
+      const lines = [
+        ...document.querySelectorAll(".monaco-editor .view-line"),
+      ].filter((line) => line.getClientRects().length);
+      return ["time_pattern", "sun"].every((kind) => {
+        const line = lines.find((line) =>
+          new RegExp("trigger:\\s*" + kind + "\\b").test(line.textContent),
+        );
+        if (!line) return false;
+        const marked = [...line.querySelectorAll("span")].some((span) =>
+          /Listening|Triggered at/.test(
+            getComputedStyle(span, "::after").content,
+          ),
+        );
+        return marked === (kind === expected);
+      });
+    }, expected);
+  }
+
+  await morning.click();
+  await command("Start Live Checks in File");
+  await page
+    .getByRole("button", { name: "Start Live Checks", exact: true })
+    .click();
+  await listening("time_pattern");
+  await evening.click();
+  await listening("sun");
+  await morning.click();
+  await listening("time_pattern");
+  await command("Stop Live Checks in File");
+  await listening(null);
+}

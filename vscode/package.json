@@ -996,6 +996,18 @@
         "title": "Resolve Changes…",
         "icon": "$(merge)",
         "category": "Spook"
+      },
+      {
+        "command": "spook.startFileChecks",
+        "title": "Start Live Checks in File",
+        "category": "Spook",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "spook.stopFileChecks",
+        "title": "Stop Live Checks in File",
+        "category": "Spook",
+        "icon": "$(debug-stop)"
       }
     ],
     "menus": {
@@ -1539,6 +1551,14 @@
         {
           "command": "spook.resolveLocalDraft",
           "when": "false"
+        },
+        {
+          "command": "spook.startFileChecks",
+          "when": "spook.linkedFlows && !spook.fileChecks && config.spook.live.feedback != off"
+        },
+        {
+          "command": "spook.stopFileChecks",
+          "when": "spook.fileChecks"
         }
       ],
       "editor/title": [
@@ -1686,6 +1706,16 @@
           "command": "spook.refreshSharedYaml",
           "when": "spook.connected && isWorkspaceTrusted && resourceScheme == spook-shared",
           "group": "navigation"
+        },
+        {
+          "command": "spook.startFileChecks",
+          "when": "spook.linkedFlows && !spook.fileChecks && config.spook.live.feedback != off",
+          "group": "navigation@8"
+        },
+        {
+          "command": "spook.stopFileChecks",
+          "when": "spook.linkedEditor && spook.fileChecks",
+          "group": "navigation@8"
         }
       ],
       "editor/context": [

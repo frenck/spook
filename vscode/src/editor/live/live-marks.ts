@@ -8,6 +8,7 @@ export type LiveMarkOptions = {
   feedback: LiveFeedback;
   // The buffer holds unsaved or local changes, not what the home runs.
   local: boolean;
+  file?: boolean;
   // Skip the short whole-line flash when a trigger fires.
   reduceMotion: boolean;
   // High contrast themes: spell out what the pass and fail icons mean.
@@ -58,7 +59,7 @@ export function liveMarks(
       continue;
     }
 
-    const draft = options.local ? "Draft · " : "";
+    const draft = options.local ? "Draft · " : options.file ? "File · " : "";
     const description = draft + indicator.description;
     if (tone === "pass" || tone === "fail") {
       lines.push({
