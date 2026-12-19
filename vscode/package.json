@@ -360,6 +360,54 @@
         "command": "spook.generateId",
         "title": "Generate ID",
         "category": "Spook"
+      },
+      {
+        "command": "spook.showEntities",
+        "title": "Show Entities in Explorer",
+        "category": "Spook",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "spook.refreshEntities",
+        "title": "Refresh Entities",
+        "category": "Spook",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spook.findEntity",
+        "title": "Find Entity…",
+        "category": "Spook",
+        "icon": "$(search)"
+      },
+      {
+        "command": "spook.inspectEntity",
+        "title": "Inspect Entity…",
+        "category": "Spook",
+        "icon": "$(info)"
+      },
+      {
+        "command": "spook.documentEntities",
+        "title": "Show Entities in Document…",
+        "category": "Spook",
+        "icon": "$(symbol-reference)"
+      },
+      {
+        "command": "spook.explainTarget",
+        "title": "Explain Target…",
+        "category": "Spook",
+        "icon": "$(target)"
+      },
+      {
+        "command": "spook.toggleWatch",
+        "title": "Toggle Entity Watch",
+        "category": "Spook",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "spook.copyEntityId",
+        "title": "Copy Entity ID",
+        "category": "Spook",
+        "icon": "$(copy)"
       }
     ],
     "menus": {
@@ -398,15 +446,15 @@
         },
         {
           "command": "spook.viewDashboard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
         },
         {
           "command": "spook.openDashboardExternal",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
         },
         {
           "command": "spook.copyDashboardLink",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
         },
         {
           "command": "spook.checkTemplates",
@@ -434,7 +482,7 @@
         },
         {
           "command": "spook.previewCard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/"
         },
         {
           "command": "spook.revealInspection",
@@ -559,6 +607,38 @@
         {
           "command": "spook.generateId",
           "when": "resourceScheme == spook || isWorkspaceTrusted && (resourceExtname == .yaml || resourceExtname == .yml)"
+        },
+        {
+          "command": "spook.showEntities",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.refreshEntities",
+          "when": "false"
+        },
+        {
+          "command": "spook.findEntity",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.inspectEntity",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.documentEntities",
+          "when": "spook.connected && (resourceScheme == spook || spook.linkedEditor)"
+        },
+        {
+          "command": "spook.explainTarget",
+          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)"
+        },
+        {
+          "command": "spook.toggleWatch",
+          "when": "spook.connected"
+        },
+        {
+          "command": "spook.copyEntityId",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -579,17 +659,17 @@
         },
         {
           "command": "spook.viewDashboard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
           "group": "1_spook"
         },
         {
           "command": "spook.openDashboardExternal",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
           "group": "1_spook"
         },
         {
           "command": "spook.copyDashboardLink",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
           "group": "1_spook"
         },
         {
@@ -609,7 +689,7 @@
         },
         {
           "command": "spook.previewCard",
-          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/",
           "group": "navigation@12"
         },
         {
@@ -753,6 +833,21 @@
           "command": "spook.validateDraft",
           "when": "resourceScheme == spook && spook.connected",
           "group": "spook@1"
+        },
+        {
+          "command": "spook.inspectEntity",
+          "when": "spook.connected && (resourceScheme == spook || spook.linkedEditor)",
+          "group": "navigation@7"
+        },
+        {
+          "command": "spook.documentEntities",
+          "when": "spook.connected && (resourceScheme == spook || spook.linkedEditor)",
+          "group": "spook@3"
+        },
+        {
+          "command": "spook.explainTarget",
+          "when": "spook.connected && resourceScheme == spook && !(resourceFilename =~ /^dashboard[.][a-z0-9_-]+[.]yaml$/)",
+          "group": "spook@4"
         }
       ],
       "view/title": [
@@ -785,6 +880,16 @@
           "command": "spook.localDrafts",
           "when": "view == spook.home",
           "group": "navigation@3"
+        },
+        {
+          "command": "spook.findEntity",
+          "when": "view == spook.entities",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spook.refreshEntities",
+          "when": "view == spook.entities",
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [
@@ -837,6 +942,26 @@
           "command": "spook.findUses",
           "when": "view == spook.home && viewItem == spook.document",
           "group": "1_search"
+        },
+        {
+          "command": "spook.toggleWatch",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.copyEntityId",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "group": "inline@2"
+        },
+        {
+          "command": "spook.toggleWatch",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "group": "1_entity@1"
+        },
+        {
+          "command": "spook.copyEntityId",
+          "when": "view == spook.entities && (viewItem == spook.entity || viewItem == spook.watched)",
+          "group": "1_entity@2"
         }
       ],
       "explorer/context": [
@@ -953,6 +1078,13 @@
           "name": "Home Assistant",
           "when": "spook.connected && !spook.workspace",
           "visibility": "visible",
+          "contextualTitle": "Spook"
+        },
+        {
+          "id": "spook.entities",
+          "name": "Home Assistant · Entities",
+          "when": "spook.connected",
+          "visibility": "collapsed",
           "contextualTitle": "Spook"
         }
       ]

@@ -20,6 +20,7 @@ const key = (root: WorkspaceFolder) =>
   "spook.configurationHome:" + root.uri.toString();
 
 function host() {
+  commands.executeCommand = async () => {};
   const handlers = new Map<string, () => Promise<void>>();
   const state = new Map<string, string>();
   const errors: string[] = [];

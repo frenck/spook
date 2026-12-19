@@ -1,0 +1,124 @@
+import type { Entity } from "../../home/entities.ts";
+import type { Target, targetRegistry } from "../../targets/target-registry.ts";
+
+export type Branch = {
+  kind: "floor" | "area" | "device" | "group";
+  id: string;
+  name: string;
+  children: (Branch | Leaf)[];
+  count: number;
+};
+
+export type Leaf = {
+  kind: "entity";
+  id: string;
+  name: string;
+  detail?: string;
+  search: string;
+  disabled?: boolean;
+  entity?: Entity;
+  device?: string;
+  area?: string;
+  floor?: string;
+  labels: string[];
+};
+
+const names = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
+function order(a: Branch | Leaf, b: Branch | Leaf) {
+  return (
+    Number(a.kind === "entity") - Number(b.kind === "entity") ||
+    names.compare(a.name, b.name) ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+function countAndSort(branch: Branch) {
+  branch.children.sort(order);
+  for (const child of branch.children)
+    branch.count += child.kind === "entity" ? 1 : countAndSort(child);
+  return branch.count;
+}
+
+function branch(
+  kind: Branch["kind"],
+  { id, name }: Pick<Target, "id" | "name">,
+): Branch {
+  return { kind, id, name: name ?? id, children: [], count: 0 };
+}
+
+export function inventory(
+  registry: ReturnType<typeof targetRegistry> | undefined,
+  states: readonly Entity[],
+) {
+  const floors = new Map<string, Branch>();
+  const areas = new Map<string, Branch>();
+  const devices = new Map<string, Branch>();
+  const entities = new Map<string, Leaf>();
+  const noFloor = branch("group", {
+    id: "no-floor",
+    name: "Areas without a floor",
+  });
+  const unassigned = branch("group", { id: "unassigned", name: "Unassigned" });
+
+  for (const target of registry?.targets("floor") ?? [])
+    floors.set(target.id, branch("floor", target));
+  for (const target of registry?.targets("area") ?? []) {
+    const area = branch("area", target);
+    areas.set(area.id, area);
+    const floor = registry?.membership("area", area.id)?.floor;
+    (floor ? floors.get(floor)! : noFloor).children.push(area);
+  }
+
+  // Entities on a single device can be assigned to different rooms.
+  function deviceIn(target: Target, area?: string) {
+    const key = (area ?? "") + "/" + target.id;
+    let device = devices.get(key);
+    if (!device) {
+      device = branch("device", target);
+      devices.set(key, device);
+      (area ? areas.get(area)! : unassigned).children.push(device);
+    }
+    return device;
+  }
+  for (const target of registry?.targets("device") ?? [])
+    deviceIn(target, registry?.membership("device", target.id)?.area);
+
+  const byId = new Map(states.map((entity) => [entity.id, entity]));
+  function add(id: string, target?: Target) {
+    const entity = byId.get(id);
+    const name = entity?.name ?? target?.name ?? id;
+    const search = target?.search ?? id;
+    const leaf: Leaf = {
+      kind: "entity",
+      id,
+      name,
+      entity,
+      search: search.includes(name) ? search : search + " " + name,
+      disabled: target?.disabled,
+      detail: target?.detail,
+      labels: [],
+      ...registry?.membership("entity", id),
+    };
+    entities.set(id, leaf);
+    const device = leaf.device && registry?.lookup("device", leaf.device);
+    const parent = device
+      ? deviceIn(device, leaf.area)
+      : leaf.area
+        ? areas.get(leaf.area)!
+        : unassigned;
+    parent.children.push(leaf);
+  }
+  for (const target of registry?.targets("entity") ?? [])
+    add(target.id, target);
+  for (const id of byId.keys()) if (!entities.has(id)) add(id);
+
+  const roots = [...floors.values()].sort(order);
+  for (const group of [noFloor, unassigned])
+    if (group.children.length) roots.push(group);
+  for (const root of roots) countAndSort(root);
+  return { roots, entities };
+}

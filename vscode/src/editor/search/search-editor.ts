@@ -155,6 +155,11 @@ export function registerSearch(
       id = picked?.description;
     }
     if (!id || remote !== current()) return;
+    await references(remote, id);
+  }
+
+  async function references(remote: Remote, id: string) {
+    if (remote !== current()) return;
     const result = await search(remote, id, "reference");
     if (result) await show(remote, id, result);
   }
@@ -256,5 +261,5 @@ export function registerSearch(
       },
     ),
   );
-  return { findUses, show, reveal, openFiles };
+  return { findUses, references, show, reveal, openFiles };
 }

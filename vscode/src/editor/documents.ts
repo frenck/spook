@@ -1,3 +1,4 @@
+import { registerEntities } from "./explore/entity-editor.ts";
 import { registerDocumentation } from "./hover/hover-markdown.ts";
 import {
   env,
@@ -235,6 +236,20 @@ export function registerDocuments(
     },
   );
   const recordings = registerHistory(context, current, reopenDraft, sourceUri);
+  const investigate = registerEntityInvestigation(
+    context,
+    current,
+    () => data?.entities(),
+    (uri) => lookup(uri)?.home,
+    recordings.open,
+  );
+  const entities = registerEntities(context, current, resolveSource, {
+    runs: investigate,
+    references: search.references,
+    open: openReference,
+    hasFolders: linked.hasFolders,
+    localReferences: linked.references,
+  });
   context.subscriptions.push(
     registerDefinitions(context, api, files, current, dataFor),
     registerAudit(current, () => data, search),
@@ -268,12 +283,6 @@ export function registerDocuments(
       refreshExplorer();
     }),
     command("runHistory", recordings.history),
-    registerEntityInvestigation(
-      current,
-      () => data?.entities(),
-      (uri) => lookup(uri)?.home,
-      recordings.open,
-    ),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),
     command("viewDashboard", dashboard("beside")),
@@ -295,6 +304,7 @@ export function registerDocuments(
     data =
       remote &&
       homeData(remote.client, remote.client.result.capabilities, env.language);
+    entities.connect(remote, data);
     linked.changeHome(data);
     sync.changeHome(remote);
     validation.refresh();
@@ -306,6 +316,7 @@ export function registerDocuments(
         if (connected !== remote) return;
         if (type === "service_registered" || type === "service_removed")
           yaml.refreshActions();
+        if (type.endsWith("_registry_updated")) entities.registryChanged();
         targets.update(type, event);
         sync.refresh(type, event);
       });

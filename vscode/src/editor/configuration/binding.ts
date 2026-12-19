@@ -41,6 +41,12 @@ export function registerBindings(
   const status = languages.createLanguageStatusItem("spook.configuration", []);
   status.name = "Spook configuration";
   let revision = 0;
+  let linkedEditor = false;
+  function setLinked(value: boolean) {
+    if (linkedEditor === value) return;
+    linkedEditor = value;
+    void commands.executeCommand("setContext", "spook.linkedEditor", value);
+  }
 
   async function refresh() {
     offer.refresh();
@@ -50,11 +56,13 @@ export function registerBindings(
     if (request !== revision || doc !== window.activeTextEditor?.document)
       return;
     if (!source || !source.current() || !workspace.isTrusted) {
+      setLinked(false);
       status.selector = [];
       return;
     }
     const home = linkedHome(source.folder);
     const active = home && current()?.home === home;
+    setLinked(!!active);
     status.text = active
       ? "$(link) Spook · Linked"
       : home
@@ -243,10 +251,12 @@ export function registerBindings(
     offer,
     {
       dispose: () => {
+        setLinked(false);
         revision++;
       },
     },
     window.onDidChangeActiveTextEditor(() => {
+      setLinked(false);
       status.selector = [];
       void refresh();
     }),
@@ -255,14 +265,14 @@ export function registerBindings(
     openCommand("unlinkConfiguration", () => configure("unlink")),
   );
 
-  function matches(source: ConfigurationSource) {
+  function linked(folder: WorkspaceFolder) {
     const remote = current();
     return (
-      !!remote &&
-      workspace.isTrusted &&
-      source.current() &&
-      linkedHome(source.folder) === remote.home
+      !!remote && workspace.isTrusted && linkedHome(folder) === remote.home
     );
   }
-  return { matches, refresh, configurationCreated: offer.refresh };
+  function matches(source: ConfigurationSource) {
+    return source.current() && linked(source.folder);
+  }
+  return { linked, matches, refresh, configurationCreated: offer.refresh };
 }

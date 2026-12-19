@@ -1,0 +1,215 @@
+import { commands, env, window, type ExtensionContext } from "vscode";
+import type { Remote } from "../../connection/session.ts";
+import type { ResolveSource } from "../completion/source.ts";
+import { entityReference, type DocumentRef } from "../drafts/draft.ts";
+import { sourceEntity } from "./entity-at.ts";
+import { entityTree } from "./tree/entity-tree.ts";
+import { pickEntity } from "./entity-picker.ts";
+import { inspectEntity } from "./inspection/inspector.ts";
+import { explainTarget } from "./targets/explain.ts";
+import { pickDocumentEntity, pickEntityUse } from "./document-entities.ts";
+import { registerEntityDrop } from "./tree/entity-drop.ts";
+
+type Actions = {
+  hasFolders: () => boolean;
+  localReferences: (remote: Remote, id: string) => Promise<void>;
+  runs: (remote: Remote, id: string) => Promise<void>;
+  references: (remote: Remote, id: string) => Promise<void>;
+  open: (remote: Remote, ref: DocumentRef) => Promise<unknown>;
+};
+
+export function registerEntities(
+  context: ExtensionContext,
+  current: () => Remote | undefined,
+  resolve: ResolveSource,
+  actions: Actions,
+) {
+  const tree = entityTree(context);
+  const { watched } = tree;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function command(
+    name: string,
+    run: (remote: Remote, ...args: unknown[]) => Promise<unknown>,
+  ) {
+    return commands.registerCommand(
+      "spook." + name,
+      async (...args: unknown[]) => {
+        const remote = current();
+        if (!remote) return;
+        try {
+          await run(remote, ...args);
+        } catch (error) {
+          if (current() === remote)
+            void window.showErrorMessage(
+              error instanceof Error
+                ? error.message
+                : "Could not inspect this home.",
+            );
+        }
+      },
+    );
+  }
+
+  async function copy(id: string) {
+    await env.clipboard.writeText(id);
+    window.setStatusBarMessage("$(check) Copied " + id, 2500);
+  }
+
+  async function toggle(remote: Remote, id: string) {
+    await watched.toggle(id);
+    if (remote === current() && watched.ids().includes(id))
+      await commands.executeCommand("spook.entities.focus");
+  }
+
+  async function inspect(remote: Remote, id?: string) {
+    if (!id || current() !== remote) return;
+    const leaf = tree.leaf(id);
+    if (!leaf) {
+      void window.showInformationMessage(
+        id + " is not available on " + remote.name + ".",
+      );
+      return;
+    }
+    const result = await inspectEntity(
+      remote,
+      leaf,
+      () => current() === remote,
+      watched.ids().includes(id),
+      actions.hasFolders(),
+    );
+    if (current() !== remote) return;
+    switch (result) {
+      case "localReferences":
+        return actions.localReferences(remote, id);
+      case "reveal":
+        return tree.reveal(id);
+      case "watch":
+        return toggle(remote, id);
+      case "copy":
+        return copy(id);
+      case "references":
+        return actions.references(remote, id);
+      case "runs":
+        return actions.runs(remote, id);
+      case "definition":
+        return actions.open(remote, entityReference(id));
+    }
+  }
+
+  async function selection() {
+    const editor = window.activeTextEditor;
+    if (!editor) return;
+    const doc = editor.document;
+    const offset = doc.offsetAt(editor.selection.active);
+    const source = await resolve(doc, offset);
+    if (
+      !source?.data ||
+      !source.current() ||
+      window.activeTextEditor !== editor
+    )
+      return;
+    return {
+      source,
+      managed: doc.uri.scheme === "spook",
+      offset: offset - source.start,
+    };
+  }
+
+  async function choose(remote: Remote, mode: "find" | "inspect" | "watch") {
+    const selected = mode !== "find" && (await selection());
+    if (remote !== current()) return;
+    const catalog = await tree.load();
+    if (
+      !catalog ||
+      remote !== current() ||
+      (selected && !selected.source.current())
+    )
+      return;
+    const candidate =
+      selected && sourceEntity(selected.source, selected.offset);
+    const id =
+      candidate && catalog.entities.has(candidate)
+        ? candidate
+        : await pickEntity(
+            remote.name,
+            catalog.entities.values(),
+            mode === "watch" ? "Toggle watch" : "Find entity",
+          );
+    if (!id || remote !== current()) return;
+    return mode === "watch" ? toggle(remote, id) : inspect(remote, id);
+  }
+
+  async function documentEntities(remote: Remote, explain: boolean) {
+    const selected = await selection();
+    if (remote !== current()) return;
+    if (!selected)
+      throw new Error(
+        "Open a managed document or a linked configuration file.",
+      );
+    const { source, offset } = selected;
+    const { text, kind } = selected.source;
+    const valid = () => current() === remote && source.current();
+    if (explain && (kind === "dashboard" || !selected.managed))
+      throw new Error(
+        "Open a managed automation or script to explain its target.",
+      );
+    const catalog = await tree.load();
+    if (!catalog || !valid()) return;
+    const id = explain
+      ? await explainTarget(remote, text, offset, valid, source.data)
+      : source.documentEntities
+        ? await pickEntityUse(
+            source.documentEntities(),
+            "file",
+            catalog.entities,
+          )
+        : kind && (await pickDocumentEntity(text, kind, catalog.entities));
+    if (!valid() || !id) return;
+    if (!catalog.entities.has(id)) {
+      if (!selected.managed) return actions.localReferences(remote, id);
+      if (remote.client.result.capabilities.includes("editor.search"))
+        return actions.references(remote, id);
+    }
+    return inspect(remote, id);
+  }
+
+  context.subscriptions.push(
+    command("showEntities", async () =>
+      commands.executeCommand("spook.entities.focus"),
+    ),
+    command("refreshEntities", async () => tree.reload()),
+    command("findEntity", (remote) => choose(remote, "find")),
+    command("inspectEntity", (remote) => choose(remote, "inspect")),
+    command("inspectTreeEntity", async (remote, generation, id) => {
+      if (
+        typeof generation !== "number" ||
+        typeof id !== "string" ||
+        !tree.clicked(generation, id)
+      )
+        return;
+      await tree.load();
+      return inspect(remote, id);
+    }),
+    command("toggleWatch", async (remote, node) => {
+      if (!node) return choose(remote, "watch");
+      const id = tree.selected(node);
+      if (id) return toggle(remote, id);
+    }),
+    command("copyEntityId", async (_remote, node) => {
+      const id = tree.selected(node);
+      if (id) await copy(id);
+    }),
+    command("documentEntities", (remote) => documentEntities(remote, false)),
+    command("explainTarget", (remote) => documentEntities(remote, true)),
+    registerEntityDrop(current, resolve),
+    { dispose: () => clearTimeout(timer) },
+  );
+  return {
+    connect: tree.connect,
+    registryChanged() {
+      clearTimeout(timer);
+      timer = setTimeout(() => void tree.refresh(), 350);
+    },
+  };
+}

@@ -139,17 +139,37 @@ type Hit = {
 };
 
 export function scriptNavigation() {
-  const files = new Map<string, IndexedLink[]>();
+  const files = new Map<string, ScriptLink[]>();
   const hits = new Map<string, Hit[]>();
   function record(id: string, hit: Hit) {
     const group = hits.get(id);
     if (group) group.push(hit);
     else hits.set(id, [hit]);
   }
-  function add(path: string, entries: IndexedLink[]) {
-    files.set(path, entries);
+  function add(
+    path: string,
+    entries: IndexedLink[],
+    entities: { id: string; start: number }[],
+    lines: LineCounter,
+  ) {
+    // Script targets appear in both indexes. Include template reads for
+    // navigation without turning them into calls in the call hierarchy.
+    const links: ScriptLink[] = [...entries];
+    const seen = new Set(entries.map((entry) => entry.start));
     for (const { id, definition, from, to } of entries)
       record(id, { path, start: from, end: to, definition });
+    for (const { id, start } of entities) {
+      if (!id.startsWith("script.") || seen.has(start)) continue;
+      const end = start + id.length;
+      links.push({ id, start, end, definition: false });
+      record(id, {
+        path,
+        start: lines.linePos(start),
+        end: lines.linePos(end),
+        definition: false,
+      });
+    }
+    if (links.length) files.set(path, links);
   }
   // With !include_dir_named the filename supplies the key.
   function named(path: string) {
@@ -172,11 +192,17 @@ export function scriptNavigation() {
       .get(path)
       ?.find((item) => item.start <= offset && offset <= item.end);
     if (!source || (mode === "definition" && source.definition)) return [];
-    return (hits.get(source.id) ?? []).flatMap(({ definition, ...location }) =>
+    return references(source.id, mode);
+  }
+  function references(
+    id: string,
+    mode: "definition" | "references" | "all" = "references",
+  ) {
+    return (hits.get(id) ?? []).flatMap(({ definition, ...location }) =>
       mode === "all" || definition === (mode === "definition")
         ? [location]
         : [],
     );
   }
-  return { add, named, locations };
+  return { add, named, locations, references };
 }

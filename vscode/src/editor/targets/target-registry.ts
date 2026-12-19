@@ -62,22 +62,26 @@ export function targetRegistry(raw: unknown) {
     label: entries(source.labels),
   };
 
-  // Resolve each path once per snapshot. An entity's own area takes
-  // precedence over its device's area.
+  // An entity's own area takes precedence over its device's area.
+  function location(kind: string, entry: Entry) {
+    const device =
+      kind === "entity" && entry.device
+        ? registry.device.get(entry.device)
+        : undefined;
+    const areaId = entry.area ?? device?.area;
+    const area =
+      (kind === "entity" || kind === "device") && areaId
+        ? registry.area.get(areaId)
+        : undefined;
+    const floorId = kind === "area" ? entry.floor : area?.floor;
+    const floor = floorId ? registry.floor.get(floorId) : undefined;
+    return { device, area, floor };
+  }
+
   for (const [kind, group] of Object.entries(registry)) {
     for (const entry of group.values()) {
       const { target } = entry;
-      const device =
-        kind === "entity" && entry.device
-          ? registry.device.get(entry.device)
-          : undefined;
-      const areaId = entry.area ?? device?.area;
-      const area =
-        (kind === "entity" || kind === "device") && areaId
-          ? registry.area.get(areaId)
-          : undefined;
-      const floorId = kind === "area" ? entry.floor : area?.floor;
-      const floor = floorId ? registry.floor.get(floorId) : undefined;
+      const { device, area, floor } = location(kind, entry);
       const parents = [device, area, floor].filter(
         (parent): parent is Entry => !!parent,
       );
@@ -111,6 +115,24 @@ export function targetRegistry(raw: unknown) {
       [source.floors, registry.floor.size],
       [source.labels, registry.label.size],
     ].every(([rows, count]) => Array.isArray(rows) && rows.length === count),
+    *targets(kind: TargetKind) {
+      for (const { target } of registry[kind].values()) yield target;
+    },
+    membership(kind: TargetKind, id: string) {
+      const entry = registry[kind].get(id);
+      if (!entry) return;
+      const { device, area, floor } = location(kind, entry);
+      return {
+        device: device?.target.id,
+        area: area?.target.id,
+        floor: floor?.target.id,
+        labels: [
+          ...new Set(
+            [entry, device, area].flatMap((item) => item?.labels ?? []),
+          ),
+        ],
+      };
+    },
     lookup(kind: TargetKind, id: string) {
       return registry[kind].get(id)?.target;
     },

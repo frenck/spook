@@ -158,11 +158,38 @@ export function project(
     if (owners.size === 1) return owners.values().next().value;
   }
 
+  const scripts = scriptNavigation();
+  function entityReferences(id: string) {
+    if (id.startsWith("script.")) return scripts.references(id);
+    const hits = [];
+    for (const [path, file] of parsed) {
+      for (const ref of file.entities) {
+        if (ref.id !== id) continue;
+        hits.push({
+          path,
+          start: file.lines.linePos(ref.start),
+          end: file.lines.linePos(ref.start + id.length),
+        });
+      }
+    }
+    return hits;
+  }
+
+  function entityLocations(path: string, offset: number) {
+    const file = parsed.get(path);
+    if (!file) return [];
+    const ref = file.entities.find(
+      ({ start, id }) => start <= offset && offset <= start + id.length,
+    );
+    // The script provider also handles declarations and calls.
+    if (!ref || ref.id.startsWith("script.")) return [];
+    return entityReferences(ref.id);
+  }
+
   async function load() {
     if ((await entry(configuration))?.directory === false)
       await scan(configuration);
     for (const key of parsed.keys()) if (!links.has(key)) parsed.delete(key);
-    const scripts = scriptNavigation();
     const ambiguous = new Set<string>();
     const symbols: Flow[] = [];
     for (const refs of links.values()) {
@@ -179,7 +206,7 @@ export function project(
     }
     for (const [path, file] of parsed) {
       if (ambiguous.has(path)) continue;
-      if (file.scripts.length) scripts.add(path, file.scripts);
+      scripts.add(path, file.scripts, file.entities, file.lines);
       if (file.named) scripts.named(path);
       for (const symbol of file.symbols)
         symbols.push({
@@ -208,6 +235,16 @@ export function project(
           symbols,
           (path) => parsed.get(path)?.scripts ?? [],
         )),
+      documentEntities(path: string) {
+        const file = parsed.get(path);
+        if (!file) return [];
+        const uses = new Map(file.entities.map(({ start, id }) => [start, id]));
+        for (const link of file.scripts)
+          if (!link.definition) uses.set(link.start, link.id);
+        return Array.from(uses, ([start, id]) => ({ start, id }));
+      },
+      entityReferences,
+      entityLocations,
       scriptLocations: scripts.locations,
       parents,
       instanceIndex: (path: string) => parsed.get(path)?.blueprints,

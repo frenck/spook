@@ -1,7 +1,8 @@
-import type { ExtensionContext, TextDocument } from "vscode";
+import { workspace, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
+import { showConfigurationReferences } from "../navigation/configuration-references.ts";
 import { registerBindings } from "./binding.ts";
 import { linkedData } from "./linked-data.ts";
 import { documentSections } from "./sections.ts";
@@ -34,6 +35,7 @@ export function registerLinkedEditor(
     return {
       data: home,
       domain,
+      documentEntities: () => source.data.documentEntities(source.path),
       sections: documentSections(doc, domain),
       current: () =>
         source.current() &&
@@ -55,11 +57,24 @@ export function registerLinkedEditor(
     );
     if (!section && !data) return;
     // Jinja is also useful outside automation and script sections.
-    return { data, current, ...(section ?? { text: doc.getText(), start: 0 }) };
+    return {
+      data,
+      current,
+      documentEntities: result.documentEntities,
+      ...(section ?? { text: doc.getText(), start: 0 }),
+    };
   };
   return {
     at,
     resolve,
+    hasFolders: () => !!workspace.workspaceFolders?.some(binding.linked),
+    references: (remote: Remote, id: string) =>
+      showConfigurationReferences(
+        projects,
+        binding.linked,
+        id,
+        () => current() === remote,
+      ),
     refreshStatus: binding.refresh,
     configurationCreated: binding.configurationCreated,
     changeHome(home?: HomeData) {

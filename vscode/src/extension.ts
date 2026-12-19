@@ -261,7 +261,12 @@ export function register(
                   ]
                 : []),
             ]),
-        { label: "$(search) Open…", command: "spook.openDocument" },
+        { label: "$(search) Find Entity…", command: "spook.findEntity" },
+        {
+          label: "$(list-tree) Browse Entities",
+          command: "spook.showEntities",
+        },
+        { label: "$(go-to-file) Open…", command: "spook.openDocument" },
         {
           label: "$(file-code) Open Automation…",
           command: "spook.openAutomation",

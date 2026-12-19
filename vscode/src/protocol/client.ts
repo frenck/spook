@@ -60,6 +60,33 @@ export function editorError(code: string) {
   return Object.assign(new Error(guidance[key]), { code: key });
 }
 
+// A slow inspector or completion request must not interrupt a concurrent save.
+const optionalReads = new Set([
+  "explain_target",
+  "frontend/get_icons",
+  "frontend/get_themes",
+  "frontend/get_translations",
+  "get_services",
+  "get_states",
+  "history/history_during_period",
+  "lovelace/dashboards/list",
+  "manifest/get",
+  "spook/editor/action_schema",
+  "spook/editor/entity_runs",
+  "spook/editor/icons",
+  "spook/editor/linked_runs",
+  "spook/editor/mdi_paths",
+  "spook/editor/platform_schema",
+  "spook/editor/search",
+  "spook/editor/structure",
+  "spook/editor/target_registry",
+  "spook/editor/template_functions",
+  "spook/template/check",
+  "spook/template/format",
+  "trace/get",
+  "trace/list",
+]);
+
 const openCommands = new Set([
   "spook/editor/open_automation",
   "spook/editor/open_script",
@@ -267,25 +294,10 @@ export async function connectEditor(
 
   function expire(id: number, type: string) {
     if (
-      type === "frontend/get_themes" ||
-      type === "lovelace/dashboards/list" ||
-      type === "spook/editor/icons" ||
-      type === "spook/editor/mdi_paths" ||
-      type === "spook/editor/target_registry" ||
-      type === "spook/editor/entity_runs" ||
-      type === "spook/editor/linked_runs" ||
-      type === "spook/editor/structure" ||
-      type === "spook/editor/platform_schema" ||
-      type === "spook/editor/action_schema" ||
-      type === "spook/editor/template_functions" ||
-      type === "spook/template/check" ||
-      type === "spook/template/format"
+      !optionalReads.has(type) &&
+      !listeners.has(id) &&
+      type !== "unsubscribe_events"
     ) {
-      pending.get(id)?.reject(editorError("timeout"));
-      pending.delete(id);
-      return;
-    }
-    if (!listeners.has(id) && type !== "unsubscribe_events") {
       close("timeout");
       return;
     }

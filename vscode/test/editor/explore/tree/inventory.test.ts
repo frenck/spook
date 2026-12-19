@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { targetRegistry } from "../../../../src/editor/targets/target-registry.ts";
+import {
+  inventory,
+  type Branch,
+  type Leaf,
+} from "../../../../src/editor/explore/tree/inventory.ts";
+
+function paths(nodes: (Branch | Leaf)[], prefix = ""): string[] {
+  return nodes.flatMap((node) => {
+    const path = prefix + node.id;
+    return node.kind === "entity" ? [path] : paths(node.children, path + "/");
+  });
+}
+
+test("devices split by room override retain each entity exactly once", () => {
+  const registry = targetRegistry({
+    floors: [
+      { id: "upper", name: "Upstairs" },
+      { id: "lower", name: "Downstairs" },
+    ],
+    areas: [
+      { id: "bedroom", floor_id: "upper", name: "Bedroom", labels: ["sleep"] },
+      { id: "stairs", floor_id: "lower", aliases: ["Entry"] },
+    ],
+    devices: [
+      { id: "multi", name: "Sensors", area_id: "bedroom", labels: ["motion"] },
+    ],
+    entities: [
+      {
+        id: "binary_sensor.room",
+        device_id: "multi",
+        labels: ["motion", "security"],
+        name: "Room",
+        aliases: ["PIR"],
+      },
+      {
+        id: "binary_sensor.steps",
+        device_id: "multi",
+        area_id: "stairs",
+        disabled: true,
+      },
+      { id: "light.ceiling", area_id: "stairs" },
+    ],
+    labels: [{ id: "motion", name: "Occupancy" }],
+  });
+  const result = inventory(registry, [
+    { id: "binary_sensor.room", state: "unavailable", name: "Sleep sensor" },
+  ]);
+  assert.deepEqual(paths(result.roots), [
+    "lower/stairs/multi/binary_sensor.steps",
+    "lower/stairs/light.ceiling",
+    "upper/bedroom/multi/binary_sensor.room",
+  ]);
+  assert.deepEqual(
+    result.roots.map((floor) => floor.count),
+    [2, 1],
+  );
+  const room = result.entities.get("binary_sensor.room")!;
+  assert.equal(room.entity?.state, "unavailable");
+  assert.equal(room.name, "Sleep sensor");
+  assert.equal(room.detail, "Sensors · Bedroom · Upstairs");
+  assert.deepEqual(
+    [room.device, room.area, room.floor],
+    ["multi", "bedroom", "upper"],
+  );
+  assert.deepEqual(room.labels, ["motion", "security", "sleep"]);
+  for (const name of ["Sleep sensor", "Room", "PIR", "Occupancy", "Bedroom"])
+    assert.ok(room.search.includes(name));
+  const steps = result.entities.get("binary_sensor.steps")!;
+  assert.equal(steps.disabled, true);
+  assert.equal(steps.entity, undefined);
+  assert.equal(steps.area, "stairs");
+  assert.deepEqual(steps.labels, ["motion"]);
+  assert.match(steps.search, /Entry/);
+  assert.doesNotMatch(steps.search, /Bedroom/);
+});
+
+test("incomplete registries retain empty branches and group missing links safely", () => {
+  const registry = targetRegistry({
+    floors: [{ id: "empty" }],
+    areas: [{ id: "office", floor_id: "missing" }],
+    devices: [{ id: "hub", area_id: "missing" }, { id: "orphan" }],
+    entities: [
+      { id: "switch.hub", device_id: "hub" },
+      { id: "switch.office", device_id: "gone", area_id: "office" },
+      { id: "switch.other", device_id: "missing" },
+    ],
+  });
+  const { roots, entities } = inventory(registry, [
+    { id: "input_boolean.helper", state: "on" },
+  ]);
+  assert.deepEqual(
+    roots.map((branch) => [branch.id, branch.count]),
+    [
+      ["empty", 0],
+      ["no-floor", 1],
+      ["unassigned", 3],
+    ],
+  );
+  assert.deepEqual(
+    roots[2].children.map((node) => node.id),
+    ["hub", "orphan", "input_boolean.helper", "switch.other"],
+  );
+  assert.equal(entities.get("switch.office")?.device, undefined);
+  assert.deepEqual(paths(roots), [
+    "no-floor/office/switch.office",
+    "unassigned/hub/switch.hub",
+    "unassigned/input_boolean.helper",
+    "unassigned/switch.other",
+  ]);
+});
+
+test("state-only homes sort by friendly names and refresh without mutating earlier snapshots", () => {
+  const states = [
+    { id: "sensor.first", name: "Meter 10", state: "5" },
+    { id: "sensor.second", name: "Meter 2", state: "unknown" },
+  ];
+  const result = inventory(undefined, states);
+  assert.deepEqual(paths(result.roots), [
+    "unassigned/sensor.second",
+    "unassigned/sensor.first",
+  ]);
+  assert.equal(result.entities.size, 2);
+  assert.deepEqual(result.entities.get("sensor.second")?.labels, []);
+  assert.equal(inventory(undefined, []).roots.length, 0);
+  assert.equal(result.roots[0].count, 2);
+});

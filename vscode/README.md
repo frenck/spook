@@ -26,6 +26,33 @@ like any other Explorer view. **Spook: Show Home in Explorer** brings it back.
 These are managed Home Assistant documents. The view does not mount a
 configuration directory or change your workspace folders.
 
+## Explore entities and follow them into YAML
+
+Expand **Home Assistant · Entities** in Explorer to browse floors, areas and
+devices. Use **Spook: Find Entity…** to search across the home by name, ID,
+alias, label, location or state. Combine words such as `kitchen unavailable`
+to narrow the results. The picker shows up to 250 matches at a time.
+
+- Select an entity or run **Spook: Inspect Entity…** with the cursor on its
+  ID. Inspect attributes, copy a state or template, find references or follow
+  a recorded run. With History available, see up to 100 significant state
+  changes from the last three hours.
+- Use **Spook: Toggle Entity Watch** to keep an eye on up to 50 entities per
+  home. Spook remembers the IDs and subscribes to their states while the
+  view is visible. Use **Refresh Entities** for a fresh snapshot of the rest.
+- Drag an entity into managed YAML or a linked configuration to insert its ID.
+  Drop several onto an empty `entity_id:` or `entities:` value or a blank list
+  item under either key to insert a YAML list.
+- Run **Spook: Show Entities in Document…** to check literal references in
+  the current automation, script or dashboard. Missing IDs appear first.
+  In local configuration files, **Find All References** (Shift+F12) also
+  works offline and includes unsaved edits.
+- In a managed automation or script, place the cursor on an action with a
+  static target and run **Spook: Explain Target…**. Spook sends the target
+  to Home Assistant to show which entities it includes or excludes before
+  action-specific filtering. This does not execute the action. Templates
+  and ambiguous targets cannot be resolved this way.
+
 ## Open a dedicated home workspace
 
 On desktop, run **Spook: Open Home as Workspace**. Confirm to switch the
@@ -760,18 +787,19 @@ Start in the feature directory under `src/editor/`. Tests follow the same path
 under `test/editor/`. Keep related behavior in the same module until it has
 a separate responsibility.
 
-| Task                                                              | Directories                                      |
-| ----------------------------------------------------------------- | ------------------------------------------------ |
-| Navigate workspace configuration files and includes               | `configuration/`                                 |
-| Open files, use Explorer, route commands                          | `workspace/`                                     |
-| Create, save, reload, or merge a draft                            | `drafts/`                                        |
-| Explain YAML keys, values and documentation links                 | `hover/`                                         |
-| Read entities, actions, and platform data from the connected home | `home/`                                          |
-| Parse and format YAML, suggest fields, or report problems         | `yaml/`, `completion/`, `validation/`            |
-| Resolve targets, variables, templates, or icons                   | `targets/`, `variables/`, `templates/`, `icons/` |
-| Jump to definitions or search across files                        | `navigation/`, `search/`                         |
-| Edit automations and dashboards or inspect the corresponding UI   | `automations/`, `dashboards/`, `inspection/`     |
-| Show live feedback or investigate a recorded run                  | `live/`, `runs/`                                 |
+| Task                                                              | Directories                                                            |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Navigate workspace configuration files and includes               | `configuration/`                                                       |
+| Open files, use Explorer, route commands                          | `workspace/`                                                           |
+| Create, save, reload, or merge a draft                            | `drafts/`                                                              |
+| Explain YAML keys, values and documentation links                 | `hover/`                                                               |
+| Browse, inspect, watch or drag entities                           | `explore/`, `explore/tree/`, `explore/inspection/`, `explore/targets/` |
+| Read entities, actions, and platform data from the connected home | `home/`                                                                |
+| Parse and format YAML, suggest fields, or report problems         | `yaml/`, `completion/`, `validation/`                                  |
+| Resolve targets, variables, templates, or icons                   | `targets/`, `variables/`, `templates/`, `icons/`                       |
+| Jump to definitions or search across files                        | `navigation/`, `search/`                                               |
+| Edit automations and dashboards or inspect the corresponding UI   | `automations/`, `dashboards/`, `inspection/`                           |
+| Show live feedback or investigate a recorded run                  | `live/`, `runs/`                                                       |
 
 For example, follow the **Save** command from `documents.ts` to
 `workspace/document-commands.ts` to see how Spook selects the draft.

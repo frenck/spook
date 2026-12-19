@@ -9,6 +9,7 @@ import { registerConfigurationSyntax } from "../validation/configuration-syntax.
 import { registerConfigurationVariables } from "../variables/variable-tools.ts";
 import type { HomeData } from "../home/home-data.ts";
 import { registerConfigurationOutline } from "../navigation/outline-provider.ts";
+import { registerConfigurationReferences } from "../navigation/configuration-references.ts";
 import { registerCallHierarchy } from "../navigation/call-hierarchy.ts";
 import { registerScriptNavigation } from "../navigation/script-navigation.ts";
 import { registerSelection } from "../navigation/selection-provider.ts";
@@ -63,6 +64,7 @@ export function fileProviders(
         registerConfigurationTriggers(local),
         registerConfigurationSyntax(local),
         registerCallHierarchy(local),
+        registerConfigurationReferences(local),
       ),
     );
   }

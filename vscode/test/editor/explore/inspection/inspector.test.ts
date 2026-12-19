@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Remote } from "../../../../src/connection/session.ts";
+import type { Leaf } from "../../../../src/editor/explore/tree/inventory.ts";
+import { env, window, inspectEntity } from "../quick-pick-host.ts";
+
+const id = "sensor.hall";
+const leaf: Leaf = {
+  id,
+  kind: "entity",
+  name: "Hall",
+  labels: [],
+  search: "",
+  entity: { id, state: "18.00", unit: "°C" },
+};
+
+function host(...steps: (string | undefined)[]) {
+  const calls: string[][] = [];
+  const copied: string[] = [];
+  window.showQuickPick = (items: { action?: string }[]) => {
+    assert.ok(steps.length, "unexpected picker");
+    calls.push(items.flatMap((item) => item.action ?? []));
+    const action = steps.shift();
+    return action && items.find((item) => item.action === action);
+  };
+  window.setStatusBarMessage = () => {};
+  env.clipboard.writeText = (text: string) => copied.push(text);
+  const remote = {
+    name: "Home",
+    client: {
+      result: { capabilities: [] as string[] },
+      async request(type: string) {
+        return type === "get_states"
+          ? [{ entity_id: id, attributes: { temperature: 18 } }]
+          : { [id]: [{ s: "18", lu: Date.now() / 1000 - 1 }] };
+      },
+    },
+  } as unknown as Remote;
+  return { calls, copied, remote };
+}
+
+test("reference choices follow the local context and server capabilities independently", async () => {
+  const { remote, calls } = host("reveal", "localReferences", "references");
+  const inspect = (local = false) =>
+    inspectEntity(remote, leaf, () => true, false, local);
+  assert.equal(await inspect(), "reveal");
+  assert.ok(
+    !calls[0].includes("references") && !calls[0].includes("localReferences"),
+  );
+  assert.equal(await inspect(true), "localReferences");
+  assert.ok(!calls[1].includes("references"));
+  remote.client.result.capabilities.push("editor.search");
+  assert.equal(await inspect(), "references");
+  assert.ok(!calls[2].includes("localReferences"));
+});
+
+test("copy explicit raw state and Jinja expression, cancel without copying", async () => {
+  const { remote, copied } = host("copyState", "copyTemplate", undefined);
+  for (let i = 0; i < 3; i++)
+    await inspectEntity(remote, leaf, () => true, false);
+  assert.deepEqual(copied, ["18.00", "{{ states('sensor.hall') }}"]);
+});
+
+test("cancel a drilldown to return to the inspector, cancel the inspector to close", async () => {
+  const { remote, calls, copied } = host(
+    "history",
+    undefined,
+    "attributes",
+    undefined,
+    undefined,
+  );
+  assert.equal(await inspectEntity(remote, leaf, () => true, false), undefined);
+  assert.equal(calls.length, 5);
+  assert.deepEqual(copied, []);
+});
+
+test("a home switch during the picker prevents a stale copy", async () => {
+  const { remote, copied } = host("copyState");
+  let active = true;
+  window.showQuickPick = () => {
+    active = false;
+    return { action: "copyState" };
+  };
+  await inspectEntity(remote, leaf, () => active, false);
+  assert.deepEqual(copied, []);
+});

@@ -350,6 +350,37 @@ test("a slow subscription cannot cancel another subscription", async (t) => {
   client.close();
 });
 
+test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const s = session();
+  const client = await s.connect();
+  const reads = [
+    "explain_target",
+    "frontend/get_icons",
+    "frontend/get_translations",
+    "get_services",
+    "get_states",
+    "history/history_during_period",
+    "manifest/get",
+    "spook/editor/search",
+    "trace/get",
+    "trace/list",
+  ];
+  const expired = reads.map((type) =>
+    assert.rejects(client.request(type), { code: "timeout" }),
+  );
+  t.mock.timers.tick(1000);
+  const saving = client.request(save);
+  t.mock.timers.tick(29000);
+  await Promise.all(expired);
+  reads.forEach((_, i) => s.success(i + 2, {}));
+  const result = { revision: "r", loaded: true, load_error: null };
+  s.success(2 + reads.length, result);
+  assert.deepEqual(await saving, result);
+  assert.equal(s.closed(), 0);
+  client.close();
+});
+
 test("late template replies cannot disconnect the editor", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const s = session();

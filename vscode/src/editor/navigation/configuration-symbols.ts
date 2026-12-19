@@ -1,6 +1,8 @@
 import {
   LineCounter,
   isMap,
+  isPair,
+  visit,
   isNode,
   isScalar,
   isSeq,
@@ -8,7 +10,21 @@ import {
   type Node,
 } from "yaml";
 
+import { entityTokens } from "../search/search-matches.ts";
 import { collectScriptLinks } from "./script-links.ts";
+
+const entityFields = new Set([
+  "entity",
+  "entities",
+  "above",
+  "below",
+  "zone",
+  "source",
+  "media_player",
+  "camera_image",
+  "weather_entity",
+  "person",
+]);
 
 export type ConfigurationSymbol = {
   kind: "automation" | "script";
@@ -45,9 +61,12 @@ export function configurationIndex(
   const lines = new LineCounter();
   const references = collectScriptLinks(text, lines);
   const symbols: ConfigurationSymbol[] = [];
-  const result = { symbols, scripts: references.links, lines };
-  if (domain && domain !== "automation" && domain !== "script") return result;
-  if (!domain && !/automation|script/.test(text)) return result;
+  const entities: EntityLink[] = [];
+  const result = { symbols, scripts: references.links, lines, entities };
+  const flow = domain
+    ? domain === "automation" || domain === "script"
+    : /automation|script/.test(text);
+  if (!flow && !/[a-z0-9_]\.[a-z0-9_]/.test(text)) return result;
   // IDs such as 0012 are strings. Never resolve a reference to find a label.
   const doc = parseDocument(text, {
     schema: "failsafe",
@@ -57,6 +76,8 @@ export function configurationIndex(
     logLevel: "error",
   });
   if (doc.errors.length) return result;
+  collectEntities(doc, text, entities);
+  if (!flow) return result;
   function add(
     kind: ConfigurationSymbol["kind"],
     row: unknown,
@@ -157,4 +178,95 @@ export function configurationIndex(
     }
   }
   return result;
+}
+
+type EntityLink = { id: string; start: number };
+
+// Keep raw offsets through block strings and escaped YAML quotes. A missing
+// delimiter ends the scan rather than repeatedly searching the same suffix.
+function* templateEntities(raw: string, base: number): Generator<EntityLink> {
+  const opening = /\{[#{%]/g;
+  let match;
+  while ((match = opening.exec(raw))) {
+    const start = opening.lastIndex;
+    const tag = match[0][1];
+    const end = raw.indexOf(tag === "{" ? "}}" : tag + "}", start);
+    if (end < 0) return;
+    opening.lastIndex = end + 2;
+    if (tag === "#") continue;
+    const source = raw.slice(start, end);
+    for (const { id, offset } of entityTokens(source)) {
+      const quote = source[offset - 1];
+      const tail = offset + id.length;
+      const escaped = source[tail] === "\\";
+      const quoted =
+        (quote === "'" || quote === '"') &&
+        source[tail + Number(escaped)] === quote &&
+        !/^[\\'"]*\s*[~+]/.test(source.slice(tail)) &&
+        !/[~+]\s*[\\'"]*$/.test(source.slice(Math.max(0, offset - 16), offset));
+      if (quoted || source.startsWith("states.", offset - 7))
+        yield { id, start: base + start + offset };
+    }
+  }
+}
+
+function collectEntities(
+  doc: ReturnType<typeof parseDocument>,
+  text: string,
+  entities: EntityLink[],
+) {
+  visit(doc, {
+    Collection(_, node) {
+      if (node.tag || node.anchor) return visit.SKIP;
+    },
+    Scalar(key, node, parents) {
+      if (
+        node.tag ||
+        node.anchor ||
+        !node.range ||
+        typeof node.value !== "string"
+      )
+        return;
+      let [start, end] = node.range;
+      if (node.type === "BLOCK_FOLDED" || node.type === "BLOCK_LITERAL") {
+        const newline = text.indexOf("\n", start);
+        if (newline < 0 || newline >= end) return;
+        start = newline + 1;
+      }
+      const raw = text.slice(start, end);
+      if (!raw.includes(".")) return;
+      if (key !== "key" && /\{[\{%]/.test(raw)) {
+        for (const ref of templateEntities(raw, start)) entities.push(ref);
+        return;
+      }
+      const parent = parents.at(-1);
+      const pair = isSeq(parent) ? parents.at(-2) : parent;
+      const field =
+        isPair(pair) && isScalar(pair.key) ? pair.key.value : undefined;
+      if (
+        key !== "key" &&
+        !entityFields.has(String(field)) &&
+        !/(?:^|_)entity_id$/.test(String(field))
+      )
+        return;
+      const id = node.value;
+      // Older configurations can put several IDs in a single scalar.
+      if (field === "entity_id" && id.includes(",") && !isSeq(parent)) {
+        const ids = id.split(",").map((part) => part.trim());
+        if (!ids.every((part) => /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(part)))
+          return;
+        let offset = 0;
+        for (const part of ids) {
+          const index = raw.indexOf(part, offset);
+          if (index < 0) return;
+          entities.push({ id: part, start: start + index });
+          offset = index + part.length;
+        }
+        return;
+      }
+      if (!/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(id)) return;
+      const index = raw.indexOf(id);
+      if (index >= 0) entities.push({ id, start: start + index });
+    },
+  });
 }

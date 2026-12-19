@@ -43,6 +43,22 @@ export function textMatches(
   return results;
 }
 
+export function* entityTokens(source: string) {
+  const token =
+    /(?<![\w.-])(?:states\.)?([a-z_][a-z0-9_]*\.[a-z0-9_]+)(?![\w-])/g;
+  for (const hit of source.matchAll(token)) {
+    const id = hit[1];
+    const after = hit.index + hit[0].length;
+    if (
+      hit[0] === id &&
+      source[after] === "." &&
+      /\w/.test(source[after + 1] ?? "")
+    )
+      continue;
+    yield { id, offset: after - id.length };
+  }
+}
+
 // Scan source ranges rather than decoded scalar values. YAML quotes, folded
 // blocks and escape sequences must not move the selection in the editor.
 function visitEntities(
@@ -72,19 +88,9 @@ function visitEntities(
           String(parent.key.value),
         );
       const source = text.slice(start, end);
-      const token =
-        /(?<![\w.-])(?:states\.)?([a-z_][a-z0-9_]*\.[a-z0-9_]+)(?![\w-])/g;
-      for (const hit of source.matchAll(token)) {
-        const id = hit[1];
-        const after = hit.index + hit[0].length;
-        if (
-          hit[0] === id &&
-          source[after] === "." &&
-          /\w/.test(source[after + 1] ?? "")
-        )
-          continue;
+      for (const { id, offset } of entityTokens(source)) {
         if (action && node.value === id && !id.startsWith("script.")) continue;
-        if (accept(id, start + after - id.length, lines)) return visit.BREAK;
+        if (accept(id, start + offset, lines)) return visit.BREAK;
       }
       return;
     },
