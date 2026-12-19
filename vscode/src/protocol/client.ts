@@ -104,6 +104,7 @@ const optionalReads = new Set([
   "spook/editor/mdi_paths",
   "spook/editor/platform_schema",
   "spook/editor/search",
+  "spook/editor/dashboard_routes",
   "spook/editor/structure",
   "spook/editor/target_registry",
   "spook/editor/template_functions",
@@ -120,7 +121,6 @@ const openCommands = new Set([
   "spook/editor/open_automation",
   "spook/editor/open_script",
   "spook/editor/open_dashboard",
-  "spook/editor/dashboard_routes",
   "spook/editor/rename_dashboard",
   "spook/editor/dashboard_icon",
 ]);

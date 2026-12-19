@@ -420,6 +420,7 @@ test("slow lookups, searches and traces cannot interrupt a save", async (t) => {
     "history/history_during_period",
     "manifest/get",
     "spook/editor/search",
+    "spook/editor/dashboard_routes",
     "trace/get",
     "spook/xray/impact",
     "spook/xray/reach",
@@ -681,4 +682,15 @@ test("a fatal timeout only counts its own deadline and clears all live activity"
   client.close();
   await assert.rejects(client.request(open), { code: "disconnected" });
   assert.deepEqual(client.activity!(), snapshot);
+});
+
+test("dashboard routes are a catalog without a document revision", async () => {
+  const s = session();
+  const client = await s.connect();
+  const listing = client.request("spook/editor/dashboard_routes", {});
+  const routes = [{ path: "/rooms-board/kitchen", title: "Kitchen" }];
+  s.success(2, routes);
+  assert.deepEqual(await listing, routes);
+  assert.equal(s.closed(), 0);
+  client.close();
 });
