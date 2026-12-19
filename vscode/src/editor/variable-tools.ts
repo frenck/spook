@@ -1,4 +1,7 @@
 import {
+  CompletionItem,
+  CompletionItemKind,
+  WorkspaceEdit,
   DocumentHighlight,
   DocumentHighlightKind,
   Hover,
@@ -10,6 +13,8 @@ import {
   type TextDocument,
   type Uri,
 } from "vscode";
+import { planVariableRename } from "./variable-rename.ts";
+import { responsePosition } from "./response-variable.ts";
 import type { Draft } from "./draft.ts";
 import { cardMarkdown } from "./hover-markdown.ts";
 import {
@@ -47,6 +52,58 @@ export function registerVariableTools(
 
   const selector = { scheme: "spook" };
   context.subscriptions.push(
+    languages.registerCompletionItemProvider(
+      selector,
+      {
+        provideCompletionItems(doc, position) {
+          const kind = lookup(doc.uri)?.kind;
+          if (!kind || !doc.lineAt(position).text.includes("response_variable"))
+            return;
+          const span = responsePosition(
+            doc.getText(),
+            doc.offsetAt(position),
+            kind,
+          );
+          if (!span) return;
+          return span.variables.map((variable) => {
+            const item = new CompletionItem(
+              variable.name,
+              CompletionItemKind.Variable,
+            );
+            item.detail = variable.detail;
+            item.range = range(doc, span);
+            return item;
+          });
+        },
+      },
+      " ",
+      "'",
+      '"',
+    ),
+    languages.registerRenameProvider(selector, {
+      prepareRename(doc, position) {
+        const match = at(doc, position);
+        if (!match) return;
+        return {
+          range: range(doc, match.span),
+          placeholder: match.binding.name,
+        };
+      },
+      provideRenameEdits(doc, position, newName) {
+        const kind = lookup(doc.uri)?.kind;
+        if (!kind || !at(doc, position)) return;
+        const edit = new WorkspaceEdit();
+        for (const change of planVariableRename(
+          doc.getText(),
+          kind,
+          doc.offsetAt(position),
+          newName,
+        )) {
+          edit.replace(doc.uri, range(doc, change), change.text);
+        }
+        return edit;
+      },
+    }),
     languages.registerReferenceProvider(selector, {
       provideReferences(doc, position, options) {
         const binding = at(doc, position)?.binding;

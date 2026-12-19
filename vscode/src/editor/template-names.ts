@@ -33,8 +33,16 @@ function scalar(source: string) {
 }
 
 export function templateNames(source: string): Reference[] {
+  return scanTemplateNames(source) ?? [];
+}
+
+// Rename needs to distinguish an uncertain parse from an empty expression.
+export function scanTemplateNames(
+  source: string,
+  includeCalls = false,
+): Reference[] | undefined {
   const text = scalar(source);
-  if (!text) return [];
+  if (!text) return;
   const result: Reference[] = [];
   const open = /\{[#{%]/g;
   const token =
@@ -43,7 +51,7 @@ export function templateNames(source: string): Reference[] {
   while ((match = open.exec(text))) {
     if (match[0] === "{#") {
       const end = text.indexOf("#}", open.lastIndex);
-      if (end < 0) return [];
+      if (end < 0) return;
       open.lastIndex = end + 2;
       continue;
     }
@@ -53,7 +61,7 @@ export function templateNames(source: string): Reference[] {
     // A binding anywhere in this scalar can shadow a YAML variable.
     if (statement) {
       const tag = /^[-+]?\s*(if|elif|else|endif|do)\b/.exec(text.slice(i));
-      if (!tag) return [];
+      if (!tag) return;
       i += tag[0].length;
     }
 
@@ -63,7 +71,7 @@ export function templateNames(source: string): Reference[] {
     while (braces || !text.startsWith(close, i)) {
       token.lastIndex = i;
       const word = token.exec(text)?.[0];
-      if (!word) return [];
+      if (!word) return;
       const start = i;
       i = token.lastIndex;
       if (/^\s/.test(word)) continue;
@@ -72,11 +80,11 @@ export function templateNames(source: string): Reference[] {
           if (text[i] === "\\") i++;
           i++;
         }
-        if (i >= text.length) return [];
+        if (i >= text.length) return;
         i++;
       } else if (word === "{") braces++;
       else if (word === "}") {
-        if (!braces) return [];
+        if (!braces) return;
         braces--;
       } else if (
         /^[_\p{ID_Start}]/u.test(word) &&
@@ -85,7 +93,8 @@ export function templateNames(source: string): Reference[] {
         previous !== "|" &&
         previous !== "is" &&
         !(before === "is" && previous === "not") &&
-        !/^\s*(?:\(|=(?!=))/.test(text.slice(i))
+        !/^\s*=(?!=)/.test(text.slice(i)) &&
+        (includeCalls || !/^\s*\(/.test(text.slice(i)))
       ) {
         result.push({ name: word, start, end: i });
       }

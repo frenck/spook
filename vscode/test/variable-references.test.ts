@@ -53,7 +53,7 @@ sequence:
     value: "Script field",
     description: "Room to light",
     id: "Required · area",
-    location: "Line 2 · 2 template references",
+    location: "Line 2 · 2 references",
   });
   assert.equal(local.references[0].start, text.indexOf("room }}"));
   assert.equal(local.references.length, 1);

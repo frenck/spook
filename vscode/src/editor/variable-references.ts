@@ -1,6 +1,7 @@
 import { isMap, isScalar, parseDocument, visit } from "yaml";
 import type { DocumentKind } from "./draft.ts";
 import type { HoverCard } from "./hover-card.ts";
+import { returnedVariables } from "./response-variable.ts";
 import { templateNames } from "./template-names.ts";
 import { variableDeclarations, variablesIn } from "./variable-scope.ts";
 
@@ -47,6 +48,13 @@ export function variableBindings(text: string, kind: DocumentKind): Binding[] {
         .join(" · ");
     }
   if (!bindings.size) return [];
+  for (const { name, start, end } of returnedVariables(root)) {
+    const definition = variablesIn(root, start, kind).find(
+      (v) => v.name === name,
+    )?.definition;
+    if (definition)
+      bindings.get(definition.start)?.references.push({ start, end });
+  }
   visit(root, {
     Scalar(key, node) {
       if (
@@ -72,6 +80,8 @@ export function variableBindings(text: string, kind: DocumentKind): Binding[] {
       }
     },
   });
+  for (const binding of bindings.values())
+    binding.references.sort((a, b) => a.start - b.start);
   return [...bindings.values()];
 }
 
@@ -98,6 +108,6 @@ export function variableCard(binding: Binding, line: number): HoverCard {
       line +
       " · " +
       count +
-      (count === 1 ? " template reference" : " template references"),
+      (count === 1 ? " reference" : " references"),
   };
 }

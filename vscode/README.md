@@ -176,11 +176,17 @@ In Jinja expressions, completion includes script fields, variables declared
 earlier in the current sequence, action responses and applicable built-ins
 such as `repeat` and `wait`. **Go to Definition** on a local name jumps to its
 declaration in the draft. Hover for the declaration line and number of
-template references. On a script field, the card also shows its description,
+references. On a script field, the card also shows its description,
 selector and whether it is required. Select a name to highlight its uses or
 run **Find All References** to browse them. A later assignment of the same
 name has its own references. The editor skips ambiguous expressions, including
 templates with local Jinja bindings such as `set` or `for`.
+
+**Rename Symbol** (F2) updates a local variable or action response and its
+references in the current draft. On a `stop` step, `response_variable`
+completes names already in scope and follows renames. Script fields are
+public inputs and cannot be renamed here. Spook also declines edits when
+a name is assigned more than once or a template could change meaning.
 
 ### Trigger IDs
 

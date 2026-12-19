@@ -1,0 +1,91 @@
+import { isMap, parseDocument, visit } from "yaml";
+import type { DocumentKind } from "./draft.ts";
+import { returnedVariables } from "./response-variable.ts";
+import { scanTemplateNames } from "./template-names.ts";
+import {
+  variableAt,
+  variableBindings,
+  type Binding,
+} from "./variable-references.ts";
+
+const reserved =
+  /^(?:this|trigger|wait|repeat|context|loop|caller|self|super|varargs|kwargs|and|or|not|is|in|if|else|for|as|import|from|true|false|none|null)$/i;
+
+function checkReferences(text: string, binding: Binding, newName: string) {
+  const doc = parseDocument(text, { stringKeys: true, prettyErrors: false });
+  if (!isMap(doc.contents) || doc.warnings.length)
+    throw new Error("Resolve YAML warnings before renaming.");
+  const known = new Set(binding.references.map((span) => span.start));
+  const names = new Set([binding.name, newName]);
+  function uncertain(): never {
+    throw new Error(
+      "A reference may resolve differently after this rename. Review the draft and rename manually.",
+    );
+  }
+  for (const entry of returnedVariables(doc.contents)) {
+    if (names.has(entry.name) && !known.has(entry.start)) uncertain();
+  }
+  visit(doc, {
+    Alias: uncertain,
+    Scalar(_, node) {
+      const value = node.value;
+      if (typeof value !== "string" || !node.range || !/\{[{%]/.test(value))
+        return;
+      const [base, end] = node.range;
+      const reads = scanTemplateNames(text.slice(base, end), true);
+      if (!reads) {
+        // Escaped YAML and local Jinja bindings can hide a use from navigation.
+        for (const [word] of value.matchAll(
+          /[_\p{ID_Start}][_\p{ID_Continue}]*/gu,
+        ))
+          if (names.has(word)) uncertain();
+        return;
+      }
+      for (const read of reads)
+        if (names.has(read.name) && !known.has(base + read.start)) uncertain();
+    },
+  });
+}
+
+export function planVariableRename(
+  text: string,
+  kind: DocumentKind,
+  offset: number,
+  newName: string,
+) {
+  const bindings = variableBindings(text, kind);
+  const binding = variableAt(bindings, offset)?.binding;
+  if (!binding) throw new Error("Place the cursor on a local variable.");
+  if (binding.detail === "Script field")
+    throw new Error(
+      "Script fields are inputs that other automations and scripts may use.",
+    );
+  if (newName === binding.name) return [];
+  if (
+    !/^[_\p{ID_Start}][_\p{ID_Continue}]*$/u.test(newName) ||
+    reserved.test(newName) ||
+    reserved.test(binding.name)
+  )
+    throw new Error(
+      "Choose a variable name that is a valid identifier and is not reserved.",
+    );
+  if (
+    bindings.some((other) => other !== binding && other.name === binding.name)
+  )
+    throw new Error(
+      "This name is assigned more than once. Review the assignments before renaming.",
+    );
+  if (bindings.some((other) => other.name === newName))
+    throw new Error("This name is already in use.");
+  checkReferences(text, binding, newName);
+  return [binding.definition, ...binding.references].map(({ start, end }) => {
+    const source = text.slice(start, end);
+    if (source === binding.name) return { start, end, text: newName };
+    if (
+      source === "'" + binding.name + "'" ||
+      source === '"' + binding.name + '"'
+    )
+      return { start: start + 1, end: end - 1, text: newName };
+    throw new Error("Rename escaped or multiline variable names manually.");
+  });
+}
