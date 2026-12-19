@@ -54,7 +54,12 @@ type ValuePosition = {
 export type BlueprintPosition = Span &
   (
     | PathPosition
-    | { kind: "input"; path: string; used: Set<string> }
+    | {
+        kind: "input";
+        path: string;
+        used: Set<string>;
+        expansion?: { prefix: string; filter: string };
+      }
     | { kind: "field"; path: string; input: string; used: Set<string> }
     | ValuePosition
   );
@@ -104,6 +109,28 @@ export function blueprintPosition(
     const item = instance(probe);
     if (item?.start === path.start && item.path === "candidate.yaml")
       return path;
+  }
+
+  // Drafts with only optional inputs start with an empty mapping.
+  const empty = /^( +)input:( +\{ *\})( +#.*| *)$/.exec(prefix + suffix);
+  if (empty) {
+    const start = line + empty[1].length + "input:".length;
+    if (offset < start || offset > start + empty[2].length) return;
+    const item = instance(text);
+    if (!item || item.inputKey !== line + empty[1].length) return;
+    const comment = empty[3].trim() ? empty[3] : "";
+    const newline = text.includes("\r\n") ? "\r\n" : "\n";
+    return {
+      kind: "input",
+      start,
+      end: offset + suffix.length,
+      path: item.path,
+      used: new Set(),
+      expansion: {
+        prefix: comment + newline + empty[1] + "  ",
+        filter: text.slice(start, offset),
+      },
+    };
   }
 
   const key = /^( +)[\w-]*$/.exec(prefix);
@@ -332,7 +359,11 @@ export function blueprintSuggestions(
       .map((input) => ({
         label: input.id,
         kind: "input",
-        insertText: inputKey(input.id) + ": ",
+        insertText:
+          (position.expansion?.prefix ?? "") + inputKey(input.id) + ": ",
+        ...(position.expansion && {
+          filterText: position.expansion.filter + input.id,
+        }),
         detail: input.required ? "Required" : "Optional",
         card: inputCard(input),
         sortText: (input.required ? "0" : "1") + input.id,

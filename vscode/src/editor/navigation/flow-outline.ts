@@ -51,12 +51,15 @@ function children(map: YAMLMap, field: string): OutlineItem[] {
           })
         : [];
     case "parallel":
+      return rows(value, "step", true);
     case "sequence":
       return rows(value, "step");
     case "triggers":
     case "wait_for_trigger":
       return rows(value, "trigger");
     case "condition":
+      if (isSeq(value) && !map.has("conditions"))
+        return rows(value, "condition");
       return rows(map.get("conditions", true), "condition");
     case "and":
     case "or":
@@ -86,6 +89,7 @@ const fields = {
     "not",
     "wait_for_trigger",
     "wait_template",
+    "set_conversation_response",
     "delay",
     "event",
     "variables",
@@ -94,10 +98,24 @@ const fields = {
   ],
 };
 
-function rows(value: unknown, role: Role): OutlineItem[] {
+function rows(value: unknown, role: Role, parallel = false): OutlineItem[] {
   const items: OutlineItem[] = [];
   const nodes = isSeq(value) ? value.items : [value];
   for (const [index, node] of nodes.entries()) {
+    // A parallel branch can be a bare list instead of a sequence action.
+    if (parallel && isSeq(node)) {
+      const nested = rows(node, "step");
+      items.push(
+        outlineItem(
+          node,
+          isNode(node.items[0]) ? node.items[0] : node,
+          `Branch ${index + 1}`,
+          "group",
+          nested,
+        ),
+      );
+      continue;
+    }
     if (role === "condition" && isScalar(node) && node.value != null) {
       items.push(outlineItem(node, node, "Template", "condition"));
       continue;
@@ -138,8 +156,10 @@ function rows(value: unknown, role: Role): OutlineItem[] {
       ? node.get(field, true)
       : undefined;
     const description =
-      label(identifier) ??
-      (field === "device_id" ? "Device action" : title(field));
+      field === "condition" && isSeq(identifier) && !node.has("conditions")
+        ? "And"
+        : (label(identifier) ??
+          (field === "device_id" ? "Device action" : title(field)));
     const kind =
       role === "step" && fields.condition.includes(field) ? "condition" : role;
     const detail = name ? description : label(node.get("entity_id", true));

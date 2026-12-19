@@ -100,3 +100,33 @@ test("skip uncertain indexes instead of claiming a trigger is missing", () => {
   ])
     assert.equal(triggerIds(text), undefined, text);
 });
+
+test("returning the trigger from a stop does not shadow it in conditions", () => {
+  const text = `triggers:
+  - trigger: event
+    id: door
+conditions:
+  - condition: trigger
+    id: door
+actions:
+  - if: [{condition: trigger, id: missing}]
+    then:
+      - stop: Return the trigger
+        response_variable: trigger
+`;
+  assert.deepEqual(
+    triggerIds(text)?.map(({ role, id }) => [role, id]),
+    [
+      ["definition", "door"],
+      ["reference", "door"],
+      ["reference", "missing"],
+    ],
+  );
+  for (const key of ["action", "service"])
+    assert.equal(
+      triggerIds(
+        text.replace("stop: Return the trigger", key + ": script.read"),
+      ),
+      undefined,
+    );
+});

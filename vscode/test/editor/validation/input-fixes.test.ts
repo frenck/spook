@@ -403,3 +403,36 @@ test("response fixes use current metadata, preserve comments and don't reuse nam
   );
   assert.ok(!stale.actions?.length);
 });
+
+test("managed blueprint fixes replace the empty map and preserve its comment", async () => {
+  const data = homeData({
+    async request<T>(type: string) {
+      assert.equal(type, "blueprint/list");
+      return {
+        "home/lights.yaml": {
+          metadata: {
+            domain: "automation",
+            name: "Lights",
+            input: { lamp: {}, delay: { default: 10 } },
+          },
+        },
+      } as T;
+    },
+  });
+  const text =
+    "use_blueprint:\r\n  path: home/lights.yaml\r\n  input: {} # keep\r\nmode: single\r\n";
+  const { actions, start } = await fixesAt(
+    data,
+    "automation",
+    text,
+    "",
+    "input:",
+    "blueprint.missing_input",
+  );
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].title, "Add missing blueprint inputs");
+  const { range, value } = actions[0].edit;
+  assert.equal(range.start, start + "input:".length);
+  assert.equal(range.end, text.indexOf("\r\nmode:"));
+  assert.equal(value, " # keep\r\n    lamp: ");
+});

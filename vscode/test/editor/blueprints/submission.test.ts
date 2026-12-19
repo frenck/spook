@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Remote } from "../../../src/connection/session.ts";
+import { preserveBlueprintDefaults } from "../../../src/editor/blueprints/submission.ts";
+import { parseDraft } from "../../../src/editor/drafts/draft.ts";
 import { entitySubmission } from "../../../src/editor/drafts/first-save.ts";
 
 const instance = `alias: Hallway
@@ -117,4 +119,27 @@ test("reject invalid drafts before contacting the home", async () => {
   ])
     await assert.rejects(entitySubmission(remote, "automation", text));
   assert.deepEqual(calls, []);
+});
+
+test("later edits preserve existing and newly typed explicit nulls", async () => {
+  const { remote } = home();
+  const original = instance + "    enabled: false\n    delay: 0\n    dim:\n";
+  const { config } = await entitySubmission(remote, "script", original);
+  for (const suffix of ["", " null", " ~", " 0"]) {
+    const text = original.replace("dim:", "dim:" + suffix);
+    const use = parseDraft(text).use_blueprint;
+    preserveBlueprintDefaults(use, config.use_blueprint, original, text);
+    assert.deepEqual(use, {
+      path: "test/light.yaml",
+      input: {
+        enabled: false,
+        delay: 0,
+        ...(suffix ? { dim: suffix === " 0" ? 0 : null } : {}),
+      },
+    });
+  }
+  const saved = parseDraft(original).use_blueprint;
+  const use = parseDraft(original).use_blueprint;
+  preserveBlueprintDefaults(use, saved, original, original);
+  assert.deepEqual(use, saved);
 });

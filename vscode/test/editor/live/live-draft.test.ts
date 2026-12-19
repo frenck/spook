@@ -401,3 +401,36 @@ test("explain templated numeric comparisons without sending the template or gues
   assert.match(live.indicators[0].rule!, /above 21/);
   live.dispose();
 });
+
+test("combining conditions on one line retires ambiguous verdicts without disturbing other lines", async () => {
+  const { live, calls } = fixture();
+  const a = "{condition: state, entity_id: light.a, state: 'on'}";
+  const b = "{condition: state, entity_id: light.b, state: 'off'}";
+  const trigger = "triggers: [{trigger: state, entity_id: light.a}]\n";
+  live.update(trigger + `conditions: [${a},\n  ${b}]`);
+  await Promise.resolve();
+  calls[1].emit({ result: true });
+  calls[2].emit({ result: false });
+  assert.deepEqual(
+    live.indicators.map((i) => i.tone),
+    ["quiet", "pass", "fail"],
+  );
+  live.update(trigger + `conditions: [${a}, ${b}]`);
+  calls[1].emit({ result: true });
+  assert.deepEqual(
+    live.indicators.map((i) => i.kind),
+    ["trigger"],
+  );
+  assert.deepEqual(
+    calls.map((c) => c.stopped),
+    [false, true, true],
+  );
+  live.updateLinked({
+    text: `conditions: [${a}, {condition: template, value_template: "{{ x }}"}]`,
+    start: 200,
+    line: 12,
+  });
+  assert.deepEqual(live.indicators, []);
+  assert.equal(calls.length, 3);
+  live.dispose();
+});

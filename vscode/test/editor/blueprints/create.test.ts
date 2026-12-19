@@ -22,7 +22,13 @@ hooks.deregister();
 
 const path = "test/hall.yaml";
 const name = "Hallway: motion #1";
-function fixture(kind: BlueprintKind, input: Record<string, unknown>) {
+function fixture(
+  kind: BlueprintKind,
+  input: Record<string, unknown>,
+  installed: Record<string, unknown> = {
+    [path]: { metadata: { name, domain: kind, input } },
+  },
+) {
   const calls: unknown[] = [];
   const remote = {
     name: "My home",
@@ -30,12 +36,14 @@ function fixture(kind: BlueprintKind, input: Record<string, unknown>) {
     client: {
       async request(type: string, fields: unknown) {
         calls.push([type, fields]);
-        return { [path]: { metadata: { name, domain: kind, input } } };
+        return installed;
       },
     },
   } as unknown as Remote;
   let active = true;
   const picks: string[] = [];
+  const messages: string[] = [];
+  window.showInformationMessage = (message: string) => messages.push(message);
   window.showQuickPick = (items: QuickPickItem[]) => {
     picks.push(items[0].label);
     return items[0];
@@ -44,11 +52,42 @@ function fixture(kind: BlueprintKind, input: Record<string, unknown>) {
     run: () => prepareBlueprint(remote, kind, () => active),
     calls,
     picks,
+    messages,
     disconnect() {
       active = false;
     },
   };
 }
+
+test("empty or unusable catalogs identify the home and kind without opening a picker", async () => {
+  for (const kind of ["automation", "script"] as const) {
+    for (const installed of [{}, { [path]: { error: "private details" } }]) {
+      const h = fixture(kind, {}, installed);
+      assert.equal(await h.run(), undefined);
+      assert.deepEqual(h.calls, [["blueprint/list", { domain: kind }]]);
+      assert.deepEqual(h.picks, []);
+      assert.deepEqual(h.messages, [
+        `No usable ${kind} blueprints were found on My home.`,
+      ]);
+    }
+  }
+});
+
+test("a stale home neither requests a catalog nor reports a late empty result", async () => {
+  const stale = fixture("script", {}, {});
+  stale.disconnect();
+  assert.equal(await stale.run(), undefined);
+  assert.deepEqual(stale.calls, []);
+  assert.deepEqual(stale.messages, []);
+
+  const pending = fixture("script", {}, {});
+  const result = pending.run();
+  pending.disconnect();
+  assert.equal(await result, undefined);
+  assert.deepEqual(pending.calls, [["blueprint/list", { domain: "script" }]]);
+  assert.deepEqual(pending.picks, []);
+  assert.deepEqual(pending.messages, []);
+});
 
 test("one blueprint choice produces editable YAML with only visible required inputs", async () => {
   for (const kind of ["automation", "script"] as const) {

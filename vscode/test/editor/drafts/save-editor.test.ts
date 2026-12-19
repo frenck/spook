@@ -130,7 +130,7 @@ function fixture(
     },
     api: {
       open: async () => ({ key, revision, config: { alias: "Hall" } }),
-      save: async () => {
+      save: async (..._args: unknown[]) => {
         calls.push("publish");
         return { loaded: true, revision: "next" };
       },
@@ -591,4 +591,35 @@ test("a reconnect during the final revision read cannot send a write on the next
   await assert.rejects(save(), /changed during review/);
   assert.deepEqual(calls, ["stage"]);
   assert.deepEqual(draft.snapshot, { text, revision: "old" });
+});
+
+test("an alias edit after blueprint creation keeps omitted defaults without another catalog request", async () => {
+  const original =
+    "alias: Hall\nuse_blueprint:\n  path: test/light.yaml\n  input:\n    delay:\n    enabled: false\n";
+  const text = original.replace("Hall", "Lobby");
+  const f = fixture("automation", false, text);
+  const config = {
+    alias: "Hall",
+    use_blueprint: { path: "test/light.yaml", input: { enabled: false } },
+  };
+  const item = {
+    key: "hall",
+    revision: "old",
+    ownership: "managed",
+    config,
+  } as const;
+  f.draft.reset(item, original);
+  f.api.open = async () => {
+    f.calls.push("open");
+    return item;
+  };
+  f.api.save = async (...args) => {
+    f.calls.push("write");
+    assert.deepEqual(args[4], { ...config, alias: "Lobby" });
+    return { loaded: true, revision: "next" };
+  };
+  await f.save();
+  assert.deepEqual(f.calls, ["stage", "open", "write", "persist"]);
+  assert.equal(f.draft.original, text);
+  assert.equal(f.draft.snapshot, undefined);
 });

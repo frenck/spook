@@ -8,6 +8,7 @@ import {
   type TextDocument,
   type Memento,
 } from "vscode";
+import { preserveBlueprintDefaults } from "../blueprints/submission.ts";
 import { dashboardDetails } from "../dashboards/dashboard-details.ts";
 import { assignCreatedCategory } from "../workspace/change-category.ts";
 import { firstSave } from "./first-save.ts";
@@ -336,8 +337,15 @@ export function draftEdits({
     }
     let result;
     try {
-      result = await draft.publish(api, submitted, () => {
+      result = await draft.publish(api, submitted, (_, config, saved) => {
         check();
+        if (draft.kind !== "dashboard")
+          preserveBlueprintDefaults(
+            config.use_blueprint,
+            saved.config.use_blueprint,
+            draft.original,
+            submitted,
+          );
         beforeWrite?.(draft);
       });
     } catch (error) {

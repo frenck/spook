@@ -150,11 +150,11 @@ export class LiveDraft {
       string,
       { observer: Observer; locations: SourceLines[] }
     >();
-    this.notes = [];
+    const notes: Indicator[] = [];
     const observations = observers(section.text, (location, rule) => {
-      if (this.notes.length < 24)
-        this.notes.push({
-          ...position(location),
+      if (notes.length < 24)
+        notes.push({
+          ...location,
           kind: "condition",
           tone: "quiet",
           text: "",
@@ -163,15 +163,30 @@ export class LiveDraft {
           rule,
         });
     });
-    function overlapsSkippedLine({ line, endLine }: SourceLines) {
+    // A gutter icon or whole-line hover cannot identify a single member
+    // of an inline YAML list. Template hovers have precise scalar ranges.
+    const blocks = [...notes, ...observations.filter((o) => !o.templateRange)];
+    function ambiguous(block: SourceLines) {
+      const { line, endLine } = block;
+      if (
+        !block.templateRange &&
+        blocks.some(
+          (other) =>
+            other !== block && other.line <= endLine && other.endLine >= line,
+        )
+      )
+        return true;
       if (!section.skipLines?.size) return false;
       for (let i = line; i <= endLine; i++)
         if (section.skipLines.has(i)) return true;
       return false;
     }
+    this.notes = notes
+      .filter((note) => !ambiguous(note))
+      .map((note) => ({ ...note, ...position(note) }));
     for (const observer of observations) {
       if (!previewTemplates && observer.type === "render_template") continue;
-      if (overlapsSkippedLine(observer)) continue;
+      if (ambiguous(observer)) continue;
       const key = JSON.stringify([observer.type, observer.fields]);
       const match = wanted.get(key);
       const location = position(observer);

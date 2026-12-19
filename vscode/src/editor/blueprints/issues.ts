@@ -2,6 +2,7 @@ import {
   instance,
   instanceProblems,
   type Blueprint,
+  type BlueprintInstance,
 } from "../configuration/blueprints/inputs.ts";
 import { requiredInputs } from "../configuration/blueprints/usage.ts";
 import type { InstalledBlueprint } from "./catalog.ts";
@@ -13,6 +14,36 @@ type Issue = {
   code: string;
   fix?: { start: number; end: number; text: string; title: string };
 };
+
+function missingEdit(text: string, item: BlueprintInstance, model: Blueprint) {
+  const { inputKey, inputStart, inputEnd } = item;
+  // Strip only a same-line empty map. The shared planner verifies the block
+  // header and reparses the result with any trailing comment still in place.
+  if (
+    inputKey !== undefined &&
+    inputStart !== undefined &&
+    inputEnd !== undefined &&
+    /^input: +$/.test(text.slice(inputKey, inputStart)) &&
+    /^\{ *\}$/.test(text.slice(inputStart, inputEnd))
+  ) {
+    const start = inputKey + "input:".length;
+    const block = text.slice(0, start) + text.slice(inputEnd);
+    const plan = requiredInputs(block, item, model);
+    if (!plan) return;
+    return {
+      start,
+      end: inputEnd + (plan.offset - start),
+      text: block.slice(start, plan.offset) + plan.fields.join(""),
+    };
+  }
+  const plan = requiredInputs(text, item, model);
+  if (plan)
+    return {
+      start: plan.offset,
+      end: plan.offset,
+      text: plan.prefix + plan.fields.join(""),
+    };
+}
 
 export function blueprintIssues(
   text: string,
@@ -54,14 +85,8 @@ export function blueprintIssues(
     (issue) => issue.code === "blueprint.missing_input",
   );
   if (missing) {
-    const plan = requiredInputs(text, item, model);
-    if (plan)
-      missing.fix = {
-        start: plan.offset,
-        end: plan.offset,
-        text: plan.prefix + plan.fields.join(""),
-        title: "Add missing blueprint inputs",
-      };
+    const edit = missingEdit(text, item, model);
+    if (edit) missing.fix = { ...edit, title: "Add missing blueprint inputs" };
   }
   return issues;
 }

@@ -116,7 +116,8 @@ the draft, use **Revert Local Changes**. The blueprint can set the
 automation’s startup state unless you override it in YAML.
 
 In a managed instance, complete the blueprint path, input names and supported
-values with **Trigger Suggest**. Hover over an input for its description and
+values with **Trigger Suggest**. If the draft starts with `input: {}`, place
+the cursor between the braces and press Ctrl+Space to add an input. Hover over an input for its description and
 default. To edit the definition, follow `use_blueprint.path` to open the
 blueprint in a linked folder. Editing the instance changes its inputs.
 Editing the blueprint can affect every instance that uses it.

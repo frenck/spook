@@ -153,3 +153,79 @@ test("nested scene shortcuts select the exact scene or alias in each branch", ()
     "Evening lights",
   );
 });
+
+test("parallel shorthand keeps each sequence and repeated wait at its original location", () => {
+  const text = `actions:
+  - parallel:
+      - - alias: Wait for motion
+          wait_for_trigger:
+            - trigger: state
+              entity_id: binary_sensor.motion
+        - set_conversation_response: "Private response"
+      - - alias: Wait for motion
+          wait_for_trigger:
+            - trigger: state
+              entity_id: binary_sensor.motion
+      - alias: Final branch
+        sequence: [{stop: Done}]
+`.replaceAll("\n", "\r\n");
+  const branches = outline(text)[0].children[0].children;
+  assert.deepEqual(names(branches), [
+    "Branch 1",
+    "Wait for motion",
+    "state",
+    "Set conversation response",
+    "Branch 2",
+    "Wait for motion",
+    "state",
+    "Final branch",
+    "Stop",
+  ]);
+  assert.deepEqual(
+    branches
+      .slice(0, 2)
+      .map((branch) => branch.children[0].children[0].selectionStart),
+    [...text.matchAll(/state/g)].map((match) => match.index),
+  );
+});
+
+test("list-valued condition shorthand outlines its implicit conjunction and nested conditions", () => {
+  const text = `actions:
+  - choose:
+      - conditions:
+          - condition:
+              - "{{ ready }}"
+              - or:
+                  - condition: state
+                  - condition: time
+        sequence:
+          - repeat:
+              sequence: [{delay: 1}]
+              until:
+                - alias: Finished
+                  condition:
+                    - condition: time
+                    - not: [{condition: state}]`;
+  const choice = outline(text)[0].children[0].children[0];
+  assert.deepEqual(names(choice.children), [
+    "Conditions",
+    "And",
+    "Template",
+    "Or",
+    "state",
+    "time",
+    "Sequence",
+    "Repeat",
+    "Sequence",
+    "Delay",
+    "Until",
+    "Finished",
+    "time",
+    "Not",
+    "state",
+  ]);
+  const until = choice.children[1].children[0].children[1].children[0];
+  assert.equal(until.detail, "And");
+  assert.equal(until.kind, "condition");
+  assert.equal(until.children[0].selectionStart, text.lastIndexOf("time"));
+});

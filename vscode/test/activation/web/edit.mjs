@@ -1,3 +1,5 @@
+import { installBlueprint } from "../hallway/blueprint-home.mjs";
+import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
 import { browserDashboard, dashboard } from "./home/dashboard.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
@@ -83,6 +85,7 @@ function watchRelease(page, url) {
 const testHome = (root) =>
   assistant(root, (config) => {
     installHallway(config);
+    installBlueprint(config);
     appendFileSync(
       config + "/scripts.yaml",
       `
@@ -558,6 +561,7 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     await verifyCategory(home, scope, alias, id);
     await command("View: Close Editor", "");
   }
+  await checkBlueprint(page, home);
   await command("Open Automation");
   await matches.first().click();
   const lines = page.locator(".monaco-editor .view-line:visible");

@@ -1,3 +1,5 @@
+import { installBlueprint } from "../hallway/blueprint-home.mjs";
+import { checkBlueprint } from "../hallway/blueprint.mjs";
 import { checkMovieNight } from "../hallway/movie-night.mjs";
 import { checkComparedInputs } from "../hallway/compare-inputs.mjs";
 import { checkFindEntity } from "../hallway/find-entity.mjs";
@@ -201,6 +203,7 @@ async function managed(page, home, rollback = false) {
   await checkCompeting(page, home);
   await checkRuns(page, home);
   await checkComparedInputs(page, home);
+  await checkBlueprint(page, home);
   await checkMovieNight(page, home);
   await checkHallway(page, home);
   await checkMixed(page, project);
@@ -299,6 +302,7 @@ lovelace:
   writeFileSync(file, linked);
   home = await assistant(root, (config) => {
     installHallway(config);
+    installBlueprint(config);
     installIntegration(config);
     installDraftPair(config);
   });

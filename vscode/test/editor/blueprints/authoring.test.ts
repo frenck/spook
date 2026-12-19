@@ -195,6 +195,41 @@ test("input keys complete with what is still missing, required first", () => {
   ]);
 });
 
+test("optional inputs expand empty draft maps without losing comments or line endings", () => {
+  for (const cursor of ["| {}", " {|}", " {}|"]) {
+    for (const newline of ["\n", "\r\n"]) {
+      const prefix = header.replaceAll("\n", newline);
+      const source =
+        prefix +
+        "  input:" +
+        cursor +
+        " # defaults" +
+        newline +
+        "mode: single" +
+        newline;
+      const hit = position(source)!;
+      const option = blueprintSuggestions(hit, index).find(
+        (item) => item.label === "no_motion_wait",
+      )!;
+      const { text } = at(source);
+      assert.equal(
+        text.slice(0, hit.start) + option.insertText + text.slice(hit.end),
+        prefix +
+          "  input: # defaults" +
+          newline +
+          "    no_motion_wait: " +
+          newline +
+          "mode: single" +
+          newline,
+      );
+    }
+  }
+  assert.equal(position(header + "  input: {} # |note"), undefined);
+  assert.equal(position(header + "  input: {mode: |slow}"), undefined);
+  assert.equal(position(header + "  input:\n    input: {|}"), undefined);
+  assert.equal(position(header + "  input: &inputs {|}"), undefined);
+});
+
 test("input keys need an input mapping of a known blueprint", () => {
   assert.equal(position(header + "  |\n"), undefined);
   assert.equal(

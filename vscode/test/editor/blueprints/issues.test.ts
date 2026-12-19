@@ -47,6 +47,33 @@ test("missing inputs point to the owner and share one verified insertion", () =>
   }
 });
 
+test("expand only an empty block input map and preserve surrounding YAML", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    for (const [value, comment, tail] of [
+      [" {}", "", ""],
+      ["   { }", "  # keep {}", "\n  # still here\nmode: single\n"],
+    ]) {
+      const prefix = header + "\n  input:";
+      const source = (prefix + value + comment + tail).replaceAll("\n", eol);
+      const fixes = blueprintIssues(source, installed).flatMap(
+        (issue) => issue.fix ?? [],
+      );
+      assert.equal(fixes.length, 1);
+      const { start, end, text } = fixes[0];
+      assert.equal(source.slice(start, end), value + comment);
+      const updated = source.slice(0, start) + text + source.slice(end);
+      assert.equal(
+        updated,
+        (prefix + comment + '\n    lamp: \n    "on": ' + tail).replaceAll(
+          "\n",
+          eol,
+        ),
+      );
+      assert.deepEqual(blueprintIssues(updated, installed), []);
+    }
+  }
+});
+
 test("unknown keys point to their own names, leaving selector values alone", () => {
   const text =
     header + '\n  input:\n    lamp: anything\n    "on": false\n    unknown: 12';
@@ -60,7 +87,9 @@ test("unknown keys point to their own names, leaving selector values alone", () 
 test("diagnose flow and null inputs without unsafe changes", () => {
   for (const text of [
     `use_blueprint: {path: ${path}}`,
-    header + "\n  input: {}",
+    `use_blueprint: {path: ${path}, input: {}}`,
+    header + "\n  input: &values {}",
+    header + "\n  input: {delay: 0}",
     header + "\n  input: null",
   ]) {
     const issues = blueprintIssues(text, installed);
@@ -73,6 +102,7 @@ test("stay silent for unavailable definitions, lookalikes and invalid YAML", () 
   for (const text of [
     header.replace(path, "other.yaml"),
     header + "\n  input: [",
+    header + "\n  input: {}\n  input: {}",
     "data:\n  use_blueprint:\n    path: " + path,
     header + "\n  input: *other",
   ]) {

@@ -108,7 +108,9 @@ export function triggerDefinitions(root: YAMLMap): TriggerId[] {
 }
 
 function shadowsTrigger(row: YAMLMap) {
-  if (row.get("response_variable") === "trigger") return true;
+  // A stop returns an existing variable. Only service calls assign a response.
+  if (!row.has("stop") && row.get("response_variable") === "trigger")
+    return true;
   return ["variables", "trigger_variables"].some((key) => {
     const variables = row.get(key, true);
     return isMap(variables) && variables.has("trigger");

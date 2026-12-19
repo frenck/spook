@@ -1,3 +1,4 @@
+import { isScalar, parseDocument } from "yaml";
 import type { Remote } from "../../connection/session.ts";
 import { mapping } from "../../protocol/values.ts";
 import { blueprints, type BlueprintKind } from "./catalog.ts";
@@ -40,4 +41,49 @@ export async function blueprintInputs(
     );
 
   return { ...use, input: Object.fromEntries(values) };
+}
+
+// Adoption keeps the user's YAML, including placeholders omitted at creation.
+// Keep those defaults only while the same inputs are still absent on the home
+// and unchanged in the editor. Typing an explicit null or ~ is an edit.
+export function preserveBlueprintDefaults(
+  use: unknown,
+  saved: unknown,
+  original: string | undefined,
+  submitted: string,
+) {
+  if (
+    !original ||
+    !mapping(use) ||
+    !mapping(saved) ||
+    typeof use.path !== "string" ||
+    use.path !== saved.path ||
+    !mapping(use.input)
+  )
+    return;
+  const stored = saved.input ?? {};
+  if (!mapping(stored)) return;
+  const input = use.input;
+  const missing = Object.keys(input).filter(
+    (key) => input[key] === null && !Object.hasOwn(stored, key),
+  );
+  if (!missing.length) return;
+  const options = { stringKeys: true, logLevel: "error" } as const;
+  const base = parseDocument(original, options);
+  if (base.errors.length || base.getIn(["use_blueprint", "path"]) !== use.path)
+    return;
+  const edited = parseDocument(submitted, options);
+  for (const key of missing) {
+    const path = ["use_blueprint", "input", key];
+    const before = base.getIn(path, true);
+    const after = edited.getIn(path, true);
+    if (
+      isScalar(before) &&
+      before.value === null &&
+      isScalar(after) &&
+      before.source === after.source &&
+      before.tag === after.tag
+    )
+      delete input[key];
+  }
 }
