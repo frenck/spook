@@ -545,10 +545,13 @@ Home Assistant validates the configuration on save. These managed checks apply t
 - Hover over a swatch to edit a quoted hex color or an `rgb_color` list
   with the VS Code color picker. Colors are opaque RGB.
 - Type in an `icon`, `state_icon`, `icon_on` or `icon_off` value to search
-  by name, set or keyword. For a visual list, run **Spook: Pick Icon…**
+  by name, set or keyword. Hover over the icon name and click its large
+  preview or **Search icons…** to open the visual picker. Click a related
+  icon in the hover to use it immediately. You can also follow the link on
+  the icon name (⌘+click or Ctrl+click by default), use **Quick Fix**
+  (⌘. or Ctrl+.) or run **Spook: Pick Icon…**
   with the cursor in the value. The picker preserves quotes and comments.
-  Hover over a name for a larger preview. Spook draws up to 64 literal
-  icon references inline per document.
+  Spook draws up to 64 literal icon references inline per document.
 
 The connected home supplies Material Design Icons, including the legacy
 `hass:`, `hassio:` and `hademo:` prefixes. With Spook's dashboard bundle,

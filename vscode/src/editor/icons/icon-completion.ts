@@ -3,7 +3,6 @@ import {
   CompletionItemKind,
   CompletionList,
   Disposable,
-  Hover,
   languages,
   Range,
 } from "vscode";
@@ -13,7 +12,8 @@ import {
   type CompletionSource,
 } from "../completion/source.ts";
 import { cardImage } from "../hover/hover-markdown.ts";
-import { iconChoices, iconId } from "./icon-catalog.ts";
+import { iconChoices } from "./icon-catalog.ts";
+import { registerIconLinks } from "./icon-links.ts";
 import { registerIconPicker } from "./icon-picker.ts";
 import { iconPosition } from "./icon-position.ts";
 import { iconTooltip } from "./icon-preview.ts";
@@ -87,24 +87,9 @@ export function registerIconCompletion(resolve: ResolveSource) {
     '"',
     "-",
   );
-  const hover = languages.registerHoverProvider(yamlSelector, {
-    async provideHover(doc, position, token) {
-      const span = iconPosition(doc.getText(), doc.offsetAt(position));
-      if (!span || !iconId(span.value)) return;
-      const source = await resolve(doc, span.start);
-      if (
-        !source?.data?.icons ||
-        !source.current() ||
-        token.isCancellationRequested
-      )
-        return;
-      const image = await cardImage(source.data, span.value, 36);
-      if (!image || token.isCancellationRequested || !source.current()) return;
-      return new Hover(
-        iconTooltip(span.value, image),
-        new Range(doc.positionAt(span.start), doc.positionAt(span.end)),
-      );
-    },
-  });
-  return Disposable.from(completion, hover, registerIconPicker(resolve));
+  return Disposable.from(
+    completion,
+    registerIconLinks(resolve),
+    registerIconPicker(resolve),
+  );
 }

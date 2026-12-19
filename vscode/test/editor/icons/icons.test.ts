@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   iconReferences,
+  iconValues,
   iconPosition,
 } from "../../../src/editor/icons/icon-position.ts";
 import {
@@ -29,6 +30,45 @@ views:
     ["'mdi:lamp'", "mdi:home", "custom:lamp"],
   );
   assert.equal(iconReferences("- icon: mdi:lamp\n".repeat(90)).length, 64);
+});
+
+test("editable icon ranges exclude quotes and agree at both cursor boundaries", () => {
+  const text = `- "icon": 'mdi:lamp' # keep this
+- {'state_icon':"spook:ghost", icon_off: hass:home}
+- {"icon":mdi:dog}
+- icon_on:
+    custom:light`.replaceAll("\n", "\r\n");
+  const values = iconValues(text);
+  assert.deepEqual(
+    values.map(({ name }) => name),
+    ["mdi:lamp", "spook:ghost", "hass:home", "mdi:dog", "custom:light"],
+  );
+  for (const { start, end, name } of values) {
+    assert.equal(text.slice(start, end), name);
+    for (const cursor of [start, start + 1, end]) {
+      assert.deepEqual(iconPosition(text, cursor), {
+        start,
+        end,
+        query: text.slice(start, cursor),
+        value: name,
+      });
+    }
+  }
+  assert.equal(iconValues("- icon: mdi:lamp\n".repeat(90)).length, 90);
+});
+
+test("omit indirect, escaped and ambiguous icon values", () => {
+  for (const text of [
+    "icon: &lamp mdi:lamp\nicon_on: *lamp",
+    "icon: !secret mdi:lamp",
+    'icon: "mdi:\\x6camp"',
+    "icon: mdi:lamp\n'icon': mdi:fan",
+    "icon: 'mdi:lamp",
+    "icon: |-\n  mdi:lamp",
+  ]) {
+    assert.deepEqual(iconValues(text), [], text);
+    assert.equal(iconPosition(text, text.indexOf("mdi:")), undefined, text);
+  }
 });
 
 test("data images only accept SVG path geometry", () => {

@@ -8,7 +8,8 @@ import {
 } from "vscode";
 import type { ResolveSource } from "../completion/source.ts";
 import type { HomeData } from "../home/home-data.ts";
-import { iconChoices } from "./icon-catalog.ts";
+import { iconBrowser } from "./icon-browser.ts";
+import { canonicalIcon, type IconChoice } from "./icon-catalog.ts";
 import { iconImage } from "./icon-drawings.ts";
 import { iconPosition } from "./icon-position.ts";
 
@@ -16,11 +17,12 @@ export function registerIconPicker(resolve: ResolveSource) {
   return commands.registerCommand("spook.pickIcon", async () => {
     const editor = window.activeTextEditor;
     if (!editor) return;
-    const source = await resolve(
-      editor.document,
-      editor.document.offsetAt(editor.selection.active),
-    );
-    if (editor !== window.activeTextEditor) return;
+    const { document } = editor;
+    const version = document.version;
+    const offset = document.offsetAt(editor.selection.active);
+    const source = await resolve(document, offset);
+    if (editor !== window.activeTextEditor || document.version !== version)
+      return;
     const data = source?.data;
     if (!source || !data?.iconCatalog || !source.current()) {
       void window.showInformationMessage(
@@ -28,21 +30,21 @@ export function registerIconPicker(resolve: ResolveSource) {
       );
       return;
     }
-    pickIcon(editor, data, source.current);
+    pickIcon(editor, data, source.current, offset);
   });
 }
 
-function pickIcon(
+type IconItem = QuickPickItem & { id?: string };
+
+export function pickIcon(
   editor: TextEditor,
   data: HomeData,
   currentSource: () => boolean,
+  offset: number,
 ) {
   const { document: doc } = editor;
   const version = doc.version;
-  const span = iconPosition(
-    doc.getText(),
-    doc.offsetAt(editor.selection.active),
-  );
+  const span = iconPosition(doc.getText(), offset);
   if (!span) {
     void window.showInformationMessage(
       "Place the cursor in an icon value first.",
@@ -50,16 +52,26 @@ function pickIcon(
     return;
   }
   const range = new Range(doc.positionAt(span.start), doc.positionAt(span.end));
-  const picker = window.createQuickPick<QuickPickItem>();
+  const picker = window.createQuickPick<IconItem>();
   picker.title = "Choose a Home Assistant icon";
   picker.placeholder = "Search by name, keyword or set, such as mdi:lamp";
+  picker.matchOnDescription = true;
+  const catalog = data
+    .iconCatalog?.()
+    .then(iconBrowser)
+    .catch(() => undefined);
+  const value = span.value;
+  let matches: IconChoice[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
   const stale = () =>
-    doc.isClosed || doc.version !== version || !currentSource();
+    window.activeTextEditor !== editor ||
+    doc.isClosed ||
+    doc.version !== version ||
+    !currentSource();
 
   async function search(query: string, current: number) {
-    const icons = await data.iconCatalog?.().catch(() => undefined);
+    const icons = await catalog;
     if (generation !== current) return;
     if (stale() || !icons) {
       picker.hide();
@@ -68,26 +80,56 @@ function pickIcon(
       );
       return;
     }
-    const choices = iconChoices(icons, query.trim(), 40);
+    matches = icons.search(query);
+    if (!query && value) {
+      const id = canonicalIcon(value);
+      const pinned = matches.find((icon) => icon.id === id);
+      if (pinned)
+        matches = [
+          { ...pinned, id: value },
+          ...matches.filter((icon) => icon !== pinned),
+        ];
+    }
+    await showMore(current, []);
+  }
+
+  async function showMore(current: number, previous: IconItem[]) {
+    picker.busy = true;
+    const choices = matches.slice(previous.length, previous.length + 40);
     const drawings = await data
       .icons?.(choices.map(({ id }) => id))
       .catch(() => undefined);
     if (generation !== current) return;
     if (stale()) return picker.hide();
-    picker.items = choices.map(({ id, keywords }) => {
+    const items: IconItem[] = choices.map(({ id }) => {
       const drawing = drawings?.get(id);
       const light = iconImage(drawing, false);
       const dark = iconImage(drawing, true);
       return {
-        label: id,
+        id,
+        label:
+          id
+            .split(":")[1]
+            .replace(/[-_]+/g, " ")
+            .trim()
+            .replace(/^./, (c) => c.toUpperCase()) || id,
         alwaysShow: true,
-        description: keywords.slice(0, 3).join(" · "),
+        description: id === value ? id + " · Current" : id,
         iconPath:
           light && dark
             ? { light: Uri.parse(light), dark: Uri.parse(dark) }
             : undefined,
       };
     });
+    const count = previous.length + items.length;
+    if (count < matches.length)
+      items.push({
+        label: "$(chevron-down) Show more icons",
+        description: `${count} of ${matches.length}`,
+        alwaysShow: true,
+      });
+    picker.items = previous.concat(items);
+    if (items.length) picker.activeItems = [items[0]];
     picker.busy = false;
   }
 
@@ -95,7 +137,7 @@ function pickIcon(
     clearTimeout(timer);
     const current = ++generation;
     picker.busy = true;
-    timer = setTimeout(() => void search(query, current), 150);
+    timer = setTimeout(() => void search(query.trim(), current), 150);
   });
   picker.onDidHide(() => {
     ++generation;
@@ -104,12 +146,14 @@ function pickIcon(
   });
   picker.onDidAccept(async () => {
     const choice = picker.selectedItems[0];
-    if (!choice || picker.busy) return;
+    if (!choice || picker.busy || !picker.items.includes(choice)) return;
+    const { id } = choice;
+    if (!id) return showMore(generation, picker.items.slice(0, -1));
     picker.hide();
+    if (id === value) return;
     if (
       stale() ||
-      window.activeTextEditor !== editor ||
-      !(await editor.edit((builder) => builder.replace(range, choice.label)))
+      !(await editor.edit((builder) => builder.replace(range, id)))
     )
       void window.showWarningMessage(
         "The editor changed. Choose an icon again.",
