@@ -253,3 +253,62 @@ test("incomplete or contradictory ownership never redirects to a guessed file", 
     "script.hall",
   );
 });
+
+test("pins precede recent choices once, in pin order and within the selected kind", async () => {
+  const { remote } = fixture();
+  const script = { kind: "script", id: "script.hall" } as const;
+  const dashboard = { kind: "dashboard", id: "alpha-view" } as const;
+  const recent = [
+    { kind: "automation", id: "automation.hall" },
+    script,
+  ] as const;
+  const pins = [
+    script,
+    dashboard,
+    script,
+    { kind: "automation", id: "automation.gone" },
+  ] as const;
+  const { items } = await documentChoices(remote, undefined, recent, pins);
+  assert.deepEqual(
+    items.map((item) => item.description),
+    [
+      "Script · script.hall · Running · $(pinned) Pinned",
+      "Dashboard · alpha-view · $(pinned) Pinned",
+      "Automation · automation.hall · Disabled · $(history) Recent",
+      "Dashboard · yaml-view",
+      "",
+    ],
+  );
+  const scripts = await documentChoices(remote, "script", recent, pins);
+  assert.deepEqual(scripts.items, [items[0]]);
+});
+
+test("pins for documents now owned by YAML files leave normal file choices in place", async () => {
+  const { remote } = fixture([...all, "editor.ownership"]);
+  const request = remote.client.request;
+  remote.client.request = async <T>(type: string) =>
+    type === "spook/editor/ownership"
+      ? ([
+          {
+            entity_id: "script.hall",
+            ownership: "file",
+            script_key: "original",
+          },
+        ] as T)
+      : request<T>(type);
+  const { items } = await documentChoices(
+    remote,
+    undefined,
+    [],
+    [
+      { kind: "script", id: "script.hall" },
+      { kind: "dashboard", id: "yaml-view" },
+    ],
+  );
+  assert.deepEqual(
+    items.map((item) => item.id),
+    ["alpha-view", "automation.hall", "script.hall", "yaml-view", undefined],
+  );
+  assert.ok(items.every((item) => !item.description.includes("Pinned")));
+  assert.deepEqual(items[2].file, { key: "original" });
+});

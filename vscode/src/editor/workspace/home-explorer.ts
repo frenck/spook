@@ -1,3 +1,4 @@
+import { registerFilePins, type FilePins } from "./file-pins.ts";
 import { categoryDrag } from "./categories/drag.ts";
 import { categoryFolders, registerNewFolder } from "./categories/folders.ts";
 import {
@@ -20,6 +21,7 @@ import {
   affectsExplorer,
   explorerFolders,
   filterExplorer,
+  pinnedFiles,
   type ExplorerCategory,
   type ExplorerFile,
   type ExplorerFolder,
@@ -34,21 +36,35 @@ async function loadCategories(remote: Remote) {
   return { assignments, folders: { automation, script } };
 }
 
-type Node = ExplorerFile | ExplorerFolder | ExplorerCategory;
+type PinnedGroup = {
+  kind: "pinned";
+  label: "Pinned";
+  remote: Remote;
+  children: ExplorerFile[];
+};
+type Node = PinnedGroup | ExplorerFile | ExplorerFolder | ExplorerCategory;
 
 async function treeItem(
   node: Node,
   generation: number,
   filtered: boolean,
   resolveIcon: ReturnType<typeof documentIcons>,
+  pinned: boolean,
+  shortcut: boolean,
 ) {
   if ("children" in node) {
     const item = new TreeItem(
       node.label,
-      filtered
+      filtered || node.kind === "pinned"
         ? TreeItemCollapsibleState.Expanded
         : TreeItemCollapsibleState.Collapsed,
     );
+    if (node.kind === "pinned") {
+      item.id = "pinned";
+      item.iconPath = new ThemeIcon("pinned");
+      item.description = String(node.children.length);
+      return item;
+    }
     item.iconPath = ThemeIcon.Folder;
     if (node.kind === "category") {
       item.contextValue = `spook.${node.scope}CategoryFolder`;
@@ -66,11 +82,12 @@ async function treeItem(
     return item;
   }
   const item = new TreeItem(node.label);
-  item.id = node.ref.kind + "/" + node.ref.id;
+  item.id = (shortcut ? "pinned/" : "") + node.ref.kind + "/" + node.ref.id;
   item.contextValue =
     node.ref.kind === "dashboard"
       ? "spook.dashboardDocument"
       : "spook.document";
+  if (pinned) item.contextValue += ".pinned";
   item.description = node.filename;
   item.tooltip = [node.label, node.ref.id, node.status, node.labels?.join(", ")]
     .filter(Boolean)
@@ -88,6 +105,7 @@ export function registerExplorer(
   context: ExtensionContext,
   lookup: (uri: Uri) => Draft | undefined,
   open: (remote: Remote, ref: DocumentRef) => Promise<unknown>,
+  store: FilePins,
   move?: Parameters<typeof categoryDrag>[1],
 ) {
   const change = new EventEmitter<void>();
@@ -97,6 +115,8 @@ export function registerExplorer(
   let generation = 0;
   let cached: ExplorerFolder[] = [];
   let roots: ExplorerFolder[] = [];
+  let pinned: PinnedGroup | undefined;
+  let originals = new Set<ExplorerFile>();
   let filter = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopWatching: (() => void) | undefined;
@@ -108,15 +128,16 @@ export function registerExplorer(
     treeDataProvider: {
       onDidChangeTreeData: change.event,
       getChildren(node) {
-        if (!node) return roots;
+        if (!node) return pinned ? [pinned, ...roots] : roots;
         if (node.remote !== current || !("children" in node)) return [];
-        return node.kind === "category"
+        return node.kind === "category" || node.kind === "pinned"
           ? node.children
           : [...node.categories, ...node.children];
       },
       getParent(node) {
         if (node.remote !== current) return;
         if ("ref" in node) {
+          if (pinned?.children.includes(node)) return pinned;
           const root = roots.find((folder) => folder.kind === node.ref.kind);
           return (
             root?.categories.find((group) => group.children.includes(node)) ??
@@ -130,7 +151,15 @@ export function registerExplorer(
       async getTreeItem(node) {
         if (node.remote !== current) return new TreeItem(node.label);
         const expected = generation;
-        const item = await treeItem(node, expected, !!filter, resolveIcon);
+        const shortcut = "ref" in node && !!pinned?.children.includes(node);
+        const item = await treeItem(
+          node,
+          expected,
+          !!filter,
+          resolveIcon,
+          shortcut || ("ref" in node && originals.has(node)),
+          shortcut,
+        );
         return expected === generation ? item : new TreeItem(node.label);
       },
     },
@@ -166,6 +195,17 @@ export function registerExplorer(
       );
     }
     roots = filterExplorer(cached, filter);
+    const matches = current ? pinnedFiles(roots, store.pins(current.home)) : [];
+    originals = new Set(matches);
+    pinned =
+      current && matches.length
+        ? {
+            kind: "pinned",
+            label: "Pinned",
+            remote: current,
+            children: matches.map((file) => ({ ...file })),
+          }
+        : undefined;
     view.description = filter ? `${current?.name} · ${filter}` : current?.name;
     if (cached.length)
       view.message = roots.length
@@ -255,6 +295,14 @@ export function registerExplorer(
     }
   }
 
+  registerFilePins(
+    context,
+    store,
+    () => current,
+    () => cached,
+    lookup,
+    redraw,
+  );
   registerNewFolder(
     context,
     () => current,

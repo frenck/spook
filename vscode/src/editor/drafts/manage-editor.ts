@@ -9,7 +9,7 @@ import {
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
 import { deletionImpact, type SearchResults } from "../search/home-search.ts";
-import type { Draft, EditorAPI } from "./draft.ts";
+import type { DocumentRef, Draft, EditorAPI } from "./draft.ts";
 import {
   deleteDocument,
   renameAlias,
@@ -27,6 +27,7 @@ export function documentManagement(
     query: string,
     result: SearchResults,
   ) => Promise<void>,
+  unpin: (home: string, ref: DocumentRef) => Promise<void>,
 ) {
   async function prepare(
     doc: TextDocument,
@@ -117,12 +118,25 @@ export function documentManagement(
     }
     if (confirmed !== "Delete") return;
     check();
+    const ref = { ...draft.ref };
     const result = await deleteDocument(remote, draft);
+    if (result?.deleted !== true)
+      throw new Error(
+        `Could not confirm deletion of ${ref.id}. Refresh the Explorer before trying again.`,
+      );
+    // A runtime reload failure does not undo the deletion in storage.
+    try {
+      await unpin(remote.home, ref);
+    } catch {
+      void window.showWarningMessage(
+        `Deleted ${ref.id}, but could not remove its local pin.`,
+      );
+    }
     if (!result.loaded)
       void window.showWarningMessage(
-        `Deleted ${draft.ref.id}, but Home Assistant could not confirm the runtime change. Check its logs.`,
+        `Deleted ${ref.id}, but Home Assistant could not confirm the runtime change. Check its logs.`,
       );
-    else window.setStatusBarMessage(`$(check) Deleted ${draft.ref.id}`, 3500);
+    else window.setStatusBarMessage(`$(check) Deleted ${ref.id}`, 3500);
     if (doc.isClosed) return;
     if (doc.version !== version || doc.isDirty || draft.snapshot) {
       void window.showWarningMessage(

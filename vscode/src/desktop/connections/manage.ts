@@ -30,6 +30,7 @@ export type ConnectionDeps = {
   confirmNetwork(home: string): Promise<boolean>;
   // Closes the live connection, if any, to a home that is no longer remembered.
   disconnect(home: string): void;
+  clearPins(home: string): Promise<void>;
 };
 
 export function homeLabel(entry: Home) {
@@ -71,6 +72,19 @@ export async function renameHome(deps: ConnectionDeps, home?: Home) {
   );
 }
 
+async function removeHome(deps: ConnectionDeps, home: string) {
+  deps.disconnect(home);
+  const forgotten = await deps.homes.forget(home);
+  try {
+    await deps.clearPins(home);
+  } catch {
+    deps.ui.warn(
+      `Could not clear pinned documents for ${home} on this device.`,
+    );
+  }
+  return forgotten;
+}
+
 export async function signOutHome(deps: ConnectionDeps, home?: Home) {
   home ??= await choose(deps, "Sign out of Home Assistant");
   if (!home) return;
@@ -87,8 +101,7 @@ export async function signOutHome(deps: ConnectionDeps, home?: Home) {
     );
   }
 
-  deps.disconnect(saved.home);
-  await deps.homes.forget(saved.home);
+  await removeHome(deps, saved.home);
   deps.ui.info(`Signed out of ${saved.home}.`);
 }
 
@@ -96,8 +109,7 @@ export async function forgetHome(deps: ConnectionDeps, home?: Home) {
   home ??= await choose(deps, "Forget a Home Assistant home");
   if (!home || !(await deps.ui.confirmForget(home))) return;
 
-  deps.disconnect(home.home);
-  if (!(await deps.homes.forget(home.home))) return;
+  if (!(await removeHome(deps, home.home))) return;
 
   deps.ui.info(
     `Forgot ${home.home} on this device. Its session stays valid until you revoke it in your Home Assistant profile.`,

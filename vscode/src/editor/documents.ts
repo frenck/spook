@@ -135,7 +135,13 @@ export function registerDocuments(
     if (source && !kind) return "package";
   });
   const moveFile = registerCategoryChange(context, current, lookup);
-  const updateTree = registerExplorer(context, lookup, openReference, moveFile);
+  const updateTree = registerExplorer(
+    context,
+    lookup,
+    openReference,
+    recent,
+    moveFile,
+  );
 
   function refreshExplorer() {
     updateTree(connected, data?.icons);
@@ -327,6 +333,7 @@ export function registerDocuments(
     current,
     save,
     search.show,
+    (home, ref) => recent.setPinned(home, ref, false),
   );
   const duplicate = registerCreation(context, current, select, files.openNew);
   const updateRuns = registerAutomationRuns(

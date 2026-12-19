@@ -1,0 +1,86 @@
+import { commands, window, type ExtensionContext, type Uri } from "vscode";
+import type { Remote } from "../../connection/session.ts";
+import type { Draft, DocumentRef } from "../drafts/draft.ts";
+import { pinLimit, type recentDocuments } from "./recent.ts";
+import {
+  pinnedFiles,
+  type ExplorerFile,
+  type ExplorerFolder,
+} from "./explorer-model.ts";
+
+export type FilePins = Pick<
+  ReturnType<typeof recentDocuments>,
+  "pins" | "setPinned"
+>;
+
+export function registerFilePins(
+  context: ExtensionContext,
+  store: FilePins,
+  current: () => Remote | undefined,
+  roots: () => ExplorerFolder[],
+  lookup: (uri: Uri) => Draft | undefined,
+  redraw: () => void,
+) {
+  async function change(remote: Remote, ref: DocumentRef, pinned: boolean) {
+    if (remote !== current()) return;
+    try {
+      await store.setPinned(remote.home, ref, pinned);
+    } catch {
+      if (remote === current())
+        void window.showErrorMessage(
+          pinned && store.pins(remote.home).length >= pinLimit
+            ? `This home has ${pinLimit} pinned files. Use Unpin Home File to make room.`
+            : "Could not update pinned files on this device.",
+        );
+      return;
+    }
+    if (remote === current()) redraw();
+  }
+
+  function fromTree(file: ExplorerFile, pinned: boolean) {
+    if (file?.ref && file.remote && file.remote === current())
+      return change(file.remote, file.ref, pinned);
+  }
+
+  async function unpin() {
+    const remote = current();
+    if (!remote) return;
+    const refs = store.pins(remote.home);
+    if (!refs.length) {
+      void window.showInformationMessage("No files are pinned for this home.");
+      return;
+    }
+    const files = pinnedFiles(roots(), refs);
+    const selected = await window.showQuickPick(
+      refs.map((ref) => {
+        const file = files.find(
+          (item) => item.ref.kind === ref.kind && item.ref.id === ref.id,
+        );
+        return {
+          label: file?.label ?? ref.id,
+          description: file ? file.filename : ref.kind,
+          ref,
+        };
+      }),
+      {
+        title: "Unpin Home File · " + remote.name,
+        placeHolder: "Remove a shortcut from this device",
+      },
+    );
+    if (selected) await change(remote, selected.ref, false);
+  }
+
+  context.subscriptions.push(
+    commands.registerCommand("spook.pinDocument", (file?: ExplorerFile) => {
+      if (file) return fromTree(file, true);
+      const doc = window.activeTextEditor?.document;
+      const draft = doc && lookup(doc.uri);
+      const remote = current();
+      if (remote && draft && !draft.isNew && draft.home === remote.home)
+        return change(remote, draft.ref, true);
+    }),
+    commands.registerCommand("spook.unpinDocument", (file?: ExplorerFile) =>
+      file ? fromTree(file, false) : unpin(),
+    ),
+  );
+}

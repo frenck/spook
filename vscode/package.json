@@ -411,6 +411,18 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "spook.pinDocument",
+        "title": "Pin Home File",
+        "category": "Spook",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "spook.unpinDocument",
+        "title": "Unpin Home File",
+        "category": "Spook",
+        "icon": "$(close)"
+      },
+      {
         "command": "spook.filterExplorer",
         "title": "Filter Home Files…",
         "category": "Spook",
@@ -1147,6 +1159,14 @@
         {
           "command": "spook.showExplorer",
           "when": "spook.connected && !spook.workspace"
+        },
+        {
+          "command": "spook.pinDocument",
+          "when": "spook.connected && resourceScheme == spook && !spook.newDraft"
+        },
+        {
+          "command": "spook.unpinDocument",
+          "when": "spook.connected"
         },
         {
           "command": "spook.filterExplorer",
@@ -2079,23 +2099,33 @@
           "group": "1_create"
         },
         {
+          "command": "spook.pinDocument",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument)$/",
+          "group": "1_pin"
+        },
+        {
+          "command": "spook.unpinDocument",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument)\\.pinned$/",
+          "group": "1_pin"
+        },
+        {
           "command": "spook.duplicateDocument",
-          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument)(\\.pinned)?$/",
           "group": "2_manage@1"
         },
         {
           "command": "spook.renameDocument",
-          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument)(\\.pinned)?$/",
           "group": "2_manage@2"
         },
         {
           "command": "spook.deleteDocument",
-          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument)(\\.pinned)?$/",
           "group": "3_delete"
         },
         {
           "command": "spook.findUses",
-          "when": "view == spook.home && (viewItem == spook.document || viewItem == spook.dashboardDocument)",
+          "when": "view == spook.home && viewItem =~ /^spook\\.(document|dashboardDocument)(\\.pinned)?$/",
           "group": "1_search"
         },
         {
@@ -2195,22 +2225,22 @@
         },
         {
           "command": "spook.changeCategory",
-          "when": "view == spook.home && viewItem == spook.document && spook.canCategorize",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?$/ && spook.canCategorize",
           "group": "2_spook@1"
         },
         {
           "command": "spook.changeLabels",
-          "when": "view == spook.home && viewItem == spook.document && spook.canLabel",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?$/ && spook.canLabel",
           "group": "2_spook@2"
         },
         {
           "command": "spook.changeIcon",
-          "when": "view == spook.home && viewItem == spook.document && spook.canChangeIcon",
+          "when": "view == spook.home && viewItem =~ /^spook\\.document(\\.pinned)?$/ && spook.canChangeIcon",
           "group": "2_spook@3"
         },
         {
           "command": "spook.changeDashboardIcon",
-          "when": "view == spook.home && viewItem == spook.dashboardDocument && spook.canChangeDashboardIcon",
+          "when": "view == spook.home && viewItem =~ /^spook\\.dashboardDocument(\\.pinned)?$/ && spook.canChangeDashboardIcon",
           "group": "2_spook@3"
         },
         {

@@ -105,6 +105,7 @@ export function register(context: ExtensionContext, host: ConnectionHost) {
       remote,
       kind,
       recent.list(remote.home),
+      recent.pins(remote.home),
     );
     if (session.current !== remote) return;
     if (missing.length) {

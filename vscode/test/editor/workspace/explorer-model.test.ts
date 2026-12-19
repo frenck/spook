@@ -6,6 +6,7 @@ import {
   affectsExplorer,
   explorerFolders,
   filterExplorer,
+  pinnedFiles,
 } from "../../../src/editor/workspace/explorer-model.ts";
 
 function fixture(offline = false) {
@@ -261,4 +262,44 @@ test("show empty categories only under their own root, without duplicating assig
     [["Routines", undefined, 0]],
   );
   assert.deepEqual(dashboards.categories, []);
+});
+
+test("pins reuse matching file nodes in pin order across roots and categories", async () => {
+  const roots = await explorerFolders(
+    fixture(),
+    new Map([["automation.hall", { id: "lighting", name: "Lighting" }]]),
+  );
+  const automation = roots[0].categories[0].children[0];
+  const script = roots[1].children[0];
+  const dashboard = roots[2].children[0];
+  const pins = [
+    dashboard.ref,
+    script.ref,
+    { ...dashboard.ref },
+    automation.ref,
+  ];
+  const files = pinnedFiles(roots, pins);
+  assert.equal(files.length, 3);
+  assert.equal(files[0], dashboard);
+  assert.equal(files[1], script);
+  assert.equal(files[2], automation);
+  const filtered = pinnedFiles(filterExplorer(roots, "Lighting"), pins);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0], automation);
+  assert.deepEqual(pinnedFiles(roots, []), []);
+});
+
+test("pins retain unavailable entities but skip missing files, mismatched kinds and unavailable roots", async () => {
+  const roots = await explorerFolders(fixture());
+  roots[2].unavailable = true;
+  assert.deepEqual(
+    pinnedFiles(roots, [
+      { kind: "script", id: "script.missing" },
+      { kind: "automation", id: "automation.a" },
+      { kind: "dashboard", id: "script.hall" },
+      { kind: "script", id: "script.Hall" },
+      { kind: "dashboard", id: "my-dash" },
+    ]).map((file) => file.ref.id),
+    ["automation.a"],
+  );
 });

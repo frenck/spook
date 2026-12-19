@@ -3,6 +3,12 @@ import { mapping } from "../../protocol/values.ts";
 import type { DocumentRef } from "../drafts/draft.ts";
 
 const limit = 10;
+export const pinLimit = 30;
+
+// The editor and desktop connection commands share the same memento.
+// Clearing a forgotten home's pins must follow any pending pin writes.
+type Storage = Pick<Memento, "get" | "update">;
+const writes = new WeakMap<Storage, Promise<void>>();
 
 function reference(value: unknown): DocumentRef | undefined {
   if (!mapping(value)) return;
@@ -15,16 +21,12 @@ function reference(value: unknown): DocumentRef | undefined {
   return;
 }
 
-export function recentDocuments({
-  globalState,
-}: {
-  globalState: Pick<Memento, "get" | "update">;
-}) {
+export function recentDocuments({ globalState }: { globalState: Storage }) {
   const key = (home: string) => "spook.recentDocuments:" + home;
-  let writes = Promise.resolve();
+  const pinKey = (home: string) => "spook.pinnedDocuments:" + home;
 
-  function list(home: string): DocumentRef[] {
-    const stored = globalState.get<unknown>(key(home));
+  function read(storageKey: string, maximum: number): DocumentRef[] {
+    const stored = globalState.get<unknown>(storageKey);
     if (!Array.isArray(stored)) return [];
     const result: DocumentRef[] = [];
     for (const value of stored) {
@@ -34,27 +36,67 @@ export function recentDocuments({
         !result.some((item) => item.kind === ref.kind && item.id === ref.id)
       )
         result.push(ref);
-      if (result.length === limit) break;
+      if (result.length === maximum) break;
     }
     return result;
+  }
+
+  const list = (home: string) => read(key(home), limit);
+  const pins = (home: string) => read(pinKey(home), pinLimit);
+
+  // Report explicit pin failures to the caller without blocking later writes.
+  function enqueue(change: () => PromiseLike<void>) {
+    const result = (writes.get(globalState) ?? Promise.resolve()).then(change);
+    writes.set(
+      globalState,
+      result.catch(() => {}),
+    );
+    return result;
+  }
+
+  async function setPinned(
+    home: string,
+    document: DocumentRef,
+    pinned: boolean,
+  ) {
+    const ref = reference(document);
+    if (!ref)
+      throw new Error("Choose a saved automation, script or dashboard.");
+    return enqueue(async () => {
+      const current = pins(home);
+      const others = current.filter(
+        (item) => item.kind !== ref.kind || item.id !== ref.id,
+      );
+      const alreadyPinned = others.length !== current.length;
+      if (pinned === alreadyPinned) return;
+      if (pinned && current.length >= pinLimit)
+        throw new Error(
+          `This home already has ${pinLimit} pinned documents. Unpin one first.`,
+        );
+      await globalState.update(
+        pinKey(home),
+        pinned ? [ref, ...current] : others,
+      );
+    });
+  }
+
+  function clearPins(home: string) {
+    return enqueue(() => globalState.update(pinKey(home), undefined));
   }
 
   function record(home: string, document: DocumentRef) {
     // A caller may pass a richer object. Never persist its other fields.
     const ref = reference(document);
     if (!ref) return Promise.resolve();
-    writes = writes
-      .then(async () => {
-        const others = list(home).filter(
-          (item) => item.kind !== ref.kind || item.id !== ref.id,
-        );
-        await globalState.update(key(home), [ref, ...others].slice(0, limit));
-      })
-      .catch(() => {
-        // Remembering an item is optional. Opening its document has already succeeded.
-      });
-    return writes;
+    return enqueue(async () => {
+      const others = list(home).filter(
+        (item) => item.kind !== ref.kind || item.id !== ref.id,
+      );
+      await globalState.update(key(home), [ref, ...others].slice(0, limit));
+    }).catch(() => {
+      // Remembering an item is optional. Opening its document has already succeeded.
+    });
   }
 
-  return { record, list };
+  return { record, list, pins, setPinned, clearPins };
 }

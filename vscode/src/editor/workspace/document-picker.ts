@@ -151,12 +151,13 @@ export async function documentChoices(
   remote: Remote,
   only?: DocumentKind,
   recent: readonly DocumentRef[] = [],
+  pins: readonly DocumentRef[] = [],
 ) {
   const [{ kinds, documents, missing }, categories] = await Promise.all([
     documentCatalog(remote, only),
     documentCategories(remote, only),
   ]);
-  // Recent references only affect order. Labels, availability and status
+  // Pins and recent references only affect order. Labels, availability and status
   // always come from the connected home's current catalog.
   const remaining = new Map(
     documents.map((doc) => [doc.kind + ":" + doc.id, doc]),
@@ -164,17 +165,11 @@ export async function documentChoices(
   const items: DocumentChoice[] = [];
   function add(
     { kind, id, label, state, ownership, traceKey }: CatalogDocument,
-    isRecent: boolean,
+    badge?: string,
   ) {
     items.push({
       label: `$(${icons[kind]}) ${label}`,
-      description: [
-        names[kind],
-        categories.get(id)?.name,
-        id,
-        state,
-        isRecent && "$(history) Recent",
-      ]
+      description: [names[kind], categories.get(id)?.name, id, state, badge]
         .filter(Boolean)
         .join(" · "),
       detail: ownership
@@ -199,14 +194,18 @@ export async function documentChoices(
       id,
     });
   }
-  for (const ref of recent) {
-    const key = ref.kind + ":" + ref.id;
-    const doc = remaining.get(key);
-    if (!doc) continue;
-    add(doc, true);
-    remaining.delete(key);
+  function promote(refs: readonly DocumentRef[], pinned: boolean) {
+    for (const ref of refs) {
+      const key = ref.kind + ":" + ref.id;
+      const doc = remaining.get(key);
+      if (!doc || (pinned && doc.ownership?.source === "file")) continue;
+      add(doc, pinned ? "$(pinned) Pinned" : "$(history) Recent");
+      remaining.delete(key);
+    }
   }
-  for (const doc of remaining.values()) add(doc, false);
+  promote(pins, true);
+  promote(recent, false);
+  for (const doc of remaining.values()) add(doc);
   for (const kind of kinds) {
     if (canCreate(remote, kind))
       items.push({

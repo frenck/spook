@@ -4,6 +4,7 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
+import { recentDocuments } from "../../../src/editor/workspace/recent.ts";
 
 const api =
   "data:text/javascript," +
@@ -35,14 +36,30 @@ const { registerExplorer } =
   await import("../../../src/editor/workspace/home-explorer.ts");
 hooks.deregister();
 
-test("filter cached roots, refresh labels, and discard late input from another home", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+function explorer() {
+  const values = new Map<string, unknown>();
+  const extension = {
+    subscriptions: [],
+    globalState: {
+      get: (key: string) => values.get(key),
+      async update(key: string, value: unknown) {
+        values.set(key, value);
+      },
+    },
+  } as unknown as ExtensionContext;
+  const recent = recentDocuments(extension);
   const update = registerExplorer(
-    { subscriptions: [] } as unknown as ExtensionContext,
+    extension,
     () => undefined,
     async () => {},
+    recent,
   );
-  const tree = window.view.treeDataProvider;
+  return { update, recent, tree: window.view.treeDataProvider };
+}
+
+test("filter cached roots, refresh labels, and discard late input from another home", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { update, tree } = explorer();
   const calls: string[] = [];
   const listeners = new Map<string, () => void>();
   let label = "Morning";
@@ -117,12 +134,7 @@ test("filter cached roots, refresh labels, and discard late input from another h
 });
 
 test("category folders expose their own context and use registry icons or the folder fallback", async () => {
-  const update = registerExplorer(
-    { subscriptions: [] } as unknown as ExtensionContext,
-    () => undefined,
-    async () => {},
-  );
-  const tree = window.view.treeDataProvider;
+  const { update, tree } = explorer();
   const remote = {
     name: "House",
     home: "https://house.example/",
@@ -171,4 +183,90 @@ test("category folders expose their own context and use registry icons or the fo
   assert.equal(plain.contextValue, "spook.scriptCategoryFolder");
   assert.equal(plain.iconPath.id, "folder");
   assert.deepEqual(requests, [["custom:lamp"]]);
+});
+
+function scripts() {
+  const calls: string[] = [];
+  const remote = {
+    name: "House",
+    home: "https://house.example/",
+    client: {
+      result: { capabilities: ["script.open"] },
+      async request(type: string) {
+        calls.push(type);
+        return [
+          { entity_id: "script.hall", state: "off" },
+          { entity_id: "script.kitchen", state: "off" },
+        ];
+      },
+      async subscribe() {
+        return () => {};
+      },
+    },
+  } as unknown as Remote;
+  return { remote, calls };
+}
+
+test("pins use distinct tree nodes with the same open command and filter without reloading", async () => {
+  const { update, recent, tree } = explorer();
+  const { remote, calls } = scripts();
+  update(remote);
+  await setImmediate();
+  const [folder] = tree.getChildren();
+  const [file] = tree.getChildren(folder);
+  assert.equal(file.ref.id, "script.hall");
+  await handlers.get("spook.pinDocument")(file);
+  assert.deepEqual(recent.pins(remote.home), [file.ref]);
+  const [group, root] = tree.getChildren();
+  assert.equal((await tree.getTreeItem(group)).label, "Pinned");
+  const [pin] = tree.getChildren(group);
+  assert.notEqual(pin, file);
+  assert.equal(tree.getParent(pin), group);
+  assert.equal(tree.getParent(file), root);
+  const original = await tree.getTreeItem(file);
+  const shortcut = await tree.getTreeItem(pin);
+  assert.notEqual(shortcut.id, original.id);
+  assert.equal(shortcut.command.command, "spook.openExplorerFile");
+  assert.deepEqual(shortcut.command, original.command);
+
+  window.showInputBox = async () => "hall";
+  await handlers.get("spook.filterExplorer")();
+  const [matches] = tree.getChildren();
+  assert.equal((await tree.getTreeItem(matches)).label, "Pinned");
+  assert.deepEqual(tree.getChildren(matches)[0].ref, file.ref);
+
+  window.showInputBox = async () => "kitchen";
+  await handlers.get("spook.filterExplorer")();
+  const filtered = tree.getChildren();
+  assert.equal(filtered.length, 1);
+  assert.equal(tree.getChildren(filtered[0])[0].ref.id, "script.kitchen");
+  handlers.get("spook.clearExplorerFilter")();
+  const [restored] = tree.getChildren();
+  assert.equal((await tree.getTreeItem(restored)).label, "Pinned");
+  await handlers.get("spook.unpinDocument")(tree.getChildren(restored)[0]);
+  assert.deepEqual(recent.pins(remote.home), []);
+  assert.equal(tree.getChildren().length, 1);
+  assert.equal(tree.getChildren(tree.getChildren()[0])[0], file);
+  assert.deepEqual(calls, ["get_states"]);
+});
+
+test("stale pin and unpin actions cannot change either home after switching", async () => {
+  const { update, recent, tree } = explorer();
+  const { remote, calls } = scripts();
+  update(remote);
+  await setImmediate();
+  const [hall, kitchen] = tree.getChildren(tree.getChildren()[0]);
+  await handlers.get("spook.pinDocument")(hall);
+  const [pin] = tree.getChildren(tree.getChildren()[0]);
+  const other = { ...remote, home: "https://other.example/" };
+  update(other);
+  await setImmediate();
+  assert.equal(tree.getChildren().length, 1);
+  const [otherHall] = tree.getChildren(tree.getChildren()[0]);
+  await handlers.get("spook.pinDocument")(otherHall);
+  await handlers.get("spook.pinDocument")(kitchen);
+  await handlers.get("spook.unpinDocument")(pin);
+  assert.deepEqual(recent.pins(remote.home), [hall.ref]);
+  assert.deepEqual(recent.pins(other.home), [hall.ref]);
+  assert.deepEqual(calls, ["get_states", "get_states"]);
 });

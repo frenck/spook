@@ -149,6 +149,32 @@ export type ExplorerFolder = Awaited<
   ReturnType<typeof explorerFolders>
 >[number];
 
+export function pinnedFiles(
+  roots: readonly ExplorerFolder[],
+  pins: readonly DocumentRef[],
+): ExplorerFile[] {
+  if (!pins.length) return [];
+  const key = ({ kind, id }: DocumentRef) => kind + ":" + id;
+  const available = new Map<string, ExplorerFile>();
+  function index(files: ExplorerFile[]) {
+    for (const file of files) available.set(key(file.ref), file);
+  }
+  for (const root of roots) {
+    if (root.unavailable) continue;
+    index(root.children);
+    for (const category of root.categories) index(category.children);
+  }
+  const result: ExplorerFile[] = [];
+  for (const pin of pins) {
+    const id = key(pin);
+    const file = available.get(id);
+    if (!file) continue;
+    result.push(file);
+    available.delete(id);
+  }
+  return result;
+}
+
 // Keep file objects and the full tree intact for reveal, refresh and clear.
 export function filterExplorer(roots: ExplorerFolder[], query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

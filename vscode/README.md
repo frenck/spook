@@ -58,8 +58,16 @@ choose **Change Category…**. The filename and open tabs stay the same.
 Older versions of Spook can show a flat list.
 
 Search by category name in **Spook: Open…**, **Spook: Open Automation** or
-**Spook: Open Script**. Each picker lists recent files first. Spook remembers
-up to ten IDs per home and looks up their current names when you open the picker.
+**Spook: Open Script**. Each picker lists pinned files first, followed by
+up to ten recent files. Names come from the connected home.
+
+Right-click a file and choose **Pin Home File** to keep a shortcut in
+**Pinned** above the category folders. You can also run the command while
+editing a saved Home Assistant document. Both locations open the same draft.
+Pins use the entity ID or dashboard path and stay on this device, up to 30
+per home. Renaming a title keeps the shortcut. If an ID changes outside
+Spook, use **Spook: Unpin Home File** to remove the old ID. On desktop,
+forgetting the home or signing out clears its pins.
 
 Right-click **Automations** or **Scripts** and choose **New Folder…** to
 create a Home Assistant category, even before assigning a document. Each

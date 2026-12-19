@@ -17,6 +17,7 @@ import {
   type ExtensionContext,
 } from "vscode";
 import { register } from "./extension.ts";
+import { recentDocuments } from "./editor/workspace/recent.ts";
 import { authorize, refresh, revoke } from "./desktop/oauth.ts";
 
 export function activate(context: ExtensionContext) {
@@ -111,7 +112,15 @@ export function activate(context: ExtensionContext) {
     },
     studio,
   });
-  const deps = { homes, ui: connectionUI, revoke, confirmNetwork, disconnect };
+  const { clearPins } = recentDocuments(context);
+  const deps = {
+    homes,
+    ui: connectionUI,
+    revoke,
+    confirmNetwork,
+    disconnect,
+    clearPins,
+  };
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", () => signOutHome(deps)),
     commands.registerCommand("spook.manageHomes", () => manageHomes(deps)),

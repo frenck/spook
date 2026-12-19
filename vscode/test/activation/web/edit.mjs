@@ -182,6 +182,14 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     await open();
     await changed.waitFor();
     if (kind === "Automation") {
+      await command("Pin Home File");
+      await command("Show Home in Explorer");
+      await page
+        .locator(".monaco-list-row:visible")
+        .filter({ hasText: /^Pinned/ })
+        .first()
+        .waitFor();
+      await changed.click();
       await changed.click();
       await page.keyboard.press("End");
       await page.keyboard.insertText(" # Local comment");
@@ -207,7 +215,39 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     await command("View: Close Editor", "");
     await changed.waitFor({ state: "hidden" });
   }
+  await Promise.all([
+    responseFor("/auth/token"),
+    command("Reconnect to Home Assistant"),
+  ]);
+  await status("Test Home");
+  await command("Open Automation");
+  const matches = picker
+    .locator(".monaco-list-row")
+    .filter({ hasText: "Browser smoke" });
+  await matches.filter({ hasText: "Pinned" }).first().waitFor();
+  assert.equal(await matches.count(), 1);
+  await page.keyboard.press("Escape");
   await command("Show Home in Explorer");
+  const homeRows = page.locator(".monaco-list-row:visible");
+  const pinned = homeRows.filter({ hasText: /^Pinned/ }).first();
+  await pinned.waitFor();
+  const shortcut = homeRows.filter({ hasText: "Browser smoke" }).first();
+  await shortcut.click();
+  await page
+    .locator(".monaco-editor .view-line:visible")
+    .filter({ hasText: "Updated" })
+    .first()
+    .waitFor();
+  await shortcut.click({ button: "right" });
+  await page
+    .locator(".monaco-menu:visible")
+    .getByText("Unpin Home File", { exact: true })
+    .first()
+    .hover();
+  await page.keyboard.press("Enter");
+  await pinned.waitFor({ state: "hidden" });
+  await command("View: Close Editor", "");
+  console.log("Verified pinned file, picker and Explorer after reconnect");
   for (const { kind, scope, name, id } of folders) {
     console.log("Testing Explorer creation in " + name);
     const rows = page.locator(".monaco-list-row:visible");
