@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   dashboardLinks,
   dashboardRoutes,
+  savedViewPath,
 } from "../src/editor/dashboard-routes.ts";
 
 test("route declarations use explicit paths and original view indexes", () => {
@@ -105,4 +106,64 @@ test("follow a subview's back path but skip unused back paths on ordinary views"
     dashboardLinks(text).map(({ path }) => path),
     ["/house/home"],
   );
+});
+
+test("open the enclosing saved view from a dash, indentation or nested card", () => {
+  const saved = "views: [{path: café}, {path: home}]";
+  const text = `title: 🌙
+views:
+  - path: home
+  -
+    path: café
+    sections:
+      - cards:
+          - type: button
+            entity: light.kitchen
+`.replaceAll("\n", "\r\n");
+  for (const token of [
+    "  -\r\n",
+    "-\r\n",
+    "café",
+    "sections",
+    "light.kitchen",
+  ]) {
+    assert.equal(
+      savedViewPath(text, text.indexOf(token), saved, "my-home"),
+      "/my-home/café",
+      token,
+    );
+  }
+  assert.equal(savedViewPath(text, 0, saved, "my-home"), undefined);
+  assert.equal(savedViewPath(text, text.length, saved, "my-home"), undefined);
+});
+
+test("reject missing, unsafe or ambiguous view paths in either version", () => {
+  const valid = "views: [{path: home}]";
+  for (const other of [
+    "views: [{path: other}]",
+    "views: [{path: home}, {path: home}]",
+    "views: [{path: home, strategy: {}}]",
+    "views: [{path: home}, {path: home, strategy: {}}]",
+    "views: [{path: home}",
+  ]) {
+    assert.equal(savedViewPath(valid, 10, other, "house"), undefined);
+    assert.equal(savedViewPath(other, 10, valid, "house"), undefined);
+  }
+  const clash = "views: [{path: '1'}, {title: Hall}]";
+  for (const offset of [11, 25])
+    assert.equal(savedViewPath(clash, offset, clash, "house"), undefined);
+  assert.equal(savedViewPath(valid, 10, valid, "//host"), undefined);
+});
+
+test("only follow index routes for the same saved view at the same index", () => {
+  const saved = "views: [{title: Hall}, {title: Room}]";
+  const draft = "views:\n  - title: Changed\n  - title: Room";
+  assert.equal(savedViewPath(draft, draft.length, saved, "house"), "/house/1");
+  for (const other of [
+    "views: [{title: Room}, {title: Hall}]",
+    "views: [{title: Hall}, {path: '1'}]",
+    "views: [{title: Hall}, {title: Room, cards: []}]",
+  ]) {
+    assert.equal(savedViewPath(draft, draft.length, other, "house"), undefined);
+  }
 });

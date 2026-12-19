@@ -83,7 +83,19 @@
         "command": "spook.viewDashboard",
         "title": "View Saved Dashboard in Home Assistant",
         "category": "Spook",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "spook.openDashboardExternal",
+        "title": "Open Saved Dashboard in External Browser",
+        "category": "Spook",
         "icon": "$(link-external)"
+      },
+      {
+        "command": "spook.copyDashboardLink",
+        "title": "Copy Saved Dashboard Link",
+        "category": "Spook",
+        "icon": "$(link)"
       },
       {
         "command": "spook.checkTemplates",
@@ -134,6 +146,14 @@
           "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
         },
         {
+          "command": "spook.openDashboardExternal",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
+        },
+        {
+          "command": "spook.copyDashboardLink",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/"
+        },
+        {
           "command": "spook.checkTemplates",
           "when": "resourceScheme == spook"
         },
@@ -170,6 +190,16 @@
           "command": "spook.viewDashboard",
           "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
           "group": "navigation@12"
+        },
+        {
+          "command": "spook.openDashboardExternal",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "group": "1_spook"
+        },
+        {
+          "command": "spook.copyDashboardLink",
+          "when": "resourceScheme == spook && resourceFilename =~ /^dashboard[.]/",
+          "group": "1_spook"
         },
         {
           "command": "spook.checkTemplates",

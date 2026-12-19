@@ -1,4 +1,11 @@
-import { isMap, isScalar, isSeq, parseDocument, type YAMLMap } from "yaml";
+import {
+  isMap,
+  isScalar,
+  isSeq,
+  parseDocument,
+  type YAMLMap,
+  type YAMLSeq,
+} from "yaml";
 import { dashboardActions, dashboardCards } from "./dashboard-position.ts";
 
 type Link = { path: string; start: number; end: number };
@@ -7,8 +14,9 @@ export type Route = Link & { title: string };
 const dashboard = /^[a-z0-9_-]+$/;
 const segment = /^[\p{L}\p{M}\p{N}_-]+$/u;
 
-function draft(text: string) {
+function draft(text: string, keepSourceTokens = false) {
   const { contents, errors } = parseDocument(text, {
+    keepSourceTokens,
     stringKeys: true,
     prettyErrors: false,
   });
@@ -16,13 +24,20 @@ function draft(text: string) {
     return contents;
 }
 
-export function dashboardRoutes(text: string, dashboardId: string): Route[] {
+type ViewRoute = { route: Route; view: YAMLMap; start: number; named: boolean };
+
+function viewRoutes(
+  text: string,
+  dashboardId: string,
+  locate = false,
+): ViewRoute[] {
   if (!dashboard.test(dashboardId)) return [];
-  const views = draft(text)?.get("views", true);
+  const views = draft(text, locate)?.get("views", true);
   if (!isSeq(views)) return [];
-  const routes = new Map<string, Route | undefined>();
+  const routes = new Map<string, ViewRoute | undefined>();
+  const tokens = (views as YAMLSeq.Parsed).srcToken;
   for (const [index, view] of views.items.entries()) {
-    if (!isMap(view) || view.has("strategy")) continue;
+    if (!isMap(view)) continue;
     const named = view.get("path", true);
     const label = view.get("title", true);
     if (named && !isScalar(named)) continue;
@@ -36,6 +51,7 @@ export function dashboardRoutes(text: string, dashboardId: string): Route[] {
     const path = `/${dashboardId}/${slug}`;
     const number = Number(slug);
     if (
+      view.has("strategy") ||
       routes.has(path) ||
       (Number.isInteger(number) &&
         number >= 0 &&
@@ -54,14 +70,53 @@ export function dashboardRoutes(text: string, dashboardId: string): Route[] {
     const selection = name ? named : title ? label : isScalar(key) ? key : view;
     if (!isScalar(selection) && !isMap(selection)) continue;
     const [start, end] = selection.range!;
+    // A block mapping's range starts after its sequence marker.
+    const dash = tokens?.items[index]?.start.find(
+      (token) => token.type === "seq-item-ind",
+    );
     routes.set(path, {
-      path,
-      title: title || name || `View ${index + 1}`,
-      start,
-      end,
+      route: { path, title: title || name || `View ${index + 1}`, start, end },
+      view,
+      start: dash ? dash.offset - dash.indent : view.range![0],
+      named: Boolean(name),
     });
   }
   return [...routes.values()].filter((route) => route !== undefined);
+}
+
+export function dashboardRoutes(text: string, dashboardId: string): Route[] {
+  return viewRoutes(text, dashboardId).map(({ route }) => route);
+}
+
+export function savedViewPath(
+  text: string,
+  offset: number,
+  savedText: string,
+  dashboardId: string,
+): string | undefined {
+  const current = viewRoutes(text, dashboardId, true).find(
+    ({ start, view }) => {
+      const end = view.range![1];
+      return (
+        start <= offset &&
+        (offset < end || (offset === end && text[end - 1] !== "\n"))
+      );
+    },
+  );
+  if (!current) return;
+  const path = current.route.path;
+  if (text === savedText) return path;
+  const saved = viewRoutes(savedText, dashboardId).find(
+    (entry) => entry.route.path === path,
+  );
+  if (!saved || saved.named !== current.named) return;
+  // An index alone cannot distinguish a moved view from its replacement.
+  if (
+    !current.named &&
+    JSON.stringify(current.view) !== JSON.stringify(saved.view)
+  )
+    return;
+  return path;
 }
 
 function* navigation(root: YAMLMap) {

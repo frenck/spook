@@ -1,6 +1,5 @@
 import {
   commands,
-  env,
   languages,
   Location,
   Position,
@@ -21,6 +20,7 @@ import {
   type Draft,
   type EditorAPI,
 } from "./draft.ts";
+import { showDashboard } from "./dashboard-browser.ts";
 import { dashboardCursor } from "./dashboard-position.ts";
 import { dashboardLinks } from "./dashboard-routes.ts";
 import { dashboardLocation, openDashboards } from "./dashboard-navigation.ts";
@@ -191,6 +191,16 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
       );
   }
 
+  function dashboard(destination: "beside" | "external" | "copy") {
+    return (doc: TextDocument, draft: Draft) =>
+      showDashboard(
+        doc,
+        draft,
+        connected?.home === draft.home ? api : undefined,
+        destination,
+      );
+  }
+
   function command(
     name: string,
     action: DocumentKind | ((doc: TextDocument, draft: Draft) => Promise<void>),
@@ -256,13 +266,9 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openAutomation", "automation"),
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
-    command("viewDashboard", async (_, draft) => {
-      if (draft.kind !== "dashboard")
-        throw new Error("Select a dashboard first.");
-      const address = new URL(draft.ref.id, draft.home);
-      if (!(await env.openExternal(Uri.parse(address.href))))
-        throw new Error("Could not open the saved dashboard.");
-    }),
+    command("viewDashboard", dashboard("beside")),
+    command("openDashboardExternal", dashboard("external")),
+    command("copyDashboardLink", dashboard("copy")),
     command("compareDocument", compare),
     command("saveDocument", save),
     command("reloadDocument", reload),

@@ -113,8 +113,17 @@ does not require the card to be installed in VS Code. Home Assistant still
 needs the card installed to render it.
 
 Use **View Saved Dashboard in Home Assistant** in the editor toolbar to open
-the published dashboard in your browser. Local changes stay private until you
-save to Home Assistant. Entity suggestions, hover and Go to Definition work
+the saved view beside your YAML when VS Code has an integrated browser.
+Put the cursor anywhere inside a view, including its cards. Spook checks the
+saved configuration first. If it cannot match the view, or the home is
+disconnected, the link opens the dashboard root. Local edits stay private.
+The browser may ask you to sign in separately.
+
+Use **Open Saved Dashboard in External Browser** to use your usual browser,
+or **Copy Saved Dashboard Link** to copy the same destination. Hosts without
+an integrated browser open the link externally by default.
+
+Entity suggestions, hover and Go to Definition work
 in common card layouts, including sections, stacks, badges and entity lists.
 
 - In a card gesture, choose a `perform_action` from the connected home.
