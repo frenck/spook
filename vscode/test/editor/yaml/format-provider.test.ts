@@ -110,7 +110,7 @@ test("ignore unknown, unsafe and unchanged documents", async () => {
     await other.run();
     assert.deepEqual(other.calls, []);
     assert.equal(other.messages.length, 1);
-    for (const text of ["alias: Hall\n", "alias: [", "a: &a 1\nb: *a"]) {
+    for (const text of ["alias: Hall\n", "alias: [", "a: &a 1\nb: *missing"]) {
       const { run, calls } = fixture(scheme, text);
       await run();
       assert.deepEqual(calls, []);
@@ -135,4 +135,18 @@ test("a stale source, changed tab, closed document or revoked trust prevents edi
   await run();
   assert.equal(state.reads, 0);
   assert.deepEqual(calls, []);
+});
+
+test("only file-backed configuration can format aliases", async () => {
+  const text = "a:   &a 1\nb:   *a\n";
+  const draft = fixture("spook", text);
+  await draft.run();
+  assert.deepEqual(draft.calls, []);
+  const file = fixture("file", text);
+  await file.run();
+  assert.deepEqual(file.calls[1], {
+    start: 0,
+    end: text.length,
+    value: "a: &a 1\nb: *a\n",
+  });
 });

@@ -1,3 +1,5 @@
+import { registerAliasCompletion } from "../yaml/anchors/completion.ts";
+import { registerAnchorNavigation } from "../yaml/anchors/navigation.ts";
 import { registerAuthoring } from "./authoring/providers.ts";
 import {
   Disposable,
@@ -87,6 +89,8 @@ export function fileProviders(
       doc,
       Disposable.from(
         registerAuthoring(local),
+        registerAliasCompletion(local),
+        registerAnchorNavigation(local),
         fileFormatter(local),
         registerColors(local),
         registerConfigurationOutline(local),

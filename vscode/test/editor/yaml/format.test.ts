@@ -172,7 +172,7 @@ test("workspace formatting skips ambiguous tags and unsafe syntax", () => {
     "key: !secret",
     "key: !input |\n  name",
     "key: !!str 123",
-    "key: &x 1\ncopy: *x",
+    "key: &x 1\ncopy: *missing",
     "<<: {mode: single}",
     "key: !secret a\nkey: !secret b",
     "key: !input first\n---\nkey: !input second",
@@ -200,4 +200,107 @@ test("workspace selections recheck the complete document before changing indenta
     ),
     undefined,
   );
+});
+
+test("configuration keeps anchors, alias targets, order, comments and significant quoting", () => {
+  const source = `# Shared values
+values:   &options
+    first:   &flag 'off' # flag
+    other:   &other "001"
+    flags:   [*flag,*other,*flag]
+    nested:  &list [on,0001]
+copy:   *options # same mapping
+list:   *list
+`;
+  const result = formatConfiguration(source);
+  assert.equal(
+    result,
+    `# Shared values
+values: &options
+  first: &flag 'off' # flag
+  other: &other "001"
+  flags: [ *flag, *other, *flag ]
+  nested: &list [ on, 0001 ]
+copy: *options # same mapping
+list: *list
+`,
+  );
+  assert.equal(formatConfiguration(result), result);
+  assert.equal(formatYaml(source), undefined);
+});
+
+test("configuration retains ordered mapping merges without materializing fields", () => {
+  const source = `base: &base
+    mode:    single
+fallback: &other {mode: parallel}
+one:
+    <<:    *base
+    mode:  queued
+two:
+    <<:   [*base,*other] # first wins
+`;
+  const result = formatConfiguration(source);
+  assert.equal(
+    result,
+    `base: &base
+  mode: single
+fallback: &other { mode: parallel }
+one:
+  <<: *base
+  mode: queued
+two:
+  <<: [ *base, *other ] # first wins
+`,
+  );
+  assert.equal(formatConfiguration(result), result);
+  assert.equal(formatYaml(source), undefined);
+});
+
+test("preserve anchored block scalars, local tags and references across selections", () => {
+  const source = `values:
+    title:   &title >- # template
+      {{ value
+         + 1 }}
+    secret:    &secret !secret 'code'
+copy:    *title
+password:   *secret # leave
+`.replaceAll("\n", "\r\n");
+  const result = formatConfiguration(source);
+  assert.equal(result, source.replace(/^    /gm, "  ").replace(/: +/g, ": "));
+  assert.equal(formatConfiguration(result), result);
+  assert.equal(
+    formatConfigurationRange(
+      source,
+      source.indexOf("copy:"),
+      source.indexOf("password:"),
+    ),
+    source.replace("copy:    ", "copy: "),
+  );
+});
+
+test("decline ambiguous, missing, forward, recursive or invalid merge references", () => {
+  for (const source of [
+    "a: &x 1\nb: &x 2\nc: *x",
+    "a: *x\nb: &x 1",
+    "a: &x [*x]",
+    "a: &x\n  b: &y\n    c: *x",
+    "a: &x {<<: *x}",
+    "a: &x 1\nb: {<<: *x}",
+    "a: &x {}\nb: {<<: [*x, 1]}",
+    "a: &x {}\nb: {<<: []}",
+    "a: &x {}\n*x : b",
+    "a: &x.y value\nb: *x.y",
+    'a: &x "p\\u0061th"\nb: *x',
+  ])
+    assert.equal(formatConfiguration(source), undefined, source);
+});
+
+test("compare a compact alias graph without expanding it", () => {
+  const rows = ["first: &n0 [1]"];
+  for (let i = 1; i <= 16; i++)
+    rows.push(`row${i}:   &n${i} [*n${i - 1}, *n${i - 1}, *n${i - 1}]`);
+  const result = formatConfiguration(rows.join("\n"));
+  assert.ok(result);
+  assert.match(result, /row16: &n16 \[ \*n15, \*n15, \*n15 \]/);
+  assert.equal(formatConfiguration(result), result);
 });

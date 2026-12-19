@@ -1,4 +1,13 @@
-import { isAlias, isMap, isScalar, isSeq, parseDocument, visit } from "yaml";
+import {
+  isAlias,
+  isMap,
+  isPair,
+  isScalar,
+  isSeq,
+  parseDocument,
+  visit,
+  type Node,
+} from "yaml";
 import { referenceTags } from "../configuration/tags.ts";
 
 type Mode = "draft" | "configuration";
@@ -25,20 +34,67 @@ function read(text: string, mode: Mode) {
 
   const blocks: Block[] = [];
   const scalars: unknown[] = [];
+  const anchors = new Map<string, Node>();
+  const structure: unknown[] = [];
   const comments = [doc.commentBefore, doc.comment];
   let safe = true;
   visit(doc, {
-    Node(key, node) {
+    Node(key, node, path) {
+      // Record the ordered syntax tree instead of expanding aliases through
+      // toJS. Depth and child position tie each anchor and comment to its node.
+      if (configuration)
+        structure.push([
+          path.length,
+          key,
+          node.anchor,
+          node.commentBefore,
+          node.comment,
+          isAlias(node)
+            ? ["alias", node.source]
+            : isScalar(node)
+              ? ["scalar", node.value]
+              : [isMap(node) ? "map" : "sequence", node.items.length],
+        ]);
+      if (isAlias(node)) {
+        const target = anchors.get(node.source);
+        if (!configuration || !target || path.includes(target)) {
+          safe = false;
+          return visit.BREAK;
+        }
+        return;
+      }
+      if (node.anchor) {
+        if (
+          !configuration ||
+          key === "key" ||
+          !/^[a-zA-Z0-9_-]+$/.test(node.anchor) ||
+          anchors.has(node.anchor)
+        ) {
+          safe = false;
+          return visit.BREAK;
+        }
+        anchors.set(node.anchor, node);
+      }
       if (
-        isAlias(node) ||
-        node.anchor ||
-        (configuration &&
-          key === "key" &&
-          isScalar(node) &&
-          node.value === "<<")
+        configuration &&
+        key === "key" &&
+        isScalar(node) &&
+        node.value === "<<" &&
+        node.type === "PLAIN"
       ) {
-        safe = false;
-        return visit.BREAK;
+        // Only accept explicit merges of previously anchored mappings.
+        const pair = path.at(-1);
+        const value = isPair(pair) ? pair.value : undefined;
+        const sources = isSeq(value) ? value.items : [value];
+        if (
+          !sources.length ||
+          sources.some(
+            (source) => !isAlias(source) || !isMap(anchors.get(source.source)),
+          )
+        ) {
+          safe = false;
+          return visit.BREAK;
+        }
       }
       if (
         node.tag &&
@@ -53,8 +109,10 @@ function read(text: string, mode: Mode) {
         safe = false;
         return visit.BREAK;
       }
-      if (node.commentBefore) comments.push(node.commentBefore);
-      if (node.comment) comments.push(node.comment);
+      if (!configuration) {
+        if (node.commentBefore) comments.push(node.commentBefore);
+        if (node.comment) comments.push(node.comment);
+      }
       if (!isScalar(node)) return;
       // Keep the exact spelling as well as the decoded value. Home Assistant
       // can interpret plain scalars differently from this YAML parser.
@@ -89,7 +147,11 @@ function read(text: string, mode: Mode) {
   return {
     doc,
     blocks,
-    signature: JSON.stringify([doc.toJS(), comments, scalars]),
+    signature: JSON.stringify([
+      configuration ? structure : doc.toJS(),
+      comments,
+      scalars,
+    ]),
   };
 }
 

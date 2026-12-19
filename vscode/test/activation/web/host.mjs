@@ -18,7 +18,20 @@ try {
   mkdirSync(tests);
   mkdirSync(folder);
   mkdirSync(join(folder, "packages"));
-  writeFileSync(join(folder, "scripts.yaml"), "{}\n");
+  writeFileSync(
+    join(folder, "scripts.yaml"),
+    `welcome:
+  alias:   Welcome
+  variables:
+    base: &defaults
+      brightness: 128
+    copy: *defaults
+    custom:
+      <<: *defaults
+      transition: 2
+  sequence: []
+`,
+  );
   writeFileSync(
     join(tests, "package.json"),
     JSON.stringify({

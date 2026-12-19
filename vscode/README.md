@@ -371,6 +371,13 @@ use **Quick Fix** to update that key or all supported uses in the file.
 Review changes in the editor and save as usual. These tools work without
 a connection to Home Assistant.
 
+In file-backed YAML, type `*` to complete a previously defined anchor.
+Press **F12** on an alias to jump to its `&name`, **Shift+F12** to find uses,
+or **F2** to rename the anchor and its aliases together. Each included file
+has its own anchors. Spook flags references that cross that boundary,
+point forward or refer back to an enclosing anchor. Formatting preserves
+supported anchors and merge order. Spook leaves ambiguous merges alone.
+
 Run **Spook: Copy YAML Path** on a field. **Spook: Go to YAML Path…**
 accepts that path or a Home Assistant validation error. If the error uses
 a path relative to one automation or script, put the cursor in that item

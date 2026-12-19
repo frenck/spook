@@ -204,6 +204,7 @@ exports.run = async function () {
   await eventually("No duplicate key problem", hasDuplicate);
   await commands.executeCommand("undo");
   await eventually("Stale duplicate key problem", () => !hasDuplicate());
+  await checkAnchors(await open("scripts.yaml"));
   const dashboard = await open("dashboard.yaml");
   await window.showTextDocument(dashboard);
   const position = dashboard.positionAt(dashboard.getText().indexOf("tile"));
@@ -232,3 +233,79 @@ exports.run = async function () {
     extension.packageJSON.version,
   );
 };
+
+async function checkAnchors(doc) {
+  const { commands, window, languages } = vscode;
+  const editor = await window.showTextDocument(doc);
+  const before = doc.getText();
+  const alias = doc.positionAt(before.indexOf("*defaults") + 2);
+  const definition = doc.positionAt(before.indexOf("&defaults") + 1);
+  await eventually("Missing YAML anchor definition", async () => {
+    const locations = await commands.executeCommand(
+      "vscode.executeDefinitionProvider",
+      doc.uri,
+      alias,
+    );
+    return locations?.some(
+      (location) =>
+        location.uri?.toString() === doc.uri.toString() &&
+        location.range.contains(definition),
+    );
+  });
+  const suggestions = await commands.executeCommand(
+    "vscode.executeCompletionItemProvider",
+    doc.uri,
+    alias,
+  );
+  check(
+    suggestions.items.some(
+      (item) =>
+        item.label === "defaults" && item.detail?.includes("YAML anchor"),
+    ),
+    "Missing YAML alias suggestion",
+  );
+  const rename = await commands.executeCommand(
+    "vscode.executeDocumentRenameProvider",
+    doc.uri,
+    alias,
+    "settings",
+  );
+  const edits = rename?.get(doc.uri);
+  check(
+    edits?.length === 3 &&
+      edits.every(
+        (edit) =>
+          doc.getText(edit.range) === "defaults" && edit.newText === "settings",
+      ),
+    "Rename missed an alias",
+  );
+  await commands.executeCommand("spook.formatConfiguration");
+  check(
+    doc.getText().includes("alias: Welcome") &&
+      doc.getText().includes("<<: *defaults") &&
+      doc.getText().includes("&defaults"),
+    "Formatter changed YAML anchors or skipped the file",
+  );
+  await commands.executeCommand("undo");
+  check(doc.getText() === before, "YAML formatting undo failed");
+  const at = before.indexOf("*defaults");
+  await editor.edit((edit) =>
+    edit.replace(
+      new vscode.Range(doc.positionAt(at + 1), doc.positionAt(at + 9)),
+      "missing",
+    ),
+  );
+  const flagged = () =>
+    languages
+      .getDiagnostics(doc.uri)
+      .some(
+        (item) =>
+          item.source === "Spook" &&
+          item.code === "alias.reference" &&
+          item.severity === vscode.DiagnosticSeverity.Error &&
+          doc.getText(item.range) === "*missing",
+      );
+  await eventually("Missing alias had no error", flagged);
+  await commands.executeCommand("undo");
+  await eventually("Stale missing alias error", () => !flagged());
+}

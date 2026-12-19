@@ -1,3 +1,5 @@
+import { aliasAnalysis } from "../yaml/anchors/aliases.ts";
+import { anchorProblems } from "../yaml/anchors/index.ts";
 import { syntaxProblems } from "../yaml/syntax-problems.ts";
 import {
   includeDiagnostics,
@@ -132,7 +134,8 @@ export function registerConfiguration(
           DiagnosticSeverity.Information,
         ),
       );
-    const { errors } = configurationYaml(doc);
+    const syntax = configurationYaml(doc);
+    const { errors } = syntax;
     if (errors.length) {
       const length = doc.getText().length;
       for (const {
@@ -152,6 +155,21 @@ export function registerConfiguration(
         diagnostics.push(issue);
       }
     } else {
+      const text = doc.getText();
+      if (/[&*]/.test(text)) {
+        for (const issue of [
+          ...anchorProblems(text),
+          ...aliasAnalysis(syntax).issues,
+        ]) {
+          const item = new Diagnostic(
+            new Range(doc.positionAt(issue.start), doc.positionAt(issue.end)),
+            issue.message,
+            DiagnosticSeverity.Error,
+          );
+          item.code = issue.code;
+          diagnostics.push(item);
+        }
+      }
       for (const result of authoring(
         doc,
         source.data.area(source.path),
