@@ -25,10 +25,14 @@ import {
   type ConfigurationSource,
   type configurationProjects,
 } from "../workspace.ts";
+import { valueCompletions } from "../../blueprints/authoring.ts";
+import type { HomeData } from "../../home/home-data.ts";
+import { localPosition } from "./position.ts";
 import { blueprintDomain } from "../paths.ts";
 import { scalarText } from "../tags.ts";
 import { blueprint, type BlueprintInput } from "./inputs.ts";
 import {
+  selectorField,
   inputKey,
   requiredInputs,
   instanceReferences,
@@ -37,6 +41,9 @@ import {
   resolveBlueprint,
 } from "./usage.ts";
 
+export type BlueprintHome = (
+  doc: TextDocument,
+) => Promise<{ data: HomeData; current: () => boolean } | undefined>;
 type Span = { start: number; end: number };
 function range(doc: TextDocument, span: Span) {
   return new Range(doc.positionAt(span.start), doc.positionAt(span.end));
@@ -76,6 +83,8 @@ export async function blueprintDiagnostics(
         : DiagnosticSeverity.Warning,
     );
     if (issue.kind === "missing") diagnostic.code = "missing-blueprint-input";
+    else if ("code" in issue && typeof issue.code === "string")
+      diagnostic.code = issue.code;
     return diagnostic;
   });
 }
@@ -113,6 +122,8 @@ async function suggestions(
   doc: TextDocument,
   source: ConfigurationSource,
   offset: number,
+  current: () => boolean,
+  live?: BlueprintHome,
 ) {
   const text = doc.getText();
   if (blueprintDomain(source.path)) {
@@ -139,7 +150,34 @@ async function suggestions(
   }
   if (!text.includes("use_blueprint")) return;
   const hit = instancePosition(text, offset);
-  if (!hit) return;
+  if (!hit) {
+    const local = localPosition(text, offset);
+    if (!local) return;
+    const { item, position } = local;
+    if (position.kind !== "field" && position.kind !== "value") return;
+    const target = await resolveBlueprint(source, item);
+    if (
+      !current() ||
+      !target?.model ||
+      target.model.problems.some((p) => p.kind === "duplicate")
+    )
+      return;
+    const input = target.model.inputs.get(position.input);
+    if (!input?.selectorConfig) return;
+    const linked =
+      position.kind === "value" &&
+      (input.selector === "entity" ||
+        (input.selector === "target" && position.field))
+        ? await live?.(doc)
+        : undefined;
+    return valueCompletions(
+      doc,
+      position,
+      selectorField(position.input, input),
+      linked?.data,
+      () => current() && (!linked || linked.current()),
+    );
+  }
   const replace = new Range(doc.positionAt(hit.start), doc.positionAt(offset));
   if (hit.kind === "path") {
     const domain = hit.item.domain ?? source.data.domain(source.path);
@@ -182,6 +220,7 @@ export function registerBlueprints(
   context: ExtensionContext,
   selector: DocumentSelector,
   projects: ReturnType<typeof configurationProjects>,
+  live?: BlueprintHome,
 ) {
   context.subscriptions.push(
     languages.registerCodeActionsProvider(
@@ -296,13 +335,26 @@ export function registerBlueprints(
           const line = doc.lineAt(position).text;
           if (
             !line.includes("!input") &&
-            !/^ *(?:(?:- +)?path:|[\w-]*$)/.test(line)
+            !/^ *(?:- +|[\w-]*$|(?:["']|[\w-]+:))/.test(line)
           )
             return;
+          if (token.isCancellationRequested) return;
+          const version = doc.version;
           const source = await projects.get(doc);
-          if (!source || token.isCancellationRequested) return;
-          const items = await suggestions(doc, source, doc.offsetAt(position));
-          if (source.current() && !token.isCancellationRequested) return items;
+          if (!source) return;
+          const current = () =>
+            version === doc.version &&
+            source.current() &&
+            !token.isCancellationRequested;
+          if (!current()) return;
+          const items = await suggestions(
+            doc,
+            source,
+            doc.offsetAt(position),
+            current,
+            live,
+          );
+          if (current()) return items;
         },
       },
       " ",

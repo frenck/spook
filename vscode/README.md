@@ -456,7 +456,16 @@ remaining keys, with required ones first. Use **F12** on a path or input
 to open the corresponding blueprint. Spook needs an unambiguous owner
 such as `automation: !include automations.yaml` or a package section.
 
-**Problems** reports unknown, duplicate and unused inputs, missing files
+After an input name, use **Ctrl+Space** for boolean and select choices,
+lists and target fields. Select choices show their labels and insert the
+stored value. Link the folder to a home for matching entities and target
+IDs. The selector comes from your local blueprint, including unsaved edits.
+
+**Problems** checks literal values against supported selectors, including
+number bounds and list shapes. These are authoring hints. Home Assistant
+can accept inputs outside a selector’s choices. Spook skips dynamic values.
+
+**Problems** also reports unknown, duplicate and unused inputs, missing files
 and missing unconditional inputs. The **Insert required blueprint inputs**
 Quick Fix adds empty fields to a block mapping. Use Tab to fill them in.
 It leaves existing values alone. Home Assistant performs final validation.

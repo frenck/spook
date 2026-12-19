@@ -8,6 +8,7 @@ import {
   visit,
   type YAMLMap,
 } from "yaml";
+import { selectorConfig } from "./selector.ts";
 
 type Span = { start: number; end: number };
 export type BlueprintProblem = Span & {
@@ -18,6 +19,7 @@ export type BlueprintInput = Span & {
   name: string;
   description?: string;
   selector?: string;
+  selectorConfig?: Record<string, unknown>;
   required: boolean;
 };
 export type Blueprint = {
@@ -137,6 +139,7 @@ export function blueprint(text: string): Blueprint | undefined {
         name: literal(options?.get("name", true)) || id,
         description: literal(options?.get("description", true)),
         selector: isMap(selector) ? literal(selector.items[0]?.key) : undefined,
+        selectorConfig: selectorConfig(selector, text),
         required:
           sectionVisible !== false && visible && !options?.has("default"),
       });

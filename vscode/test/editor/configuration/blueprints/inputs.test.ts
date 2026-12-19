@@ -220,3 +220,111 @@ test("do not resolve references across YAML document boundaries", () => {
     [],
   );
 });
+
+function localInput(selector: string) {
+  return blueprint(`blueprint:
+  domain: automation
+  input:
+    example:
+      selector: ${selector}
+`)!.inputs.get("example")!;
+}
+
+test("retain local selectors in the same shape as managed blueprint inputs", () => {
+  const inputs = blueprint(source)!.inputs;
+  assert.deepEqual(inputs.get("lamp")?.selectorConfig, {
+    entity: { domain: "light" },
+  });
+  assert.deepEqual(inputs.get("delay")?.selectorConfig, { number: { min: 0 } });
+  assert.deepEqual(localInput("\n        boolean:").selectorConfig, {
+    boolean: {},
+  });
+  assert.deepEqual(localInput("{number: {min: -1.5, max: 0}}").selectorConfig, {
+    number: { min: -1.5, max: 0 },
+  });
+  assert.deepEqual(
+    localInput(`
+        entity:
+          filter:
+            - domain: [sensor, binary_sensor]
+              device_class: motion
+            - integration: mqtt
+          multiple: true
+          exclude_entities: [sensor.kitchen]`).selectorConfig,
+    {
+      entity: {
+        filter: [
+          { domain: ["sensor", "binary_sensor"], device_class: "motion" },
+          { integration: "mqtt" },
+        ],
+        multiple: true,
+        exclude_entities: ["sensor.kitchen"],
+      },
+    },
+  );
+  assert.deepEqual(
+    localInput(
+      "{target: {entity: {domain: light}, device: [{integration: hue}]}}",
+    ).selectorConfig,
+    {
+      target: { entity: { domain: "light" }, device: [{ integration: "hue" }] },
+    },
+  );
+});
+
+test("select options are homogeneous literal strings or labeled values", () => {
+  assert.deepEqual(
+    localInput(
+      "{select: {options: ['on', 'off', '1', y], custom_value: false}}",
+    ).selectorConfig,
+    { select: { options: ["on", "off", "1", "y"], custom_value: false } },
+  );
+  assert.deepEqual(
+    localInput(`
+        select:
+          options:
+            - value: '01'
+              label: First
+          multiple: yes`).selectorConfig,
+    { select: { options: [{ value: "01", label: "First" }], multiple: true } },
+  );
+  for (const options of [
+    "[on, off]",
+    "[1, 2]",
+    "[{value: red}]",
+    "[red, {value: blue, label: Blue}]",
+    "[{value: red, label: Red, extra: other}]",
+  ]) {
+    const input = localInput(`{select: {options: ${options}}}`);
+    assert.equal(input.selector, "select");
+    assert.equal(input.selectorConfig, undefined, options);
+  }
+});
+
+test("skip unsafe, oversized and unsupported configurations without discarding input names", () => {
+  for (const selector of [
+    "{text: {multiline: true}}",
+    "{entity: {}, target: {}}",
+    "{entity: {password: abc}}",
+    "{entity: {filter: [{domain: light}, {domain: 1}]}}",
+    "{entity: {domain: !secret domain}}",
+    "{entity: {domain: !!str light}}",
+    "{entity: {domain: '{{ something }}'}}",
+    "{entity: {domain: *other}}",
+    "&settings {boolean: {}}",
+    "{target: {entity: {<<: {domain: light}}}}",
+    "{number: {min: '0'}}",
+    "{number: {min: 1, max: 0}}",
+    "{number: {max: .inf}}",
+    "{select: {options: [!input choice]}}",
+    "{select: {options: [&first red, *first]}}",
+    "{select: {options: [red], multiple: 'true'}}",
+    `{select: {options: [${"a".repeat(257)}]}}`,
+    `{select: {options: [${Array(257).fill("red").join(",")}]}}`,
+    `{entity: {domain: ${" ".repeat(16384)}light}}`,
+  ]) {
+    const input = localInput(selector);
+    assert.equal(input.name, "example");
+    assert.equal(input.selectorConfig, undefined, selector.slice(0, 100));
+  }
+});

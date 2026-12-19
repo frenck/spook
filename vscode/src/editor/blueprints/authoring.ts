@@ -165,7 +165,7 @@ export function blueprintPosition(
   const tail = closing(suffix, quote);
   if (tail === undefined) return;
   const keyStart = line + value[1].length;
-  const start = keyStart + prefix.slice(value[1].length).indexOf(":") + 1;
+  const start = keyStart + value[2].length + 1;
   const valueStart = start + /^ +/.exec(text.slice(start))![0].length;
   const end = offset + tail;
   const probe = text.slice(0, valueStart) + "spook_candidate" + text.slice(end);
@@ -313,7 +313,17 @@ export function blueprintSuggestions(
       }));
 
   const input = target.inputs.find((field) => field.id === position.input);
-  if (!input || input.hidden) return [];
+  return input && !input.hidden
+    ? valueSuggestions(position, input, entities, registry)
+    : [];
+}
+
+function valueSuggestions(
+  position: Exclude<BlueprintPosition, { kind: "path" | "input" }>,
+  input: BlueprintInput,
+  entities: Entity[],
+  registry?: Registry,
+): BlueprintSuggestion[] {
   const type = selectorType(input);
   const raw = selectorConfig(input);
   const config = mapping(raw) ? raw : {};
@@ -327,7 +337,7 @@ export function blueprintSuggestions(
       position,
       "single",
       ["true", "false"].map((value) => ({
-        label: value,
+        value,
         kind: "value",
         detail: input.name,
         // Quoted, true is a string. Leave quoted booleans alone.
@@ -346,9 +356,10 @@ export function blueprintSuggestions(
       position,
       multiple ? "many" : "single",
       options.map((option, index) => ({
-        label: option.value,
+        value: option.value,
+        label: option.label,
         kind: "value",
-        detail: option.label,
+        detail: option.label ? option.value : undefined,
         sortText: String(index).padStart(4, "0"),
         insert: (quote) => stringScalar(option.value, quote),
       })),
@@ -364,7 +375,8 @@ export function blueprintSuggestions(
 }
 
 type Choice = {
-  label: string;
+  value: string;
+  label?: string;
   kind: BlueprintSuggestion["kind"];
   detail?: string;
   sortText?: string;
@@ -375,7 +387,7 @@ type Choice = {
 
 function entityChoice(candidate: Candidate): Choice {
   return {
-    label: candidate.id,
+    value: candidate.id,
     kind: "entity",
     detail:
       candidate.kind === "entity"
@@ -399,14 +411,17 @@ function shaped(
   const scalar = (choice: Choice, quote: string) => {
     const insertText = choice.insert(quote);
     if (insertText === undefined) return [];
-    const { label, kind, detail, sortText } = choice;
-    return [{ label, kind, insertText, detail, sortText }];
+    const { label, value, kind, detail, sortText } = choice;
+    const filterText = label ? insertText + " " + label : undefined;
+    return [
+      { label: label ?? value, kind, insertText, detail, sortText, filterText },
+    ];
   };
 
   if (position.list) {
     if (shape === "single") return [];
     return choices
-      .filter((choice) => !position.existing.includes(choice.label))
+      .filter((choice) => !position.existing.includes(choice.value))
       .flatMap((choice) => scalar(choice, position.quote));
   }
   if (shape !== "many")
@@ -422,7 +437,7 @@ function shaped(
       ...item,
       insertText: prefix + item.insertText,
       start: block.start,
-      filterText: choice.search ?? choice.label,
+      filterText: choice.search ?? item.filterText ?? choice.value,
     })),
   );
 }
@@ -470,15 +485,8 @@ function targetSuggestions(
 }
 
 // Which of the home's data the suggestions at this position need.
-export function needsHome(
-  position: BlueprintPosition,
-  installed: Map<string, InstalledBlueprint>,
-) {
+function needsHome(position: BlueprintPosition, input: BlueprintInput) {
   if (position.kind !== "value") return false;
-  const input = installed
-    .get(position.path)
-    ?.inputs.find((field) => field.id === position.input);
-  if (!input || input.hidden) return false;
   const type = selectorType(input);
   if (type === "target") return !!position.field;
   return type === "entity" && !position.field;
@@ -535,6 +543,66 @@ const completionKinds = {
   entity: CompletionItemKind.Reference,
 };
 
+function render(
+  doc: TextDocument,
+  position: BlueprintPosition,
+  suggestions: BlueprintSuggestion[],
+  base: number,
+): CompletionItem[] {
+  const end = doc.positionAt(base + position.end);
+  return suggestions.map((suggestion) => {
+    const item = new CompletionItem(
+      suggestion.label,
+      completionKinds[suggestion.kind],
+    );
+    const start = suggestion.start ?? position.start;
+    item.range = new Range(doc.positionAt(base + start), end);
+    item.insertText = suggestion.insertText;
+    item.filterText = suggestion.filterText ?? suggestion.insertText;
+    // A list or mapping on the next lines carries its own indent.
+    if (suggestion.insertText.includes("\n")) item.keepWhitespace = true;
+    item.detail = suggestion.detail;
+    item.sortText = suggestion.sortText;
+    if (suggestion.card) item.documentation = markdown(suggestion.card);
+    return item;
+  });
+}
+
+// A linked section can supply its input definition offline. Only entity and
+// target IDs need the connected home's inventory.
+export async function valueCompletions(
+  doc: TextDocument,
+  position: BlueprintPosition,
+  input: BlueprintInput,
+  data: HomeData | undefined,
+  current: () => boolean,
+  base = 0,
+): Promise<CompletionItem[] | undefined> {
+  if (
+    (position.kind !== "value" && position.kind !== "field") ||
+    position.input !== input.id ||
+    input.hidden ||
+    !current()
+  )
+    return;
+  let entities: Entity[] = [];
+  let registry: Registry;
+  if (needsHome(position, input)) {
+    if (!data) return;
+    [entities, registry] = await Promise.all([
+      data.entities().catch(() => []),
+      data.targets().catch(() => undefined),
+    ]);
+    if (!current()) return;
+  }
+  return render(
+    doc,
+    position,
+    valueSuggestions(position, input, entities, registry),
+    base,
+  );
+}
+
 function kindOf(source: { kind?: string }): BlueprintKind | undefined {
   if (source.kind === "automation" || source.kind === "script")
     return source.kind;
@@ -577,35 +645,21 @@ export function registerBlueprintAuthoring(resolve: ResolveSource) {
         if (!hit) return;
         const index = await installed(data, kind, source.text);
         if (!index || stale()) return;
-        let entities: Entity[] = [];
-        let registry: Registry;
-        if (needsHome(hit, index)) {
-          [entities, registry] = await Promise.all([
-            data.entities().catch(() => []),
-            data.targets(),
-          ]);
-          if (stale()) return;
+        if (hit.kind === "value" || hit.kind === "field") {
+          const input = index
+            .get(hit.path)
+            ?.inputs.find((field) => field.id === hit.input);
+          if (!input) return [];
+          return valueCompletions(
+            doc,
+            hit,
+            input,
+            data,
+            () => !stale(),
+            source.start,
+          );
         }
-        const end = doc.positionAt(source.start + hit.end);
-        return blueprintSuggestions(hit, index, entities, registry).map(
-          (suggestion) => {
-            const item = new CompletionItem(
-              suggestion.label,
-              completionKinds[suggestion.kind],
-            );
-            const start = suggestion.start ?? hit.start;
-            item.range = new Range(doc.positionAt(source.start + start), end);
-            item.insertText = suggestion.insertText;
-            item.filterText = suggestion.filterText ?? suggestion.insertText;
-            // A list or mapping on the next lines carries its own indent.
-            if (suggestion.insertText.includes("\n"))
-              item.keepWhitespace = true;
-            item.detail = suggestion.detail;
-            item.sortText = suggestion.sortText;
-            if (suggestion.card) item.documentation = markdown(suggestion.card);
-            return item;
-          },
-        );
+        return render(doc, hit, blueprintSuggestions(hit, index), source.start);
       },
     },
     " ",

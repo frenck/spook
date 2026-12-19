@@ -189,7 +189,7 @@ export function registerDocuments(
     onChange: refreshConfiguration,
     onRefresh: linked.refreshStatus,
     onConfigurationCreated: linked.configurationCreated,
-    live: async (doc) => (await linked.resolve(doc))?.data,
+    live: linked.resolve,
   });
 
   async function open(kind?: DocumentKind) {

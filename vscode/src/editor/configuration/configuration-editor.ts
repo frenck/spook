@@ -34,9 +34,9 @@ import { configurationProjects, folderOf, projectUri } from "./workspace.ts";
 import {
   blueprintDiagnostics,
   registerBlueprints,
+  type BlueprintHome,
 } from "./blueprints/editor.ts";
 import { registerConfigurationSymbols } from "../navigation/workspace-symbols.ts";
-import type { HomeData } from "../home/home-data.ts";
 import { fileProviders } from "./file-providers.ts";
 import { registerIncludingFiles } from "./parents/references.ts";
 import { registerPathCommands } from "../navigation/path-commands.ts";
@@ -91,12 +91,12 @@ export function registerConfiguration(
     onChange?: () => void;
     onRefresh?: () => void;
     onConfigurationCreated?: (folder: WorkspaceFolder) => void;
-    live?: (doc: TextDocument) => Promise<HomeData | undefined>;
+    live?: BlueprintHome;
   } = {},
 ) {
   const providers = fileProviders(
     projects,
-    options.live ?? (async () => undefined),
+    async (doc) => (await options.live?.(doc))?.data,
   );
   const problems = languages.createDiagnosticCollection("spook.includes");
   const selector = { pattern: "**/*.{yaml,yml}" };
@@ -198,7 +198,7 @@ export function registerConfiguration(
   }
 
   registerSecretCommands(context, selector, projects);
-  registerBlueprints(context, selector, projects);
+  registerBlueprints(context, selector, projects, options.live);
   context.subscriptions.push(
     commands.registerCommand("spook.includingFile", async () => {
       const doc = window.activeTextEditor?.document;

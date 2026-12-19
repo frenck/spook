@@ -10,7 +10,7 @@ import {
   type YAMLMap,
 } from "yaml";
 import { mapping } from "../../protocol/values.ts";
-import type { InstalledBlueprint } from "./catalog.ts";
+import type { BlueprintInput, InstalledBlueprint } from "./catalog.ts";
 
 type Issue = { start: number; end: number; message: string; code: string };
 
@@ -108,26 +108,54 @@ export function blueprintValueIssues(
 ): Issue[] {
   const issues: Issue[] = [];
   if (!installed.length || !text.includes("use_blueprint")) return issues;
-  const doc = parseDocument(text, {
-    stringKeys: true,
-    resolveKnownTags: false,
-    prettyErrors: false,
-    logLevel: "error",
-  });
+  const doc = valueDocument(text);
   const root = doc.contents;
   if (doc.errors.length || !plainMap(root)) return issues;
   const use = root.get("use_blueprint", true);
   if (!plainMap(use)) return issues;
   const path = use.get("path", true);
-  const values = use.get("input", true);
-  if (!isScalar(path) || !literal(path) || !plainMap(values)) return issues;
+  if (!isScalar(path) || !literal(path)) return issues;
   const matches = installed.filter((item) => item.path === path.value);
   if (matches.length !== 1) return issues;
-  const inputs = new Map(
-    matches[0].inputs
-      .filter((input) => !input.hidden)
-      .map((input) => [input.id, input]),
+  return inputIssues(
+    use,
+    matches[0].inputs.filter((input) => !input.hidden),
   );
+}
+
+function valueDocument(text: string) {
+  return parseDocument(text, {
+    stringKeys: true,
+    resolveKnownTags: false,
+    prettyErrors: false,
+    logLevel: "error",
+  });
+}
+
+// Each offset comes from a verified use_blueprint mapping. Unrelated maps
+// (including arbitrary action data) never participate in these checks.
+export function localValueIssues(
+  text: string,
+  definitions: Map<number, BlueprintInput[]>,
+): Issue[] {
+  const issues: Issue[] = [];
+  if (!definitions.size) return issues;
+  const doc = valueDocument(text);
+  if (doc.errors.length) return issues;
+  visit(doc, {
+    Map(_, node) {
+      const inputs = node.range && definitions.get(node.range[0]);
+      if (inputs && plainMap(node)) issues.push(...inputIssues(node, inputs));
+    },
+  });
+  return issues;
+}
+
+function inputIssues(use: YAMLMap, fields: BlueprintInput[]): Issue[] {
+  const issues: Issue[] = [];
+  const values = use.get("input", true);
+  if (!plainMap(values)) return issues;
+  const inputs = new Map(fields.map((input) => [input.id, input]));
   for (const { key, value } of values.items) {
     if (
       !isScalar(key) ||

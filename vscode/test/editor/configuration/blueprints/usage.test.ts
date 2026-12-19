@@ -28,7 +28,7 @@ actions:
     target:
       entity_id: !input lamp
 `;
-async function fixture() {
+async function fixture(model = definition) {
   const reads: string[] = [];
   const data = await project({
     async list(path) {
@@ -52,7 +52,7 @@ async function fixture() {
       if (path === "configuration.yaml")
         return "automation: !include hall.yaml";
       if (path === "hall.yaml") return "[]";
-      return definition;
+      return model;
     },
   });
   return { source: { data, path: "hall.yaml" }, reads };
@@ -232,4 +232,49 @@ test("quote mapping keys that Home Assistant would otherwise coerce", () => {
     '\n    "on": ',
     '\n    "01": ',
   ]);
+});
+
+test("selector feedback stays attached to literal inputs in the right instance", async () => {
+  const { source } = await fixture(
+    definition.replace(
+      "default: 10",
+      "default: 10\n      selector:\n        number: {min: 1, max: 30}",
+    ),
+  );
+  const text = [
+    "- use_blueprint: {path: test.yaml, input: {lamp: light.room, delay: 20}}",
+    "- use_blueprint:",
+    "    path: test.yaml",
+    "    input:",
+    "      lamp: wrong",
+    "      delay: 31",
+    "- use_blueprint: {path: test.yaml, input: {lamp: !secret lamp, delay: '{{ wait }}'}}",
+    "- actions: [{action: test.run, data: {use_blueprint: {path: test.yaml, input: {lamp: bogus}}}}]",
+  ].join("\r\n");
+  const findings = await blueprintProblems(source, text);
+  assert.deepEqual(
+    findings.map(({ start, end }) => text.slice(start, end)),
+    ["wrong", "31"],
+  );
+  assert.match(findings[0].message, /entity ID/);
+  assert.match(findings[1].message, /maximum/);
+});
+
+test("blank required values and select lists have separate feedback from omitted inputs", async () => {
+  const { source } = await fixture(
+    definition.replace(
+      "default: 10",
+      "selector: {select: {options: [short, long], multiple: true}}",
+    ),
+  );
+  const text =
+    "- use_blueprint:\n    path: test.yaml\n    input:\n      lamp:\n      delay: [long, other]";
+  const findings = await blueprintProblems(source, text);
+  assert.deepEqual(
+    findings.map(({ start, end }) => text.slice(start, end)),
+    ["lamp", "other"],
+  );
+  assert.match(findings[0].message, /Light/);
+  assert.match(findings[1].message, /options/);
+  assert(!findings.some((problem) => problem.kind === "missing"));
 });

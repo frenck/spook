@@ -1,3 +1,5 @@
+import { localValueIssues } from "../../blueprints/values.ts";
+import type { BlueprintInput as Field } from "../../blueprints/catalog.ts";
 import { blueprintDomain } from "../paths.ts";
 import type { Project } from "../project.ts";
 import {
@@ -6,6 +8,7 @@ import {
   instanceProblems,
   type Blueprint,
   type BlueprintInstance,
+  type BlueprintInput,
   type BlueprintProblem,
 } from "./inputs.ts";
 
@@ -84,7 +87,19 @@ async function load(
   }
 }
 
-export async function blueprintProblems(source: Source, text: string) {
+export function selectorField(id: string, input: BlueprintInput): Field {
+  return {
+    id,
+    name: input.name,
+    required: input.required,
+    selector: input.selectorConfig,
+  };
+}
+
+export async function blueprintProblems(
+  source: Source,
+  text: string,
+): Promise<BlueprintProblem[]> {
   const domain = blueprintDomain(source.path);
   if (domain) {
     const definition = blueprint(text);
@@ -100,6 +115,7 @@ export async function blueprintProblems(source: Source, text: string) {
   }
   if (!text.includes("use_blueprint")) return [];
   const problems: BlueprintProblem[] = [];
+  const definitions = new Map<number, Field[]>();
   for (const item of instances(text)) {
     const target = await resolveBlueprint(source, item);
     if (!target) continue;
@@ -109,9 +125,18 @@ export async function blueprintProblems(source: Source, text: string) {
         end: item.end,
         message: target.problem,
       });
-    if (target.model) problems.push(...instanceProblems(item, target.model));
+    if (!target.model) continue;
+    problems.push(...instanceProblems(item, target.model));
+    if (target.model.problems.some((problem) => problem.kind === "duplicate"))
+      continue;
+    const fields: Field[] = [];
+    for (const id of item.inputs.keys()) {
+      const input = target.model.inputs.get(id);
+      if (input) fields.push(selectorField(id, input));
+    }
+    if (fields.length) definitions.set(item.bodyStart, fields);
   }
-  return problems;
+  return [...problems, ...localValueIssues(text, definitions)];
 }
 
 // Parse a temporary valid key or path. The probe must land at the cursor

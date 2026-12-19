@@ -47,6 +47,7 @@ const {
   blueprintPosition,
   blueprintSuggestions,
   registerBlueprintAuthoring,
+  valueCompletions,
 } = await import("../../../src/editor/blueprints/authoring.ts");
 hooks.deregister();
 
@@ -205,7 +206,7 @@ test("values complete from select options, booleans and entities", () => {
   assert.deepEqual(labels(header + "  input:\n    mode: |\n"), [
     "on",
     "off",
-    "auto",
+    "Automatic",
   ]);
   const mode = position(header + "  input:\n    mode: |\n")!;
   assert.deepEqual(
@@ -216,7 +217,7 @@ test("values complete from select options, booleans and entities", () => {
     [
       ['"on"', undefined],
       ['"off"', undefined],
-      ["auto", "Automatic"],
+      ["auto", "auto"],
     ],
   );
   const quoted = position(header + "  input:\n    mode: 'o|'\n")!;
@@ -513,7 +514,10 @@ const lists: InstalledBlueprint = {
       name: "Days",
       required: false,
       selector: {
-        select: { multiple: true, options: ["mon", { value: "tue" }, "on"] },
+        select: {
+          multiple: true,
+          options: ["mon", { value: "tue", label: "Tuesday" }, "on"],
+        },
       },
     },
   ],
@@ -600,6 +604,14 @@ test("a blank multiple value starts a block list on the next line", () => {
 });
 
 test("a multiple select completes list items from its options", () => {
+  const first = listItems(listHeader + "    days: |\n").items![1];
+  assert.equal(first.label, "Tuesday");
+  assert.equal(first.detail, "tue");
+  assert.equal(first.filterText, "tue Tuesday");
+  assert.deepEqual(
+    listLabels(listHeader + "    days:\n      - tue\n      - |\n"),
+    ["mon", "on"],
+  );
   assert.deepEqual(
     listItems(listHeader + "    days:\n      - mon\n      - |\n").items?.map(
       (item) => item.insertText,
@@ -708,4 +720,44 @@ test("the provider replaces from the colon and keeps the indent of a list", asyn
     "targets",
   ]);
   values.disposable.dispose();
+});
+
+test("linked inputs complete offline with section-relative ranges and YAML-safe values", async () => {
+  const base = 42;
+  const doc = {
+    positionAt: (offset: number) => offset,
+  } as unknown as TextDocument;
+  async function complete(id: string, value: string) {
+    const hit = position(header + "  input:\n    " + id + ":" + value + "\n")!;
+    const input = motion.inputs.find((item) => item.id === id)!;
+    return valueCompletions(doc, hit, input, undefined, () => true, base);
+  }
+  assert.deepEqual(
+    (await complete("enabled", " |"))?.map((item) => item.insertText),
+    ["true", "false"],
+  );
+  assert.deepEqual(
+    (await complete("mode", " |"))?.map((item) => item.insertText),
+    ['"on"', '"off"', "auto"],
+  );
+  assert.equal((await complete("mode", " 'o|'"))?.[0].insertText, "'on'");
+  const labeled = (await complete("mode", " 'a|'"))![2];
+  assert.equal(labeled.label, "Automatic");
+  assert.equal(labeled.insertText, "'auto'");
+  assert.equal(labeled.detail, "auto");
+  assert.equal(labeled.filterText, "'auto' Automatic");
+  const target = (await complete("light_target", " |"))![0];
+  const colon = base + (header + "  input:\n    light_target:").length;
+  assert.deepEqual({ ...target.range }, { start: colon, end: colon + 1 });
+  assert.equal(target.insertText, "\n      entity_id: ");
+  assert.equal(target.keepWhitespace, true);
+  assert.equal(
+    (await complete("light_target", "\n      ent|"))?.[0].insertText,
+    "entity_id: ",
+  );
+  assert.equal(await complete("motion_entity", " |"), undefined);
+  assert.equal(
+    await complete("light_target", "\n      entity_id: |"),
+    undefined,
+  );
 });
