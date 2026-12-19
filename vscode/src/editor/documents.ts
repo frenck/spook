@@ -1,3 +1,4 @@
+import { registerTemplateNavigation } from "./navigation/template/navigation.ts";
 import { registerTemplateSnippets } from "./templates/snippets/provider.ts";
 import { registerInlineDiagnostics } from "./validation/inline/diagnostics.ts";
 import { registerFolderEdits } from "./workspace/categories/edit.ts";
@@ -389,6 +390,7 @@ export function registerDocuments(
     window.onDidChangeActiveTextEditor(activeDraftChanged),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),
+    registerTemplateNavigation(projects, linked.linked, current, resolveSource),
     registerAudit(current, () => data, search),
     registerBlueprintAuthoring(resolveSource),
     registerBlueprintEditing(resolveSource),

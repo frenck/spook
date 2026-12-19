@@ -69,6 +69,7 @@ export function editorError(code: string) {
 
 // A slow inspector or completion request must not interrupt a concurrent save.
 const optionalReads = new Set([
+  "config/entity_registry/get",
   "config_entries/get",
   "explain_target",
   "get_services_for_target",

@@ -1,3 +1,4 @@
+import { templateDefinitions } from "../navigation/template/definitions.ts";
 import { audit } from "./includes/audit.ts";
 import { shape, type Shape } from "./includes/shape.ts";
 import { inferOwnership } from "./includes/ownership.ts";
@@ -29,6 +30,7 @@ export type ParsedFile = {
   dashboards: string[];
   domain?: Domain;
   named: boolean;
+  templates: ReturnType<typeof templateDefinitions>;
   blueprints: ReturnType<typeof instanceIndex>;
 } & ReturnType<typeof readTags> &
   ReturnType<typeof configurationIndex>;
@@ -108,6 +110,9 @@ export function project(
         path,
         named,
       ),
+      templates: text.includes("unique_id")
+        ? templateDefinitions({ version: 1, getText: () => text }, area)
+        : [],
       blueprints: instanceIndex(text, area ?? "fragment"),
       ...(text.includes("!include") || text.includes("!secret")
         ? readTags(text, undefined, area ?? "fragment")
@@ -358,6 +363,8 @@ export function project(
       limited = true;
     });
     const symbols: Flow[] = [];
+    const templates: (ParsedFile["templates"][number] & { path: string })[] =
+      [];
     for (const [path, file] of parsed) {
       const owners = parents(path).map(({ link }) => link);
       const owner = owners[0]?.domain;
@@ -369,6 +376,9 @@ export function project(
       )
         continue;
 
+      if (owners.length <= 1)
+        for (const definition of file.templates)
+          templates.push({ ...definition, path });
       scripts.add(path, file.scripts, file.entities, file.lines);
       if (file.named) scripts.named(path);
       for (const symbol of file.symbols)
@@ -430,6 +440,7 @@ export function project(
           return files.read(path);
       },
       suggestions,
+      templates,
       symbols,
       calls: () =>
         (calls ??= buildCalls(
