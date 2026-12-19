@@ -373,3 +373,62 @@ test("a late token response cannot revive a signed-out tab session", async (t) =
   assert.equal(await pending, undefined);
   assert.deepEqual(sessions.homes(), []);
 });
+
+test("signing out during a refresh does not start a new browser sign-in", async (t) => {
+  let finish!: (response: Response) => void;
+  network(t, (fields) =>
+    fields.get("grant_type") === "refresh_token"
+      ? new Promise((resolve) => {
+          finish = resolve;
+        })
+      : tokens(fields),
+  );
+  const { host, signIn, sessions } = setup(t);
+  browser(host, (state) => ["code=good&state=" + state]);
+  await signIn(home);
+  const pending = signIn(home);
+  await sessions.signOut(home);
+  finish(answer({ access_token: "stale" }));
+  assert.equal(await pending, undefined);
+  assert.deepEqual(sessions.homes(), []);
+  assert.equal(host.opened.length, 1);
+  assert.deepEqual(host.warnings, []);
+});
+
+test("only the latest sign-in may open the browser after the refresh check", async (t) => {
+  const requests = network(t, tokens);
+  const { host, signIn } = setup(t);
+  browser(host, (state) => ["code=good&state=" + state]);
+  const first = signIn(home);
+  const second = signIn("https://other.example/");
+  assert.equal(await first, undefined);
+  assert.equal(await second, "access");
+  assert.equal(host.opened.length, 1);
+  assert.equal(requests[0].url, "https://other.example/auth/token");
+});
+
+test("cancel during token exchange discards late credentials without prompting", async (t) => {
+  const { host, signIn, sessions } = setup(t);
+  const requests = network(t, (fields) => {
+    if (fields.has("code")) host.cancel();
+    return tokens(fields);
+  });
+  browser(host, (state) => ["code=good&state=" + state]);
+  assert.equal(await signIn(home), undefined);
+  assert.deepEqual(sessions.homes(), []);
+  assert.deepEqual(host.warnings, []);
+  assert.equal(requests[1].url, home + "auth/revoke");
+  assert.equal(requests[1].fields.get("token"), "refresh");
+});
+
+test("dispose before the browser opens prevents this and later sign-ins", async (t) => {
+  const requests = network(t, tokens);
+  const { host, signIn } = setup(t);
+  browser(host, (state) => ["code=good&state=" + state]);
+  const pending = signIn(home);
+  disposeAll(host);
+  assert.equal(await pending, undefined);
+  assert.equal(await signIn(home), undefined);
+  assert.deepEqual(host.opened, []);
+  assert.deepEqual(requests, []);
+});

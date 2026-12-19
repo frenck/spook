@@ -136,6 +136,7 @@ jobs:
         run: |
           npx --no-install playwright install chromium --only-shell
           npm run test:web
+          npm run test:sign-in
 
       # What the release job does with the packages it is handed: they are
       # the ones that were built, from this commit.

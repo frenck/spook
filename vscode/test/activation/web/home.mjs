@@ -1,0 +1,210 @@
+import { createHash, randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { WebSocketServer } from "ws";
+
+const editor = "http://localhost:19397";
+const client = editor + "/";
+// The worker may run on its own localhost subdomain. Redirects always
+// return to the editor itself.
+const allowed = (origin) =>
+  !origin ||
+  origin === editor ||
+  /^http:\/\/[a-z0-9-]+\.localhost:19397$/.test(origin);
+const version = "2026.12.1";
+const token = () => randomBytes(32).toString("base64url");
+
+// This fixture only handles one sign-in at a time. Nothing survives the test.
+export async function testHome() {
+  const counts = {
+    authorize: 0,
+    exchange: 0,
+    handshake: 0,
+    refresh: 0,
+    revoke: 0,
+  };
+  let grant;
+  let access;
+  let refresh;
+
+  async function handle(request, response) {
+    response.setHeader("Cache-Control", "no-store");
+
+    response.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    response.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Cache-Control, Pragma",
+    );
+    const reject = () =>
+      response
+        .writeHead(400, { "Content-Type": "application/json" })
+        .end('{"error":"invalid_grant"}');
+    const { origin } = request.headers;
+    if (!allowed(origin)) return reject();
+    response.setHeader("Access-Control-Allow-Origin", origin || editor);
+    const url = new URL(request.url, "http://127.0.0.1");
+    if (request.method === "GET" && url.pathname === "/auth/authorize") {
+      const params = url.searchParams;
+      const redirect = params.get("redirect_uri");
+      const callback = new URL(redirect);
+      const state = params.get("state");
+      const challenge = params.get("code_challenge");
+      if (
+        callback.origin !== editor ||
+        callback.username ||
+        callback.password ||
+        callback.hash ||
+        params.get("client_id") !== client ||
+        params.get("response_type") !== "code" ||
+        params.get("code_challenge_method") !== "S256" ||
+        !state ||
+        !/^[\w-]{43}$/.test(challenge ?? "")
+      )
+        return reject();
+      grant = { code: token(), redirect, challenge };
+      callback.searchParams.set("code", grant.code);
+      callback.searchParams.set("state", state);
+      counts.authorize++;
+      return response.writeHead(302, { Location: callback.href }).end();
+    }
+
+    if (!["/auth/token", "/auth/revoke"].includes(url.pathname))
+      return response.writeHead(404).end();
+    if (request.method === "OPTIONS") return response.writeHead(204).end();
+    if (request.method !== "POST") return reject();
+    let body = "";
+    for await (const chunk of request) {
+      body += chunk;
+      if (body.length > 8192) return reject();
+    }
+    const form = new URLSearchParams(body);
+    if (url.pathname === "/auth/revoke") {
+      if (!refresh || form.get("token") !== refresh) return reject();
+      access = refresh = undefined;
+      counts.revoke++;
+      return response.writeHead(200).end();
+    }
+    if (form.get("client_id") !== client) return reject();
+    const exchange = form.get("grant_type") === "authorization_code";
+    if (exchange) {
+      const verifier = form.get("code_verifier") ?? "";
+      if (
+        !grant ||
+        form.get("code") !== grant.code ||
+        form.get("redirect_uri") !== grant.redirect ||
+        !/^[\w.~-]{43,128}$/.test(verifier) ||
+        createHash("sha256").update(verifier).digest("base64url") !==
+          grant.challenge
+      )
+        return reject();
+      grant = undefined;
+      refresh = token();
+      counts.exchange++;
+    } else {
+      if (
+        !refresh ||
+        form.get("grant_type") !== "refresh_token" ||
+        form.get("refresh_token") !== refresh
+      )
+        return reject();
+      counts.refresh++;
+    }
+    access = token();
+    response.writeHead(200, { "Content-Type": "application/json" }).end(
+      JSON.stringify({
+        access_token: access,
+        refresh_token: exchange ? refresh : undefined,
+        expires_in: 1800,
+        token_type: "Bearer",
+      }),
+    );
+  }
+
+  const server = createServer((request, response) => {
+    handle(request, response).catch(() => response.writeHead(400).end());
+  });
+  const sockets = new WebSocketServer({
+    server,
+    path: "/api/websocket",
+    maxPayload: 65536,
+    verifyClient: ({ origin }) => allowed(origin),
+  });
+  sockets.on("connection", (socket) => {
+    let authenticated;
+    let ready = false;
+    const send = (frame) => socket.send(JSON.stringify(frame));
+    socket.on("error", () => socket.terminate());
+    socket.on("message", (data) => {
+      let message;
+      try {
+        message = JSON.parse(data.toString());
+      } catch {
+        return socket.close(1007);
+      }
+      const { id, type } = message ?? {};
+      if (!authenticated) {
+        if (!access || type !== "auth" || message.access_token !== access) {
+          send({ type: "auth_invalid", message: "Invalid session" });
+          return socket.close();
+        }
+        authenticated = access;
+        return send({ type: "auth_ok", ha_version: version });
+      }
+      if (authenticated !== access || !Number.isSafeInteger(id))
+        return socket.close();
+      const success = (result) =>
+        send({ type: "result", id, success: true, result });
+      if (
+        !ready &&
+        type === "spook/editor/compatibility" &&
+        id === 1 &&
+        message.protocol_min === 1 &&
+        message.protocol_max === 1 &&
+        typeof message.version === "string" &&
+        message.version
+      ) {
+        ready = true;
+        counts.handshake++;
+        return success({
+          version: "4.0.0",
+          homeassistant_min: version,
+          protocol_min: 1,
+          protocol_max: 1,
+          protocol: 1,
+          reason: null,
+          capabilities: ["automation.open", "script.open", "dashboard.open"],
+        });
+      }
+      if (ready && type === "get_config")
+        return success({
+          location_name: "Test Home",
+          version,
+          components: ["spook"],
+        });
+      if (ready && type === "auth/current_user")
+        return success({ name: "Test User", is_admin: true });
+      send({
+        type: "result",
+        id,
+        success: false,
+        error: { code: "unknown_command", message: "Unsupported test request" },
+      });
+    });
+    send({ type: "auth_required", ha_version: version });
+  });
+
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return {
+    url: "http://127.0.0.1:" + server.address().port,
+    counts,
+    async close() {
+      const closed = once(server, "close");
+      sockets.close();
+      for (const socket of sockets.clients) socket.terminate();
+      server.close();
+      server.closeAllConnections();
+      await closed;
+    },
+  };
+}

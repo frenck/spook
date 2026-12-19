@@ -1261,6 +1261,13 @@ extension and opens a disposable virtual workspace. Set
 Red Hat YAML extension to also check for duplicate diagnostics. The test
 uses no Home Assistant credentials.
 
+Run `npm run test:sign-in` after the web test finishes. It uses the same
+port and a fresh browser profile. A disposable local server stands in for
+Home Assistant and checks the authorization code exchange with PKCE, the
+WebSocket connection, refresh on reconnect and revocation on sign-out.
+The harness supplies the callback route missing from the test workbench.
+This test does not contact a real home or test the hosted vscode.dev site.
+
 ## Source layout
 
 - `src/extension.ts` registers the shared VS Code commands and status bar.

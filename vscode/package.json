@@ -2296,6 +2296,7 @@
   },
   "scripts": {
     "test": "tsc --noEmit && node --test \"test/**/*.test.ts\"",
+    "test:sign-in": "node test/activation/web/sign-in.mjs",
     "test:web": "node test/activation/web/host.mjs",
     "build": "node build.mjs",
     "package": "vsce package --no-dependencies --no-git-tag-version --no-update-package-json"
@@ -2307,7 +2308,9 @@
     "@vscode/test-web": "0.0.81",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "typescript": "^7.1.2"
+    "playwright": "1.66.1",
+    "typescript": "^7.1.2",
+    "ws": "8.23.4"
   },
   "overrides": {
     "@vscode/vsce": {

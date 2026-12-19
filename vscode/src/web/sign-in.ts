@@ -47,6 +47,7 @@ export function registerWebSignIn(context: ExtensionContext) {
   const sessions = new WebSessions();
   let pending: Pending | undefined;
   let active: AbortController | undefined;
+  let disposed = false;
 
   // An extension gets one uri handler for its whole life, so it lives here.
   context.subscriptions.push(
@@ -74,6 +75,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     }),
     {
       dispose() {
+        disposed = true;
         active?.abort(new Cancelled());
         sessions.dispose();
       },
@@ -131,6 +133,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     const state = randomToken(crypto);
     const verifier = randomToken(crypto);
     const challenge = await challengeFor(crypto, verifier);
+    signal.throwIfAborted();
 
     // Waiting first: the browser can be back before openExternal returns.
     const code = waitForCode(state, signal);
@@ -139,9 +142,11 @@ export function registerWebSignIn(context: ExtensionContext) {
       await openInBrowser(
         authorizeUrl(home, { ...callback, state, challenge }),
       );
+      const grant = await code;
+      signal.throwIfAborted();
       const tokens = await exchangeCode(
         home,
-        { ...callback, code: await code, verifier },
+        { ...callback, code: grant, verifier },
         { signal },
       );
 
@@ -152,7 +157,7 @@ export function registerWebSignIn(context: ExtensionContext) {
     }
   }
 
-  function inBrowser(home: string) {
+  function inBrowser(home: string, controller: AbortController) {
     return window.withProgress(
       {
         location: ProgressLocation.Notification,
@@ -160,9 +165,7 @@ export function registerWebSignIn(context: ExtensionContext) {
         cancellable: true,
       },
       async (_, cancel) => {
-        const controller = new AbortController();
-        active = controller;
-
+        controller.signal.throwIfAborted();
         const timer = setTimeout(
           () => controller.abort(new TimedOut()),
           waitTime,
@@ -176,13 +179,13 @@ export function registerWebSignIn(context: ExtensionContext) {
         } finally {
           clearTimeout(timer);
           subscription.dispose();
-          if (active === controller) active = undefined;
         }
       },
     );
   }
 
   async function signIn(address: string, _name?: string, signal?: AbortSignal) {
+    if (disposed || signal?.aborted) return;
     let home: string;
     try {
       home = homeURL(address);
@@ -206,29 +209,45 @@ export function registerWebSignIn(context: ExtensionContext) {
     }
 
     active?.abort(new Cancelled());
-
-    const remembered = await sessions.refresh(home, signal);
-    if (signal?.aborted) return;
-    if (remembered) return remembered;
-
-    const cancel = () => active?.abort(new Cancelled());
+    const controller = new AbortController();
+    active = controller;
+    const cancel = () => controller.abort(new Cancelled());
+    const current = () =>
+      active === controller && !disposed && !signal?.aborted;
     signal?.addEventListener("abort", cancel, { once: true });
     try {
-      const { tokens, clientId } = await inBrowser(home);
-      sessions.remember(home, { clientId, refreshToken: tokens.refreshToken });
+      // A removed session cancels this attempt. Only an unknown or expired
+      // refresh token should start an interactive sign-in.
+      const session = sessions.signal(home);
+      const remembered = await sessions.refresh(home, controller.signal);
+      if (controller.signal.aborted || session?.aborted) return;
+      if (remembered) return remembered;
 
-      return tokens.accessToken;
-    } catch (error) {
-      if (error instanceof Cancelled) return;
-
-      const reason =
-        error instanceof SignInProblem
-          ? error.message
-          : "Something went wrong.";
-
-      return manualToken(home, reason);
+      try {
+        const { tokens, clientId } = await inBrowser(home, controller);
+        if (controller.signal.aborted) {
+          sessions.discard(home, tokens.refreshToken);
+          return;
+        }
+        sessions.remember(home, {
+          clientId,
+          refreshToken: tokens.refreshToken,
+        });
+        return tokens.accessToken;
+      } catch (error) {
+        const reason = controller.signal.reason ?? error;
+        if (reason instanceof Cancelled || !current()) return;
+        const token = await manualToken(
+          home,
+          reason instanceof SignInProblem
+            ? reason.message
+            : "Something went wrong.",
+        );
+        if (current()) return token;
+      }
     } finally {
       signal?.removeEventListener("abort", cancel);
+      if (active === controller) active = undefined;
     }
   }
   return { signIn, sessions };
