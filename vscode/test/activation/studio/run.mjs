@@ -1,3 +1,4 @@
+import { checkDiagnostics } from "./diagnostics.mjs";
 import { checkLive } from "./live.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -124,6 +125,7 @@ async function managed(page, home, rollback = false) {
   if (!rollback) {
     await checkLive(page);
     console.log("Linked file checks followed the cursor and stopped");
+    await checkDiagnostics(page, join(root, "home/configuration.yaml"));
   }
   const picker = page.locator(".quick-input-widget");
   await page.keyboard.press("F1");
@@ -158,7 +160,7 @@ try {
   writeFileSync(settings, JSON.stringify(preferences));
   writeFileSync(
     join(project, "configuration.yaml"),
-    "automation: !include automations.yaml\n",
+    "homeassistant:\n  name: Test Home\n  elevation: 0\nautomation: !include automations.yaml\n",
   );
   const source = "- alias:   Studio test\n  triggers: []\n  actions: []\n";
   writeFileSync(file, source);

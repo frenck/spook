@@ -11,6 +11,7 @@ import {
 } from "vscode";
 import { browserHome } from "../../connection/browser.ts";
 import type { Remote } from "../../connection/session.ts";
+import type { YamlLocation } from "./locations.ts";
 import { loadDiagnostics } from "./diagnostics-data.ts";
 import {
   filtered,
@@ -42,9 +43,19 @@ const homePages: Record<Kind, string> = {
   repairs: "config/repairs",
   logs: "config/logs",
 };
-export function registerDiagnostics(context: ExtensionContext) {
+type OpenLocation = (
+  location: YamlLocation,
+  current: () => boolean,
+) => Promise<void>;
+export function registerDiagnostics(
+  context: ExtensionContext,
+  openLocation?: OpenLocation,
+) {
   const change = new EventEmitter<Node | undefined>();
-  const documents = new Map<string, string>();
+  const documents = new Map<
+    string,
+    { text: string; locations?: YamlLocation[] }
+  >();
   let nodes = new WeakSet<Node>();
   let current: Remote | undefined;
   let generation = 0;
@@ -220,15 +231,52 @@ export function registerDiagnostics(context: ExtensionContext) {
       scheme,
       authority: String(++sequence),
       path:
-        leaf.row.type === "repair" ? "/repairs/repair.txt" : "/logs/entry.log",
+        (leaf.locations ? "/linked" : "") +
+        (leaf.row.type === "repair"
+          ? "/repairs/repair.txt"
+          : "/logs/entry.log"),
     });
-    documents.set(uri.toString(), text);
+    documents.set(uri.toString(), { text, locations: leaf.locations });
     // Documents are snapshots; only the latest few are worth keeping.
     while (documents.size > documentLimit)
       documents.delete(documents.keys().next().value!);
     const doc = await workspace.openTextDocument(uri);
     if (expected === generation)
       await window.showTextDocument(doc, { preview: true });
+  }
+
+  async function openYaml(target?: Node | Uri) {
+    if (!current || !openLocation) return;
+    const remote = current;
+    const source =
+      target && "generation" in target && valid(target) ? target : undefined;
+    const uri =
+      target && "scheme" in target
+        ? target
+        : !target
+          ? window.activeTextEditor?.document.uri
+          : undefined;
+    const key = uri?.scheme === scheme ? uri.toString() : undefined;
+    const snapshot = key ? documents.get(key) : undefined;
+    const locations = source?.locations ?? snapshot?.locations;
+    if (!locations?.length) return;
+    const live = () =>
+      current === remote &&
+      (source ? valid(source) : !!key && documents.get(key) === snapshot);
+    const location =
+      locations.length === 1
+        ? locations[0]
+        : (
+            await window.showQuickPick(
+              locations.map((location) => ({
+                label: location.path,
+                description: "Line " + location.line,
+                location,
+              })),
+              { title: "Open Reported YAML", matchOnDescription: true },
+            )
+          )?.location;
+    if (location && live()) await openLocation(location, live);
   }
 
   async function copy(element?: Node) {
@@ -392,7 +440,7 @@ export function registerDiagnostics(context: ExtensionContext) {
     workspace.registerTextDocumentContentProvider(scheme, {
       provideTextDocumentContent(uri) {
         return (
-          documents.get(uri.toString()) ??
+          documents.get(uri.toString())?.text ??
           "This diagnostic is no longer available. Refresh Diagnostics and open it again.\n"
         );
       },
@@ -404,6 +452,7 @@ export function registerDiagnostics(context: ExtensionContext) {
     commands.registerCommand("spook.filterDiagnostics", filter),
     commands.registerCommand("spook.filterDiagnosticsByTime", filterByTime),
     commands.registerCommand("spook.showDiagnostic", show),
+    commands.registerCommand("spook.openReportedYaml", openYaml),
     commands.registerCommand("spook.copyDiagnostic", copy),
     commands.registerCommand("spook.openDiagnosticsInHome", openInHome),
     commands.registerCommand("spook.openRepairLink", openLink),

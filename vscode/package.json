@@ -755,6 +755,12 @@
         "icon": "$(history)"
       },
       {
+        "command": "spook.openReportedYaml",
+        "title": "Open Reported YAML",
+        "category": "Spook",
+        "icon": "$(go-to-file)"
+      },
+      {
         "command": "spook.copyDiagnostic",
         "title": "Copy Redacted Details",
         "icon": "$(copy)",
@@ -1397,6 +1403,10 @@
           "when": "spook.connected"
         },
         {
+          "command": "spook.openReportedYaml",
+          "when": "spook.connected && spook.hasLinkedFolder && isWorkspaceTrusted && resourceScheme == spook-diagnostic && resourcePath =~ /^\\/linked\\//"
+        },
+        {
           "command": "spook.copyDiagnostic",
           "when": "false"
         },
@@ -1736,6 +1746,11 @@
           "command": "spook.stopFileChecks",
           "when": "spook.linkedEditor && spook.fileChecks",
           "group": "navigation@8"
+        },
+        {
+          "command": "spook.openReportedYaml",
+          "when": "spook.connected && spook.hasLinkedFolder && isWorkspaceTrusted && resourceScheme == spook-diagnostic && resourcePath =~ /^\\/linked\\//",
+          "group": "navigation"
         }
       ],
       "editor/context": [
@@ -2189,13 +2204,23 @@
           "group": "1_entity@3"
         },
         {
+          "command": "spook.openReportedYaml",
+          "when": "view == spook.diagnostics && spook.connected && spook.hasLinkedFolder && isWorkspaceTrusted && viewItem =~ /\\.yaml(\\.integration)?$/",
+          "group": "inline"
+        },
+        {
+          "command": "spook.openReportedYaml",
+          "when": "view == spook.diagnostics && spook.connected && spook.hasLinkedFolder && isWorkspaceTrusted && viewItem =~ /\\.yaml(\\.integration)?$/",
+          "group": "1_diagnostics@1"
+        },
+        {
           "command": "spook.copyDiagnostic",
-          "when": "view == spook.diagnostics && viewItem =~ /^spook\\.(repair|repairWithLink|logEntry)(\\.integration)?$/",
+          "when": "view == spook.diagnostics && viewItem =~ /^spook\\.(repair|repairWithLink|logEntry)(\\.yaml)?(\\.integration)?$/",
           "group": "1_diagnostics"
         },
         {
           "command": "spook.openRepairLink",
-          "when": "view == spook.diagnostics && viewItem =~ /^spook\\.repairWithLink(\\.integration)?$/",
+          "when": "view == spook.diagnostics && viewItem =~ /^spook\\.repairWithLink(\\.yaml)?(\\.integration)?$/",
           "group": "1_diagnostics"
         },
         {

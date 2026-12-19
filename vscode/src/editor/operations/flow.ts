@@ -45,7 +45,7 @@ export interface Interaction {
     title: string,
     task: (progress: Progress) => Promise<T>,
   ): Promise<T>;
-  notify(notice: Notice): void;
+  notify(notice: Notice, diagnosticsFor?: Remote): void;
 }
 
 export interface Clock {
@@ -102,6 +102,10 @@ export function createOperations(
         error instanceof Stopped
           ? { level: "warning", message: error.message }
           : failure(operation, error, remote),
+        operation === "check" &&
+          ["error", "invalid_config"].includes(errorCode(error) ?? "")
+          ? remote
+          : undefined,
       );
     }
   }

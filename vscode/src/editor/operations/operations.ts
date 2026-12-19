@@ -42,7 +42,7 @@ function notify({ level, message }: Notice) {
   else void window.showInformationMessage(message);
 }
 
-const interaction: Interaction = {
+const interaction: Omit<Interaction, "notify"> = {
   unsavedEditors: () =>
     workspace.textDocuments.filter((document) => document.isDirty).length,
 
@@ -81,8 +81,6 @@ const interaction: Interaction = {
       ),
     );
   },
-
-  notify,
 };
 
 // Operations act on the home that is selected when the command runs, and
@@ -90,10 +88,26 @@ const interaction: Interaction = {
 export function registerOperations(
   context: ExtensionContext,
   current: () => Remote | undefined,
+  showDiagnostics?: (remote: Remote) => Promise<void>,
 ) {
   const { checkServerConfig, reloadHome, restartHome } = createOperations(
     current,
-    interaction,
+    {
+      ...interaction,
+      async notify(notice, remote) {
+        if (!remote || !showDiagnostics || current() !== remote)
+          return notify(notice);
+        const action = "Show Repairs and Logs";
+        const choice = await window.showErrorMessage(notice.message, action);
+        if (choice !== action || current() !== remote) return;
+        try {
+          await showDiagnostics(remote);
+        } catch {
+          if (current() === remote)
+            void window.showErrorMessage("Could not open Repairs and Logs.");
+        }
+      },
+    },
   );
 
   context.subscriptions.push(

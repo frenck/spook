@@ -4,6 +4,7 @@ import {
   TreeItem,
   TreeItemCollapsibleState,
 } from "vscode";
+import { yamlLocations, type YamlLocation } from "./locations.ts";
 import {
   filtered,
   integrationPage,
@@ -33,6 +34,7 @@ export type Node = {
   // Present on a group, absent on a row.
   rows?: Node[];
   row?: Row;
+  locations?: YamlLocation[];
   summary?: string;
   unavailable?: string;
 };
@@ -72,6 +74,17 @@ export function diagnosticNodes(
   function node(value: Omit<Node, "generation">) {
     const result: Node = { ...value, generation };
 
+    const row = value.row;
+    if (row) {
+      const locations =
+        row.type === "log"
+          ? yamlLocations([...row.item.messages, row.item.exception])
+          : yamlLocations(
+              [row.item.title, row.item.description ?? ""],
+              row.item.location,
+            );
+      if (locations.length) result.locations = locations;
+    }
     return result;
   }
 
@@ -168,13 +181,15 @@ export function rowItem(leaf: Node) {
     title: "Show Details",
     arguments: [leaf.generation, leaf.kind, leaf.id],
   };
+  const suffix =
+    (leaf.locations ? ".yaml" : "") +
+    (rowIntegration(row) ? integrationSuffix : "");
   if (row.type === "repair") {
     const { item: repair } = row;
     item.description = repairDescription(repair);
     item.tooltip = repairTooltip(repair);
     item.contextValue =
-      (repair.link ? "spook.repairWithLink" : "spook.repair") +
-      (rowIntegration(row) ? integrationSuffix : "");
+      (repair.link ? "spook.repairWithLink" : "spook.repair") + suffix;
     item.iconPath = repair.ignored
       ? new ThemeIcon("eye-closed")
       : severityIcon(repair.severity);
@@ -182,8 +197,7 @@ export function rowItem(leaf: Node) {
   }
   item.description = logDescription(row.item, Date.now());
   item.tooltip = logTooltip(row.item);
-  item.contextValue =
-    "spook.logEntry" + (rowIntegration(row) ? integrationSuffix : "");
+  item.contextValue = "spook.logEntry" + suffix;
   item.iconPath = severityIcon(logSeverity(row.item.level));
   return item;
 }

@@ -168,6 +168,12 @@ entity states when hidden.
 details. **Filter Logs by Time…** narrows the log to the last 15 minutes,
 hour, six hours or day. Repairs stay visible regardless of age. When the
 source is known, right-click a row to open its integration in Home Assistant.
+When Home Assistant reports a YAML file and line, choose **Open Reported YAML**
+on the row or in the details editor. Spook checks the folders linked to this
+home and opens the line only when one project matches. The line number comes
+from the server and may have moved in a local edit. A failed configuration
+check also offers **Show Repairs and Logs**.
+
 Review the text before sharing it. Refresh logs manually if Home
 Assistant is not configured to emit system log events.
 

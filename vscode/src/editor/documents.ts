@@ -20,6 +20,7 @@ import { registerActionBrowser } from "./actions/action-browser.ts";
 import { registerAutomationRuns } from "./runs/automation-runs.ts";
 import { registerIconExplorer } from "./icons/icon-explorer.ts";
 import { registerOperations } from "./operations/operations.ts";
+import { openReportedLocation } from "./configuration/reported-location.ts";
 import { registerDiagnostics } from "./diagnostics/diagnostics.ts";
 import { registerOutline } from "./outline/outline.ts";
 import { revealEvidence } from "./explore/xray/reveal.ts";
@@ -353,8 +354,15 @@ export function registerDocuments(
     context,
     resolveSource,
   );
-  const updateDiagnostics = registerDiagnostics(context);
-  registerOperations(context, current);
+  const updateDiagnostics = registerDiagnostics(context, (location, valid) =>
+    openReportedLocation(projects, linked.linked, location, valid),
+  );
+  registerOperations(context, current, async (remote) => {
+    if (current() !== remote) return;
+    await commands.executeCommand("spook.diagnostics.focus");
+    if (current() === remote)
+      await commands.executeCommand("spook.refreshDiagnostics");
+  });
   registerDashboardNavigation(context, resolveSource);
   registerLabelChange(context, current, lookup);
   registerFolderEdits(

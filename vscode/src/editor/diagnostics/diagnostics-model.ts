@@ -1,3 +1,4 @@
+import { yamlLocation, type YamlLocation } from "./locations.ts";
 import { mapping } from "../../protocol/values.ts";
 import { clip, headline, redact, safeLink } from "./redaction.ts";
 
@@ -15,6 +16,7 @@ export interface Repair {
   key: string;
   domain: string;
   issueId: string;
+  location?: YamlLocation;
   severity: Severity;
   title: string;
   description?: string;
@@ -166,7 +168,12 @@ export function parseRepairs(
     const base = redact(domain + "/" + issueId);
     const index = keys.get(base) ?? 0;
     keys.set(base, index + 1);
+    const file = values.config_file;
+    const line = values.line;
+    const location =
+      file && line ? yamlLocation(redact(file), line) : undefined;
     repairs.push({
+      ...(location && { location }),
       key: index + "/" + base,
       domain: redact(issueDomain || domain),
       issueId: redact(issueId),
@@ -430,6 +437,10 @@ export function repairDetails(repair: Repair) {
   if (repair.created !== undefined)
     lines.push(`Created: ${stamp(repair.created)}`);
   if (repair.breaksIn) lines.push(`Breaks in: ${repair.breaksIn}`);
+  if (repair.location)
+    lines.push(
+      `Configuration: ${repair.location.path}, line ${repair.location.line}`,
+    );
   if (repair.link) lines.push(`Learn more: ${repair.link}`);
   if (repair.description) lines.push("", repair.description);
   return lines.join("\n") + "\n";

@@ -1,3 +1,4 @@
+import { editorError } from "../../protocol/client.ts";
 import { homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { RestartOutcome } from "./reconnection.ts";
@@ -190,11 +191,14 @@ export function failure(
   const home = remote.name;
 
   let message: string;
-  if (code === "error") message = refused[operation];
+  if (code === "error" || (operation === "check" && code === "invalid_config"))
+    message = refused[operation];
   else if (code === "not_found" && operation === "reload")
     message = "Home Assistant no longer offers this reload.";
   else if (code === "disconnected" || code === "timeout")
     message = `${unknownOutcome[operation]} Reconnect and check the logs.`;
+  else if (operation === "check")
+    message = editorError(code ?? "error").message;
   else if (error instanceof Error) message = error.message;
   else message = "Home Assistant could not complete the request.";
 

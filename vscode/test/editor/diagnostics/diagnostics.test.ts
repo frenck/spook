@@ -66,7 +66,7 @@ function gate<T>() {
   return { promise, release };
 }
 
-function host() {
+function host(openLocation?: Parameters<typeof registerDiagnostics>[1]) {
   const handlers = new Map<string, Handler>();
   const requests: { home: string; type: string; fields?: unknown }[] = [];
   const answers = new Map<string, (home: string) => unknown>();
@@ -197,9 +197,12 @@ function host() {
     } as unknown as Remote;
   };
 
-  const update = registerDiagnostics({
-    subscriptions: [],
-  } as unknown as ExtensionContext);
+  const update = registerDiagnostics(
+    {
+      subscriptions: [],
+    } as unknown as ExtensionContext,
+    openLocation,
+  );
   const command = (id: string) => handlers.get(id)!;
   return {
     update,
@@ -704,4 +707,127 @@ test("rows open the page of their integration in Home Assistant", async () => {
   await h.settle();
   await open(light);
   assert.equal(h.external.length, 4);
+});
+
+async function reportedYaml() {
+  const opened: { path: string; line: number }[] = [];
+  const guards: (() => boolean)[] = [];
+  const h = host(async (location, current) => {
+    opened.push(location);
+    guards.push(current);
+  });
+  h.answers.set("system_log/list", () => [
+    {
+      ...logs[0],
+      message: [
+        "Invalid config at packages/a.yaml, line 6: invalid option",
+        "Invalid config at secrets.yaml, line 42",
+      ],
+      exception:
+        'while parsing a block mapping\n  in "/config/packages/b.yaml", line 7, column 2',
+    },
+  ]);
+  h.answers.set("repairs/list_issues", () => ({
+    issues: [
+      {
+        ...issues.issues[1],
+        translation_placeholders: {
+          config_file: "/config/scripts.yaml",
+          line: "12",
+        },
+      },
+    ],
+  }));
+  h.update(h.remote("one"));
+  h.show(true);
+  await h.settle();
+  const [repairs, logsGroup] = h.roots();
+  return {
+    h,
+    opened,
+    guards,
+    open: h.command("spook.openReportedYaml"),
+    log: h.rows(logsGroup)[0],
+    repair: h.rows(repairs)[0],
+  };
+}
+
+test("reported YAML opens a repair directly and offers safe log locations with cancellation", async () => {
+  const { h, opened, guards, open, log, repair } = await reportedYaml();
+  assert.equal(
+    h.describe(repair).contextValue,
+    "spook.repair.yaml.integration",
+  );
+  assert.equal(h.describe(log).contextValue, "spook.logEntry.yaml.integration");
+  await open(repair);
+  assert.deepEqual(opened, [{ path: "scripts.yaml", line: 12 }]);
+  assert.ok(guards[0]());
+  await open(log);
+  await open({ locations: [{ path: "invented.yaml", line: 1 }] });
+  assert.equal(opened.length, 1);
+  h.picks.push("packages/b.yaml");
+  await open(log);
+  assert.deepEqual(opened[1], { path: "packages/b.yaml", line: 7 });
+  assert.ok(guards[1]());
+  h.update(undefined);
+  assert.ok(guards.every((current) => !current()));
+});
+
+test("reported YAML discards pending picks when a refresh or home switch replaces the row", async () => {
+  for (const switchHome of [false, true]) {
+    const { h, opened, open, log, repair } = await reportedYaml();
+    const pick = gate<unknown>();
+    let selected: unknown;
+    vscode.window.showQuickPick = (
+      choices: { label: string; description: string }[],
+    ) => {
+      assert.deepEqual(
+        choices.map(({ label, description }) => [label, description]),
+        [
+          ["packages/a.yaml", "Line 6"],
+          ["packages/b.yaml", "Line 7"],
+        ],
+      );
+      selected = choices[0];
+      return pick.promise;
+    };
+    const pending = open(log);
+    assert.ok(selected);
+    if (switchHome) h.update(h.remote("two"));
+    else await h.command("spook.refreshDiagnostics")();
+    await h.settle();
+    pick.release(selected);
+    await pending;
+    await open(repair);
+    assert.deepEqual(opened, []);
+  }
+});
+
+test("the reported YAML shortcut follows the linked detail snapshot only on its original home", async (t) => {
+  const { h, opened, guards, open, repair } = await reportedYaml();
+  await h.command("spook.showDiagnostic")(
+    ...h.describe(repair).command!.arguments,
+  );
+  assert.match(
+    h.opened[0],
+    /^spook-diagnostic:\/\/\d+\/linked\/repairs\/repair.txt$/,
+  );
+  const uri = vscode.Uri.parse(h.opened[0]);
+  vscode.window.activeTextEditor = { document: { uri } };
+  t.after(() => {
+    delete vscode.window.activeTextEditor;
+  });
+  await open();
+  await open(uri);
+  await open(
+    vscode.Uri.parse("spook-diagnostic://999/linked/repairs/repair.txt"),
+  );
+  assert.deepEqual(opened, Array(2).fill({ path: "scripts.yaml", line: 12 }));
+  assert.ok(guards.every((current) => current()));
+  h.update(h.remote("two"));
+  await h.settle();
+  await open();
+  await open(uri);
+  assert.equal(opened.length, 2);
+  assert.ok(guards.every((current) => !current()));
 });
