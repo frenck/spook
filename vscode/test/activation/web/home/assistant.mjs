@@ -92,7 +92,7 @@ recorder:
 }
 
 function documents(url, token) {
-  async function config(kind, update) {
+  async function config(kind, update, method = update ? "POST" : "GET") {
     let path;
     if (kind === "Automation")
       path = "/api/config/automation/config/1234567890123";
@@ -106,7 +106,7 @@ function documents(url, token) {
         Authorization: "Bearer " + token,
         "Content-Type": "application/json",
       },
-      method: update ? "POST" : "GET",
+      method,
       body: update ? JSON.stringify(update) : undefined,
     });
     if (!response.ok)
@@ -118,6 +118,11 @@ function documents(url, token) {
   }
 
   return {
+    async removeAutomation() {
+      const result = await config("Automation", undefined, "DELETE");
+      if (result.result !== "ok")
+        throw new Error("Could not remove test automation");
+    },
     async read(kind) {
       if (kind === "Dashboard") return dashboard(url, token);
       return (await config(kind)).description;

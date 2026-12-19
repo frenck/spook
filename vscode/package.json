@@ -980,6 +980,12 @@
         "category": "Spook"
       },
       {
+        "command": "spook.duplicateLocalDraft",
+        "title": "Duplicate as New Draft…",
+        "category": "Spook",
+        "icon": "$(copy)"
+      },
+      {
         "command": "spook.compareLocalDraft",
         "title": "Compare with Original",
         "icon": "$(diff)",
@@ -1560,6 +1566,10 @@
         },
         {
           "command": "spook.refreshLocalChanges",
+          "when": "false"
+        },
+        {
+          "command": "spook.duplicateLocalDraft",
           "when": "false"
         },
         {
@@ -2297,6 +2307,11 @@
           "command": "spook.openDiagnosticIntegration",
           "when": "view == spook.diagnostics && viewItem =~ /\\.integration$/",
           "group": "1_diagnostics"
+        },
+        {
+          "command": "spook.duplicateLocalDraft",
+          "when": "view == spook.localChanges && viewItem =~ /^spook\\.(changedLocal|recoveredLocal)(\\.(connected|conflict))?$/",
+          "group": "2_manage@1"
         },
         {
           "command": "spook.compareLocalDraft",

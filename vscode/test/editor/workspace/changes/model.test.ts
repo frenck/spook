@@ -173,3 +173,29 @@ test("hide revision state for inactive homes, disconnected drafts and new creati
     assert.doesNotMatch(row.description, /Changed|Replaced/);
   }
 });
+
+test("only the connected home shows access issues and explicit checks take precedence", () => {
+  const entry = draft({ accessIssue: "inaccessible", conflict: true });
+  const [row] = draftGroups([entry], entry.home)[0].children;
+  assert.equal(row.revisionState, "inaccessible");
+  assert.match(row.description, /No longer editable/);
+  assert.match(row.detail, /Duplicate this draft/);
+  assert.doesNotMatch(row.detail, /deleted/i);
+  assert.equal(
+    draftGroups([entry], studioHome)[0].children[0].revisionState,
+    undefined,
+  );
+  for (const state of [
+    "current",
+    "changed",
+    "unavailable",
+    "replaced",
+  ] as const) {
+    const [checked] = draftGroups(
+      [entry],
+      entry.home,
+      new Map([[entry.id, state]]),
+    )[0].children;
+    assert.equal(checked.revisionState, state);
+  }
+});

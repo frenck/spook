@@ -14,9 +14,9 @@ const stub =
     createStatusBarItem:()=>status,visibleTextEditors:[],
     onDidChangeActiveTextEditor(){},onDidChangeVisibleTextEditors(){},onDidChangeWindowState(){},
   };
-  export const workspace={onDidCloseTextDocument(){},onDidSaveTextDocument(){},onDidChangeTextDocument(){}};
+  export const workspace={textDocuments:[],onDidCloseTextDocument(){},onDidSaveTextDocument(){},onDidChangeTextDocument(){}};
 `);
-const { window, status } = await import(stub);
+const { window, status, workspace } = await import(stub);
 const hooks = registerHooks({
   resolve(name, ctx, next) {
     return name === "vscode"
@@ -113,4 +113,83 @@ test("new drafts show the selected category before creation, even while disconne
   assert.equal(status.text, "$(cloud-upload) Save to create script");
   assert.doesNotMatch(status.tooltip, /category/);
   window.activeTextEditor = undefined;
+});
+
+test("only current access failures offer recovery, preserving local edits", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const home = "https://home.example/";
+  const item = {
+    key: "123",
+    revision: "v1",
+    ownership: "managed" as const,
+    config: { alias: "Hall" },
+  };
+  const draft = new Draft(
+    home,
+    { kind: "automation", id: "automation.hall" },
+    item,
+  );
+  const document = { uri: {}, isDirty: true, getText: () => "alias: Edited\n" };
+  window.activeTextEditor = { document };
+  window.visibleTextEditors = [window.activeTextEditor];
+  workspace.textDocuments = [document];
+  const pending: {
+    resolve: (value: typeof item) => void;
+    reject: (reason: unknown) => void;
+  }[] = [];
+  let stopped = 0;
+  let updates = 0;
+  const sync = documentSync(
+    { subscriptions: [] } as unknown as ExtensionContext,
+    {
+      open() {
+        return new Promise<typeof item>((resolve, reject) =>
+          pending.push({ resolve, reject }),
+        );
+      },
+    } as unknown as EditorAPI,
+    () => draft,
+    () => assert.fail("local text was overwritten"),
+    () => stopped++,
+    () => updates++,
+  );
+  function read() {
+    sync.refresh("entity_registry_updated", {
+      data: { entity_id: draft.ref.id },
+    });
+    t.mock.timers.tick(250);
+    return pending.shift()!;
+  }
+  const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+  sync.changeHome({ home } as Remote);
+  const late = read();
+  read().reject({ code: "timeout" });
+  late.reject({ code: "not_editable" });
+  await settle();
+  assert.equal(stopped, 0);
+  assert.equal(status.visible, false);
+  draft.receive({ ...item, revision: "v2" }, document.getText(), true);
+  assert.ok(draft.conflict);
+  read().reject({ code: "not_editable" });
+  await settle();
+  assert.equal(status.command, "spook.duplicateDocument");
+  assert.match(status.text, /No longer editable/);
+  assert.equal(draft.conflict, false);
+  read().resolve({ ...item, key: "another" });
+  await settle();
+  assert.match(status.text, /Replaced/);
+  assert.equal(draft.key, "123");
+  assert.equal(stopped, 2);
+  read().resolve(item);
+  await settle();
+  assert.equal(updates, 3);
+  assert.equal(status.visible, false);
+  const old = read();
+  sync.changeHome();
+  old.reject({ code: "not_found" });
+  await settle();
+  assert.equal(draft.accessIssue, undefined);
+  window.visibleTextEditors = [];
+  window.activeTextEditor = undefined;
+  workspace.textDocuments = [];
 });

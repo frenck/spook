@@ -11,7 +11,11 @@ import {
 } from "vscode";
 import type { Remote } from "../../../connection/session.ts";
 import type { EditorAPI } from "../../drafts/draft.ts";
-import { checkRevisions, type RevisionState } from "./revisions.ts";
+import {
+  blockedOriginal,
+  checkRevisions,
+  type RevisionState,
+} from "./revisions.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 import type { DraftFiles } from "../draft-files.ts";
 import { draftGroups } from "./model.ts";
@@ -66,7 +70,7 @@ export function registerLocalDrafts(
         item.iconPath = new ThemeIcon(
           entry.creationPending ||
             node.revisionState === "changed" ||
-            node.revisionState === "replaced"
+            blockedOriginal(node.revisionState)
             ? "warning"
             : entry.dirty
               ? "circle-filled"
@@ -80,7 +84,7 @@ export function registerLocalDrafts(
         if (
           current()?.home === entry.home &&
           !entry.key.startsWith("new:") &&
-          node.revisionState !== "replaced"
+          !blockedOriginal(node.revisionState)
         )
           item.contextValue +=
             node.revisionState === "changed" ? ".conflict" : ".connected";
@@ -168,11 +172,17 @@ export function registerLocalDrafts(
   async function open(
     row: Row | undefined,
     action?:
-      "compareOriginal" | "revertLocal" | "compareDocument" | "resolveChanges",
+      | "compareOriginal"
+      | "revertLocal"
+      | "compareDocument"
+      | "resolveChanges"
+      | "duplicateDocument",
   ) {
     if (!row || rows.get(handles.get(row)!) !== row) return;
     try {
       const { entry } = row;
+      if (action === "duplicateDocument" && entry.key.startsWith("new:"))
+        return;
       const remoteAction =
         action === "compareDocument" || action === "resolveChanges";
       const remote = current();
@@ -181,7 +191,7 @@ export function registerLocalDrafts(
         (!remote ||
           remote.home !== entry.home ||
           entry.key.startsWith("new:") ||
-          row.revisionState === "replaced")
+          blockedOriginal(row.revisionState))
       )
         return;
       const doc = await files.reopenLocal(entry);
@@ -246,6 +256,9 @@ export function registerLocalDrafts(
     ),
     commands.registerCommand("spook.compareLocalDraft", (row: Row) =>
       open(row, "compareOriginal"),
+    ),
+    commands.registerCommand("spook.duplicateLocalDraft", (row: Row) =>
+      open(row, "duplicateDocument"),
     ),
     commands.registerCommand("spook.discardLocalDraft", (row: Row) =>
       open(row, "revertLocal"),

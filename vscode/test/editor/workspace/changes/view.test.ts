@@ -25,7 +25,7 @@ const { registerLocalDrafts } =
   await import("../../../../src/editor/workspace/changes/view.ts");
 hooks.deregister();
 
-async function host() {
+async function host(overrides: Partial<LocalDraft> = {}, checkError?: string) {
   const handlers = new Map();
   const calls: unknown[] = [];
   commands.registerCommand = (name: string, fn: unknown) =>
@@ -40,6 +40,7 @@ async function host() {
     dirty: true,
     name: "Greeting",
     hasOriginal: true,
+    ...overrides,
   };
   const state = { reads: 0, opened: 0, key: entry.key };
   const doc = { uri: "spook://test", isDirty: true };
@@ -81,12 +82,15 @@ async function host() {
     } as any,
     () => remote,
     {
-      open: async () => ({
-        ownership: "managed",
-        config: {},
-        key: entry.key,
-        revision: "two",
-      }),
+      open: async () => {
+        if (checkError) throw Object.assign(new Error(), { code: checkError });
+        return {
+          ownership: "managed",
+          config: {},
+          key: entry.key,
+          revision: "two",
+        };
+      },
     },
   );
   assert.equal(state.reads, 0);
@@ -152,4 +156,49 @@ test("an explicit check refreshes the list without opening or writing, and resol
     ["spook.compareDocument", "spook://test"],
     ["spook.resolveChanges", "spook://test"],
   ]);
+});
+
+test("replaced and inaccessible originals allow local duplication but no remote comparison or resolution", async () => {
+  for (const accessIssue of ["replaced", "inaccessible"] as const) {
+    for (const hasOriginal of [true, false]) {
+      const { item, row, calls, state, command } = await host({
+        accessIssue,
+        hasOriginal,
+      });
+      assert.equal(
+        item.contextValue,
+        hasOriginal ? "spook.changedLocal" : "spook.recoveredLocal",
+      );
+      await command("compareRemoteDraft", row);
+      await command("resolveLocalDraft", row);
+      assert.equal(state.opened, 0);
+      await command("duplicateLocalDraft", row);
+      assert.deepEqual(calls, [["spook.duplicateDocument", "spook://test"]]);
+    }
+  }
+});
+
+test("duplicate rejects provisional drafts, forged selections and changed document keys", async () => {
+  const fresh = await host({ key: "new:pending" });
+  await fresh.command("duplicateLocalDraft", fresh.row);
+  assert.equal(fresh.state.opened, 0);
+  assert.deepEqual(fresh.calls, []);
+  const { row, calls, state, command } = await host();
+  await command("duplicateLocalDraft", { ...row });
+  state.key = "replacement";
+  await command("duplicateLocalDraft", row);
+  assert.equal(state.opened, 0);
+  assert.deepEqual(calls, []);
+});
+
+test("an explicit revision check never prevents duplicating an existing draft", async () => {
+  for (const code of [undefined, "timeout", "not_found", "document_replaced"]) {
+    const { view, command, calls } = await host({ hasOriginal: false }, code);
+    await command("checkDraftRevisions");
+    await tick();
+    const [root] = view.provider.getChildren();
+    const [row] = view.provider.getChildren(root);
+    await command("duplicateLocalDraft", row);
+    assert.deepEqual(calls, [["spook.duplicateDocument", "spook://test"]]);
+  }
 });

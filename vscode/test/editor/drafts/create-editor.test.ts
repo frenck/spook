@@ -35,6 +35,8 @@ function fixture(connected = true, categories = false) {
   const handlers = new Map<string, (source?: unknown) => Promise<void>>();
   const effects: string[] = [];
   const drafts: Draft[] = [];
+  const messages: string[] = [];
+  let selections = 0;
   const opened: {
     doc: TextDocument;
     selection: { start: number; end: number };
@@ -62,6 +64,9 @@ function fixture(connected = true, categories = false) {
   let active = connected ? remote : undefined;
   commands.registerCommand = (name: string, handler: () => Promise<void>) =>
     handlers.set(name, handler);
+  window.setStatusBarMessage = window.showInformationMessage = (
+    message: string,
+  ) => messages.push(message);
   window.showInputBox = () => {
     effects.push("input");
   };
@@ -78,7 +83,10 @@ function fixture(connected = true, categories = false) {
   const duplicate = registerCreation(
     { subscriptions: [] } as unknown as ExtensionContext,
     () => active,
-    async () => remote,
+    async () => {
+      selections++;
+      return remote;
+    },
     async (home, kind, text, label, ...destination) => {
       destinations.push(destination);
       assert.ok(label);
@@ -98,6 +106,8 @@ function fixture(connected = true, categories = false) {
   return {
     run: (id: string, source?: unknown) => handlers.get("spook." + id)!(source),
     duplicate,
+    messages,
+    selections: () => selections,
     destinations,
     remote,
     drafts,
@@ -187,15 +197,13 @@ test("duplicate opens the editor's current YAML locally without changing the sav
   }
 });
 
-test("reject stale Explorer folders, stale home selection and duplication across homes", async () => {
+test("reject stale Explorer folders and stale home selection", async () => {
   const connected = fixture();
   connected.switchHome();
   await connected.run("newScript", {
     kind: "script",
     remote: connected.remote,
   });
-  const { doc, draft } = original("script", "alias: Hall\nsequence: []");
-  await assert.rejects(connected.duplicate(doc, draft), /home/);
 
   const selecting = fixture(false);
   const pending = selecting.run("newAutomation");
@@ -263,4 +271,58 @@ test("a category cannot follow a blueprint selection to another home", async () 
   await h.run("newScriptFromBlueprint", category(h.remote, "script"));
   assert.deepEqual(h.effects, ["blueprint/list"]);
   assert.deepEqual(h.drafts, []);
+});
+
+test("offline and cross-home copies retain the original home without selecting or contacting a home", async () => {
+  for (const connected of [false, true]) {
+    const h = fixture(connected);
+    if (connected) h.switchHome();
+    const { doc, draft } = original(
+      "automation",
+      "alias: Hall\ninitial_state: true\nactions: []",
+    );
+    await h.duplicate(doc, draft);
+    assert.equal(h.selections(), 0);
+    assert.deepEqual(h.effects, []);
+    assert.equal(h.opened.length, 1);
+    const [copy] = h.drafts;
+    assert.equal(copy.home, home);
+    assert.ok(copy.isNew);
+    assert.deepEqual(parseDraft(copy.text), {
+      alias: "Hall copy",
+      initial_state: false,
+      actions: [],
+    });
+    assert.match(h.messages[0], /local copy for example.test/);
+  }
+});
+
+test("a connection change while the local copy opens does not steal focus", async () => {
+  const h = fixture(false);
+  const { doc, draft } = original("script", "alias: Hall\nsequence: []");
+  const pending = h.duplicate(doc, draft);
+  h.switchHome();
+  await pending;
+  assert.equal(h.drafts[0].home, home);
+  assert.deepEqual(h.opened, []);
+  assert.match(h.messages[0], /Local Drafts for example.test/);
+});
+
+test("missing and closed sources never create a local copy", async () => {
+  const h = fixture(false);
+  const { doc, draft } = original("script", "alias: Hall\nsequence: []");
+  await assert.rejects(
+    h.duplicate(doc, undefined as unknown as Draft),
+    /Open the draft/,
+  );
+  await assert.rejects(
+    h.duplicate(Object.assign(doc, { isClosed: true }), draft),
+    /Open the draft/,
+  );
+  await assert.rejects(
+    h.duplicate(undefined as unknown as TextDocument, draft),
+    /Open the draft/,
+  );
+  assert.deepEqual(h.drafts, []);
+  assert.equal(h.selections(), 0);
 });

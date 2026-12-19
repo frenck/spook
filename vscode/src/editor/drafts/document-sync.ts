@@ -9,7 +9,7 @@ import {
 import { displayName, homeHost } from "../../connection/home.ts";
 import type { Remote } from "../../connection/session.ts";
 import type { Draft, EditorAPI } from "./draft.ts";
-import { affectsDraft } from "./incoming.ts";
+import { accessIssue, affectsDraft } from "./incoming.ts";
 
 export function documentSync(
   context: ExtensionContext,
@@ -55,6 +55,17 @@ export function documentSync(
           (chars.length > 24 ? chars.slice(0, 23).join("") + "…" : category);
         status.tooltip += ` The selected category is “${category}”.`;
       }
+    } else if (draft?.accessIssue && draft.home === remote?.home) {
+      const replaced = draft.accessIssue === "replaced";
+      status.text = replaced
+        ? "$(warning) Replaced in Home Assistant"
+        : "$(warning) No longer editable";
+      status.tooltip =
+        (replaced
+          ? "Another document now uses this ID."
+          : "Home Assistant can no longer open this document for editing.") +
+        " Select to duplicate your YAML as a new local draft. Save the copy to create it in Home Assistant.";
+      status.command = "spook.duplicateDocument";
     } else if (draft && draft.home === remote?.home && draft.conflict) {
       status.text = "$(compare-changes) Changed in Home Assistant";
       status.tooltip =
@@ -105,28 +116,33 @@ export function documentSync(
           return;
         }
         const revision = draft.revision;
-        try {
-          const saved = await draft.remote(api);
-          if (
-            doc.isClosed ||
-            home !== remote ||
-            requests.get(doc) !== token ||
-            lookup(doc.uri) !== draft
-          )
-            return;
-          if (draft.busy || draft.revision !== revision) {
-            schedule(doc);
-            return;
-          }
-          if (saved.revision !== revision) stopInspection(doc);
-          const previous = draft.conflict;
-          if (draft.receive(saved, doc.getText(), doc.isDirty))
-            changed(doc.uri);
-          if (previous !== draft.conflict) conflictChanged?.();
-          display();
-        } catch {
-          // A missing entity or transient read failure must never clear a draft.
+        const result = await draft.remote(api).then(
+          (saved) => ({ saved }),
+          (error) => ({ issue: accessIssue(error) }),
+        );
+        if (
+          doc.isClosed ||
+          home !== remote ||
+          requests.get(doc) !== token ||
+          lookup(doc.uri) !== draft
+        )
+          return;
+        if (draft.busy || draft.revision !== revision) {
+          schedule(doc);
+          return;
         }
+        const previous = draft.accessIssue ?? draft.conflict;
+        if ("saved" in result) {
+          if (result.saved.revision !== revision) stopInspection(doc);
+          if (draft.receive(result.saved, doc.getText(), doc.isDirty))
+            changed(doc.uri);
+        } else if (result.issue) {
+          stopInspection(doc);
+          draft.markUnavailable(result.issue);
+        }
+        if (previous !== (draft.accessIssue ?? draft.conflict))
+          conflictChanged?.();
+        display();
       }, 250),
     );
   }
@@ -138,6 +154,12 @@ export function documentSync(
   }
   function changeHome(next?: Remote) {
     for (const doc of queued.keys()) cancel(doc);
+    if (remote !== next) {
+      for (const doc of workspace.textDocuments) {
+        const draft = lookup(doc.uri);
+        if (draft) draft.accessIssue = undefined;
+      }
+    }
     remote = next;
     refresh();
   }

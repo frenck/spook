@@ -1,8 +1,14 @@
+import { accessIssue } from "../../drafts/incoming.ts";
 import type { Remote } from "../../../connection/session.ts";
 import type { EditorAPI } from "../../drafts/draft.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 
-export type RevisionState = "changed" | "current" | "replaced" | "unavailable";
+export type RevisionState =
+  "changed" | "current" | "replaced" | "inaccessible" | "unavailable";
+
+export function blockedOriginal(state?: RevisionState) {
+  return state === "replaced" || state === "inaccessible";
+}
 
 export async function checkRevisions(
   remote: Remote,
@@ -41,8 +47,8 @@ export async function checkRevisions(
               ? "current"
               : "changed",
         );
-      } catch {
-        states.set(id, "unavailable");
+      } catch (error) {
+        states.set(id, accessIssue(error) ?? "unavailable");
       }
     }
   }

@@ -99,6 +99,7 @@ export class Draft {
   text: string;
   private baseline: string | undefined;
   private previous: Revision | undefined;
+  accessIssue?: "replaced" | "inaccessible";
   private incoming?: { base: string; next?: Snapshot };
   busy = false;
   constructor(
@@ -168,6 +169,7 @@ export class Draft {
   // until the editor has actually taken the new text.
   receive(item: ManagedDocument, text: string, dirty: boolean) {
     if (this.busy || item.key !== this.key) return false;
+    this.accessIssue = undefined;
     this.incoming = undefined;
     if (item.revision === this.revision) return false;
     this.previous = undefined;
@@ -205,17 +207,26 @@ export class Draft {
         };
   }
 
+  markUnavailable(issue: NonNullable<Draft["accessIssue"]>) {
+    this.incoming = undefined;
+    this.accessIssue = issue;
+  }
+
   async remote(api: EditorAPI) {
     if (this.isNew) throw new Error("Save this draft to Home Assistant first.");
     const item = await api.open(this.home, this.ref);
     if (item.key !== this.key)
-      throw new Error(
-        `This reference now points to a different ${this.kind}. Open it separately.`,
+      throw Object.assign(
+        new Error(
+          `This reference now points to a different ${this.kind}. Open it separately.`,
+        ),
+        { code: "document_replaced" },
       );
     return item;
   }
 
   reset(item: ManagedDocument) {
+    this.accessIssue = undefined;
     this.incoming = undefined;
     if (item.revision !== this.revision) this.previous = undefined;
     this.baseline = this.text = render(item.config);
@@ -255,6 +266,7 @@ export class Draft {
     const config = parseDraft(submitted, this.kind);
     // Also covers a lost reply. Never resend a write whose effect is unknown.
     const current = await this.remote(api);
+    this.accessIssue = undefined;
     if (current.revision !== this.revision) {
       this.incoming = { base: this.revision };
       throw Object.assign(

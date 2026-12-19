@@ -129,3 +129,37 @@ test("cancel before reading or mid-flight without publishing partial results", a
   );
   assert.equal(calls, 4);
 });
+
+test("separate missing and non-editable documents from transient check failures", async () => {
+  const codes = [
+    "not_found",
+    "not_editable",
+    "document_replaced",
+    "timeout",
+    "disconnected",
+    "unauthorized",
+  ];
+  const result = await checkRevisions(
+    remote,
+    codes.map(draft),
+    {
+      async open(_, ref) {
+        throw Object.assign(new Error("private"), {
+          code: ref.id.slice("script.".length),
+        });
+      },
+    },
+    () => true,
+  );
+  assert.deepEqual(
+    result,
+    new Map([
+      ["not_found", "inaccessible"],
+      ["not_editable", "inaccessible"],
+      ["document_replaced", "replaced"],
+      ["timeout", "unavailable"],
+      ["disconnected", "unavailable"],
+      ["unauthorized", "unavailable"],
+    ]),
+  );
+});

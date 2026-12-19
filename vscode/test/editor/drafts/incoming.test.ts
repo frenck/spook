@@ -5,8 +5,12 @@ import {
   render,
   type ManagedDocument,
 } from "../../../src/editor/drafts/draft.ts";
-import { affectsDraft } from "../../../src/editor/drafts/incoming.ts";
+import {
+  accessIssue,
+  affectsDraft,
+} from "../../../src/editor/drafts/incoming.ts";
 
+const home = "https://home.example/";
 const item: ManagedDocument = {
   ownership: "managed",
   config: { alias: "Light" },
@@ -15,11 +19,7 @@ const item: ManagedDocument = {
 };
 const changed = { ...item, revision: "B", config: { alias: "Room" } };
 function open() {
-  return new Draft(
-    "https://home.example/",
-    { kind: "script", id: "script.renamed" },
-    item,
-  );
+  return new Draft(home, { kind: "script", id: "script.renamed" }, item);
 }
 
 test("the base advances only when VS Code accepts the incoming contents", () => {
@@ -118,4 +118,55 @@ test("match Home Assistant changes to the right document", () => {
       ),
     ),
   );
+});
+
+test("registry changes match current and previous entity IDs, not storage keys", () => {
+  for (const kind of ["automation", "script"] as const) {
+    const id = kind + ".hall";
+    const draft = new Draft(home, { kind, id }, item);
+    const changed = (data: unknown) =>
+      affectsDraft("entity_registry_updated", { data }, draft);
+    assert.ok(changed({ action: "remove", entity_id: id }));
+    assert.ok(changed({ entity_id: id, old_entity_id: kind + ".old" }));
+    assert.ok(changed({ entity_id: kind + ".other", old_entity_id: id }));
+    assert.equal(changed({ entity_id: kind + "." + item.key }), false);
+    assert.equal(changed(null), false);
+  }
+  const dashboard = new Draft(home, { kind: "dashboard", id: "light" }, item);
+  assert.equal(
+    affectsDraft(
+      "entity_registry_updated",
+      { data: { entity_id: "light" } },
+      dashboard,
+    ),
+    false,
+  );
+});
+
+test("only disappearance of the draft entity merits a read on state changes", () => {
+  const draft = open();
+  const changed = (entity_id: string, new_state: unknown) =>
+    affectsDraft("state_changed", { data: { entity_id, new_state } }, draft);
+  assert.ok(changed(draft.ref.id, null));
+  assert.equal(changed("script.other", null), false);
+  assert.equal(changed(draft.ref.id, undefined), false);
+  assert.equal(changed(draft.ref.id, { state: "off" }), false);
+});
+
+test("only explicit document access errors signal replacement or lost access", () => {
+  const issue = (code: string) =>
+    accessIssue(Object.assign(new Error(), { code }));
+  assert.equal(issue("document_replaced"), "replaced");
+  assert.equal(issue("not_editable"), "inaccessible");
+  assert.equal(issue("not_found"), "inaccessible");
+  for (const code of [
+    "timeout",
+    "disconnected",
+    "storage_error",
+    "conflict",
+    "error",
+  ])
+    assert.equal(issue(code), undefined);
+  for (const error of [null, undefined, "not_found", new Error("not_editable")])
+    assert.equal(accessIssue(error), undefined);
 });

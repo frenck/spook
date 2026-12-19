@@ -56,6 +56,7 @@ export type LocalDraft = Pick<TabAddress, "home" | "ref" | "key"> & {
   name?: string;
   hasOriginal?: boolean;
   conflict?: boolean;
+  accessIssue?: Draft["accessIssue"];
   revision?: string;
 };
 
@@ -120,6 +121,7 @@ export async function localDrafts(
           name: draftTitle(text ?? draft.text, ref.kind),
           hasOriginal: draft.original !== undefined,
           conflict: draft.conflict,
+          ...(draft.accessIssue && { accessIssue: draft.accessIssue }),
           revision: draft.revision,
         }),
         ...(draft.isNew && draft.revision === "creating"

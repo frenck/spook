@@ -680,7 +680,11 @@ check the connected home, including closed drafts. The check reads stored
 versions without sending draft text. **Original unchanged** means your
 starting version is still current. **Changed in Home Assistant** lets you
 compare or resolve changes. **Replaced in Home Assistant** means another
-document has taken the same ID. Spook keeps your copy separate.
+document has taken the same ID. **No longer editable** means Home Assistant
+cannot open the original for editing. In either case, click the warning in
+the status bar or choose **Duplicate as New Draft** in Local Drafts. The
+copy belongs to the original home and stays local until you explicitly save
+it there. You can make the copy while offline.
 
 Use **Spook: Open Local Draft…** or the history icon in Home Assistant’s
 Explorer header to find unpublished work in this workspace, even after

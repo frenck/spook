@@ -1,5 +1,5 @@
 import { displayName, homeHost } from "../../../connection/home.ts";
-import type { RevisionState } from "./revisions.ts";
+import { blockedOriginal, type RevisionState } from "./revisions.ts";
 import type { LocalDraft } from "../../drafts/restore.ts";
 
 function homeLabel(home: string) {
@@ -26,6 +26,10 @@ const revisions = {
   replaced: [
     "Replaced in Home Assistant",
     "A different document now uses this ID in Home Assistant.",
+  ],
+  inaccessible: [
+    "No longer editable",
+    "Home Assistant could not find the original or no longer allows editing it here.",
   ],
   current: [
     "Original unchanged",
@@ -68,6 +72,8 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
   const detail = [
     creationPending && "Check Home Assistant before creating another copy.",
     revision?.[1],
+    blockedOriginal(revisionState) &&
+      "Duplicate this draft to keep your edits in a new document.",
     !fresh && reference && reference !== label && reference,
     dirty
       ? "This editor has unsaved changes."
@@ -88,7 +94,7 @@ function child(entry: LocalDraft, revisionState?: RevisionState) {
 }
 
 function conflict(state?: RevisionState) {
-  return state === "changed" || state === "replaced";
+  return state === "changed" || blockedOriginal(state);
 }
 
 export function draftGroups(
@@ -101,7 +107,9 @@ export function draftGroups(
     const children = groups.get(entry.home) ?? [];
     const state =
       entry.home === activeHome && !entry.key.startsWith("new:")
-        ? (checked?.get(entry.id) ?? (entry.conflict ? "changed" : undefined))
+        ? (checked?.get(entry.id) ??
+          entry.accessIssue ??
+          (entry.conflict ? "changed" : undefined))
         : undefined;
     children.push(child(entry, state));
     groups.set(entry.home, children);

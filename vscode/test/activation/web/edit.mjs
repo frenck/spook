@@ -279,6 +279,28 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
     await verifyCategory(home, scope, alias, id);
     await command("View: Close Editor", "");
   }
+  await command("Open Automation");
+  await matches.first().click();
+  const lines = page.locator(".monaco-editor .view-line:visible");
+  await lines.filter({ hasText: "Updated" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.insertText(" locally");
+  const edit = lines.filter({ hasText: "Updated locally" }).first();
+  await edit.waitFor();
+  await home.removeAutomation();
+  await status("No longer editable");
+  await edit.waitFor();
+  await page
+    .locator(".statusbar-item")
+    .filter({ hasText: "No longer editable" })
+    .first()
+    .click();
+  await status("Save to create automation");
+  await lines.filter({ hasText: "Browser smoke copy" }).first().waitFor();
+  await lines.filter({ hasText: "initial_state: false" }).first().waitFor();
+  await edit.waitFor();
+  await assert.rejects(home.read("Automation"), /404/);
+  console.log("Verified local copy after external deletion");
   await command("Sign Out");
   await Promise.all([
     responseFor("/auth/revoke"),
