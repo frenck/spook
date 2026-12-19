@@ -29,11 +29,17 @@ await workbench(testHome, async ({ home, page, command, status, picker }) => {
     home.deny(scenario);
     try {
       await command("Reconnect to Home Assistant");
-      await page
-        .locator(".notifications-toasts")
-        .getByText(notice)
+      const toast = page
+        .locator(".notification-toast")
+        .filter({ hasText: notice })
+        .first();
+      await toast.waitFor();
+      await toast.hover();
+      await toast
+        .locator(".codicon-notifications-clear, .codicon-close")
         .first()
-        .waitFor();
+        .click();
+      await toast.waitFor({ state: "hidden" });
     } finally {
       home.allow();
     }
