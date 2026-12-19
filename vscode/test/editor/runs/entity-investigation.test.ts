@@ -3,7 +3,10 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 import type { ExtensionContext } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
-import type { RecordedVisit } from "../../../src/editor/runs/trace-data.ts";
+import {
+  recordedRun,
+  type RecordedVisit,
+} from "../../../src/editor/runs/trace-data.ts";
 
 const api =
   "data:text/javascript," +
@@ -158,4 +161,42 @@ test("distinguish visits a microsecond apart and count repeated paths separately
     path,
     time: Date.parse(second.step_time) + 0.457,
   });
+});
+
+test("backend ISO offsets and zero-padded microseconds match the exact retained step", async () => {
+  const h = fixture([
+    { path, step_time: "2026-01-03T10:00:01.000001+00:00" },
+    { path, step_time: "2026-01-03T11:00:01.123457+01:00" },
+  ]);
+  await h.run();
+  const fraction = new Intl.NumberFormat(undefined, {
+    minimumIntegerDigits: 6,
+    useGrouping: false,
+  });
+  assert.ok(h.picks[1][0].label.includes(fraction.format(1)));
+  assert.ok(h.picks[1][1].label.includes(fraction.format(123457)));
+  const trace = recordedRun(
+    {
+      domain: "automation",
+      item_id: "187",
+      run_id: "run",
+      config: {},
+      trace: {
+        [path]: [first, second].map(({ step_time }) => ({
+          path,
+          timestamp: step_time,
+        })),
+      },
+    },
+    "automation",
+    "187",
+    "run",
+  );
+  assert.ok(trace);
+  const hits = trace.steps.filter(
+    (step) =>
+      step.path === h.opened[0].visit?.path &&
+      step.time === h.opened[0].visit?.time,
+  );
+  assert.deepEqual(hits, [trace.steps[1]]);
 });
