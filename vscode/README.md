@@ -1116,6 +1116,22 @@ in common card layouts, including sections, stacks, badges and entity lists.
   also searches saved dashboards for the path. Unsaved edits take precedence.
   The search skips dynamic paths and custom card settings.
 
+### Rename a dashboard view path
+
+Place the cursor on the value of an explicit view `path` and press **F2**.
+Spook updates literal navigation links and subview back links, preserving
+query strings and fragments. If another dashboard uses the view, review
+the files and line numbers before confirming.
+
+A local rename checks YAML dashboards declared in the same configuration
+folder. VS Code may save these files automatically. A managed rename needs
+a connection to the same home and checks its managed dashboards, including
+local draft changes. Save each changed draft separately to publish it.
+
+Check external links, custom cards, templates and links between managed
+and file-owned dashboards separately. Spook skips generated views and
+refuses ambiguous paths or edits through YAML aliases.
+
 ### Preview a draft card
 
 Put the caret inside a card and run **Spook: Preview Draft Card in Home

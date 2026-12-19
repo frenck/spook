@@ -1,3 +1,4 @@
+import { renameView } from "../rename-view.mjs";
 import { createCategory, verifyCategory } from "./home/categories.mjs";
 import { checkSchedules } from "./home/schedules.mjs";
 import assert from "node:assert/strict";
@@ -205,6 +206,10 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
       await use.waitFor();
       await command("Clear", "References: ");
       await use.waitFor({ state: "hidden" });
+      await renameView(page, "night", "evening", "closed-test", false);
+      console.log(
+        "Cancelled a managed view rename without changing the dashboard",
+      );
       console.log(
         "Verified view completion and references from an unopened managed dashboard",
       );

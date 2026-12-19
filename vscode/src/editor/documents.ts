@@ -1,3 +1,4 @@
+import { registerViewRename } from "./dashboards/editing/rename-editor.ts";
 import { draftRoutes } from "./dashboards/dashboard-navigation.ts";
 import { registerDraftLinks } from "./dashboards/route-references.ts";
 import { registerLocalDrafts } from "./workspace/changes/view.ts";
@@ -466,6 +467,7 @@ export function registerDocuments(
     registerInlineDiagnostics(),
     registerTemplateSnippets(resolveSource),
     window.onDidChangeActiveTextEditor(activeDraftChanged),
+    registerViewRename(projects, files, current),
     registerDashboardEditing(resolveSource, registerDashboardReview(context)),
     registerDefinitions(context, api, files, current, dataFor),
     registerDraftLinks(files, current, api),

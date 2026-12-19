@@ -1,3 +1,5 @@
+import { renameView } from "../rename-view.mjs";
+
 // Exercise local configuration editing in a fresh, trusted code-server folder.
 export async function offline(page) {
   await page.getByRole("button", { name: "Keep Offline", exact: true }).click();
@@ -104,6 +106,12 @@ export async function offline(page) {
   await page.keyboard.press("ControlOrMeta+Shift+e");
   await use.waitFor({ state: "hidden" });
   await page.locator(".tab.active").filter({ hasText: "rooms.yaml" }).waitFor();
+  await renameView(page, "kitchen", "dining", "entry.yaml", true);
+  await page.keyboard.press("ControlOrMeta+p");
+  await input.fill("entry.yaml");
+  await rows.filter({ hasText: "entry.yaml" }).first().click();
+  await lines.filter({ hasText: "/rooms-board/dining" }).first().waitFor();
+  console.log("Verified a reviewed F2 rename across YAML dashboard files");
   console.log(
     "Verified offline completion, navigation and references between YAML dashboards",
   );
