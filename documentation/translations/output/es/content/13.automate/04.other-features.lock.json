@@ -104,8 +104,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "41f02e42bb56a325",
-      "source": "d345a2fab0ac7704",
+      "hash": "b6de3f04b33dc45d",
+      "source": "254a7e2937db26bb",
       "glossary": {
         "If-then": "Si-entonces",
         "Add action": "Añadir acción",
@@ -121,6 +121,7 @@
         "automation": "automatización",
         "condition": "condición",
         "cover": "persiana",
+        "entity": "entidad",
         "label": "etiqueta",
         "script": "script",
         "state": "estado",
@@ -142,8 +143,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "triggers",
@@ -903,8 +904,8 @@
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "f1be9cf61f71b860",
-      "source": "7762e84ac7d602f1",
+      "hash": "51f5c624b20852b7",
+      "source": "ba4710509b4f8ccd",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -936,8 +937,8 @@
         "newly added trigger": "disparador nuevo",
         "string": "cadena"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "watchdog",
@@ -1020,8 +1021,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "e1c2e6dff09729e5",
-      "source": "c18b041736db8712",
+      "hash": "e5520de709a61a68",
+      "source": "6079028ef1260d97",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -1056,8 +1057,8 @@
         "newly added trigger": "disparador nuevo",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "conditions",
@@ -1632,8 +1633,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "48ee863eca7f338d",
-      "source": "af5d23b457273de3",
+      "hash": "0ef178efb67ac17d",
+      "source": "498a76b25cedda9e",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",

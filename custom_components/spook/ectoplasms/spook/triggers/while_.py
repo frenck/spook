@@ -140,7 +140,14 @@ class SpookTrigger(Trigger):
 
         @callback
         def repeat(_now: datetime) -> None:
-            """Fire again, the condition still holding."""
+            """Fire again, the condition still holding.
+
+            Skipped while the condition cannot answer: it did not turn false,
+            so the spell goes on, but nothing runs on an answer nobody has.
+            """
+            if not watcher.known:
+                return
+
             fire(None)
 
         @callback

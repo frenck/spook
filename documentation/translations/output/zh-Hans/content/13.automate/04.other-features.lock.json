@@ -106,8 +106,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "dd1c221a06050dd1",
-      "source": "d345a2fab0ac7704",
+      "hash": "7c2973ce313fd08f",
+      "source": "254a7e2937db26bb",
       "glossary": {
         "If-then": "如果-就",
         "Add action": "添加动作",
@@ -123,6 +123,7 @@
         "automation": "自动化",
         "condition": "条件",
         "cover": "卷帘",
+        "entity": "实体",
         "label": "标签",
         "script": "脚本",
         "state": "状态",
@@ -146,8 +147,8 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "triggers",
@@ -935,8 +936,8 @@
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "b92b44513ad3eaa8",
-      "source": "7762e84ac7d602f1",
+      "hash": "7729326f10acc819",
+      "source": "ba4710509b4f8ccd",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -969,8 +970,8 @@
         "newly added trigger": "新增触发条件",
         "string": "字符串"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "watchdog",
@@ -1055,8 +1056,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "fb2022dbda749651",
-      "source": "c18b041736db8712",
+      "hash": "2024341c3372f2bf",
+      "source": "6079028ef1260d97",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -1092,8 +1093,8 @@
         "newly added trigger": "新增触发条件",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-07"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-19"
     },
     {
       "id": "conditions",
@@ -1682,8 +1683,8 @@
     },
     {
       "id": "history-of-an-entity",
-      "hash": "865b7ae78dce1d79",
-      "source": "af5d23b457273de3",
+      "hash": "79bd8ce9e41b9365",
+      "source": "498a76b25cedda9e",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
