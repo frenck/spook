@@ -8,7 +8,8 @@ import {
   type ExtensionContext,
 } from "vscode";
 import type { Remote } from "../../connection/session.ts";
-import { mapping } from "../../protocol/values.ts";
+import { templatePins } from "./storage.ts";
+import { watchResult } from "./result.ts";
 import type { ResolveSource } from "../completion/source.ts";
 import { display } from "../explore/inspection/attributes.ts";
 import type { entityTree } from "../explore/tree/entity-tree.ts";
@@ -18,7 +19,10 @@ import { decodedTemplate, selectedTemplate } from "../templates/decoded.ts";
 type Entities = ReturnType<typeof entityTree>;
 type Template = {
   template: string;
-  result?: string;
+  name?: string;
+  saving?: boolean;
+  paused?: boolean;
+  result?: ReturnType<typeof watchResult>;
   cancel?: () => void;
 };
 type Row = ReturnType<Entities["watchPins"]>[number] | Template;
@@ -31,7 +35,10 @@ export function registerWatch(
 ) {
   const changes = new EventEmitter<void>();
   const templates = new Set<Template>();
+  const pins = templatePins(context.secrets);
   let active: Remote | undefined;
+  let loaded: Promise<void> | undefined;
+  let loadFailed = false;
   const view = window.createTreeView<Row>("spook.watch", {
     treeDataProvider: {
       onDidChangeTreeData: changes.event,
@@ -39,10 +46,21 @@ export function registerWatch(
       async getTreeItem(row) {
         if ("template" in row) {
           if (!templates.has(row)) return new TreeItem("Disconnected");
-          const item = new TreeItem(display(row.template));
-          item.description = row.result ?? "Connecting…";
-          item.iconPath = new ThemeIcon("code");
-          item.contextValue = "spook.watchPin";
+          const item = new TreeItem(row.name ?? display(row.template));
+          item.description = row.paused
+            ? "Paused"
+            : (row.result?.description ?? "Connecting…");
+          item.tooltip = row.paused
+            ? "Resume to send this template to Home Assistant."
+            : row.result?.tooltip;
+          item.iconPath = new ThemeIcon(
+            row.paused ? "debug-pause" : row.name ? "pinned" : "code",
+          );
+          item.contextValue = row.paused
+            ? "spook.watchPaused"
+            : row.name
+              ? "spook.watchSaved"
+              : "spook.watchTemplate";
           return item;
         }
         const item = await tree.watchItem(row);
@@ -60,8 +78,9 @@ export function registerWatch(
       ? tree.watched.status()
       : undefined;
     view.description = [active?.name, status].filter(Boolean).join(" · ");
-    view.message =
-      active && !status && !templates.size
+    view.message = loadFailed
+      ? "Saved template watches could not be read. Reconnect to try again."
+      : active && !status && !templates.size
         ? "Toggle an entity watch or watch a template in the editor."
         : undefined;
     changes.fire();
@@ -69,7 +88,14 @@ export function registerWatch(
 
   function start(row: Template) {
     const remote = active;
-    if (!remote || !view.visible || !workspace.isTrusted || row.cancel) return;
+    if (
+      row.paused ||
+      !remote ||
+      !view.visible ||
+      !workspace.isTrusted ||
+      row.cancel
+    )
+      return;
     let stop: (() => void) | undefined;
     const cancel = () => {
       row.cancel = undefined;
@@ -80,13 +106,7 @@ export function registerWatch(
     const valid = () => row.cancel === cancel && current() === remote;
     function receive(event: unknown) {
       if (!valid()) return;
-      row.result =
-        mapping(event) &&
-        !("error" in event) &&
-        !("template_errors" in event) &&
-        ["string", "boolean", "number"].includes(typeof event.result)
-          ? display(String(event.result), 100) || "(empty)"
-          : "Unavailable";
+      row.result = watchResult(event);
       changes.fire();
     }
     void remote.client
@@ -109,8 +129,99 @@ export function registerWatch(
       );
   }
 
+  function restore(remote: Remote) {
+    return (loaded ??= pins
+      .list(remote.home)
+      .then((saved) => {
+        if (active !== remote || current() !== remote) return;
+        for (const pin of saved) templates.add({ ...pin, paused: true });
+        redraw();
+      })
+      .catch(() => {
+        if (active !== remote || current() !== remote) return;
+        loadFailed = true;
+        redraw();
+      }));
+  }
+
+  function eligible(row?: Row): row is Template {
+    return (
+      !!row &&
+      typeof row === "object" &&
+      "template" in row &&
+      templates.has(row) &&
+      !!active &&
+      current() === active &&
+      workspace.isTrusted
+    );
+  }
+
+  async function pin(row?: Row) {
+    if (!eligible(row) || !active) return;
+    const remote = active;
+    const previous = row.name;
+    const name = await window.showInputBox({
+      title: previous ? "Rename Template Watch" : "Save Template Watch",
+      value: previous,
+      prompt:
+        "Save this name and expression in VS Code secret storage for " +
+        display(remote.name) +
+        ". It will reopen paused.",
+      placeHolder: "Hallway lights",
+      validateInput: (value) =>
+        !value.trim() ||
+        value.trim().length > 64 ||
+        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\$\(/u.test(value)
+          ? "Enter a plain name of up to 64 characters."
+          : undefined,
+    });
+    if (!name?.trim() || !eligible(row) || row.saving || row.name !== previous)
+      return;
+    row.saving = true;
+    try {
+      await pins.save(remote.home, {
+        name: name.trim(),
+        template: row.template,
+      });
+      if (!eligible(row)) return;
+      row.name = name.trim();
+      redraw();
+    } catch {
+      if (eligible(row))
+        void window.showErrorMessage("Could not save this template watch.");
+    } finally {
+      row.saving = false;
+    }
+  }
+
+  async function resume(row?: Row) {
+    if (!eligible(row) || !row.paused || !active) return;
+    const choice = await window.showInformationMessage(
+      "Resume “" + row.name + "” on " + display(active.name) + "?",
+      {
+        modal: true,
+        detail:
+          "This expression will be sent while Watch is visible.\n\n" +
+          row.template,
+      },
+      "Resume",
+    );
+    if (choice !== "Resume" || !eligible(row) || !row.paused) return;
+    row.paused = false;
+    start(row);
+    redraw();
+  }
+
+  function pause(row?: Row) {
+    if (!eligible(row) || !row.name) return;
+    row.paused = true;
+    row.cancel?.();
+    redraw();
+  }
+
   function visibility() {
     tree.watchVisible(view.visible);
+    if (view.visible && active && workspace.isTrusted) void restore(active);
     for (const row of templates) {
       if (view.visible) start(row);
       else row.cancel?.();
@@ -162,7 +273,11 @@ export function registerWatch(
       );
       return;
     }
-    if (![...templates].some((row) => row.template === text)) {
+    await restore(remote);
+    if (!valid()) return;
+    const existing = [...templates].find((row) => row.template === text);
+    if (existing?.paused) await resume(existing);
+    if (!existing) {
       if (templates.size >= 10) {
         void window.showInformationMessage(
           "Remove a template before watching more than 10.",
@@ -201,6 +316,23 @@ export function registerWatch(
     if (!row || typeof row !== "object" || !remote || current() !== remote)
       return;
     if ("template" in row) {
+      if (!eligible(row) || row.saving) return;
+      row.saving = true;
+      if (row.name) {
+        try {
+          await pins.remove(remote.home, {
+            name: row.name,
+            template: row.template,
+          });
+        } catch {
+          row.saving = false;
+          if (eligible(row))
+            void window.showErrorMessage(
+              "Could not remove this saved template watch.",
+            );
+          return;
+        }
+      }
       if (!templates.delete(row)) return;
       row.cancel?.();
       redraw();
@@ -218,6 +350,8 @@ export function registerWatch(
 
   function clear() {
     active = undefined;
+    loaded = undefined;
+    loadFailed = false;
     for (const row of templates) row.cancel?.();
     templates.clear();
   }
@@ -228,6 +362,10 @@ export function registerWatch(
     tree.watchChanges(redraw),
     view.onDidChangeVisibility(visibility),
     commands.registerCommand("spook.watchTemplate", addTemplate),
+    commands.registerCommand("spook.pinWatchTemplate", pin),
+    commands.registerCommand("spook.renameWatchTemplate", pin),
+    commands.registerCommand("spook.pauseWatchTemplate", pause),
+    commands.registerCommand("spook.resumeWatchTemplate", resume),
     commands.registerCommand("spook.removeWatch", remove),
     { dispose: clear },
   );

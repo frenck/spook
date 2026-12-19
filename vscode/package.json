@@ -908,6 +908,30 @@
         "icon": "$(eye)"
       },
       {
+        "command": "spook.pinWatchTemplate",
+        "title": "Save Template Watch\u2026",
+        "category": "Spook",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "spook.renameWatchTemplate",
+        "title": "Rename Template Watch\u2026",
+        "category": "Spook",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "spook.pauseWatchTemplate",
+        "title": "Pause Template Watch",
+        "category": "Spook",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "spook.resumeWatchTemplate",
+        "title": "Resume Template Watch\u2026",
+        "category": "Spook",
+        "icon": "$(play)"
+      },
+      {
         "command": "spook.removeWatch",
         "title": "Remove from Watch",
         "category": "Spook",
@@ -1517,6 +1541,22 @@
         {
           "command": "spook.watchTemplate",
           "when": "spook.connected && isWorkspaceTrusted && (resourceScheme == spook || spook.linkedEditor)"
+        },
+        {
+          "command": "spook.pinWatchTemplate",
+          "when": "false"
+        },
+        {
+          "command": "spook.renameWatchTemplate",
+          "when": "false"
+        },
+        {
+          "command": "spook.pauseWatchTemplate",
+          "when": "false"
+        },
+        {
+          "command": "spook.resumeWatchTemplate",
+          "when": "false"
         },
         {
           "command": "spook.removeWatch",
@@ -2299,8 +2339,48 @@
           "group": "2_spook@3"
         },
         {
+          "command": "spook.pinWatchTemplate",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem == spook.watchTemplate",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.pinWatchTemplate",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem == spook.watchTemplate",
+          "group": "1_watch"
+        },
+        {
+          "command": "spook.renameWatchTemplate",
+          "when": "view == spook.watch && isWorkspaceTrusted && (viewItem == spook.watchSaved || viewItem == spook.watchPaused)",
+          "group": "1_watch"
+        },
+        {
+          "command": "spook.pauseWatchTemplate",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem == spook.watchSaved",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.pauseWatchTemplate",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem == spook.watchSaved",
+          "group": "1_watch"
+        },
+        {
+          "command": "spook.resumeWatchTemplate",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem == spook.watchPaused",
+          "group": "inline@1"
+        },
+        {
+          "command": "spook.resumeWatchTemplate",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem == spook.watchPaused",
+          "group": "1_watch"
+        },
+        {
           "command": "spook.removeWatch",
-          "when": "view == spook.watch && viewItem == spook.watchPin",
+          "when": "view == spook.watch && isWorkspaceTrusted && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin)$/",
+          "group": "2_remove"
+        },
+        {
+          "command": "spook.removeWatch",
+          "when": "view == spook.watch && viewItem =~ /^spook\\.watch(Saved|Template|Paused|Pin)$/",
           "group": "inline"
         },
         {

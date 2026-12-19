@@ -1,3 +1,4 @@
+import { templatePins } from "../editor/watch/storage.ts";
 import { commands, window, type ExtensionContext } from "vscode";
 import { manualAddress } from "../connection/address.ts";
 import type { WebSessions } from "./sessions.ts";
@@ -52,6 +53,13 @@ export function registerWebSignOut(
         await depart(home, "signOut", async () => {
           if (sessions.signal(home) !== session) return;
           disconnect(home);
+          try {
+            await templatePins(context.secrets).clear(home);
+          } catch {
+            void window.showWarningMessage(
+              "Could not clear saved template watches for this home.",
+            );
+          }
           try {
             await sessions.signOut(home);
             void window.showInformationMessage("Signed out of " + home);

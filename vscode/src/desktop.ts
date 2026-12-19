@@ -1,3 +1,4 @@
+import { templatePins } from "./editor/watch/storage.ts";
 import { registerHandoff } from "./desktop/handoff/receiver.ts";
 import { studioConnection } from "./desktop/studio.ts";
 import { Homes } from "./desktop/homes.ts";
@@ -120,7 +121,12 @@ export function activate(context: ExtensionContext) {
     confirmNetwork,
     disconnect,
     depart,
-    clearPins,
+    async clearPins(home: string) {
+      await Promise.all([
+        clearPins(home),
+        templatePins(context.secrets).clear(home),
+      ]);
+    },
   };
   context.subscriptions.push(
     commands.registerCommand("spook.signOut", () => signOutHome(deps)),

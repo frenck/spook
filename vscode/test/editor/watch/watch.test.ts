@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 import type { ExtensionContext, TreeItem } from "vscode";
 import type { Remote } from "../../../src/connection/session.ts";
 import type { HomeData } from "../../../src/editor/home/home-data.ts";
@@ -49,11 +50,27 @@ function selection(start: number, end = start) {
 
 function host(text = "{{ states('light.hall') }}", start = 0) {
   const storage = new Map<string, unknown>();
+  const secrets = new Map<string, string>();
+  let onRead: (() => void) | undefined;
   const context = {
     subscriptions: [],
+    secrets: {
+      async get(key: string) {
+        onRead?.();
+        return secrets.get(key);
+      },
+      async store(key: string, value: string) {
+        secrets.set(key, value);
+      },
+      async delete(key: string) {
+        secrets.delete(key);
+      },
+    },
     globalState: {
       get: (key: string) => storage.get(key),
-      update: (key: string, value: unknown) => storage.set(key, value),
+      async update(key: string, value: unknown) {
+        storage.set(key, value);
+      },
     },
   } as unknown as ExtensionContext;
   let provider!: {
@@ -99,6 +116,7 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
     selection: selection(start, start + text.length),
   };
   window.showInformationMessage = () => "Watch";
+  window.showInputBox = () => undefined;
   const watch = registerWatch(
     context,
     () => active,
@@ -131,8 +149,19 @@ function host(text = "{{ states('light.hall') }}", start = 0) {
     tree,
     source,
     connect,
+    async reconnect(home: string) {
+      // Lookup hashes the home asynchronously before reading SecretStorage.
+      const read = new Promise<void>((resolve) => {
+        onRead = resolve;
+      });
+      connect(home);
+      await read;
+      onRead = undefined;
+      await setImmediate();
+    },
     feeds,
     storage,
+    secrets,
     provider,
     handlers,
     visible(value: boolean) {
@@ -194,6 +223,7 @@ test("selected templates require trust and consent, never persist, and discard l
   await add();
   await add();
   assert.equal(h.storage.size, 0);
+  assert.equal(h.secrets.size, 0);
   assert.equal(h.feeds.length, 0);
   h.visible(true);
   assert.equal(h.feeds.length, 1);
@@ -345,4 +375,69 @@ test("cursor watch skips comments, secrets, non-templates and oversized scalars"
     await h.handlers["spook.watchTemplate"]();
     assert.deepEqual(h.provider.getChildren(), []);
   }
+});
+
+test("named templates stay private to their home and restore paused until explicitly resumed", async () => {
+  const h = host();
+  h.visible(true);
+  await h.handlers["spook.watchTemplate"]();
+  const [session] = h.provider.getChildren();
+  assert.equal(
+    (await h.provider.getTreeItem(session)).contextValue,
+    "spook.watchTemplate",
+  );
+  let prompts = 0;
+  window.showInputBox = async () => {
+    prompts++;
+    return "Hall light";
+  };
+  h.feeds[0].send({ result: "private result" });
+  await h.handlers["spook.pinWatchTemplate"](session);
+  assert.equal(prompts, 1);
+  assert.equal(h.storage.size, 0);
+  assert.ok(h.secrets.size);
+  const [saved] = h.provider.getChildren();
+  const item = await h.provider.getTreeItem(saved);
+  assert.equal(item.label, "Hall light");
+  assert.equal(item.contextValue, "spook.watchSaved");
+  assert.equal(h.feeds.length, 1);
+  assert.doesNotMatch(JSON.stringify([...h.secrets]), /private result/);
+
+  await h.reconnect("apartment");
+  assert.ok(h.feeds[0].stopped);
+  assert.deepEqual(h.provider.getChildren(), []);
+  await h.reconnect("house");
+  const [restored] = h.provider.getChildren();
+  assert.ok(restored);
+  const paused = await h.provider.getTreeItem(restored);
+  assert.equal(paused.label, "Hall light");
+  assert.equal(paused.description, "Paused");
+  assert.equal(paused.contextValue, "spook.watchPaused");
+  h.visible(false);
+  h.visible(true);
+  assert.equal(h.feeds.length, 1);
+
+  const resume = h.handlers["spook.resumeWatchTemplate"];
+  window.showInformationMessage = () => undefined;
+  await resume(restored);
+  assert.equal(h.feeds.length, 1);
+  window.showInformationMessage = (...args: unknown[]) => {
+    assert.ok(args.includes("Resume"));
+    return "Resume";
+  };
+  await resume(restored);
+  assert.equal(h.feeds.length, 2);
+  assert.deepEqual(h.feeds[1].fields, h.feeds[0].fields);
+  await h.handlers["spook.pauseWatchTemplate"](restored);
+  assert.ok(h.feeds[1].stopped);
+  assert.equal((await h.provider.getTreeItem(restored)).description, "Paused");
+
+  await h.handlers["spook.removeWatch"](restored);
+  assert.equal(h.secrets.size, 0);
+  assert.deepEqual(h.provider.getChildren(), []);
+  await h.reconnect("apartment");
+  await h.reconnect("house");
+  assert.deepEqual(h.provider.getChildren(), []);
+  assert.equal(h.feeds.length, 2);
+  assert.equal(h.storage.size, 0);
 });

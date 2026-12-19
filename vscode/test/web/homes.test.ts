@@ -46,7 +46,15 @@ function fixture(
     return Response.json({});
   });
   registerWebSignOut(
-    { subscriptions: [] } as unknown as ExtensionContext,
+    {
+      subscriptions: [],
+      secrets: {
+        async delete(key: string) {
+          assert.match(key, /^spook\.templatePins:/);
+          events.push("clear watches");
+        },
+      },
+    } as unknown as ExtensionContext,
     sessions,
     (address) => events.push("disconnect " + address),
     async (address, action, leave) => {
@@ -66,6 +74,7 @@ test("sign-out checks drafts before disconnecting and revoking only the selected
   assert.deepEqual(events, [
     "signOut " + home,
     "disconnect " + home,
+    "clear watches",
     "revoke private",
     "guard released",
   ]);

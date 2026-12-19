@@ -53,6 +53,34 @@ export async function checkLive(page) {
   console.log(
     "Rendered a template from its YAML refactor and verified its dependency",
   );
+  await views.filter({ hasText: "sensor.test_temperature" }).first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await command("Watch Template");
+  const modal = page.locator(".monaco-dialog-box:visible");
+  await modal.getByRole("button", { name: "Watch", exact: true }).click();
+  const watches = page.locator(".monaco-list-row:visible");
+  const watch = watches
+    .filter({ hasText: "sensor.test_temperature" })
+    .filter({ hasText: "unknown" })
+    .first();
+  await watch.click({ button: "right" });
+  await page.getByText("Save Template Watch…", { exact: true }).first().click();
+  await input.fill("Temperature check");
+  await page.keyboard.press("Enter");
+  const saved = watches.filter({ hasText: "Temperature check" }).first();
+  await saved.click({ button: "right" });
+  await page.getByText("Pause Template Watch", { exact: true }).first().click();
+  await saved.filter({ hasText: "Paused" }).click({ button: "right" });
+  await page
+    .getByText("Resume Template Watch…", { exact: true })
+    .first()
+    .click();
+  await modal.getByRole("button", { name: "Resume", exact: true }).click();
+  await saved.filter({ hasText: "unknown" }).click({ button: "right" });
+  await page.getByText("Remove from Watch", { exact: true }).first().click();
+  await saved.waitFor({ state: "hidden" });
+  console.log("Saved, paused, resumed and removed a named template watch");
   await page.keyboard.press("ControlOrMeta+p");
   await input.fill("automations.yaml");
   await rows.filter({ hasText: "automations.yaml" }).first().click();

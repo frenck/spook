@@ -962,9 +962,16 @@ Place the cursor in a template or select a Jinja expression and open
   the YAML cancels a pending render. Switching homes clears the previews.
   Runtime variables such as `trigger` can be unavailable outside a real run.
 - **Watch Template** keeps the selected expression or the template under
-  the cursor in **Watch** after confirmation
-  for this connection. The view pauses updates while hidden. Up to ten
-  expressions are kept in memory and cleared on disconnect.
+  the cursor in **Watch** after confirmation. The view pauses updates
+  while hidden. Hover over a list or mapping to preview its first five entries.
+  Up to ten expressions can be watched per home.
+- Template watches disappear on disconnect unless you choose **Save
+  Template Watch…** on the row. This saves the name and expression in
+  VS Code secret storage for that home. Results stay in memory. Saved
+  watches reopen paused. Choose **Resume Template Watch…** to review
+  the expression before sending it again. **Remove from Watch** deletes
+  the saved copy. Signing out or forgetting the home clears its saved
+  template watches.
 
 In a managed YAML draft, type `{{` for functions, `|` for filters or `is `
 for tests. Spook reads the connected Home Assistant template environment,
