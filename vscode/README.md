@@ -1654,8 +1654,17 @@ For stable tags, a read-only release job downloads those packages and runs
 the same activation, browser and code-server checks as pull requests.
 The signing job downloads a fresh copy. It compares the release record
 with the one tested and checks each package against the recorded digest,
-version and commit before signing. Prerelease tags still ship the integration
-alone.
+version and commit before signing. It retains both packages, the release
+record, the two source archives and their signature bundles in the
+`signing-artifacts-sign` workflow artifact. Prerelease tags still ship the
+integration alone.
+
+If GitHub accepts only some stable release assets, choose **Re-run failed
+jobs** on that workflow run while its signing artifact is available. The
+publication job checks the release ID and tag, compares existing assets
+byte for byte, uploads missing files and reads them back. A conflicting
+or unfinished upload stops publication for manual inspection. Rebuilding
+or signing again can produce different bytes.
 
 After packaging, run `npx playwright install chromium --only-shell` and
 `npm run test:web` from `vscode/`. The test starts stable VS Code Web in

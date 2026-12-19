@@ -19,6 +19,7 @@ import sys
 from tempfile import TemporaryDirectory
 import tomllib
 import unicodedata
+from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +56,7 @@ def stable_version(tag: str) -> str | None:
     the VS Code Marketplace accepts, so they never get this treatment.
     """
     version = tag.lower().removeprefix("v")
-    if re.fullmatch(r"\d+\.\d+\.\d+", version):
+    if re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
         return version
     return None
 
@@ -243,6 +244,40 @@ def extension_file(extension: ZipFile, path: str) -> bytes:
     return content
 
 
+def verify_identity(extension: ZipFile, expected: dict[str, str]) -> None:
+    """Require the single VSIX identity emitted by vsce for this release."""
+    limit = 64 * 1024
+    try:
+        with extension.open("extension.vsixmanifest") as manifest:
+            data = manifest.read(limit + 1)
+    except KeyError as err:
+        msg = f"Missing extension.vsixmanifest in {EXTENSION}"
+        raise ValueError(msg) from err
+
+    # vsce emits small UTF-8 documents without DTDs or entity declarations.
+    msg = "Invalid VSIX identity"
+    if len(data) > limit or b"\0" in data or b"<!" in data:
+        raise ValueError(msg)
+    try:
+        root = ET.fromstring(data.decode("utf-8"))  # noqa: S314
+    except (UnicodeDecodeError, ET.ParseError) as err:
+        raise ValueError(msg) from err
+
+    ns = "{http://schemas.microsoft.com/developer/vsx-schema/2011}"
+    identity = root.find(f"{ns}Metadata/{ns}Identity")
+    if (
+        root.tag != f"{ns}PackageManifest"
+        or identity is None
+        or len(root.findall("{*}Metadata")) != 1
+        or root.findall(".//{*}Identity") != [identity]
+    ):
+        raise ValueError(msg)
+    attributes = dict(identity.attrib)
+    attributes.pop("Language", None)
+    if attributes != expected:
+        raise ValueError(msg)
+
+
 def verify_extension(extension: ZipFile, version: str) -> None:
     """Check the stamped manifest and every asset the editor depends on."""
     verify_extension_paths(extension)
@@ -256,6 +291,10 @@ def verify_extension(extension: ZipFile, version: str) -> None:
     if manifest != source:
         msg = "Incorrect VSIX manifest: expected package.json with the release version"
         raise ValueError(msg)
+    verify_identity(
+        extension,
+        {"Id": source["name"], "Publisher": source["publisher"], "Version": version},
+    )
     for host in ("main", "browser"):
         extension_file(extension, source[host])
 
@@ -300,7 +339,14 @@ def verify(tag: str) -> None:
         verify_extension(extension, version)
         server = json.loads(integration.read("ectoplasms/spook/editor/contract.json"))
         client = json.loads(extension.read("extension/dist/contract.json"))
-        if server != client or server != contract():
+        expected = contract()
+        if any(
+            data != expected
+            or any(
+                type(data[key]) is not type(value) for key, value in expected.items()
+            )
+            for data in (server, client)
+        ):
             msg = "Packaged editor contracts disagree"
             raise ValueError(msg)
 

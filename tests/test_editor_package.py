@@ -31,6 +31,9 @@ def test_generated_contract() -> None:
         ("v6.1.1-rc1", None),
         ("v6.1", None),
         ("latest", None),
+        ("v٦.1.1", None),
+        ("v6.01.1", None),
+        ("v0.0.0", "0.0.0"),
     ],
 )
 def test_stable_version(tag: str, version: str | None) -> None:
@@ -85,11 +88,23 @@ def write_integration(
                 integration.writestr(name, "{}" if name.endswith(".json") else "")
 
 
+VSIX_MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
+  <Metadata>
+    <Identity Language="en-US" Id="spook" Version="{version}" Publisher="frenck" />
+  </Metadata>
+</PackageManifest>"""
+
+
 def write_extension(
     tmp_path: Path, version: str, protocol: int = 1, *, without: str | None = None
 ) -> None:
     """Write a VSIX like the one the build makes."""
     with ZipFile(tmp_path / "spook.vsix", "w") as extension:
+        if without != "extension.vsixmanifest":
+            extension.writestr(
+                "extension.vsixmanifest", VSIX_MANIFEST.format(version=version)
+            )
         manifest = json.loads((editor_package.EDITOR / "package.json").read_text())
         manifest["version"] = version
         if without != "package.json":
@@ -135,6 +150,8 @@ def write_extension(
         ("1.2.3", 1, None),
         ("1.2.4", 1, "Incorrect VSIX version"),
         ("1.2.3", 2, "Packaged editor contracts disagree"),
+        ("1.2.3", True, "Packaged editor contracts disagree"),
+        ("1.2.3", 1.0, "Packaged editor contracts disagree"),
     ],
 )
 def test_verify_pair(
@@ -199,6 +216,7 @@ def test_verify_unexpected_file(checkout: Path, name: str) -> None:
 @pytest.mark.parametrize(
     "missing",
     [
+        "extension.vsixmanifest",
         "package.json",
         "dist/desktop.cjs",
         "dist/extension.cjs",
@@ -219,6 +237,32 @@ def test_verify_missing_extension_file(checkout: Path, missing: str) -> None:
     write_extension(checkout, "1.2.3", without=missing)
     with pytest.raises(ValueError, match=f"Missing {missing}"):
         editor_package.verify("v1.2.3")
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("frenck", "other"),
+        ("spook", "other"),
+        ("1.2.3", "1.2.4"),
+        ("Identity", "Other"),
+        ("vsx-schema/2011", "other"),
+        ("</Metadata>", "<Identity /></Metadata>"),
+        ("</Metadata>", '</Metadata><Identity xmlns="urn:other" />'),
+        ("</Metadata>", "</Metadata><Metadata />"),
+        ('Id="spook"', 'Id="spook" id="other"'),
+        ("</PackageManifest>", ""),
+        ("<PackageManifest ", "<!DOCTYPE PackageManifest><PackageManifest "),
+    ],
+)
+def test_verify_identity(tmp_path: Path, before: str, after: str) -> None:
+    """Reject missing, conflicting or ambiguous VSIX identities."""
+    write_extension(tmp_path, "1.2.3", without="extension.vsixmanifest")
+    xml = VSIX_MANIFEST.format(version="1.2.3").replace(before, after)
+    with ZipFile(tmp_path / "spook.vsix", "a") as archive:
+        archive.writestr("extension.vsixmanifest", xml)
+        with pytest.raises(ValueError, match="Invalid VSIX identity"):
+            editor_package.verify_extension(archive, "1.2.3")
 
 
 @pytest.mark.parametrize(
