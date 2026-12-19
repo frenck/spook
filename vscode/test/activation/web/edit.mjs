@@ -224,6 +224,7 @@ await workbench(assistant, async ({ home, page, command, status, picker }) => {
       await line.filter({ hasText: "sun.sun" }).first().waitFor();
       await line.filter({ hasText: "State at lookup" }).first().waitFor();
       await command("View: Close Editor", "");
+      await open();
       await sun.click();
       await page.keyboard.press("ControlOrMeta+z");
       await state.waitFor();
