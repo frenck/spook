@@ -171,7 +171,7 @@ async function managed(page, home, rollback = false) {
   await checkCompeting(page, home);
   await checkRuns(page, home);
   await checkHallway(page, home);
-  await checkMixed(page);
+  await checkMixed(page, project);
   await checkDraftPair(page, home);
 }
 

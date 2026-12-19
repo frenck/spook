@@ -55,7 +55,9 @@ export async function checkDraftPair(page, home) {
       .locator("input")
       .first()
       .fill(">" + category + ": " + name);
-    await rows.filter({ hasText: name }).first().click();
+    await rows.first().filter({ hasText: name }).waitFor();
+    await page.keyboard.press("Enter");
+    if (name !== "Open Script") await picker.waitFor({ state: "hidden" });
   }
   async function edit(name, text) {
     await command("Spook", "Open Script");
@@ -98,9 +100,39 @@ export async function checkDraftPair(page, home) {
   assert.deepEqual(await stored(home, "porch_receiver"), receiver);
   assert.deepEqual(await stored(home, "porch_caller"), caller);
 
+  await tab("caller").click();
+  await tab("caller").and(page.locator(".active.dirty")).waitFor();
+  await line("script.porch_receiver").click();
+  await command("Spook", "Validate Draft");
+  await page
+    .locator(".statusbar-item:visible")
+    .filter({ hasText: "validation finding" })
+    .first()
+    .waitFor();
+  await line("script.porch_receiver")
+    .locator("span")
+    .filter({ hasText: "script.porch_receiver" })
+    .last()
+    .hover();
+  await page
+    .locator(".monaco-hover:visible")
+    .filter({
+      hasText: "Home Assistant uses the saved version of script.porch_receiver",
+    })
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
   for (const name of ["receiver", "caller"]) {
     await tab(name).click();
-    await command("File", "Revert File");
+    await tab(name).and(page.locator(".active.dirty")).waitFor();
+    await line("new_room:").click();
+    // Accepting a completion and typing the value form separate undo steps.
+    for (let i = 0; i < 5 && !(await line("old_room:").isVisible()); i++) {
+      await page.keyboard.press("ControlOrMeta+z");
+      await line("old_room:")
+        .waitFor({ timeout: 300 })
+        .catch(() => {});
+    }
     await tab(name).and(page.locator(".active:not(.dirty)")).waitFor();
     await line("old_room:").waitFor();
   }
