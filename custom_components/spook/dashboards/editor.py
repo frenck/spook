@@ -5,6 +5,7 @@ from __future__ import annotations
 from hashlib import sha256
 import json
 import math
+import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
@@ -79,6 +80,15 @@ def _revision(dashboard: LovelaceStorage, config: dict[str, Any]) -> str:
 
 class DashboardEditor:
     """Edit a whole dashboard through Home Assistant's raw configuration API."""
+
+    @staticmethod
+    def paths(hass: HomeAssistant) -> list[str]:
+        """Snapshot paths that can address a file before awaiting dashboard loads."""
+        return [
+            path
+            for path in dashboards(hass) or {}
+            if path and re.fullmatch(r"[a-z0-9_-]+", path)
+        ]
 
     @staticmethod
     async def async_open(hass: HomeAssistant, url_path: str) -> Document:

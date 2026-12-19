@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from ...dashboards.editor import DashboardEditor
 
+SEARCH: Final = "spook/editor/search"
 FILES: Final = "spook/editor/files"
 OPEN: Final = "spook/editor/open_automation"
 CREATE: Final = "spook/editor/create_automation"
@@ -79,6 +80,7 @@ def negotiate(
         capability
         for command, capability in (
             (FILES, "editor.files"),
+            (SEARCH, "editor.search"),
             (OPEN, "automation.open"),
             (CREATE, "automation.create"),
             (SAVE, "automation.save"),

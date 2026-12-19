@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from contextlib import suppress
-import re
 from typing import TYPE_CHECKING, Any, override
 
 from ....base.websocket import AbstractSpookWebSocketCommand
 from ....dashboards.editor import DASHBOARDS
-from ....dashboards.tools import dashboards
 from ....writing.managed_editor import (
     AUTOMATIONS,
     SCRIPTS,
@@ -30,13 +28,12 @@ async def _files(hass: HomeAssistant) -> list[dict[str, str]]:
             entities = await editor.async_files(hass)
             files.extend(
                 {"kind": editor.kind.domain, "id": entity_id, "key": key}
-                for entity_id, key in entities.items()
+                for entity_id, (key, _) in entities.items()
             )
-    for path in dashboards(hass) or {}:
-        if path and re.fullmatch(r"[a-z0-9_-]+", path):
-            with suppress(NotEditableError, InvalidDraftError):
-                await DASHBOARDS.async_open(hass, path)
-                files.append({"kind": "dashboard", "id": path, "key": path})
+    for path in DASHBOARDS.paths(hass):
+        with suppress(NotEditableError, InvalidDraftError):
+            await DASHBOARDS.async_open(hass, path)
+            files.append({"kind": "dashboard", "id": path, "key": path})
     return files
 
 

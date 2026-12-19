@@ -7,6 +7,7 @@ import {
   type TextDocument,
 } from "vscode";
 import type { Remote } from "../connection/session.ts";
+import { deletionImpact, type SearchResults } from "./home-search.ts";
 import type { Draft, EditorAPI } from "./draft.ts";
 import {
   deleteDocument,
@@ -20,6 +21,11 @@ export function documentManagement(
   api: EditorAPI,
   current: () => Remote | undefined,
   save: (doc: TextDocument, draft: Draft, expected?: string) => Promise<void>,
+  review: (
+    remote: Remote,
+    query: string,
+    result: SearchResults,
+  ) => Promise<void>,
 ) {
   async function prepare(
     doc: TextDocument,
@@ -90,14 +96,24 @@ export function documentManagement(
       draft,
       "delete",
     );
+    const impact = await deletionImpact(remote, draft.ref, draft.key).catch(
+      () => undefined,
+    );
+    check();
     const confirmed = await window.showWarningMessage(
       `Delete “${name}” from ${remote.name}?`,
       {
         modal: true,
-        detail: `${draft.ref.id} · ${remote.home}\nThis permanently deletes the ${draft.kind} from Home Assistant. References to it may stop working.`,
+        detail: `${draft.ref.id} · ${remote.home}\nThis permanently deletes the ${draft.kind} from Home Assistant.\n\n${impact?.detail ?? "Could not check references. Other items may stop working."}`,
       },
       "Delete",
+      ...(impact?.result.hits.length ? ["Review References"] : []),
     );
+    if (confirmed === "Review References" && impact) {
+      check();
+      await review(remote, impact.query, impact.result);
+      return;
+    }
     if (confirmed !== "Delete") return;
     check();
     const result = await deleteDocument(remote, draft);

@@ -117,7 +117,9 @@ class ManagedEditor:
             raise config_writing.ConfigConflictError
         return item
 
-    async def async_files(self, hass: HomeAssistant) -> dict[str, str]:
+    async def async_files(
+        self, hass: HomeAssistant
+    ) -> dict[str, tuple[str, dict[str, Any]]]:
         """Resolve registered entities from one read of the editor file."""
         current = await config_writing.async_current(hass, self.kind)
         self._check_storage(current)
@@ -127,7 +129,7 @@ class ManagedEditor:
             else current.items()
         )
         return {
-            entity_id: key
+            entity_id: (key, item)
             for key, item in items
             if isinstance(key, str)
             and key.strip()
@@ -150,6 +152,10 @@ class ManagedEditor:
             self.kind.domain == SCRIPT_DOMAIN and CONF_ID in item
         ):
             raise NotEditableError(entity_id)
+        return self.document(key, item)
+
+    def document(self, key: str, item: dict[str, Any]) -> Document:
+        """Expose the same draft and revision for file searches and direct opens."""
         return Document(key, config_writing.without_id(item), self._revision(key, item))
 
     async def _async_validate(

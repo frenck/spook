@@ -79,10 +79,20 @@ export function registerFiles(
   }
   const tabKey = (uri: Uri) =>
     "spook.tab." + (mounted.path(uri) ? uri.toString() : uri.authority);
+  // References can point at unopened tabs. Keep their addresses in memory
+  // and read the actual draft only when VS Code requests a file.
+  const addresses = new Map<string, TabAddress>();
+  async function referenceUri(home: string, ref: DocumentRef, key: string) {
+    const uri = await sourceUri(home, ref, key);
+    if (!mounted.path(uri))
+      addresses.set(uri.toString(), { uri: uri.toString(), home, ref, key });
+    return uri;
+  }
   const restoring = new Map<string, Promise<void>>();
   async function restore(uri: Uri) {
     const key = uri.toString();
-    let address = context.workspaceState.get<TabAddress>(tabKey(uri));
+    let address =
+      addresses.get(key) ?? context.workspaceState.get<TabAddress>(tabKey(uri));
     const native = folder && mounted.path(uri);
     if (native && !address) {
       const entry = await mounted.entry(uri);
@@ -272,6 +282,7 @@ export function registerFiles(
   return {
     attach,
     sourceUri,
+    referenceUri,
     file,
     persist,
     comparison,

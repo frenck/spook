@@ -41,6 +41,7 @@ import { registerExplorer } from "./home-explorer.ts";
 import type { ExplorerFile } from "./explorer-model.ts";
 import { registerMerge } from "./merge-editor.ts";
 import { documentSync } from "./document-sync.ts";
+import { registerSearch } from "./search-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
 export function registerDocuments(
@@ -52,6 +53,7 @@ export function registerDocuments(
   const {
     attach,
     sourceUri,
+    referenceUri,
     file,
     persist,
     comparison,
@@ -368,7 +370,19 @@ export function registerDocuments(
     );
   }
 
-  const { rename, remove } = documentManagement(api, () => connected, save);
+  const search = registerSearch(
+    context,
+    () => connected,
+    lookup,
+    () => data?.entities(),
+    referenceUri,
+  );
+  const { rename, remove } = documentManagement(
+    api,
+    () => connected,
+    save,
+    search.show,
+  );
   const duplicate = registerCreation(
     context,
     () => connected,
@@ -395,6 +409,11 @@ export function registerDocuments(
       },
     },
     command("openDocument", "all"),
+    command("findUses", async (_doc, draft) => {
+      if (!connected || connected.home !== draft.home)
+        throw new Error("Connect to the home that owns this draft first.");
+      await search.findUses(connected, draft.ref);
+    }),
     command("renameDocument", rename),
     command("deleteDocument", remove),
     command("openAutomation", "automation"),

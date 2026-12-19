@@ -42,6 +42,29 @@ managed items. Renaming changes the display name and keeps the filename
 stable. Generic filesystem moves, deletes and new files are unsupported.
 This workspace exposes no raw configuration files or secrets files.
 
+## Search a home
+
+Select the magnifying glass in the Home Assistant Explorer view or run
+**Spook: Search Home YAML…**. Enter a word, entity ID or field such as
+`mode: queued`. Select a result to open the file at the match. You can
+also select text in a draft and right-click to search for it.
+
+Press **Shift+F12** on an entity ID to see references across managed
+automations, scripts and dashboards. **Spook: Find Entity References…**
+also lets you choose an entity by name or ID when the cursor is elsewhere.
+Right-click a file in Explorer and choose **Find Uses of This Document**
+to look for its entity ID or dashboard path.
+
+Search uses the selected home's saved configurations and the current
+contents of open drafts on that home. Reopen a closed local draft to
+include its unpublished edits. Text search ignores case. Entity references
+use exact IDs and skip YAML comments. A literal mention can be descriptive,
+and dynamically constructed IDs or indirect targets can be missed.
+
+Search requires `editor.search`. Spook returns up to 100 matching files
+or 2 MiB of configuration per query. VS Code shows up to 500 matches and
+flags partial results. Narrow the query when you reach a limit.
+
 ## Reconnection and recovery
 
 On desktop, Spook can reuse your saved OAuth session after a connection
@@ -92,7 +115,9 @@ admin-only and hidden from the sidebar until you change their settings.
 Use **Spook: Rename in Home Assistant** to change the automation or script
 alias, or the dashboard title. Entity IDs and dashboard paths stay the same.
 **Spook: Delete from Home Assistant** permanently removes the item after
-confirmation. Check references before deleting. Save or reload pending
+confirmation. Spook checks saved YAML for possible references before
+asking. **Review References** cancels deletion and opens the matches.
+Dynamic references and unmanaged files can be missed. Save or reload pending
 edits before either operation. A newer revision in Home Assistant blocks
 the operation.
 

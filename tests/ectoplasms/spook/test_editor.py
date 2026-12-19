@@ -48,6 +48,7 @@ CREATE_SCRIPT = {
     "type": "spook/editor/create_script",
     "config": {"alias": "My copy", "sequence": []},
 }
+SEARCH = {"type": "spook/editor/search", "query": "light.hall"}
 FILES = {"type": "spook/editor/files"}
 OPEN = {"type": "spook/editor/open_automation", "entity_id": "automation.hallway"}
 SAVE = {
@@ -138,6 +139,7 @@ async def _ask(
     "command",
     [
         FILES,
+        SEARCH,
         OPEN,
         CREATE,
         CREATE_SCRIPT,
@@ -855,3 +857,105 @@ async def test_files_without_scripts(
     assert (await _ask(client, FILES))["result"] == [
         {"kind": "automation", "id": "automation.hallway", "key": "hall"}
     ]
+
+
+async def test_search(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+    """Search saved sources, including templates, using the editor's exact revisions."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    saved = LovelaceStorage(hass, {"id": "home", "url_path": "dash-home"})
+    await saved.async_save({"views": [{"title": "{{ states('light.hall') }}"}]})
+    yaml = LovelaceYAML(hass, "dash-yaml", {"filename": "private.yaml"})
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={None: saved, "dash-home": saved, "dash-yaml": yaml}
+    )
+    er.async_get(hass).async_update_entity(
+        "script.hall", new_entity_id="script.renamed"
+    )
+    with (
+        patch.object(yaml, "async_load") as load,
+        patch.object(
+            config_writing, "async_current", wraps=config_writing.async_current
+        ) as read,
+    ):
+        result = (await _ask(client, {**SEARCH, "query": "  LIGHT.Hall  "}))["result"]
+    assert [call.args[1].domain for call in read.await_args_list] == [
+        "automation",
+        "script",
+    ]
+    load.assert_not_called()
+    assert not result["truncated"]
+    files = result["files"]
+    assert [file["id"] for file in files] == [
+        "automation.hallway",
+        "script.renamed",
+        "script.other",
+        "dash-home",
+    ]
+    for file, command in zip(
+        files,
+        [
+            OPEN,
+            {**OPEN_SCRIPT, "entity_id": "script.renamed"},
+            {**OPEN_SCRIPT, "entity_id": "script.other"},
+            OPEN_DASHBOARD,
+        ],
+        strict=True,
+    ):
+        opened = (await _ask(client, command))["result"]
+        assert file == {
+            "kind": command["type"].split("open_")[1],
+            "id": command.get("entity_id") or command.get("url_path"),
+            "key": opened["key"],
+            "revision": opened["revision"],
+            "config": opened["config"],
+        }
+
+
+async def test_search_literals(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, tmp_path: Path
+) -> None:
+    """Keys and scalars match literally, excluding IDs, packages and regex patterns."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    (tmp_path / "automations.yaml").write_text(
+        "- id: hall\n  alias: Night\n  actions: []\n"
+    )
+    for query in ("  ", "x" * 201, 1):
+        assert not (await _ask(client, {**SEARCH, "query": query}))["success"]
+    for query in ("light.*", "handmade", "caller", "id: hall"):
+        assert (await _ask(client, {**SEARCH, "query": query}))["result"] == {
+            "files": [],
+            "truncated": False,
+        }
+    for query in (
+        "brightness_pct",
+        "100",
+        "hall",
+        "- action: light.turn_on",
+        "brightness_pct: 100",
+        "sequence:",
+    ):
+        files = (await _ask(client, {**SEARCH, "query": query}))["result"]["files"]
+        assert {file["kind"] for file in files} == {"script"}
+
+
+async def test_search_limits(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Only omitted matches mark the result partial. Never cut a document in half."""
+    client = await hass_ws_client(hass)
+    await _ask(client, CHECK)
+    module = "custom_components.spook.ectoplasms.spook.websocket.editor_search"
+    with patch(f"{module}._MAX_FILES", 1):
+        result = (await _ask(client, SEARCH))["result"]
+        assert result["truncated"]
+        assert len(result["files"]) == 1
+        exact = (await _ask(client, {**SEARCH, "query": "script.hall"}))["result"]
+        assert len(exact["files"]) == 1
+        assert not exact["truncated"]
+    with patch(f"{module}._MAX_BYTES", 1):
+        assert (await _ask(client, SEARCH))["result"] == {
+            "files": [],
+            "truncated": True,
+        }
