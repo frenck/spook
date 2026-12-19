@@ -105,10 +105,22 @@
         "icon": "$(add)"
       },
       {
+        "command": "spook.newAutomationFromBlueprint",
+        "title": "New Automation from Blueprint…",
+        "category": "Spook",
+        "icon": "$(library)"
+      },
+      {
         "command": "spook.newScript",
         "title": "New Script…",
         "category": "Spook",
         "icon": "$(add)"
+      },
+      {
+        "command": "spook.newScriptFromBlueprint",
+        "title": "New Script from Blueprint…",
+        "category": "Spook",
+        "icon": "$(library)"
       },
       {
         "command": "spook.newDashboard",
@@ -1532,7 +1544,12 @@
         {
           "command": "spook.newAutomation",
           "when": "view == spook.home && viewItem == spook.automationFolder",
-          "group": "1_create"
+          "group": "1_create@1"
+        },
+        {
+          "command": "spook.newAutomationFromBlueprint",
+          "when": "view == spook.home && viewItem == spook.automationFolder",
+          "group": "1_create@2"
         },
         {
           "command": "spook.newScript",
@@ -1542,7 +1559,12 @@
         {
           "command": "spook.newScript",
           "when": "view == spook.home && viewItem == spook.scriptFolder",
-          "group": "1_create"
+          "group": "1_create@1"
+        },
+        {
+          "command": "spook.newScriptFromBlueprint",
+          "when": "view == spook.home && viewItem == spook.scriptFolder",
+          "group": "1_create@2"
         },
         {
           "command": "spook.newDashboard",
@@ -1674,12 +1696,22 @@
         {
           "command": "spook.newAutomation",
           "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder && resourceFilename == automations",
-          "group": "1_spook"
+          "group": "1_spook@1"
+        },
+        {
+          "command": "spook.newAutomationFromBlueprint",
+          "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder && resourceFilename == automations",
+          "group": "1_spook@2"
         },
         {
           "command": "spook.newScript",
           "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder && resourceFilename == scripts",
-          "group": "1_spook"
+          "group": "1_spook@1"
+        },
+        {
+          "command": "spook.newScriptFromBlueprint",
+          "when": "spook.workspace && resourceScheme == spook && explorerResourceIsFolder && resourceFilename == scripts",
+          "group": "1_spook@2"
         },
         {
           "command": "spook.newDashboard",

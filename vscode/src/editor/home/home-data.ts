@@ -1,3 +1,4 @@
+import { blueprints, type BlueprintKind } from "../blueprints/catalog.ts";
 import { scriptIdentities } from "../scripts/identities.ts";
 import { actionDocumentation, platformPage } from "./documentation.ts";
 import { translations, translatedServices } from "./translations.ts";
@@ -24,6 +25,10 @@ export function homeData(
   capabilities: string[] = [],
   language?: string,
 ) {
+  const installed = {
+    automation: cached(() => blueprints(client, "automation"), 30_000),
+    script: cached(() => blueprints(client, "script"), 30_000),
+  };
   const schemas = schemaCache((action) =>
     client.request("spook/editor/action_schema", { action }),
   );
@@ -81,6 +86,7 @@ export function homeData(
   let actions = loadActions();
   const supportsSchemas = capabilities.includes("action.schema");
   return {
+    blueprints: (kind: BlueprintKind) => installed[kind](),
     domainTitles: translations(client, language ?? "en", "title"),
     dashboard: dashboardData(client),
     icons:

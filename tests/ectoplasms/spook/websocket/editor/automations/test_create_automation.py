@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
+
+from homeassistant.exceptions import HomeAssistantError
+
+from custom_components.spook.writing import config_writing
 
 from tests.ectoplasms.spook.websocket.editor.requests import (
     CHECK,
@@ -12,11 +17,15 @@ from tests.ectoplasms.spook.websocket.editor.requests import (
     CREATE_SCRIPT,
     OPEN_AUTOMATION,
     OPEN_SCRIPT,
+    SAVE_AUTOMATION,
+    SAVE_SCRIPT,
     ask,
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.typing import WebSocketGenerator
+    from pathlib import Path
+
+    from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
     from homeassistant.core import HomeAssistant
 
@@ -65,3 +74,185 @@ async def test_duplicate_automation(
     assert result["key"] != source["key"]
     assert hass.states.is_state(result["entity_id"], "off")
     assert (await ask(client, OPEN_AUTOMATION))["result"] == source
+
+
+@pytest.fixture(name="installed_blueprint")
+def fixture_installed_blueprint(tmp_path: Path, domain: str) -> str:
+    """Install a blueprint with a required action and a text selector."""
+    folder = tmp_path / "blueprints" / domain / "test"
+    folder.mkdir(parents=True, exist_ok=True)
+    automation = domain == "automation"
+    body = (
+        "initial_state: true\ntriggers: [{trigger: state, entity_id: light.hall}]\nactions:"
+        if automation
+        else "sequence:"
+    )
+    (folder / "example.yaml").write_text(f"""
+blueprint:
+  name: Example
+  domain: {domain}
+  input:
+    operation:
+      name: Action
+    message:
+      name: Message
+      selector:
+        text: {{}}
+    checks:
+      default: []
+      selector:
+        condition: {{}}
+{body}
+  - if: !input checks
+    then: []
+  - action: !input operation
+    data:
+      message: !input message
+""")
+    return "test/example.yaml"
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+async def test_create_from_blueprint(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    installed_blueprint: str,
+    domain: str,
+) -> None:
+    """Save only the instance, with no private inputs in the create response."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    automation = domain == "automation"
+    command = CREATE_AUTOMATION if automation else CREATE_SCRIPT
+    opener = OPEN_AUTOMATION if automation else OPEN_SCRIPT
+    inputs = {"operation": "notify.send_message", "message": "private-value"}
+    instance = {"path": installed_blueprint, "input": inputs}
+    config: dict[str, Any] = {"alias": "My instance", "use_blueprint": instance}
+    request = {**command, "config": config}
+    if automation:
+        assert (await ask(client, request))["error"]["code"] == "invalid_config"
+        config["initial_state"] = False
+
+    created = await ask(client, request)
+    assert created["success"], created
+    assert "private-value" not in str(created)
+    result = created["result"]
+    assert result["loaded"]
+    assert result["entity_id"] == f"{domain}.my_instance"
+    assert hass.states.is_state(result["entity_id"], "off")
+    opened = await ask(client, {**opener, "entity_id": result["entity_id"]})
+    assert opened["result"]["revision"] == result["revision"]
+    assert opened["result"]["config"] == config
+
+
+@pytest.fixture(name="blueprint_request", params=["create", "save"])
+async def fixture_blueprint_request(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    installed_blueprint: str,
+    domain: str,
+    request: pytest.FixtureRequest,
+) -> tuple[MockHAClientWebSocket, dict[str, Any]]:
+    """Submit the same instance through both creation and editing."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    inputs = {"operation": "notify.send_message", "message": "private-value"}
+    config: dict[str, Any] = {
+        "alias": "My instance",
+        "use_blueprint": {"path": installed_blueprint, "input": inputs},
+    }
+    automation = domain == "automation"
+    if automation:
+        config["initial_state"] = False
+    if request.param == "create":
+        command = CREATE_AUTOMATION if automation else CREATE_SCRIPT
+        return client, {**command, "config": config}
+
+    opener = OPEN_AUTOMATION if automation else OPEN_SCRIPT
+    opened = (await ask(client, opener))["result"]
+    save = SAVE_AUTOMATION if automation else SAVE_SCRIPT
+    return client, {**save, "revision": opened["revision"], "config": config}
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+async def test_invalid_blueprint_inputs(
+    blueprint_request: tuple[MockHAClientWebSocket, dict[str, Any]],
+    tmp_path: Path,
+    domain: str,
+) -> None:
+    """Reject missing, invalid, unknown and mistyped inputs before saving."""
+    client, request = blueprint_request
+    instance = request["config"]["use_blueprint"]
+    inputs = instance["input"]
+    storage = tmp_path / f"{domain}s.yaml"
+    before = storage.read_bytes()
+    for invalid in (
+        {"message": "private-value"},
+        {**inputs, "operation": "private-value"},
+        {**inputs, "unknown": "private-value"},
+        {**inputs, "message": ["private-value"]},
+        {**inputs, "checks": [{"condition": "state", "state": "private-value"}]},
+    ):
+        instance["input"] = invalid
+        rejected = await ask(client, request)
+        assert not rejected["success"], rejected
+        assert rejected["error"]["code"] == "invalid_config"
+        assert "private-value" not in str(rejected)
+        assert storage.read_bytes() == before
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+async def test_blueprint_reload_error(
+    blueprint_request: tuple[MockHAClientWebSocket, dict[str, Any]],
+) -> None:
+    """A failed reload still reports the save without disclosing input values."""
+    client, request = blueprint_request
+    with patch.object(
+        config_writing, "async_reload", side_effect=HomeAssistantError("private-value")
+    ):
+        result = await ask(client, request)
+    assert not result["result"]["loaded"]
+    assert result["result"]["load_error"]
+    assert "private-value" not in str(result)
+
+
+@pytest.mark.parametrize("domain", ["automation", "script"])
+async def test_legacy_blueprint_inputs(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    tmp_path: Path,
+    installed_blueprint: str,
+    domain: str,
+) -> None:
+    """Keep legacy values on unrelated edits, but validate any replacement."""
+    client = await hass_ws_client(hass)
+    await ask(client, CHECK)
+    automation = domain == "automation"
+    storage = tmp_path / f"{domain}s.yaml"
+    header = "- id: hall" if automation else "hall:"
+    storage.write_text(f"""{header}
+  alias: Hallway
+  use_blueprint:
+    path: {installed_blueprint}
+    input:
+      operation: notify.send_message
+      message: [private-value]
+      retired: [false]
+""")
+    opener = OPEN_AUTOMATION if automation else OPEN_SCRIPT
+    opened = (await ask(client, opener))["result"]
+    config = opened["config"]
+    config["alias"] = "Updated"
+    request = {
+        **(SAVE_AUTOMATION if automation else SAVE_SCRIPT),
+        "revision": opened["revision"],
+        "config": config,
+    }
+    result = await ask(client, request)
+    assert result["result"]["loaded"]
+    assert "private-value" not in str(result)
+    request["revision"] = result["result"]["revision"]
+    before = storage.read_bytes()
+    config["use_blueprint"]["input"]["retired"] = [0]
+    assert (await ask(client, request))["error"]["code"] == "invalid_config"
+    assert storage.read_bytes() == before

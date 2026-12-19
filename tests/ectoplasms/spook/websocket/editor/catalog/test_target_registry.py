@@ -62,6 +62,7 @@ async def test_target_registry(
 
     result = (await ask(client, TARGET_REGISTRY))["result"]
     assert "private" not in str(result)
+    assert editor_home.entry_id not in str(result)
     assert {
         "id": floor.floor_id,
         "name": "Ground",
@@ -78,12 +79,14 @@ async def test_target_registry(
     assert {
         "id": device.id,
         "name": "Desk light",
+        "integrations": ["spook"],
         "area_id": area.id,
         "labels": [label.label_id],
     } in result["devices"]
     assert {
         "id": entity.entity_id,
         "name": "Desk light Bulb",
+        "integrations": ["spook"],
         "device_id": device.id,
         "aliases": ["Book light"],
         "labels": [label.label_id],

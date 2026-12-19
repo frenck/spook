@@ -1,3 +1,5 @@
+import { prepareBlueprint } from "../blueprints/create.ts";
+import type { HomeData } from "../home/home-data.ts";
 import { homeHost } from "../../connection/home.ts";
 import {
   commands,
@@ -32,10 +34,12 @@ export function registerCreation(
     ref: DocumentRef,
     item: ManagedDocument,
   ) => Promise<void>,
+  dataFor: () => HomeData | undefined,
 ) {
   async function create(
     kind: DocumentKind,
     source?: { doc: TextDocument; draft: Draft },
+    fromBlueprint = false,
   ) {
     const remote = current() ?? (source ? undefined : await select());
     if (!remote || (source && source.draft.home !== remote.home)) {
@@ -47,6 +51,14 @@ export function registerCreation(
     }
     if (!canCreate(remote, kind))
       throw new Error(`Update Spook and reconnect to create a ${kind}.`);
+    if (fromBlueprint && kind !== "dashboard") {
+      const data = dataFor();
+      if (!data) throw new Error("Reconnect to load blueprints for this home.");
+      const valid = () => current() === remote && dataFor() === data;
+      const plan = await prepareBlueprint(remote, kind, data, valid);
+      if (!plan || !valid()) return;
+      return finish(remote, kind, plan.name, plan.config);
+    }
     const host = homeHost(remote.home);
     const version = source?.doc.version;
     const config = source && parseDraft(source.doc.getText(), kind);
@@ -97,13 +109,18 @@ export function registerCreation(
       (source && (source.doc.isClosed || source.doc.version !== version))
     )
       throw new Error("The connection or draft changed. Creation cancelled.");
-    const created = await createDocument(
-      remote,
-      kind,
-      name,
-      newConfig(kind, name, config),
-      path,
-    );
+    await finish(remote, kind, name, newConfig(kind, name, config), path);
+  }
+
+  async function finish(
+    remote: Remote,
+    kind: DocumentKind,
+    name: string,
+    config: ManagedDocument["config"],
+    path?: string,
+  ) {
+    const host = homeHost(remote.home);
+    const created = await createDocument(remote, kind, name, config, path);
     if (remote !== current()) {
       void window.showInformationMessage(
         `Created “${name}” on ${host}. Reconnect there to open it.`,
@@ -118,10 +135,12 @@ export function registerCreation(
   }
 
   for (const kind of ["automation", "script", "dashboard"] as const) {
-    context.subscriptions.push(
-      commands.registerCommand(
-        newCommand(kind),
-        async (folder?: ExplorerFolder | Uri) => {
+    const command = newCommand(kind);
+    const variants =
+      kind === "dashboard" ? [command] : [command, command + "FromBlueprint"];
+    for (const id of variants) {
+      context.subscriptions.push(
+        commands.registerCommand(id, async (folder?: ExplorerFolder | Uri) => {
           if (folder instanceof Uri) {
             const mounted = workspaceHome(context);
             if (
@@ -136,7 +155,7 @@ export function registerCreation(
           )
             return;
           try {
-            await create(kind);
+            await create(kind, undefined, id !== command);
           } catch (error) {
             void window.showErrorMessage(
               error instanceof Error
@@ -144,9 +163,9 @@ export function registerCreation(
                 : "Could not create document.",
             );
           }
-        },
-      ),
-    );
+        }),
+      );
+    }
   }
   return (doc: TextDocument, draft: Draft) =>
     create(draft.kind, { doc, draft });

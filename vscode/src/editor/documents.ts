@@ -26,6 +26,7 @@ import { registerBlueprintLinks } from "./navigation/blueprint/links.ts";
 import { registerLinkedEditor } from "./configuration/linked-editor.ts";
 import type { ResolveSource } from "./completion/source.ts";
 import { registerConfiguration } from "./configuration/configuration-editor.ts";
+import { registerBlueprintAuthoring } from "./blueprints/authoring.ts";
 import { registerActionCompletion } from "./completion/action-completion.ts";
 import { showDashboard } from "./dashboards/dashboard-browser.ts";
 import { registerCreation } from "./drafts/create-editor.ts";
@@ -290,6 +291,7 @@ export function registerDocuments(
       refreshExplorer();
       await show(home, ref, item);
     },
+    () => data,
   );
   const recordings = registerHistory(context, current, reopenDraft, sourceUri);
   const updateRuns = registerAutomationRuns(
@@ -328,6 +330,7 @@ export function registerDocuments(
     }),
     registerDefinitions(context, api, files, current, dataFor),
     registerAudit(current, () => data, search),
+    registerBlueprintAuthoring(resolveSource),
     registerActionCompletion(lookup, resolveSource),
     registerDocumentation(),
     {

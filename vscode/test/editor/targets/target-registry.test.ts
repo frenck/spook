@@ -113,3 +113,17 @@ test("ignore malformed records and tolerate missing links or partial registries"
   assert.equal(partial.lookup("area", "A-1")?.name, "Hall");
   assert.equal(partial.lookup("device", "gone"), undefined);
 });
+
+test("selector integrations come from the home and exclude malformed domains", () => {
+  const targets = targetRegistry({
+    entities: [{ id: "light.hall", integrations: ["hue", "bad name", null] }],
+    devices: [{ id: "dev", integrations: ["hue", "matter"] }],
+  });
+  assert.deepEqual(targets.lookup("entity", "light.hall")?.integrations, [
+    "hue",
+  ]);
+  assert.deepEqual(targets.lookup("device", "dev")?.integrations, [
+    "hue",
+    "matter",
+  ]);
+});

@@ -29,6 +29,22 @@ def _target(identifier: str, **fields: Any) -> dict[str, Any]:
     return {"id": identifier, **{key: value for key, value in fields.items() if value}}
 
 
+def _integrations(hass: HomeAssistant, device: dr.BaseDeviceEntry) -> list[str]:
+    """Filter device selectors by integration without exposing config entry IDs."""
+    ids = (
+        device.config_entries
+        if device.is_composite_device
+        else {device.config_entry_id}
+    )
+    return sorted(
+        {
+            entry.domain
+            for key in ids
+            if (entry := hass.config_entries.async_get_entry(key))
+        }
+    )
+
+
 def _snapshot(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
     """Keep only the fields used for suggestions and resolving target IDs."""
     devices = dr.async_get(hass)
@@ -42,6 +58,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
                 device_id=entry.device_id,
                 labels=sorted(entry.labels),
                 disabled=entry.disabled,
+                integrations=[entry.platform],
             )
             for entry in er.async_get(hass).entities.values()
         ],
@@ -51,6 +68,7 @@ def _snapshot(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
                 name=device.name_by_user or device.name or device.id,
                 area_id=dr.async_get_effective_area_id(hass, device),
                 labels=sorted(device.labels),
+                integrations=_integrations(hass, device),
             )
             for device in chain(
                 async_get_device_entries(devices), async_get_child_devices(devices)

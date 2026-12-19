@@ -8,16 +8,28 @@ from hashlib import sha256
 import json
 from typing import TYPE_CHECKING, Any, Final
 
+import probatio
+
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.automation.const import CONF_INITIAL_STATE
 from homeassistant.components.blueprint import CONF_USE_BLUEPRINT
+from homeassistant.components.blueprint.const import CONF_INPUT
 from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
-from homeassistant.const import CONF_ALIAS, CONF_ID, CONF_TRIGGER, CONF_TRIGGERS
+from homeassistant.const import (
+    CONF_ALIAS,
+    CONF_ID,
+    CONF_PATH,
+    CONF_SELECTOR,
+    CONF_TRIGGER,
+    CONF_TRIGGERS,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
+from homeassistant.helpers.selector import selector
 
 from . import config_writing
+from .blueprint_writing import domain_blueprints
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -79,6 +91,48 @@ def _check_automation_ids(current: Any) -> None:
     if len(set(ids)) != len(ids):
         message = "Automation IDs in automations.yaml must be unique."
         raise NotEditableError(message)
+
+
+async def _async_check_blueprint_inputs(
+    hass: HomeAssistant,
+    domain: str,
+    config: dict[str, Any],
+    before: dict[str, Any] | None,
+) -> None:
+    """Check supplied names and selectors before validating the expanded draft."""
+    blueprints = domain_blueprints(hass, domain)
+    if blueprints is None:
+        message = "Blueprints are unavailable for this document."
+        raise InvalidDraftError(message)
+    try:
+        instance = await blueprints.async_inputs_from_config(deepcopy(config))
+        definitions = instance.blueprint.inputs
+        previous = before.get(CONF_USE_BLUEPRINT) if before else None
+        existing = (
+            previous.get(CONF_INPUT)
+            if isinstance(previous, dict)
+            and previous.get(CONF_PATH) == config[CONF_USE_BLUEPRINT][CONF_PATH]
+            else None
+        )
+        for name, value in instance.inputs.items():
+            # A renamed or stricter selector must not block unrelated edits.
+            # Compare JSON types too, including nested booleans and numbers.
+            if (
+                isinstance(existing, dict)
+                and name in existing
+                and json.dumps(existing[name], sort_keys=True)
+                == json.dumps(value, sort_keys=True)
+            ):
+                continue
+            if name not in definitions:
+                message = "The blueprint has no such input."
+                raise InvalidDraftError(message)
+            definition = definitions[name]
+            if definition and CONF_SELECTOR in definition:
+                selector(definition[CONF_SELECTOR])(value)
+    except (HomeAssistantError, probatio.Invalid) as err:
+        message = "Check that the blueprint is installed and its inputs are valid."
+        raise InvalidDraftError(message) from err
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,18 +226,27 @@ class ManagedEditor:
         return Document(key, config_writing.without_id(item), self._revision(key, item))
 
     async def _async_validate(
-        self, hass: HomeAssistant, key: str, draft: dict[str, Any]
+        self,
+        hass: HomeAssistant,
+        key: str,
+        draft: dict[str, Any],
+        before: dict[str, Any] | None = None,
     ) -> str:
         """Validate a copy, keeping the revision tied to what we will write."""
         new_revision = self._revision(
             key,
             draft if self.kind.domain == SCRIPT_DOMAIN else {CONF_ID: key, **draft},
         )
+        if CONF_USE_BLUEPRINT in draft:
+            await _async_check_blueprint_inputs(hass, self.kind.domain, draft, before)
         if (
             invalid := await config_writing.async_validate(
                 hass, self.kind, key, deepcopy(draft)
             )
         ) is not None:
+            if CONF_USE_BLUEPRINT in draft:
+                # Validation errors can quote private values after substitution.
+                invalid = "The blueprint and inputs produce an invalid configuration."
             raise InvalidDraftError(invalid)
         return new_revision
 
@@ -315,7 +378,7 @@ class ManagedEditor:
                 message = "The document ID cannot be changed."
                 raise InvalidDraftError(message)
             draft = config_writing.without_id(config)
-            new_revision = await self._async_validate(hass, key, draft)
+            new_revision = await self._async_validate(hass, key, draft, before)
 
             def guard(latest: Any) -> None:
                 if check_access is not None:
@@ -342,12 +405,18 @@ class ManagedEditor:
         new_revision: str,
     ) -> SaveResult:
         """Distinguish a saved edit from one verified to be running."""
+
+        def failure(error: str) -> SaveResult:
+            if CONF_USE_BLUEPRINT in draft:
+                error = "Home Assistant could not load the blueprint instance."
+            return SaveResult(new_revision, loaded=False, load_error=error)
+
         try:
             await config_writing.async_reload(
                 hass, self.kind, key, context, saved=draft
             )
         except HomeAssistantError as err:
-            return SaveResult(new_revision, loaded=False, load_error=str(err))
+            return failure(str(err))
         # Reload runs outside the mutation lock. Another editor can win here.
         # Never hand out that editor's revision as the basis for our next save.
         try:
@@ -368,9 +437,11 @@ class ManagedEditor:
             NotEditableError,
             InvalidDraftError,
         ) as err:
-            return SaveResult(new_revision, loaded=False, load_error=str(err))
+            return failure(str(err))
         result = config_writing.loaded(hass, self.kind, key)
-        return SaveResult(new_revision, result["loaded"], result.get("load_error"))
+        if not result["loaded"]:
+            return failure(result["load_error"])
+        return SaveResult(new_revision, loaded=True, load_error=None)
 
 
 AUTOMATIONS: Final = ManagedEditor(config_writing.kind_of(AUTOMATION_DOMAIN))

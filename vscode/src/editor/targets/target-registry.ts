@@ -7,6 +7,7 @@ export type Target = {
   detail?: string;
   search: string;
   disabled?: boolean;
+  integrations?: string[];
 };
 
 type Entry = {
@@ -38,6 +39,10 @@ function entries(value: unknown, entity = false) {
     const target: Target = { id: row.id, search: row.id };
     const name = text(row.name);
     if (name) target.name = name;
+    const integrations = strings(row.integrations).filter((id) =>
+      /^[a-z0-9_]+$/.test(id),
+    );
+    if (integrations.length) target.integrations = integrations;
     if (row.disabled === true) target.disabled = true;
     result.set(row.id, {
       target,

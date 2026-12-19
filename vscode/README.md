@@ -53,7 +53,16 @@ declared under `lovelace.dashboards` in `configuration.yaml`. If the match is
 missing or ambiguous, Spook leaves your files alone. Saving a linked file
 writes to the workspace. It does not reload Home Assistant.
 
-For a managed blueprint instance, follow `use_blueprint.path` to open the
+Right-click **Automations** or **Scripts** and choose **New Automation from
+Blueprint…** or **New Script from Blueprint…**. Choose a blueprint installed
+on the connected home, name the document and fill in the required inputs.
+Leave optional inputs unset to use the blueprint defaults. **Create** saves
+the instance in Home Assistant and opens its YAML. A new automation starts
+off. Remove `initial_state: false` when you want it to start on reload.
+
+In a managed instance, complete the blueprint path, input names and supported
+values with **Trigger Suggest**. Hover over an input for its description and
+default. To edit the definition, follow `use_blueprint.path` to open the
 blueprint in a linked folder. Editing the instance changes its inputs.
 Editing the blueprint can affect every instance that uses it.
 
