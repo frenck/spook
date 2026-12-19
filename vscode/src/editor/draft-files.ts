@@ -80,9 +80,9 @@ export function registerFiles(context: ExtensionContext) {
   };
 
   const paths = new Map<string, Uri>();
-  async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
+  async function sourceUri(home: string, ref: DocumentRef, storageKey: string) {
     const { kind } = ref;
-    const id = await identity(home, kind, item.key);
+    const id = await identity(home, kind, storageKey);
     const filename =
       kind === "dashboard"
         ? `dashboard.${ref.id}`
@@ -94,7 +94,12 @@ export function registerFiles(context: ExtensionContext) {
         authority: id,
         path: `/${new URL(home).host}/${kind}s/${filename}.yaml`,
       });
-    paths.set(id, uri);
+    return uri;
+  }
+
+  async function attach(home: string, ref: DocumentRef, item: ManagedDocument) {
+    const uri = await sourceUri(home, ref, item.key);
+    paths.set(uri.authority, uri);
     const key = uri.toString();
     await pending;
     const saved = await context.secrets.get(storageKey(uri));
@@ -152,5 +157,5 @@ export function registerFiles(context: ExtensionContext) {
     }),
   );
   const lookup = (uri: Uri) => files.get(uri.toString())?.draft;
-  return { attach, file, persist, comparison, lookup };
+  return { attach, sourceUri, file, persist, comparison, lookup };
 }

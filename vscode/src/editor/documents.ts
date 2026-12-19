@@ -21,6 +21,7 @@ import {
   type EditorAPI,
 } from "./draft.ts";
 import type { RunSource } from "./trace-viewer.ts";
+import { registerEntityInvestigation } from "./entity-investigation.ts";
 import { registerHistory } from "./run-history.ts";
 import { registerInspection } from "./inspect-editor.ts";
 import { showDashboard } from "./dashboard-browser.ts";
@@ -36,7 +37,8 @@ import { registerYamlEditor } from "./yaml-editor.ts";
 import { registerFiles } from "./draft-files.ts";
 
 export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
-  const { attach, file, persist, comparison, lookup } = registerFiles(context);
+  const { attach, sourceUri, file, persist, comparison, lookup } =
+    registerFiles(context);
   const live = registerLiveEditor(context, lookup);
   let connected: Remote | undefined;
   const inspection = registerInspection(context, api, () => connected);
@@ -279,6 +281,7 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     });
   }
 
+  const recordings = registerHistory(context, () => connected, reopenDraft);
   context.subscriptions.push(
     definitions,
     registerActionCompletion(lookup, dataFor),
@@ -292,9 +295,13 @@ export function registerDocuments(context: ExtensionContext, api: EditorAPI) {
     command("openAutomation", "automation"),
     command("openScript", "script"),
     command("openDashboard", "dashboard"),
-    command(
-      "runHistory",
-      registerHistory(context, () => connected, reopenDraft),
+    command("runHistory", recordings.history),
+    registerEntityInvestigation(
+      () => connected,
+      () => data?.entities(),
+      (uri) => lookup(uri)?.home,
+      sourceUri,
+      recordings.open,
     ),
     command("inspect", inspection.start),
     command("previewCard", inspection.preview),

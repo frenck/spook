@@ -91,6 +91,7 @@ async def test_compatibility(
             "action.schema",
             "platform.schema",
             "yaml.structure",
+            "entity.runs",
             "target.registry",
             "icons.catalog",
             "editor.inspect",

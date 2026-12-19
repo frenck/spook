@@ -1,7 +1,13 @@
 import { window, type ExtensionContext, type TextDocument } from "vscode";
 import type { Remote } from "../connection/session.ts";
 import { render, type Draft } from "./draft.ts";
-import { recordedRun, runs, runTimestamp, type Run } from "./trace-data.ts";
+import {
+  recordedRun,
+  runs,
+  runTimestamp,
+  type Run,
+  type RecordedVisit,
+} from "./trace-data.ts";
 import type { ReopenDraft } from "./trace-navigation.ts";
 import { traceRanges } from "./trace-paths.ts";
 import {
@@ -67,7 +73,17 @@ export function registerHistory(
       },
     );
     if (!picked || stale()) return;
-    const { run } = picked;
+    return load(remote, target, picked.run, stale);
+  }
+
+  async function load(
+    remote: Remote,
+    target: RunSource,
+    run: Run,
+    stale: () => boolean,
+  ) {
+    const { domain, key } = target;
+    const fields = { domain, item_id: key };
     const value = await remote.client
       .request("trace/get", { ...fields, run_id: run.id })
       .catch(() => {
@@ -101,7 +117,7 @@ export function registerHistory(
   }
 
   const show = registerTraceViewer(context, reopen, choose);
-  return async function history(doc: TextDocument, draft: Draft) {
+  async function history(doc: TextDocument, draft: Draft) {
     if (draft.kind === "dashboard") return;
     const recording = await choose(doc, {
       source: doc.uri,
@@ -111,5 +127,21 @@ export function registerHistory(
       home: draft.home,
     });
     if (recording) await show(recording);
-  };
+  }
+
+  async function open(
+    remote: Remote,
+    target: RunSource,
+    run: Run,
+    visit?: RecordedVisit,
+  ) {
+    const recording = await load(
+      remote,
+      target,
+      run,
+      () => current() !== remote,
+    );
+    if (recording) await show(recording, visit);
+  }
+  return { history, open };
 }

@@ -183,6 +183,11 @@
         "title": "Open Recorded Step in Draft",
         "category": "Spook",
         "icon": "$(go-to-file)"
+      },
+      {
+        "command": "spook.entityRuns",
+        "title": "Find Recorded Runs for Entity",
+        "category": "Spook"
       }
     ],
     "menus": {
@@ -278,6 +283,10 @@
         {
           "command": "spook.openTraceStep",
           "when": "resourceScheme == spook-trace"
+        },
+        {
+          "command": "spook.entityRuns",
+          "when": "spook.connected"
         }
       ],
       "editor/title": [
@@ -377,6 +386,11 @@
           "command": "spook.copyYamlPath",
           "when": "resourceScheme == spook",
           "group": "9_cutcopypaste@10"
+        },
+        {
+          "command": "spook.entityRuns",
+          "when": "resourceScheme == spook && spook.connected",
+          "group": "navigation@9"
         }
       ]
     },

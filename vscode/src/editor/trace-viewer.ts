@@ -19,7 +19,7 @@ import {
 import { registerRunDiff } from "./run-diff.ts";
 import { cardMarkdown } from "./hover-markdown.ts";
 import type { traceRanges } from "./trace-paths.ts";
-import type { Run, Step } from "./trace-data.ts";
+import type { Run, Step, RecordedVisit } from "./trace-data.ts";
 
 export type RunSource = {
   home: string;
@@ -232,7 +232,7 @@ export function registerTraceViewer(
     ),
   );
 
-  return async function show(recording: Recording) {
+  return async function show(recording: Recording, visit?: RecordedVisit) {
     const { run, source, steps } = recording;
     const stamp = new Date(run.start).toLocaleTimeString(undefined, {
       hour: "2-digit",
@@ -245,9 +245,18 @@ export function registerTraceViewer(
       authority: crypto.randomUUID(),
       path: source.path.replace(/\.yaml$/, " · Run " + stamp + ".yaml"),
     });
+    const match = visit
+      ? steps.findIndex(
+          (step) => step.path === visit.path && step.time === visit.time,
+        )
+      : -1;
+    if (visit && match < 0)
+      void window.showInformationMessage(
+        "This run changed. The matching visit is no longer available.",
+      );
     const snapshot = {
       ...recording,
-      index: Math.max(0, steps.length - 1),
+      index: match >= 0 ? match : Math.max(0, steps.length - 1),
     };
     snapshots.set(uri.toString(), snapshot);
     try {

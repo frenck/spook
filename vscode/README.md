@@ -107,6 +107,21 @@ The local YAML pass still works offline or in Restricted Mode.
 
 ## Recorded runs
 
+Use **Spook: Find Recorded Runs for Entity** on an entity ID in a draft
+or choose the command elsewhere to pick an entity from the connected home.
+Spook searches up to 250 recent automation and script traces on that home.
+Select a match to open its recorded YAML.
+
+- **Action targeted entity** jumps to a recorded action that named the entity.
+  This does not confirm that the device responded.
+- **Shares current state context** means the run and the latest state update
+  share a Home Assistant context. Multiple runs can share one context.
+- **Target in YAML only** means the configuration names the entity without
+  a recorded action targeting it. Check the last step for a failed condition.
+
+Indirect targets and expired traces may be missing. Spook flags partial
+results when it cannot check every retained run.
+
 Open an automation or script and choose **Spook: Show Recorded Runs**.
 Select a run by time, trigger or outcome. Spook opens a read-only YAML
 snapshot of the configuration Home Assistant recorded for that run.

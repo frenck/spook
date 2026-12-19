@@ -19,10 +19,10 @@ export function runTimestamp(run: Run) {
   });
 }
 
-export type Step = {
-  path: string;
+export type RecordedVisit = { path: string; time: number };
+
+export type Step = RecordedVisit & {
   detail?: string;
-  time: number;
   outcome: string;
   failed: boolean;
 };
@@ -45,7 +45,7 @@ function source(value: unknown, domain: string, key: string): value is Data {
 
 // Several steps can run in one millisecond. Preserve Home Assistant's
 // microseconds while sorting occurrences collected from different paths.
-function timestamp(value: unknown) {
+export function timestamp(value: unknown) {
   if (typeof value !== "string") return;
   const match =
     /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.(\d+))?(?:Z|[+-]\d\d:\d\d)$/.exec(
